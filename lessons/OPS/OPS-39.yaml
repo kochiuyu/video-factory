@@ -1,0 +1,340 @@
+id: OPS-39
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: A shorter task. More handoffs.
+title_zh: 任务用时更短，交接却更多
+title_zh_hk: 工序更短，交接更多
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-39
+  kicker_en: OPS-39
+  kicker_zh: OPS-39
+  kicker_zh_hk: OPS-39
+  title_en: A shorter task. More handoffs.
+  title_zh: 任务用时更短，交接却更多
+  title_zh_hk: 工序更短，交接更多
+  image: art/shorter-task-more-handoffs-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Process-mapping guidance separates work on an order from the time it waits between activities. Research
+    on business-process logs also distinguishes several causes of waiting; a time gap alone does not identify
+    the cause. This fictional print-service comparison follows the same order through two feasible arrangements.
+  zh: >-
+    流程绘图指南把处理订单的时间，和订单在各环节之间等待的时间分开。业务流程日志的研究也区分了几种等待原因；光看到一段时间空档，判断不了原因。这个虚构的印刷服务案例，在相同的起止范围内，比较同一份订单的两种可行安排。
+  zh_hk: >-
+    流程繪圖指引將處理訂單嘅時間，同訂單喺工序之間等候嘅時間分開。業務流程日誌嘅研究亦分開咗幾種等候成因；單睇時間上嘅空檔，判斷唔到原因。呢個虛構嘅印刷服務例子，喺相同嘅起點同終點之間，比較同一張訂單嘅兩種可行安排。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Six minutes or ten?
+  title_zh: 六分钟还是十分钟？
+  title_zh_hk: 六分鐘定十分鐘？
+  row1_en: >-
+    S: specialist desks
+  row1_zh: S：分设专岗
+  row1_zh_hk: S：專責崗位
+  row2_en: >-
+    C: one coordinator
+  row2_zh: C：单人协调
+  row2_zh_hk: C：一名統籌員
+  col1_en: Check minutes per order
+  col1_zh: 每单审核分钟
+  col1_zh_hk: 每張訂單核對分鐘
+  col2_en: Internal transfers
+  col2_zh: 内部交接
+  col2_zh_hk: 內部交接次數
+  c11: '6'
+  c12: '2'
+  c21: '10'
+  c22: '0'
+  footer_en: S's six minutes exclude transfers and re-entering details
+  footer_zh: S的六分钟不含交接和重新录入
+  footer_zh_hk: S的六分鐘不包括交接及重新輸入資料
+  s1_en: >-
+    You manage the order-checking service at Harbour Print, a fictional Hong Kong printer. Before a standard
+    order reaches production, staff verify the file and specification, check the quotation, and confirm
+    the customer's recorded approval. These are required controls, not optional paperwork.
+  s1_zh: >-
+    你在香港一家虚构的印刷公司 Harbour Print 负责订单审核。标准订单进入生产之前，员工要核验文件和规格、审核报价，并确认客户已记录的批准。这些是必要的控制，不是可有可无的文书工作。
+  s1_zh_hk: >-
+    你喺香港一間虛構嘅印刷公司 Harbour Print 負責訂單核對。標準訂單入生產之前，員工要核對檔案同規格、核對報價，再確認客戶已記錄嘅批准。呢啲係必要嘅監控，唔係可有可無嘅文書工作。
+  s2_en: >-
+    Three trained employees can do all three checks. Route S gives each check to a specialist desk and
+    transfers the order twice. Route C gives the whole order to one coordinator, with the three staff
+    handling different orders. Staffing, pay, hours and workload stay the same.
+  s2_zh: >-
+    三名受过培训的员工都能完成三项审核。S流程把每项审核分给一个专岗，订单要交接两次。C流程由一名协调员负责整份订单，三名员工各自处理不同的订单。人员、薪酬、工时和工作量都不变。
+  s2_zh_hk: >-
+    三個受過訓練嘅員工都做得晒三項核對。流程S將每項核對分俾一個專責崗位，訂單要交接兩次。流程C由一個統籌員跟進成張訂單，三個員工各自處理唔同訂單。人手、薪酬、工時同工作量都唔變。
+  s3_en: >-
+    A timed study reports six minutes for S's checks combined and ten for C's, but S's figure excludes
+    transferring and re-entering details. Management wants a monitored trial that shortens receipt-to-ready
+    time without weakening accuracy, approvals or staff conditions.
+  s3_zh: >-
+    一项计时研究显示，S的三项审核合计六分钟，C要十分钟，但S的数字不含交接和重新录入资料的时间。管理层希望在监察下试行，缩短从收单到可投产的时间，同时不影响准确性、审批和员工的工作条件。
+  s3_zh_hk: >-
+    一項計時研究顯示，S三項核對合共六分鐘，C就要十分鐘，但S嘅數字唔包交接同重新輸入資料嘅時間。管理層想喺監察之下試行，縮短由接單到可交付生產嘅時間，同時唔影響準確性、審批同員工嘅工作條件。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Does six minutes justify S?
+  title_zh: 六分钟就能选S吗？
+  title_zh_hk: 六分鐘就揀S？
+  en: >-
+    Would the six-minute check figure justify choosing S for faster customer service? State the start
+    and finish of your measurement, and identify the extra observations needed before choosing a monitored
+    trial.
+  zh: 单凭六分钟的审核时间，就能为了更快服务客户而选S吗？说明你的计时从哪里开始、到哪里结束，并指出选定试行方案之前，还需要观察哪些情况。
+  zh_hk: 淨係憑六分鐘嘅核對時間，就可以為咗快啲服務客戶而揀S嗎？講清楚你由邊度開始計、計到邊度，再指出揀試行方案之前，仲要觀察啲乜嘢。
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: A replay from receipt to ready
+  title_zh: 从收单到可投产的复演
+  title_zh_hk: 由接單到可交付生產的重演
+  row1_en: >-
+    S: specialist desks
+  row1_zh: S：分设专岗
+  row1_zh_hk: S：專責崗位
+  row2_en: >-
+    C: one coordinator
+  row2_zh: C：单人协调
+  row2_zh_hk: C：一名統籌員
+  col1_en: Work segments
+  col1_zh: 作业时段
+  col1_zh_hk: 作業時段
+  col2_en: >-
+    Waits after 09:05
+  col2_zh: >-
+    09:05后的等待
+  col2_zh_hk: >-
+    09:05後的等候
+  col3_en: Ready
+  col3_zh: 可投产
+  col3_zh_hk: 可交付生產
+  c11_en: >-
+    09:05–07 · 09:27–30 · 09:45–48
+  c11_zh: >-
+    09:05–07 · 09:27–30 · 09:45–48
+  c11_zh_hk: >-
+    09:05–07 · 09:27–30 · 09:45–48
+  c12_en: >-
+    09:07–27 · 09:30–45
+  c12_zh: >-
+    09:07–27 · 09:30–45
+  c12_zh_hk: >-
+    09:07–27 · 09:30–45
+  c13: >-
+    09:48
+  c21: >-
+    09:05–15
+  c22_en: None
+  c22_zh: 无
+  c22_zh_hk: 無
+  c23: >-
+    09:15
+  footer_en: >-
+    Both start at 09:00 and wait five minutes · target: ready within 30 minutes
+  footer_zh: >-
+    都在09:00收单、先等五分钟 · 目标：30分钟内可投产
+  footer_zh_hk: >-
+    都在09:00接單、先等五分鐘 · 目標：30分鐘內可交付生產
+  s1_en: >-
+    A controlled replay runs the same order through each route. The clock starts at receipt, 09:00, and
+    ends when all checks and the production-ready record are complete. Both routes wait five minutes before
+    first work, with no unrecorded work or customer delay.
+  s1_zh: >-
+    一次受控复演让同一份订单分别走两种流程。从九点收单开始计时，到所有审核完成、可投产记录填好为止。两种流程都先等五分钟才开始处理，没有未记录的作业，也没有等客户回复的延误。
+  s1_zh_hk: >-
+    一次受控重演，將同一張訂單分別行兩種流程。由九點接單開始計，計到所有核對完成、可交付生產嘅記錄備妥為止。兩種流程都等五分鐘先開始處理，冇未記錄嘅作業，亦冇等客戶回覆嘅延誤。
+  s2_en: >-
+    S checks the specification from 09:05 to 09:07, then waits until 09:27. Desk two re-enters details
+    for a minute and checks the quotation until 09:30. The order waits until 09:45; desk three re-enters
+    details and confirms approval by 09:48.
+  s2_zh: >-
+    S从九点零五到九点零七核对规格，然后等到九点二十七。第二个岗位花一分钟重新录入资料，再审核报价到九点三十。订单接着等到九点四十五；第三个岗位重新录入资料，在九点四十八前确认客户批准。
+  s2_zh_hk: >-
+    S由九點零五到九點零七核對規格，之後等到九點二十七。第二個崗位用一分鐘重新輸入資料，再核對報價到九點半。訂單跟住等到九點四十五；第三個崗位重新輸入資料，喺九點四十八之前確認客戶批准。
+  s3_en: >-
+    C's coordinator completes every check and the record continuously from 09:05 to 09:15, including all
+    information handling. S's two extra entry minutes copy unchanged identifiers and add no verification.
+    Both outputs pass the same audit, but this single replay is not a capacity test.
+  s3_zh: >-
+    C的协调员从九点零五到九点十五连续完成所有审核和记录，包括全部信息处理。S多出的两分钟录入，只是抄录没有变动的标识信息，没有增加核验。两种结果都通过同样的审计，但这一次复演不是处理能力测试。
+  s3_zh_hk: >-
+    C嘅統籌員由九點零五到九點十五不停手完成所有核對同記錄，包埋全部資料處理。S多出嘅兩分鐘輸入，只係抄錄冇改動嘅識別資料，冇增加任何核對。兩種結果都通過同一審核，但呢一次重演唔係處理能力測試。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which route would you trial?
+  title_zh: 你会试行哪种流程？
+  title_zh_hk: 你會試行邊種流程？
+  en: >-
+    Calculate total touch time, waiting time and receipt-to-ready time for each replay. Which route would
+    you trial, and what would you measure before claiming a sustained improvement? Explain why removing
+    duplicate entry is not permission to remove verification.
+  zh: >-
+    分别算出两次复演的实际作业时间、等待时间和从收单到可投产的用时。你会试行哪种流程？在声称改善能持续之前，你会衡量什么？再解释为什么取消重复录入，不等于可以取消核验。
+  zh_hk: >-
+    分別計出兩次重演嘅實際作業時間、等候時間，同由接單到可交付生產嘅時間。你會試行邊種流程？話改善可以持續之前，你會量度乜嘢？再解釋點解取消重複輸入，唔等於可以取消核對。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 24
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Reconcile every minute
+  title_zh: 把每一分钟都对上
+  title_zh_hk: 每一分鐘都要對得上
+  step1_en: >-
+    S: 6 + 2 = 8 work · 5 + 20 + 15 = 40 wait
+  step1_zh: S：作业6 + 2 = 8 · 等待5 + 20 + 15 = 40
+  step1_zh_hk: S：作業6 + 2 = 8 · 等候5 + 20 + 15 = 40
+  step2_en: >-
+    S: 8 + 40 = 48 min · C: 10 + 5 = 15 min
+  step2_zh: S：8 + 40 = 48分钟 · C：10 + 5 = 15分钟
+  step2_zh_hk: S：8 + 40 = 48分鐘 · C：10 + 5 = 15分鐘
+  s1_en: >-
+    S uses six minutes of required checks plus two minutes of duplicate entry: eight minutes of work.
+    Waiting is 5 plus 20 plus 15, or 40 minutes.
+  s1_zh: S有六分钟的必要审核，加上两分钟重复录入，共八分钟作业。等待时间是五加二十加十五，共四十分钟。
+  s1_zh_hk: S有六分鐘必要核對，加兩分鐘重複輸入，即係八分鐘作業。等候時間係五加二十加十五，即係四十分鐘。
+  s2_en: >-
+    So S takes 8 plus 40, or 48 minutes from receipt to ready, matching the 09:48 finish. C takes ten
+    minutes of work and five of waiting, fifteen in total, finishing at 09:15.
+  s2_zh: 所以S从收单到可投产，要八加四十，共四十八分钟，和九点四十八完成对得上。C作业十分钟、等待五分钟，合计十五分钟，九点十五完成。
+  s2_zh_hk: 所以S由接單到可交付生產，要八加四十，即係四十八分鐘，同九點四十八完成對得上。C作業十分鐘、等候五分鐘，合共十五分鐘，九點十五完成。
+  s3_en: >-
+    In this replay C spends two more active minutes but finishes 33 minutes earlier: S's 35 extra transfer-wait
+    minutes outweigh its two-minute work advantage. Even eight against ten does not rank customer lead
+    time correctly.
+  s3_zh: >-
+    这次复演中，C多花两分钟作业，却早三十三分钟完成：S在交接时多等的三十五分钟，远超它省下的两分钟作业。就算按八分钟对十分钟比较，也排不出客户等待时间的正确顺序。
+  s3_zh_hk: >-
+    呢次重演入面，C多做兩分鐘，但早三十三分鐘完成：S交接時多等嘅三十五分鐘，遠遠多過佢慳咗嘅兩分鐘作業。就算用八分鐘對十分鐘比較，都排唔到客戶等候時間嘅正確次序。
+  step3_en: >-
+    C: two more work minutes, 33 minutes sooner
+  step3_zh: C：多做2分钟，早33分钟完成
+  step3_zh_hk: C：多做2分鐘，早33分鐘完成
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Trial a route, not a universal claim
+  title_zh: 试行一种流程，而不是下定论
+  title_zh_hk: 試行一種流程，唔係落定論
+  step1_en: >-
+    Trial C: within the 30-minute target
+  step1_zh: 试行C：在30分钟目标内
+  step1_zh_hk: 試行C：喺30分鐘目標之內
+  step2_en: Waiting is elapsed time, not idle staff
+  step2_zh: 等待是经过的时间，不是员工闲着
+  step2_zh_hk: 等候係經過嘅時間，唔係員工閒住
+  s1_en: >-
+    Trial C for standard orders, keeping the controls and escalation route. It meets the thirty-minute
+    target here; S misses it by eighteen minutes. That supports a test, not a fifteen-minute guarantee
+    or an assumption that every coordinator gets an uninterrupted slot.
+  s1_zh: >-
+    对标准订单试行C，保留所有控制和上报途径。这次C达到三十分钟的目标，S超出十八分钟。这只支持进行试行，不代表可以保证十五分钟，也不能假定每位协调员都有不受打断的时间。
+  s1_zh_hk: >-
+    對標準訂單試行C，保留所有監控同上報途徑。今次C達到三十分鐘嘅目標，S就超咗十八分鐘。咁只係支持去試行，唔代表可以保證十五分鐘，亦唔可以假定每個統籌員都有唔受打擾嘅時間。
+  s2_en: >-
+    S's forty minutes of waiting is elapsed time for this order, not forty minutes of staff doing nothing;
+    other orders occupy those desks. Do not multiply it by wages and call it cash saved. Touch-to-lead
+    ratios, 8 over 48 and 10 over 15, are not utilisation or quality scores.
+  s2_zh: >-
+    S的四十分钟等待，是这份订单经过的时间，不是员工闲了四十分钟；那些岗位正在处理别的订单。不要乘以工资就说省了钱。作业时间占总用时的比例，S是八比四十八，C是十比十五，这不是员工利用率，也不是质量评分。
+  s2_zh_hk: >-
+    S嘅四十分鐘等候，係呢張訂單經過嘅時間，唔係員工閒咗四十分鐘；嗰啲崗位喺度處理緊其他訂單。唔好乘人工就話慳咗錢。作業時間佔總時間嘅比例，S係八比四十八，C係十比十五，呢個唔係員工使用率，亦唔係品質評分。
+  s3_en: >-
+    Remove redundant copying only after confirming what it serves; here the shared record keeps all required
+    evidence. Elsewhere, a second person's independent check may be essential, and calling it a handoff
+    does not make it waste. Keep exceptions with the authorised reviewer.
+  s3_zh: >-
+    要先确认重复抄录有什么作用，才能去掉它；这里共享记录保留了全部必要凭证。在别的流程里，第二个人的独立审核可能必不可少，叫它交接，并不会让它变成浪费。例外情况仍交给获授权的审核人员。
+  s3_zh_hk: >-
+    要先確認重複抄錄有咩作用，先可以去掉；呢度共用記錄已經保留晒所有必要憑證。喺其他流程，第二個人嘅獨立核對可能係必要嘅，叫佢做交接，唔會令佢變成浪費。例外情況仍然交俾獲授權嘅審核人員。
+  step3_en: Cut duplicate copying, keep the controls
+  step3_zh: 去掉重复抄录，保留控制
+  step3_zh_hk: 去掉重複抄錄，保留監控
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if no desk had a queue?
+  title_zh: 如果各岗位都不用排队呢？
+  title_zh_hk: 如果每個崗位都唔使排隊呢？
+  en: >-
+    Transfer question: if desk two and desk three could each start as soon as the order arrived, what
+    would S's receipt-to-ready time be, and what would that still not prove about sustained performance?
+  zh: 迁移问题：如果第二和第三个岗位都能在订单一到就开始处理，S从收单到可投产要多久？这仍然不能证明哪些关于持续表现的事情？
+  zh_hk: 延伸問題：如果第二同第三個崗位都可以訂單一到就開始處理，S由接單到可交付生產要幾耐？咁仍然證明唔到持續表現嘅乜嘢？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Follow the order, not only the task
+  title_zh: 跟踪订单，不只是看任务
+  title_zh_hk: 跟住訂單行，唔止睇工序
+  q1_en: A shorter task is not a shorter wait
+  q1_zh: 任务短不等于等得少
+  q1_zh_hk: 工序短唔等於等得少
+  q2_en: Duplicate entry is not verification
+  q2_zh: 重复录入不是核验
+  q2_zh_hk: 重複輸入唔係核對
+  s1_en: >-
+    Measure from receipt to ready, and record starts, finishes, transfer waits and rework separately.
+    The customer cannot use an order that is still waiting between desks.
+  s1_zh: 从收单量到可投产，把开始、完成、交接等待和返工分开记录。订单还在岗位之间等着，客户就用不上。
+  s1_zh_hk: 由接單量到可交付生產，將開始、完成、交接等候同返工分開記錄。訂單仲喺崗位之間等緊，客戶就用唔到。
+  s2_en: >-
+    During the trial, include every eligible order, even unfinished ones, and watch other queues, workload
+    balance and staff experience. If C creates coordinator queues or quality problems, revise the design
+    rather than defend the label.
+  s2_zh: >-
+    试行期间要纳入所有符合条件的订单，包括还没完成的，并留意其他队列、工作量分配和员工感受。如果C造成协调员排队或质量问题，就修改设计，而不是为名称辩护。
+  s2_zh_hk: >-
+    試行期間要計入所有合資格嘅訂單，包括未完成嘅，仲要留意其他隊列、工作量分配同員工感受。如果C搞到統籌員要排隊或者有品質問題，就改設計，唔好死守個名。
+  s3_en: >-
+    Harbour Print and all times are invented. One controlled replay is diagnostic; it does not establish
+    future average waiting, error rates or throughput.
+  s3_zh: Harbour Print 和所有时间都是虚构的。一次受控复演只是诊断，不能说明未来的平均等待时间、差错率或产出率。
+  s3_zh_hk: Harbour Print 同所有時間都係虛構嘅。一次受控重演只係診斷，唔可以確定日後嘅平均等候時間、錯誤率或者產出率。
+duration_target_s: 192

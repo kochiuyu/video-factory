@@ -1,0 +1,324 @@
+id: OPS-36
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: The project has time. Does the specialist?
+title_zh: 项目时间够，技术人员的时间够吗？
+title_zh_hk: 工程有時間，專責技術員也有嗎？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-36
+  kicker_en: OPS-36
+  kicker_zh: OPS-36
+  kicker_zh_hk: OPS-36
+  title_en: The project has time. Does the specialist?
+  title_zh: 项目时间够，技术人员的时间够吗？
+  title_zh_hk: 工程有時間，專責技術員也有嗎？
+  image: art/project-time-specialist-time-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Scheduling guidance separates a valid sequence of tasks from a feasible allocation of people. Parallel
+    activities may compete for the same specialist. Sometimes moving an activity within its scheduling
+    room resolves the conflict without speeding up any task or delaying completion. All project details
+    and prices here are fictional.
+  zh: >-
+    排程指南区分两件事：任务顺序是否合理，人员安排是否可行。并行的任务，可能要用同一名技术人员。有时候，只要在允许的时间范围内挪动一项任务，就能化解冲突，不用加快任何任务，也不会推迟完工。课堂上的项目细节和价格都是虚构的。
+  zh_hk: >-
+    排程指引分開兩件事：工序次序合唔合理，同人手安排做唔做得到。同時進行嘅工序，可能要用同一個技術員。有時，只要喺容許嘅時間範圍內挪一挪某項工序，就化解到衝突，唔使加快任何工序，亦唔會延遲完工。課堂上嘅工程細節同價錢全部都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: A draft plan that finishes at time 9
+  title_zh: 在时间点9完工的计划草案
+  title_zh_hk: 喺時點9完工嘅初步時間表
+  row1_en: >-
+    B: panel hardware
+  row1_zh: B：面板硬件
+  row1_zh_hk: B：面板硬件
+  row2_en: >-
+    C: display lighting
+  row2_zh: C：展陈照明
+  row2_zh_hk: C：展示照明
+  row3_en: >-
+    D: content checks
+  row3_zh: D：验证内容
+  row3_zh_hk: D：核實內容
+  col1_en: After
+  col1_zh: 前置任务
+  col1_zh_hk: 前置工序
+  col2_en: Days
+  col2_zh: 工期
+  col2_zh_hk: 需時
+  col3_en: Start–finish
+  col3_zh: 开始–结束
+  col3_zh_hk: 開始–結束
+  c11: A
+  c12: '3'
+  c13: 1–4
+  c21: A
+  c22: '2'
+  c23: 1–3
+  c31: B
+  c32: '4'
+  c33: 4–8
+  footer_en: >-
+    A: 0–1 · E after C and D: 8–9
+  footer_zh: A：0–1 · E在C和D之后：8–9
+  footer_zh_hk: A：0–1 · E在C和D之後：8–9
+  s1_en: >-
+    You coordinate a fictional Singapore demonstration-room fit-out, with handover committed at working
+    time 9. Time runs in working days from 0, and a one-day task starting at 0 ends at 1. Durations are
+    fixed, with no overtime, splitting or shortened checks.
+  s1_zh: >-
+    你负责协调新加坡一个虚构的演示室装修项目，业主已承诺在工作时间点九交付。时间按工作日从零开始计，一项一天的任务在零开始、在一结束。工期固定，不能加班、拆分任务或缩短检查。
+  s1_zh_hk: >-
+    你負責統籌新加坡一項虛構嘅示範室裝修工程，業主已經承諾喺工作時點九交付。時間由零開始按工作日計，一日嘅工序喺零開始、喺一結束。需時固定，唔可以加班、拆開工序或者縮短檢查。
+  s2_en: >-
+    A releases the layout in one day. B configures panel hardware in three days. C calibrates decorative
+    lighting in two. D verifies content for four days after B. E performs final checks and handover in
+    one day after both C and D.
+  s2_zh: A用一天发布布局方案。B用三天配置面板硬件。C用两天校准装饰照明。B完成后，D用四天验证演示内容。C和D都完成后，E用一天做最终检查并交付。
+  s2_zh_hk: >-
+    A用一日發出佈局圖。B用三日設定面板硬件。C用兩日校準裝飾照明。B完成之後，D用四日核實示範內容。C同D都完成之後，E用一日做最終檢查同交付。
+  s3_en: >-
+    The draft plan satisfies every dependency and finishes exactly at time 9. Permissions, materials and
+    access are in place, and no work has started. But the table does not say who performs B and C. Decide
+    whether this is enough to approve.
+  s3_zh: >-
+    计划草案满足所有先后关系，也恰好在时间点九完工。许可、材料和通行安排都已到位，还没有开工。但表里没有说明B和C由谁来做。请判断：这样就足以批准了吗？
+  s3_zh_hk: >-
+    初步時間表符合所有先後要求，亦啱啱喺時點九完工。許可、物料同進出安排都已經到位，仲未開工。但係表入面冇講明B同C由邊個做。請你判斷：咁樣係咪已經足夠批核？
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Is a valid sequence enough?
+  title_zh: 顺序合理就够了吗？
+  title_zh_hk: 次序啱就夠嗎？
+  en: >-
+    Verify the time-9 finish and identify the controlling path. How far could C move without delaying
+    E in the dependency-only plan? What information is missing before calling the timetable executable?
+  zh: 核实时间点九完工，并找出决定工期的路径。只看先后关系，C最多能往后挪多少，而不推迟E？在认定时间表可执行之前，还缺什么信息？
+  zh_hk: 核實時點九完工，再搵出控制工期嘅路徑。淨係睇先後關係，C最多可以向後挪幾多，而唔會延遲E？話時間表做得到之前，仲欠乜嘢資料？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: One technician for B and C
+  title_zh: B和C由同一名技术人员负责
+  title_zh_hk: B同C由同一個技術員負責
+  row1_en: >-
+    L: keep one technician
+  row1_zh: L：保留一名技术人员
+  row1_zh_hk: L：沿用一名技術員
+  row2_en: >-
+    H: hire a second
+  row2_zh: H：另聘一名
+  row2_zh_hk: H：另聘一名
+  col1_en: Plan
+  col1_zh: 做法
+  col1_zh_hk: 做法
+  col2_en: Extra cost
+  col2_zh: 额外成本
+  col2_zh_hk: 額外成本
+  c11_en: Reschedule B and C
+  c11_zh: 重新安排B和C
+  c11_zh_hk: 重新編排B和C
+  c12_en: None
+  c12_zh: 无
+  c12_zh_hk: 無
+  c21_en: C at 1–3 beside B
+  c21_zh: C在1–3与B并行
+  c21_zh_hk: C在1–3與B同時進行
+  c22: S$1,200
+  footer_en: Technician available 1–8, one task at a time
+  footer_zh: 技术人员时间1–8可用，一次只做一项
+  footer_zh_hk: 技術員時段1–8有空，同一時間只做一項
+  s1_en: >-
+    The staffing review finds that B and C each need one qualified technician for their whole duration.
+    The same single technician is assigned to both and can do only one at a time, available throughout
+    times 1 to 8. A, D and E use separate teams.
+  s1_zh: >-
+    人员核查发现，B和C在整个工期内都需要一名具备资质的技术人员。两项任务安排给了同一个人，而此人一次只能做一项，在时间一到八全程可用。A、D和E各由不同的团队负责。
+  s1_zh_hk: >-
+    核對人手之後發現，B同C全程都要一個合資格技術員。兩項工序都分派咗俾同一個人，而佢同一時間只可以做一項，喺時段一到八全程有空。A、D同E各由唔同團隊負責。
+  s2_en: >-
+    B and C are in different zones, and C may overlap D safely, with no hidden dependency or shared equipment.
+    The only conflict is the technician. Moving C within times 1 to 8 changes nothing else, including
+    its cost.
+  s2_zh: >-
+    B和C在不同的作业区，C可以和D安全并行，两者没有隐藏的先后关系，也不共用设备。唯一的冲突是这名技术人员。在时间一到八之内挪动C，不会改变其他任何安排，也不改变C的成本。
+  s2_zh_hk: >-
+    B同C喺唔同工作區，C可以安全咁同D同時進行，兩者冇隱藏嘅先後要求，亦唔共用設備。唯一嘅衝突係技術員。喺時段一到八之內挪動C，唔會改變其他安排，亦唔會改變C嘅成本。
+  s3_en: >-
+    Option L reschedules B and C with the existing technician. Option H hires a second technician for
+    C at 1 to 3, for 1,200 Singapore dollars more. The owner wants a feasible finish by time 9 at the
+    lowest extra cost.
+  s3_zh: >-
+    方案L保留现有技术人员，重新安排B和C。方案H另聘一名技术人员，在一到三做C，额外多花一千二百新元。业主希望资源安排可行、最迟在时间点九完工，额外成本越低越好。
+  s3_zh_hk: >-
+    方案L沿用現有技術員，重新編排B同C。方案H另外請多一個技術員，喺一到三做C，額外多一千二百新加坡元。業主想資源安排做得到、最遲時點九完工，額外成本越低越好。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: L or H, and in what order?
+  title_zh: 选L还是H，顺序怎么排？
+  title_zh_hk: 揀L定H，次序點排？
+  en: >-
+    Choose L or H and give start and finish times for every task. Explain why doing C first with the existing
+    technician is not equivalent to doing B first. How much of C's original scheduling room does your
+    plan use?
+  zh: 选择L或H，并给出每项任务的开始和结束时间。解释为什么让现有技术人员先做C，和先做B并不等效。你推荐的方案用了C原有浮动时间中的多少？
+  zh_hk: 揀L定H，再列出每項工序嘅開始同結束時點。解釋點解由現有技術員先做C，同先做B唔一樣。你建議嘅方案用咗C原有浮動時間嘅幾多？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Read the network, then the calendar
+  title_zh: 先看网络图，再看资源日历
+  title_zh_hk: 先睇網絡圖，再睇資源日程
+  step1_en: A–B–D–E = 1 + 3 + 4 + 1 = 9
+  step1_zh: A–B–D–E = 1 + 3 + 4 + 1 = 9
+  step1_zh_hk: A–B–D–E = 1 + 3 + 4 + 1 = 9
+  step2_en: >-
+    C could finish as late as 8: five days of float
+  step2_zh: C最迟可在8结束：五天浮动时间
+  step2_zh_hk: C最遲可以喺8結束：五日浮動時間
+  s1_en: >-
+    The paths are A, B, D, E: 1 plus 3 plus 4 plus 1, or 9 days, and A, C, E: only 4. The first path controls.
+    Nine is a lower bound under fixed durations, not proof the assigned people can deliver it.
+  s1_zh: >-
+    两条路径：A、B、D、E，一加三加四加一，共九天；A、C、E只要四天。第一条路径决定工期。在工期固定的前提下，九天是下限，不能证明安排的人员做得到。
+  s1_zh_hk: >-
+    兩條路徑：A、B、D、E，一加三加四加一，即係九日；A、C、E得四日。第一條路徑控制工期。需時固定嘅情況下，九日係下限，證明唔到分派嘅人手做得到。
+  s2_en: >-
+    C starts at 1 and ends at 3, but E cannot begin before D ends at 8. So C could start as late as 6
+    and finish at 8. Its float is five days: permission to move, not permission to omit C.
+  s2_zh: >-
+    C原定在一开始、三结束，但E要等D在八结束后才能开始。所以C最迟可以在六开始、八结束，浮动时间是五天。浮动时间表示可以挪动C，不表示可以省略C。
+  s2_zh_hk: C原本喺一開始、三結束，但E要等D喺八結束先開始到。所以C最遲可以喺六開始、八結束，浮動時間係五日。浮動時間代表C可以挪，唔代表可以唔做C。
+  s3_en: >-
+    From time 1 to 3, the draft needs two technicians at once, one on B and one on C, but only one is
+    assigned. Correct dependencies do not make this overlap feasible; availability must be checked interval
+    by interval.
+  s3_zh: 从时间一到三，草案同时需要两名技术人员，一个做B，一个做C，但只安排了一个。先后关系正确，并不能让这段重叠变得可行；资源要按时间段逐段核查。
+  s3_zh_hk: 由時段一到三，初稿同時要兩個技術員，一個做B，一個做C，但只係分派咗一個。先後關係啱，唔代表呢段重疊做得到；人手要逐段時間核對。
+  step3_en: Times 1–3 need two technicians; only one exists
+  step3_zh: 时间1–3要两名技术人员，只有一名
+  step3_zh_hk: 時段1–3要兩個技術員，得一個
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Level within the available float
+  title_zh: 在可用浮动时间内做资源平衡
+  title_zh_hk: 喺可用浮動時間內平衡資源
+  step1_en: >-
+    L: A 0–1 · B 1–4 · C 4–6 · D 4–8 · E 8–9
+  step1_zh: L：A 0–1 · B 1–4 · C 4–6 · D 4–8 · E 8–9
+  step1_zh_hk: L：A 0–1 · B 1–4 · C 4–6 · D 4–8 · E 8–9
+  step2_en: >-
+    C first: B 3–6, D 6–10, E 10–11, two days late
+  step2_zh: 先做C：B 3–6，D 6–10，E 10–11，晚两天
+  step2_zh_hk: 先做C：B 3–6，D 6–10，E 10–11，遲兩日
+  s1_en: >-
+    Choose L. Keep A at 0 to 1 and B at 1 to 4. Move C to 4 to 6 with the same technician, while the separate
+    D team works 4 to 8. E stays at 8 to 9. C starts three days late, using three of its five days of
+    float.
+  s1_zh: >-
+    选L。A保持在零到一，B在一到四。C挪到四到六，仍由同一名技术人员做，另一个团队同时在四到八做D。E仍在八到九。C比原来晚三天开始，用了五天浮动时间中的三天。
+  s1_zh_hk: >-
+    揀L。A維持零到一，B喺一到四。C挪去四到六，仍然由同一個技術員做，另一隊人同時喺四到八做D。E仍然喺八到九。C遲咗三日開始，用咗五日浮動時間入面嘅三日。
+  s2_en: >-
+    Doing C first is not equivalent. If C runs at 1 to 3, B waits until 3 to 6, D runs 6 to 10 and E 10
+    to 11: handover is two days late. B unlocks four days of downstream work; C only has to finish before
+    the final step.
+  s2_zh: >-
+    先做C并不等效。如果C在一到三，B就要等到三到六，D在六到十，E在十到十一，交付晚了两天。B完成后才能开始四天的后续工作；C只要在最后一步之前完成就行。
+  s2_zh_hk: >-
+    先做C唔一樣。如果C喺一到三，B就要等到三到六，D喺六到十，E喺十到十一，交付遲咗兩日。B做完先可以開始四日嘅後續工作；C只要喺最後一步之前做完就得。
+  s3_en: >-
+    H restores the parallel plan and also finishes at 9, but costs 1,200 dollars more. It buys no earlier
+    completion, because A, B, D, E still needs nine days. L meets the same deadline at no extra cost.
+  s3_zh: H恢复了原来的并行安排，也在九完工，但要多花一千二百新元。它换不来更早完工，因为A、B、D、E仍然需要九天。L不加钱也能赶上同样的期限。
+  s3_zh_hk: H恢復咗原本同時進行嘅安排，都係九完工，但貴一千二百新加坡元。佢換唔到更早完工，因為A、B、D、E仍然要九日。L唔使加錢都趕得切同一個期限。
+  step3_en: H also ends at 9 but costs S$1,200 more
+  step3_zh: H也在9完工，但多花S$1,200
+  step3_zh_hk: H都係9完工，但貴S$1,200
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if D took five days?
+  title_zh: 如果D要五天呢？
+  title_zh_hk: 如果D要五日呢？
+  en: >-
+    Transfer question: if D took five days instead of four, when would handover be under L, how much float
+    would C have left, and would hiring a second technician help?
+  zh: 迁移问题：如果D要五天而不是四天，按方案L何时交付？C还剩多少浮动时间？另聘一名技术人员会有帮助吗？
+  zh_hk: 延伸問題：如果D要五日而唔係四日，按方案L幾時交付？C仲剩幾多浮動時間？另外請多個技術員會唔會有幫助？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Check the people, not only the arrows
+  title_zh: 既查箭头，也查人手
+  title_zh_hk: 唔止查箭咀，仲要查人手
+  q1_en: Float is room to move
+  q1_zh: 浮动时间是挪动空间
+  q1_zh_hk: 浮動時間係挪動空間
+  q2_en: Order by downstream impact
+  q2_zh: 按下游影响排序
+  q2_zh_hk: 按下游影響排次序
+  s1_en: >-
+    A valid dependency network is a lower bound, not proof of feasibility. Check each person's availability
+    interval by interval, then move noncritical work within its float before buying extra capacity.
+  s1_zh: 先后关系合理的网络图只给出下限，不能证明可行。要按时间段逐段核查每个人的可用情况，先在浮动时间内挪动非关键任务，再考虑花钱增加产能。
+  s1_zh_hk: 先後關係合理嘅網絡圖只係俾出下限，證明唔到做得到。要逐段時間核對每個人有冇空，先喺浮動時間內挪動非關鍵工序，再考慮使錢增加人手。
+  s2_en: >-
+    The two days left beside C are not two spare days on the whole project; B, D and E still control handover.
+    In other networks, resource limits can extend a project. Recalculate if conditions change.
+  s2_zh: C旁边剩下的两天，不是整个项目多出来的两天；B、D和E仍然决定交付时间。在别的网络里，资源限制可能会拉长工期。情况有变，就要重新计算。
+  s2_zh_hk: C旁邊剩低嘅兩日，唔係成個工程多出嚟嘅兩日；B、D同E仍然控制交付時間。喺其他網絡入面，資源限制可能會拉長工期。情況有變，就要重新計過。
+  s3_en: >-
+    The project, durations and prices are invented. This illustrates resource levelling within available
+    float; it does not show that every conflict can be solved by delaying a noncritical task.
+  s3_zh: 项目、工期和价格都是虚构的。本例说明的是在可用浮动时间内做资源平衡，并不表示每一种冲突都能靠推迟非关键任务来解决。
+  s3_zh_hk: 工程、需時同價錢全部都係虛構嘅。呢個例子講嘅係喺可用浮動時間內平衡資源，唔代表所有衝突都可以靠延遲非關鍵工序解決。
+duration_target_s: 194

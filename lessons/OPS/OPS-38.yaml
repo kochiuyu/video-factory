@@ -1,0 +1,335 @@
+id: OPS-38
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: The best supplier score. The missing condition.
+title_zh: 供应商评分最高，却漏了一项条件。
+title_zh_hk: 得分最高的供應商，漏掉的條件
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-38
+  kicker_en: OPS-38
+  kicker_zh: OPS-38
+  kicker_zh_hk: OPS-38
+  title_en: The best supplier score. The missing condition.
+  title_zh: 供应商评分最高，却漏了一项条件。
+  title_zh_hk: 得分最高的供應商，漏掉的條件
+  image: art/best-score-missing-condition-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Procurement guidance separates mandatory requirements from attributes used to compare acceptable offers.
+    Traceability systems also separate a supplier's general status from evidence tied to particular products
+    and transactions. This fictional private purchase uses its own stated material requirement, not a
+    finding about any real supplier.
+  zh: >-
+    采购指南把两类条件分开：一类是必须满足的要求，另一类是用来比较合格报价的指标。可追溯性体系也区分供应商的整体资质，和针对特定产品与交易的证据。这笔虚构的私人采购按自己明示的材料要求执行，不涉及对任何真实供应商的认定。
+  zh_hk: >-
+    採購指引將強制要求，同用嚟比較合格報價嘅評審項目分開。追溯系統亦分開供應商嘅整體資格，同埋同特定產品同交易有關嘅證據。呢宗虛構嘅私人採購，跟嘅係個案自己訂明嘅物料要求，唔係對任何真實供應商嘅判斷。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Published weights and agreed ratings
+  title_zh: 公布的权重和议定的评分
+  title_zh_hk: 已公布的權重及議定評分
+  row1_en: Delivered cost
+  row1_zh: 到货成本
+  row1_zh_hk: 交付總成本
+  row2_en: Delivery performance
+  row2_zh: 交付表现
+  row2_zh_hk: 交付表現
+  row3_en: Product quality
+  row3_zh: 产品质量
+  row3_zh_hk: 產品品質
+  col1_en: Weight
+  col1_zh: 权重
+  col1_zh_hk: 權重
+  col2_en: A
+  col2_zh: A
+  col2_zh_hk: A
+  col3_en: B
+  col3_zh: B
+  col3_zh_hk: B
+  c11: 50%
+  c12: '95'
+  c13: '80'
+  c21: 30%
+  c22: '80'
+  c23: '90'
+  c31: 20%
+  c32: '80'
+  c33: '90'
+  footer_en: >-
+    Analyst's draft: +1 "traceability bonus" for B, not in the method
+  footer_zh: 分析员草稿：给B加1分“可追溯性加分”，不在方法内
+  footer_zh_hk: 分析員建議稿：給B加1分「可追溯性加分」，不在方法內
+  s1_en: >-
+    You manage purchasing for Meranti Stationery, a fictional Penang company. Suppliers A and B quote
+    for the same batch of paper notebooks. Both meet all ordinary product specifications and have safe
+    capacity. Neither has been selected, paid or promised an order.
+  s1_zh: >-
+    你在槟城一家虚构的公司 Meranti Stationery 负责采购。供应商A和B为同一批纸质笔记本报价。两家都符合所有一般产品规格，产能也安全可靠。目前还没有选定任何一家，没有付款，也没有承诺下单。
+  s1_zh_hk: >-
+    你喺檳城一間虛構公司 Meranti Stationery 負責採購。供應商A同B為同一批紙質筆記簿報價。兩間都符合所有一般產品規格，產能亦安全可靠。而家未揀任何一間，未俾錢，亦未承諾落單。
+  s2_en: >-
+    The published method rates delivered cost at 50 percent, delivery performance at 30 and product quality
+    at 20, each from zero to a hundred, higher always better. Management picks the highest weighted score
+    among proposals that meet every mandatory requirement by today's cutoff.
+  s2_zh: >-
+    公布的方法里，到货成本占百分之五十，交付表现占三十，产品质量占二十，每项从零到一百评分，分数越高越好。管理层的规则是：在今天截止前符合全部强制要求的方案里，选加权得分最高的一家。
+  s2_zh_hk: >-
+    已公布嘅方法入面，交付總成本佔百分之五十，交付表現佔三十，產品品質佔二十，每項由零到一百評分，分數越高越好。管理層嘅規則係：喺今日截止前符合晒所有強制要求嘅方案入面，揀加權得分最高嗰份。
+  s3_en: >-
+    An analyst's draft adds a one-point traceability bonus to B, which supplied a material dossier. The
+    analyst says A still wins, so the missing detail cannot matter. The bonus was not in the published
+    method, and the full qualification checklist has not arrived.
+  s3_zh: >-
+    分析员在草稿中给提交了材料证明文件的B加了一分，作为可追溯性加分。分析员说A还是领先，所以缺失的细节不重要。这项加分不在公布的方法之内，完整的资格审核清单也还没送到。
+  s3_zh_hk: >-
+    分析員喺建議稿入面，因為B交咗物料證明文件，就俾B加一分可追溯性加分。分析員話A仍然領先，所以欠缺嘅細節唔重要。呢項加分唔喺已公布嘅方法之內，完整嘅資格審核清單亦未到。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Would you release the recommendation?
+  title_zh: 你会发出推荐意见吗？
+  title_zh_hk: 你會發出呢份建議嗎？
+  en: >-
+    Calculate each published weighted score and the bonus-adjusted ranking. Would you release the recommendation?
+    What must you know about the material requirement before choosing a low bonus, a larger weight or
+    a separate gate?
+  zh: >-
+    按公布的方法算出两家的加权得分，再算加分后的排名。你会发出推荐意见吗？在决定是少量加分、提高权重还是单设准入关口之前，你必须弄清材料要求的哪些内容？
+  zh_hk: >-
+    按已公布嘅方法計出兩間嘅加權得分，再計加分之後嘅排名。你會唔會發出呢份建議？喺決定加少少分、俾較高權重，定係另設資格關口之前，你一定要先了解物料要求嘅邊啲細節？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Traceability was mandatory all along
+  title_zh: 可追溯性本来就是强制要求
+  title_zh_hk: 可追溯性一直是強制要求
+  row1_en: Supplier A
+  row1_zh: 供应商A
+  row1_zh_hk: 供應商A
+  row2_en: Supplier B
+  row2_zh: 供应商B
+  row2_zh_hk: 供應商B
+  col1_en: Published score
+  col1_zh: 公布方法得分
+  col1_zh_hk: 已公布方法得分
+  col2_en: Lot-to-mill evidence
+  col2_zh: 批次与纸厂对应记录
+  col2_zh_hk: 批次與造紙廠記錄
+  col3_en: Eligible today
+  col3_zh: 今天是否合格
+  col3_zh_hk: 今日是否合資格
+  c11: '87.5'
+  c12_en: Pending
+  c12_zh: 待补
+  c12_zh_hk: 有待提交
+  c13_en: 'No'
+  c13_zh: 否
+  c13_zh_hk: 否
+  c21: '85'
+  c22_en: Verified
+  c22_zh: 已核验
+  c22_zh_hk: 已核實
+  c23_en: 'Yes'
+  c23_zh: 是
+  c23_zh_hk: 是
+  footer_en: Cutoff cannot move · no waiver authorised
+  footer_zh: 截止时间不能推迟 · 未批准豁免
+  footer_zh_hk: 截止時間不能延後 · 未批准豁免
+  s1_en: >-
+    The original instructions, sent equally to both suppliers, require verified traceability for the notebook
+    paper before selection. The dossier must link the offered paper lot to its mill and specification,
+    with an independent reviewer's confirmation. It is mandatory, not an optional preference.
+  s1_zh: >-
+    最初发给两家供应商的要求完全相同：选定之前，必须核实笔记本用纸的可追溯性。证明文件要把报价的纸张批次和它的造纸厂及材料规格对应起来，并经独立审核人员确认。这是强制要求，不是可选的偏好。
+  s1_zh_hk: >-
+    最初發俾兩間供應商嘅指示一模一樣：選定之前，筆記簿用紙嘅可追溯性一定要核實。證明文件要將報價嘅紙張批次同佢嘅造紙廠同物料規格連繫起嚟，仲要經獨立審核人員確認。呢個係強制要求，唔係可有可無嘅偏好。
+  s2_en: >-
+    Equivalent evidence is accepted; no certification brand is required. B's complete dossier has been
+    checked and meets the test for this batch. A's mill-link record is still pending, so verification
+    cannot be completed. A's general assurance does not supply the missing link.
+  s2_zh: >-
+    符合标准的等效证据都接受，不要求特定品牌的认证。B的证明文件齐全，已经核验，这批纸符合要求。A将批次和造纸厂对应起来的记录还没补上，所以无法完成核验。A的一般性保证补不上这条证据链。
+  s2_zh_hk: >-
+    符合準則嘅等效證據都接受，唔指定任何認證品牌。B嘅完整文件已經審核，證實呢批紙符合要求。A連繫批次同造紙廠嘅記錄仲未交，所以核實做唔完。A嘅一般保證補唔到呢項欠缺嘅證據。
+  s3_en: >-
+    A's earliest complete submission is next week, and the cutoff cannot move without missing the agreed
+    customer delivery. Missing verification does not prove A's material is improper. But for today's selection,
+    pending is not verified, and no waiver is authorised.
+  s3_zh: >-
+    A最快下周才能交齐，而截止时间一旦推迟，就会耽误已经约定的客户交货。未完成核验，不能证明A的材料有问题。但就今天的选择而言，待核验不等于已核验，管理层也没有批准豁免。
+  s3_zh_hk: >-
+    A最快下星期先交得齊，而截止時間一延後，就會趕唔切同客戶約好嘅交貨。未完成核實，唔證明A嘅物料有問題。但就今日嘅選擇嚟講，待核實唔等於已核實，管理層亦冇批准豁免。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which proposal is eligible now?
+  title_zh: 现在哪份方案合格？
+  title_zh_hk: 而家邊份方案合資格？
+  en: >-
+    Which proposal is eligible now, and which should management select under its stated rule? Repair the
+    evaluation sequence without changing weights after seeing the bids. Explain how you would record A's
+    status without turning incomplete evidence into an accusation.
+  zh: >-
+    现在哪份方案合格？按管理层的规则应该选哪家？在不因看到报价而改权重的前提下，修正评估的先后顺序。再说明你会怎样记录A的状态，而不把证据不全说成指控。
+  zh_hk: >-
+    而家邊份方案合資格？按管理層嘅規則應該揀邊間？唔好因為睇咗報價先改權重，修正評審嘅先後次序。再講吓你會點記錄A嘅狀況，而唔會將證據未齊講成指控。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 24
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: The arithmetic is not the gate
+  title_zh: 算术不是准入关口
+  title_zh_hk: 計數唔係資格關口
+  step1_en: >-
+    A: 47.5 + 24 + 16 = 87.5
+  step1_zh: A：47.5 + 24 + 16 = 87.5
+  step1_zh_hk: A：47.5 + 24 + 16 = 87.5
+  step2_en: >-
+    B: 40 + 27 + 18 = 85
+  step2_zh: B：40 + 27 + 18 = 85
+  step2_zh_hk: B：40 + 27 + 18 = 85
+  s1_en: >-
+    A scores half of 95, plus 0.3 times 80, plus 0.2 times 80: 47.5, 24 and 16, or 87.5.
+  s1_zh: A的得分是九十五的一半，加零点三乘八十，再加零点二乘八十：四十七点五、二十四和十六，合计八十七点五。
+  s1_zh_hk: A嘅得分係九十五嘅一半，加零點三乘八十，再加零點二乘八十：四十七點五、二十四同十六，合共八十七點五。
+  s2_en: >-
+    B scores half of 80, plus 0.3 times 90, plus 0.2 times 90: 40, 27 and 18, or 85. A leads by 2.5 points
+    under the published method.
+  s2_zh: B的得分是八十的一半，加零点三乘九十，再加零点二乘九十：四十、二十七和十八，合计八十五。按公布的方法，A领先二点五分。
+  s2_zh_hk: B嘅得分係八十嘅一半，加零點三乘九十，再加零點二乘九十：四十、二十七同十八，合共八十五。按已公布嘅方法，A領先二點五分。
+  s3_en: >-
+    The unauthorised bonus gives 87.5 against 86, A still ahead by 1.5. Correct arithmetic does not legitimise
+    an extra criterion or show that A qualifies. Pause the recommendation until the requirements are checked.
+  s3_zh: >-
+    加上未经授权的加分，是八十七点五对八十六，A仍领先一点五分。算得对，不代表可以擅自加指标，也说明不了A符合准入条件。先暂缓发出推荐意见，查清原有要求。
+  s3_zh_hk: >-
+    加埋未經授權嘅加分，係八十七點五對八十六，A仍然領先一點五分。計得啱，唔代表可以自己加評審項目，亦證明唔到A符合資格。先暫緩發出建議，查清楚原有要求。
+  step3_en: >-
+    With the bonus: 87.5 vs 86, still A
+  step3_zh: 加分后：87.5对86，仍是A领先
+  step3_zh_hk: 加分後：87.5對86，仍然係A領先
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Qualify first, compare second
+  title_zh: 先查资格，再作比较
+  title_zh_hk: 先查資格，再比較
+  step1_en: Only B passes the mandatory gate
+  step1_zh: 只有B通过强制关口
+  step1_zh_hk: 只有B通過強制關口
+  step2_en: Select B; its score stays 85
+  step2_zh: 选B，得分仍是85
+  step2_zh_hk: 揀B，得分仍然係85
+  s1_en: >-
+    B is verified and meets every other condition. A cannot be verified by today's cutoff. Select B under
+    management's rule. Its score remains 85; do not inflate it or pretend it became the higher-scoring
+    proposal.
+  s1_zh: >-
+    B已通过核验，也符合其他所有条件。A在今天截止前无法完成核验。按管理层的规则选B。B的得分仍是八十五，不要抬高，也不要假装它变成了得分更高的一家。
+  s1_zh_hk: B已經核實，亦符合其他所有條件。A喺今日截止前核實唔到。按管理層嘅規則揀B。B嘅得分仍然係八十五，唔好將佢抬高，亦唔好扮佢變咗得分較高嗰份。
+  s2_en: >-
+    Giving B three bonus points would happen to reverse this ranking, but still treats mandatory evidence
+    as exchangeable for other strengths. A supplier with a bigger cost advantage could win while failing.
+    A gate excludes that substitution; it is not just a very large weight.
+  s2_zh: >-
+    给B加三分，碰巧能扭转这次的排名，但这还是把强制证据当成可以用其他优势交换的东西。成本优势更大的供应商，即使不合格也可能胜出。准入关口排除的正是这种替换，它不只是一个很大的权重。
+  s2_zh_hk: >-
+    俾B加三分，啱啱好可以扭轉今次嘅排名，但仍然係將強制證據當成可以用其他優勢交換嘅嘢。成本優勢更大嘅供應商，就算唔合格都可能贏。資格關口排除嘅正正係呢種替換，佢唔只係一個好大嘅權重。
+  s3_en: >-
+    Record A as: required lot-to-mill link pending, verification incomplete at cutoff. Not fraudulent,
+    not unsafe. Record what B's reviewer checked and the batch covered. A complete future dossier can
+    support a new decision, but not today's.
+  s3_zh: >-
+    对A应记录为：批次与造纸厂的对应记录待补，截止时尚未完成核验。不能写成欺诈，也不能写成不安全。对B要记录审核人员核查了什么、覆盖哪个批次。日后补齐的文件可以支持新的决定，但不能用于今天。
+  s3_zh_hk: >-
+    對A應該記錄為：批次與造紙廠嘅連繫記錄有待提交，截止時未完成核實。唔可以寫成欺詐，亦唔可以寫成唔安全。對B要記錄審核人員查過乜嘢、涵蓋邊個批次。日後交齊嘅文件可以支持新嘅決定，但唔可以用喺今日。
+  step3_en: >-
+    Record A: "lot-to-mill link pending"
+  step3_zh: 记录A：“批次与纸厂对应记录待补”
+  step3_zh_hk: 記錄A：「批次與造紙廠記錄有待提交」
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if A's record arrived before the cutoff?
+  title_zh: 如果A在截止前补齐记录呢？
+  title_zh_hk: 如果A喺截止前交齊記錄呢？
+  en: >-
+    Transfer question: if A's mill-link record arrived and passed review before today's cutoff, which
+    supplier would management select under its rule, and would the analyst's bonus play any part?
+  zh: 迁移问题：如果A的造纸厂对应记录在今天截止前送到并通过审核，按管理层的规则应该选哪家？分析员的加分还有作用吗？
+  zh_hk: 延伸問題：如果A嘅造紙廠記錄喺今日截止前交到，又通過審核，按管理層嘅規則應該揀邊間？分析員嘅加分仲有冇作用？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Check the gate before the score
+  title_zh: 先过关口，再看分数
+  title_zh_hk: 先過關口，再睇分數
+  q1_en: A gate is not a weight
+  q1_zh: 关口不是权重
+  q1_zh_hk: 關口唔係權重
+  q2_en: Pending is not verified
+  q2_zh: 待核验不等于已核验
+  q2_zh_hk: 待核實唔等於已核實
+  s1_en: >-
+    Separate must-have evidence from negotiable performance advantages before collecting quotes. Check
+    which proposals meet every mandatory condition, then rank only those with the published weights.
+  s1_zh: 收集报价之前，先把必须具备的证据和可以权衡的表现优势分开。先核查哪些方案符合全部强制条件，再只对这些方案按公布的权重排名。
+  s1_zh_hk: 收集報價之前，先將一定要有嘅證據，同可以權衡嘅表現優勢分開。先查核邊啲方案符合晒所有強制條件，再淨係對呢啲方案按已公布嘅權重排名。
+  s2_en: >-
+    Gates should reflect genuine, proportionate needs stated in advance; making every desirable attribute
+    a gate can exclude workable suppliers. Do not invent a new gate after seeing the bids to favour a
+    preferred bidder.
+  s2_zh: >-
+    准入关口应该反映真实、相称的需要，并事先说明；把每项理想条件都设成关口，可能把可行的供应商排除在外。也不要在看到报价后临时新设关口，去偏袒心仪的供应商。
+  s2_zh_hk: >-
+    資格關口應該反映真實、合乎比例嘅需要，仲要事先講明；將每項理想條件都設成關口，可能會將做得到嘅供應商排除咗。亦唔好睇完報價先臨時加關口，去偏袒心水嘅供應商。
+  s3_en: >-
+    Meranti Stationery, the suppliers and all figures are invented. The cited traceability system illustrates
+    a distinction; it is not a certification verdict on these notebooks.
+  s3_zh: Meranti Stationery、两家供应商和全部数字都是虚构的。引用的可追溯性体系只用来说明概念区别，不是对这批笔记本的认证结论。
+  s3_zh_hk: Meranti Stationery、兩間供應商同全部數字都係虛構嘅。引用嘅追溯系統只係用嚟說明概念上嘅分別，唔係對呢批筆記簿嘅認證結論。
+duration_target_s: 192

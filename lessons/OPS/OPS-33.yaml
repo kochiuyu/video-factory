@@ -1,0 +1,323 @@
+id: OPS-33
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: A sample passed. Did the shipment pass?
+title_zh: 样本通过了，整批货也通过了吗？
+title_zh_hk: 樣本合格，整批貨也合格嗎？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-33
+  kicker_en: OPS-33
+  kicker_zh: OPS-33
+  kicker_zh_hk: OPS-33
+  title_en: A sample passed. Did the shipment pass?
+  title_zh: 样本通过了，整批货也通过了吗？
+  title_zh_hk: 樣本合格，整批貨也合格嗎？
+  image: art/sample-passed-shipment-passed-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Quality guidance separates a decision about one delivered lot from monitoring a production process.
+    Acceptance sampling uses a defined sample and decision rule, and accepting a lot is not a certificate
+    that every unit conforms. The buyer, supplier, plans and results here are fictional, not a named standard.
+  zh: >-
+    质量管理指南把对单个到货批次作决定，和监控制造过程区分开来。验收抽样按规定取样、按规则判定；接收一批货，并不等于证明每件产品都合格。课堂上的买方、供应商、抽样模板和结果都是虚构的，不对应任何具名标准。
+  zh_hk: >-
+    品質管理指引將兩件事分開：決定點處置一批已經交付嘅貨，同埋監察生產過程。驗收抽樣按明確嘅抽樣安排同判定規則去做；接納一批貨，唔等於證明每件貨都符合規格。課堂上嘅買方、供應商、抽樣方案同結果全部都係虛構嘅，唔係任何具名標準。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Two sampling templates for 1,000 sleeves
+  title_zh: 1,000个布套，两套抽样模板
+  title_zh_hk: 1,000個布套，兩套抽樣方案
+  row1_en: Template S
+  row1_zh: 模板 S
+  row1_zh_hk: S 方案
+  row2_en: Template R
+  row2_zh: 模板 R
+  row2_zh_hk: R 方案
+  col1_en: Random sample
+  col1_zh: 随机样本
+  col1_zh_hk: 隨機樣本
+  col2_en: Accept lot if
+  col2_zh: 整批接收条件
+  col2_zh_hk: 批次接納條件
+  col3_en: Reject lot if
+  col3_zh: 整批拒收条件
+  col3_zh_hk: 批次拒收條件
+  c11_en: 50 sleeves
+  c11_zh: 50个布套
+  c11_zh_hk: 50個布套
+  c12_en: 0 or 1 nonconforming
+  c12_zh: 0或1个不合格
+  c12_zh_hk: 0或1個不符合規格
+  c13_en: 2 or more
+  c13_zh: 2个及以上
+  c13_zh_hk: 2個或以上
+  c21_en: 50 sleeves
+  c21_zh: 50个布套
+  c21_zh_hk: 50個布套
+  c22_en: 0, 1 or 2 nonconforming
+  c22_zh: 0、1或2个不合格
+  c22_zh_hk: 0、1或2個不符合規格
+  c23_en: 3 or more
+  c23_zh: 3个及以上
+  c23_zh_hk: 3個或以上
+  footer_en: >-
+    Nonconforming: print more than 2 mm off position
+  footer_zh: 不合格：印花偏离超过2毫米
+  footer_zh_hk: 不符合規格：印花偏離超過2毫米
+  s1_en: >-
+    You buy 1,000 printed fabric sleeves for desk accessories at Desk Lane, a fictional Shenzhen retailer.
+    Only cosmetic print alignment is assessed; safety and all other requirements have passed separately.
+    A sleeve is nonconforming if its print is more than 2 millimetres off. Exactly 2 conforms.
+  s1_zh: >-
+    你在深圳一家虚构的零售商 Desk Lane 负责采购，订了一千个桌面配件用的印花布套。这次只评估印花位置是否影响外观，安全和其他要求都已另外通过检查。印花偏离超过两毫米，布套就算不合格；恰好两毫米仍算合格。
+  s1_zh_hk: >-
+    你喺深圳一間虛構零售商 Desk Lane 負責採購，買咗一千個桌面配件用嘅印花布套。今次只評估影響外觀嘅印花位置，安全同其他要求已經另外通過查驗。印花偏離超過兩毫米，布套就唔符合規格；啱啱兩毫米就仍然符合。
+  s2_en: >-
+    Two templates each draw 50 different sleeves at random, without replacement, from the whole lot. Template
+    S accepts the lot with at most one nonconforming sleeve; template R accepts at most two. A signed
+    instruction must select one template for this lot before inspection.
+  s2_zh: >-
+    两套模板都从整批货中随机抽取五十个不同的布套，抽出后不放回。模板 S 允许样本中最多一个不合格，就接收整批；模板 R 允许最多两个。检验前，必须用一份签字指令为这批货选定一套模板。
+  s2_zh_hk: >-
+    兩套方案都係由成批貨入面隨機抽五十個唔同嘅布套，抽完唔放返入去。S 方案容許樣本最多一個唔符合規格，就接納成批貨；R 方案就容許最多兩個。檢驗之前，一定要用一份已簽署嘅指令，幫呢批貨揀定一套方案。
+  s3_en: >-
+    Under either template, known nonconforming sample sleeves are withheld and replaced before shipping.
+    Both cost the same, and no loss value or risk target is supplied. The buyer has buffer stock, nothing
+    is released, and the signed instruction and results open in round two.
+  s3_zh: >-
+    不管用哪套模板，样本中已知的不合格布套都要扣下，换上合格品后才能发货。两套模板成本相同，案例没有给出损失金额或风险目标。买方有缓冲库存，货还没有放行，签字指令和检验结果要到第二轮才公开。
+  s3_zh_hk: >-
+    無論用邊套方案，樣本入面已知唔符合規格嘅布套都要扣起，換上合格嘅先可以出貨。兩套方案成本一樣，個案冇俾損失金額或者風險目標。買方有緩衝存貨，貨仲未放行，已簽署嘅指令同檢驗結果要第二輪先公開。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which template, and what must you check?
+  title_zh: 选哪套模板，要先核查什么？
+  title_zh_hk: 揀邊套方案，要先查核乜嘢？
+  en: >-
+    Which template would you provisionally prefer for a future order, and what risk trade-off matters?
+    What must you check before releasing this lot? Does either template promise zero nonconforming sleeves
+    in the shipment?
+  zh: >-
+    对未来类似的订单，你会暂时倾向哪套模板？要权衡哪些风险？决定是否放行这批货之前，必须核查什么？有没有哪套模板能保证发出的货一个不合格的也没有？
+  zh_hk: 日後遇到類似訂單，你會暫時傾向邊套方案？要權衡邊啲風險？決定呢批貨放唔放行之前，一定要查核乜嘢？有冇邊套方案可以保證出貨嘅布套全部符合規格？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: S was signed. The sample found two.
+  title_zh: 签字选定S，样本发现两个
+  title_zh_hk: 已簽署S，樣本搵到兩個
+  row1_en: Lot with 20 of 1,000 nonconforming
+  row1_zh: 1,000个中有20个不合格
+  row1_zh_hk: 1,000個中有20個不符合規格
+  row2_en: Lot with 100 of 1,000 nonconforming
+  row2_zh: 1,000个中有100个不合格
+  row2_zh_hk: 1,000個中有100個不符合規格
+  col1_en: S accepts (at most 1)
+  col1_zh: S接收（最多1个）
+  col1_zh_hk: S接納（最多1個）
+  col2_en: R accepts (at most 2)
+  col2_zh: R接收（最多2个）
+  col2_zh_hk: R接納（最多2個）
+  c11: 73.60%
+  c12: 92.64%
+  c21: 3.08%
+  c22: 10.56%
+  footer_en: Hypothetical comparison lots, not estimates of this lot
+  footer_zh: 假设的对照批次，不是对本批次的估计
+  footer_zh_hk: 假設嘅比較批次，唔係對呢批貨嘅估計
+  s1_en: >-
+    The signed instruction selected S before sampling. The verified random sample has two nonconforming
+    sleeves and 48 conforming. No measurement or selection error is found. The supplier proposes recording
+    R instead, because the same sample would then pass. No amendment has been authorised.
+  s1_zh: >-
+    这批货的签字指令在抽样前就选定了 S。经核实，随机样本中有两个不合格布套、四十八个合格布套，没有发现测量错误或抽样不当。供应商提议改记为 R，因为同一个样本按 R 就能通过。但没有任何经授权的修改。
+  s1_zh_hk: >-
+    已簽署嘅批次指令喺抽樣之前已經揀定 S。經核實，隨機樣本有兩個布套唔符合規格，四十八個符合，冇發現量度或者抽樣失誤。供應商建議改為記錄用 R，因為同一個樣本按 R 就會通過。但雙方冇同意任何獲授權嘅修訂。
+  s2_en: >-
+    Rejection means hold this lot, not discard it. The supplier must screen all 1,000 sleeves, correct
+    or replace every failure found, and document the work. Then the buyer draws one fresh random sample
+    of 50 using S again. Repeated sampling until a pass is not allowed.
+  s2_zh: >-
+    拒收的意思是暂扣这批货，不是报废。供应商必须逐一筛查全部一千个布套，整改或更换发现的每个不合格品，并记录处理过程。之后，买方再按 S 重新随机抽五十个。不能反复抽样直到通过为止。
+  s2_zh_hk: >-
+    拒收即係扣起呢批貨，唔係掉晒佢。供應商要逐個檢查成批一千個布套，修正或者更換每個搵到嘅唔合格品，仲要記錄低做過嘅工作。之後買方再用 S，重新隨機抽五十個。唔可以不停抽樣抽到過關為止。
+  s3_en: >-
+    The table gives exact acceptance probabilities for two hypothetical incoming lots, one with 20 nonconforming
+    sleeves and one with 100. They are comparison scenarios, not estimates of this lot's unknown total,
+    and describe the first decision before any screening.
+  s3_zh: >-
+    表中给出两个假设到货批次的精确接收概率：一批有二十个不合格布套，另一批有一百个。这只是对照情景，不是对本批货不合格总数的估计，描述的是筛查之前的首次判定。
+  s3_zh_hk: >-
+    表入面列出兩個假設來貨批次嘅精確接納概率：一批有二十個唔符合規格，另一批有一百個。呢啲只係比較情境，唔係對呢批貨唔合格總數嘅估計，講嘅係全批篩查之前嘅首次判定。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Accept under R, or reject under S?
+  title_zh: 按R接收，还是按S拒收？
+  title_zh_hk: 按R接納，定係按S拒收？
+  en: >-
+    Accept under R, or record rejection under S and follow the correction route? Use the two hypothetical
+    lots to explain the producer and buyer risk trade-off, and say what two failures do and do not establish.
+  zh: >-
+    按 R 接收，还是按 S 记录拒收并走整改流程？用两个假设批次说明生产者和买方之间的风险权衡，再说清楚发现两个不合格品，能说明什么，不能说明什么。
+  zh_hk: >-
+    你會按 R 接納，定係按 S 記錄拒收，再按程序糾正？用兩個假設批次講吓生產者同買方之間嘅風險取捨，再講清楚搵到兩個唔合格，證明到乜嘢，又證明唔到乜嘢。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 24
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Apply the selected rule
+  title_zh: 执行已选定的规则
+  title_zh_hk: 執行已揀定嘅規則
+  step1_en: >-
+    Two exceeds S's limit of one: reject, hold
+  step1_zh: 2个超过S的上限1个：拒收、暂扣
+  step1_zh_hk: 2個超過S嘅上限1個：拒收、扣起
+  step2_en: 2 ÷ 50 = 4% is a sample rate, not 40 sleeves
+  step2_zh: 2 ÷ 50 = 4%是样本比例，不是40个
+  step2_zh_hk: 2 ÷ 50 = 4%係樣本比例，唔係40個
+  s1_en: >-
+    Two exceeds template S's acceptance number of one, so record rejection and hold the lot. Removing
+    only the two observed failures is not enough; S requires the documented whole-lot correction route.
+  s1_zh: 两个超过了模板 S 的接收上限一个，所以要记录拒收并暂扣这批货。只拿走看到的两个不合格品不够；按 S，必须走有记录的整批整改流程。
+  s1_zh_hk: 兩個超過咗 S 方案接納上限嘅一個，所以要記錄拒收，扣起呢批貨。淨係攞走見到嘅兩個唔合格品唔夠；按 S，一定要走有記錄嘅全批糾正程序。
+  s2_en: >-
+    The sample rate is 2 divided by 50, or 4 percent. It does not establish exactly 40 failures among
+    1,000. Two failures prove the lot was not defect-free, but not that every sleeve fails.
+  s2_zh: >-
+    样本中的不合格比例是二除以五十，也就是百分之四。这不能说明一千个里正好有四十个不合格。两个不合格品证明这批货不是零缺陷，但不能证明每个布套都不合格。
+  s2_zh_hk: 樣本嘅唔合格比例係二除五十，即係百分之四。咁唔代表一千個入面啱啱有四十個唔合格。兩個唔合格證明呢批貨唔係零缺陷，但證明唔到每個布套都唔合格。
+  s3_en: >-
+    Two is within R's limit, but R was not selected. Quietly substituting the passing template would misstate
+    which procedure this lot satisfied. A future change needs review before future results exist.
+  s3_zh: 两个在 R 的上限之内，但这次选的不是 R。悄悄换成能通过的模板，就是错报了这批货满足的是哪套程序。以后要改模板，必须在出结果之前经过审核。
+  s3_zh_hk: >-
+    兩個喺 R 嘅上限之內，但今次揀嘅唔係 R。靜靜雞換成會過關嘅方案，就係錯報咗呢批貨符合嘅係邊套程序。日後要改方案，一定要喺有結果之前經過審核。
+  step3_en: Switching to R now misstates the procedure
+  step3_zh: 现在改成R就是错报了程序
+  step3_zh_hk: 而家改做R就係錯報程序
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Whose risk changes?
+  title_zh: 谁的风险变了？
+  title_zh_hk: 邊個嘅風險變咗？
+  step1_en: >-
+    20 per 1,000: S rejects 26.40%, R 7.36%
+  step1_zh: 千分之二十：S拒收26.40%，R拒收7.36%
+  step1_zh_hk: 千分之二十：S拒收26.40%，R拒收7.36%
+  step2_en: >-
+    100 per 1,000: S accepts 3.08%, R 10.56%
+  step2_zh: 千分之一百：S接收3.08%，R接收10.56%
+  step2_zh_hk: 千分之一百：S接納3.08%，R接納10.56%
+  s1_en: >-
+    At the hypothetical 20-in-1,000 level, S rejects 100 minus 73.60, or 26.40 percent of such lots. R
+    rejects 7.36 percent. If that level were agreed acceptable, these show producer's risk: rejecting
+    an acceptable lot.
+  s1_zh: >-
+    在一千个中有二十个不合格的假设水平下，S 会拒收这类批次的百分之一百减七十三点六，也就是百分之二十六点四；R 拒收百分之七点三六。如果约定这一水平可接受，这就是生产者风险：合格水平的批次仍被拒收。
+  s1_zh_hk: >-
+    喺一千個有二十個唔合格嘅假設水平下，S 會拒收呢類批次嘅百分之一百減七十三點六，即係百分之二十六點四；R 就拒收百分之七點三六。如果雙方同意呢個水平可以接受，呢啲就係生產者風險：可接受嘅批次都可能被拒收。
+  s2_en: >-
+    At the 100-in-1,000 level, S accepts 3.08 percent of such lots and R accepts 10.56. If that level
+    were unacceptable, these show consumer's risk. They are not the chance this inspected lot is poor.
+  s2_zh: >-
+    在一千个中有一百个不合格的水平下，S 会接收这类批次的百分之三点零八，R 接收百分之十点五六。如果这一水平不可接受，这就是消费者风险。它们不是本批货质量差的概率。
+  s2_zh_hk: >-
+    喺一千個有一百個唔合格嘅水平下，S 會接納呢類批次嘅百分之三點零八，R 就接納百分之十點五六。如果呢個水平唔可以接受，呢啲就係消費者風險。佢哋唔係呢批貨品質差嘅概率。
+  s3_en: >-
+    Every sample S accepts, R also accepts, plus samples with exactly two failures. R cuts rejection at
+    both levels, helping the producer at the better level and exposing the buyer at the poorer one. Choosing
+    whichever template passes is simply R's rule.
+  s3_zh: >-
+    S 接收的每一种样本结果，R 也接收，R 还多接收恰好两个不合格的样本。R 在两个水平下都降低了拒收概率：在较好水平下对生产者有利，在较差水平下买方风险更大。哪套能通过就用哪套，实际上就是 R 的规则。
+  s3_zh_hk: >-
+    凡係 S 接納嘅樣本結果，R 都接納，R 仲多接納啱啱兩個唔合格嘅樣本。R 喺兩個水平下都降低咗拒收概率：較佳水平下對生產者有利，較差水平下就令買方風險更大。邊套過關就用邊套，實際上即係 R 嘅規則。
+  step3_en: R helps the producer, exposes the buyer
+  step3_zh: R对生产者有利，买方风险更大
+  step3_zh_hk: R對生產者有利，買方風險更大
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if the sample had one failure?
+  title_zh: 如果样本只有一个不合格呢？
+  title_zh_hk: 如果樣本得一個唔合格呢？
+  en: >-
+    Transfer question: if the sample under S had found exactly one nonconforming sleeve, what would you
+    record, what must still happen to that sleeve, and what would acceptance still not prove?
+  zh: 迁移问题：如果按 S 抽样只发现一个不合格布套，你会记录什么结论？这个布套还必须怎样处理？接收这批货，仍然不能证明什么？
+  zh_hk: 延伸問題：如果按 S 抽樣只係搵到一個唔符合規格嘅布套，你會記錄乜嘢結論？嗰個布套仲要點處理？接納咗呢批貨，仍然證明唔到乜嘢？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Apply the rule you signed
+  title_zh: 按签字的规则执行
+  title_zh_hk: 按已簽署嘅規則執行
+  q1_en: A sample decision is not a census
+  q1_zh: 抽样判定不等于全检
+  q1_zh_hk: 抽樣判定唔等於全檢
+  q2_en: Do not pick the rule after the result
+  q2_zh: 不要先看结果再选规则
+  q2_zh_hk: 唔好睇完結果先揀規則
+  s1_en: >-
+    An acceptance number is a sample decision threshold, not permission to ship known failures or a guaranteed
+    maximum defect rate. Report both the stated rule and the remaining uncertainty.
+  s1_zh: 接收上限只是样本的判定门槛，不代表可以发出已知的不合格品，也不保证不合格率的上限。要同时报告所用的规则和仍然存在的不确定性。
+  s1_zh_hk: 接納上限只係樣本嘅判定門檻，唔代表可以出已知唔合格嘅貨，亦唔保證唔合格率有上限。要同時報告用咗嘅規則，同埋仍然存在嘅不確定性。
+  s2_en: >-
+    For future orders, agree quality reference levels, tolerable risks, inspection effort and correction
+    duties before choosing a plan. A more permissive threshold does not improve manufacturing quality;
+    it changes which samples pass.
+  s2_zh: 对未来的订单，要先约定质量基准水平、可承受的风险、检验投入和整改责任，再选择抽样模板。放宽门槛并不会提高生产质量，只是改变了哪些样本能通过。
+  s2_zh_hk: 日後嘅訂單，要先議定品質參考水平、可承受嘅風險、檢驗投入同糾正責任，先至揀抽樣方案。放寬門檻唔會令生產品質變好，只係改變咗邊啲樣本會過關。
+  s3_en: >-
+    Desk Lane, the supplier and all figures are invented. The probabilities are exact for the stated hypothetical
+    lots; neither template is a named standard or universally optimal.
+  s3_zh: Desk Lane、供应商和全部数字都是虚构的。表中概率只对所述的假设批次精确成立；两套模板都不是具名标准，也不是普遍最优的方案。
+  s3_zh_hk: Desk Lane、供應商同全部數字都係虛構嘅。表入面嘅概率只係對所講嘅假設批次精確成立；兩套方案都唔係具名標準，亦唔係普遍最好嘅方案。
+duration_target_s: 192

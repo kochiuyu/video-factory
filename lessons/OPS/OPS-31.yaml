@@ -1,0 +1,335 @@
+id: OPS-31
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: The truck is half empty. Is there room?
+title_zh: 货车还空着一半，装得下吗？
+title_zh_hk: 貨車還空着一半，放得下嗎？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-31
+  kicker_en: OPS-31
+  kicker_zh: OPS-31
+  kicker_zh_hk: OPS-31
+  title_en: The truck is half empty. Is there room?
+  title_zh: 货车还空着一半，装得下吗？
+  title_zh_hk: 貨車還空着一半，放得下嗎？
+  image: art/half-empty-is-there-room-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    On 25 September 2025, Hong Kong's Transport and Logistics Bureau answered a Legislative Council question
+    about vehicle loads, covering load security and choosing suitable vehicles. It does not establish
+    any truck's capacity. The wholesaler, vehicles, prices and quantities here are invented, and this
+    is a procurement comparison, not loading instructions.
+  zh: >-
+    2025年9月25日，香港运输及物流局就车辆载货问题答复了立法会的提问，内容涉及货物固定，以及如何选择合适的车辆。这份答复不能用来确定任何一辆货车的装载能力。课堂上的批发商、车辆、价格和数量都是虚构的。这是一道采购方案比较题，不是装车指南。
+  zh_hk: >-
+    2025年9月25日，香港運輸及物流局回覆立法會有關車輛載貨嘅提問，內容講到固定貨物，同埋點樣揀合適嘅車輛。呢份答覆並冇確定任何一架貨車嘅裝載能力。課堂上嘅批發商、車輛、價錢同數量全部都係虛構嘅。呢條係採購方案比較題，唔係裝車指引。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Eight pallets, one trip per vehicle
+  title_zh: 八个托盘，每辆车只跑一趟
+  title_zh_hk: 八塊卡板，每架車只走一趟
+  row1_en: >-
+    A: one large truck
+  row1_zh: A：一辆大货车
+  row1_zh_hk: A：一輛大貨車
+  row2_en: >-
+    B: two small trucks
+  row2_zh: B：两辆小货车
+  row2_zh_hk: B：兩輛小貨車
+  col1_en: Cargo allowance
+  col1_zh: 载重量
+  col1_zh_hk: 載貨限額
+  col2_en: All-in charge
+  col2_zh: 全包费用
+  col2_zh_hk: 全包費用
+  col3_en: Trips
+  col3_zh: 趟数
+  col3_zh_hk: 趟數
+  c11_en: 3,000 kg
+  c11_zh: 3,000公斤
+  c11_zh_hk: 3,000公斤
+  c12: HK$1,800
+  c13_en: One
+  c13_zh: 一趟
+  c13_zh_hk: 一趟
+  c21_en: 900 kg each
+  c21_zh: 每辆900公斤
+  c21_zh_hk: 每輛900公斤
+  c22_en: HK$2,200 total
+  c22_zh: 合计HK$2,200
+  c22_zh_hk: 合共HK$2,200
+  c23_en: One each
+  c23_zh: 每辆一趟
+  c23_zh_hk: 每輛一趟
+  footer_en: Eight identical pallets × 180 kg, same venue tomorrow
+  footer_zh: 八个相同托盘 × 180公斤，明天送到同一会场
+  footer_zh_hk: 八塊相同卡板 × 180公斤，明天送到同一場地
+  s1_en: >-
+    You coordinate an exhibition delivery for a fictional Hong Kong household-goods wholesaler. Eight
+    identical palletised displays must reach the same venue tomorrow morning. Each loaded pallet weighs
+    180 kilograms, including pallet and packaging.
+  s1_zh: >-
+    你为一家虚构的香港家居用品批发商协调展会送货。八件规格相同、用托盘承载的展品，都必须在明天上午送到同一个会场。每个装货托盘重一百八十公斤，包括托盘和包装。
+  s1_zh_hk: >-
+    你幫一間虛構嘅香港家居用品批發商安排送貨去展覽場地。八件一模一樣、用卡板裝住嘅展品，聽朝一定要全部送到同一個場地。每塊載貨卡板連卡板同包裝，重一百八十公斤。
+  s2_en: >-
+    Package A is one large truck with a 3,000-kilogram cargo allowance for 1,800 Hong Kong dollars. Package
+    B is two small trucks, 900 kilograms each, for 2,200 dollars in total. Each vehicle makes one trip
+    before the receiving window closes, with no extra trip or vehicle.
+  s2_zh: >-
+    A方案是一辆大货车，载重量三千公斤，费用一千八百港元。B方案是两辆小货车，每辆载重量九百公斤，合计两千二百港元。收货时间窗结束前，每辆车只能跑一趟，不能加跑，也不能另派车。
+  s2_zh_hk: >-
+    A方案係一架大貨車，載貨限額三千公斤，收費一千八百港元。B方案係兩架細貨車，每架九百公斤，合共兩千二百港元。收貨時間窗完結之前，每架車只可以走一趟，冇第二趟，亦冇額外車輛。
+  s3_en: >-
+    Prices include drivers, handling, securing and fuel. Both packages arrive in the same window, and
+    venue access is fine for either. Payload here is the cargo allowance after non-cargo weights, not
+    gross vehicle weight. Nothing is booked yet, so missing loading details can still be obtained.
+  s3_zh: >-
+    报价已包括司机、装卸、货物固定和燃油。两个方案的到达时间窗相同，两种车型都能进场。这里的载重量是扣除非货物重量后还能装的货，不是车辆总重。现在还没有下单，缺少的装载资料还可以先补齐。
+  s3_zh_hk: >-
+    報價已經包埋司機、搬運、固定貨物同燃油。兩個方案嘅到達時間窗一樣，兩種車都入得場地。呢度嘅載貨限額，係扣除非貨物重量之後可以載嘅貨，唔係車輛總重。而家仲未落訂，欠缺嘅裝載資料仲可以先問清楚。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: One large truck or two small ones?
+  title_zh: 一辆大货车，还是两辆小货车？
+  title_zh_hk: 一架大貨車，定係兩架細貨車？
+  en: >-
+    Would you provisionally choose one large truck or two small trucks? Compare the quoted weight capacity
+    and cost, then name the missing information you need before booking.
+  zh: 你会暂时选一辆大货车，还是两辆小货车？先比较报价所列的载重量和费用，再说说下单前还缺哪些信息。
+  zh_hk: 你會暫時揀一架大貨車，定係兩架細貨車？先比較報價列出嘅載貨限額同費用，再講吓訂車之前仲欠邊啲資料。
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: The floor plan arrives
+  title_zh: 装载评估来了
+  title_zh_hk: 裝載評估到咗
+  row1_en: >-
+    A: large truck
+  row1_zh: A：大货车
+  row1_zh_hk: A：大貨車
+  row2_en: >-
+    B: each small truck
+  row2_zh: B：每辆小货车
+  row2_zh_hk: B：每輛小貨車
+  col1_en: Usable floor
+  col1_zh: 可用地板
+  col1_zh_hk: 可用地板
+  col2_en: Inside height
+  col2_zh: 内高
+  col2_zh_hk: 車廂內高
+  col3_en: Safety-checked load
+  col3_zh: 已核实可装
+  col3_zh_hk: 已核實可載
+  c11_en: 4.00 × 2.00 m
+  c11_zh: 4.00 × 2.00米
+  c11_zh_hk: 4.00 × 2.00米
+  c12_en: 3.00 m
+  c12_zh: 3.00米
+  c12_zh_hk: 3.00米
+  c13_en: 6 pallets
+  c13_zh: 6个托盘
+  c13_zh_hk: 6塊卡板
+  c21_en: 2.50 × 2.00 m
+  c21_zh: 2.50 × 2.00米
+  c21_zh_hk: 2.50 × 2.00米
+  c22_en: 2.00 m
+  c22_zh: 2.00米
+  c22_zh_hk: 2.00米
+  c23_en: 4 pallets
+  c23_zh: 4个托盘
+  c23_zh_hk: 4塊卡板
+  footer_en: Pallet 1.20 × 1.00 m, 1.40 m high; no stacking
+  footer_zh: 托盘1.20 × 1.00米，高1.40米；禁止堆叠
+  footer_zh_hk: 卡板1.20 × 1.00米，高1.40米；不得堆疊
+  s1_en: >-
+    The carrier returns the full loading assessment. Each upright pallet needs a planning footprint of
+    1.20 by 1.00 metres and stands 1.40 metres high. The displays cannot support another pallet, so stacking
+    is prohibited. They cannot be tipped or repacked, and there is no double deck.
+  s1_zh: >-
+    承运商给出了完整的装载评估。每个托盘直立时，规划占地是一点二米乘一米，高一点四米。这些展品上面不能再压一个托盘，所以禁止堆叠，也不能倾倒放置或重新包装，承运商也不提供双层装载设备。
+  s1_zh_hk: >-
+    承運商交嚟完整嘅裝載評估。每塊卡板企直擺，要預留一點二米乘一米嘅地面空間，高一點四米。呢啲展品頂唔住另一塊卡板，所以唔准疊，亦唔可以打側擺或者重新包裝，承運商都冇雙層裝載設備。
+  s2_en: >-
+    Truck A has a clear floor of 4.00 by 2.00 metres and is 3 metres high inside. Each B truck has 2.50
+    by 2.00 metres and is 2 metres high. Every rear door opening is 1.80 metres wide and 1.60 metres high,
+    so one upright pallet can pass through.
+  s2_zh: >-
+    A车的无障碍可用地板是四米乘两米，车厢内高三米。B的每辆车可用地板是二点五米乘两米，内高两米。每辆车的后门净开口都是宽一点八米、高一点六米，单个托盘直立就能通过。
+  s2_zh_hk: >-
+    A車嘅可用地板淨尺寸係四米乘兩米，車廂內高三米。B每架車嘅可用地板係二點五米乘兩米，內高兩米。每架車嘅尾門淨開口都係一點八米闊、一點六米高，一塊卡板企直就過得到。
+  s3_en: >-
+    The carrier has verified restraint, axle distribution, floor strength and handling for six pallets
+    in A, or four in each B truck. These checks are given assumptions, not results of an area calculation.
+    Pallets stay on one floor level, and all first-round prices and deadlines stay fixed.
+  s3_zh: >-
+    承运商已核实：A装六个托盘、B每辆装四个托盘时，货物固定、轴荷分布、地板强度和装卸都符合要求。这些核查结果是题目给定的假设，不是从面积算出来的。托盘只能放在同一层地板上，第一轮的价格和时限都不变。
+  s3_zh_hk: >-
+    承運商已經核實：A載六塊卡板、B每架載四塊卡板，固定貨物、車軸負荷分佈、地板承重同搬運都符合要求。呢啲核查結果係題目俾嘅假設，唔係由面積計出嚟。卡板只可以擺喺同一層地板，第一輪嘅價錢同限期全部不變。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which package carries all eight?
+  title_zh: 哪个方案能运完八个托盘？
+  title_zh_hk: 邊個方案載得晒八塊卡板？
+  en: >-
+    Which quoted package can carry all eight pallets in one trip per vehicle? Show a floor-space and weight
+    check, and explain why spare tonnes or cubic metres cannot rescue the other package.
+  zh: 每辆车只跑一趟，哪个报价方案能运完八个托盘？请核查地板空间和重量，并解释为什么剩余的载重量或容积也救不了另一个方案。
+  zh_hk: 每架車只走一趟，邊個報價方案可以運晒八塊卡板？請核算地板空間同重量，再解釋點解剩落嘅載重或者多出嚟嘅立方米，都救唔到另一個方案。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 24
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Weight does not rule either out
+  title_zh: 重量排除不了任何一个方案
+  title_zh_hk: 重量排除唔到任何一個方案
+  step1_en: >-
+    8 × 180 = 1,440 kg: 48% of A
+  step1_zh: 8 × 180 = 1,440公斤：A的48%
+  step1_zh_hk: 8 × 180 = 1,440公斤：A嘅48%
+  step2_en: 4 × 180 = 720 kg per B truck
+  step2_zh: B每辆4 × 180 = 720公斤
+  step2_zh_hk: B每輛4 × 180 = 720公斤
+  s1_en: >-
+    The eight pallets weigh 8 times 180, or 1,440 kilograms. That is 48 percent of truck A's 3,000-kilogram
+    allowance, so weight is no problem for A.
+  s1_zh: 八个托盘的总重量是八乘一百八十，也就是一千四百四十公斤，只占A车三千公斤载重量的百分之四十八，所以重量对A不是问题。
+  s1_zh_hk: 八塊卡板總重係八乘一百八十，即係一千四百四十公斤，只係A車三千公斤載貨限額嘅百分之四十八，所以重量對A嚟講唔係問題。
+  s2_en: >-
+    Four pallets in each small truck weigh 720 kilograms, below each 900-kilogram allowance. The first
+    weight comparison therefore rules out neither package.
+  s2_zh: 每辆小货车装四个托盘，重七百二十公斤，低于每辆九百公斤的载重量。所以，初步比较重量，排除不了任何一个方案。
+  s2_zh_hk: 每架細貨車載四塊卡板，重七百二十公斤，低過每架九百公斤嘅限額。所以，初步比較重量，排除唔到任何一個方案。
+  s3_en: >-
+    A is 400 dollars cheaper. But that is not yet a reason to confirm a load nobody has checked for fit.
+  s3_zh: A便宜四百港元，但还没核实装不装得下，不能只凭这一点就确认订车。
+  s3_zh_hk: A平四百港元，但未核實放唔放得落，唔可以淨係憑呢點就確認訂車。
+  step3_en: A is HK$400 cheaper, not yet checked
+  step3_zh: A便宜400港元，但还没核实
+  step3_zh_hk: A平400港元，但仲未核實
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Count the floor that cannot be shared
+  title_zh: 算清不能共用的地板面积
+  title_zh_hk: 計清楚唔可以共用嘅地板面積
+  step1_en: 8 × 1.20 m² = 9.60 m² > A's 8.00 m²
+  step1_zh: 8 × 1.20 m² = 9.60 m² > A的8.00 m²
+  step1_zh_hk: 8 × 1.20 m² = 9.60 m² > A嘅8.00 m²
+  step2_en: >-
+    Each B truck: 2 × 2 uses 2.40 × 2.00 m
+  step2_zh: B每辆：2 × 2排列，占2.40 × 2.00米
+  step2_zh_hk: B每輛：2 × 2排列，佔2.40 × 2.00米
+  s1_en: >-
+    Each pallet that cannot be stacked needs 1.20 square metres. Eight need 9.60, more than A's 4 times
+    2, or 8.00. Rotation cannot fix an area deficit. Even seven need 8.40, so A can carry at most six,
+    in a simple three-by-two layout.
+  s1_zh: >-
+    每个不能堆叠的托盘要占一点二平方米。八个要九点六平方米，超过A车四乘二，也就是八平方米的地板。旋转托盘也补不了面积缺口。就算只装七个，也要八点四平方米，所以A最多只能装六个，排成三乘二。
+  s1_zh_hk: >-
+    每塊唔可以疊嘅卡板要佔一點二平方米。八塊要九點六平方米，超過A車四乘二，即係八平方米嘅地板。轉吓卡板方向都補唔到面積嘅缺口。就算只係七塊，都要八點四平方米，所以A最多只可以載六塊，排成三乘二。
+  s2_en: >-
+    Each B truck takes four: two rows of two use 2.40 by 2.00 metres, inside 2.50 by 2.00. They weigh
+    720 kilograms and stand 1.40 metres high. Adding the two floor areas would not prove this; the explicit
+    four-pallet layout does.
+  s2_zh: >-
+    B的每辆车能装四个：排两排，每排两个，占二点四米乘两米，放得进二点五米乘两米的地板。这四个托盘重七百二十公斤，高一点四米。光把两辆车的地板面积加起来证明不了；把四个托盘具体排出来才能证明。
+  s2_zh_hk: >-
+    B每架車載得四塊：排兩行，每行兩塊，佔二點四米乘兩米，擺得入二點五米乘兩米嘅地板。呢四塊卡板重七百二十公斤，高一點四米。淨係將兩架車嘅地板面積加埋證明唔到；要將四塊卡板逐塊排出嚟先證明到。
+  s3_en: >-
+    Choose B at 2,200 dollars. The 400-dollar premium buys a feasible delivery, not more weight capacity.
+    The cargo's volume, 13.44 cubic metres, is only 56 percent of A's 24, but the space above unstackable
+    displays is unusable.
+  s3_zh: >-
+    选B，费用两千二百港元。多付的四百港元买到的是能完成的配送，不是更大的载重量。货物体积十三点四四立方米，只占A车二十四立方米的百分之五十六，但展品不能堆叠，上方的空间用不上。
+  s3_zh_hk: >-
+    揀B，收費兩千二百港元。多付嘅四百港元，買到嘅係做得到嘅送貨方案，唔係更高嘅載貨限額。貨物體積十三點四四立方米，只係A車二十四立方米嘅百分之五十六，但展品唔可以疊，上面嘅空間用唔着。
+  step3_en: >-
+    Choose B: HK$400 buys a feasible delivery
+  step3_zh: 选B：多付400港元买到可行的配送
+  step3_zh_hk: 揀B：多付400港元買到可行嘅送貨方案
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if only six pallets travel?
+  title_zh: 如果只运六个托盘呢？
+  title_zh_hk: 如果只係運六塊卡板呢？
+  en: >-
+    Transfer question: if only six pallets had to travel, which package would you choose, and which checks
+    would still need the carrier's confirmation rather than your own arithmetic?
+  zh: 迁移问题：如果只需要运六个托盘，你会选哪个方案？哪些核查仍要由承运商确认，而不能只靠你自己的计算？
+  zh_hk: 延伸問題：如果只需要運六塊卡板，你會揀邊個方案？有邊啲核查仍然要承運商確認，而唔可以淨係靠你自己計？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Buy a feasible delivery, not unused space
+  title_zh: 买能完成的配送，不买用不上的空间
+  title_zh_hk: 買做得到嘅送貨，唔係買用唔着嘅空間
+  q1_en: Weight is one capacity measure
+  q1_zh: 重量只是一项指标
+  q1_zh_hk: 重量只係一項指標
+  q2_en: Volume is not a layout
+  q2_zh: 容积不等于摆法
+  q2_zh_hk: 容積唔等於擺法
+  s1_en: >-
+    Check weight, floor area, height, door size and the carrier's safety checks separately. Being under
+    payload or under total volume is a necessary check, not proof that the load can be packed and secured.
+  s1_zh: 重量、地板面积、高度、车门尺寸和承运商的安全核查，要分开逐项检查。不超载重量、不超总容积，只是必要条件，不能证明货物排得下、固定得好。
+  s1_zh_hk: 重量、地板面積、高度、車門尺寸同承運商嘅安全核查，要逐項分開檢查。唔超載貨限額、唔超總容積，只係必要條件，證明唔到貨物擺得落、固定得穩。
+  s2_en: >-
+    Mandatory safety provisions are never traded for a 400-dollar saving. A different vehicle or packaging
+    proposal would need a fresh quote and assessment; it is not a free alternative in this comparison.
+  s2_zh: 法定的安全要求，不能拿来换四百港元的节省。换车或换包装都要重新报价、重新评估，在这次比较里不是免费的备选方案。
+  s2_zh_hk: 法定嘅安全要求，唔可以為咗慳四百港元而犧牲。改用其他車或者包裝方案，就要重新報價、重新評估，喺呢次比較入面唔係免費嘅替代方案。
+  s3_en: >-
+    The wholesaler, vehicles and figures are invented. The bureau's reply describes enforcement and guidance;
+    no carrier dimensions, rates or legal permission are inferred from this example.
+  s3_zh: 批发商、车辆和全部数字都是虚构的。运输及物流局的答复介绍的是执法和指引，本例并不推断任何承运商的尺寸、价格或法律许可。
+  s3_zh_hk: 批發商、車輛同全部數字都係虛構嘅。運輸及物流局嘅答覆講嘅係執法同指引，呢個例子並冇推斷任何承運商嘅尺寸、價錢或者法律許可。
+duration_target_s: 192

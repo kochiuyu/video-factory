@@ -1,0 +1,341 @@
+id: OPS-37
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Two punctual trucks. One unloading bay.
+title_zh: 两辆准时到达的货车，一个卸货月台
+title_zh_hk: 兩輛貨車都準時，卻只有一個上落貨區
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-37
+  kicker_en: OPS-37
+  kicker_zh: OPS-37
+  kicker_zh_hk: OPS-37
+  title_en: Two punctual trucks. One unloading bay.
+  title_zh: 两辆准时到达的货车，一个卸货月台
+  title_zh_hk: 兩輛貨車都準時，卻只有一個上落貨區
+  image: art/punctual-trucks-one-bay-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Truck-appointment research models receiving capacity and service durations alongside arrival slots,
+    and operational reports separate time at a facility from waiting or handling. This two-truck example
+    is fictional: punctual arrival can coexist with avoidable waiting when a bay is still occupied.
+  zh: >-
+    货车预约研究在为到达时段建模时，也会考虑收货能力和服务时长；运营报告也会把车辆在场的总时间，和等待或装卸时间分开。这个两辆货车的例子是虚构的：如果月台还被占用，准时到达也可能出现本可避免的等待。
+  zh_hk: >-
+    貨車預約研究建立模型嗰陣，除咗抵達時段，亦會考慮收貨能力同服務所需時間；營運報告亦會將車喺場內嘅停留時間，同等候或者搬運時間分開。呢個兩架貨車嘅例子係虛構嘅：如果上落貨區仲有車佔用，就算準時到，都可能要白等。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Close or spaced appointments?
+  title_zh: 预约排紧，还是拉开？
+  title_zh_hk: 預約排密啲，定係拉開？
+  row1_en: >-
+    Truck A: display frames
+  row1_zh: A车：展示架
+  row1_zh_hk: 貨車 A：展示架
+  row2_en: >-
+    Truck B: boxed fabric
+  row2_zh: B车：箱装布料
+  row2_zh_hk: 貨車 B：裝箱布料
+  col1_en: >-
+    C: depart / arrive
+  col1_zh: C：出发／到达
+  col1_zh_hk: C：出發／抵達
+  col2_en: >-
+    S: depart / arrive
+  col2_zh: S：出发／到达
+  col2_zh_hk: S：出發／抵達
+  c11: >-
+    8:40 / 9:00
+  c12: >-
+    8:40 / 9:00
+  c21: >-
+    9:00 / 9:30
+  c22: >-
+    9:30 / 10:00
+  footer_en: >-
+    One bay, ready 9:00 · both loads cleared by 10:30
+  footer_zh: >-
+    一个月台，9:00可用 · 10:30前两车卸完并腾空
+  footer_zh_hk: >-
+    一個上落貨區，9:00可用 · 10:30前兩車收妥並清空
+  s1_en: >-
+    Tomorrow you dispatch two inbound trucks to a fictional Hong Kong event-supply warehouse. There is
+    one unloading bay and one handling team. The bay is ready at 9:00, and both loads must be received
+    and the bay safely cleared by 10:30.
+  s1_zh: >-
+    明天，你要调度两辆货车，给香港一家虚构的活动物资仓库送货。现场只有一个卸货月台和一支装卸团队。月台九点可以用，两车货都必须在十点半前接收完毕，月台也要安全腾空。
+  s1_zh_hk: >-
+    聽日，你要調派兩架貨車送貨去香港一間虛構嘅活動物資貨倉。貨倉得一個上落貨區同一隊搬運人員。上落貨區九點可以用，兩車貨最遲十點半要收妥，上落貨區亦要安全清空。
+  s2_en: >-
+    Option C books A at 9:00 and B at 9:30. Option S books A at 9:00 and B at 10:00. A must go first.
+    Travel takes twenty minutes for A and thirty for B, and each truck arrives exactly on time. B leaving
+    later creates no cost at its origin.
+  s2_zh: >-
+    方案C把A约在九点，B约在九点半；方案S把A约在九点，B约在十点。A必须排在前面。A车程二十分钟，B三十分钟，两辆车都恰好准时到达。B晚些出发，在出发地不会产生任何额外成本。
+  s2_zh_hk: >-
+    方案C約A九點、B九點半；方案S約A九點、B十點。A一定要排先。A車程二十分鐘，B三十分鐘，兩架車都會啱啱準時到。B遲啲出發，喺出發地唔會有額外成本。
+  s3_en: >-
+    A lawful holding space exists if B must wait; nobody waits on a public road. There is no extra bay,
+    team or overtime. The goal is first to finish by 10:30, then to minimise waiting before bay service
+    starts. Bay occupancy times are not yet checked.
+  s3_zh: >-
+    如果B需要等候，现场有合规的等候区，没有人在公共道路上等。不能增加月台、团队，也不能加班。目标首先是十点半前完成，其次是尽量减少开始卸货前的等待。月台占用时长还没有核实。
+  s3_zh_hk: >-
+    如果B要等，貨倉有合規嘅等候區，冇人會喺公共道路等。唔可以加上落貨區、加人或者加班。目標第一係十點半前完成，第二係盡量減少開始卸貨之前嘅等候。上落貨區要佔用幾耐，仲未核實。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Can arrival times decide it?
+  title_zh: 只看到达时间能决定吗？
+  title_zh_hk: 淨睇抵達時間決定到嗎？
+  en: >-
+    Would you choose close or spaced appointments from arrival times alone? Name the missing intervals
+    needed to calculate B's actual service start and the time the bay becomes free after both trucks.
+  zh: 只看到达时间，你会把预约排紧还是拉开？要算出B实际开始卸货的时间，以及两辆车之后月台何时空出来，还缺哪些时长？
+  zh_hk: 淨係睇抵達時間，你會將預約排密啲定係拉開？要計出B實際幾時開始卸貨，同埋兩架車之後上落貨區幾時空出嚟，仲欠邊啲時間？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: The bay is busy longer than unloading
+  title_zh: 月台占用时间比卸货更长
+  title_zh_hk: 上落貨區佔用時間比卸貨長
+  row1_en: Truck A
+  row1_zh: A车
+  row1_zh_hk: 貨車 A
+  row2_en: Truck B
+  row2_zh: B车
+  row2_zh_hk: 貨車 B
+  col1_en: Setup
+  col1_zh: 准备
+  col1_zh_hk: 準備
+  col2_en: Unload and receive
+  col2_zh: 卸货收货
+  col2_zh_hk: 卸貨收貨
+  col3_en: Release and reset
+  col3_zh: 驶离复位
+  col3_zh_hk: 駛離及復位
+  c11_en: 20 min
+  c11_zh: 20分钟
+  c11_zh_hk: 20分鐘
+  c12_en: 30 min
+  c12_zh: 30分钟
+  c12_zh_hk: 30分鐘
+  c13_en: 10 min
+  c13_zh: 10分钟
+  c13_zh_hk: 10分鐘
+  c21_en: 5 min
+  c21_zh: 5分钟
+  c21_zh_hk: 5分鐘
+  c22_en: 20 min
+  c22_zh: 20分钟
+  c22_zh_hk: 20分鐘
+  c23_en: 5 min
+  c23_zh: 5分钟
+  c23_zh_hk: 5分鐘
+  footer_en: B starts only after A has fully cleared the bay
+  footer_zh: A完全腾空月台后，B才能开始
+  footer_zh_hk: A完全清空上落貨區後，B先可以開始
+  s1_en: >-
+    The handling plan gives A's uninterrupted bay occupancy: twenty minutes of positioning and setup,
+    thirty minutes unloading and receipt, then ten minutes for safe release, departure and bay reset.
+    All three stages occupy the only bay.
+  s1_zh: >-
+    装卸计划给出了A连续占用月台的时间：定位和设备准备二十分钟，卸货和收货三十分钟，然后是十分钟的安全放行、驶离和月台复位。这三个阶段都要占用唯一的月台。
+  s1_zh_hk: >-
+    搬運計劃列出A連續佔用上落貨區嘅時間：泊位同準備設備二十分鐘，卸貨同收貨三十分鐘，跟住係十分鐘安全放行、駛離同復位。呢三個階段都要佔用唯一嘅上落貨區。
+  s2_en: >-
+    B needs five minutes of setup, twenty minutes unloading and receipt, and five minutes of release and
+    reset, also continuously in the bay. B starts only after it arrives and A has completed all clearance;
+    it cannot set up alongside A.
+  s2_zh: >-
+    B要五分钟准备、二十分钟卸货收货、五分钟放行复位，同样连续占用月台。B要等自己到达、而且A完成全部腾空工作后才能开始，不能在A作业时同时准备。
+  s2_zh_hk: >-
+    B要五分鐘準備、二十分鐘卸貨收貨、五分鐘放行復位，一樣係連續佔用上落貨區。B要等自己到咗、A又完成晒清空工作先可以開始，唔可以趁A做緊嘢同時準備。
+  s3_en: >-
+    A visit ends when clearance finishes. Waiting is service start minus arrival, and visit time is clearance
+    finish minus arrival. These durations are fixed planning inputs for this exercise, not targets or
+    permission to rush actual work.
+  s3_zh: >-
+    腾空完成，车辆的停留就结束。等待时间等于开始作业时间减去到达时间，停留时间等于腾空完成时间减去到达时间。这些时长是本练习固定的计划数据，不是目标，也不代表可以赶工。
+  s3_zh_hk: >-
+    清空完成，架車嘅停留就完結。等候時間等於開始作業時間減抵達時間，停留時間等於清空完成時間減抵達時間。呢啲時間係本練習固定嘅規劃數據，唔係目標，亦唔代表可以趕工。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which schedule meets the objective?
+  title_zh: 哪个排程符合目标？
+  title_zh_hk: 邊個方案符合目標？
+  en: >-
+    Draw both schedules including setup, unloading and clearance. Compare total waiting, total truck visit
+    time and final bay-clear time. Which schedule meets the objective, and what does its result not prove
+    about traffic uncertainty or system-wide cost?
+  zh: >-
+    把两个排程连同准备、卸货和腾空都画出来。比较总等待时间、货车总停留时间和月台最终腾空时间。哪个排程符合目标？它的结果不能证明交通不确定性或整体成本的什么？
+  zh_hk: >-
+    將兩個方案連準備、卸貨同清空都畫出嚟。比較總等候時間、貨車總停留時間同上落貨區最後清空嘅時間。邊個方案符合目標？呢個結果證明唔到交通不確定性或者整體成本嘅乜嘢？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 24
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Reserve the full occupation
+  title_zh: 按完整占用时间预留
+  title_zh_hk: 按完整佔用時間預留
+  step1_en: >-
+    A: 20 + 30 + 10 = 60 min, 9:00–10:00
+  step1_zh: >-
+    A：20 + 30 + 10 = 60分钟，9:00–10:00
+  step1_zh_hk: >-
+    A：20 + 30 + 10 = 60分鐘，9:00–10:00
+  step2_en: >-
+    B: 5 + 20 + 5 = 30 min, 10:00–10:30
+  step2_zh: >-
+    B：5 + 20 + 5 = 30分钟，10:00–10:30
+  step2_zh_hk: >-
+    B：5 + 20 + 5 = 30分鐘，10:00–10:30
+  s1_en: >-
+    A needs 20 plus 30 plus 10, or 60 minutes: setup 9:00 to 9:20, unloading 9:20 to 9:50, clearance 9:50
+    to 10:00. The bay is not free at 9:50 just because the goods are off.
+  s1_zh: A需要二十加三十加十，共六十分钟：九点到九点二十准备，九点二十到九点五十卸货，九点五十到十点腾空。货卸完了，不代表月台九点五十就空出来。
+  s1_zh_hk: A要二十加三十加十，即係六十分鐘：九點到九點二十準備，九點二十到九點五十卸貨，九點五十到十點清空。貨卸完唔代表上落貨區九點五十就空出嚟。
+  s2_en: >-
+    B needs 5 plus 20 plus 5, or 30 minutes. Under either plan, it starts at 10:00: setup to 10:05, unloading
+    to 10:25, clearance to 10:30.
+  s2_zh: B需要五加二十加五，共三十分钟。不管哪个方案，B都在十点开始：准备到十点零五，卸货到十点二十五，腾空到十点半。
+  s2_zh_hk: B要五加二十加五，即係三十分鐘。無論邊個方案，B都係十點開始：準備到十點零五，卸貨到十點二十五，清空到十點半。
+  s3_en: >-
+    Both loads meet the 10:30 deadline exactly, and neither plan finishes earlier. The appointments change
+    when B arrives, not when B is unloaded.
+  s3_zh: 两车货都恰好赶上十点半的期限，哪个方案都不会更早完成。预约改变的是B什么时候到，不是B什么时候卸货。
+  s3_zh_hk: 兩車貨都啱啱趕到十點半嘅期限，冇一個方案會早啲完成。預約改變嘅係B幾時到，唔係B幾時卸貨。
+  step3_en: >-
+    Both plans clear the bay at 10:30
+  step3_zh: >-
+    两个方案都在10:30腾空月台
+  step3_zh_hk: >-
+    兩個方案都喺10:30清空
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Count the waiting honestly
+  title_zh: 如实计算等待时间
+  title_zh_hk: 老實計等候時間
+  step1_en: >-
+    C: B waits 9:30–10:00; 120 truck-minutes
+  step1_zh: >-
+    C：B从9:30等到10:00；共120车分钟
+  step1_zh_hk: >-
+    C：B由9:30等到10:00；共120車分鐘
+  step2_en: >-
+    S: no waiting; 60 + 30 = 90 truck-minutes
+  step2_zh: S：没有等待；60 + 30 = 90车分钟
+  step2_zh_hk: S：冇等候；60 + 30 = 90車分鐘
+  s1_en: >-
+    Under C, A waits zero and B waits from 9:30 to 10:00: thirty minutes in total. A's visit lasts sixty
+    minutes and B's sixty, 120 truck-minutes at the destination. Yet both arrivals are exactly punctual.
+  s1_zh: 按C，A不用等，B从九点半等到十点，合计等三十分钟。A停留六十分钟，B也是六十分钟，在仓库共一百二十车分钟。可两辆车都是准时到达的。
+  s1_zh_hk: 按C，A唔使等，B由九點半等到十點，合共等三十分鐘。A停留六十分鐘，B都係六十分鐘，喺貨倉合共一百二十車分鐘。但兩架車都係準時到。
+  s2_en: >-
+    Under S, both trucks start on arrival, so waiting is zero. A's visit is sixty minutes and B's thirty,
+    ninety truck-minutes. Spacing removes thirty waiting minutes without changing the ninety minutes of
+    bay work or the 10:30 finish.
+  s2_zh: >-
+    按S，两辆车一到就开始作业，等待时间为零。A停留六十分钟，B三十分钟，共九十车分钟。拉开预约少了三十分钟等待，月台作业的九十分钟和十点半完工都不变。
+  s2_zh_hk: >-
+    按S，兩架車一到就開始，等候時間係零。A停留六十分鐘，B三十分鐘，合共九十車分鐘。拉開預約少咗三十分鐘等候，上落貨區嘅九十分鐘作業同十點半完工都冇變。
+  s3_en: >-
+    Choose S: both finish by 10:30, and S has less waiting. Its later B appointment does not mean later
+    unloading. This does not prove every truck should be called exactly at the previous completion time;
+    real schedules need evidence about variation and a contingency.
+  s3_zh: >-
+    选S：两个方案都在十点半前完成，S的等待更少。B的预约晚了，不等于卸货晚了。这并不证明每辆车都应该恰好约在上一辆完成的时间；真实排程还需要考虑波动，并准备应变方案。
+  s3_zh_hk: >-
+    揀S：兩個方案都喺十點半前完成，S嘅等候少啲。B約遲咗，唔等於卸貨遲咗。咁並唔證明每架車都應該啱啱約喺上一架完成嘅時間；真實排程仲要考慮波動，同埋準備後備方案。
+  step3_en: >-
+    Choose S: same finish, 30 fewer waiting minutes
+  step3_zh: 选S：完工时间相同，少等30分钟
+  step3_zh_hk: 揀S：完工時間一樣，少等30分鐘
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if A's clearance took twenty minutes?
+  title_zh: 如果A腾空要二十分钟呢？
+  title_zh_hk: 如果A清空要二十分鐘呢？
+  en: >-
+    Transfer question: if A's release and reset took twenty minutes instead of ten, when would B start
+    and finish, and would either schedule still meet the 10:30 deadline?
+  zh: 迁移问题：如果A的放行复位要二十分钟而不是十分钟，B什么时候开始、什么时候完成？两个排程还能赶上十点半的期限吗？
+  zh_hk: 延伸問題：如果A嘅放行復位要二十分鐘而唔係十分鐘，B幾時開始、幾時完成？兩個方案仲趕唔趕得切十點半嘅期限？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Book the bay, not just the arrival
+  title_zh: 预约的是月台，不只是到达
+  title_zh_hk: 預約嘅係上落貨區，唔止係抵達
+  q1_en: Punctual is not unhindered
+  q1_zh: 准时不等于不用等
+  q1_zh_hk: 準時唔等於唔使等
+  q2_en: Count clearance as occupancy
+  q2_zh: 腾空也算占用
+  q2_zh_hk: 清空都算佔用
+  s1_en: >-
+    Record appointment, actual arrival, service start, handling completion and safe-clearance finish separately.
+    Measured only at the gate, C looks perfect while its receiving queue stays invisible.
+  s1_zh: 把预约时间、实际到达、开始作业、装卸完成和安全腾空完成分开记录。如果只在门口记录到达，方案C看起来完美，排队却看不见。
+  s1_zh_hk: 將預約時間、實際抵達、開始作業、搬運完成同安全清空分開記錄。如果淨係喺閘口記抵達，方案C睇落完美，但排隊就睇唔到。
+  s2_en: >-
+    B's departure could move here only because that flexibility is supplied. In practice, check origin
+    labour, loading readiness, parking and duty limits before claiming a system-wide gain; moving a queue
+    elsewhere does not remove its cost.
+  s2_zh: >-
+    这里B能晚些出发，是因为题目给定了这种灵活性。实际上，在宣称整体改善之前，要先核查出发地的人手、装车准备、停车和值勤时限；把排队挪到别处，并不会消除它的成本。
+  s2_zh_hk: >-
+    呢度B可以遲啲出發，係因為題目俾咗呢個彈性。現實中，話整體有改善之前，要先查核出發地嘅人手、裝貨準備、泊車同當值時限；將排隊搬去第二度，唔會消除佢嘅成本。
+  s3_en: >-
+    The warehouse, trucks and times are invented, and no currency saving is calculated. The durations
+    are deterministic inputs, not a reliability guarantee.
+  s3_zh: 仓库、货车和时间都是虚构的，本例也没有计算任何金额上的节省。这些时长是确定的输入数据，不是可靠性保证。
+  s3_zh_hk: 貨倉、貨車同時間全部都係虛構嘅，呢個例子亦冇計任何金錢上嘅節省。呢啲時間係固定嘅輸入數據，唔係可靠性保證。
+duration_target_s: 192

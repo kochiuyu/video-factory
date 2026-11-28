@@ -1,0 +1,337 @@
+id: OPS-32
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: First in. First to expire?
+title_zh: 先入库，就先到期？
+title_zh_hk: 先入貨，就先到期？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-32
+  kicker_en: OPS-32
+  kicker_zh: OPS-32
+  kicker_zh_hk: OPS-32
+  title_en: First in. First to expire?
+  title_zh: 先入库，就先到期？
+  title_zh_hk: 先入貨，就先到期？
+  image: art/first-in-first-to-expire-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Singapore's NEA and AVA supermarket guide, published on 13 October 2017, distinguishes rotating stock
+    by receipt date from rotating it by expiry date, and recommends recording both dates. It gives operational
+    context, not a shelf-life assessment. The distributor, food and figures here are invented.
+  zh: >-
+    新加坡国家环境局和农粮兽医局在2017年10月13日发布的超市指南，区分了按收货日期和按到期日期轮转库存的做法，还建议把两种日期都记录下来。这份指南提供的是作业背景，不是保质期评估。课堂上的分销商、食品和数字都是虚构的。
+  zh_hk: >-
+    新加坡 NEA 同 AVA 喺2017年10月13日發表嘅超級市場指引，分開咗按收貨日期同按到期日期輪換存貨嘅做法，仲建議兩種日期都要記錄。呢份指引提供嘅係作業背景，唔係保質期評估。課堂上嘅分銷商、食品同數字全部都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Two lots, two orders
+  title_zh: 两个批次，两笔订单
+  title_zh_hk: 兩個批次，兩張訂單
+  row1_en: Lot L
+  row1_zh: L 批次
+  row1_zh_hk: L 批次
+  row2_en: Lot S
+  row2_zh: S 批次
+  row2_zh_hk: S 批次
+  col1_en: Packs
+  col1_zh: 包数
+  col1_zh_hk: 包數
+  col2_en: Received
+  col2_zh: 收货日期
+  col2_zh_hk: 收貨日期
+  col3_en: Expiry
+  col3_zh: 到期日期
+  col3_zh_hk: 到期日期
+  c11: '60'
+  c12_en: 25 November
+  c12_zh: 11月25日
+  c12_zh_hk: 11月25日
+  c13_en: Not yet checked
+  c13_zh: 待核实
+  c13_zh_hk: 有待核實
+  c21: '30'
+  c22_en: 28 November
+  c22_zh: 11月28日
+  c22_zh_hk: 11月28日
+  c23_en: Not yet checked
+  c23_zh: 待核实
+  c23_zh_hk: 有待核實
+  footer_en: >-
+    Aster: 40 packs on 1 Dec · Birch: 20 packs on 2 Dec
+  footer_zh: Aster：12月1日收40包 · Birch：12月2日收20包
+  footer_zh_hk: Aster：12月1日收40包 · Birch：12月2日收20包
+  s1_en: >-
+    It is 1 December 2026 at Bay Cupboard, a fictional Singapore pantry distributor. Two sealed lots of
+    the same food are available. Aster needs 40 packs delivered on 1 December, and Birch needs 20 on 2
+    December. Both orders must be filled completely and on time.
+  s1_zh: >-
+    今天是2026年12月1日，地点是虚构的新加坡常备食品分销商 Bay Cupboard。现在有两个批次的同一种密封食品。Aster 要在12月1日收到四十包，Birch 要在12月2日收到二十包。两笔订单都必须按时足量交付。
+  s1_zh_hk: >-
+    今日係2026年12月1號，地點係新加坡一間虛構嘅食品分銷商 Bay Cupboard。而家有兩批同款嘅密封食品。Aster 要喺12月1號收到四十包，Birch 要喺12月2號收到二十包。兩張訂單都一定要準時交足。
+  s2_en: >-
+    Lot L has 60 packs received on 25 November. Lot S has 30 packs received on 28 November. Their expiry
+    dates and the customers' minimum remaining-life rules await the checked worksheet. Receipt order alone
+    does not show which lot expires first.
+  s2_zh: >-
+    L 批次有六十包，11月25日收货；S 批次有三十包，11月28日收货。两批货的到期日期，还有客户要求的最低剩余保质期，要等核对过的工作表才能确认。光看收货先后，判断不了哪一批先到期。
+  s2_zh_hk: >-
+    L 批次有六十包，11月25號收貨；S 批次有三十包，11月28號收貨。兩批貨嘅到期日期，同埋客戶要求嘅最低剩餘保質期，要等核實過嘅工作表先確認到。淨係睇收貨先後，判斷唔到邊批先到期。
+  s3_en: >-
+    Expiry dates here are hard last-use limits. Expired stock is isolated and disposed of, never sold
+    or donated. There is no other demand before 7 December. Each pack carries a 4-Singapore-dollar inventory
+    value, not its retail price, and disposal costs are unchanged by the choice.
+  s3_zh: >-
+    这里的到期日期是不得逾越的最后使用期限。过期库存要隔离处置，不能销售，也不能捐赠。12月7日之前没有其他需求。每包的库存账面价值是四新元，不是零售价。不管怎么选，处置费用都不变。
+  s3_zh_hk: >-
+    呢度嘅到期日期係唔可以逾越嘅最後使用期限。過期存貨要隔離處置，絕對唔可以賣或者捐出去。12月7號之前冇其他需求。每包嘅存貨賬面值係四新加坡元，唔係零售價，點揀都唔會改變處置費用。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Pick by receipt order now?
+  title_zh: 现在就按收货先后拣货？
+  title_zh_hk: 而家就按收貨次序揀貨？
+  en: >-
+    Would you approve receipt-order picking now, or require the missing dates and customer rules first?
+    Explain why 90 available packs do not by themselves settle the picking sequence for 60 ordered packs.
+  zh: 你会现在就批准按收货先后拣货，还是要求先补齐缺失的日期和客户要求？说明为什么有九十包可用，并不能确定这六十包订货的拣货顺序。
+  zh_hk: 你會而家就批准按收貨次序揀貨，定係要求先攞齊欠缺嘅日期同客戶規定？請解釋點解有九十包可以用，都未足以決定呢六十包訂貨嘅揀貨次序。
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: The later lot expires sooner
+  title_zh: 后收货的批次反而先到期
+  title_zh_hk: 較遲收貨嘅批次反而較早到期
+  row1_en: Lot L
+  row1_zh: L 批次
+  row1_zh_hk: L 批次
+  row2_en: Lot S
+  row2_zh: S 批次
+  row2_zh_hk: S 批次
+  col1_en: Packs
+  col1_zh: 包数
+  col1_zh_hk: 包數
+  col2_en: Received
+  col2_zh: 收货日期
+  col2_zh_hk: 收貨日期
+  col3_en: Expires, end of
+  col3_zh: 到期（当天结束时）
+  col3_zh_hk: 到期（當日結束時）
+  c11: '60'
+  c12_en: 25 November
+  c12_zh: 11月25日
+  c12_zh_hk: 11月25日
+  c13_en: 20 December
+  c13_zh: 12月20日
+  c13_zh_hk: 12月20日
+  c21: '30'
+  c22_en: 28 November
+  c22_zh: 11月28日
+  c22_zh_hk: 11月28日
+  c23_en: 6 December
+  c23_zh: 12月6日
+  c23_zh_hk: 12月6日
+  footer_en: >-
+    Minimum life at receipt: Aster 14 days · Birch 2 days
+  footer_zh: 收货时最低剩余保质期：Aster 14天 · Birch 2天
+  footer_zh_hk: 收貨時最低剩餘保質期：Aster 14天 · Birch 2天
+  s1_en: >-
+    The verified worksheet shows lot L expires at the end of 20 December, and lot S at the end of 6 December.
+    So the lot received later expires sooner. All other condition and storage checks are still satisfied.
+  s1_zh: >-
+    核实后的工作表显示，L 批次在12月20日当天结束时到期，S 批次在12月6日当天结束时到期。所以，后收货的批次反而先到期。其他货品状态和储存检查都仍然符合要求。
+  s1_zh_hk: >-
+    核實過嘅工作表顯示，L 批次喺12月20號當日結束時到期，S 批次喺12月6號當日結束時到期。所以，較遲收貨嗰批反而較早到期。其他貨品狀況同貯存檢查都仍然符合要求。
+  s2_en: >-
+    Aster requires at least 14 calendar days of remaining life at receipt, and Birch at least two. Remaining
+    days equal the expiry date minus the customer's receipt date, with no extra inclusive day. These are
+    binding order terms, not universal food-safety limits.
+  s2_zh: >-
+    Aster 要求收货时剩余保质期至少十四个自然日，Birch 要求至少两天。剩余天数等于到期日期减去客户收货日期，不另加一天。这些是必须遵守的订单条款，不是普遍适用的食品安全期限。
+  s2_zh_hk: >-
+    Aster 要求收貨時最少仲有十四個曆日保質期，Birch 就最少兩日。剩餘日數等於到期日減客戶收貨日，唔另外加多一日。呢啲係一定要遵守嘅訂單條款，唔係通用嘅食品安全期限。
+  s3_en: >-
+    Both rules must first exclude any lot that fails the receiving customer's requirement. Among eligible
+    lots, FIFO picks the earliest warehouse receipt, and FEFO picks the earliest expiry. Process Aster's
+    order first, then Birch's.
+  s3_zh: >-
+    两种规则都要先排除不符合收货客户要求的批次。在符合要求的批次里，先进先出（FIFO）优先拣最早入库的，先到期先出（FEFO）优先拣最早到期的。先处理 Aster 的订单，再处理 Birch 的。
+  s3_zh_hk: >-
+    兩種規則都要先剔走唔符合收貨客戶要求嘅批次。喺合資格嘅批次入面，先入先出（FIFO）優先揀最早入倉嗰批，先到期先出（FEFO）就優先揀最早到期嗰批。先處理 Aster 嘅訂單，再處理 Birch
+    嘅。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: How much expires under each rule?
+  title_zh: 两种规则各有多少过期？
+  title_zh_hk: 兩種規則各有幾多過期？
+  en: >-
+    Allocate each order under eligible FIFO and eligible FEFO. How many packs expire by 7 December, and
+    what write-off does each rule produce? Explain why blind earliest-expiry picking is not acceptable.
+  zh: >-
+    分别按先核查资格的 FIFO 和 FEFO 为两笔订单分配库存。到12月7日各有多少包过期？各要核销多少账面价值？再说明为什么不能不加核查就先拣最早到期的货。
+  zh_hk: >-
+    先篩選合資格批次，再分別按 FIFO 同 FEFO 幫兩張訂單配貨。到12月7號各有幾多包過期？各要撇銷幾多賬面值？再解釋點解唔可以唔理條件，一律揀最早到期嘅貨。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 24
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Eligibility comes first
+  title_zh: 先核查用货资格
+  title_zh_hk: 先核實配貨資格
+  step1_en: >-
+    Aster, 1 Dec: L 19 days, S 5 days
+  step1_zh: Aster，12月1日：L剩19天，S剩5天
+  step1_zh_hk: Aster，12月1日：L剩19天，S剩5天
+  step2_en: >-
+    Only L qualifies: 40 L to Aster
+  step2_zh: 只有L合格：给Aster发40包L
+  step2_zh_hk: 只有L合資格：40包L俾Aster
+  s1_en: >-
+    For Aster on 1 December, lot L has 20 minus 1, or 19 days left. Lot S has 6 minus 1, or 5. Only L
+    meets Aster's 14-day requirement.
+  s1_zh: Aster 在12月1日收货，L 批次还剩二十减一，也就是十九天；S 批次还剩六减一，也就是五天。只有 L 满足 Aster 十四天的要求。
+  s1_zh_hk: Aster 喺12月1號收貨，L 批次仲剩二十減一，即係十九日；S 批次剩六減一，即係五日。只有 L 符合 Aster 十四日嘅要求。
+  s2_en: >-
+    So both rules send Aster 40 packs from L, leaving 20 L and 30 S. Sending S just because it expires
+    first would break the order terms.
+  s2_zh: 所以两种规则都给 Aster 发四十包 L，剩下 L 二十包、S 三十包。如果只因为 S 先到期就发给 Aster，就违反了订单条款。
+  s2_zh_hk: 所以兩種規則都會由 L 撥四十包俾 Aster，剩返 L 二十包、S 三十包。如果只係因為 S 早啲到期就用佢配貨，就違反咗訂單條款。
+  s3_en: >-
+    For Birch on 2 December, L has 18 days and S has four, both above the two-day minimum. Here the rules
+    diverge. Eligibility is judged at the customer's receipt date, not the warehouse's.
+  s3_zh: >-
+    Birch 在12月2日收货，L 还剩十八天，S 还剩四天，都超过两天的最低要求。两种规则在这里出现分歧。判断资格要以客户收货日为准，不是仓库收货日。
+  s3_zh_hk: >-
+    Birch 喺12月2號收貨，L 仲剩十八日，S 剩四日，都超過最少兩日嘅要求。兩種規則喺呢度開始分岔。判斷資格要以客戶收貨日為準，唔係貨倉收貨日。
+  step3_en: >-
+    Birch, 2 Dec: L 18, S 4, both qualify
+  step3_zh: Birch，12月2日：L剩18天，S剩4天，都合格
+  step3_zh_hk: Birch，12月2日：L剩18天，S剩4天，都合資格
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Compare like with like
+  title_zh: 按同一口径比较
+  title_zh_hk: 按相同基準比較
+  step1_en: >-
+    FIFO: Birch gets L; 30 S expire = S$120
+  step1_zh: FIFO：Birch拿L；30包S过期 = S$120
+  step1_zh_hk: FIFO：Birch攞L；30包S過期 = S$120
+  step2_en: >-
+    FEFO: Birch gets S; 10 S expire = S$40
+  step2_zh: FEFO：Birch拿S；10包S过期 = S$40
+  step2_zh_hk: FEFO：Birch攞S；10包S過期 = S$40
+  s1_en: >-
+    Eligible FIFO gives Birch 20 packs from L. All 60 L packs are delivered and all 30 S packs remain.
+    With no permitted outlet, S leaves usable stock after 6 December: 30 times 4 dollars, a write-off
+    of 120 Singapore dollars.
+  s1_zh: >-
+    先核查资格再按 FIFO，就从 L 给 Birch 发二十包。L 的六十包全部交付，S 的三十包全部留下。由于没有合规去向，S 在12月6日之后移出可用库存：三十乘四，核销一百二十新元。
+  s1_zh_hk: >-
+    先篩選資格再按 FIFO，就由 L 撥二十包俾 Birch。L 嘅六十包全部交付，S 嘅三十包全數留低。因為冇獲准嘅去向，S 喺12月6號之後要剔出可用存貨：三十乘四，撇銷一百二十新加坡元。
+  s2_en: >-
+    Eligible FEFO gives Birch 20 packs from S, leaving 20 L and 10 S. The 10 S packs expire: a write-off
+    of 40 dollars. The 20 L packs are still unexpired on 7 December, carrying 80 dollars. Both rules deliver
+    all 60 ordered packs.
+  s2_zh: >-
+    先核查资格再按 FEFO，就从 S 给 Birch 发二十包，剩下 L 二十包、S 十包。S 这十包过期，核销四十新元。L 的二十包到12月7日还没过期，账面价值八十新元。两种规则都交足了六十包。
+  s2_zh_hk: >-
+    先篩選資格再按 FEFO，就由 S 撥二十包俾 Birch，剩返 L 二十包、S 十包。S 呢十包過期，撇銷四十新加坡元。L 嘅二十包到12月7號仲未過期，賬面值八十新加坡元。兩種規則都交足六十包。
+  s3_en: >-
+    FEFO avoids 20 expired packs and 80 dollars of write-off, 120 minus 40. It does not create 80 dollars
+    of sales or cash. Ten S packs still expire, because only Birch's 20-pack order can use S. Rotation
+    cannot manufacture demand.
+  s3_zh: >-
+    FEFO 让过期的货少了二十包，少核销八十新元，也就是一百二十减四十。这不等于多卖了八十新元，也不是多收现金。S 还是有十包过期，因为只有 Birch 的二十包订单能用 S。库存轮转不能凭空创造需求。
+  s3_zh_hk: >-
+    FEFO 令過期貨少咗二十包，少撇銷八十新加坡元，即係一百二十減四十。咁唔等於多賣咗八十蚊，亦唔係多收現金。S 仍然有十包過期，因為只有 Birch 嗰張二十包嘅訂單用得 S。輪換規則唔可以憑空變出需求。
+  step3_en: FEFO avoids S$80 of write-off, not S$80 of sales
+  step3_zh: FEFO少核销S$80，不是多卖S$80
+  step3_zh_hk: FEFO少撇銷S$80，唔係多賣S$80
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if Birch needed five days?
+  title_zh: 如果 Birch 要求五天呢？
+  title_zh_hk: 如果 Birch 要求五日呢？
+  en: >-
+    Transfer question: if Birch required at least five days of remaining life at receipt, which lot could
+    serve Birch, and how many packs would expire under FEFO?
+  zh: 迁移问题：如果 Birch 要求收货时剩余保质期至少五天，哪个批次能供应 Birch？按 FEFO，会有多少包过期？
+  zh_hk: 延伸問題：如果 Birch 要求收貨時最少仲有五日保質期，邊個批次可以供應 Birch？按 FEFO，會有幾多包過期？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Check eligibility, then rotate by expiry
+  title_zh: 先核查资格，再按到期轮转
+  title_zh_hk: 先核實資格，再按到期輪換
+  q1_en: Receipt order is not expiry order
+  q1_zh: 收货顺序不等于到期顺序
+  q1_zh_hk: 收貨次序唔等於到期次序
+  q2_en: Rotation cannot create demand
+  q2_zh: 轮转创造不了需求
+  q2_zh_hk: 輪換變唔出需求
+  s1_en: >-
+    Keep lot identifiers, quantities, receipt dates, verified expiry dates, customer receipt dates and
+    minimum-life terms together. Exclude ineligible lots first, then pick the earliest expiry, and record
+    each allocation.
+  s1_zh: 把批次标识、数量、收货日期、核实过的到期日期、客户收货日期和最低剩余保质期条款放在一起。先排除不合格的批次，再拣最早到期的，并记录每次分配。
+  s1_zh_hk: >-
+    將批次識別碼、數量、收貨日期、核實過嘅到期日期、客戶收貨日期同最低剩餘保質期條款放埋一齊。先剔走唔合資格嘅批次，再揀最早到期嗰批，並記錄每次分配。
+  s2_en: >-
+    Receipt order is a useful shortcut only when it matches the expiry sequence and customer requirements.
+    A date calculation never overrides a failed safety check or authorises use after expiry.
+  s2_zh: >-
+    只有收货顺序和到期顺序、客户要求都一致时，按收货先后拣货才是有用的简化做法。日期算得再清楚，也不能推翻没通过的安全检查，更不能作为过期后继续使用的依据。
+  s2_zh_hk: >-
+    只有收貨次序同到期先後、客戶要求都一致，按收貨次序揀貨先至係有用嘅捷徑。日期計得幾清楚，都唔可以凌駕唔合格嘅安全檢查，更加唔可以作為過期後繼續使用嘅依據。
+  s3_en: >-
+    Bay Cupboard and all figures are invented. The NEA and AVA guide gives operational context; it is
+    not a shelf-life assessment of this fictional food.
+  s3_zh: Bay Cupboard 和全部数字都是虚构的。新加坡国家环境局和农粮兽医局的指南提供的是作业背景，不是对这种虚构食品的保质期评估。
+  s3_zh_hk: Bay Cupboard 同全部數字都係虛構嘅。NEA 同 AVA 嘅指引提供嘅係作業背景，唔係對呢種虛構食品嘅保質期評估。
+duration_target_s: 192

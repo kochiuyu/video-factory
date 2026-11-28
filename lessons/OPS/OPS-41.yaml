@@ -1,0 +1,340 @@
+id: OPS-41
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: The typhoon is over. What restarts first?
+title_zh: 台风过后，先恢复什么？
+title_zh_hk: 颱風過後，哪裏先恢復運作？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-41
+  kicker_en: OPS-41
+  kicker_zh: OPS-41
+  kicker_zh_hk: OPS-41
+  title_en: The typhoon is over. What restarts first?
+  title_zh: 台风过后，先恢复什么？
+  title_zh_hk: 颱風過後，哪裏先恢復運作？
+  image: art/typhoon-ends-what-restarts-first-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    In September 2025, Super Typhoon Ragasa disrupted transport in Hong Kong. The MTR inspected and cleared
+    open rail sections before service could gradually resume, and the airport stayed open but resumed
+    flights gradually. Better weather was not immediate recovery on every route. The depot here is fictional.
+  zh: >-
+    2025年9月，超强台风“桦加沙”扰乱了香港的交通运输。港铁要先检查和清理露天路段，列车服务才能逐步恢复；香港国际机场一直维持运作，但航班也是逐步恢复。天气好转，不等于每条线路都马上恢复。课堂上的配送站是虚构的。
+  zh_hk: >-
+    2025年9月，超強颱風樺加沙令香港交通受阻。港鐵要先檢查同清理露天路段，服務先可以逐步恢復；香港國際機場一直維持運作，但航班都係逐步恢復。天氣轉好，唔代表每條路線都即刻恢復。課堂上嘅配送站係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Nine trucks, one gate
+  title_zh: 九辆货车，一个出车口
+  title_zh_hk: 九輛貨車，一個放行關口
+  row1_en: East priority
+  row1_zh: 东线优先订单
+  row1_zh_hk: 東線優先
+  row2_en: West priority
+  row2_zh: 西线优先订单
+  row2_zh_hk: 西線優先
+  row3_en: East regular
+  row3_zh: 东线普通订单
+  row3_zh_hk: 東線一般
+  row4_en: West regular
+  row4_zh: 西线普通订单
+  row4_zh_hk: 西線一般
+  col1_en: Trucks
+  col1_zh: 货车数
+  col1_zh_hk: 貨車數目
+  col2_en: Latest on-time dispatch
+  col2_zh: 最晚准时发车
+  col2_zh_hk: 最遲準時出車
+  c11: '2'
+  c12: >-
+    09:00
+  c21: '2'
+  c22: >-
+    10:00
+  c31: '3'
+  c32: >-
+    12:00
+  c41: '2'
+  c42: >-
+    12:00
+  footer_en: >-
+    3 trucks per slot at 09:00, 10:00, 11:00 · 2 at 12:00
+  footer_zh: >-
+    09:00、10:00、11:00每段最多3辆 · 12:00最多2辆
+  footer_zh_hk: >-
+    09:00、10:00、11:00每段最多3輛 · 12:00最多2輛
+  s1_en: >-
+    After a fictional typhoon, Yin runs dispatch at a Lantau depot serving East and West customers. Nine
+    one-truck orders are ready. East is confirmed clear for 09:00. West expects clearance for 10:00, but
+    the supervisor has not signed off yet.
+  s1_zh: >-
+    一场虚构的台风过后，Yin 负责大屿山一个配送站的发车调度，服务东线和西线两组客户。九笔订单已经就绪，每笔一辆货车。东线已确认可以在九点放行；西线预计十点放行，但主管还没有签字确认。
+  s1_zh_hk: >-
+    一場虛構嘅颱風過後，Yin 喺大嶼山一個配送站負責調度出車，服務東線同西線兩組客戶。九張訂單已經準備好，每張用一架貨車。東線已經確認九點可以放行；西線預計十點放行，但主管仲未簽署確認。
+  s2_en: >-
+    One gate serves both routes. At most three trucks can leave at 09:00, 10:00 or 11:00, and at most
+    two at 12:00. An unused slot cannot be carried forward, and a route cannot be used before its own
+    confirmed clearance.
+  s2_zh: >-
+    两条线路共用一个出车口。九点、十点、十一点每个时段最多发三辆车，十二点最多发两辆。没用完的名额不能顺延，每条线路都要等自己确认放行后才能使用。
+  s2_zh_hk: >-
+    兩條路線共用一個放行關口。九點、十點、十一點每個時段最多放行三架車，十二點最多兩架。用唔晒嘅名額唔可以順延，每條路線都要等自己確認放行之後先可以用。
+  s3_en: >-
+    The goal is to meet as many priority deadlines as possible, then clear the rest as early as possible.
+    Orders in the same row are interchangeable, and no more trucks will arrive.
+  s3_zh: 目标是先让尽可能多的优先订单按时发车，再尽早清完其余积压。同一行的订单可以互换，之后也不会再有货车到站。
+  s3_zh_hk: 目標係先令盡量多嘅優先訂單準時出車，再盡早清晒其餘積壓。同一列嘅訂單可以互換，之後亦唔會再有貨車到。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: >-
+    If West clears at 10:00, what leaves when?
+  title_zh: 如果西线十点放行，每段发哪些车？
+  title_zh_hk: 如果西線十點放行，每段放邊啲車？
+  en: >-
+    If West clears at 10:00 as expected, which trucks would you plan to release in each slot? What would
+    you tell West customers before clearance is confirmed?
+  zh: 如果西线如期在十点放行，你会安排每个时段发出哪些车？在放行得到确认之前，你会怎么跟西线客户说？
+  zh_hk: 如果西線如期十點放行，你會安排每個時段放行邊啲車？確認放行之前，你會點同西線客戶交代？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: >-
+    West slips to 11:00
+  title_zh: >-
+    西线推迟到11:00
+  title_zh_hk: >-
+    西線延到11:00
+  row1_en: West sign-off
+  row1_zh: 西线签字放行
+  row1_zh_hk: 西線簽署放行
+  row2_en: Late priority order
+  row2_zh: 优先订单超时
+  row2_zh_hk: 優先訂單逾時
+  row3_en: Approved partner
+  row3_zh: 经批准的合作方
+  row3_zh_hk: 獲認可的合作夥伴
+  col1_en: Update
+  col1_zh: 新情况
+  col1_zh_hk: 新情況
+  col2_en: Condition
+  col2_zh: 条件
+  col2_zh_hk: 條件
+  c11_en: >-
+    Expected for 11:00 slot
+  c11_zh: >-
+    预计11:00时段
+  c11_zh_hk: >-
+    預計11:00時段
+  c12_en: No West truck before confirmed
+  c12_zh: 确认前不发西线车
+  c12_zh_hk: 確認前不放行西線車
+  c21_en: HK$1,000 credit each
+  c21_zh: 每笔抵扣1,000港元
+  c21_zh_hk: 每張抵扣1,000港元
+  c22_en: Miss stays on record
+  c22_zh: 超时仍记入记录
+  c22_zh_hk: 逾時仍記入紀錄
+  c31_en: >-
+    1 West priority at 10:00
+  c31_zh: >-
+    10:00发1笔西线优先
+  c31_zh_hk: >-
+    10:00代發1張西線優先
+  c32_en: HK$400, no depot slot
+  c32_zh: 400港元，不占名额
+  c32_zh_hk: 400港元，不佔名額
+  footer_en: >-
+    Nothing else changes: same nine trucks, same slots
+  footer_zh: 其他不变：同样九辆车，同样的时段
+  footer_zh_hk: 其他不變：同樣九架車，同樣嘅時段
+  s1_en: >-
+    West's inspector now expects to sign off only for the 11:00 slot. Use that for the revised plan, but
+    release no West truck until clearance is confirmed.
+  s1_zh: 西线检查人员现在预计，最早只能签字批准十一点时段放行。按这个时间调整计划，但确认放行之前，不能发出任何西线货车。
+  s1_zh_hk: 西線檢查員而家預計，最早只可以簽署批准十一點時段放行。按呢個時間修訂計劃，但確認放行之前，唔可以放行任何西線貨車。
+  s2_en: >-
+    A late priority dispatch triggers a credit of 1,000 Hong Kong dollars per order, and the missed deadline
+    stays in the service record.
+  s2_zh: 优先订单每超时一笔，就要给客户一千港元的抵扣额，而且这次超时仍会记入服务记录。
+  s2_zh_hk: 優先訂單每逾時一張，就要俾客戶一千港元抵扣，而且逾時仍然會記入服務紀錄。
+  s3_en: >-
+    An approved partner already on the customer side of the closure can dispatch exactly one West priority
+    order at 10:00 for 400 dollars. It uses no depot slot and avoids that order's late credit, but it
+    cannot cover any other order.
+  s3_zh: >-
+    一家经批准的合作方已经在封闭路段靠客户的一侧，能在十点为恰好一笔西线优先订单发车，收费四百港元。它不占用配送站的名额，也免掉这笔订单的超时抵扣，但不能承接其他订单。
+  s3_zh_hk: >-
+    一間獲認可嘅合作夥伴已經喺封路路段嘅客戶嗰邊，可以喺十點代一張西線優先訂單出車，收費四百港元。佢唔佔配送站嘅名額，亦免咗呢張單嘅逾時抵扣，但唔可以代辦其他訂單。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which orders are late, and is the partner worth it?
+  title_zh: 哪些订单超时，合作方值得用吗？
+  title_zh_hk: 邊啲訂單逾時，合作夥伴值唔值得用？
+  en: >-
+    With West's clearance delayed, which orders remain late, how does the depot schedule change, and is
+    the approved partner worth using?
+  zh: 西线推迟放行后，哪些订单仍会超时？配送站的发车计划要怎么改？值得请这家经批准的合作方帮忙吗？
+  zh_hk: 西線延遲放行之後，邊啲訂單仍然會逾時？配送站嘅出車安排要點改？值唔值得委託呢間合作夥伴？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: A free slot cannot cross a closed route
+  title_zh: 有空名额，也走不了封闭线路
+  title_zh_hk: 有空名額，都行唔到封閉路線
+  step1_en: >-
+    Plan A: all nine on time if West clears at 10:00
+  step1_zh: 原计划：西线十点放行，九辆全部准时
+  step1_zh_hk: 原計劃：西線十點放行，九架全部準時
+  step2_en: >-
+    Delay: 10:00 has one unused slot
+  step2_zh: 推迟后：十点有一个名额用不上
+  step2_zh_hk: 延遲後：十點有一個名額用唔到
+  s1_en: >-
+    If West clears at 10:00: 09:00 sends two East priority and one East regular; 10:00 two West priority
+    and one West regular; 11:00 two East regular and one West regular. All nine leave on time, but tell
+    West customers 10:00 still depends on a clearance check.
+  s1_zh: >-
+    如果西线十点放行：九点发两辆东线优先车和一辆东线普通车；十点发两辆西线优先车和一辆西线普通车；十一点发两辆东线普通车和一辆西线普通车。九辆全部准时，但要告诉西线客户，十点发车仍要等放行核实。
+  s1_zh_hk: >-
+    如果西線十點放行：九點放兩架東線優先車同一架東線一般車；十點放兩架西線優先車同一架西線一般車；十一點放兩架東線一般車同一架西線一般車。九架全部準時，但要話俾西線客戶知，十點出車仍然要等放行確認。
+  s2_en: >-
+    With West delayed and no partner: 09:00 sends two East priority and one East regular, and 10:00 the
+    other two East regular. One 10:00 slot is unused, because no West truck may travel yet.
+  s2_zh: 西线推迟、又不用合作方的话：九点发两辆东线优先车和一辆东线普通车，十点发剩下两辆东线普通车。十点有一个名额用不上，因为西线货车还不能走。
+  s2_zh_hk: 西線延遲、又唔用合作夥伴嘅話：九點放兩架東線優先車同一架東線一般車，十點放餘下兩架東線一般車。十點有一個名額用唔到，因為西線貨車仲未可以行。
+  s3_en: >-
+    At 11:00 release both West priority trucks and one West regular; the last West regular leaves at 12:00.
+    Both priority orders miss their 10:00 deadline: 2,000 dollars in credits.
+  s3_zh: 十一点发两辆西线优先车和一辆西线普通车，最后一辆西线普通车十二点发出。两笔优先订单都错过了十点的时限，抵扣额共两千港元。
+  s3_zh_hk: 十一點放兩架西線優先車同一架西線一般車，最後一架西線一般車十二點出。兩張優先訂單都趕唔切十點嘅限期，抵扣合共兩千港元。
+  step3_en: >-
+    Both West priority orders late: HK$2,000
+  step3_zh: 两笔西线优先订单超时：2,000港元
+  step3_zh_hk: 兩張西線優先訂單逾時：2,000港元
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Recover one deadline, not the whole route
+  title_zh: 保住一笔时限，不等于恢复整条线路
+  title_zh_hk: 趕及一張限期，唔等於恢復成條路線
+  step1_en: >-
+    Partner sends 1 West priority at 10:00
+  step1_zh: >-
+    合作方10:00代发1笔西线优先
+  step1_zh_hk: >-
+    合作夥伴10:00代發1張西線優先
+  step2_en: >-
+    11:00: 1 West priority + 2 West regular
+  step2_zh: >-
+    11:00：1笔西线优先 + 2笔西线普通
+  step2_zh_hk: >-
+    11:00：1張西線優先 + 2張西線一般
+  s1_en: >-
+    Keep the same East plan and let the partner cover one West priority order at 10:00. A verified alternative
+    already beyond the closure meets a deadline that empty depot slots cannot.
+  s1_zh: 东线安排不变，由合作方在十点替一笔西线优先订单发车。已经在封闭路段另一侧、经核实的替代方案，能赶上配送站空着名额也赶不上的时限。
+  s1_zh_hk: 東線安排不變，由合作夥伴喺十點代一張西線優先訂單出車。已經喺封路路段另一邊、經核實嘅替代安排，趕得切配送站有空名額都趕唔切嘅限期。
+  s2_en: >-
+    The 11:00 depot slot then takes the other West priority and both West regular orders, so every truck
+    has left by 11:00. One priority order is still late.
+  s2_zh: 这样，十一点的发车名额就能发另一笔西线优先订单和两笔西线普通订单，所有货车都在十一点前发完。仍有一笔优先订单超时。
+  s2_zh_hk: 咁樣，十一點嘅名額就可以放另一張西線優先訂單同兩張西線一般訂單，所有貨車喺十一點前都出晒。仍然有一張優先訂單逾時。
+  s3_en: >-
+    One late credit plus the fee is 1,000 plus 400, or 1,400 dollars, against 2,000 without the partner:
+    a saving of 600. If the fee exceeded 1,000 dollars, late credits alone would not justify it.
+  s3_zh: >-
+    一笔超时抵扣加合作方费用，是一千加四百，共一千四百港元；不用合作方要两千港元，省了六百。如果收费超过一千港元，单靠省下的超时抵扣就不足以证明值得。
+  s3_zh_hk: >-
+    一張逾時抵扣加合作夥伴收費，係一千加四百，即係一千四百港元；唔用合作夥伴要兩千港元，慳咗六百。如果收費超過一千港元，單靠慳返嘅逾時抵扣就唔夠支持用佢。
+  step3_en: HK$1,000 + HK$400 = HK$1,400, saves HK$600
+  step3_zh: 1,000 + 400 = 1,400港元，省600港元
+  step3_zh_hk: 1,000 + 400 = 1,400港元，慳600港元
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: >-
+    What if West cleared at 12:00?
+  title_zh: 如果西线十二点才放行呢？
+  title_zh_hk: 如果西線十二點先放行呢？
+  en: >-
+    Transfer question: if West could only clear for the 12:00 slot, which West trucks could still leave
+    that day, and how many would be left for later even with the partner?
+  zh: 迁移问题：如果西线要到十二点时段才能放行，当天还能发出哪些西线货车？即使用了合作方，还会剩下几辆要以后再发？
+  zh_hk: 延伸問題：如果西線要到十二點時段先可以放行，當日仲可以放行邊啲西線貨車？就算用咗合作夥伴，仲會剩低幾架要遲啲先出？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Know which limit moved
+  title_zh: 弄清哪项约束变了
+  title_zh_hk: 看清哪項限制變了
+  q1_en: Priority works only on safe routes
+  q1_zh: 优先只在安全线路上起作用
+  q1_zh_hk: 優先只喺安全路線先有用
+  q2_en: Empty slots are not open roads
+  q2_zh: 空名额不等于路已通
+  q2_zh_hk: 空名額唔等於路已通
+  s1_en: >-
+    Priority rules allocate capacity within routes that are cleared. They do not make an uncleared route
+    usable, and an unused slot at a closed gate is lost, not saved for later.
+  s1_zh: 优先规则只能在已放行的线路上分配处理能力，不能让尚未放行的线路变得可用。封闭线路旁没用上的名额是浪费掉了，不是留到以后用。
+  s1_zh_hk: 優先規則只可以喺已放行嘅路線上分配處理能力，唔可以令未放行嘅路線變得可用。封閉路線旁邊冇用到嘅名額係浪費咗，唔係留返遲啲用。
+  s2_en: >-
+    Tell customers what is conditional before clearance is confirmed. A verified alternative beyond the
+    closure can recover one deadline; compare its fee with the credit it avoids, not with the whole backlog.
+  s2_zh: >-
+    放行确认之前，要告诉客户哪些安排还有条件。封闭路段另一侧经核实的替代方案，可以保住一笔订单的时限；要拿它的收费和省下的抵扣比，而不是和整批积压比。
+  s2_zh_hk: >-
+    確認放行之前，要同客戶講清楚邊啲安排仲有條件。封路路段另一邊經核實嘅替代安排，可以趕及一張訂單嘅限期；要用佢嘅收費同慳返嘅抵扣比較，唔係同成批積壓比較。
+  s3_en: >-
+    The depot, orders, slots and prices are invented. The MTR and airport reports give context about staged
+    recovery; they say nothing about this depot.
+  s3_zh: 配送站、订单、发车时段和价格都是虚构的。港铁和机场的消息只说明恢复是分阶段的，与这个配送站无关。
+  s3_zh_hk: 配送站、訂單、出車時段同價錢都係虛構嘅。港鐵同機場嘅消息只係說明恢復係分階段嘅，同呢個配送站無關。
+duration_target_s: 194

@@ -1,0 +1,304 @@
+id: OPS-47
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Can the relabelled parcel still make it?
+title_zh: 重贴标签的包裹还来得及发出吗？
+title_zh_hk: 重貼標籤的包裹還能趕及發運嗎？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-47
+  kicker_en: OPS-47
+  kicker_zh: OPS-47
+  kicker_zh_hk: OPS-47
+  title_en: Can the relabelled parcel still make it?
+  title_zh: 重贴标签的包裹还来得及发出吗？
+  title_zh_hk: 重貼標籤的包裹還能趕及發運嗎？
+  image: art/can-the-relabelled-parcel-still-make-it-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Hongkong Post documents barcode labels for tracking bulk airmail bags. DHL describes how an obscured
+    parcel barcode can prevent automated sorting and tracking. The scenario that follows is a fictional
+    Hong Kong parcel depot, not a description of either operator.
+  zh: >-
+    香港邮政的资料介绍了用于追踪大宗空邮邮件袋的条码标签。DHL 说明，包裹条码被遮挡时，自动分拣和追踪可能无法进行。下面的情境是香港一家虚构的包裹配送站，并不描述这两家运营商的实际操作。
+  zh_hk: >-
+    香港郵政嘅文件介紹咗用嚟追蹤大量空郵郵袋嘅條碼標籤。DHL 就解釋，包裹條碼如果俾嘢遮住，可能令自動分揀同追蹤做唔到。跟住嘅情境係香港一個虛構嘅包裹配送站，唔係描述呢兩間營運商。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: 34 parcels, 30 gate scans
+  title_zh: 34件包裹，30个出站扫描名额
+  title_zh_hk: 34件包裹，30個關口掃描名額
+  row1_en: Clean, standard
+  row1_zh: 条码正常，标准服务
+  row1_zh_hk: 標籤正常，標準服務
+  row2_en: Unreadable, priority
+  row2_zh: 条码无法读取，优先服务
+  row2_zh_hk: 條碼無法讀取，優先服務
+  row3_en: Unreadable, standard
+  row3_zh: 条码无法读取，标准服务
+  row3_zh_hk: 條碼無法讀取，標準服務
+  col1_en: Count
+  col1_zh: 件数
+  col1_zh_hk: 件數
+  col2_en: Net if sent on time
+  col2_zh: 准时发货净边际贡献
+  col2_zh_hk: 準時發運淨邊際貢獻
+  c11: '26'
+  c12_en: HK$10 each
+  c12_zh: 每件10港元
+  c12_zh_hk: 每件10港元
+  c21: '6'
+  c22_en: HK$30 each after relabel
+  c22_zh: 重贴后每件30港元
+  c22_zh_hk: 重貼後每件30港元
+  c31: '2'
+  c32_en: HK$6 each after relabel
+  c32_zh: 重贴后每件6港元
+  c32_zh_hk: 重貼後每件6港元
+  footer_en: >-
+    Bench: up to 6 relabels · every parcel needs 1 gate scan
+  footer_zh: 处理台：最多重贴6件 · 每件包裹都要占1个出站扫描名额
+  footer_zh_hk: 處理台：最多重貼6件 · 每件包裹都要用1個關口掃描名額
+  s1_en: >-
+    You run the late shift at the fictional Banyan Parcel. Eight unreadable parcels have already used
+    one scan each and sit at the exception bench. Each booking can be verified from an intact record.
+  s1_zh: >-
+    你负责虚构的 Banyan Parcel 的晚班。八件条码无法读取的包裹各已用掉一次扫描，目前在异常处理台。每件包裹都能用完好的记录核实寄件订单。
+  s1_zh_hk: >-
+    你負責虛構嘅 Banyan Parcel 夜班。八件條碼讀唔到嘅包裹各自已經用咗一次掃描，而家喺例外個案處理台。每件包裹都可以用完整記錄核實託運資料。
+  s2_en: >-
+    All twenty-six clean parcels scan on the first pass. Relabelling an exception takes one bench slot
+    and makes its next scan succeed, and the bench can finish up to six. Every parcel, clean or relabelled,
+    needs one of the gate's thirty remaining scan slots.
+  s2_zh: >-
+    二十六件正常包裹都能一次扫描成功。异常包裹每重贴一件标签，要占一个处理台名额，重贴后下一次扫描就能成功，处理台最多完成六件。不管是正常包裹还是重贴后的包裹，都要占出站口剩下三十个扫描名额中的一个。
+  s2_zh_hk: >-
+    二十六件標籤正常嘅包裹全部第一次就掃到。例外包裹每重貼一件，要用一個處理台名額，重貼之後下次就掃到，處理台最多做六件。無論係正常包裹定係重貼咗嘅包裹，每件都要用關口餘下三十個掃描名額之中一個。
+  s3_en: >-
+    Maximise on-time contribution: ten Hong Kong dollars per clean parcel, thirty per relabelled priority
+    parcel, six per relabelled standard one. Late dispatch contributes nothing.
+  s3_zh: 目标是让准时发货的边际贡献最大：正常包裹每件十港元，重贴后的优先包裹每件三十港元，重贴后的标准包裹每件六港元。逾时发货贡献为零。
+  s3_zh_hk: 目標係令準時發運嘅邊際貢獻最大：正常包裹每件十港元，重貼咗嘅優先包裹每件三十港元，重貼咗嘅標準包裹每件六港元。逾時發運貢獻係零。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: How many of each type go tonight?
+  title_zh: 今晚每类包裹各发多少件？
+  title_zh_hk: 今晚每類包裹各發幾多件？
+  en: >-
+    How many of each type should Banyan send tonight, and which parcels lose their place to make that
+    plan feasible?
+  zh: Banyan 今晚每类包裹该发多少件？要让方案可行，哪些包裹得让出名额？
+  zh_hk: Banyan 今晚每類包裹應該發幾多件？要個方案行得通，邊啲包裹要讓出名額？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Fewer scans, a floor, a side door
+  title_zh: 名额变少、设了下限、多了旁路
+  title_zh_hk: 名額減少、設下限、多條旁路
+  row1_en: Gate scan slots
+  row1_zh: 出站扫描名额
+  row1_zh_hk: 關口掃描名額
+  row2_en: Clean parcels on truck
+  row2_zh: 货车上的正常包裹
+  row2_zh_hk: 貨車上的正常包裹
+  row3_en: Carrier route
+  row3_zh: 承运商路线
+  row3_zh_hk: 承運商路線
+  col1_en: Before
+  col1_zh: 之前
+  col1_zh_hk: 之前
+  col2_en: Now
+  col2_zh: 现在
+  col2_zh_hk: 現在
+  c11: '30'
+  c12: '27'
+  c21_en: No minimum
+  c21_zh: 没有下限
+  c21_zh_hk: 沒有下限
+  c22_en: At least 24
+  c22_zh: 至少24件
+  c22_zh_hk: 至少24件
+  c31_en: None
+  c31_zh: 没有
+  c31_zh_hk: 沒有
+  c32_en: Up to 3 priority, HK$12 each
+  c32_zh: 最多3件优先，每件12港元
+  c32_zh_hk: 最多3件優先，每件12港元
+  footer_en: >-
+    Carrier parcels skip the gate but still use bench slots · bench still 6
+  footer_zh: 交给承运商的包裹不占出站口，但仍占处理台 · 处理台仍是6个
+  footer_zh_hk: 交承運商嘅包裹不用關口，但仍用處理台 · 處理台仍是6個
+  s1_en: >-
+    The gate now has only twenty-seven scan slots, and the bench still has six.
+  s1_zh: 现在出站口只剩二十七个扫描名额，处理台仍有六个名额。
+  s1_zh_hk: 而家關口淨係剩二十七個掃描名額，處理台仍然有六個名額。
+  s2_en: >-
+    The service team requires at least twenty-four clean parcels on tonight's truck.
+  s2_zh: 服务团队要求，今晚的货车至少要装二十四件正常包裹。
+  s2_zh_hk: 服務團隊規定，今晚架貨車最少要載二十四件標籤正常嘅包裹。
+  s3_en: >-
+    A carrier can take up to three verified, relabelled priority parcels through its own scan, using none
+    of Banyan's gate, for an added twelve dollars each. They still need Banyan's bench, and no other parcels
+    qualify.
+  s3_zh: >-
+    一家承运商今晚可以单独接收最多三件已核实并重贴标签的优先包裹，自行扫描，不占 Banyan 的出站口，每件加收十二港元。这些包裹仍要占用处理台，其他包裹都不能用这项服务。
+  s3_zh_hk: >-
+    有間承運商今晚可以另外接收最多三件已核實、重貼咗標籤嘅優先包裹，自己掃描，唔佔 Banyan 嘅關口，每件加收十二港元。呢啲包裹仍然要用處理台，其他包裹都唔可以用呢項服務。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: What does the carrier add?
+  title_zh: 承运商能增加多少贡献？
+  title_zh_hk: 承運商可以加幾多貢獻？
+  en: >-
+    What mix should Banyan now send through the gate and through the carrier, and how much contribution
+    does the carrier option add versus operating without it?
+  zh: 现在 Banyan 应安排哪些包裹走出站口、哪些交给承运商？和不用承运商相比，能增加多少边际贡献？
+  zh_hk: Banyan 而家應該安排邊啲包裹經關口、邊啲交俾承運商？同唔用承運商比較，可以增加幾多邊際貢獻？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Charge every pass to the gate
+  title_zh: 每扫描一次，都占一个出站名额
+  title_zh_hk: 每次掃描都計入關口名額
+  step1_en: 26 clean + 4 priority fill 30 slots
+  step1_zh: 26件正常 + 4件优先 = 30个名额
+  step1_zh_hk: 26件正常 + 4件優先 = 30個名額
+  step2_en: 2 more priority each replace a clean parcel
+  step2_zh: 再发2件优先，各挤掉1件正常包裹
+  step2_zh_hk: 再發2件優先，各取代1件正常包裹
+  s1_en: >-
+    A relabelled parcel returns to the same gate. Twenty-six clean parcels plus four priority parcels
+    fill all thirty slots without displacing anyone.
+  s1_zh: 重贴标签后的包裹，还得回到同一个出站口。二十六件正常包裹加四件优先包裹，刚好填满三十个名额，不用挤掉谁。
+  s1_zh_hk: 重貼咗標籤嘅包裹，仲要返去同一個關口。二十六件正常包裹加四件優先包裹，啱啱填滿三十個名額，唔使擠走任何包裹。
+  s2_en: >-
+    Each of the last two priority parcels replaces a ten-dollar clean parcel with a thirty-dollar one,
+    so both are worth it. A six-dollar standard exception would only displace a ten-dollar clean parcel.
+  s2_zh: 最后两件优先包裹，每件都用三十港元替换一件十港元的正常包裹，所以值得。六港元的标准异常包裹，只会挤掉十港元的正常包裹，不划算。
+  s2_zh_hk: 最後兩件優先包裹，每件都係用三十港元取代一件十港元嘅正常包裹，所以值得。六港元嘅標準例外包裹，只會擠走十港元嘅正常包裹，唔抵。
+  s3_en: >-
+    Send six priority and twenty-four clean parcels: six times thirty plus twenty-four times ten, or 420
+    dollars. Two clean parcels and both standard exceptions wait.
+  s3_zh: 发六件优先包裹和二十四件正常包裹：六乘三十加二十四乘十，共四百二十港元。两件正常包裹和两件标准异常包裹留待以后。
+  s3_zh_hk: 發六件優先包裹同二十四件正常包裹：六乘三十加二十四乘十，合共四百二十港元。兩件正常包裹同兩件標準例外包裹要等遲啲。
+  step3_en: 6 × 30 + 24 × 10 = HK$420
+  step3_zh: 6 × 30 + 24 × 10 = 420港元
+  step3_zh_hk: 6 × 30 + 24 × 10 = 420港元
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Move verified work around the bottleneck
+  title_zh: 让已核实的包裹绕过瓶颈
+  title_zh_hk: 讓已核實嘅包裹繞過瓶頸
+  step1_en: >-
+    No carrier: 24 clean + 3 priority = HK$330
+  step1_zh: 不用承运商：24件正常 + 3件优先 = 330港元
+  step1_zh_hk: 唔用承運商：24件正常 + 3件優先 = 330港元
+  step2_en: >-
+    Carrier: 3 × (30 − 12) = HK$54 more
+  step2_zh: 用承运商：多3 × (30 − 12) = 54港元
+  step2_zh_hk: 用承運商：多3 × (30 − 12) = 54港元
+  s1_en: >-
+    With twenty-seven slots and at least twenty-four clean parcels, only three gate slots remain. Without
+    the carrier, send twenty-four clean and three priority parcels for 330 dollars.
+  s1_zh: 只有二十七个名额，又至少要发二十四件正常包裹，出站口就只剩三个名额。不用承运商的话，发二十四件正常包裹和三件优先包裹，共三百三十港元。
+  s1_zh_hk: 得二十七個名額，又最少要發二十四件正常包裹，關口就淨係剩三個名額。唔用承運商嘅話，發二十四件正常包裹同三件優先包裹，合共三百三十港元。
+  s2_en: >-
+    Keep that gate mix and send the other three priority parcels with the carrier: each earns thirty minus
+    twelve, or eighteen dollars, adding 54 for a total of 384.
+  s2_zh: 出站口的组合不变，把另外三件优先包裹交给承运商：每件赚三十减十二，即十八港元，共多五十四，合计三百八十四港元。
+  s2_zh_hk: 關口嘅組合唔變，將另外三件優先包裹交俾承運商：每件賺三十減十二，即係十八港元，總共多五十四，合共三百八十四港元。
+  s3_en: >-
+    That needs all six bench slots. Sending a fourth priority parcel through the gate would break the
+    clean minimum. The carrier is worth paying because it frees the gate, not because it relabels faster.
+  s3_zh: >-
+    这样要用满处理台的六个名额。如果第四件优先包裹也走出站口，正常包裹就达不到最低件数。值得花钱用承运商，是因为它腾出了出站口，而不是因为它贴标签更快。
+  s3_zh_hk: 咁樣要用晒處理台六個名額。如果第四件優先包裹都經關口，正常包裹就會少過規定件數。值得俾錢用承運商，係因為佢騰出咗關口，唔係因為佢貼標籤快啲。
+  step3_en: Total HK$384 · all 6 bench slots used
+  step3_zh: 合计384港元 · 处理台6个名额全部用上
+  step3_zh_hk: 合共384港元 · 處理台6個名額全部用晒
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if the carrier fee rose to HK$25?
+  title_zh: 如果承运商每件收25港元呢？
+  title_zh_hk: 如果承運商每件收25港元呢？
+  en: >-
+    Transfer question: in the second round, if the carrier charged twenty-five dollars per parcel instead
+    of twelve, would the carrier still add contribution, and how much?
+  zh: 迁移问题：第二轮中，如果承运商每件收二十五港元而不是十二港元，用承运商还会增加边际贡献吗？增加多少？
+  zh_hk: 延伸問題：喺第二輪，如果承運商每件收二十五港元，唔係十二港元，用承運商仲會唔會增加邊際貢獻？增加幾多？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: A repaired label is not a dispatched parcel
+  title_zh: 标签修好了，不等于包裹已发出
+  title_zh_hk: 標籤修妥，唔等於包裹已發運
+  q1_en: Count gate visits, not repairs
+  q1_zh: 数出站扫描次数，不数修好的件数
+  q1_zh_hk: 數經過關口嘅次數，唔係修妥嘅件數
+  q2_en: Pay to relieve the constraint
+  q2_zh: 花钱要花在紧缺环节上
+  q2_zh_hk: 俾錢要俾喺受限嘅工序
+  s1_en: >-
+    A relabelled parcel returns to the same scarce gate, so each repair competes with clean parcels for
+    a scan slot. Rank the competitors by what each slot earns.
+  s1_zh: 重贴标签的包裹还要回到同一个紧缺的出站口，所以每修好一件，都要和正常包裹争扫描名额。要按每个名额能带来多少贡献来排序。
+  s1_zh_hk: 重貼咗標籤嘅包裹仲要返去同一個緊張嘅關口，所以每修妥一件，都要同正常包裹爭掃描名額。要按每個名額賺幾多嚟排先後。
+  s2_en: >-
+    An alternate route is worth its fee when it frees the bottleneck. Here three carrier parcels added
+    54 dollars by leaving the gate's last slots for the clean minimum.
+  s2_zh: 另一条路线能腾出瓶颈时，就值得付费。这里交三件给承运商，把出站口留给正常包裹的最低件数，多赚了五十四港元。
+  s2_zh_hk: 另一條路線騰得出瓶頸，就值得俾錢。呢度交三件俾承運商，將關口留返俾正常包裹嘅最低件數，多賺咗五十四港元。
+  s3_en: >-
+    Banyan Parcel, its counts, slots and amounts are invented. The Hongkong Post and DHL material explains
+    why labels matter; it does not describe this depot.
+  s3_zh: Banyan Parcel、包裹件数、名额和金额都是虚构的。香港邮政和 DHL 的资料只说明标签为什么重要，并不描述这个配送站。
+  s3_zh_hk: Banyan Parcel、件數、名額同金額都係虛構嘅。香港郵政同 DHL 嘅資料只係解釋點解標籤重要，唔係描述呢個配送站。
+duration_target_s: 194

@@ -1,0 +1,298 @@
+id: OPS-45
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: The parcel fits. Will the locker be free later?
+title_zh: 包裹放得下，晚些时候还有空格口吗？
+title_zh_hk: 包裹放得下，稍後還有空格嗎？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-45
+  kicker_en: OPS-45
+  kicker_zh: OPS-45
+  kicker_zh_hk: OPS-45
+  title_en: The parcel fits. Will the locker be free later?
+  title_zh: 包裹放得下，晚些时候还有空格口吗？
+  title_zh_hk: 包裹放得下，稍後還有空格嗎？
+  image: art/the-locker-fit-is-not-the-pickup-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Hongkong Post publishes iPostal Station locations and links them to nearby post offices. A separate
+    carrier's Taiwan-to-Hong Kong locker service describes size and collection-time limits. In this case,
+    the operator's slots, pickup patterns and costs are fictional.
+  zh: >-
+    香港邮政公布 iPostal Station 的位置，并列出各站附近的邮政局。另一家承运商介绍台湾到香港的自助取件柜服务时，列明了尺寸和取件时间限制。本案例中运营商的格口、取件模式和成本都是虚构的。
+  zh_hk: >-
+    香港郵政公布 iPostal Station 嘅位置，並列出各站附近嘅郵政局。另一間承運商喺台灣至香港嘅智能櫃服務說明入面，列明尺寸同取件時間限制。今次個案入面，營辦商嘅格口、取件模式同成本都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Six lockers, eight parcels
+  title_zh: 六个格口，八件包裹
+  title_zh_hk: 六個格口，八件包裹
+  row1_en: Morning
+  row1_zh: 上午
+  row1_zh_hk: 上午
+  row2_en: Afternoon
+  row2_zh: 下午
+  row2_zh_hk: 下午
+  col1_en: Small parcels
+  col1_zh: 小包裹
+  col1_zh_hk: 小包裹
+  col2_en: Large parcels
+  col2_zh: 大包裹
+  col2_zh_hk: 大包裹
+  c11: '5'
+  c12: '1'
+  c21: '0'
+  c22: '2'
+  footer_en: >-
+    4 small + 2 large lockers · counter: HK$3 small, HK$8 large
+  footer_zh: 4个小格口 + 2个大格口 · 柜台：小件3港元，大件8港元
+  footer_zh_hk: 4個小格 + 2個大格 · 櫃枱：小件3港元，大件8港元
+  s1_en: >-
+    At a fictional Kowloon estate, a parcel operator starts the day with four small compartments and two
+    large ones. A small parcel fits either size; a large parcel needs a large one. Five small and one
+    large parcel arrive this morning, and two large parcels this afternoon.
+  s1_zh: >-
+    在九龙一个虚构的住宅小区，一家包裹运营商开始营业时有四个小格口和两个大格口。小包裹放哪种格口都行，大包裹只能放大格口。今天上午送来五件小包裹和一件大包裹，下午还有两件大包裹。
+  s1_zh_hk: >-
+    喺九龍一個虛構屋苑，一間包裹營辦商開始營業時有四個小格同兩個大格。小包裹放邊種格都得，大包裹就一定要大格。今日上晝有五件小包裹同一件大包裹送到，下晝仲有兩件大包裹。
+  s2_en: >-
+    Fill uses all six lockers now, putting the fifth small parcel in a large one. Reserve sends that small
+    parcel to the staffed counter for three Hong Kong dollars and keeps one large locker free. A counter
+    parcel never occupies a locker.
+  s2_zh: >-
+    “用满”策略现在就用完六个格口，把第五件小包裹放进大格口。“预留”策略则把这件小包裹送到人工柜台，费用三港元，留出一个大格口。送到柜台的包裹不占格口。
+  s2_zh_hk: >-
+    「用盡」方案而家就用晒六個格，將第五件小包裹放入大格。「預留」方案就將呢件小包裹送去有職員嘅櫃枱，費用三港元，留空一個大格。送去櫃枱嘅包裹唔佔格口。
+  s3_en: >-
+    On a fast day every morning parcel is collected before the afternoon delivery; on a slow day none
+    is. A large afternoon parcel with no free large locker goes to the counter for eight dollars.
+  s3_zh: 取件快的日子，上午的包裹在下午送货前全部取走；取件慢的日子，一件都没取走。下午的大包裹如果没有空的大格口，就改送柜台，每件八港元。
+  s3_zh_hk: 取件快嘅日子，上晝嘅包裹喺下晝送貨前全部取走；取件慢嘅日子，一件都未取。下晝嘅大包裹如果冇空嘅大格，就改送櫃枱，每件八港元。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Fill or Reserve if 40% of days are slow?
+  title_zh: 四成日子取件慢，用满还是预留？
+  title_zh_hk: 四成日子取件慢，用盡定預留？
+  en: >-
+    Show the afternoon free large lockers under each policy on fast and slow days. Which policy is cheaper
+    if forty percent of days are slow?
+  zh: 分别列出两种策略在取件快和取件慢的日子里，下午有多少个空的大格口。如果四成日子取件慢，哪种策略成本更低？
+  zh_hk: 分別列出兩個方案喺取件快同取件慢嘅日子，下晝有幾多個空置大格。如果四成日子取件慢，邊個方案平啲？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Reminders speed up pickups
+  title_zh: 取件提醒让取件变快
+  title_zh_hk: 取件提示令取件加快
+  row1_en: Share of slow days
+  row1_zh: 取件慢的日子占比
+  row1_zh_hk: 取件慢日子比例
+  row2_en: Pickup scenarios
+  row2_zh: 取件情景
+  row2_zh_hk: 取件情況
+  row3_en: Counter charges
+  row3_zh: 柜台收费
+  row3_zh_hk: 櫃枱收費
+  col1_en: Before
+  col1_zh: 之前
+  col1_zh_hk: 之前
+  col2_en: Now
+  col2_zh: 现在
+  col2_zh_hk: 現在
+  c11: 40%
+  c12: 25%
+  c21_en: All or none
+  c21_zh: 全部或一件不取
+  c21_zh_hk: 全部或一件不取
+  c22_en: Unchanged
+  c22_zh: 不变
+  c22_zh_hk: 不變
+  c31_en: HK$3 / HK$8
+  c31_zh: 3港元 / 8港元
+  c31_zh_hk: 3港元 / 8港元
+  c32_en: Unchanged
+  c32_zh: 不变
+  c32_zh_hk: 不變
+  footer_en: >-
+    Goal unchanged: lowest expected counter cost
+  footer_zh: 目标不变：柜台处理成本期望值最低
+  footer_zh_hk: 目標不變：預期櫃枱處理成本最低
+  s1_en: >-
+    Collection reminders have just been tested, and the operator now forecasts that a quarter of days,
+    twenty-five percent, will be slow.
+  s1_zh: 运营商刚测试了取件提醒，现在预测有百分之二十五的日子取件慢。
+  s1_zh_hk: 營辦商啱啱測試完取件提示，而家預測有百分之二十五嘅日子取件慢。
+  s2_en: >-
+    Pickups are still all or none: either every morning parcel is collected before the afternoon, or none
+    is.
+  s2_zh: 取件仍只有两种情景：要么上午的包裹全部取走，要么一件都没取走。
+  s2_zh_hk: 取件仍然得兩種情況：一係上晝嘅包裹全部取走，一係一件都未取。
+  s3_en: >-
+    Both counter charges stay the same: three dollars for the morning small parcel and eight for each
+    diverted large parcel.
+  s3_zh: 两项柜台收费不变：上午的小包裹三港元，每件改送的大包裹八港元。
+  s3_zh_hk: 兩項櫃枱收費不變：上晝嘅小包裹三港元，每件改送嘅大包裹八港元。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Switch policy? Where do they tie?
+  title_zh: 要换策略吗？何时持平？
+  title_zh_hk: 應唔應該轉方案？幾時打和？
+  en: >-
+    Should the operator change the policy on the revised forecast? At what slow-day probability do both
+    policies cost the same?
+  zh: 根据修订后的预测，运营商应不应该换策略？取件慢的概率是多少时，两种策略成本相同？
+  zh_hk: 根據修訂咗嘅預測，營辦商應唔應該轉方案？取件慢嘅機會率係幾多嘅時候，兩個方案成本一樣？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Check the right size at the right time
+  title_zh: 看需要时有没有合适尺寸的格口
+  title_zh_hk: 睇需要時有冇啱大細嘅空格
+  step1_en: >-
+    Fast day: both have 2 free large
+  step1_zh: 取件快：两种都有2个空大格口
+  step1_zh_hk: 取件快：兩個方案都有2個空大格
+  step2_en: >-
+    Slow day: Fill 0, Reserve 1
+  step2_zh: 取件慢：用满0个，预留1个
+  step2_zh_hk: 取件慢：用盡0個，預留1個
+  s1_en: >-
+    On a fast day both policies have two free large lockers in the afternoon, and no large parcel goes
+    to the counter.
+  s1_zh: 取件快的日子，两种策略下午都有两个空的大格口，不用把大包裹送到柜台。
+  s1_zh_hk: 取件快嘅日子，兩個方案下晝都有兩個空置大格，冇大包裹要送去櫃枱。
+  s2_en: >-
+    On a slow day Fill has no large space, so both afternoon parcels go to the counter for sixteen dollars.
+    Reserve has one space, so only one is diverted, for eight.
+  s2_zh: 取件慢的日子，“用满”没有空的大格口，下午两件都改送柜台，共十六港元。“预留”有一个空的大格口，只改送一件，八港元。
+  s2_zh_hk: 取件慢嘅日子，「用盡」冇空置大格，下晝兩件都要改送櫃枱，合共十六港元。「預留」有一個空置大格，淨係改送一件，八港元。
+  s3_en: >-
+    At forty percent slow, Fill costs 0.4 times sixteen, or 6.40 dollars. Reserve costs three plus 0.4
+    times eight, or 6.20. Reserve leads narrowly, even though it pays a cost every morning.
+  s3_zh: >-
+    取件慢占四成时，“用满”的期望成本是零点四乘十六，即六点四港元；“预留”是三加零点四乘八，即六点二港元。“预留”每天上午都要付钱，但总成本还是略低。
+  s3_zh_hk: >-
+    取件慢佔四成嘅時候，「用盡」嘅預期成本係零點四乘十六，即係六點四港元；「預留」係三加零點四乘八，即係六點二港元。「預留」每日上晝都要俾錢，但整體仍然平少少。
+  step3_en: >-
+    40%: Fill HK$6.40, Reserve HK$6.20
+  step3_zh: 40%：用满6.40港元，预留6.20港元
+  step3_zh_hk: 40%：用盡6.40港元，預留6.20港元
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Recompute as pickups get faster
+  title_zh: 取件变快后，重新算一遍
+  title_zh_hk: 取件加快，重新計過
+  step1_en: >-
+    25%: Fill HK$4, Reserve HK$5
+  step1_zh: 25%：用满4港元，预留5港元
+  step1_zh_hk: 25%：用盡4港元，預留5港元
+  step2_en: Switch to Fill
+  step2_zh: 改用“用满”
+  step2_zh_hk: 改用「用盡」
+  s1_en: >-
+    At twenty-five percent slow, Fill costs 0.25 times sixteen, four dollars. Reserve costs three plus
+    0.25 times eight, five dollars.
+  s1_zh: 取件慢占百分之二十五时，“用满”是零点二五乘十六，四港元；“预留”是三加零点二五乘八，五港元。
+  s1_zh_hk: 取件慢佔百分之二十五嘅時候，「用盡」係零點二五乘十六，四港元；「預留」係三加零點二五乘八，五港元。
+  s2_en: >-
+    Under the stated objective, the operator should switch to Fill. The reserved large locker now sits
+    idle too often to repay its three-dollar morning cost.
+  s2_zh: 按题设目标，运营商应改用“用满”。留出来的大格口现在太常空着，抵不上上午那三港元。
+  s2_zh_hk: 按既定目標，營辦商應該改用「用盡」。留空嗰個大格而家太常冇人用，抵唔返上晝嗰三港元。
+  s3_en: >-
+    With slow probability p, Fill costs sixteen p and Reserve three plus eight p. They tie when eight
+    p equals three: p is 37.5 percent. Above that, reserve; below it, fill.
+  s3_zh: >-
+    设取件慢的概率为 p，“用满”成本是十六 p，“预留”是三加八 p。八 p 等于三时两者持平，p 是百分之三十七点五。高于这个概率就预留，低于就用满。
+  s3_zh_hk: >-
+    設取件慢嘅機會率係 p，「用盡」成本係十六 p，「預留」係三加八 p。八 p 等於三嘅時候打和，p 係百分之三十七點五。高過呢個機會率就預留，低過就用盡。
+  step3_en: 16p = 3 + 8p → p = 37.5%
+  step3_zh: 16p = 3 + 8p → p = 37.5%
+  step3_zh_hk: 16p = 3 + 8p → p = 37.5%
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if a diverted large parcel cost HK$6?
+  title_zh: 如果改送大包裹每件6港元呢？
+  title_zh_hk: 如果改送大包裹每件6港元呢？
+  en: >-
+    Transfer question: if diverting a large afternoon parcel cost six dollars instead of eight, at what
+    slow-day probability would the two policies tie?
+  zh: 迁移问题：如果下午改送一件大包裹要六港元而不是八港元，取件慢的概率是多少时两种策略成本相同？
+  zh_hk: 延伸問題：如果下晝改送一件大包裹要六港元，唔係八港元，取件慢嘅機會率係幾多嘅時候兩個方案成本一樣？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: A fit check is not a capacity promise
+  title_zh: 放得下，不等于到时候有空格口
+  title_zh_hk: 放得下，唔代表到時有空格
+  q1_en: Ask whether the space is needed before it frees
+  q1_zh: 问清格口腾空前是否另有需要
+  q1_zh_hk: 問清格口騰空前有冇其他需要
+  q2_en: The best rule moves with the pickup pattern
+  q2_zh: 最佳策略随取件模式而变
+  q2_zh_hk: 最佳方案跟取件模式改變
+  s1_en: >-
+    Putting a small parcel in a large locker costs something only when that large locker is still needed
+    before it is freed. On a fast day the choice is free; on a slow day it diverts a large parcel.
+  s1_zh: 用大格口放小包裹，只有在格口腾空前又需要它时才有成本。取件快的日子没有代价；取件慢的日子，就要多改送一件大包裹。
+  s1_zh_hk: 用大格放小包裹，淨係喺格口騰空前又要用佢嘅時候先有成本。取件快嘅日子冇代價；取件慢嘅日子，就要多改送一件大包裹。
+  s2_en: >-
+    Compare a certain small cost now with an uncertain larger cost later. Here the switch point is a 37.5
+    percent chance of a slow day.
+  s2_zh: 要把现在确定的小成本，和之后不确定的较大成本放在一起比较。这里的切换点是取件慢的概率达到百分之三十七点五。
+  s2_zh_hk: 要將而家確定嘅小成本，同之後唔確定嘅較大成本放埋一齊比較。呢度嘅切換點係取件慢嘅機會率達到百分之三十七點五。
+  s3_en: >-
+    The estate, lockers, parcels and charges are invented. A real operator should measure occupancy by
+    size and time before using a switching rule like this one.
+  s3_zh: 住宅小区、格口、包裹和收费都是虚构的。实际运营商在使用这类切换规则前，应先按格口尺寸和时段统计占用情况。
+  s3_zh_hk: 屋苑、格口、包裹同收費都係虛構嘅。真實嘅營辦商用呢類切換準則之前，應該先按格口大小同時段量度佔用情況。
+duration_target_s: 194

@@ -1,0 +1,302 @@
+id: OPS-44
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Online orders. A queue at the till?
+title_zh: 线上有订单，收银台要排队？
+title_zh_hk: 網上接單，收銀處要排隊？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-44
+  kicker_en: OPS-44
+  kicker_zh: OPS-44
+  kicker_zh_hk: OPS-44
+  title_en: Online orders. A queue at the till?
+  title_zh: 线上有订单，收银台要排队？
+  title_zh_hk: 網上接單，收銀處要排隊？
+  image: art/online-orders-at-a-busy-shop-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Hong Kong's Census and Statistics Department reports online retail sales separately within its retail
+    survey. Grocery fulfilment can use manual picking in stores or at dedicated sites. A store that serves
+    both channels still has to decide which orders its staff can take on without delaying other customers.
+    The shop here is fictional.
+  zh: >-
+    香港政府统计处在零售业调查中单独公布网上零售额。生鲜杂货订单可以在门店或专用作业点人工拣货。同时服务两个渠道的门店，仍得判断员工能处理哪些订单，而不耽误其他顾客。课堂上的店铺是虚构的。
+  zh_hk: >-
+    香港政府統計處喺零售業調查入面另外公布網上零售銷售額。雜貨訂單可以喺門市或者專用揀貨點人手揀貨。門市兩邊渠道都要兼顧，仍然要決定員工可以處理邊啲訂單，而唔耽誤其他顧客。課堂上嘅店舖係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: 62 shoppers, 20 online orders
+  title_zh: 62位顾客，20笔线上订单
+  title_zh_hk: 62名顧客，20張網上訂單
+  row1_en: Front team
+  row1_zh: 前场团队
+  row1_zh_hk: 前場團隊
+  row2_en: Backroom
+  row2_zh: 后场
+  row2_zh_hk: 後場
+  col1_en: Minimum batch
+  col1_zh: 最小批量
+  col1_zh_hk: 最小批量
+  col2_en: Block constraint
+  col2_zh: 时段约束
+  col2_zh_hk: 時段限制
+  c11_en: 5 orders
+  c11_zh: 5笔订单
+  c11_zh_hk: 5張訂單
+  c12_en: Each batch costs 4 checkouts
+  c12_zh: 每批少4笔结账
+  c12_zh_hk: 每批少4人結帳
+  c21_en: 1 order
+  c21_zh: 1笔订单
+  c21_zh_hk: 1張訂單
+  c22_en: Up to 15, HK$2 each
+  c22_zh: 最多15笔，每笔2港元
+  c22_zh_hk: 最多15張，每張2港元
+  footer_en: 30-minute block · 70 checkouts if the front team does no picking
+  footer_zh: 30分钟时段 · 前场不拣货时可结账70笔
+  footer_zh_hk: 30分鐘時段 · 前場唔揀貨時可結帳70人
+  s1_en: >-
+    Ming runs a fictional Sha Tin grocer. In one thirty-minute block, sixty-two shoppers are ready to
+    check out and twenty online orders are due by the end. If the front team does no online work, it can
+    complete seventy checkouts.
+  s1_zh: >-
+    Ming 经营一家虚构的沙田生鲜杂货店。在一个三十分钟的时段里，有六十二位顾客等着结账，还有二十笔线上订单要在时段结束前完成。如果前场完全不处理线上订单，可以结账七十笔。
+  s1_zh_hk: >-
+    Ming 喺沙田經營一間虛構嘅雜貨店。喺一個三十分鐘嘅時段入面，有六十二個顧客準備俾錢，另外有二十張網上訂單要喺時段完之前做好。如果前場完全唔做網上訂單，可以幫七十個人結帳。
+  s2_en: >-
+    Every batch of five online orders the front team picks costs four checkouts, and unused capacity cannot
+    carry forward. The backroom can prepare up to fifteen orders at two Hong Kong dollars each, without
+    affecting checkouts.
+  s2_zh: 前场每拣一批五笔线上订单，就少处理四笔结账，用不完的能力也不能留到下个时段。后场最多可以备好十五笔订单，每笔两港元，不影响结账。
+  s2_zh_hk: 前場每揀一批五張網上訂單，就少幫四個人結帳，用唔晒嘅能力亦唔可以留到下個時段。後場最多可以備好十五張訂單，每張兩港元，唔影響收銀。
+  s3_en: >-
+    All online orders must be finished and every waiting shopper served by the end of the block. Choose
+    the feasible plan with the lowest extra cost; the front team's normal wage adds nothing.
+  s3_zh: 时段结束前，要完成所有线上订单，也要为每位等候的顾客结账。在可行方案中选额外成本最低的；前场的正常工资不算额外成本。
+  s3_zh_hk: 時段完之前，要做好所有網上訂單，亦要幫每個等緊嘅顧客結帳。喺可行方案入面揀額外成本最低嘅；前場嘅正常人工唔計額外成本。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: How many orders go to each team?
+  title_zh: 每个团队分多少笔订单？
+  title_zh_hk: 每個團隊分幾多張訂單？
+  en: >-
+    How many online orders should Ming assign to each team? What visible constraint makes adding one more
+    front-team batch a bad idea?
+  zh: Ming 该给每个团队分配多少笔线上订单？哪条看得见的约束说明，前场不宜再多拣一批？
+  zh_hk: Ming 應該分幾多張網上訂單俾每個團隊？邊項睇得見嘅限制，令前場唔應該多做一批？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: A busier block
+  title_zh: 更忙的时段
+  title_zh_hk: 較繁忙嘅時段
+  row1_en: Later block
+  row1_zh: 之后的时段
+  row1_zh_hk: 稍後時段
+  row2_en: Outside depot
+  row2_zh: 外部配送站
+  row2_zh_hk: 外部配送站
+  row3_en: Relief cashier
+  row3_zh: 支援收银员
+  row3_zh_hk: 替更收銀員
+  col1_en: Detail
+  col1_zh: 详情
+  col1_zh_hk: 詳情
+  col2_en: Checkout impact
+  col2_zh: 对结账的影响
+  col2_zh_hk: 對結帳嘅影響
+  c11_en: 67 shoppers, 24 orders
+  c11_zh: 67位顾客，24笔订单
+  c11_zh_hk: 67名顧客，24張訂單
+  c12_en: Base capacity still 70
+  c12_zh: 基础能力仍是70
+  c12_zh_hk: 基本能力仍是70
+  c21_en: Up to 10, HK$8 each
+  c21_zh: 最多10笔，每笔8港元
+  c21_zh_hk: 最多10張，每張8港元
+  c22_en: None
+  c22_zh: 无影响
+  c22_zh_hk: 沒有影響
+  c31_en: Costs HK$55
+  c31_zh: 费用55港元
+  c31_zh_hk: 費用55港元
+  c32_en: +4 checkouts
+  c32_zh: +4笔结账
+  c32_zh_hk: +4個結帳名額
+  footer_en: >-
+    Backroom unchanged: up to 15 at HK$2
+  footer_zh: 后场不变：最多15笔，每笔2港元
+  footer_zh_hk: 後場不變：最多15張，每張2港元
+  s1_en: >-
+    A later block has sixty-seven shoppers and twenty-four online orders. The same capacities apply.
+  s1_zh: 之后的一个时段，有六十七位顾客和二十四笔线上订单，各项处理能力不变。
+  s1_zh_hk: 稍後一個時段，有六十七個顧客同二十四張網上訂單，各方嘅處理能力不變。
+  s2_en: >-
+    An outside depot with the same goods can complete up to ten orders by the deadline at eight dollars
+    each, with no effect on in-store checkouts.
+  s2_zh: 一个有相同商品的外部配送站，可以在截止前完成最多十笔订单，每笔八港元，不影响门店结账。
+  s2_zh_hk: 一個有同樣貨品嘅外部配送站，可以喺限時內做最多十張訂單，每張八港元，唔影響店內收銀。
+  s3_en: >-
+    A trained relief cashier would restore four more checkouts in this block for fifty-five dollars. Backroom
+    and depot capacity do not change.
+  s3_zh: 安排一名受过培训的支援收银员，可以在这个时段多恢复四笔结账，费用五十五港元。后场和配送站的能力不变。
+  s3_zh_hk: 安排一個受過訓練嘅收銀員替更，可以喺呢個時段多恢復四個結帳名額，費用五十五港元。後場同配送站嘅能力唔變。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Is the relief cashier worth HK$55?
+  title_zh: 支援收银员值55港元吗？
+  title_zh_hk: 替更收銀員值唔值55港元？
+  en: >-
+    How should Ming assign the orders in this busier block, with and without the relief cashier? Is the
+    cashier worth 55 dollars, and at what fee would the two plans tie?
+  zh: 在这个更忙的时段，有和没有支援收银员时，Ming 分别该怎么分配订单？花五十五港元值不值？费用是多少时，两种方案成本相同？
+  zh_hk: 喺呢個較繁忙嘅時段，有同冇替更收銀員，Ming 分別應該點分派訂單？花五十五港元值唔值？替更費係幾多嘅時候，兩個方案成本一樣？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: A small increase can remove a whole batch
+  title_zh: 顾客稍多，就可能少拣整整一批
+  title_zh_hk: 顧客稍多，就可能少做成批
+  step1_en: >-
+    Block 1: 70 − 62 = 8 → two batches
+  step1_zh: 时段一：70 − 62 = 8 → 两批
+  step1_zh_hk: 時段一：70 − 62 = 8 → 兩批
+  step2_en: Front 10, backroom 10 = HK$20
+  step2_zh: 前场10笔，后场10笔 = 20港元
+  step2_zh_hk: 前場10張，後場10張 = 20港元
+  s1_en: >-
+    With sixty-two shoppers, seventy checkouts leave eight to spare: exactly two batches of picking.
+  s1_zh: 有六十二位顾客，七十笔结账能力就剩八笔，刚好够拣两批。
+  s1_zh_hk: 有六十二個顧客，七十個結帳名額就剩八個，啱啱夠揀兩批。
+  s2_en: >-
+    The front picks ten and the backroom covers ten at twenty dollars. A third batch would leave only
+    fifty-eight checkouts for sixty-two shoppers, which breaks the queue rule.
+  s2_zh: 前场拣十笔，后场处理十笔，成本二十港元。如果再拣第三批，就只剩五十八笔结账能力，却有六十二位顾客，违反了排队的要求。
+  s2_zh_hk: 前場揀十張，後場處理十張，成本二十港元。如果再做第三批，就淨係剩五十八個結帳名額，但有六十二個顧客，唔符合要求。
+  s3_en: >-
+    With sixty-seven shoppers, one batch would leave sixty-six checkouts, so the front picks nothing.
+    The backroom takes fifteen and the depot nine: fifteen times two plus nine times eight, or 102 dollars.
+  s3_zh: 有六十七位顾客时，拣一批就只剩六十六笔结账，所以前场一笔都不拣。后场分十五笔，配送站分九笔：十五乘二加九乘八，共一百零二港元。
+  s3_zh_hk: 有六十七個顧客嘅時候，做一批就淨係剩六十六個名額，所以前場一張都唔揀。後場處理十五張，配送站處理九張：十五乘二加九乘八，合共一百零二港元。
+  step3_en: >-
+    Block 2: spare 3 → 15 × 2 + 9 × 8 = HK$102
+  step3_zh: 时段二：余3 → 15 × 2 + 9 × 8 = 102港元
+  step3_zh_hk: 時段二：餘3 → 15 × 2 + 9 × 8 = 102港元
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Price the cashier against outside work
+  title_zh: 比较支援收银与外部备货的成本
+  title_zh_hk: 比較替更費同外判成本
+  step1_en: >-
+    Relief: 74 − 67 = 7 → one batch
+  step1_zh: 有支援：74 − 67 = 7 → 一批
+  step1_zh_hk: 有替更：74 − 67 = 7 → 一批
+  step2_en: >-
+    5 front, 15 backroom, 4 depot: HK$62
+  step2_zh: 前场5、后场15、配送站4：62港元
+  step2_zh_hk: 前場5、後場15、配送站4：62港元
+  s1_en: >-
+    With relief, base capacity becomes seventy-four. One batch leaves seventy, enough for sixty-seven
+    shoppers; two would leave sixty-six, which is not.
+  s1_zh: 有支援收银员时，基础结账能力增至七十四。拣一批还剩七十，够六十七位顾客；拣两批就只剩六十六，不够。
+  s1_zh_hk: 有人替更，基本結帳能力增至七十四。做一批仲剩七十，夠六十七個顧客；做兩批就淨係剩六十六，唔夠。
+  s2_en: >-
+    So the front picks five, the backroom fifteen and the depot four: thirty plus thirty-two, or sixty-two
+    dollars before the relief fee.
+  s2_zh: 所以前场拣五笔，后场十五笔，配送站四笔：三十加三十二，不计支援费用是六十二港元。
+  s2_zh_hk: 所以前場揀五張，後場十五張，配送站四張：三十加三十二，未計替更費係六十二港元。
+  s3_en: >-
+    Add the fifty-five dollar fee and the total is 117, more than 102 without relief, so the cashier is
+    not worth it at that price. The plans tie at a fee of forty dollars.
+  s3_zh: 加上五十五港元的费用，总成本是一百一十七，比不请支援的一百零二还高，所以按这个价钱不值得。费用为四十港元时，两种方案成本相同。
+  s3_zh_hk: 加埋五十五港元嘅替更費，總成本係一百一十七，貴過唔請人嘅一百零二，所以呢個價錢唔值得。替更費係四十港元嘅時候，兩個方案成本一樣。
+  step3_en: 62 + 55 = HK$117 · tie at HK$40
+  step3_zh: 62 + 55 = 117港元 · 40港元时持平
+  step3_zh_hk: 62 + 55 = 117港元 · 40港元時打和
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if block 2 had 66 shoppers?
+  title_zh: 如果时段二有66位顾客呢？
+  title_zh_hk: 如果時段二有66名顧客呢？
+  en: >-
+    Transfer question: in the busier block without relief, suppose only sixty-six shoppers were waiting.
+    How would the assignment and the incremental cost change?
+  zh: 迁移问题：在更忙的时段、没有支援收银员的情况下，如果只有六十六位顾客在等，订单分配和增量成本会怎样变化？
+  zh_hk: 延伸問題：喺較繁忙嘅時段、冇人替更嘅情況下，如果淨係有六十六個顧客等緊，訂單分派同增量成本會點變？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Spare capacity is not interchangeable
+  title_zh: 剩余处理能力不能随意挪用
+  title_zh_hk: 剩餘處理能力唔可以隨意調配
+  q1_en: Three spare slots cannot fund a four-slot batch
+  q1_zh: 剩三个名额，撑不起要占四个的一批
+  q1_zh_hk: 剩三個名額，應付唔到要用四個嘅一批
+  q2_en: Watch the queue, not just the backlog
+  q2_zh: 盯着排队，不只看积压
+  q2_zh_hk: 睇住排隊，唔好淨係睇積壓
+  s1_en: >-
+    Spare checkout capacity comes in the size of a picking batch. In the second block, three spare slots
+    could not support a four-slot batch, so all online work had to go elsewhere at a cost.
+  s1_zh: 剩余的结账能力要按一批拣货的大小来算。第二个时段剩下三笔，不够一批要占的四笔，所以线上订单只能花钱交给别处处理。
+  s1_zh_hk: 剩餘嘅結帳能力要按一批揀貨嘅大小嚟計。第二個時段剩三個名額，唔夠一批要用嘅四個，所以網上訂單淨係可以俾錢交俾其他地方做。
+  s2_en: >-
+    Reading only the online backlog would miss the effect on the shopper queue. Price extra staff against
+    the outside work it replaces; here the break-even fee is forty dollars.
+  s2_zh: 只看线上积压总数，就会忽略对顾客排队的影响。加派人手的费用，要和它取代的外部备货成本比较；这里的持平点是四十港元。
+  s2_zh_hk: 淨係睇網上訂單積壓，就會忽略對顧客排隊嘅影響。加人嘅費用，要同佢取代嘅外判成本比較；呢度嘅打和點係四十港元。
+  s3_en: >-
+    The shop, shoppers, orders and fees are invented. A real operator should measure arrivals within the
+    block, not infer individual waits from this capacity rule.
+  s3_zh: 店铺、顾客、订单和费用都是虚构的。实际运营中，应记录顾客在时段内何时到达，而不是用这条能力规则推断每位顾客要等多久。
+  s3_zh_hk: 店舖、顧客、訂單同費用都係虛構嘅。實際營運時，應該量度顧客喺時段內幾時到，而唔係用呢條能力規則推算個別顧客要等幾耐。
+duration_target_s: 194

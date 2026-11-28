@@ -1,0 +1,301 @@
+id: OPS-49
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: The spare is in the repair queue
+title_zh: 备件还在排队等修
+title_zh_hk: 備件正在排隊等候維修
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-49
+  kicker_en: OPS-49
+  kicker_zh: OPS-49
+  kicker_zh_hk: OPS-49
+  title_en: The spare is in the repair queue
+  title_zh: 备件还在排队等修
+  title_zh_hk: 備件正在排隊等候維修
+  image: art/the-spare-is-in-the-repair-queue-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    HAECO has described an agreement combining component pooling and repair management. IATA industry
+    guidance also describes arrangements in which removed parts are repaired and returned to a pool. In
+    this case a fictional Hong Kong workshop makes only an inventory decision; it does not direct component
+    work or flight decisions.
+  zh: >-
+    HAECO 曾介绍过一项将部件共享和维修管理结合起来的协议。IATA 的行业指南也介绍了类似安排：拆下的部件修好后归还共享库存。本案例中，一家虚构的香港维修工场只做库存决策，不对部件作业或飞行决策作出指示。
+  zh_hk: >-
+    HAECO 曾經介紹一項涵蓋零部件共享同維修管理嘅協議。IATA 嘅業界指引亦提到，有啲安排會將拆落嚟嘅零部件修妥，再放返入共享備件庫。今次個案入面嘅香港工場係虛構嘅，只係做存貨決定，唔指示點處理零部件，亦唔涉及航班決策。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Two spares out, two in repair
+  title_zh: 两件发出，两件在修
+  title_zh_hk: 兩件發出，兩件維修中
+  row1_en: Ordinary
+  row1_zh: 常态
+  row1_zh_hk: 正常
+  row2_en: Congested
+  row2_zh: 维修积压
+  row2_zh_hk: 維修積壓
+  row3_en: Busy
+  row3_zh: 繁忙
+  row3_zh_hk: 需求繁忙
+  col1_en: Probability
+  col1_zh: 概率
+  col1_zh_hk: 概率
+  col2_en: Week-two requests
+  col2_zh: 第二周需求量
+  col2_zh_hk: 第二周需求宗數
+  col3_en: Base returns
+  col3_zh: 基础服务返还量
+  col3_zh_hk: 基本服務送回量
+  c11: 50%
+  c12: '1'
+  c13: '1'
+  c21: 30%
+  c22: '2'
+  c23: '0'
+  c31: 20%
+  c32: '2'
+  c33: '1'
+  footer_en: >-
+    Priority returns (total): 2 / 1 / 2 · rent HK$4,800 · priority HK$2,900
+  footer_zh: 优先维修返还总量：2 / 1 / 2 · 租金4,800港元 · 优先维修2,900港元
+  footer_zh_hk: 優先服務送回總量：2 / 1 / 2 · 租金4,800港元 · 優先服務2,900港元
+  s1_en: >-
+    The fictional Jade Workshop holds two approved exchange units for a regional aviation customer. Both
+    go out against two confirmed requests in week one, and the two units handed in go to the repair provider.
+  s1_zh: >-
+    虚构的 Jade Workshop 为一家区域航空客户备有两件获准用于交换的部件。第一周收到两项确认需求，两件全部发出，换下来的两件送去维修服务商。
+  s1_zh_hk: >-
+    虛構嘅 Jade Workshop 為一間區內航空業客戶備有兩件獲批准用作交換嘅備件。第一周有兩宗確認需求，兩件都發出咗，客戶交返嘅兩件就送去維修服務商。
+  s2_en: >-
+    Only a unit certified and returned by next week's deadline refills ready stock. Before week one, choose
+    base service, rent a third spare for 4,800 Hong Kong dollars, or buy priority repair for 2,900. Priority
+    figures are total returns, not extra units.
+  s2_zh: >-
+    只有通过认证、在下周截止前返还的部件，才能补入可用库存。第一周前要三选一：基础服务、花四千八百港元租第三件备件，或花两千九百港元买优先维修。优先维修的数字是返还总量，不是额外多出的件数。
+  s2_zh_hk: >-
+    只有通過認證、喺下個星期限期前送返嘅零部件，先可以補返可用存貨。第一周之前要三揀一：基本服務、用四千八百港元租第三件備件，或者用二千九百港元買優先維修。優先服務嘅數字係送回總件數，唔係額外多出嚟嘅件數。
+  s3_en: >-
+    Each unmet week-two request costs a fictional service credit of 9,000 dollars. The table gives three
+    scenarios for week-two requests and returns.
+  s3_zh: 第二周每有一项需求没满足，就要付九千港元的虚构服务抵扣。表里列出第二周需求和返还量的三种情景。
+  s3_zh_hk: 第二周每有一宗需求滿足唔到，就要俾九千港元虛構嘅服務補償金。個表列出第二周需求同送回量嘅三種情境。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Base, rent or priority?
+  title_zh: 基础、租用还是优先维修？
+  title_zh_hk: 基本、租用定優先服務？
+  en: >-
+    Which option minimises expected fees plus service credits? Show the unfilled week-two requests under
+    each option, rather than counting units merely in repair.
+  zh: 哪个方案的费用加服务抵扣期望值最低？列出各方案在第二周没能满足的需求量，不要把还在维修的部件算作库存。
+  zh_hk: 邊個方案嘅費用加服務補償金預期最低？列出每個方案喺第二周滿足唔到嘅需求宗數，唔好將仲喺維修嘅零部件當成可用備件。
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: A promise that slips
+  title_zh: 承诺打了折扣
+  title_zh_hk: 承諾打咗折扣
+  row1_en: Congested, priority returns
+  row1_zh: 维修积压，优先维修返还
+  row1_zh_hk: 維修積壓，優先服務送回
+  row2_en: Other rows, base returns
+  row2_zh: 其他各行、基础返还
+  row2_zh_hk: 其餘各行、基本送回
+  row3_en: Fees and credit
+  row3_zh: 费用与抵扣
+  row3_zh_hk: 費用與補償金
+  col1_en: Before
+  col1_zh: 之前
+  col1_zh_hk: 之前
+  col2_en: Now
+  col2_zh: 现在
+  col2_zh_hk: 現在
+  c11: '1'
+  c12: '0'
+  c21_en: As shown
+  c21_zh: 如表所列
+  c21_zh_hk: 如表所列
+  c22_en: Unchanged
+  c22_zh: 不变
+  c22_zh_hk: 不變
+  c31_en: HK$4,800 / HK$2,900 / HK$9,000
+  c31_zh: 4,800 / 2,900 / 9,000港元
+  c31_zh_hk: 4,800 / 2,900 / 9,000港元
+  c32_en: Unchanged
+  c32_zh: 不变
+  c32_zh_hk: 不變
+  footer_en: >-
+    Priority returns now: 2 / 0 / 2
+  footer_zh: 现在优先维修返还：2 / 0 / 2
+  footer_zh_hk: 現在優先服務送回：2 / 0 / 2
+  s1_en: >-
+    The provider revises its promise: in the congested scenario, priority service would still return zero
+    units by the deadline.
+  s1_zh: 维修服务商修改了承诺：在维修积压的情景下，即使选优先维修，截止时也一件都返还不了。
+  s1_zh_hk: 維修服務商修訂咗承諾：喺維修積壓嘅情境下，就算用優先服務，限期前都係一件都送唔返。
+  s2_en: The other rows and the base returns are unchanged.
+  s2_zh: 表里其他各行和基础服务的返还量都不变。
+  s2_zh_hk: 個表其餘各行同基本服務嘅送回量都唔變。
+  s3_en: >-
+    The rental fee, the priority fee and the 9,000-dollar credit per unmet request also stay the same.
+  s3_zh: 租金、优先维修费，以及每项未满足需求九千港元的抵扣，也都不变。
+  s3_zh_hk: 租金、優先服務費，同每宗滿足唔到嘅需求九千港元補償金，都維持不變。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which option now, and what is rent worth?
+  title_zh: 现在选哪个？租金最多值多少？
+  title_zh_hk: 而家揀邊個？租金最多值幾多？
+  en: >-
+    Which option now has the lowest expected cost? What is the most you would pay to rent the third spare
+    under this revised outlook?
+  zh: 现在哪个方案的预期成本最低？按调整后的预期，你最多愿意花多少钱租第三件备件？
+  zh_hk: 而家邊個方案預期成本最低？按修訂後嘅情況，你最多願意俾幾多租金租第三件備件？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Treat the repair line as future stock
+  title_zh: 把维修中的部件视为未来库存
+  title_zh_hk: 將維修中嘅備件當成未來存貨
+  step1_en: Base misses 0, 2, 1 → 0.8 × 9,000 = HK$7,200
+  step1_zh: 基础：缺0、2、1 → 0.8 × 9,000 = 7,200港元
+  step1_zh_hk: 基本：欠0、2、1 → 0.8 × 9,000 = 7,200港元
+  step2_en: Rent misses 0, 1, 0 → 2,700 + 4,800 = HK$7,500
+  step2_zh: 租用：缺0、1、0 → 2,700 + 4,800 = 7,500港元
+  step2_zh_hk: 租用：欠0、1、0 → 2,700 + 4,800 = 7,500港元
+  s1_en: >-
+    With base service, ready stock in week two equals the returns. It misses zero, two and one requests
+    across the rows: 0.3 times two plus 0.2 times one is 0.8 expected misses, or 7,200 dollars.
+  s1_zh: 选基础服务，第二周的可用库存就等于返还量。三种情景分别缺零、二、一项：零点三乘二加零点二乘一，期望缺零点八项，即七千二百港元。
+  s1_zh_hk: 揀基本服務，第二周嘅可用存貨就等於送回量。三種情境分別欠零、二、一宗：零點三乘二加零點二乘一，預期欠零點八宗，即係七千二百港元。
+  s2_en: >-
+    The rented spare adds one ready unit in every row, so misses fall to zero, one and zero: 2,700 dollars
+    of expected credits, plus the 4,800 fee, for 7,500.
+  s2_zh: 租来的备件让每种情景都多一件可用库存，缺口降到零、一、零：期望抵扣两千七百港元，加四千八百港元租金，共七千五百。
+  s2_zh_hk: 租返嚟嘅備件令每個情境都多一件可用存貨，欠嘅宗數降到零、一、零：預期補償金二千七百港元，加四千八百港元租金，合共七千五百。
+  s3_en: >-
+    Priority also gives zero, one and zero, so 2,700 plus 2,900 is 5,600 dollars: the lowest. Its extra
+    return in the ordinary row is worth nothing, because the only request there is already covered.
+  s3_zh: 优先维修也是缺零、一、零，两千七百加两千九百，共五千六百港元，最低。常态情景下多返还的一件没有价值，因为那里唯一的需求已经满足了。
+  s3_zh_hk: 優先服務都係欠零、一、零，二千七百加二千九百，即係五千六百港元，最低。正常情境多送回嗰件冇價值，因為嗰度唯一嘅需求已經滿足咗。
+  step3_en: Priority misses 0, 1, 0 → 2,700 + 2,900 = HK$5,600
+  step3_zh: 优先：缺0、1、0 → 2,700 + 2,900 = 5,600港元
+  step3_zh_hk: 優先：欠0、1、0 → 2,700 + 2,900 = 5,600港元
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Value the returns you can count on
+  title_zh: 按有把握收到的返还量估值
+  title_zh_hk: 按確實可望送回嘅件數估值
+  step1_en: Revised priority misses 0, 2, 0 → HK$8,300
+  step1_zh: 修改后优先：缺0、2、0 → 8,300港元
+  step1_zh_hk: 修訂後優先：欠0、2、0 → 8,300港元
+  step2_en: Base, HK$7,200, is now lowest
+  step2_zh: 基础服务7,200港元，现在最低
+  step2_zh_hk: 基本服務7,200港元，而家最低
+  s1_en: >-
+    With the revised promise, priority misses zero, two and zero. That is 0.3 times two times 9,000, plus
+    2,900: 8,300 dollars.
+  s1_zh: 承诺修改后，优先维修缺零、二、零。成本是零点三乘二乘九千，再加两千九百，共八千三百港元。
+  s1_zh_hk: 承諾修訂之後，優先服務欠零、二、零。成本係零點三乘二乘九千，再加二千九百，即係八千三百港元。
+  s2_en: >-
+    Priority's remaining gains fall in the ordinary and busy rows. In the ordinary row nothing was short,
+    so only the busy row still pays. Base, at 7,200, is now the lowest option.
+  s2_zh: 优先维修剩下的好处在常态和繁忙情景里。常态情景本来就不缺，所以只有繁忙情景还有用。基础服务七千二百港元，现在成本最低。
+  s2_zh_hk: 優先服務剩低嘅好處喺正常同需求繁忙情境。正常情境本來就唔欠，所以淨係需求繁忙情境仲有用。基本服務七千二百港元，而家成本最低。
+  s3_en: >-
+    Rent cuts expected misses from 0.8 to 0.3, a gain of 0.5 requests. So its fee can be at most 0.5 times
+    9,000: 4,500 dollars, below the 4,800 quoted.
+  s3_zh: 租用备件让期望缺口从零点八降到零点三，少了零点五项。所以租金最多只值零点五乘九千，即四千五百港元，低于报价的四千八百。
+  s3_zh_hk: 租用備件令預期欠嘅宗數由零點八降到零點三，少咗零點五宗。所以租金最多只值零點五乘九千，即係四千五百港元，低過報價嘅四千八百。
+  step3_en: >-
+    Rent cap: 0.5 × 9,000 = HK$4,500
+  step3_zh: 租金上限：0.5 × 9,000 = 4,500港元
+  step3_zh_hk: 租金上限：0.5 × 9,000 = 4,500港元
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if the credit were HK$12,000?
+  title_zh: 如果每项抵扣是12,000港元呢？
+  title_zh_hk: 如果每宗補償金係12,000港元呢？
+  en: >-
+    Transfer question: under the revised promise, if each unmet request cost 12,000 dollars instead of
+    9,000, which option would have the lowest expected cost?
+  zh: 迁移问题：按修改后的承诺，如果每项未满足的需求要付一万二千港元而不是九千，哪个方案的预期成本最低？
+  zh_hk: 延伸問題：按修訂後嘅承諾，如果每宗滿足唔到嘅需求要俾一萬二千港元，唔係九千，邊個方案預期成本最低？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: In repair is not on the shelf
+  title_zh: 在修的部件不等于库存
+  title_zh_hk: 維修中唔等於有存貨
+  q1_en: Count only what arrives in time
+  q1_zh: 只计算按时到的部件
+  q1_zh_hk: 只計按時送到嘅備件
+  q2_en: Value speed where stock runs short
+  q2_zh: 加快维修的价值看缺货情景
+  q2_zh_hk: 加快維修嘅價值睇缺貨情境
+  s1_en: >-
+    Work in process that comes back late cannot cover a request today. Count ready stock by what is certified
+    and returned by the deadline in each scenario.
+  s1_zh: 没能按时修好的部件，满足不了眼前的需求。可用库存要按每种情景里截止前通过认证并返还的件数来算。
+  s1_zh_hk: 未能按時修好嘅零部件，應付唔到眼前嘅需求。可用存貨要按每個情境入面限期前通過認證並送回嘅件數嚟計。
+  s2_en: >-
+    Judge faster repair by what it returns in the rows where stock would otherwise be short. When the
+    provider's promise slipped in the congested row, priority lost almost all its value.
+  s2_zh: 判断加快维修值不值，要看它在原本会缺货的情景下能返还多少件。维修服务商在积压情景下的承诺一打折扣，优先维修几乎就没了价值。
+  s2_zh_hk: 評估加快維修值唔值，要睇佢喺原本會缺貨嘅情境下送得返幾多件。維修服務商喺積壓情境嘅承諾一打折扣，優先服務差唔多就冇晒價值。
+  s3_en: >-
+    Jade Workshop, its units, fees, scenarios and credits are invented. HAECO and IATA material gives
+    context only; this case does not direct component work or flight decisions.
+  s3_zh: >-
+    Jade Workshop、部件、费用、情景和抵扣都是虚构的。HAECO 和 IATA 的资料只提供背景，本案例不对部件作业或飞行决策作出指示。
+  s3_zh_hk: >-
+    Jade Workshop、備件、費用、情境同補償金都係虛構嘅。HAECO 同 IATA 嘅資料只係提供背景，今次個案唔指示零部件工作或者航班決策。
+duration_target_s: 194

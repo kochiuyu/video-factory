@@ -1,0 +1,301 @@
+id: OPS-46
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Which chiller should carry the evening peak?
+title_zh: 晚间用冷高峰，该由哪台冷水机组来扛？
+title_zh_hk: 哪部冷水機組應應付晚間尖峰需求？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-46
+  kicker_en: OPS-46
+  kicker_zh: OPS-46
+  kicker_zh_hk: OPS-46
+  title_en: Which chiller should carry the evening peak?
+  title_zh: 晚间用冷高峰，该由哪台冷水机组来扛？
+  title_zh_hk: 哪部冷水機組應應付晚間尖峰需求？
+  image: art/which-chiller-carries-the-peak-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Hong Kong's Electrical and Mechanical Services Department describes chiller sequencing as choosing
+    when machines start or stop, using information about demand and part-load performance. This example
+    uses invented measurements for a small plant. It is not an operating procedure.
+  zh: >-
+    香港机电工程署把冷水机组的启停调度描述为：根据需求和机组在部分负荷下的性能，决定何时启停机组。本例用的是为一座小型制冷站虚构的测量数据，并非操作规程。
+  zh_hk: >-
+    香港機電工程署指出，冷水機組嘅啟停安排，係根據需求同部分負荷下嘅運行表現，決定幾時開機或者停機。呢個例子用嘅係一個小型冷凍機房嘅虛構量度數據，唔係操作程序。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Two chillers, one 300 kW load
+  title_zh: 两台机组，300 kW 需求
+  title_zh_hk: 兩部機組，300 kW 需求
+  row1_en: 0 kW cooling
+  row1_zh: 制冷 0 kW
+  row1_zh_hk: 製冷 0 kW
+  row2_en: 100 kW cooling
+  row2_zh: 制冷 100 kW
+  row2_zh_hk: 製冷 100 kW
+  row3_en: 200 kW cooling
+  row3_zh: 制冷 200 kW
+  row3_zh_hk: 製冷 200 kW
+  row4_en: 300 kW cooling
+  row4_zh: 制冷 300 kW
+  row4_zh_hk: 製冷 300 kW
+  col1_en: A electric draw (kW)
+  col1_zh: A 用电功率（kW）
+  col1_zh_hk: A 耗電功率（kW）
+  col2_en: B electric draw (kW)
+  col2_zh: B 用电功率（kW）
+  col2_zh_hk: B 耗電功率（kW）
+  c11: '0'
+  c12: '0'
+  c21: '27'
+  c22: '20'
+  c31: '49'
+  c32: '43'
+  c41: —
+  c42: '63'
+  footer_en: Exactly 300 kW of cooling for 2 hours · energy = draw × 2 h
+  footer_zh: 恰好300 kW制冷，持续2小时 · 耗电量 = 用电功率 × 2小时
+  footer_zh_hk: 剛好300 kW製冷，維持2小時 · 耗電量 = 耗電功率 × 2小時
+  s1_en: >-
+    At a fictional Kwun Tong shopping centre, the plant has two chillers, A and B. For the next two-hour
+    block, expected cooling demand is 300 kilowatts.
+  s1_zh: 观塘一座虚构的购物中心，制冷站有 A 和 B 两台冷水机组。接下来两小时，预计制冷需求是三百千瓦。
+  s1_zh_hk: 觀塘一個虛構商場嘅冷凍機房，有 A 同 B 兩部冷水機組。跟住兩個鐘，預計製冷需求係三百千瓦。
+  s2_en: >-
+    The table lists each unit's allowed cooling settings and its total electrical draw at each one, including
+    associated equipment. A dash means unavailable: A cannot run at 300.
+  s2_zh: 表里列出每台机组允许的制冷档位，以及各档位的总用电功率，包括配套设备。破折号表示不可用：A 不能开到三百。
+  s2_zh_hk: 個表列出每部機組可以設定嘅製冷量，同每個設定嘅總耗電功率，包括配套設備。破折號即係唔可以用：A 開唔到三百。
+  s3_en: >-
+    Supply exactly 300 kilowatts of cooling and minimise electrical energy: total draw times two hours.
+    Ignore start costs. Cooling kilowatts and electrical kilowatts measure different things.
+  s3_zh: 制冷量必须恰好三百千瓦，并让耗电量最小，也就是总用电功率乘以两小时。不计启动成本。制冷的千瓦和用电的千瓦，衡量的是不同的量。
+  s3_zh_hk: 製冷量要啱啱三百千瓦，同時將耗電量減到最低，即係總耗電功率乘兩個鐘。唔計開機成本。製冷嘅千瓦同耗電嘅千瓦，量度嘅係唔同嘅嘢。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which mix uses the least electricity?
+  title_zh: 哪种组合最省电？
+  title_zh_hk: 邊個組合最慳電？
+  en: >-
+    Which combination meets 300 kilowatts at the lowest electricity use? List the feasible combinations
+    and their two-hour consumption.
+  zh: 哪种组合既能满足三百千瓦，又最省电？列出所有可行组合，以及各自两小时的耗电量。
+  zh_hk: 邊個組合可以提供三百千瓦，又最慳電？列出所有可行組合，同埋每個組合兩個鐘嘅耗電量。
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Hold reserve for a surge
+  title_zh: 为需求突增留出备用
+  title_zh_hk: 為需求急升保留備用
+  row1_en: Possible surge
+  row1_zh: 可能的突增
+  row1_zh_hk: 可能急升
+  row2_en: Running unit
+  row2_zh: 运行中的机组
+  row2_zh_hk: 運行中機組
+  row3_en: Offline unit
+  row3_zh: 停机的机组
+  row3_zh_hk: 停機機組
+  col1_en: Fact
+  col1_zh: 情况
+  col1_zh_hk: 情況
+  col2_en: Reserve rule
+  col2_zh: 备用规则
+  col2_zh_hk: 備用規定
+  c11_en: +100 kW, short notice
+  c11_zh: 短时间内+100 kW
+  c11_zh_hk: 短時間內+100 kW
+  c12_en: Hold at least 100 kW unused
+  c12_zh: 至少留100 kW余量
+  c12_zh_hk: 至少保留100 kW
+  c21_en: Maximum minus current output
+  c21_zh: 最大制冷量减当前制冷量
+  c21_zh_hk: 最高製冷量減當前製冷量
+  c22_en: Counts
+  c22_zh: 计入
+  c22_zh_hk: 計入
+  c31_en: Cannot start fast enough
+  c31_zh: 来不及启动
+  c31_zh_hk: 來不及啟動
+  c32_en: Does not count
+  c32_zh: 不计入
+  c32_zh_hk: 不計入
+  footer_en: >-
+    Maximum cooling: A 200 kW · B 300 kW
+  footer_zh: 最大制冷量：A 200 kW · B 300 kW
+  footer_zh_hk: 最高製冷量：A 200 kW · B 300 kW
+  s1_en: >-
+    Maintenance advises that a 100-kilowatt cooling surge could arrive on short notice.
+  s1_zh: 维护团队提醒，制冷需求可能在短时间内突然多出一百千瓦。
+  s1_zh_hk: 保養團隊提醒，製冷需求可能喺短時間內突然多一百千瓦。
+  s2_en: >-
+    Running chillers must together hold at least 100 kilowatts of unused output. Each running unit's reserve
+    is its maximum cooling output minus its current output.
+  s2_zh: 运行中的冷水机组合计必须留出至少一百千瓦的余量。每台运行机组的备用容量，是它的最大制冷量减去当前制冷量。
+  s2_zh_hk: 運行緊嘅冷水機組合共要保留至少一百千瓦未用嘅製冷能力。每部運行機組嘅備用容量，係佢嘅最高製冷量減當前製冷量。
+  s3_en: >-
+    An offline unit cannot start fast enough, so it counts for nothing, however large it is.
+  s3_zh: 停机的机组来不及启动，所以再大也不能计入。
+  s3_zh_hk: 停咗機嘅機組來唔切開機，所以幾大都唔計得。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which schedule holds the reserve best?
+  title_zh: 哪种方案留备用最划算？
+  title_zh_hk: 邊個方案保留備用最抵？
+  en: >-
+    Which schedule is least costly with the reserve rule, and what is its extra energy use before any
+    surge? Could the plant meet both requirements if A were unavailable?
+  zh: 满足备用要求时，哪种调度方案成本最低？需求突增之前，这个方案会多耗多少电？如果 A 不可用，制冷站还能同时满足两项要求吗？
+  zh_hk: 喺備用容量規定下，邊個運行方案成本最低？需求急升之前，呢個方案會多用幾多電？如果 A 用唔到，冷凍機房仲可唔可以同時滿足兩項要求？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Make a feasible list
+  title_zh: 列出可行组合
+  title_zh_hk: 列出可行組合
+  step1_en: >-
+    B at 300: 63 kW → 126 kWh
+  step1_zh: B 开300：63 kW → 126 kWh
+  step1_zh_hk: B 開300：63 kW → 126 kWh
+  step2_en: >-
+    A 100 + B 200: 70 kW → 140 kWh
+  step2_zh: A 100 + B 200：70 kW → 140 kWh
+  step2_zh_hk: A 100 + B 200：70 kW → 140 kWh
+  s1_en: >-
+    Three combinations supply exactly 300 kilowatts. A off and B at 300 draws 63 kilowatts, or 126 kilowatt-hours
+    over two hours.
+  s1_zh: 恰好提供三百千瓦的组合有三种。A 停机、B 开三百，用电功率六十三千瓦，两小时就是一百二十六千瓦时。
+  s1_zh_hk: 啱啱提供三百千瓦嘅組合有三個。A 停機、B 開三百，耗電功率六十三千瓦，兩個鐘即係一百二十六千瓦時。
+  s2_en: >-
+    A at 100 and B at 200 draws 27 plus 43, or 70 kilowatts: 140 kilowatt-hours.
+  s2_zh: A 开一百、B 开两百，用电功率是二十七加四十三，共七十千瓦，即一百四十千瓦时。
+  s2_zh_hk: A 開一百、B 開兩百，耗電功率係二十七加四十三，即係七十千瓦，一百四十千瓦時。
+  s3_en: >-
+    A at 200 and B at 100 draws 49 plus 20, or 69 kilowatts: 138 kilowatt-hours. Under the original objective,
+    run B alone.
+  s3_zh: A 开两百、B 开一百，用电功率是四十九加二十，共六十九千瓦，即一百三十八千瓦时。按原来的目标，只开 B 最省电。
+  s3_zh_hk: A 開兩百、B 開一百，耗電功率係四十九加二十，即係六十九千瓦，一百三十八千瓦時。按原來嘅目標，淨係開 B 最慳電。
+  step3_en: >-
+    A 200 + B 100: 69 kW → 138 kWh
+  step3_zh: A 200 + B 100：69 kW → 138 kWh
+  step3_zh_hk: A 200 + B 100：69 kW → 138 kWh
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Count only the power already on
+  title_zh: 只计入已开机的机组
+  title_zh_hk: 只計已經開機嘅機組
+  step1_en: >-
+    B alone at 300: zero reserve
+  step1_zh: 只开 B 到300：备用为零
+  step1_zh_hk: 只開 B 到300：備用係零
+  step2_en: >-
+    Both on: 500 − 300 = 200 kW reserve
+  step2_zh: 两台都开：500 − 300 = 200 kW 备用
+  step2_zh_hk: 兩部都開：500 − 300 = 200 kW 備用
+  s1_en: >-
+    B alone at 300 is already at its maximum, so it holds no reserve, and the idle A cannot count.
+  s1_zh: 只开 B 到三百时，它已经到了最大制冷量，没有备用，停着的 A 也不能计入。
+  s1_zh_hk: 淨係開 B 到三百，佢已經去到最高製冷量，冇備用，停咗嘅 A 亦唔計得。
+  s2_en: >-
+    With both units running, combined maximum is 500 kilowatts and output is 300, so either two-unit mix
+    holds 200 kilowatts of reserve. A at 200 and B at 100 draws less, so choose it.
+  s2_zh: 两台都运行时，合计最大制冷量五百千瓦，当前三百，所以两种双机组合都有两百千瓦备用。A 开两百、B 开一百用电更少，就选它。
+  s2_zh_hk: 兩部都運行嘅時候，合計最高製冷量五百千瓦，當前三百，所以兩個雙機組合都有兩百千瓦備用。A 開兩百、B 開一百耗電較少，就揀佢。
+  s3_en: >-
+    Before any surge it uses 138 minus 126, or 12 kilowatt-hours more. If A were unavailable, B could
+    meet the base load but not also hold 100 kilowatts in reserve, so the plant could not meet both targets.
+  s3_zh: >-
+    需求突增前，它多耗一百三十八减一百二十六，即十二千瓦时。如果 A 不可用，B 能满足基础负荷，却无法同时留出一百千瓦备用，制冷站就无法同时满足两项要求。
+  s3_zh_hk: >-
+    需求急升之前，佢多用一百三十八減一百二十六，即係十二千瓦時。如果 A 用唔到，B 可以應付基本負荷，但唔可以同時保留一百千瓦備用，冷凍機房就兼顧唔到兩個目標。
+  step3_en: >-
+    A 200 + B 100: 138 − 126 = 12 kWh extra
+  step3_zh: A 200 + B 100：多耗138 − 126 = 12 kWh
+  step3_zh_hk: A 200 + B 100：多用138 − 126 = 12 kWh
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if the reserve rule were 250 kW?
+  title_zh: 如果备用要求是250 kW呢？
+  title_zh_hk: 如果備用要求係250 kW呢？
+  en: >-
+    Transfer question: if the plant had to hold 250 kilowatts of running reserve instead of 100, could
+    any listed combination satisfy the rule? Use the same reserve calculation.
+  zh: 迁移问题：如果制冷站必须留出两百五十千瓦的运行备用，而不是一百，表中有没有组合能满足？用同样的方法计算备用容量。
+  zh_hk: 延伸問題：如果冷凍機房要保留兩百五十千瓦運行備用，唔係一百，表入面有冇組合做得到？用同一個方法計備用容量。
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Nameplate is not useful reserve
+  title_zh: 铭牌容量不等于可用备用容量
+  title_zh_hk: 銘牌容量唔等於可用備用容量
+  q1_en: Installed is not the same as ready now
+  q1_zh: 已安装不等于随时可用
+  q1_zh_hk: 已安裝唔等於即刻用得
+  q2_en: Price the headroom you hold
+  q2_zh: 留出的余量要算清代价
+  q2_zh_hk: 保留嘅餘量要計清代價
+  s1_en: >-
+    A machine can be installed and operable without contributing to reserve right now. Only output that
+    running units can add quickly counts against a short-notice surge.
+  s1_zh: 一台机组即使已经安装、也能运行，也未必能立即提供备用。面对短时间内的需求突增，只有运行中的机组能马上加上去的制冷量才算数。
+  s1_zh_hk: 一部機組就算已經安裝、可以運作，都未必即刻提供到備用容量。應付短時間內嘅需求急升，只有運行緊嘅機組即刻加得到嘅製冷量先計數。
+  s2_en: >-
+    Here, holding 200 kilowatts of running reserve cost 12 kilowatt-hours over the block. Without A, no
+    setting could meet both the load and the reserve.
+  s2_zh: 这里，留出两百千瓦运行备用，这个时段要多耗十二千瓦时。没有 A 时，任何档位都无法同时满足负荷和备用。
+  s2_zh_hk: 呢度，保留兩百千瓦運行備用，呢個時段要多用十二千瓦時。冇 A 嘅時候，點設定都兼顧唔到負荷同備用。
+  s3_en: >-
+    The plant, settings and power figures are invented, discrete and single-block. Real plant decisions
+    need verified models for pumps, starts, weather and site controls.
+  s3_zh: 制冷站、档位和功率数字都是虚构的，只考虑离散档位和单个时段。实际运行决策需要经过验证的模型，涵盖水泵、启动、天气和现场控制。
+  s3_zh_hk: 冷凍機房、設定同功率數字都係虛構嘅，只考慮離散設定同單一時段。實際運行決策要用經核實嘅模型，涵蓋水泵、機組啟動、天氣同場地控制。
+duration_target_s: 194

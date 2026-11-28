@@ -1,0 +1,305 @@
+id: OPS-43
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: The cold room averaged fine. Which cartons warmed?
+title_zh: 冷库平均温度没问题。哪些纸箱升温了？
+title_zh_hk: 冷藏庫平均溫度看來沒問題，哪些紙箱升了溫？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-43
+  kicker_en: OPS-43
+  kicker_zh: OPS-43
+  kicker_zh_hk: OPS-43
+  title_en: The cold room averaged fine. Which cartons warmed?
+  title_zh: 冷库平均温度没问题。哪些纸箱升温了？
+  title_zh_hk: 冷藏庫平均溫度看來沒問題，哪些紙箱升了溫？
+  image: art/cold-room-which-cartons-warmed-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Hong Kong's Centre for Food Safety recommends temperature records and calibrated instruments when
+    delivering groceries that must stay cold. A warehouse team can learn a related lesson by mapping a
+    room with dummy cartons. This fictional exercise tests an operating process; it is not a food-release
+    rule.
+  zh: >-
+    香港食物安全中心建议，配送需要冷藏的食品杂货时，应记录温度，并使用经过校准的仪器。仓库团队可以用模拟纸箱测绘冷库的温度分布，体会一个相关的道理。这项虚构练习检验的是作业流程，不是食品放行规则。
+  zh_hk: >-
+    香港食物安全中心建議，運送要保持低溫嘅食品雜貨時，應該備存溫度記錄，同埋用經校準嘅儀器。貨倉團隊可以用測試用紙箱測繪冷藏庫嘅溫度分佈，領會相近嘅道理。呢項虛構練習測試嘅係作業流程，唔係食品放行規則。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Three cartons, one fixed logger
+  title_zh: 三个纸箱，一个固定记录仪
+  title_zh_hk: 三個紙箱，一部固定記錄器
+  row1_en: Door-side rack
+  row1_zh: 门边货架
+  row1_zh_hk: 門邊貨架
+  row2_en: Centre rack
+  row2_zh: 中部货架
+  row2_zh_hk: 中央貨架
+  row3_en: Upper rear rack
+  row3_zh: 后部货架上层
+  row3_zh_hk: 後方上層貨架
+  col1_en: Reason to monitor
+  col1_zh: 监测理由
+  col1_zh_hk: 監測原因
+  col2_en: Logger now
+  col2_zh: 现有记录仪
+  col2_zh_hk: 現有記錄器
+  c11_en: Repeated door openings
+  c11_zh: 库门反复开启
+  c11_zh_hk: 庫門反覆開啟
+  c12_en: None
+  c12_zh: 没有
+  c12_zh_hk: 沒有
+  c21_en: Existing fixed logger
+  c21_zh: 已有固定记录仪
+  c21_zh_hk: 已有固定記錄器
+  c22_en: Fixed
+  c22_zh: 固定
+  c22_zh_hk: 固定
+  c31_en: Reduced circulation after loading
+  c31_zh: 装货后空气循环减弱
+  c31_zh_hk: 入貨後空氣循環減弱
+  c32_en: None
+  c32_zh: 没有
+  c32_zh_hk: 沒有
+  footer_en: >-
+    Pass: complete trace and at most 20 min above 5°C in 40 min
+  footer_zh: 通过：记录完整，40分钟内高于5°C不超过20分钟
+  footer_zh_hk: 合格：記錄完整，40分鐘內高於5°C不超過20分鐘
+  s1_en: >-
+    At a fictional North District warehouse, Wing tests a new cold-room loading schedule with three dummy
+    cartons that hold no food. One logger is fixed beside the centre carton, and two movable loggers are
+    available.
+  s1_zh: >-
+    在北区一座虚构的仓库里，Wing 用三个模拟纸箱测试新的冷库装货时间安排，箱里没有食品。一个记录仪固定在中部纸箱旁，另外还有两个可移动的记录仪。
+  s1_zh_hk: >-
+    喺北區一個虛構貨倉，Wing 用三個測試用紙箱測試新嘅冷藏庫入貨時間表，紙箱入面冇食物。一部記錄器固定喺中央紙箱隔籬，另外仲有兩部可以移動嘅記錄器。
+  s2_en: >-
+    A trial passes only if every carton location has a complete trace and no more than twenty minutes
+    above five degrees in the forty-minute test. Each reading covers its whole ten-minute block, and exactly
+    five counts as zero minutes above.
+  s2_zh: >-
+    只有每个纸箱位置都有完整记录，而且四十分钟测试里高于五度的时间不超过二十分钟，试验才算通过。每个读数代表整个十分钟时段，刚好五度就算没有超限。
+  s2_zh_hk: 要每個紙箱位置都有完整記錄，而且四十分鐘測試入面高過五度嘅時間唔超過二十分鐘，試驗先算合格。每個讀數代表成段十分鐘，啱啱五度就當冇超出。
+  s3_en: >-
+    Earlier air checks flag the doorway for warm air and the upper rear rack for a late restart of circulation.
+    The dashboard shows only one mean from the three carton locations.
+  s3_zh: 之前的空气检查显示，门口容易进暖空气，后部上层则怕空气循环恢复太晚。仪表盘只显示三个纸箱位置的一个平均值。
+  s3_zh_hk: 之前嘅空氣檢查顯示，門口容易入暖空氣，後方上層就怕空氣循環太遲重啟。監察面板只係顯示三個紙箱位置嘅一個平均值。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Where do the two loggers go?
+  title_zh: 两个记录仪放在哪里？
+  title_zh_hk: 兩部記錄器放喺邊度？
+  en: >-
+    Where should Wing put the two movable loggers? What cannot be determined from the room mean alone?
+  zh: Wing 应把两个可移动记录仪放在哪里？只看冷库平均温度，哪些情况无法判断？
+  zh_hk: Wing 應該將兩部可移動記錄器放喺邊度？淨係睇冷藏庫平均溫度，有啲乜嘢判斷唔到？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: The traces, block by block
+  title_zh: 逐段看温度记录
+  title_zh_hk: 逐段睇溫度記錄
+  row1_en: Door-side rack
+  row1_zh: 门边货架
+  row1_zh_hk: 門邊貨架
+  row2_en: Centre rack
+  row2_zh: 中部货架
+  row2_zh_hk: 中央貨架
+  row3_en: Upper rear rack
+  row3_zh: 后部货架上层
+  row3_zh_hk: 後方上層貨架
+  col1_en: First trial, °C per 10 min
+  col1_zh: 首次试验，每10分钟°C
+  col1_zh_hk: 首次試驗，每10分鐘°C
+  col2_en: Repeat test
+  col2_zh: 复测
+  col2_zh_hk: 重做測試
+  c11: 7, 7, 4, 4
+  c12_en: Same
+  c12_zh: 相同
+  c12_zh_hk: 相同
+  c21: 3, 3, 3, 3
+  c22_en: Same
+  c22_zh: 相同
+  c22_zh_hk: 相同
+  c31: 4, 6, 6, 7
+  c32_en: 4, 6, 6, missing
+  c32_zh: 4、6、6、缺失
+  c32_zh_hk: 4、6、6、遺失
+  footer_en: >-
+    Dashboard mean, rounded: 4.8°C
+  footer_zh: 仪表盘平均值（四舍五入）：4.8°C
+  footer_zh_hk: 監察面板平均值（四捨五入）：4.8°C
+  s1_en: >-
+    All three carton loggers were installed. In ten-minute blocks, the door read 7, 7, 4 and 4 degrees;
+    the centre 3 in every block; and the upper rear 4, 6, 6 and 7.
+  s1_zh: 三个纸箱位置都装了记录仪。按十分钟一段，门边读数是七、七、四、四度；中部每段都是三度；后部上层是四、六、六、七度。
+  s1_zh_hk: 三個紙箱位置都裝咗記錄器。按十分鐘一段，門邊讀數係七、七、四、四度；中央每段都係三度；後方上層係四、六、六、七度。
+  s2_en: >-
+    The dashboard averaged all locations and rounded the mean to 4.8 degrees.
+  s2_zh: 仪表盘把所有位置平均，四舍五入后显示四点八度。
+  s2_zh_hk: 監察面板將所有位置平均，四捨五入之後顯示四點八度。
+  s3_en: >-
+    In a repeat test every reading was the same, except that the upper rear logger's last ten-minute record
+    was missing. No other sensor covered that carton.
+  s3_zh: 复测时读数全都一样，只是后部上层记录仪最后十分钟的记录缺失了，而且没有其他传感器监测那个纸箱。
+  s3_zh_hk: 重做測試時讀數全部一樣，淨係後方上層記錄器最後十分鐘嘅記錄遺失咗，而且冇其他感應器監測嗰個紙箱。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Does each location pass, and the repeat?
+  title_zh: 各位置通过吗？复测能批准吗？
+  title_zh_hk: 各位置合唔合格？重做測試批唔批？
+  en: >-
+    Does the first trial pass at each location and overall? Can Wing approve the repeat test, and what
+    should Wing do next?
+  zh: 首次试验中，各位置分别通过了吗？整体通过了吗？Wing 能否批准复测结果，接下来该怎么做？
+  zh_hk: 首次試驗入面，各位置合唔合格？整體又合唔合格？Wing 可唔可以批准重做測試嘅結果，跟住應該點做？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Sum the minutes at each location
+  title_zh: 分位置累计超限时长
+  title_zh_hk: 逐個位置加總超出時間
+  step1_en: >-
+    Loggers: door and upper rear, keep centre
+  step1_zh: 记录仪：门边和后部上层，中部保留
+  step1_zh_hk: 記錄器：門邊同後方上層，保留中央
+  step2_en: Door 20 min pass · centre 0 · upper rear 30 fail
+  step2_zh: 门边20分钟通过 · 中部0 · 后部上层30不通过
+  step2_zh_hk: 門邊20分鐘合格 · 中央0 · 後方上層30不合格
+  s1_en: >-
+    Put one movable logger at the door and one at the upper rear, and keep the fixed centre trace. A low
+    mean cannot show which carton warmed, for how long, or whether a trace is missing.
+  s1_zh: 把一个可移动记录仪放在门边，另一个放在后部上层，保留中部的固定记录。平均值低，说明不了哪个纸箱升温、升了多久，也看不出有没有记录缺失。
+  s1_zh_hk: 將一部可移動記錄器放喺門邊，另一部放喺後方上層，保留中央嘅固定記錄。平均溫度低，講唔到邊個紙箱升咗溫、升咗幾耐，亦睇唔到有冇記錄遺失。
+  s2_en: >-
+    The door is above five degrees for two blocks, twenty minutes, so it passes at the boundary. The centre
+    is never above. The upper rear is above for three blocks, thirty minutes, so it fails.
+  s2_zh: 门边有两段高于五度，共二十分钟，刚好卡在上限，所以通过。中部从来没超过。后部上层有三段超过，共三十分钟，所以不通过。
+  s2_zh_hk: 門邊有兩段高過五度，即係二十分鐘，啱啱到上限，所以合格。中央從來冇超過。後方上層有三段超過，即係三十分鐘，所以唔合格。
+  s3_en: >-
+    All twelve readings add up to 57, and 57 divided by 12 is 4.75, which rounds to 4.8. One failing location
+    disappears inside a mean that looks fine.
+  s3_zh: 十二个读数加起来是五十七，五十七除以十二等于四点七五，四舍五入是四点八。一个不通过的位置，就藏在看似没问题的平均值里。
+  s3_zh_hk: 十二個讀數加埋係五十七，五十七除十二等於四點七五，四捨五入係四點八。一個唔合格嘅位置，就收埋喺睇落冇問題嘅平均值入面。
+  step3_en: 57 ÷ 12 = 4.75°C hides the failure
+  step3_zh: 57 ÷ 12 = 4.75°C 掩盖了不通过
+  step3_zh_hk: 57 ÷ 12 = 4.75°C 掩蓋咗不合格
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: A missing block is not zero
+  title_zh: 缺失时段不能按零计
+  title_zh_hk: 遺失時段唔可以當零
+  step1_en: >-
+    Repeat, upper rear: 20 confirmed + 10 unknown
+  step1_zh: 复测后部上层：确认20 + 未知10
+  step1_zh_hk: 重做後方上層：確認20 + 未知10
+  step2_en: Possible total 20–30 minutes
+  step2_zh: 可能总计20–30分钟
+  step2_zh_hk: 可能總共20–30分鐘
+  s1_en: >-
+    In the repeat, the upper rear shows twenty confirmed minutes above five degrees, then ten minutes
+    with no observation.
+  s1_zh: 复测中，后部上层确认有二十分钟高于五度，之后十分钟没有观测记录。
+  s1_zh_hk: 重做測試入面，後方上層確認有二十分鐘高過五度，之後十分鐘冇觀測記錄。
+  s2_en: >-
+    Its total could be anywhere from twenty to thirty minutes, so the evidence cannot establish a pass.
+    The incomplete trace also fails the separate completeness rule.
+  s2_zh: 累计时长可能在二十到三十分钟之间，所以现有证据证明不了通过。记录不完整，也违反了另一条完整性规则。
+  s2_zh_hk: 總時間可能係二十至三十分鐘之間，所以現有證據證明唔到合格。記錄唔完整，亦唔符合另一條完整記錄嘅規定。
+  s3_en: >-
+    Keep the trial unapproved, fix or replace the logger, and rerun it. Treating the gap as zero would
+    turn missing evidence into a pass.
+  s3_zh: 先不批准这次试验，修好或更换记录仪后再测。把缺口当成零，等于把缺失的证据当成通过。
+  s3_zh_hk: 暫時唔批准呢次試驗，整好或者換咗記錄器再測。將缺口當零，即係將遺失嘅證據當成合格。
+  step3_en: Do not approve; fix the logger, rerun
+  step3_zh: 不批准；修好记录仪后重测
+  step3_zh_hk: 唔批准；整好記錄器再測
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if the door's third block read 5°C?
+  title_zh: 如果门边第三段读到5°C呢？
+  title_zh_hk: 如果門邊第三段讀到5°C呢？
+  en: >-
+    Transfer question: if the door's third ten-minute reading were exactly five degrees instead of four,
+    would the door still pass? Explain using the stated boundary rule.
+  zh: 迁移问题：如果门边第三个十分钟的读数刚好是五度，而不是四度，门边还算通过吗？请用题目给出的边界规则解释。
+  zh_hk: 延伸問題：如果門邊第三段十分鐘嘅讀數啱啱係五度，唔係四度，門邊仲算唔算合格？請用題目講明嘅門檻規則解釋。
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Judge each carton, not the room
+  title_zh: 看每个纸箱，不看整个冷库
+  title_zh_hk: 睇每個紙箱，唔睇成個冷藏庫
+  q1_en: A mean can hide a local failure
+  q1_zh: 平均值会掩盖局部问题
+  q1_zh_hk: 平均值會掩蓋局部問題
+  q2_en: Unobserved is not acceptable
+  q2_zh: 没观测到不等于合格
+  q2_zh_hk: 冇觀測到唔等於合格
+  s1_en: >-
+    Put loggers where the risk is, and sum time above the limit location by location. A room average of
+    4.8 degrees said nothing about the upper rear rack's thirty minutes.
+  s1_zh: 把记录仪放在风险所在的位置，按位置分别累计超限时长。冷库平均四点八度，完全反映不出后部上层超限三十分钟。
+  s1_zh_hk: 將記錄器放喺有風險嘅位置，逐個位置加總超出時間。冷藏庫平均四點八度，完全反映唔到後方上層超出咗三十分鐘。
+  s2_en: >-
+    A missing record widens the range of what may have happened; it never narrows it to a pass. Repair
+    the gap and repeat the test before approving.
+  s2_zh: 缺失的记录只会扩大可能发生情况的范围，绝不会把结果缩小到通过。先补上缺口、重新测试，再考虑批准。
+  s2_zh_hk: 遺失嘅記錄只會擴大可能發生情況嘅範圍，永遠唔會收窄成合格。先補返缺口、重新測試，先至考慮批准。
+  s3_en: >-
+    The warehouse, cartons, readings and limits are invented test specifications, not food-safety rules.
+    The Centre for Food Safety guidance gives context only.
+  s3_zh: 仓库、纸箱、读数和限值都是虚构的测试规格，不是食品安全规则。食物安全中心的指南只提供背景。
+  s3_zh_hk: 貨倉、紙箱、讀數同限值都係虛構嘅測試規格，唔係食物安全規則。食物安全中心嘅指引只係提供背景。
+duration_target_s: 194

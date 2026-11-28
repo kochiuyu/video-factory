@@ -1,0 +1,328 @@
+id: OPS-48
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: >-
+  One night: which work belongs together?
+title_zh: 只有一晚：哪些作业该放在一起做？
+title_zh_hk: 一晚之內，哪些工序應合併安排？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-48
+  kicker_en: OPS-48
+  kicker_zh: OPS-48
+  kicker_zh_hk: OPS-48
+  title_en: >-
+    One night: which work belongs together?
+  title_zh: 只有一晚：哪些作业该放在一起做？
+  title_zh_hk: 一晚之內，哪些工序應合併安排？
+  image: art/one-night-which-work-belongs-together-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    MTR describes using a roughly two-hour overnight window for Hong Kong inspections, maintenance and
+    renewal. Singapore's Land Transport Authority also describes fitting renewal and maintenance into
+    narrow engineering hours. What follows is a fictional planning problem, not guidance for rail work.
+  zh: >-
+    港铁介绍，在香港，检查、维护和更新作业利用夜间约两小时的窗口进行。新加坡陆路交通管理局也介绍了如何把更新和维护安排在有限的工程时段内。下面是一个虚构的计划问题，不是铁路作业指南。
+  zh_hk: >-
+    港鐵指出，香港嘅鐵路檢查、保養同更新工程，會喺夜間大約兩個鐘嘅時間窗進行。新加坡陸路交通管理局亦講到，更新同保養工程要擠喺有限嘅工程時段入面。以下係虛構嘅規劃問題，唔係鐵路工程指引。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Four optional jobs, two areas
+  title_zh: 四项可选作业，两个区域
+  title_zh_hk: 四項非必須工序，兩個作業區
+  row1_en: A1
+  row1_zh: A1
+  row1_zh_hk: A1
+  row2_en: A2
+  row2_zh: A2
+  row2_zh_hk: A2
+  row3_en: B1
+  row3_zh: B1
+  row3_zh_hk: B1
+  row4_en: B2
+  row4_zh: B2
+  row4_zh_hk: B2
+  col1_en: Area
+  col1_zh: 区域
+  col1_zh_hk: 作業區
+  col2_en: Work time
+  col2_zh: 作业时间
+  col2_zh_hk: 作業時間
+  col3_en: Points
+  col3_zh: 分值
+  col3_zh_hk: 分數
+  c11_en: West
+  c11_zh: 西区
+  c11_zh_hk: 西區
+  c12_en: 29 min
+  c12_zh: 29分钟
+  c12_zh_hk: 29分鐘
+  c13: '10'
+  c21_en: West
+  c21_zh: 西区
+  c21_zh_hk: 西區
+  c22_en: 24 min
+  c22_zh: 24分钟
+  c22_zh_hk: 24分鐘
+  c23: '7'
+  c31_en: East
+  c31_zh: 东区
+  c31_zh_hk: 東區
+  c32_en: 35 min
+  c32_zh: 35分钟
+  c32_zh_hk: 35分鐘
+  c33: '12'
+  c41_en: East
+  c41_zh: 东区
+  c41_zh_hk: 東區
+  c42_en: 18 min
+  c42_zh: 18分钟
+  c42_zh_hk: 18分鐘
+  c43: '7'
+  footer_en: 75 min for setup and work (95 − 20 signoff) · setup 15 min per area
+  footer_zh: 准备加作业共75分钟（95 − 20签核）· 每个区域准备15分钟
+  footer_zh_hk: 準備加作業共75分鐘（95 − 20簽核）· 每個作業區準備15分鐘
+  s1_en: >-
+    You choose optional preventive work at the fictional Harbour Link Rail. The overnight envelope is
+    95 minutes, but the last twenty are reserved for independent signoff, leaving seventy-five for setup
+    and work.
+  s1_zh: >-
+    你负责为虚构的 Harbour Link Rail 选择可选的预防性维护作业。夜间总时长九十五分钟，但最后二十分钟留给独立签核，准备和作业只有七十五分钟。
+  s1_zh_hk: >-
+    你要為虛構嘅 Harbour Link Rail 揀今晚做邊啲非必須嘅預防性保養工序。夜間總共有九十五分鐘，但最後二十分鐘要預留俾獨立簽核，準備同作業就得七十五分鐘。
+  s2_en: >-
+    A single team works one job after another. Each area visited tonight needs fifteen minutes of fixed
+    setup, whether the team does one job there or two. Work time is extra, and a job counts only if finished.
+  s2_zh: 只有一支队伍，作业一项接一项做。今晚每去一个区域，不管做一项还是两项，都要先花十五分钟准备。作业时间另计，只有完整做完才计分。
+  s2_zh_hk: 得一隊人，工序要逐項做。今晚每去一個作業區，無論做一項定兩項，都要先用十五分鐘準備。作業時間另計，做完晒先計分。
+  s3_en: >-
+    Points measure the benefit of doing each job tonight rather than deferring it, and they add across
+    jobs. Choose the feasible package with the most points; any job can wait for a later window.
+  s3_zh: 分值衡量每项作业今晚完成而不是推迟的收益，可以相加。请选总分最高的可行组合；所有作业都可以推迟到以后的窗口。
+  s3_zh_hk: 分數反映每項工序今晚做完而唔係押後嘅效益，可以加埋一齊計。揀總分最高又可行嘅組合；所有工序都可以留到之後嘅時間窗再做。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which package tonight, and why by area?
+  title_zh: 今晚做哪组？为什么要看区域？
+  title_zh_hk: 今晚做邊個組合？點解要睇作業區？
+  en: >-
+    Which package should the team schedule tonight, and why should the choice depend on work areas rather
+    than on individual job scores alone?
+  zh: 今晚队伍该安排哪组作业？为什么不能只看单项分值，还要考虑作业所在的区域？
+  zh_hk: 隊伍今晚應該安排邊個組合？點解唔可以淨係睇個別工序嘅分數，仲要考慮工序喺邊個作業區？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: East setup grows
+  title_zh: 东区准备时间变长
+  title_zh_hk: 東區準備時間加長
+  row1_en: East setup
+  row1_zh: 东区准备
+  row1_zh_hk: 東區準備
+  row2_en: West setup
+  row2_zh: 西区准备
+  row2_zh_hk: 西區準備
+  row3_en: Window and signoff
+  row3_zh: 总时长与签核
+  row3_zh_hk: 時間窗與簽核
+  col1_en: Before
+  col1_zh: 之前
+  col1_zh_hk: 之前
+  col2_en: Now
+  col2_zh: 现在
+  col2_zh_hk: 現在
+  c11_en: 15 min
+  c11_zh: 15分钟
+  c11_zh_hk: 15分鐘
+  c12_en: 25 min
+  c12_zh: 25分钟
+  c12_zh_hk: 25分鐘
+  c21_en: 15 min
+  c21_zh: 15分钟
+  c21_zh_hk: 15分鐘
+  c22_en: Unchanged
+  c22_zh: 不变
+  c22_zh_hk: 不變
+  c31_en: 95 min, last 20 protected
+  c31_zh: 95分钟，最后20分钟预留
+  c31_zh_hk: 95分鐘，最後20分鐘預留
+  c32_en: Unchanged
+  c32_zh: 不变
+  c32_zh_hk: 不變
+  footer_en: Work times and points unchanged
+  footer_zh: 作业时间和分值不变
+  footer_zh_hk: 作業時間和分數不變
+  s1_en: >-
+    Just before planning closes, the East area setup increases from fifteen to twenty-five minutes.
+  s1_zh: 就在计划即将敲定时，东区的准备时间从十五分钟增加到二十五分钟。
+  s1_zh_hk: 就喺規劃快要定案嘅時候，東區嘅準備時間由十五分鐘增加到二十五分鐘。
+  s2_en: >-
+    West setup stays at fifteen minutes, and every job's work time and points are unchanged.
+  s2_zh: 西区准备时间仍是十五分钟，各项作业的用时和分值都不变。
+  s2_zh_hk: 西區準備時間仍然係十五分鐘，每項工序嘅作業時間同分數都唔變。
+  s3_en: >-
+    The ninety-five-minute window and the protected twenty minutes of signoff stay exactly as before.
+  s3_zh: 九十五分钟的总时长，以及预留的二十分钟签核时间，都和之前完全一样。
+  s3_zh_hk: 九十五分鐘嘅時間窗，同預留嘅二十分鐘簽核時間，都同之前一模一樣。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: What replaces the East bundle?
+  title_zh: 用什么替换东区组合？
+  title_zh_hk: 用乜嘢取代東區組合？
+  en: >-
+    Which package should replace the original one? At most how many setup minutes could East have used
+    for its original two-job bundle to remain feasible?
+  zh: 现在该用哪组作业替换原方案？要让东区原来的两项组合仍然可行，东区准备时间最多能用多少分钟？
+  zh_hk: 應該用邊個組合取代原來嗰個？要東區原來兩項工序嘅組合仍然可行，東區準備時間最多可以用幾多分鐘？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Pay setup once per area
+  title_zh: 每个区域只需准备一次
+  title_zh_hk: 每個作業區只需準備一次
+  step1_en: >-
+    East: 15 + 35 + 18 = 68 min, 19 points
+  step1_zh: 东区：15 + 35 + 18 = 68分钟，19分
+  step1_zh_hk: 東區：15 + 35 + 18 = 68分鐘，19分
+  step2_en: >-
+    West: 15 + 29 + 24 = 68 min, 17 points
+  step2_zh: 西区：15 + 29 + 24 = 68分钟，17分
+  step2_zh_hk: 西區：15 + 29 + 24 = 68分鐘，17分
+  s1_en: >-
+    Both East jobs take fifteen plus thirty-five plus eighteen, or sixty-eight minutes, and earn nineteen
+    points.
+  s1_zh: 东区两项作业共用十五加三十五加十八，六十八分钟，得十九分。
+  s1_zh_hk: 東區兩項工序用十五加三十五加十八，即係六十八分鐘，得十九分。
+  s2_en: Both West jobs also take sixty-eight minutes, but earn only seventeen.
+  s2_zh: 西区两项作业也是六十八分钟，但只得十七分。
+  s2_zh_hk: 西區兩項工序都係六十八分鐘，但淨係得十七分。
+  s3_en: >-
+    Mixing areas pays setup twice. The only mixed pair that fits is A2 and B2: thirty plus twenty-four
+    plus eighteen, seventy-two minutes, for fourteen points. No three jobs fit, and no single job beats
+    twelve. Choose East.
+  s3_zh: >-
+    跨区就要准备两次。唯一排得下的跨区组合是 A2 和 B2：三十加二十四加十八，七十二分钟，得十四分。任何三项都排不下，单项最高也只有十二分。选东区。
+  s3_zh_hk: >-
+    跨區就要準備兩次。唯一做得切嘅跨區組合係 A2 同 B2：三十加二十四加十八，七十二分鐘，得十四分。任何三項都做唔切，單項最高都係十二分。揀東區。
+  step3_en: >-
+    A2 + B2: 30 + 24 + 18 = 72 min, 14 points
+  step3_zh: A2 + B2：30 + 24 + 18 = 72分钟，14分
+  step3_zh_hk: A2 + B2：30 + 24 + 18 = 72分鐘，14分
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Test feasibility before ranking
+  title_zh: 先判断可行，再比较得分
+  title_zh_hk: 先判斷可唔可行，再比較分數
+  step1_en: >-
+    East setup cap: 75 − 35 − 18 = 22 min
+  step1_zh: 东区准备上限：75 − 35 − 18 = 22分钟
+  step1_zh_hk: 東區準備上限：75 − 35 − 18 = 22分鐘
+  step2_en: >-
+    At 25: East 78 min, mixed pair 82 min
+  step2_zh: 准备25分钟：东区78分钟，跨区82分钟
+  step2_zh_hk: 準備25分鐘：東區78分鐘，跨區82分鐘
+  s1_en: >-
+    East's two jobs need fifty-three minutes of work, so its setup can use at most seventy-five minus
+    fifty-three: twenty-two minutes.
+  s1_zh: 东区两项作业要五十三分钟，所以准备时间最多只能用七十五减五十三，即二十二分钟。
+  s1_zh_hk: 東區兩項工序要五十三分鐘，所以準備時間最多只可以用七十五減五十三，即係二十二分鐘。
+  s2_en: >-
+    At twenty-five minutes the East bundle takes seventy-eight minutes. Even the shortest mixed pair would
+    take fifteen plus twenty-five plus twenty-four plus eighteen: eighty-two.
+  s2_zh: 准备时间变成二十五分钟后，东区组合要七十八分钟。即使是用时最短的跨区组合，也要十五加二十五加二十四加十八，共八十二分钟。
+  s2_zh_hk: 準備時間變成二十五分鐘之後，東區組合要七十八分鐘。就算係最快嘅跨區組合，都要十五加二十五加二十四加十八，合共八十二分鐘。
+  s3_en: >-
+    West's bundle still fits in sixty-eight minutes and earns seventeen, better than any single job. Leave
+    the twenty minutes of signoff untouched rather than squeezing it to save East.
+  s3_zh: 西区组合仍然六十八分钟排得下，得十七分，比任何单项都高。预留的二十分钟签核时间不要动，不能为了保住东区而压缩它。
+  s3_zh_hk: 西區組合仍然六十八分鐘做得切，得十七分，高過任何單項工序。預留嘅二十分鐘簽核時間唔好掂，唔可以為咗保住東區而壓縮佢。
+  step3_en: >-
+    Switch to West: 68 min, 17 points
+  step3_zh: 改选西区：68分钟，17分
+  step3_zh_hk: 改揀西區：68分鐘，17分
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if West setup also rose to 25 minutes?
+  title_zh: 如果西区准备也增至25分钟呢？
+  title_zh_hk: 如果西區準備都增至25分鐘呢？
+  en: >-
+    Transfer question: if West setup also rose to twenty-five minutes, which package would score highest
+    tonight? Check feasibility before comparing points.
+  zh: 迁移问题：如果西区的准备时间也增加到二十五分钟，今晚哪组作业得分最高？先判断是否可行，再比较分值。
+  zh_hk: 延伸問題：如果西區嘅準備時間都增加到二十五分鐘，今晚邊個組合分數最高？先判斷可唔可行，再比較分數。
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: The package is the decision
+  title_zh: 决策的单位是作业组合
+  title_zh_hk: 決策單位係工序組合
+  q1_en: Shared setup changes the ranking
+  q1_zh: 共用准备会改变排序
+  q1_zh_hk: 共用準備會改變排序
+  q2_en: Protect handover time first
+  q2_zh: 先保住交接时间
+  q2_zh_hk: 先保住交接時間
+  s1_en: >-
+    When jobs share a setup, judge packages, not jobs. Sorting by points or points per minute ignores
+    the cost of visiting another area.
+  s1_zh: 多项作业共用准备时，要比较作业组合，而不是单项作业。只按分值或每分钟收益排序，会忽略多去一个区域的成本。
+  s1_zh_hk: 幾項工序共用準備時，要比較組合，唔係單項工序。淨係按分數或者每分鐘效益排序，會忽略多去一個作業區嘅成本。
+  s2_en: >-
+    Check feasibility before ranking. A ten-minute rise in East setup made the best package impossible,
+    and the right response was to switch areas, not to borrow signoff time.
+  s2_zh: 先判断可行，再排序。东区准备多了十分钟，最佳组合就做不完；正确的做法是换区域，而不是挪用签核时间。
+  s2_zh_hk: 先判斷可唔可行，再排先後。東區準備多咗十分鐘，最好嘅組合就做唔切；正確做法係轉作業區，唔係借用簽核時間。
+  s3_en: >-
+    Harbour Link Rail, its jobs, times and points are invented. The MTR and Land Transport Authority material
+    gives context only; this is not guidance for rail work.
+  s3_zh: Harbour Link Rail、各项作业、时间和分值都是虚构的。港铁和陆路交通管理局的资料只提供背景，这不是铁路作业指南。
+  s3_zh_hk: Harbour Link Rail、各項工序、時間同分數都係虛構嘅。港鐵同陸路交通管理局嘅資料只係提供背景，呢個唔係鐵路工程指引。
+duration_target_s: 194

@@ -1,0 +1,308 @@
+id: OPS-50
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Full carts. Slow connections?
+title_zh: 拖车装满了，中转反而慢了？
+title_zh_hk: 拖卡裝滿了，轉機反而慢了？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-50
+  kicker_en: OPS-50
+  kicker_zh: OPS-50
+  kicker_zh_hk: OPS-50
+  title_en: Full carts. Slow connections?
+  title_zh: 拖车装满了，中转反而慢了？
+  title_zh_hk: 拖卡裝滿了，轉機反而慢了？
+  image: art/full-carts-slow-connections-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    An IATA baggage process model describes grouping bags before loading to support priority handling
+    on arrival. Hong Kong International Airport has also reported using baggage tractors to move bags
+    between airport facilities. The cart and sorting choices here are a fictional planning exercise, not
+    actual airport procedures.
+  zh: >-
+    IATA 的一份行李流程模型指出，装载前把行李分组，便于到达后优先处理。香港国际机场也曾报告使用行李牵引车在机场各设施之间转运行李。这里的拖车和分拣选择是一道虚构的计划练习，并非机场的实际操作流程。
+  zh_hk: >-
+    IATA 嘅一個行李處理流程模型指出，裝載前先將行李分組，有助行李到咗之後優先處理。香港國際機場亦曾經報道用行李牽引車喺機場設施之間運送行李。呢度嘅拖卡同分揀選擇係虛構嘅規劃練習，唔係機場嘅實際程序。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: 36 bags, two carts included
+  title_zh: 36件行李，含两辆拖车
+  title_zh_hk: 36件行李，已包兩輛拖卡
+  row1_en: Tight bags
+  row1_zh: 赶时限的行李
+  row1_zh_hk: 時限較緊的行李
+  row2_en: Flexible bags
+  row2_zh: 时间宽裕的行李
+  row2_zh_hk: 時間充裕的行李
+  row3_en: Carts
+  row3_zh: 拖车
+  row3_zh_hk: 拖卡
+  row4_en: Late tight bag
+  row4_zh: 赶时限行李超时
+  row4_zh_hk: 時限較緊行李逾時
+  col1_en: Value
+  col1_zh: 数值
+  col1_zh_hk: 數值
+  col2_en: Rule
+  col2_zh: 规则
+  col2_zh_hk: 規則
+  c11: '14'
+  c12_en: Regular bay finishes 10 on time
+  c12_zh: 常规分拣区按时处理10件
+  c12_zh_hk: 一般分揀區準時完成10件
+  c21: '22'
+  c22_en: Always on time
+  c22_zh: 总能赶上时限
+  c22_zh_hk: 一律趕及時限
+  c31_en: 2 × 20 bags
+  c31_zh: 2辆 × 20件
+  c31_zh_hk: 2輛 × 20件
+  c32_en: Third cart HK$600
+  c32_zh: 第三辆600港元
+  c32_zh_hk: 第三輛600港元
+  c41_en: HK$250 each
+  c41_zh: 每件250港元
+  c41_zh_hk: 每件250港元
+  c42_en: No plane is held
+  c42_zh: 航班不等行李
+  c42_zh_hk: 航班不會延遲
+  footer_en: Only an all-tight cart may go intact to priority staging
+  footer_zh: 只有全装赶时限行李的拖车，才能整车进入优先待装区
+  footer_zh_hk: 只有全車時限較緊的行李，才可整車送往優先暫存區
+  s1_en: >-
+    At a fictional Hong Kong transfer facility, Hoi has thirty-six accepted, traceable bags to move into
+    onward staging. Fourteen have a tight connecting deadline; twenty-two have ample time. All move on
+    the same cart departure.
+  s1_zh: >-
+    在香港一处虚构的行李中转设施，Hoi 要把三十六件已接收、可追踪的行李运到后续航班的待装区。其中十四件时限很紧，二十二件时间宽裕。所有行李都随同一趟拖车出发。
+  s1_zh_hk: >-
+    喺香港一個虛構嘅轉機行李處理設施，Hoi 要將三十六件已接收、可追蹤嘅行李送去接駁航班嘅暫存區。其中十四件時限較緊，二十二件時間充裕。全部行李都跟同一班拖卡出發。
+  s2_en: >-
+    Two carts of twenty places come with the service. Mixed uses those two and goes to the regular sorting
+    bay. Separated sends one all-tight cart intact to priority staging and uses two carts for the rest.
+  s2_zh: 服务包含两辆拖车，每辆装二十件。混装用这两辆车，直接开往常规分拣区。分装则用一辆只装赶时限的行李，整车送往优先待装区，其余行李另用两辆车。
+  s2_zh_hk: >-
+    服務已經包咗兩架拖卡，每架載二十件。混裝就用呢兩架，直接送去一般分揀區。分裝就將時限較緊嘅行李全部放上一架，成架送去優先暫存區，其餘行李另外用兩架。
+  s3_en: >-
+    Bags in priority staging all make the tight deadline. The regular bay handles tight bags first but
+    finishes only ten in time; each late tight bag costs 250 Hong Kong dollars, and a third cart costs
+    600.
+  s3_zh: 进入优先待装区的行李都能赶上时限。常规分拣区会先处理赶时限的行李，但只能按时处理完十件；每超时一件要两百五十港元，第三辆拖车要六百港元。
+  s3_zh_hk: 送去優先暫存區嘅行李全部趕得切。一般分揀區會先處理時限較緊嘅行李，但淨係可以準時完成十件；每逾時一件要二百五十港元，第三架拖卡要六百港元。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Mixed or Separated?
+  title_zh: 混装还是分装？
+  title_zh_hk: 混裝定分裝？
+  en: >-
+    Which layout should Hoi choose? Find how many carts each layout needs and the extra cost of each.
+  zh: Hoi 应该选哪种装车方案？算出每种方案要几辆拖车，以及各自的额外成本。
+  zh_hk: Hoi 應該揀邊個裝載方案？計出每個方案要幾多架拖卡，同埋各自嘅額外成本。
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: The bay finds more hands
+  title_zh: 分拣区多了人手
+  title_zh_hk: 分揀區多咗人手
+  row1_en: Tight bags sorted on time
+  row1_zh: 按时分拣的赶时限行李
+  row1_zh_hk: 準時分揀的時限較緊行李
+  row2_en: Other numbers
+  row2_zh: 其他数字
+  row2_zh_hk: 其他數字
+  row3_en: Routing rules
+  row3_zh: 路线规则
+  row3_zh_hk: 分流規則
+  col1_en: Before
+  col1_zh: 之前
+  col1_zh_hk: 之前
+  col2_en: Now
+  col2_zh: 现在
+  col2_zh_hk: 現在
+  c11: '10'
+  c12: '12'
+  c21_en: As shown
+  c21_zh: 如前所列
+  c21_zh_hk: 如前所列
+  c22_en: Unchanged
+  c22_zh: 不变
+  c22_zh_hk: 不變
+  c31_en: All-tight cart only
+  c31_zh: 仅限全装赶时限行李
+  c31_zh_hk: 只限全車時限較緊
+  c32_en: Unchanged
+  c32_zh: 不变
+  c32_zh_hk: 不變
+  footer_en: Third cart still HK$600 · late tight bag still HK$250
+  footer_zh: 第三辆拖车仍是600港元 · 超时每件仍是250港元
+  footer_zh_hk: 第三輛拖卡仍是600港元 · 逾時每件仍是250港元
+  s1_en: >-
+    The regular bay confirms enough staff to finish twelve tight bags before the deadline, not ten.
+  s1_zh: 常规分拣区确认，人手足以在时限前处理完十二件赶时限的行李，而不是十件。
+  s1_zh_hk: 一般分揀區確認人手足夠，可以喺限時前處理十二件時限較緊嘅行李，唔係十件。
+  s2_en: >-
+    All other numbers are unchanged: fourteen tight bags, twenty-two flexible, twenty places per cart,
+    600 for a third cart and 250 per late bag.
+  s2_zh: 其他数字都不变：十四件赶时限的行李、二十二件时间宽裕的行李、每辆车二十个位置、第三辆车六百港元、每件超时两百五十港元。
+  s2_zh_hk: 其他數字都唔變：十四件時限較緊嘅行李、二十二件時間充裕嘅行李、每架拖卡二十個位、第三架拖卡六百港元、每件逾時二百五十港元。
+  s3_en: >-
+    The routing rule also stands: only an all-tight cart can go to priority staging as a batch.
+  s3_zh: 路线规则也不变：只有全装赶时限行李的拖车，才能整批进入优先待装区。
+  s3_zh_hk: 分流規則都唔變：只有全車時限較緊嘅行李，先可以成批送去優先暫存區。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Still pay for the third cart?
+  title_zh: 还要加第三辆拖车吗？
+  title_zh_hk: 仲使唔使加第三架拖卡？
+  en: >-
+    Would you still pay for the third cart? Find the regular bay capacity at which Mixed first becomes
+    cheaper with these fees.
+  zh: 你还会花钱加第三辆拖车吗？按这些费用，常规分拣区的能力至少要达到多少件，混装才更便宜？
+  zh_hk: 你仲會唔會俾錢用第三架拖卡？按現有收費，一般分揀區嘅處理能力最少要去到幾多件，混裝先會平啲？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: A unit can be a cart or a bag
+  title_zh: 计量单位可以是整车，也可以是单件
+  title_zh_hk: 計算單位可以係拖卡，亦可以係行李
+  step1_en: >-
+    Mixed: 2 carts, 4 late × 250 = HK$1,000
+  step1_zh: 混装：2辆车，4件超时 × 250 = 1,000港元
+  step1_zh_hk: 混裝：2輛拖卡，4件逾時 × 250 = 1,000港元
+  step2_en: >-
+    Separated: 1 + 2 = 3 carts, HK$600
+  step2_zh: 分装：1 + 2 = 3辆车，600港元
+  step2_zh_hk: 分裝：1 + 2 = 3輛拖卡，600港元
+  s1_en: >-
+    Mixed fits all thirty-six bags in two twenty-place carts, so it needs no extra cart. But at the regular
+    bay only ten of the fourteen tight bags are sorted in time.
+  s1_zh: 混装用两辆二十位的拖车，就能装下全部三十六件行李，不用加车。但在常规分拣区，十四件赶时限的行李只有十件能按时处理完。
+  s1_zh_hk: 混裝用兩架二十個位嘅拖卡，就載得晒三十六件行李，唔使加車。但喺一般分揀區，十四件時限較緊嘅行李淨係有十件可以準時處理完。
+  s2_en: Four tight bags are late, costing four times 250, or 1,000 dollars.
+  s2_zh: 四件赶时限的行李超时，成本是四乘两百五十，共一千港元。
+  s2_zh_hk: 四件時限較緊嘅行李逾時，成本係四乘二百五十，即係一千港元。
+  s3_en: >-
+    Separated needs one cart for the fourteen tight bags and two for the twenty-two flexible ones: three
+    carts. No bag is late, so the cost is the 600-dollar third cart, saving 400.
+  s3_zh: 分装要一辆车装十四件赶时限的行李，另用两辆装二十二件时间宽裕的行李，共三辆。没有行李超时，成本就是第三辆车的六百港元，省下四百。
+  s3_zh_hk: 分裝要一架拖卡載十四件時限較緊嘅行李，另外兩架載二十二件時間充裕嘅行李，即係三架。冇行李逾時，成本就係第三架拖卡嘅六百港元，慳返四百。
+  step3_en: Buy the third cart, save HK$400
+  step3_zh: 加第三辆车，省400港元
+  step3_zh_hk: 加第三輛拖卡，慳400港元
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Price the help at the next stage
+  title_zh: 算算下一环节多处理几件能省多少
+  title_zh_hk: 計下一道工序多處理幾件慳幾多
+  step1_en: >-
+    Bay 12: Mixed has 2 late = HK$500 < HK$600
+  step1_zh: 分拣12件：混装2件超时 = 500港元 < 600港元
+  step1_zh_hk: 分揀12件：混裝2件逾時 = 500港元 < 600港元
+  step2_en: >-
+    Bay 11: 3 late = HK$750 > HK$600
+  step2_zh: 分拣11件：3件超时 = 750港元 > 600港元
+  step2_zh_hk: 分揀11件：3件逾時 = 750港元 > 600港元
+  s1_en: >-
+    With twelve sorted in time, Mixed leaves two tight bags late, costing 500 dollars, which is less than
+    the 600-dollar third cart. So switch back to Mixed.
+  s1_zh: 如果能按时分拣十二件，混装就只有两件超时，成本五百港元，比第三辆车的六百港元便宜。所以改回混装。
+  s1_zh_hk: 如果可以準時分揀十二件，混裝就淨係兩件逾時，成本五百港元，平過第三架拖卡嘅六百港元。所以轉返混裝。
+  s2_en: >-
+    At eleven, three late bags would cost 750 dollars, still more than the cart.
+  s2_zh: 如果只能处理十一件，三件超时的成本是七百五十港元，仍然比加车贵。
+  s2_zh_hk: 如果淨係處理到十一件，三件逾時嘅成本係七百五十港元，仍然貴過加車。
+  s3_en: >-
+    Counting whole bags, twelve is the first capacity at which Mixed is cheaper. Extra hands at the next
+    stage can be worth more than a better-packed cart.
+  s3_zh: 按整件计算，十二件是混装开始更便宜的最低处理能力。下一个环节多一点人手，可能比把车装得更巧更值钱。
+  s3_zh_hk: 以整件計算，十二件係混裝開始平啲嘅最低處理能力。下一道工序多啲人手，可能比裝車裝得好更有價值。
+  step3_en: Mixed first wins at 12 bags
+  step3_zh: 12件起，混装更便宜
+  step3_zh_hk: 12件起，混裝較平
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if a third cart cost HK$900?
+  title_zh: 如果第三辆拖车要900港元呢？
+  title_zh_hk: 如果第三輛拖卡要900港元呢？
+  en: >-
+    Transfer question: back in the first round, with the bay finishing ten tight bags, suppose the third
+    cart cost 900 dollars instead of 600. Which layout would be cheaper, and by how much?
+  zh: 迁移问题：回到第一轮，分拣区按时处理十件，如果第三辆拖车要九百港元而不是六百，哪种方案更便宜？便宜多少？
+  zh_hk: 延伸問題：返去第一輪，分揀區準時處理十件，如果第三架拖卡要九百港元，唔係六百，邊個方案平啲？平幾多？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Compare the whole handoff
+  title_zh: 比较整个交接过程
+  title_zh_hk: 比較整個交接過程
+  q1_en: Full carts save cart fees
+  q1_zh: 车装满，省拖车费
+  q1_zh_hk: 車裝滿，慳拖卡費
+  q2_en: Eligible batches save sorting
+  q2_zh: 符合条件的整批，省分拣
+  q2_zh_hk: 合資格成批，慳分揀
+  s1_en: >-
+    Packing tightly saves cart cost, but a mixed cart loses the batch route to priority staging. The cheaper
+    layout depends on what happens at the next stage, not on the cart count alone.
+  s1_zh: 车装得满能省拖车费，但混装的车就不能整批进入优先待装区。哪种方案更便宜，要看下一个环节的情况，不能只数拖车。
+  s1_zh_hk: 車裝得滿可以慳拖卡費，但混裝嘅拖卡就唔可以成批送去優先暫存區。邊個方案平啲，要睇下一道工序嘅情況，唔可以淨係數拖卡。
+  s2_en: >-
+    Keep the batch rule and individual bag tracking distinct. When the regular bay's capacity rose from
+    ten to twelve, the same third cart stopped paying for itself.
+  s2_zh: 要分清整批放行规则和单件行李追踪。常规分拣区的能力从十件升到十二件后，加用第三辆拖车就不再划算了。
+  s2_zh_hk: 要分清整批放行嘅規則同逐件行李追蹤。一般分揀區嘅處理能力由十件升到十二件之後，加用第三架拖卡就唔再抵。
+  s3_en: >-
+    The facility, bags, carts and costs are invented. The IATA and airport material gives context only;
+    this is not an actual airport procedure.
+  s3_zh: 设施、行李、拖车和成本都是虚构的。IATA 和机场的资料只提供背景，这不是机场的实际操作流程。
+  s3_zh_hk: 設施、行李、拖卡同成本都係虛構嘅。IATA 同機場嘅資料只係提供背景，呢個唔係機場嘅實際程序。
+duration_target_s: 194

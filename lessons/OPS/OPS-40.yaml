@@ -1,0 +1,343 @@
+id: OPS-40
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Standardise the input. Keep the exception visible.
+title_zh: 统一受理信息，让异常仍然可见
+title_zh_hk: 統一輸入資料，讓例外個案清晰可見
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-40
+  kicker_en: OPS-40
+  kicker_zh: OPS-40
+  kicker_zh_hk: OPS-40
+  title_en: Standardise the input. Keep the exception visible.
+  title_zh: 统一受理信息，让异常仍然可见
+  title_zh_hk: 統一輸入資料，讓例外個案清晰可見
+  image: art/standard-input-visible-exception-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Public service-design guidance recommends asking relevant questions, testing routes and helping users
+    who cannot give an expected answer. Process guidance also links inputs to downstream work. This fictional
+    desk asks whether a common intake can keep a meaningful exception without becoming a pile of special
+    requests.
+  zh: >-
+    公共服务设计指南建议，只问相关的问题，测试不同的办理路径，并帮助答不出预期答案的用户。流程指南也强调输入和后续工作之间的联系。这个虚构的服务台要回答：统一受理能不能保留一个确实需要区别处理的异常，又不让特殊要求越积越多？
+  zh_hk: >-
+    公共服務設計指引建議，只問切題嘅問題、測試唔同處理路徑，同埋幫答唔到預期答案嘅使用者。流程指引亦指出，輸入資料同後續工序息息相關。呢個虛構嘅支援中心要問：統一受理流程，可唔可以保留有實質意義嘅例外個案，又唔會變成一堆冇人管嘅特殊要求？
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Two intake designs
+  title_zh: 两种受理方案
+  title_zh_hk: 兩個受理設計
+  row1_en: >-
+    A: fixed form
+  row1_zh: A：固定表单
+  row1_zh_hk: A：固定表格
+  row2_en: >-
+    B: separate forms
+  row2_zh: B：分类表单
+  row2_zh_hk: B：分設表格
+  col1_en: Core fields
+  col1_zh: 核心字段
+  col1_zh_hk: 核心欄位
+  col2_en: Destination rule
+  col2_zh: 分派规则
+  col2_zh_hk: 分派規則
+  c11_en: Same for all
+  c11_zh: 全部相同
+  c11_zh_hk: 一律相同
+  c12_en: One default team
+  c12_zh: 同一个默认团队
+  c12_zh_hk: 一個預設小組
+  c21_en: Shared definitions
+  c21_zh: 字段定义共用
+  c21_zh_hk: 共用定義
+  c22_en: Chosen form sets team
+  c22_zh: 所选表单决定团队
+  c22_zh_hk: 按所選表格分派小組
+  footer_en: Request mix not yet mapped · neither design tested
+  footer_zh: 查询构成尚未梳理 · 两个方案都未测试
+  footer_zh_hk: 查詢分佈尚未梳理 · 兩個設計都未測試
+  s1_en: >-
+    You manage Harbour Parcel Support, a fictional Hong Kong desk answering administrative delivery-status
+    enquiries for cross-border parcels. It does not release goods, decide customs clearance or handle
+    dangerous-goods declarations; those controls stay outside this redesign.
+  s1_zh: >-
+    你负责香港一家虚构的服务台 Harbour Parcel Support，处理跨境包裹的配送状态查询。服务台不负责放行货物、不决定清关，也不处理危险品申报；这些职责和相关控制都不在这次改造范围内。
+  s1_zh_hk: >-
+    你負責香港一個虛構嘅支援中心 Harbour Parcel Support，處理跨境包裹嘅送遞狀態查詢。支援中心唔負責放行貨物、唔決定清關，亦唔處理危險品申報；呢啲職責同相關監控都唔喺今次改造範圍之內。
+  s2_en: >-
+    Two teams use different intake forms for the same service, and staff keep translating field names
+    when transferring enquiries. Management wants consistent identifiers and fewer wrong-team transfers,
+    not a cut in staffing. Both designs use the same system and training budget.
+  s2_zh: >-
+    两个团队为同一项服务使用不同的受理表单，员工转交查询时，总要来回对照字段名称。管理层想统一标识，减少转错团队，而不是裁减人手。两个方案用的是同一个系统和同一笔培训经费。
+  s2_zh_hk: >-
+    兩個小組為同一項服務用唔同嘅受理表格，員工轉介查詢嗰陣，成日要對照欄位名稱。管理層想統一識別資料、減少轉錯小組，唔係想裁減人手。兩個設計都用同一個系統同同一筆培訓撥款。
+  s3_en: >-
+    Design A uses one fixed form and one default destination for every enquiry. Design B offers separate
+    routine and exception forms with shared core fields, and staff must choose the right form first. Nobody
+    has mapped the request mix or tested either design.
+  s3_zh: >-
+    方案A对所有查询都用同一份固定表单，默认转给同一个团队。方案B为常规查询和异常查询分设表单，共用核心字段，员工必须先选对表单。目前还没有人梳理查询构成，也没有测试过任何一个方案。
+  s3_zh_hk: >-
+    設計A對所有查詢都用同一份固定表格，預設交俾同一個小組。設計B為常規同例外個案分設表格，共用核心欄位，員工要先揀啱表格。而家仲未有人梳理查詢分佈，亦未測試過任何一個設計。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which design would you trial?
+  title_zh: 你会试行哪个方案？
+  title_zh_hk: 你會試行邊個設計？
+  en: >-
+    Which design would you provisionally trial? What must you learn about requests and downstream ownership
+    before treating one form as a complete standard?
+  zh: 你会暂时试行哪个方案？在把一份表单当作完整标准之前，你必须先了解查询类型和后续负责团队的哪些情况？
+  zh_hk: 你會暫時試行邊個設計？將一份表格當成完整標準之前，你一定要先了解查詢類型同後續負責小組嘅邊啲情況？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Sixteen enquiries belong elsewhere
+  title_zh: 有十六条查询应转给别的团队
+  title_zh_hk: 有十六宗查詢應交其他小組
+  row1_en: >-
+    A: fixed form
+  row1_zh: A：固定表单
+  row1_zh_hk: A：固定表格
+  row2_en: >-
+    B: separate forms
+  row2_zh: B：分类表单
+  row2_zh_hk: B：分設表格
+  row3_en: >-
+    C: one intake, one question
+  row3_zh: C：统一受理，一个问题
+  row3_zh_hk: C：統一受理，一道問題
+  col1_en: Routing
+  col1_zh: 分派方式
+  col1_zh_hk: 分派方式
+  col2_en: Replay result
+  col2_zh: 回放结果
+  col2_zh_hk: 重演結果
+  c11_en: All to tracking
+  c11_zh: 全部转物流追踪
+  c11_zh_hk: 全部交追蹤組
+  c12_en: 16 to the wrong team
+  c12_zh: 16条转错团队
+  c12_zh_hk: 16宗分派出錯
+  c21_en: Reviewer picks the form
+  c21_zh: 审核人员选表单
+  c21_zh_hk: 覆核員選表格
+  c22_en: All 200 correct
+  c22_zh: 200条全部正确
+  c22_zh_hk: 200宗全部正確
+  c31_en: Accepted return? yes / no / unknown
+  c31_zh: 退货已受理？是／否／无法判断
+  c31_zh_hk: 退貨已受理？是／否／無法確定
+  c32_en: Not yet tested
+  c32_zh: 尚未测试
+  c32_zh_hk: 尚未測試
+  footer_en: >-
+    200 enquiries: 184 tracking, 16 about accepted returns
+  footer_zh: 200条查询：184条物流追踪，16条已受理退货
+  footer_zh_hk: 200宗查詢：184宗追蹤，16宗已受理退貨
+  s1_en: >-
+    A reviewed fictional set has 200 enquiries: 184 routine tracking questions and 16 about a return already
+    accepted by the returns desk. The 16 need the returns team. Intake staff can see the accepted-return
+    reference in the existing record.
+  s1_zh: >-
+    一组经过审核的虚构样本有两百条查询：一百八十四条是常规物流追踪问题，十六条涉及退货服务台已经受理的退货。这十六条要由退货团队处理。受理人员在现有记录里能看到已受理退货的参考编号。
+  s1_zh_hk: >-
+    一組經覆核嘅虛構個案有兩百宗查詢：一百八十四宗係常規包裹追蹤，十六宗係關於退貨組已經受理嘅退貨。呢十六宗要交退貨組處理。受理員工喺現有記錄入面睇得到已受理退貨嘅參考編號。
+  s2_en: >-
+    In a diagnostic replay, A sends all 200 to tracking, so the 16 returns enquiries need correction and
+    transfer. B routes all 200 correctly when a trained reviewer picks each form, which shows the distinction
+    matters, not that real staff will always choose correctly.
+  s2_zh: >-
+    在一次诊断性回放中，A把两百条全部转给物流追踪团队，那十六条退货查询只好纠正后再转交。B由受过培训的审核人员逐条选表单，两百条全部分派正确。这说明区分很重要，但不代表实际员工每次都能选对。
+  s2_zh_hk: >-
+    喺一次診斷式重演入面，A將兩百宗全部交俾追蹤組，嗰十六宗退貨查詢要更正再轉介。B由受過培訓嘅覆核員逐宗揀表格，兩百宗全部分派正確。咁證明區分係重要嘅，但唔代表實際員工每次都揀得啱。
+  s3_en: >-
+    Design C keeps one intake with a required question: does the record show an accepted return? Yes reveals
+    the reference field and routes to returns. No routes to tracking. Cannot determine goes to the authorised
+    support lead, never silently to tracking.
+  s3_zh: >-
+    方案C保留统一受理，但设一个必答问题：现有记录是否显示退货已受理？选是，就显示退货参考编号字段，转给退货团队；选否，转给物流追踪团队；选无法判断，就交给获授权的客服主管核实，绝不能不作说明就转给物流追踪团队。
+  s3_zh_hk: >-
+    設計C保留統一受理，但設一道必答問題：現有記錄係咪顯示退貨已受理？答是，就顯示退貨參考編號欄位，交退貨組；答否，就交追蹤組；揀無法確定，就交俾獲授權嘅支援主管釐清，絕對唔會冇提示就交咗俾追蹤組。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which design now, and what stays standard?
+  title_zh: 现在选哪个方案，哪些保持统一？
+  title_zh_hk: 而家揀邊個設計，邊啲要統一？
+  en: >-
+    Which design would you trial now? Calculate A's wrong-first-team rate in the replay. Specify C's exception
+    rule, owner and monitoring, and explain what should remain standard even when the route differs.
+  zh: 现在你会试行哪个方案？算出回放中A首次转错团队的比例。说明C的异常处理规则、负责人和监测方式，再解释即使分派去向不同，哪些内容也应保持统一。
+  zh_hk: >-
+    而家你會試行邊個設計？計出重演入面A首次分派出錯嘅比率。講清楚C嘅例外處理規則、負責人同監察方式，再解釋即使分派去向唔同，邊啲環節仍然要統一。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 24
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Standardise the useful common core
+  title_zh: 统一有用的共同核心
+  title_zh_hk: 統一有用嘅共同核心
+  step1_en: >-
+    A: 16 ÷ 200 = 8% to the wrong first team
+  step1_zh: A：16 ÷ 200 = 8%首次转错
+  step1_zh_hk: A：16 ÷ 200 = 8%首次分派出錯
+  step2_en: 92% right overall, 0% right for returns
+  step2_zh: 整体92%正确，退货查询全错
+  step2_zh_hk: 整體92%正確，退貨查詢全錯
+  s1_en: >-
+    A misroutes 16 out of 200, or 8 percent of the reviewed set; 92 percent take the right first route.
+    These are routing results, not resolution or satisfaction rates.
+  s1_zh: A把两百条里的十六条转错，占审核样本的百分之八；百分之九十二首次分派正确。这些是分派结果，不是解决率，也不是满意度。
+  s1_zh_hk: A喺兩百宗入面分派錯咗十六宗，即係覆核個案嘅百分之八；百分之九十二首次分派正確。呢啲係分派結果，唔係解決率，亦唔係滿意度。
+  s2_en: >-
+    A high routine share does not make the minority irrelevant. The aggregate hides a systematic failure
+    concentrated in one recognisable category: every accepted-return enquiry goes to the wrong team first.
+  s2_zh: 常规查询占比高，并不代表少数类别无关紧要。总体数字掩盖了集中在一个可识别类别里的系统性失误：每一条已受理退货的查询，第一次都转错了团队。
+  s2_zh_hk: 常規查詢佔比高，唔代表少數類別唔重要。整體數字遮住咗集中喺一個認得出嘅類別入面嘅系統性失誤：每一宗已受理退貨嘅查詢，第一次都交錯小組。
+  s3_en: >-
+    Trial C, keeping common field definitions, required evidence, timestamps and audit records. Vary only
+    the question and destination needed for the identified condition. A standard can include a repeatable
+    exception rule.
+  s3_zh: >-
+    试行C，保留统一的字段定义、必要凭证、时间记录和审计记录。只针对已识别的情况，改变需要问的问题和分派去向。标准本身也可以包含一条可重复执行的异常规则。
+  s3_zh_hk: >-
+    試行C，保留統一嘅欄位定義、必要憑證、時間記錄同審計記錄。只係針對已識別嘅情況，改變要問嘅問題同分派去向。標準本身都可以包括一條可以重複執行嘅例外規則。
+  step3_en: >-
+    Trial C: same fields, one routing question
+  step3_zh: 试行C：字段统一，加一个分派问题
+  step3_zh_hk: 試行C：欄位統一，加一道分派問題
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Bound the exception and test the routes
+  title_zh: 限定异常范围，测试每条路径
+  title_zh_hk: 劃清例外範圍，測試每條路徑
+  step1_en: Use the recorded status, not free text
+  step1_zh: 依据记录状态，不靠自由填写
+  step1_zh_hk: 按記錄狀態，唔靠自由填寫
+  step2_en: Unknown goes to the support lead
+  step2_zh: 无法判断就交客服主管
+  step2_zh_hk: 無法確定就交支援主管
+  s1_en: >-
+    Use the existing accepted-return status, not a vague request to describe anything unusual. Record
+    the reference and route to the returns team. Do not let customers invent references, or infer acceptance
+    because someone wants a return.
+  s1_zh: >-
+    依据现有记录中的退货受理状态，而不是笼统地让人描述任何特殊情况。记录参考编号，转给退货团队。不能让客户自己编参考编号，也不能因为有人想退货，就推定退货已受理。
+  s1_zh_hk: >-
+    按現有記錄入面嘅退貨受理狀態，唔係籠統咁叫人描述任何特別情況。記錄參考編號，交退貨組。唔可以俾客戶自己作參考編號，亦唔可以因為有人想退貨，就當退貨已受理。
+  s2_en: >-
+    Unknown status goes to the support lead, and a blank answer must never become a hidden no. Staff keep
+    the original receipt time and explain uncertainty to the customer. The pilot cannot promise instant
+    clarification or faster resolution.
+  s2_zh: >-
+    无法判断的状态交给客服主管，空白答案绝不能被当成默认的否。员工保留最初收到查询的时间，并向客户说明尚未确定的情况。试点不能承诺立即核实，也不能承诺更快解决。
+  s2_zh_hk: >-
+    無法確定嘅狀態交俾支援主管，空白答案絕對唔可以當成靜靜雞嘅否。員工保留最初收到查詢嘅時間，同客戶解釋未確定嘅地方。試行唔可以保證即時釐清，亦唔可以保證快啲解決。
+  s3_en: >-
+    Before launch, test yes, no, unknown and corrected-answer paths with realistic records. During the
+    pilot, count wrong-first-team transfers by category, clarification backlog, time to ownership, missing
+    evidence and customer effort, including unresolved requests.
+  s3_zh: >-
+    上线之前，用接近真实的记录测试是、否、无法判断和更正答案这几条路径。试点期间，按类别统计首次转错团队的次数、待核实的积压、交到负责团队所需的时间、缺失的凭证和客户的负担，未解决的查询也要计入。
+  s3_zh_hk: >-
+    推出之前，用貼近真實嘅記錄測試是、否、無法確定同更正答案呢幾條路徑。試行期間，按類別統計首次分派出錯、待釐清嘅積壓、交到負責小組所需嘅時間、欠缺嘅憑證同客戶負擔，未解決嘅查詢都要計埋。
+  step3_en: >-
+    Pilot: count transfers, backlog, effort
+  step3_zh: 试点：统计转交、积压和客户负担
+  step3_zh_hk: 試行：統計轉介、積壓同客戶負擔
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if the reference were not visible?
+  title_zh: 如果看不到参考编号呢？
+  title_zh_hk: 如果睇唔到參考編號呢？
+  en: >-
+    Transfer question: if intake staff could not see the accepted-return reference in the record, which
+    answer would C's routing question receive, where would those enquiries go, and what would you monitor?
+  zh: 迁移问题：如果受理人员在记录里看不到已受理退货的参考编号，C的分派问题会得到哪个答案？这些查询会转到哪里？你会监测什么？
+  zh_hk: 延伸問題：如果受理員工喺記錄入面睇唔到已受理退貨嘅參考編號，C嗰道分派問題會得到邊個答案？呢啲查詢會交去邊度？你會監察乜嘢？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Standardise the rule, including the exception
+  title_zh: 统一规则，也包括异常规则
+  title_zh_hk: 統一規則，包括例外規則
+  q1_en: An average can hide a category
+  q1_zh: 平均数可能掩盖一个类别
+  q1_zh_hk: 平均數可能遮住一個類別
+  q2_en: Unknown must not become no
+  q2_zh: 无法判断不能变成否
+  q2_zh_hk: 無法確定唔可以變成否
+  s1_en: >-
+    Keep common identifiers, evidence, timestamps and audit records the same, and vary only the questions
+    and destination a recognised condition needs. Standardisation means a repeatable rule, not identical
+    handling of different requests.
+  s1_zh: >-
+    统一的标识、凭证、时间记录和审计记录保持不变，只针对已识别的情况，改变需要的问题和分派去向。标准化是指规则可以重复执行，不是对不同的查询一律同样处理。
+  s1_zh_hk: >-
+    統一嘅識別資料、憑證、時間記錄同審計記錄保持不變，只係針對已識別嘅情況，改變需要嘅問題同分派去向。標準化係指規則可以重複執行，唔係對唔同查詢一律同樣處理。
+  s2_en: >-
+    B remains defensible if separate forms make ownership clearer and staff select reliably. Review emerging
+    exceptions with the service owner rather than quietly adding unchecked branches, and stop or revise
+    if routing or controls deteriorate.
+  s2_zh: >-
+    如果分设表单能让负责团队更清楚，员工也能稳定选对，B仍然站得住。新出现的异常要和服务负责人一起检视，而不是悄悄加上未经核查的分支；如果分派或控制变差，就要停止或修改。
+  s2_zh_hk: >-
+    如果分設表格令負責小組更清楚，員工又揀得穩定，B仍然講得通。新出現嘅例外個案要同服務主管一齊檢視，唔好靜靜雞加啲未核查嘅分支；如果分派或者監控變差，就要停止或者修改。
+  s3_en: >-
+    Harbour Parcel Support and the 200 enquiries are invented. The replay shows A's mismatch under its
+    default rule; it does not measure C's performance, a cash saving or a change in customer satisfaction.
+  s3_zh: >-
+    Harbour Parcel Support 和这两百条查询都是虚构的。回放只说明A在默认规则下会转错，并没有衡量C的表现，也不能说明节省了钱或提高了客户满意度。
+  s3_zh_hk: >-
+    Harbour Parcel Support 同呢兩百宗查詢都係虛構嘅。重演只係顯示A喺預設規則下會分派出錯，冇量度到C嘅表現，亦唔代表慳到錢或者客戶滿意度有改變。
+duration_target_s: 192

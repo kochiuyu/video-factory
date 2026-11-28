@@ -1,0 +1,350 @@
+id: OPS-35
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Mostly zero. Forecast nothing?
+title_zh: 大多是零，预测也报零？
+title_zh_hk: 大多數月份都是零，預測也填零？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-35
+  kicker_en: OPS-35
+  kicker_zh: OPS-35
+  kicker_zh_hk: OPS-35
+  title_en: Mostly zero. Forecast nothing?
+  title_zh: 大多是零，预测也报零？
+  title_zh_hk: 大多數月份都是零，預測也填零？
+  image: art/mostly-zero-forecast-nothing-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Intermittent-demand methods separate whether demand occurs from how large it is when it occurs, so
+    a monthly average can be fractional even for indivisible parts. Research also distinguishes a demand
+    forecast from the stock needed to meet a service objective. The depot and every observation here are
+    fictional.
+  zh: >-
+    间歇性需求的方法，会把需求是否发生和发生时有多大分开来看，所以即使零件不能拆分，月均需求也可能是小数。研究还区分了需求预测和为达到服务目标所需的库存。课堂上的配送站和每一个观测值都是虚构的。
+  zh_hk: >-
+    間歇性需求嘅方法，會將有冇需求同需求有幾大分開嚟睇，所以就算零件唔可以拆，每月平均都可以係小數。研究亦都分開咗需求預測，同為咗達到服務目標要備幾多存貨。課堂上嘅配送站同每一個記錄都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Twelve months of bracket requests
+  title_zh: 十二个月的支架报修需求
+  title_zh_hk: 十二個月嘅支架臨時需求
+  row1_en: Months 1–4
+  row1_zh: 第1–4个月
+  row1_zh_hk: 第1–4個月
+  row2_en: Months 5–8
+  row2_zh: 第5–8个月
+  row2_zh_hk: 第5–8個月
+  row3_en: Months 9–12
+  row3_zh: 第9–12个月
+  row3_zh_hk: 第9–12個月
+  col1_en: Monthly quantities, in order
+  col1_zh: 各月需求量（按序）
+  col1_zh_hk: 各月數量（按序）
+  col2_en: Block total
+  col2_zh: 小计
+  col2_zh_hk: 小計
+  c11: 0, 0, 2, 0
+  c12: '2'
+  c21: 0, 0, 4, 0
+  c22: '4'
+  c31: 0, 3, 0, 0
+  c32: '3'
+  footer_en: >-
+    A: last month's quantity · B: frequency × average nonzero size
+  footer_zh: A：上个月的需求量 · B：有需求的频率 × 非零月均量
+  footer_zh_hk: A：上月需求量 · B：有需求嘅比例 × 非零月份平均量
+  s1_en: >-
+    You plan one replacement bracket at QuietBay, a fictional Macau equipment-service depot. It fits a
+    noncritical storage accessory, not a safety device. The table records every genuine reactive customer
+    request over twelve complete months, counted in brackets.
+  s1_zh: >-
+    你在澳门一家虚构的设备维修配送站 QuietBay，负责一种替换支架的需求计划。这种支架用于非关键的收纳配件，不是安全装置。附表记录了十二个完整月份里客户的所有真实报修需求，按支架件数统计。
+  s1_zh_hk: >-
+    你喺澳門一間虛構嘅設備維修配送站 QuietBay，負責規劃一款替換支架嘅需求。呢款支架用喺非關鍵嘅儲物配件，唔係安全裝置。附表記錄咗十二個完整月份入面，客戶所有真實嘅臨時需求，按支架件數計。
+  s2_en: >-
+    Zero means no request: not a stockout, closure or missing data. There was no promotion, and the installed
+    equipment base did not change. Option A uses last month's quantity as next month's forecast. Option
+    B uses the share of months with requests and their average size.
+  s2_zh: >-
+    零表示没有需求，不是缺货、停业或数据缺失。期间没有促销，已安装的设备数量也没有变化。A 用上个月的需求量预测下个月。B 用有需求月份所占的比例，以及这些月份的平均需求量。
+  s2_zh_hk: >-
+    零代表冇收到需求，唔係缺貨、停業或者冇資料。期間冇促銷，在用設備總數亦冇變。A 用上個月嘅需求量做下個月嘅預測。B 用有需求嘅月份所佔比例，同埋嗰啲月份嘅平均需求量。
+  s3_en: >-
+    The manager favours A because the last two months were quiet. B is a transparent baseline for an unchanged
+    process, not a proven winner. A separate planned-maintenance register is being checked, and this is
+    a planning forecast, not a purchase order.
+  s3_zh: >-
+    经理倾向 A，因为最近两个月都没有需求。B 是在需求过程不变的假设下、容易核查的基准，并没有证据表明它一定更好。一份单独的计划维护台账正在核对中。这是计划用的预测，不是采购订单。
+  s3_zh_hk: >-
+    經理傾向 A，因為最近兩個月都冇需求。B 係假設需求過程不變之下，一個計算透明嘅基準，未證實一定比較好。另一份計劃保養記錄仲喺度核查。呢個係規劃用嘅預測，唔係採購訂單。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Baseline A or B?
+  title_zh: 用 A 还是 B 作基准？
+  title_zh_hk: 用 A 定係 B 做基準？
+  en: >-
+    Which baseline would you present for reactive demand, A or B? Calculate the nonzero-month frequency,
+    average nonzero quantity and implied monthly rate. Explain why neither zero nor a fraction tells you
+    how many brackets to stock.
+  zh: >-
+    你会用 A 还是 B 作为报修需求的基准？算出有需求月份的频率、这些月份的平均需求量，以及推得的月均需求。再解释为什么预测值无论是零还是小数，都不能告诉你该备多少件支架。
+  zh_hk: >-
+    你會用 A 定係 B 做臨時需求嘅基準？計出有需求月份嘅比例、嗰啲月份嘅平均需求量，同埋推算出嚟嘅每月需求。再解釋點解預測值無論係零定係小數，都話唔到你要備幾多件支架。
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Gaps, and two planned jobs
+  title_zh: 需求间隔，以及两项计划作业
+  title_zh_hk: 需求間隔，同兩項計劃工作
+  row1_en: Demand events
+  row1_zh: 需求事件
+  row1_zh_hk: 需求事件
+  row2_en: Completed gaps
+  row2_zh: 完整间隔
+  row2_zh_hk: 完整間隔
+  row3_en: Since last event
+  row3_zh: 最后一次至今
+  row3_zh_hk: 最後一次至今
+  row4_en: New planned jobs
+  row4_zh: 新计划作业
+  row4_zh_hk: 新計劃工作
+  col1_en: Record
+  col1_zh: 记录
+  col1_zh_hk: 記錄
+  col2_en: Status
+  col2_zh: 状态
+  col2_zh_hk: 狀態
+  c11_en: >-
+    Months 3, 7, 10: 2, 4, 3
+  c11_zh: 第3、7、10个月：2、4、3件
+  c11_zh_hk: 第3、7、10個月：2、4、3件
+  c12_en: Observed
+  c12_zh: 已观测
+  c12_zh_hk: 已觀測
+  c21_en: 4 and 3 months
+  c21_zh: 4个月和3个月
+  c21_zh_hk: 4個月和3個月
+  c22_en: Complete
+  c22_zh: 完整
+  c22_zh_hk: 完整
+  c31_en: 2 months
+  c31_zh: 2个月
+  c31_zh_hk: 2個月
+  c32_en: Unfinished
+  c32_zh: 尚未结束
+  c32_zh_hk: 尚未結束
+  c41_en: 2 brackets next month
+  c41_zh: 下个月2件
+  c41_zh_hk: 下月2件
+  c42_en: Reserved, funded
+  c42_zh: 已预留，资金已落实
+  c42_zh_hk: 已預留，款項已備妥
+  footer_en: No lead time, free stock, service target or costs supplied
+  footer_zh: 未提供提前期、可用库存、服务目标或成本
+  footer_zh_hk: 未提供前置時間、可用存貨、服務目標或成本
+  s1_en: >-
+    Requests occurred in months 3, 7 and 10, for 2, 4 and 3 brackets. The fully observed gaps are four
+    and three months. The two months since month 10 are an unfinished gap, and the gap before month 1
+    is unknown, so do not invent one.
+  s1_zh: >-
+    需求出现在第三、第七和第十个月，分别是二、四、三件。完整观测到的间隔是四个月和三个月。第十个月之后的两个月，是一段还没结束的间隔；第一个月之前的间隔不清楚，不要凭空编一个。
+  s1_zh_hk: >-
+    需求喺第三、第七同第十個月出現，分別係二、四、三件。完整觀測到嘅間隔係四個月同三個月。第十個月之後嘅兩個月，係一段仲未完結嘅間隔；第一個月之前嘅間隔唔清楚，唔好自己作一個出嚟。
+  s2_en: >-
+    The maintenance register confirms exactly two bracket replacements next month for a newly commissioned,
+    separate equipment group. They are approved planned jobs, not reactive requests from the historical
+    group, and they do not overlap that stream. Both brackets are already reserved and funded.
+  s2_zh: >-
+    维护台账确认，一组新投用、单独标识的设备，下个月恰好要更换两个支架。这是已批准的计划作业，不是历史那组设备的报修需求，也不和报修需求重叠。这两个支架已经实物预留，资金也已落实。
+  s2_zh_hk: >-
+    保養記錄確認，一組新投入運作、另行識別嘅設備，下個月啱啱要換兩件支架。呢啲係已批准嘅計劃工作，唔係舊設備組別嘅臨時需求，亦唔會同臨時需求重疊。呢兩件支架已經有實物預留，款項亦備妥。
+  s3_en: >-
+    Do not release them because A predicts zero. The depot has not supplied free reactive stock, inbound
+    replenishment, lead time, uncertainty, a service target or costs. So no numerical safety-stock decision
+    is possible from this exhibit.
+  s3_zh: >-
+    不要因为 A 预测为零就取消预留。配送站没有提供报修用的可用库存、在途补货、提前期、需求波动、服务目标或成本。所以，单凭这份资料，无法定出具体的补货量或安全库存。
+  s3_zh_hk: >-
+    唔好因為 A 預測係零，就取消預留。配送站冇提供臨時需求可用嘅存貨、在途補貨、前置時間、需求波動、服務目標或者成本。所以單憑呢份資料，定唔到具體嘅補貨量或者安全存貨。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: What is next month's planning statement?
+  title_zh: 下个月的计划说明怎么写？
+  title_zh_hk: 下月嘅規劃說明點寫？
+  en: >-
+    Prepare next month's planning statement with known planned work separate from the reactive baseline.
+    What total conditional expected requirement follows from B, what do the gaps establish, and what must
+    be checked before choosing a stock quantity?
+  zh: >-
+    写出下个月的计划说明，把已知的计划作业和报修需求基准分开列。按 B 推得的有条件预期总需求是多少？观测到的间隔说明了什么？决定备货量之前还必须核查什么？
+  zh_hk: >-
+    寫出下月嘅規劃說明，將已知嘅計劃工作同臨時需求基準分開列。按 B 推算，有條件嘅預期總需求係幾多？觀測到嘅間隔說明咗乜嘢？決定備貨量之前仲要核查乜嘢？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Separate occurrence from quantity
+  title_zh: 把是否发生和需求多少分开
+  title_zh_hk: 將有冇需求同需求幾多分開
+  step1_en: >-
+    Frequency: 3 ÷ 12 = 0.25
+  step1_zh: 频率：3 ÷ 12 = 0.25
+  step1_zh_hk: 比例：3 ÷ 12 = 0.25
+  step2_en: >-
+    Average nonzero size: 9 ÷ 3 = 3
+  step2_zh: 非零月均量：9 ÷ 3 = 3
+  step2_zh_hk: 非零月份平均：9 ÷ 3 = 3
+  s1_en: >-
+    Three of twelve months contain requests, a nonzero frequency of 3 over 12, or 0.25. Their quantities
+    total 2, 4 and 3, or 9 brackets, so the average size is 3. B's baseline is 0.25 times 3, or 0.75 per
+    month.
+  s1_zh: >-
+    十二个月里有三个月有需求，频率是三除以十二，也就是零点二五。这三个月合计二、四、三，共九件，平均每次三件。B 的基准是零点二五乘三，也就是每月零点七五件。
+  s1_zh_hk: >-
+    十二個月入面有三個月有需求，比例係三除十二，即係零點二五。呢三個月合共二、四、三，即係九件，平均每次三件。B 嘅基準係零點二五乘三，即係每月零點七五件。
+  s2_en: >-
+    That equals the plain twelve-month mean, 9 over 12. The split makes the ingredients visible but adds
+    no information. A forecasts zero from month 12, a legitimate benchmark, not proof the part is never
+    needed.
+  s2_zh: >-
+    这和十二个月的简单平均九除以十二相同。拆开计算只是让组成部分一目了然，并没有增加信息。A 根据第十二个月预测为零，这是合理的参照，但不能证明这个零件再也不会用到。
+  s2_zh_hk: >-
+    呢個同十二個月嘅簡單平均，九除十二，係一樣嘅。拆開計只係令組成部分清楚啲，冇增加資料。A 根據第十二個月預測係零，係一個合理嘅參照，但證明唔到呢件零件以後都唔使用。
+  s3_en: >-
+    Equally, 0.75 is not evidence that exactly one bracket will be requested. The 0.25 is a sample fraction,
+    not a validated probability. The completed gaps average 3.5 months, and 3 over 3.5 is about 0.857:
+    a different boundary, not an interchangeable estimate.
+  s3_zh: >-
+    同样，零点七五也不代表下个月正好会有一件需求。零点二五只是样本比例，不是经过验证的概率。完整间隔平均三点五个月，三除以三点五约是零点八五七；观测边界不同，不能互相替代。
+  s3_zh_hk: >-
+    同樣，零點七五亦唔代表下個月啱啱會有一件需求。零點二五只係樣本比例，唔係驗證過嘅概率。完整間隔平均三點五個月，三除三點五大約係零點八五七；觀測邊界唔同，唔可以互相替代。
+  step3_en: >-
+    B: 0.25 × 3 = 0.75 per month
+  step3_zh: B：0.25 × 3 = 每月0.75件
+  step3_zh_hk: B：0.25 × 3 = 每月0.75件
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Add distinct known work once
+  title_zh: 已知的独立作业只加一次
+  title_zh_hk: 已知嘅獨立工作只加一次
+  step1_en: Planned 2 + reactive 0.75 = 2.75
+  step1_zh: 计划2件 + 报修0.75件 = 2.75件
+  step1_zh_hk: 計劃2件 + 臨時0.75件 = 2.75件
+  step2_en: A gives 2 + 0 = 2, not zero
+  step2_zh: A得出2 + 0 = 2，不是零
+  step2_zh_hk: A得出2 + 0 = 2，唔係零
+  s1_en: >-
+    The register supplies two known planned brackets from a separate group. Keep them as a dated requirement.
+    With B's reactive baseline of 0.75, the total conditional expected requirement is 2 plus 0.75, or
+    2.75 brackets.
+  s1_zh: >-
+    维护台账给出两件已知的计划需求，来自另一组设备，要作为有日期的需求单列。加上 B 的报修基准零点七五，有条件的预期总需求是二加零点七五，也就是二点七五件。
+  s1_zh_hk: >-
+    保養記錄俾咗兩件已知嘅計劃需求，嚟自另一組設備，要當作有日期嘅需求單獨列出。加上 B 嘅臨時需求基準零點七五，有條件嘅預期總需求係二加零點七五，即係二點七五件。
+  s2_en: >-
+    A would give 2 plus 0, or 2, not zero total demand. And 2.75 is not an instruction to reserve three:
+    the two planned brackets are already reserved and must not be counted again as a new purchase.
+  s2_zh: 按 A 就是二加零，也就是两件，不是总需求为零。二点七五件也不是叫你预留三件：那两件计划用的支架已经预留，不能再当作新采购重复计算。
+  s2_zh_hk: 按 A 就係二加零，即係兩件，唔係總需求係零。二點七五件亦唔係叫你預留三件：嗰兩件計劃用嘅支架已經預留咗，唔可以當新採購再計多一次。
+  s3_en: >-
+    A stocking decision needs demand over the replenishment lead time, free stock, inbound supply, a service
+    objective and costs. Do not round 0.75 to one and call it safety stock. Obtain the missing inputs
+    and test forecasts on later periods.
+  s3_zh: >-
+    备货决策需要知道补货提前期内的需求、可用库存、在途供应、服务目标和成本。不要把零点七五凑成一件，就说是安全库存。应该补齐缺少的资料，再用之后的数据检验各种预测。
+  s3_zh_hk: >-
+    備貨決定要知道補貨前置時間內嘅需求、可用存貨、在途供應、服務目標同成本。唔好將零點七五湊夠一件，就話係安全存貨。應該攞齊欠缺嘅資料，再用之後嘅數據檢驗唔同預測。
+  step3_en: A forecast is not a stocking decision
+  step3_zh: 预测不等于备货决策
+  step3_zh_hk: 預測唔等於備貨決定
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if month 12 had one request?
+  title_zh: 如果第12个月有一件需求呢？
+  title_zh_hk: 如果第12個月有一件需求呢？
+  en: >-
+    Transfer question: if month 12 had recorded one request instead of zero, what would A and B forecast
+    for reactive demand, and would either tell you how many brackets to stock?
+  zh: 迁移问题：如果第十二个月记录到一件需求，而不是零，A 和 B 对报修需求的预测分别是多少？哪一个能告诉你该备多少件支架？
+  zh_hk: 延伸問題：如果第十二個月記錄到一件需求，而唔係零，A 同 B 對臨時需求嘅預測分別係幾多？有冇邊個話到你要備幾多件支架？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Forecasting is not stocking
+  title_zh: 预测不等于备货
+  title_zh_hk: 預測唔等於備貨
+  q1_en: Zeros are real observations
+  q1_zh: 零也是真实的观测
+  q1_zh_hk: 零都係真實記錄
+  q2_en: Keep planned work separate
+  q2_zh: 计划作业单独列出
+  q2_zh_hk: 計劃工作分開列
+  s1_en: >-
+    Describe intermittent demand by how often it occurs and how large it is, and keep known planned jobs
+    as a separate dated requirement. Present A's zero alongside B, with the very limited evidence.
+  s1_zh: 描述间歇性需求，要看多久发生一次、每次多大，并把已知的计划作业作为有日期的需求单列。把 A 的零和 B 并列呈现，同时说明证据非常有限。
+  s1_zh_hk: >-
+    描述間歇性需求，要睇幾耐出現一次、每次有幾大，再將已知嘅計劃工作當作有日期嘅需求分開列。將 A 嘅零同 B 一齊列出嚟，同時講明證據非常有限。
+  s2_en: >-
+    Retain the approved reservations, obtain lead time, free stock, uncertainty, service target and costs,
+    and review equipment use before extrapolating. Judge methods on later held-out periods, not on how
+    well they fit twelve months.
+  s2_zh: >-
+    保留已批准的预留，补齐提前期、可用库存、需求波动、服务目标和成本，外推之前先检查设备使用情况。要用之后留出的数据来评价方法，而不是看它对这十二个月拟合得多好。
+  s2_zh_hk: >-
+    保留已批准嘅預留，攞齊前置時間、可用存貨、需求波動、服務目標同成本，推算之前先檢查設備使用情況。要用之後留出嚟嘅數據評估方法，唔係睇佢對呢十二個月夾得幾好。
+  s3_en: >-
+    QuietBay and every observation are invented. B is a transparent baseline, not a Croston calculation;
+    no smoothing parameters are supplied, and no method is shown to perform best.
+  s3_zh: >-
+    QuietBay 和每一个观测值都是虚构的。B 是容易核查的基准，不是 Croston 方法的计算；案例没有给出平滑参数，也没有证明哪种方法最好。
+  s3_zh_hk: QuietBay 同每一個記錄都係虛構嘅。B 係計算透明嘅基準，唔係 Croston 方法嘅計算；個案冇俾平滑參數，亦冇證明邊種方法最好。
+duration_target_s: 194

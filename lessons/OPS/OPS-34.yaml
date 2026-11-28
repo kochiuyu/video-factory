@@ -1,0 +1,333 @@
+id: OPS-34
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Equal work. A balanced line?
+title_zh: 工时相同，生产线就平衡了吗？
+title_zh_hk: 工作量相同，生產線就平衡嗎？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-34
+  kicker_en: OPS-34
+  kicker_zh: OPS-34
+  kicker_zh_hk: OPS-34
+  title_en: Equal work. A balanced line?
+  title_zh: 工时相同，生产线就平衡了吗？
+  title_zh_hk: 工作量相同，生產線就平衡嗎？
+  image: art/equal-work-balanced-line-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Line balancing assigns tasks to workstations while preserving their required order and equipment restrictions.
+    Dividing total work by the number of people gives a workload benchmark, not proof that an assignment
+    is feasible. The workshop, tasks, times and fixtures here are entirely fictional.
+  zh: >-
+    生产线平衡，是把任务分配到各个工位，同时满足任务的先后顺序和设备限制。用总工时除以人数，只能得到一个工作量基准，不能证明分配方案可行。课堂上的工场、任务、工时和工装都是虚构的。
+  zh_hk: >-
+    生產線平衡，係將工序分配去各個工位，同時要遵守工序嘅先後要求同設備限制。將總工作量除以人數，只係得出一個參考值，證明唔到分配方案行得通。課堂上嘅工場、工序、時間同工裝全部都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: A colleague's 6–6–6 plan
+  title_zh: 同事提出的6–6–6方案
+  title_zh_hk: 同事建議嘅6–6–6方案
+  row1_en: Station 1
+  row1_zh: 工位1
+  row1_zh_hk: 工位1
+  row2_en: Station 2
+  row2_zh: 工位2
+  row2_zh_hk: 工位2
+  row3_en: Station 3
+  row3_zh: 工位3
+  row3_zh_hk: 工位3
+  col1_en: Tasks in order
+  col1_zh: 任务顺序
+  col1_zh_hk: 工序次序
+  col2_en: Minutes
+  col2_zh: 分钟
+  col2_zh_hk: 分鐘
+  c11_en: A then B
+  c11_zh: 先A后B
+  c11_zh_hk: 先A後B
+  c12: 2 + 4 = 6
+  c21_en: C then D
+  c21_zh: 先C后D
+  c21_zh_hk: 先C後D
+  c22: 3 + 3 = 6
+  c31_en: E then F
+  c31_zh: 先E后F
+  c31_zh_hk: 先E後F
+  c32: 4 + 2 = 6
+  footer_en: >-
+    Must follow: B, C after A · D after B · E after C · F after D and E
+  footer_zh: 前序：B、C在A后 · D在B后 · E在C后 · F在D和E后
+  footer_zh_hk: 前置：B、C在A後 · D在B後 · E在C後 · F在D同E後
+  s1_en: >-
+    A Hong Kong workshop packs stationery gifts on three ordered stations, one trained adult each. Every
+    pack visits stations 1, 2 and 3 in order. You must assign six indivisible tasks, A to F, before a
+    supervised trial. The target is one finished pack every six minutes.
+  s1_zh: >-
+    香港一家工场在三个依次排列的工位上包装文具礼品，每个工位一名受过培训的员工。每份礼品都按顺序经过工位一、二、三。试运行之前，你要把六项不可拆分的任务A到F分配好。目标是每六分钟完成一份。
+  s1_zh_hk: >-
+    香港一間工場喺三個依次排列嘅工位包裝文具禮品，每個工位一個受過訓練嘅員工。每份禮品都順住工位一、二、三咁行。試行之前，你要將六項唔可以拆開嘅工序A到F分配好。目標係每六分鐘完成一份。
+  s2_en: >-
+    A prepares the coded carton, 2 minutes. B checks the kit, 4. C forms the insert, 3. D wraps the kit,
+    3. E fits the insert, 4. F packs and seals, 2. Each task goes to exactly one station, and a predecessor
+    must come first or at an earlier station.
+  s2_zh: >-
+    A准备带编码的纸箱，两分钟；B核对套件，四分钟；C把内衬成型，三分钟；D包裹套件，三分钟；E装入内衬，四分钟；F装箱封箱，两分钟。每项任务只能分给一个工位，前序任务必须在同一工位先做，或者放在更前面的工位。
+  s2_zh_hk: >-
+    A準備有編碼嘅紙箱，兩分鐘；B核對文具套裝，四分鐘；C將內襯成形，三分鐘；D包裹套裝，三分鐘；E裝入內襯，四分鐘；F裝箱封箱，兩分鐘。每項工序只可以分俾一個工位，前置工序一係喺同一個工位先做，一係放喺較早嘅工位。
+  s3_en: >-
+    A colleague proposes A then B, C then D, and E then F, six minutes per station. No splitting, helpers,
+    skipped checks or faster working are allowed. Assess this as a provisional time-and-precedence plan;
+    the equipment record will be opened before anything moves.
+  s3_zh: >-
+    一位同事提出：先A后B、先C后D、先E后F，每个工位六分钟。不能拆分任务、不能加帮手、不能省略检查，也不能要求员工做得更快。请把它当作暂按工时和先后约束拟定的方案来评估；移动任何东西之前，会先查看设备记录。
+  s3_zh_hk: >-
+    有個同事建議：先A後B、先C後D、先E後F，每個工位六分鐘。唔可以拆分工序、唔可以加助手、唔可以省略檢查，亦唔可以叫員工做快啲。請只係按時間同先後關係評估呢個暫定方案；搬任何嘢之前，會先查閱設備記錄。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Does 6–6–6 respect every link?
+  title_zh: 6–6–6满足每项先后约束吗？
+  title_zh_hk: 6–6–6符合每項先後要求嗎？
+  en: >-
+    Does the proposed 6–6–6 assignment respect every precedence link? Explain what the total of eighteen
+    task-minutes establishes, and what it cannot establish before the equipment check.
+  zh: 拟议的6–6–6分配方案满足每一项先后约束吗？请说明总计十八分钟的任务工时能说明什么，以及在核查设备之前还不能说明什么。
+  zh_hk: 建議嘅6–6–6方案係咪符合每一項先後要求？請講吓工序時間合共十八分鐘確定到乜嘢，同埋喺查核設備之前仲確定唔到乜嘢。
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Two fixtures need the same bench
+  title_zh: 两套工装要占同一个台面
+  title_zh_hk: 兩套工裝要用同一個枱面
+  row1_en: >-
+    C: forming fixture
+  row1_zh: C：成型工装
+  row1_zh_hk: C：成形工裝
+  row2_en: >-
+    D: wrapping fixture
+  row2_zh: D：包裹工装
+  row2_zh_hk: D：包裹工裝
+  row3_en: A, B, E, F
+  row3_zh: A、B、E、F
+  row3_zh_hk: A、B、E、F
+  col1_en: Needs
+  col1_zh: 需要
+  col1_zh_hk: 需要
+  col2_en: Cannot share with
+  col2_zh: 不能同工位
+  col2_zh_hk: 不能同工位
+  c11_en: Full main bench
+  c11_zh: 整个主台面
+  c11_zh_hk: 整個主工作枱面
+  c12: D
+  c21_en: Full main bench
+  c21_zh: 整个主台面
+  c21_zh_hk: 整個主工作枱面
+  c22: C
+  c31_en: Side shelf
+  c31_zh: 侧架
+  c31_zh_hk: 側架
+  c32_en: No limit
+  c32_zh: 无限制
+  c32_zh_hk: 沒有限制
+  footer_en: No fourth station, extra person or duplicate fixture
+  footer_zh: 不增设工位、不加人员、不添同款工装
+  footer_zh_hk: 不增設工位、不加人手、不添同款工裝
+  s1_en: >-
+    The verified equipment record shows that C's forming fixture occupies the full main bench, and D's
+    wrapping fixture needs that same surface. Both stay installed during a run, so C and D cannot share
+    a station, even done one after the other.
+  s1_zh: >-
+    经核实的设备记录显示，C的成型工装占用整个主工作台面，D的包裹工装也要占用这整个台面。运行期间两套工装都必须装着，所以即使先后作业，C和D也不能安排在同一个工位。
+  s1_zh_hk: >-
+    經核實嘅設備記錄顯示，C嘅成形工裝佔用成個主工作枱面，D嘅包裹工裝都要用同一個枱面。生產期間兩套工裝都一定要裝住，所以就算一前一後做，C同D都唔可以共用一個工位。
+  s2_en: >-
+    Every station has an approved side shelf for A, B, E or F beside either fixture, and all other combinations
+    are compatible. Before the trial, the two fixtures may be placed at different stations using the funded
+    setup procedure.
+  s2_zh: >-
+    每个工位都有获批的侧架，不管主台面装哪套工装，都可以在侧架上做A、B、E或F，其他任务组合都兼容。试运行前，可以按已有经费的换型流程，把两套工装分别装到不同工位。
+  s2_zh_hk: >-
+    每個工位都有經核准嘅側架，無論裝咗邊套工裝，都可以喺側架做A、B、E或者F，其他工序組合都相容。試行之前，可以按已有預算嘅轉線程序，將兩套工裝分開擺去唔同工位。
+  s3_en: >-
+    There is no fourth station, extra person, duplicate fixture or alternative method. Task times and
+    precedence stay the same. Revise the allocation and state the fastest feasible cadence, rather than
+    certify six minutes because the average work is six.
+  s3_zh: >-
+    不能增设第四个工位、增加人员、添置同款工装或改用其他方法。任务用时和先后约束不变。请重新分配，并说明最快可行的节奏，而不是因为人均工时是六分钟，就认定六分钟可行。
+  s3_zh_hk: >-
+    唔可以加第四個工位、加人手、添置同款工裝或者改用其他方法。工序時間同先後關係不變。請修訂分配方案，講出最快做得到嘅節奏，唔好因為平均工作量係六分鐘，就斷定六分鐘做得到。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Can any plan still reach six minutes?
+  title_zh: 还有方案能做到六分钟吗？
+  title_zh_hk: 仲有方案做到六分鐘嗎？
+  en: >-
+    Can any three-station allocation still achieve six minutes per pack? Demonstrate an equipment-compatible
+    allocation, verify all its precedence links, and explain the resulting output rate and unused time
+    without cutting breaks or checks.
+  zh: >-
+    有没有哪种三工位方案仍能每六分钟完成一份？请给出一套满足设备兼容要求的方案，逐一核对先后约束，并说明在不缩短休息、不减少检查的情况下，产出率是多少，还有多少时间没用上。
+  zh_hk: >-
+    有冇任何三工位方案仍然做到每六分鐘一份？請提出一個符合設備相容要求嘅方案，逐項核實先後關係，再講吓喺唔減休息、唔省檢查嘅情況下，產出率係幾多，仲有幾多時間冇用到。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 24
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Why the average is not enough
+  title_zh: 为什么平均数不够
+  title_zh_hk: 點解平均數唔夠
+  step1_en: 18 ÷ 3 = 6 is a lower bound
+  step1_zh: 18 ÷ 3 = 6只是下限
+  step1_zh_hk: 18 ÷ 3 = 6只係下限
+  step2_en: Six needs 2 + 4, 2 + 4 and 3 + 3
+  step2_zh: 六分钟要2 + 4、2 + 4和3 + 3
+  step2_zh_hk: 六分鐘要2 + 4、2 + 4同3 + 3
+  s1_en: >-
+    The first plan passes the time and precedence tests but fails equipment compatibility. Total work
+    is 2, 4, 3, 3, 4 and 2, or 18 minutes. Over three stations, the largest load cannot be below 6. That
+    bound says faster is impossible, not that six is achievable.
+  s1_zh: >-
+    第一套方案通过了工时和先后约束的检验，却过不了设备兼容这一关。总工时是二、四、三、三、四、二，合计十八分钟。分到三个工位，最大的负荷不可能低于六分钟。这个下限说明更快不可能，不代表六分钟做得到。
+  s1_zh_hk: >-
+    第一套方案通過咗時間同先後關係嘅檢驗，但過唔到設備相容呢關。總工作量係二、四、三、三、四、二，合共十八分鐘。分去三個工位，最大嘅負荷唔可能低過六分鐘。呢個下限只係話更快冇可能，唔代表六分鐘做得到。
+  s2_en: >-
+    A six-minute cycle needs all three loads to equal six with no idle time. With these indivisible times,
+    the only way is two pairs of 2 plus 4 and one pair of 3 plus 3.
+  s2_zh: 六分钟一份，要三个工位的负荷都正好六分钟，没有空闲。这些任务不可拆分，唯一的分法是两组二加四，再加一组三加三。
+  s2_zh_hk: 六分鐘一份，要三個工位嘅負荷都啱啱六分鐘，冇空閒。呢啲工序唔可以拆，唯一分法係兩組二加四，再加一組三加三。
+  s3_en: >-
+    The only three-minute tasks are C and D, and they cannot share a station. So six minutes is infeasible
+    under these assumptions.
+  s3_zh: 三分钟的任务只有C和D，而它们不能放在同一个工位。所以在这些假设下，六分钟做不到。
+  s3_zh_hk: 三分鐘嘅工序只有C同D，而佢哋唔可以放喺同一個工位。所以喺呢啲假設下，六分鐘做唔到。
+  step3_en: C and D cannot share, so six is infeasible
+  step3_zh: C和D不能同工位，所以六分钟做不到
+  step3_zh_hk: C同D唔可以同工位，所以六分鐘做唔到
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: A feasible reassignment
+  title_zh: 一套可行的重新分配
+  title_zh_hk: 一個可行嘅重新分配
+  step1_en: A+C = 5 · B+D = 7 · E+F = 6
+  step1_zh: A+C = 5 · B+D = 7 · E+F = 6
+  step1_zh_hk: A+C = 5 · B+D = 7 · E+F = 6
+  step2_en: >-
+    Seven-minute cycle: 60 ÷ 7 ≈ 8.57 per hour
+  step2_zh: 7分钟节奏：60 ÷ 7 ≈ 每小时8.57份
+  step2_zh_hk: 7分鐘節奏：60 ÷ 7 ≈ 每小時8.57份
+  s1_en: >-
+    Use station 1: A then C, five minutes. Station 2: B then D, seven. Station 3: E then F, six. C and
+    D are on different benches. A precedes B and C, B precedes D, C precedes E, and D and E precede F.
+  s1_zh: >-
+    工位一先做A再做C，五分钟；工位二先做B再做D，七分钟；工位三先做E再做F，六分钟。C和D在不同的台面上。A在B和C之前，B在D之前，C在E之前，D和E都在F之前。
+  s1_zh_hk: >-
+    工位一先做A再做C，五分鐘；工位二先做B再做D，七分鐘；工位三先做E再做F，六分鐘。C同D喺唔同枱面。A喺B同C之前，B喺D之前，C喺E之前，D同E都喺F之前。
+  s2_en: >-
+    Set the common cycle to seven minutes. Since six is infeasible and every load is a whole number, seven
+    is the minimum. Steady output is 60 divided by 7, about 8.57 packs per operating hour, below the target
+    of ten.
+  s2_zh: >-
+    共同节奏定为七分钟。六分钟做不到，而每个负荷都是整数分钟，所以七分钟就是最快的。稳定产出是六十除以七，大约每运行小时八点五七份，低于十份的目标。
+  s2_zh_hk: >-
+    共同節奏定做七分鐘。六分鐘做唔到，而每個負荷都係整數分鐘，所以七分鐘就係最快。穩定產出係六十除七，大約每個運作小時八點五七份，低過十份嘅目標。
+  s3_en: >-
+    Each cycle provides 3 times 7, or 21 worker-minutes against 18 task-minutes. Unused time is three
+    minutes: two at station 1 and one at station 3. Work-content utilisation is 18 over 21, about 85.7
+    percent, not a measure of effort.
+  s3_zh: >-
+    每个节拍提供三乘七，也就是二十一个人工分钟，任务工时是十八分钟。未用时间是三分钟：工位一两分钟，工位三一分钟。工作内容利用率是十八除以二十一，大约百分之八十五点七，不是衡量员工努力程度的指标。
+  s3_zh_hk: >-
+    每個節拍提供三乘七，即係二十一個人工分鐘，工序時間係十八分鐘。未用時間係三分鐘：工位一兩分鐘，工位三一分鐘。工作內容利用率係十八除二十一，大約百分之八十五點七，唔係量度員工努力嘅指標。
+  step3_en: 21 − 18 = 3 idle minutes; 18 ÷ 21 ≈ 85.7%
+  step3_zh: 21 − 18 = 3分钟空闲；18 ÷ 21 ≈ 85.7%
+  step3_zh_hk: 21 − 18 = 3分鐘未用；18 ÷ 21 ≈ 85.7%
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if C and D could share?
+  title_zh: 如果C和D可以同工位呢？
+  title_zh_hk: 如果C同D可以同工位呢？
+  en: >-
+    Transfer question: if C and D had compatible fixtures, which assignment would reach six minutes, and
+    what would the equipment record still need to confirm before the trial?
+  zh: 迁移问题：如果C和D的工装可以兼容，哪种分配能做到六分钟？试运行前，设备记录还要确认什么？
+  zh_hk: 延伸問題：如果C同D嘅工裝相容，邊個分配方案做到六分鐘？試行之前，設備記錄仲要確認乜嘢？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Revise the plan, not the rules
+  title_zh: 改方案，不改规则
+  title_zh_hk: 改方案，唔改規則
+  q1_en: Average work is a lower bound
+  q1_zh: 平均工时只是下限
+  q1_zh_hk: 平均工作量只係下限
+  q2_en: Check time, order and equipment
+  q2_zh: 查工时、顺序和设备
+  q2_zh_hk: 查時間、次序同設備
+  s1_en: >-
+    Propose the 5–7–6 assignment for the normal approved trial and communicate a seven-minute cadence.
+    Confirm safe setup, sustainable times and finished quality before adopting it. This model does not
+    justify promising ten packs per hour.
+  s1_zh: >-
+    建议按5–7–6方案进行正常审批后的试运行，并说明节奏是七分钟一份。正式采用前，要确认换型安全、用时可持续、成品质量合格。这个模型不支持承诺每小时十份。
+  s1_zh_hk: >-
+    建議用5–7–6方案做正常核准嘅試行，並講明節奏係七分鐘一份。正式採用之前，要確認轉線安全、時間可以持續、成品品質合格。呢個模型唔支持承諾每小時十份。
+  s2_en: >-
+    Unused time at one station cannot automatically move to another. Task splitting, cross-station help,
+    new equipment or new methods would need a different approved model; do not rescue the target by silently
+    adding them.
+  s2_zh: 一个工位的空闲时间，不能自动挪给另一个工位。拆分任务、跨工位帮忙、添置设备或改变方法，都需要另一套经过审批的模型，不能为了达标悄悄加进去。
+  s2_zh_hk: 一個工位嘅空閒時間，唔會自動搬去另一個工位。拆分工序、跨工位幫手、添置設備或者改方法，都要另一套經核准嘅模型，唔可以為咗達標靜靜雞加入去。
+  s3_en: >-
+    The workshop, tasks, times and fixtures are invented. The minutes are exact approved-method values
+    for this exercise, not observed worker performance.
+  s3_zh: 工场、任务、工时和工装都是虚构的。表中分钟数是本练习按获批方法设定的确切值，不是观察到的员工表现。
+  s3_zh_hk: 工場、工序、時間同工裝都係虛構嘅。表入面嘅分鐘數係本練習按核准方法定嘅確切數值，唔係觀察到嘅員工表現。
+duration_target_s: 192

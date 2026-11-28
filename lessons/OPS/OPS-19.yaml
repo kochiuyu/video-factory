@@ -87,7 +87,7 @@ beats:
   s3_en: >-
     A split is allowed without another fixed charge. No route is booked yet. Receipt checks, safe vehicle
     separation and release authorisation still apply under both methods.
-  s3_zh: 允许拆分，而且不会再收一笔固定费用。目前两条路径都還未预订、還未付费。无论走哪条路径，收货核验、安全分车和放行授权都不能少。
+  s3_zh: 允许拆分，而且不会再收一笔固定费用。目前两条路径都还未预订、还未付费。无论走哪条路径，收货核验、安全分车和放行授权都不能少。
   s3_zh_hk: 允許拆分，而且唔會再收一筆固定費用。目前兩條路徑都還未預訂、還未付費。無論走邊條路徑，收貨核驗、安全分車同放行授權都不能少。
 - id: pause1
   visual: title_card

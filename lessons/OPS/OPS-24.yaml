@@ -1,0 +1,338 @@
+id: OPS-24
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: A bulk discount. A lower total stocking cost?
+title_zh: 批量采购有折扣，备货总成本就更低吗？
+title_zh_hk: 大批訂貨有折扣，存貨總成本就更低？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-24
+  kicker_en: OPS-24
+  kicker_zh: OPS-24
+  kicker_zh_hk: OPS-24
+  title_en: A bulk discount. A lower total stocking cost?
+  title_zh: 批量采购有折扣，备货总成本就更低吗？
+  title_zh_hk: 大批訂貨有折扣，存貨總成本就更低？
+  image: art/bulk-price-total-stock-cost-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Inventory teaching separates the price paid for goods, the cost of placing orders and the cost of
+    carrying stock. A quantity discount may apply to the whole order, or only to units above a threshold.
+    The reseller, quotes and quantities are fiction.
+  zh: >-
+    库存管理的教学，会把货款、订货成本和持有库存的成本分开看。数量折扣可能适用于整笔订单，也可能只适用于超过某个门槛的部分。课堂上的这家经销商、报价和数量，都是虚构的。
+  zh_hk: >-
+    存貨管理嘅教學，會將貨款、訂貨成本同持貨成本分開睇。數量折扣可能適用於成張訂單，亦可能只係適用於超過某個門檻嘅部分。課堂上呢間經銷商、報價同數量，都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Four lot sizes, one storeroom
+  title_zh: 四种批量，一个储物间
+  title_zh_hk: 四種批量，一個貨倉
+  row1_en: 100 packs
+  row1_zh: 100套
+  row1_zh_hk: 100套
+  row2_en: 200 packs
+  row2_zh: 200套
+  row2_zh_hk: 200套
+  row3_en: 300 packs
+  row3_zh: 300套
+  row3_zh_hk: 300套
+  row4_en: 600 packs
+  row4_zh: 600套
+  row4_zh_hk: 600套
+  col1_en: Opening quote, each pack
+  col1_zh: 初始报价，每套
+  col1_zh_hk: 最初報價，每套
+  col2_en: Fits 300-pack storage?
+  col2_zh: 放得进300套的仓位？
+  col2_zh_hk: 放得入300套嘅存放位？
+  c11_en: HK$10
+  c11_zh: 10港元
+  c11_zh_hk: 10港元
+  c12_en: 'Yes'
+  c12_zh: 能
+  c12_zh_hk: 可以
+  c21_en: HK$10
+  c21_zh: 10港元
+  c21_zh_hk: 10港元
+  c22_en: 'Yes'
+  c22_zh: 能
+  c22_zh_hk: 可以
+  c31_en: HK$9 for every pack
+  c31_zh: 整单每套9港元
+  c31_zh_hk: 整批每套9港元
+  c32_en: Yes, exactly
+  c32_zh: 刚好能
+  c32_zh_hk: 啱啱好
+  c41_en: HK$9 for every pack
+  c41_zh: 整单每套9港元
+  c41_zh_hk: 整批每套9港元
+  c42_en: 'No'
+  c42_zh: 不能
+  c42_zh_hk: 唔可以
+  footer_en: 1,200 packs a year · HK$50 an order · HK$10 per average pack held
+  footer_zh: 年需求1,200套 · 每笔订单50港元 · 平均每套持有10港元
+  footer_zh_hk: 每年1,200套 · 每張訂單50港元 · 平均每套持貨10港元
+  s1_en: >-
+    You replenish one standard, non-perishable stationery pack at a small Hong Kong reseller. Demand is
+    exactly 1,200 packs a year, spread evenly. Compare repeating one fixed lot size: 100, 200, 300 or
+    600 packs. No mixing sizes and no split deliveries.
+  s1_zh: >-
+    你负责香港一家小经销商一款标准、不会变质的文具套装的补货。年需求量正好一千二百套，全年均匀。请比较重复采用一种固定批量：一百、二百、三百或六百套。不能混用批量，也不能拆分交货。
+  s1_zh_hk: >-
+    你負責香港一間細經銷商一款標準、唔會變壞嘅文具套裝嘅補貨。每年需求啱啱好一千二百套，全年平均。請比較重複採用一種固定批量：一百、二百、三百或者六百套。唔可以混用批量，亦都唔可以分批送貨。
+  s2_en: >-
+    Storage holds at most 300 packs, including the new receipt, and there is no overflow space. Each lot
+    arrives in full exactly when the previous one reaches zero. Average stock for a lot of Q packs is
+    Q divided by 2.
+  s2_zh: 储存区最多放三百套，包括新到的货，没有额外空间。每批货都在上一批刚好用完时整批到达。批量为Q套时，平均库存按Q除以二计算。
+  s2_zh_hk: 存放區最多放三百套，包括新到嘅貨，冇額外空間。每批貨都喺上一批啱啱用完嗰陣全數到達。批量係Q套嘅話，平均存貨按Q除以二計。
+  s3_en: >-
+    Each order costs 50 dollars to deliver and process. Holding one pack for a year costs 10 dollars,
+    an absolute rate, not a percentage of price. Under the opening all-units quote, a lot below 300 costs
+    10 dollars a pack, and a lot of 300 or more costs 9 dollars for every pack.
+  s3_zh: >-
+    每笔订单的配送和处理成本是五十港元。一套货存一年的持有成本是十港元，这是固定金额，不是价格的百分比。按初始的全量折扣报价，批量低于三百套，每套十港元；达到三百套或以上，整单每套九港元。
+  s3_zh_hk: >-
+    每張訂單嘅送貨同處理成本係五十港元。一套貨存一年嘅持貨成本係十港元，呢個係固定金額，唔係價錢嘅百分比。按最初嘅全量折扣報價，批量少過三百套，每套十港元；達到三百套或以上，成批每套九港元。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which lot under the all-units quote?
+  title_zh: 全量折扣下，选哪个批量？
+  title_zh_hk: 全量折扣下，揀邊個批量？
+  en: >-
+    Which fixed lot size would you provisionally choose under the all-units quote? Compare annual purchase,
+    ordering and holding costs, and explain why storage must be checked before price.
+  zh: 按全量折扣报价，你会暂定选哪个固定批量？请比较全年的货款、订货成本和持有成本，并说明为什么要先查存储容量，再看价格。
+  zh_hk: 按全量折扣報價，你會暫時揀邊個固定批量？請比較全年嘅貨款、訂貨成本同持貨成本，並講出點解要先查存放容量，再睇價錢。
+- id: reveal
+  visual: table_grid
+  seconds: 24
+  rows: 2
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: The quote was a mistake
+  title_zh: 原报价有误
+  title_zh_hk: 原本報價出錯
+  row1_en: Withdrawn all-units quote
+  row1_zh: 撤回的全量折扣报价
+  row1_zh_hk: 撤回嘅全量折扣報價
+  row2_en: Valid incremental quote
+  row2_zh: 有效的超量折扣报价
+  row2_zh_hk: 有效嘅分段折扣報價
+  col1_en: Price in a 300-pack order
+  col1_zh: 一笔300套订单的价格
+  col1_zh_hk: 一張300套訂單嘅價錢
+  col2_en: Invoice
+  col2_zh: 账单金额
+  col2_zh_hk: 發票金額
+  c11_en: HK$9 × 300
+  c11_zh: 9港元 × 300
+  c11_zh_hk: 9港元 × 300
+  c12_en: HK$2,700
+  c12_zh: 2,700港元
+  c12_zh_hk: 2,700港元
+  c21_en: First 200 at HK$10; next 100 at HK$9
+  c21_zh: 前200套10港元；其余100套9港元
+  c21_zh_hk: 頭200套10港元；其餘100套9港元
+  c22_en: To be calculated
+  c22_zh: 有待计算
+  c22_zh_hk: 有待計算
+  footer_en: Count resets every order; 600 still does not fit
+  footer_zh: 每笔订单重新计数；600套仍放不下
+  footer_zh_hk: 每張訂單重新計數；600套仍然放唔落
+  s1_en: >-
+    Before any order is accepted, the supplier withdraws the mistaken all-units quote. The only valid
+    replacement says that on each order, the first 200 packs cost 10 dollars each, and only packs beyond
+    200 cost 9 dollars each.
+  s1_zh: >-
+    在接受任何订单之前，供应商撤回了有误的全量折扣报价。唯一有效的新报价是：每笔订单的前二百套每套十港元，只有超过二百套的部分，才按每套九港元计价。
+  s1_zh_hk: 喺接受任何訂單之前，供應商撤回咗出錯嘅全量折扣報價。唯一有效嘅新報價係：每張訂單頭二百套每套十港元，只有超過二百套嘅部分，先按每套九港元計。
+  s2_en: >-
+    The count resets on every order, so annual purchases do not build up towards the threshold. Demand,
+    quality, ordering cost, holding cost and the 300-pack capacity are unchanged. The 600-pack lot is
+    still listed, but it still cannot be stored.
+  s2_zh: >-
+    每笔订单都重新计数，全年的采购量不会累计去达到门槛。需求、质量、订货成本、持有成本和三百套的存储容量都不变。六百套的批量虽然仍在报价单上，但还是放不下。
+  s2_zh_hk: >-
+    每張訂單都重新計數，全年買幾多都唔會累積去夠門檻。需求、品質、訂貨成本、持貨成本同三百套嘅存放容量都唔變。六百套嘅批量雖然仲喺報價單上面，但都係放唔落。
+  s3_en: >-
+    No extra storage, split delivery, rebate or new supplier quote is available. Do not apply the lower
+    marginal price to the first 200 packs.
+  s3_zh: 没有额外仓位、拆分交货、回扣或其他供应商的新报价。不要把较低的边际价格，套用到前二百套上。
+  s3_zh_hk: 冇額外存放位、分批送貨、回贈或者其他供應商嘅新報價。唔好將較低嘅邊際價錢，套落頭二百套度。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which lot under the corrected quote?
+  title_zh: 按更正后的报价，选哪个批量？
+  title_zh_hk: 按更正後嘅報價，揀邊個批量？
+  en: >-
+    Which feasible lot size would you choose under the corrected incremental quote? Show the cost of one
+    order before annualising it, and explain why the lower price is not the price of every unit.
+  zh: 按更正后的超量折扣报价，你会选哪个可行批量？请先算出一笔订单的金额，再换算成全年，并说明为什么较低的价格不是每一套的价格。
+  zh_hk: 按更正後嘅分段折扣報價，你會揀邊個可行批量？請先計出一張訂單嘅金額，再換算成全年，並講出點解較低嘅價錢唔係每一套嘅價錢。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: The opening all-units comparison
+  title_zh: 比较初始的全量折扣方案
+  title_zh_hk: 比較最初嘅全量折扣報價
+  step1_en: >-
+    100 packs: HK$13,100
+  step1_zh: 100套：13,100港元
+  step1_zh_hk: 100套：13,100港元
+  step2_en: >-
+    200 packs: HK$13,300
+  step2_zh: 200套：13,300港元
+  step2_zh_hk: 200套：13,300港元
+  s1_en: >-
+    Cross out 600 first: the delivery lot is the peak stock, not the average, so a 600-pack lot cannot
+    fit just because its average would be 300. For each feasible lot, orders per year are 1,200 divided
+    by the lot, and holding is half the lot times 10 dollars.
+  s1_zh: >-
+    先把六百套划掉：交货批量是库存的峰值，不是平均值，不能因为平均库存是三百套，就说六百套放得下。每个可行批量，每年订货次数是一千二百除以批量，持有成本是批量的一半乘十港元。
+  s1_zh_hk: >-
+    先剔走六百套：送貨批量係存貨嘅最高位，唔係平均數，唔可以因為平均存貨係三百套，就話六百套放得落。每個可行批量，每年訂貨次數係一千二百除以批量，持貨成本係批量嘅一半乘十港元。
+  s2_en: >-
+    At 100 packs, twelve orders cost 12,000 dollars to buy, 600 to order and 500 to hold: 13,100 dollars.
+    At 200, six orders cost 12,000 to buy, 300 to order and 1,000 to hold: 13,300 dollars.
+  s2_zh: >-
+    批量一百套，一年订十二次，货款一万二千港元，订货六百，持有五百，合计一万三千一百港元。批量二百套，订六次，货款一万二千，订货三百，持有一千，合计一万三千三百港元。
+  s2_zh_hk: >-
+    批量一百套，一年訂十二次，貨款一萬二千港元，訂貨六百，持貨五百，合共一萬三千一百港元。批量二百套，訂六次，貨款一萬二千，訂貨三百，持貨一千，合共一萬三千三百港元。
+  s3_en: >-
+    At 300, four orders cost 10,800 to buy, 200 to order and 1,500 to hold: 12,500 dollars, the cheapest
+    feasible option under the opening quote. Compared with 100, it saves 1,600 in purchase and ordering
+    but adds 1,000 of holding, a net 600-dollar saving.
+  s3_zh: >-
+    批量三百套，订四次，货款一万零八百，订货二百，持有一千五百，合计一万二千五百港元，是初始报价下最便宜的可行方案。和一百套相比，货款和订货共省一千六百，但持有多了一千，净省六百港元。
+  s3_zh_hk: >-
+    批量三百套，訂四次，貨款一萬零八百，訂貨二百，持貨一千五百，合共一萬二千五百港元，係最初報價之下最平嘅可行方案。同一百套比較，貨款同訂貨共慳一千六百，但持貨多咗一千，淨慳六百港元。
+  step3_en: >-
+    300 packs: HK$12,500
+  step3_zh: 300套：12,500港元
+  step3_zh_hk: 300套：12,500港元
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Price the actual incremental invoice
+  title_zh: 按超量折扣算清实际账单
+  title_zh_hk: 按分段折扣計算實際發票金額
+  step1_en: >-
+    One 300-pack order: HK$2,900
+  step1_zh: 一笔300套订单：2,900港元
+  step1_zh_hk: 一張300套訂單：2,900港元
+  step2_en: >-
+    300 packs a year: HK$13,300
+  step2_zh: 300套方案全年：13,300港元
+  step2_zh_hk: 300套方案全年：13,300港元
+  s1_en: >-
+    A 300-pack order now costs 200 times 10, plus 100 times 9: 2,900 dollars, not 2,700. Four orders buy
+    1,200 packs for 11,600 dollars. The effective price is about 9 dollars 67 cents a pack, not 9 dollars.
+  s1_zh: >-
+    现在一笔三百套的订单，是二百乘十，加一百乘九，等于二千九百港元，不是二千七百。四笔订单买一千二百套，货款一万一千六百港元。实际每套约九点六七港元，不是九港元。
+  s1_zh_hk: >-
+    而家一張三百套嘅訂單，係二百乘十，加一百乘九，等於二千九百港元，唔係二千七百。四張單買一千二百套，貨款一萬一千六百港元。實際每套大約九點六七港元，唔係九港元。
+  s2_en: >-
+    Add 200 dollars of ordering and 1,500 of holding, and the 300-pack route totals 13,300 dollars. The
+    100-pack route stays at 13,100 and the 200-pack route at 13,300. Among the feasible options, choose
+    100.
+  s2_zh: >-
+    再加订货二百港元和持有一千五百港元，三百套方案合计一万三千三百港元。一百套方案仍是一万三千一百，二百套方案仍是一万三千三百。在可行方案中，应选一百套。
+  s2_zh_hk: >-
+    再加訂貨二百港元同持貨一千五百港元，三百套方案合共一萬三千三百港元。一百套方案仍然係一萬三千一百，二百套方案仍然係一萬三千三百。喺可行方案入面，應該揀一百套。
+  s3_en: >-
+    Compared with 100, the 300-pack route now saves only 400 in purchases and 400 in orders, less than
+    its extra 1,000 of holding, so it costs 200 dollars more. A lower price for the last pack does not
+    prove a lower annual cost.
+  s3_zh: 和一百套相比，三百套方案现在只省四百货款、四百订货，少于多出的一千持有成本，所以贵二百港元。最后几套的价格较低，不能证明全年成本更低。
+  s3_zh_hk: >-
+    同一百套比較，三百套方案而家淨係慳四百貨款、四百訂貨，少過多出嚟嘅一千持貨成本，所以貴二百港元。最後嗰啲套數價錢低啲，唔能夠證明全年成本更低。
+  step3_en: >-
+    Choose 100: HK$13,100
+  step3_zh: 选100套：13,100港元
+  step3_zh_hk: 揀100套：13,100港元
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What would reopen this decision?
+  title_zh: 什么情况下要重新决策？
+  title_zh_hk: 乜嘢情況要重新決定？
+  en: >-
+    Transfer question: name one change, such as variable demand, expiry or a safe storage expansion with
+    its own quote, that would make you rerun the comparison. Why can a spreadsheet not invent free space?
+  zh: 迁移问题：举出一项会让你重新比较的变化，比如需求波动、货品过期，或附带报价的安全扩仓。为什么电子表格不能凭空变出免费的仓位？
+  zh_hk: 延伸問題：講出一項會令你重新比較嘅變化，例如需求波動、貨品過期，或者有報價嘅安全擴倉。點解試算表唔可以憑空變出免費嘅存放位？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Price the invoice, not the headline
+  title_zh: 算实际账单，不看标题价
+  title_zh_hk: 計實際發票，唔好睇標題價
+  q1_en: Check capacity before price
+  q1_zh: 先查容量，再看价格
+  q1_zh_hk: 先查容量，再睇價錢
+  q2_en: Know which units get the discount
+  q2_zh: 弄清哪些单位享有折扣
+  q2_zh_hk: 搞清楚邊啲單位有折扣
+  s1_en: >-
+    Keep purchase, ordering and holding costs separate, then compare their sum. Use peak stock for capacity
+    and average stock for holding. Under an incremental quote, only units beyond the threshold get the
+    lower price.
+  s1_zh: 把货款、订货成本和持有成本分开算，再比较合计。查容量看库存峰值，算持有成本看平均库存。超量折扣下，只有超过门槛的部分才享有较低价格。
+  s1_zh_hk: 將貨款、訂貨成本同持貨成本分開計，再比較合計。查容量睇存貨最高位，計持貨成本睇平均存貨。分段折扣之下，只有超過門檻嘅部分先有較低價錢。
+  s2_en: >-
+    The conclusion depends on the stated cost and demand model, not on a rule that small or large lots
+    are always better. This compares supplier-offered quantities, not a continuous economic-order-quantity
+    optimisation.
+  s2_zh: 结论取决于题设的成本和需求模型，并不是说小批量或大批量一定更好。这里比较的是供应商提供的几种数量，不是连续的经济订货量优化。
+  s2_zh_hk: 結論取決於題目設定嘅成本同需求模型，唔係話細批量或者大批量一定好啲。呢度比較嘅係供應商提供嘅幾種數量，唔係連續嘅經濟訂貨量優化。
+  s3_en: >-
+    The reseller, quotes and quantities are original classroom fiction. Sources explain the method, not
+    market prices or actual supplier behaviour.
+  s3_zh: 这家经销商、报价和数量，都是原创的课堂虚构情境。资料来源说明的是方法，不是市场价格，也不是供应商的实际做法。
+  s3_zh_hk: 呢間經銷商、報價同數量，都係原創嘅課堂虛構情境。資料來源解釋嘅係方法，唔係市場價格，亦都唔係供應商嘅實際做法。
+duration_target_s: 192

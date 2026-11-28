@@ -1,0 +1,337 @@
+id: OPS-23
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: One shared line. Who can serve the next ticket?
+title_zh: 共排一条队，下一张号码票谁能接？
+title_zh_hk: 共用一條隊，誰能接手下一個籌號？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-23
+  kicker_en: OPS-23
+  kicker_zh: OPS-23
+  kicker_zh_hk: OPS-23
+  title_en: One shared line. Who can serve the next ticket?
+  title_zh: 共排一条队，下一张号码票谁能接？
+  title_zh_hk: 共用一條隊，誰能接手下一個籌號？
+  image: art/next-ticket-next-eligible-ticket-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Queueing research studies both shared capacity and the rules that match requests to employees. Routing
+    systems can check skills as well as availability. Sharing a waiting list does not create a missing
+    capability. This print-support desk and all times are fictional.
+  zh: >-
+    排队研究既关注共用的服务能力，也关注把请求分配给员工的规则。派单系统除了看谁有空，还可以核对技能。共用一张等候名单，不会凭空多出谁都不具备的技能。这个打印支持柜台和所有时间都是虚构的。
+  zh_hk: >-
+    排隊研究除咗睇共用嘅服務能力，亦都睇點樣將請求分配俾員工嘅規則。派工系統除咗睇邊個得閒，仲可以核對技能。共用一張輪候名單，唔會憑空變出冇人識嘅技能。呢個印務支援櫃枱同所有時間都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Six tickets at minute zero
+  title_zh: 第0分钟有六张号码票
+  title_zh_hk: 第0分鐘有六個籌號
+  row1_en: Ticket 1
+  row1_zh: 1号
+  row1_zh_hk: 籌號 1
+  row2_en: Ticket 2
+  row2_zh: 2号
+  row2_zh_hk: 籌號 2
+  row3_en: Ticket 3
+  row3_zh: 3号
+  row3_zh_hk: 籌號 3
+  row4_en: Tickets 4, 5, 6
+  row4_zh: 4、5、6号
+  row4_zh_hk: 籌號 4、5、6
+  col1_en: Service minutes
+  col1_zh: 服务用时（分钟）
+  col1_zh_hk: 服務時間（分鐘）
+  col2_en: Who can serve
+  col2_zh: 谁能办理
+  col2_zh_hk: 邊個可以處理
+  c11: '8'
+  c21: '2'
+  c31: '4'
+  c41_en: 2 each
+  c41_zh: 各2
+  c41_zh_hk: 各2
+  c12_en: Not yet checked
+  c12_zh: 尚未核查
+  c12_zh_hk: 未查核
+  c22_en: Not yet checked
+  c22_zh: 尚未核查
+  c22_zh_hk: 未查核
+  c32_en: Not yet checked
+  c32_zh: 尚未核查
+  c32_zh_hk: 未查核
+  c42_en: Not yet checked
+  c42_zh: 尚未核查
+  c42_zh_hk: 未查核
+  footer_en: >-
+    Strict global order: start tickets 1 to 6 in turn
+  footer_zh: 严格按全队顺序叫号：从1号到6号依次开始
+  footer_zh_hk: 嚴格按全體籌號次序：由1號到6號順序開始
+  s1_en: >-
+    A Hong Kong print-support centre wants to replace two separate walk-up lines with one shared ticket
+    list. Employees A and B handle routine document-layout support at the same speed. The supervisor has
+    not yet checked whether every queued request is routine.
+  s1_zh: >-
+    香港一家打印支持中心，想把两条各自排队的柜台队伍，改成一张共用的号码名单。员工A和B处理一般文件排版支援的速度相同。主管还没核查排队中的每个请求是否都是一般业务。
+  s1_zh_hk: >-
+    香港一間印務支援中心，想將兩條分開排嘅櫃枱隊，改成一張共用嘅籌號名單。員工A同B處理一般文件排版支援嘅速度一樣。主管仲未查核排緊隊嘅每個請求係咪都係一般業務。
+  s2_en: >-
+    Six customers are present at minute zero, in ticket order 1 to 6. Ticket 1 takes eight minutes, ticket
+    3 takes four, and the other four take two minutes each. Nobody else arrives, nobody leaves, and service
+    is not interrupted once it starts.
+  s2_zh: >-
+    第零分钟时有六位顾客在场，按号码一到六排列。一号要八分钟，三号要四分钟，其余四张各要两分钟。测试期间没有新顾客到来，也没人离开，服务开始后不会中断。
+  s2_zh_hk: >-
+    第零分鐘有六位客人喺度，按籌號一到六排好。一號要八分鐘，三號要四分鐘，其餘四個各要兩分鐘。測試期間冇新客人嚟，亦都冇人走，服務開始之後唔會中斷。
+  s3_en: >-
+    The proposed rule is strict global order: tickets start in numerical order. If the oldest unstarted
+    ticket cannot be assigned, later tickets cannot start either. When both employees are free, assign
+    A first. The goal is less total waiting before service starts, without sending work to an unqualified
+    employee.
+  s3_zh: >-
+    拟采用的规则是严格按全队顺序叫号：按号码顺序开始服务。最早一张还没开始的号码票如果派不出去，后面的票也不能开始。两人同时有空时，先派给A。目标是减少开始服务前的总等待时间，同时不把工作派给不合资格的员工。
+  s3_zh_hk: >-
+    擬議規則係嚴格按全體籌號次序：按號碼次序開始服務。最早一個未開始嘅籌號如果派唔出去，後面嘅籌號都唔可以開始。兩個人同時得閒，就先派俾A。目標係減少開始服務之前嘅總輪候時間，同時唔將工作派俾唔合資格嘅員工。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Pilot strict order on one list?
+  title_zh: 共用名单，严格按顺序试行吗？
+  title_zh_hk: 共用名單，嚴格按次序試行？
+  en: >-
+    Would you pilot the shared list with strict global start order? What capability check must happen
+    before you promise that the next free employee can serve the next ticket?
+  zh: 你会试行共用名单、严格按全队顺序叫号吗？在承诺下一位空闲员工能办理下一张号码票之前，必须先核查哪些技能？
+  zh_hk: 你會唔會試行共用籌號名單，嚴格按全體籌號次序開始服務？喺承諾下一個得閒嘅員工可以接手下一個籌號之前，一定要先查核邊啲技能？
+- id: reveal
+  visual: table_grid
+  seconds: 24
+  rows: 2
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Only A can serve ticket 3
+  title_zh: 3号只有A能办
+  title_zh_hk: 籌號3只有A可以處理
+  row1_en: Strict global order
+  row1_zh: 严格按全队顺序叫号
+  row1_zh_hk: 嚴格按全體籌號次序
+  row2_en: Oldest eligible
+  row2_zh: 能办的先来先办
+  row2_zh_hk: 可處理者中最早優先
+  col1_en: When an employee is free
+  col1_zh: 员工空出来时
+  col1_zh_hk: 員工空出嚟時
+  col2_en: Ticket 3
+  col2_zh: 3号
+  col2_zh_hk: 籌號 3
+  c11_en: Start the next number only
+  c11_zh: 只能开始下一个号码
+  c11_zh_hk: 只可以開始下一個號碼
+  c12_en: Blocks later tickets
+  c12_zh: 挡住后面的票
+  c12_zh_hk: 阻住後面嘅籌號
+  c21_en: Oldest ticket they can serve
+  c21_zh: 办自己能办的最早一张
+  c21_zh_hk: 處理自己可處理嘅最早一個
+  c22_en: Keeps its place for A
+  c22_zh: 在A那里保留位置
+  c22_zh_hk: 喺A嗰度保留位置
+  footer_en: Service times unchanged; qualifications binding
+  footer_zh: 服务用时不变；资格要求必须遵守
+  footer_zh_hk: 服務時間不變；資格要求必須遵守
+  s1_en: >-
+    The capability check finds that ticket 3 needs a legacy brochure-format procedure. Only A is trained
+    and equipped to complete it. B cannot perform it, and no rapid training, transfer or remote specialist
+    is available. Every other ticket is routine, and service times are unchanged.
+  s1_zh: >-
+    技能核查发现，三号请求需要按旧版宣传册格式处理，只有A受过培训，也有设备完成。B做不了，这次测试中也没有速成培训、转办或远程专家可用。其余各张号码票都是一般业务，服务用时不变。
+  s1_zh_hk: >-
+    技能查核發現，籌號三需要用舊版小冊子格式嘅處理程序，只有A受過訓練，亦都有設備完成。B做唔到，今次測試亦都冇速成訓練、轉介或者遙距專員可以用。其餘籌號都係一般業務，服務時間不變。
+  s2_en: >-
+    Compare strict global order with the oldest-eligible rule: whenever an employee is free, assign the
+    oldest waiting ticket that employee can competently handle. Skipped tickets keep their original position
+    for a qualified employee; they are not moved to the back.
+  s2_zh: >-
+    请比较严格按全队顺序叫号，和“能办的先来先办”这条规则：员工一空出来，就派给他能胜任的、等得最久的那张号码票。被跳过的票，在合资格员工那里保留原来的位置，不会被排到队尾。
+  s2_zh_hk: >-
+    請比較嚴格按全體籌號次序，同可處理者中最早優先呢條規則：員工一空出嚟，就派俾佢有能力處理、等得最耐嗰個籌號。被跳過嘅籌號，喺合資格員工嗰度保留原本位置，唔會被排到隊尾。
+  s3_en: >-
+    Under either rule, A starts ticket 1 and B starts ticket 2 at minute zero, with the same A-first tie-break.
+    Explain the rule before a pilot: a later routine request may start first while an earlier one waits
+    for the specialist.
+  s3_zh: 无论用哪条规则，第零分钟都是A办一号、B办二号，平手时同样先派给A。试行之前要先说明规则：后来的一般请求，可能比等专人处理的较早请求先开始。
+  s3_zh_hk: >-
+    無論用邊條規則，第零分鐘都係A處理一號、B處理二號，同時得閒都一樣先派俾A。試行之前要講清楚規則：遲啲嚟嘅一般請求，可能比等緊專人處理嘅較早請求先開始。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Strict order, or oldest eligible?
+  title_zh: 严格顺序，还是能办的先办？
+  title_zh_hk: 嚴格次序，定係可處理者優先？
+  en: >-
+    Which rule would you use for this test? Draw each employee's service sequence, compare total waiting,
+    and say what ticket 3 should be told when later tickets start first.
+  zh: 这次测试你会用哪条规则？请画出每位员工的服务顺序，比较总等待时间，并说明后面的号码先开始时，该怎么跟三号顾客解释。
+  zh_hk: 今次測試你會用邊條規則？請畫出每個員工嘅服務次序，比較總輪候時間，並講出後面嘅籌號先開始嗰陣，應該點樣同籌號三嘅客人解釋。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Strict order blocks usable capacity
+  title_zh: 严格按顺序叫号，让可用能力闲置
+  title_zh_hk: 嚴格按次序令可用處理能力閒置
+  step1_en: B idle from minute 2 to 8
+  step1_zh: B从第2到第8分钟闲着
+  step1_zh_hk: B由第2到第8分鐘閒置
+  step2_en: Starts 0, 0, 8, 8, 10, 12
+  step2_zh: 开始时间：0、0、8、8、10、12
+  step2_zh_hk: 開始時間：0、0、8、8、10、12
+  s1_en: >-
+    A serves ticket 1 from zero to eight. B serves ticket 2 from zero to two, then waits. Ticket 3 cannot
+    start until A is free at minute 8, and strict order blocks tickets 4, 5 and 6 behind it.
+  s1_zh: A从零到八分钟办一号。B从零到二分钟办二号，然后只能等。三号要等A在第八分钟空出来才能开始，而严格按顺序叫号，又把四、五、六号都挡在它后面。
+  s1_zh_hk: >-
+    A由零到八分鐘處理一號。B由零到二分鐘處理二號，之後就只可以等。籌號三要等A喺第八分鐘得閒先開始，而嚴格按次序，又將四、五、六號都阻喺佢後面。
+  s2_en: >-
+    At minute 8, A starts ticket 3 and B starts ticket 4. B then serves ticket 5 from 10 to 12, and at
+    minute 12 A takes ticket 6. In ticket order, the starts are 0, 0, 8, 8, 10 and 12 minutes.
+  s2_zh: >-
+    第八分钟，A开始办三号，B开始办四号。B接着在十到十二分钟办五号，到第十二分钟，A接六号。按号码排列，开始时间分别是零、零、八、八、十和十二分钟。
+  s2_zh_hk: >-
+    第八分鐘，A開始處理三號，B開始處理四號。B跟住喺十到十二分鐘處理五號，到第十二分鐘，A接六號。按籌號排列，開始時間分別係零、零、八、八、十同十二分鐘。
+  s3_en: >-
+    Everyone arrived at zero, so waiting is just the start time. Total waiting is 38 minutes, a mean of
+    about 6.33, and the last service finishes at minute 14. B's idle time comes from the dispatch rule
+    combined with the skill limit, not from laziness.
+  s3_zh: >-
+    大家都是第零分钟到的，所以等待时间就是开始时间。总等待时间是三十八分钟，平均约六点三三分钟，最后一项服务在第十四分钟完成。B闲着，是派单规则加上技能限制造成的，不是偷懒。
+  s3_zh_hk: >-
+    大家都係第零分鐘到，所以輪候時間就係開始時間。總輪候時間係三十八分鐘，平均大約六點三三分鐘，最後一項服務喺第十四分鐘完成。B閒置，係派工規則加埋技能限制造成，唔係偷懶。
+  step3_en: Total wait 38 min; last finish 14
+  step3_zh: 总等待38分钟；第14分钟完成
+  step3_zh_hk: 總輪候38分鐘；第14分鐘完成
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Oldest eligible is not oldest overall
+  title_zh: 能办的先来先办，不等于全队先来先办
+  title_zh_hk: 可處理者中排最前，不等於全體排最前
+  step1_en: B serves 2, 4, 5, 6 by minute 8
+  step1_zh: B在第8分钟前办完2、4、5、6号
+  step1_zh_hk: B喺第8分鐘前做完2、4、5、6號
+  step2_en: Total wait 20 min; last finish 12
+  step2_zh: 总等待20分钟；第12分钟完成
+  step2_zh_hk: 總輪候20分鐘；第12分鐘完成
+  s1_en: >-
+    A still serves ticket 1 from zero to eight, then ticket 3 from eight to twelve. B serves ticket 2,
+    then 4, 5 and 6, finishing at minute 8. Ticket 3 stays first in line for A, and nobody takes its qualified
+    slot.
+  s1_zh: >-
+    A仍然从零到八分钟办一号，然后八到十二分钟办三号。B办完二号，再办四、五、六号，第八分钟办完。三号在A那里一直排第一，没有人占用它的合资格名额。
+  s1_zh_hk: >-
+    A仍然由零到八分鐘處理一號，之後八到十二分鐘處理三號。B做完二號，再做四、五、六號，第八分鐘做完。籌號三喺A嗰度一直排第一，冇人搶咗佢合資格嘅位。
+  s2_en: >-
+    In ticket order, starts are 0, 0, 8, 2, 4 and 6. Total waiting is 20 minutes, a mean of about 3.33,
+    and the last service ends at minute 12. That removes 18 waiting minutes, because B serves eligible
+    work, not because anyone works faster.
+  s2_zh: >-
+    按号码排列，开始时间是零、零、八、二、四和六。总等待时间二十分钟，平均约三点三三分钟，最后一项服务在第十二分钟结束。总等待少了十八分钟，原因是B办了自己能办的工作，而不是谁做得更快。
+  s2_zh_hk: >-
+    按籌號排列，開始時間係零、零、八、二、四同六。總輪候時間二十分鐘，平均大約三點三三分鐘，最後一項服務喺第十二分鐘完成。總輪候少咗十八分鐘，原因係B處理咗自己可以做嘅工作，唔係邊個做得快啲。
+  s3_en: >-
+    Tell ticket 3: your request needs our colleague with the legacy-format capability, and you keep your
+    place for that colleague. In real service, give an honest estimate rather than a guarantee copied
+    from this trace.
+  s3_zh: >-
+    可以这样对三号顾客说：您的业务需要由会处理旧版格式的同事来办，您在这位同事那里的位置不变。实际服务时，应如实给出估计，而不是照搬这次测试的时间作保证。
+  s3_zh_hk: >-
+    可以咁同籌號三嘅客人講：你嘅請求需要識處理舊版格式嘅同事嚟做，你喺呢位同事嗰度嘅位置唔變。實際服務嗰陣，應該如實俾個估計，而唔係照搬今次測試嘅時間作保證。
+  step3_en: Ticket 3 still waits eight minutes
+  step3_zh: 3号仍然等八分钟
+  step3_zh_hk: 籌號3仍然等八分鐘
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What would you track in a live system?
+  title_zh: 持续运行时，你会追踪什么？
+  title_zh_hk: 長期運作時，你會追蹤乜嘢？
+  en: >-
+    Transfer question: in a continuing system, why should you track waits by request type, not only the
+    overall mean? What would tell you specialised requests are waiting too long?
+  zh: 迁移问题：在持续运行的系统里，为什么要按请求类型追踪等待时间，而不只是看整体平均？什么迹象说明需要专门技能的请求等得太久？
+  zh_hk: 延伸問題：喺長期運作嘅系統入面，點解要按請求類型追蹤輪候時間，而唔只係睇整體平均？有乜跡象顯示需要專門技能嘅請求等得太耐？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Match work to capability, then explain
+  title_zh: 先按能力派工，再说明规则
+  title_zh_hk: 先按能力派工，再解釋規則
+  q1_en: One list does not add skills
+  q1_zh: 共用名单不会多出技能
+  q1_zh_hk: 共用名單唔會多出技能
+  q2_en: Explain the apparent queue jump
+  q2_zh: 解释看似插队的情况
+  q2_zh_hk: 解釋點解似有人打尖
+  s1_en: >-
+    Check request requirements and qualifications before promising that the next free employee can serve
+    the next ticket. Waiting is start minus arrival, and both rules use the same 20 employee-minutes of
+    service.
+  s1_zh: >-
+    在承诺下一位空闲员工能办下一张号码票之前，先核查请求需要什么、员工有什么资格。等待时间是开始时间减去到达时间，两条规则用的都是同样二十个员工分钟的服务。
+  s1_zh_hk: >-
+    喺承諾下一個得閒員工可以接手下一個籌號之前，先查核請求需要乜嘢、員工有乜資格。輪候時間係開始時間減到達時間，兩條規則用嘅都係同樣二十個員工分鐘嘅服務。
+  s2_en: >-
+    Only this finite trace was calculated. Specialist availability and arrival mix can change later waits.
+    Cross-training could be a future investment with cost and quality checks, not free capacity today,
+    and no rule overrides legitimate priority or access obligations.
+  s2_zh: >-
+    这次只算了一段有限的测试。专门人员是否有空、到达的请求组合，都会影响之后的等待。交叉培训可以是日后的投资，要考虑成本和质量，不是今天就有的免费能力；任何规则都不能凌驾正当的优先或无障碍义务。
+  s2_zh_hk: >-
+    今次只計咗一段有限嘅測試。專員得唔得閒、到達請求嘅組合，都會影響之後嘅輪候。交叉訓練可以係將來嘅投資，要考慮成本同質素，唔係今日就有嘅免費能力；任何規則都唔可以凌駕正當嘅優先或者無障礙責任。
+  s3_en: >-
+    The desk and times are invented. This small dispatch exercise is not a statistical prediction or a
+    claim that one queue design always wins.
+  s3_zh: 这个柜台和所有时间都是虚构的。这只是一个小型派单练习，不是统计预测，也不表示哪种排队设计永远更好。
+  s3_zh_hk: 呢個櫃枱同所有時間都係虛構嘅。呢個只係細規模嘅派工練習，唔係統計預測，亦都唔表示某種排隊設計永遠比較好。
+duration_target_s: 192

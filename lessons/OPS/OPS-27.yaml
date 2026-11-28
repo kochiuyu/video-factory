@@ -1,0 +1,331 @@
+id: OPS-27
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Short supply. Which allocation keeps promises?
+title_zh: 供货不足，怎么分配才能守住承诺？
+title_zh_hk: 供應不足，怎樣分配才能守住承諾？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-27
+  kicker_en: OPS-27
+  kicker_zh: OPS-27
+  kicker_zh_hk: OPS-27
+  title_en: Short supply. Which allocation keeps promises?
+  title_zh: 供货不足，怎么分配才能守住承诺？
+  title_zh_hk: 供應不足，怎樣分配才能守住承諾？
+  image: art/short-shipment-which-allocation-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Oracle's distribution-planning documentation describes demand-ratio allocation among competing demands
+    at the same priority. SAP separately describes protected quantities and prioritised demand. These
+    are planning mechanisms, not a universal definition of fairness. The distributor and all numbers are
+    fictional.
+  zh: >-
+    Oracle的分销计划文档，介绍了在优先级相同、彼此竞争的需求之间，按需求比例分配。SAP则另外介绍了受保护数量和按优先级排序的需求。这些是不同的计划机制，不是通用的公平标准。课堂上的经销商和全部数字都是虚构的。
+  zh_hk: >-
+    Oracle嘅分銷規劃文件講到，幾項需求同屬一個優先級、爭用同一批供應時，可以按需求比例分配。SAP就另外講到點樣保障指定數量，同為需求訂定優先次序。呢啲係唔同嘅規劃機制，唔係通用嘅公平準則。課堂上嘅分銷商同全部數字都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: One hundred connectors for 140 ordered
+  title_zh: 订了140个，只有100个连接器
+  title_zh_hk: 訂咗140個，只有100個連接件
+  row1_en: Customer A
+  row1_zh: 客户A
+  row1_zh_hk: 客戶 A
+  row2_en: Customer B
+  row2_zh: 客户B
+  row2_zh_hk: 客戶 B
+  row3_en: Customer C
+  row3_zh: 客户C
+  row3_zh_hk: 客戶 C
+  row4_en: Total
+  row4_zh: 合计
+  row4_zh_hk: 合計
+  col1_en: Accepted order
+  col1_zh: 已接受订单量
+  col1_zh_hk: 已接納訂單量
+  col2_en: Guaranteed today
+  col2_zh: 今日保证供货量
+  col2_zh_hk: 今日保證供貨量
+  col3_en: Unfilled after minimum
+  col3_zh: 满足最低量后未满足
+  col3_zh_hk: 扣除最低量後未分配
+  c11: '60'
+  c12: '20'
+  c13: '40'
+  c21: '40'
+  c22: '20'
+  c23: '20'
+  c31: '40'
+  c32: '20'
+  c33: '20'
+  c41: '140'
+  c42: '60'
+  c43: '80'
+  footer_en: Every outstanding unit is secured for delivery in two days
+  footer_zh: 所有未交数量两天后保证送达
+  footer_zh_hk: 所有未交數量兩日後保證送到
+  s1_en: >-
+    You plan allocations at a fictional Hong Kong distributor of an identical connector used in assembly
+    kits. An upstream shortfall leaves 100 connectors for today's dispatch against accepted orders of
+    140. Customer A ordered 60, B ordered 40 and C ordered 40.
+  s1_zh: >-
+    你在香港一家虚构的经销商负责分配，公司供应组装套件用的同一款连接器。上游短缺，今天能发的连接器只有一百个，已接受的订单却合计一百四十个。客户A订了六十个，B订了四十个，C也订了四十个。
+  s1_zh_hk: >-
+    你喺香港一間虛構嘅分銷商負責分配，公司供應組裝套件用嘅同款連接件。上游短缺，今日可以出貨嘅連接件只有一百個，已接納嘅訂單就合共一百四十個。客戶A訂咗六十個，B訂咗四十個，C都訂咗四十個。
+  s2_en: >-
+    The agreements guarantee each customer at least 20 connectors today and every outstanding unit in
+    two days, with that supply secured. They let the distributor allocate today's remainder by either
+    of two rules. Protect all three minimums first, and never exceed an accepted order.
+  s2_zh: >-
+    协议保证每位客户今天至少收到二十个连接器，所有未交数量两天后送达，而且那批供应已经落实。协议允许经销商用两条规则中的任意一条，分配今天剩下的数量。先保住三个最低供货量，也不能超出已接受的订单。
+  s2_zh_hk: >-
+    協議保證每位客戶今日最少收到二十個連接件，所有未交數量兩日後送到，而嗰批供應已經落實。協議容許分銷商用兩條規則其中一條，分配今日剩低嘅數量。先保障三個最低供貨量，亦都唔可以超出已接納嘅訂單。
+  s3_en: >-
+    The proportional rule splits the remainder by each customer's unfilled order after its minimum. The
+    service-priority rule uses it to maximise kits completed tonight, counting usable alternative stock.
+    The stated objective is that kit total. If service facts are unverified, use proportional provisionally
+    and review before dispatch.
+  s3_zh: >-
+    按比例分配，是按各客户满足最低量后尚未满足的订单量，分配余量。服务优先，是考虑客户可用的替代库存，用余量让今晚完成的套件最多。公司的目标就是套件总数。如果相关事实还没核实，就先按比例暂定，发货前再复核。
+  s3_zh_hk: >-
+    按比例分配規則，係按每位客戶扣除最低量後未分配嘅訂單量，分配餘量。服務優先規則，係計埋客戶可用嘅替代存貨，用餘量令今晚完成嘅套件最多。公司嘅目標就係套件總數。如果相關事實未核實，就先按比例暫定，出貨前再覆核。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: How would you split the 100 for now?
+  title_zh: 这100个先怎么分？
+  title_zh_hk: 呢100個暫時點分？
+  en: >-
+    How would you provisionally allocate the 100 connectors? Which verified downstream facts would justify
+    using the service-priority rule instead?
+  zh: 你会怎样暂定分配这一百个连接器？要核实哪些下游事实，才有理由改用服务优先规则？
+  zh_hk: 你會點樣暫時分配呢一百個連接件？要核實邊啲下游事實，先有理由改用服務優先規則？
+- id: reveal
+  visual: table_grid
+  seconds: 24
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: A already holds forty connectors
+  title_zh: A自己已有40个连接器
+  title_zh_hk: A自己已經有40個連接件
+  row1_en: Customer A
+  row1_zh: 客户A
+  row1_zh_hk: 客戶 A
+  row2_en: Customer B
+  row2_zh: 客户B
+  row2_zh_hk: 客戶 B
+  row3_en: Customer C
+  row3_zh: 客户C
+  row3_zh_hk: 客戶 C
+  col1_en: Own usable connectors
+  col1_zh: 自有可用连接器
+  col1_zh_hk: 自有可用連接件
+  col2_en: Kits ready tonight
+  col2_zh: 今晚可完成套件上限
+  col2_zh_hk: 今晚可完成套件上限
+  c11: '40'
+  c12: '60'
+  c21: '0'
+  c22: '40'
+  c31: '0'
+  c32: '40'
+  footer_en: No transfers between customers; no extra supply today
+  footer_zh: 客户之间不能调货；今天没有新增供应
+  footer_zh_hk: 客戶之間唔可以調貨；今日冇額外供應
+  s1_en: >-
+    Before dispatch, the check confirms that A has 40 usable connectors of its own, and other components
+    ready for exactly 60 kits tonight. B and C have no alternative connectors, and each has other components
+    ready for exactly 40 kits.
+  s1_zh: 发货前的核查确认，A自己有四十个可用的连接器，其他零部件刚好够今晚完成六十套。B和C都没有替代的连接器，其他零部件各自刚好够完成四十套。
+  s1_zh_hk: 出貨前嘅核查確認，A自己有四十個可用嘅連接件，其他零件啱啱好夠今晚完成六十套。B同C都冇替代嘅連接件，其他零件各自啱啱好夠完成四十套。
+  s2_en: >-
+    One delivered connector completes one otherwise-ready kit, until that customer's kit limit is reached.
+    Customers use their own stock first. A's stock is compatible, unreserved and available now, and no
+    further kits can be completed tonight beyond those limits.
+  s2_zh: >-
+    每送一个连接器，就能完成一套其他零件已备齐的套件，直到达到该客户的上限。客户会先用自己的库存。A的库存兼容、没有被预留、现在就能用；超过这些上限，今晚就不能再多完成。
+  s2_zh_hk: >-
+    每送一個連接件，就可以完成一套其他零件已經齊備嘅套件，直到嗰位客戶嘅上限為止。客戶會先用自己嘅存貨。A嘅存貨兼容、冇被預留、而家就用得；超過呢啲上限，今晚就唔可以再多完成。
+  s3_en: >-
+    There are no other shortages, safety differences, margins or customer weights. The objective is still
+    total kits completed tonight, after every 20-unit minimum. Reallocate only the discretionary remainder;
+    later deliveries stay unchanged.
+  s3_zh: >-
+    没有其他短缺、安全差异、利润差别或客户权重要考虑。目标仍然是满足每个二十个的最低量之后，今晚完成的套件总数最多。只重新分配可酌情处理的余量，之后的交付不变。
+  s3_zh_hk: >-
+    冇其他短缺、安全差異、利潤差別或者客戶比重要考慮。目標仍然係滿足每個二十個嘅最低量之後，今晚完成嘅套件總數最多。只係重新分配可酌情處理嘅餘量，之後嘅交付不變。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which final split completes the most kits?
+  title_zh: 怎样分，完成的套件最多？
+  title_zh_hk: 點樣分，完成嘅套件最多？
+  en: >-
+    Which final allocation maximises completed kits tonight while keeping every minimum? How does its
+    service result compare with the provisional proportional allocation?
+  zh: 哪种最终分配能在守住所有最低量的同时，让今晚完成的套件最多？和暂定的按比例分配相比，服务结果有什么不同？
+  zh_hk: 邊種最終分配可以喺保障所有最低量嘅同時，令今晚完成嘅套件最多？同暫定嘅按比例分配比較，服務結果有乜唔同？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: First protect the promises
+  title_zh: 先守住承诺
+  title_zh_hk: 先保障承諾
+  step1_en: Minimums use 60; 40 remain
+  step1_zh: 最低量用掉60个，剩40个
+  step1_zh_hk: 最低量用咗60個，剩40個
+  step2_en: >-
+    Unfilled 40 : 20 : 20 = 2 : 1 : 1
+  step2_zh: 未满足量40：20：20 = 2：1：1
+  step2_zh_hk: 未分配量40：20：20 = 2：1：1
+  s1_en: >-
+    The three minimums use 60 of the 100 connectors, leaving 40 discretionary units. Unfilled orders after
+    the minimums are 40, 20 and 20, a ratio of 2 to 1 to 1. Proportional extras are 20, 10 and 10, so
+    the provisional allocation is A 40, B 30 and C 30.
+  s1_zh: >-
+    三个最低量用掉一百个中的六十个，剩下四十个可酌情分配。满足最低量后，尚未满足的订单是四十、二十、二十，比例是二比一比一。按比例的额外数量是二十、十、十，所以暂定分配是A四十，B三十，C三十。
+  s1_zh_hk: >-
+    三個最低量用咗一百個入面嘅六十個，剩低四十個可以酌情分配。扣除最低量之後，未分配嘅訂單係四十、二十、二十，比例係二比一比一。按比例嘅額外數量係二十、十、十，所以暫定分配係A四十，B三十，C三十。
+  s2_en: >-
+    Equal extras would be a different rule, not proportional fairness, and giving everything to the biggest
+    order would break other minimums. With downstream facts unverified, the fallback supports the proportional
+    result.
+  s2_zh: >-
+    余量平均分是另一条规则，不是按比例分配的公平；把所有连接器都给订单最大的客户，又会违反其他客户的最低量。下游事实还没核实时，按协议的后备做法，应该采用按比例的结果。
+  s2_zh_hk: >-
+    餘量平均分係另一條規則，唔係按比例分配嘅公平；將所有連接件都俾訂單最大嘅客戶，又會違反其他客戶嘅最低量。下游事實未核實嗰陣，按協議嘅後備做法，應該採用按比例嘅結果。
+  s3_en: >-
+    Under that allocation, A has 40 of its own plus 40 delivered, but can complete only 60 kits, so 20
+    delivered connectors add nothing tonight. B completes 30 and C completes 30: 120 kits. Every minimum
+    is met, but the objective is not maximised.
+  s3_zh: >-
+    按这个分配，A自有四十个加上送到的四十个，但只能完成六十套，送去的连接器有二十个今晚用不上。B完成三十套，C完成三十套，合计一百二十套。最低量都满足了，但目标没有做到最大。
+  s3_zh_hk: >-
+    按呢個分配，A自己有四十個加送到嘅四十個，但只可以完成六十套，送去嘅連接件有二十個今晚用唔著。B完成三十套，C完成三十套，合共一百二十套。最低量全部滿足，但目標冇做到最大。
+  step3_en: >-
+    Provisional: A 40, B 30, C 30
+  step3_zh: 暂定：A 40，B 30，C 30
+  step3_zh_hk: 暫定：A 40，B 30，C 30
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Put the remainder where it works
+  title_zh: 把余量分到能多完成套件的地方
+  title_zh_hk: 將餘量用喺能增加產出的地方
+  step1_en: >-
+    Final: A 20, B 40, C 40
+  step1_zh: 最终：A 20，B 40，C 40
+  step1_zh_hk: 最終：A 20，B 40，C 40
+  step2_en: >-
+    140 kits: 20 more than proportional
+  step2_zh: 140套：比按比例多20套
+  step2_zh_hk: 140套：比按比例多20套
+  s1_en: >-
+    Keep A at its 20-unit minimum: with its own 40, it completes all 60 ready kits. Give B and C 40 each.
+    The final allocation, A 20, B 40, C 40, uses all 100 connectors and completes 60 plus 40 plus 40,
+    or 140 kits.
+  s1_zh: >-
+    A只给二十个最低量，加上自有的四十个，就能完成全部六十套。B和C各给四十个。最终分配A二十、B四十、C四十，一百个连接器全部用上，完成六十加四十加四十，一共一百四十套。
+  s1_zh_hk: >-
+    A只俾二十個最低量，加埋自己嘅四十個，就可以完成全部六十套。B同C各俾四十個。最終分配A二十、B四十、C四十，一百個連接件全部用晒，完成六十加四十加四十，一共一百四十套。
+  s2_en: >-
+    That is 20 more kits than proportional allocation, and it reaches the total ready-kit ceiling of 140,
+    so no feasible allocation can do better. All 40 outstanding connectors belong to A and arrive in two
+    days as agreed.
+  s2_zh: >-
+    这比按比例分配多二十套，而且已经达到可完成套件的总上限一百四十套，没有任何可行分配能做得更好。尚未交付的四十个连接器全部属于A，按协议两天后送达。
+  s2_zh_hk: >-
+    呢個比按比例分配多二十套，而且已經去到可完成套件嘅總上限一百四十套，冇任何可行分配可以做得更好。未交嘅四十個連接件全部屬於A，按協議兩日後送到。
+  s3_en: >-
+    A's lower shipment is not a broken minimum, nor a claim that A matters less. Record the evidence and
+    explain A's later balance without disclosing another customer's confidential stock records.
+  s3_zh: A今天收得少，并没有违反最低量，也不代表A比较不重要。要记录依据，并向A说明之后的余数，但不能透露其他客户的保密库存记录。
+  s3_zh_hk: A今日收得少，並冇違反最低量，亦都唔代表A冇咁重要。要記錄依據，並向A解釋之後嘅餘數，但唔可以透露其他客戶嘅保密存貨記錄。
+  step3_en: A's 40 outstanding units arrive in two days
+  step3_zh: A未交的40个两天后送达
+  step3_zh_hk: A未交嘅40個兩日後送到
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: When would proportional be the right rule?
+  title_zh: 什么时候按比例才是对的？
+  title_zh_hk: 幾時按比例先係啱嘅規則？
+  en: >-
+    Transfer question: under what different objective or agreement would proportional allocation be the
+    better answer? What evidence would you still need before dispatch?
+  zh: 迁移问题：在什么不同的目标或协议下，按比例分配会是更好的答案？发货前你仍需要哪些依据？
+  zh_hk: 延伸問題：喺乜嘢唔同嘅目標或者協議之下，按比例分配會係較好嘅答案？出貨前你仲需要邊啲依據？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Protect the floor, then serve the objective
+  title_zh: 先保底线，再按目标分配
+  title_zh_hk: 先保底線，再按目標分配
+  q1_en: Count completed kits
+  q1_zh: 数完成的套件
+  q1_zh_hk: 數完成嘅套件
+  q2_en: Verify before you reallocate
+  q2_zh: 先核实，再改分配
+  q2_zh_hk: 先核實，再改分配
+  s1_en: >-
+    Protect every binding minimum first. Then direct the discretionary remainder by the stated objective,
+    using verified alternative stock and ready-kit limits, and check the result against the upper bound.
+  s1_zh: 先守住每个有约束力的最低量。然后按既定目标分配可酌情处理的余量，依据已核实的替代库存和可完成套件上限，再拿结果和上限对照。
+  s1_zh_hk: 先保障每個有約束力嘅最低量。然後按既定目標分配可酌情處理嘅餘量，根據已核實嘅替代存貨同可完成套件上限，再將結果同上限對照。
+  s2_en: >-
+    Fairness depends on what is shared. Proportional allocation spreads the shortage by order size; service
+    priority directs it by verified kit completion. Do not promise unverified substitutions or treat a
+    software setting as a legal waiver.
+  s2_zh: >-
+    公平与否，要看分的是什么。按比例分配按订单大小分摊短缺；服务优先则按核实后能完成的套件来分。不要承诺未经核实的替代，也不要把软件里的分配设置当作法律上的豁免。
+  s2_zh_hk: >-
+    公平與否，要睇分緊乜嘢。按比例分配按訂單大細分攤短缺；服務優先就按核實後可以完成嘅套件嚟分。唔好承諾未經核實嘅替代，亦都唔好將軟件入面嘅分配設定當係法律上嘅豁免。
+  s3_en: >-
+    The distributor, orders, agreements and numbers are fictional. The vendor documentation explains planning
+    mechanisms; its software mechanics are not imported into this exercise.
+  s3_zh: 这家经销商、订单、协议和数字都是虚构的。厂商文档说明的是计划机制，本练习并没有套用其软件的具体做法。
+  s3_zh_hk: 呢間分銷商、訂單、協議同數字都係虛構嘅。廠商文件解釋嘅係規劃機制，今次練習並冇套用佢哋軟件嘅具體做法。
+duration_target_s: 192

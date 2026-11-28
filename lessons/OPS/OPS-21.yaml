@@ -1,0 +1,357 @@
+id: OPS-21
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Enough components. Ready in the right week?
+title_zh: 零部件够了，能在需要的那一周备齐吗？
+title_zh_hk: 零件夠用，能否在所需的一周備妥？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-21
+  kicker_en: OPS-21
+  kicker_zh: OPS-21
+  kicker_zh_hk: OPS-21
+  title_en: Enough components. Ready in the right week?
+  title_zh: 零部件够了，能在需要的那一周备齐吗？
+  title_zh_hk: 零件夠用，能否在所需的一周備妥？
+  image: art/components-ready-in-the-right-week-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    A finished-product order creates demand for the parts inside it. Material requirements planning, or
+    MRP, works through those relationships and schedules supply before each stage needs it. A grand total
+    alone is not a release plan. This workshop and every figure are invented.
+  zh: >-
+    一份成品订单，会带来对里面零部件的需求。物料需求计划，也就是MRP，会沿着产品的组成关系逐层计算，在每道工序需要用料之前安排好供应。光知道总量，还不能据此安排何时下单。课堂上的这家工场和全部数字，都是虚构的。
+  zh_hk: >-
+    一張成品訂單，會帶出對入面零件嘅需求。物料需求計劃，即係MRP，會沿住產品嘅組成關係逐層計算，喺每道工序需要用料之前安排好供應。淨係知道總數，仲未可以決定幾時落單。課堂上呢間工場同全部數字，都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Forty displays due in week 6
+  title_zh: 第6周要交40个展示架
+  title_zh_hk: 第6周要交40個展示架
+  row1_en: Finished display
+  row1_zh: 成品展示架
+  row1_zh_hk: 成品展示架
+  row2_en: Base A
+  row2_zh: 底座 A
+  row2_zh_hk: 底座 A
+  row3_en: Frame B
+  row3_zh: 立架 B
+  row3_zh_hk: 框架 B
+  col1_en: Inputs per parent
+  col1_zh: 每件所需投入品
+  col1_zh_hk: 每件所需物料
+  col2_en: Lead time
+  col2_zh: 生产提前期
+  col2_zh_hk: 生產前置時間
+  col3_en: Free now
+  col3_zh: 现已可用
+  col3_zh_hk: 現可使用
+  c11_en: 1 base A + 1 frame B
+  c11_zh: 1个底座A + 1个立架B
+  c11_zh_hk: 1個底座A + 1個框架B
+  c12_en: 1 week
+  c12_zh: 1周
+  c12_zh_hk: 1周
+  c13: '0'
+  c21_en: 2 connectors C
+  c21_zh: 2个连接件C
+  c21_zh_hk: 2個連接件C
+  c22_en: 1 week
+  c22_zh: 1周
+  c22_zh_hk: 1周
+  c23: '10'
+  c31_en: 3 connectors C
+  c31_zh: 3个连接件C
+  c31_zh_hk: 3個連接件C
+  c32_en: 2 weeks
+  c32_zh: 2周
+  c32_zh_hk: 2周
+  c33: '0'
+  footer_en: >-
+    Connector C: 70 on hand, 60 due week 3
+  footer_zh: 连接件C：在手70个，第3周到货60个
+  footer_zh_hk: 連接件C：在手70個，第3周到貨60個
+  s1_en: >-
+    At the start of week 1, a Hong Kong workshop must prepare 40 tabletop information displays for collection
+    at the start of week 6. Each display uses one base A and one frame B. Both subassemblies use the same
+    connector C. Ten completed, inspected bases are already free for this job.
+  s1_zh: >-
+    第一周周初，香港一家工场要准备四十个台式信息展示架，供客户在第六周周初提货。每个展示架用一个底座A和一个立架B，两种组件都用同一种连接件C。已经有十个完工并通过检验的底座，可以用在这笔订单上。
+  s1_zh_hk: >-
+    第一周周初，香港一間工場要準備四十個枱式資訊展示架，俾客戶喺第六周周初提貨。每個展示架用一個底座A同一個框架B，兩種組件都用同一種連接件C。已經有十個完工兼通過檢驗嘅底座，可以用喺呢張訂單。
+  s2_en: >-
+    All dates mean the start of the named week. Inputs are needed when a stage starts. A one-week stage
+    started in week 4 is usable in week 5. A display takes one week, a base one week and a frame two weeks.
+    Buying connectors takes two weeks from release to usable receipt, and no lead time can be compressed.
+  s2_zh: >-
+    所有日期都指那一周的周初。每道工序开工时就要备齐投入品。一道一周的工序如果第四周开工，第五周就可以用。展示架要一周，底座一周，立架两周。从下达采购到连接件到货可用，要两周。所有提前期都不能压缩。
+  s2_zh_hk: >-
+    所有日期都係指嗰個星期嘅周初。每道工序開工嗰陣就要備齊物料。一道一周嘅工序如果第四周開工，第五周就用得。展示架要一周，底座一周，框架兩周。由發出採購到連接件到貨可用，要兩周。所有前置時間都唔可以壓縮。
+  s3_en: >-
+    Seventy connectors are on hand and free. Sixty more are scheduled to arrive at the start of week 3.
+    For the first decision only, treat that receipt as free; its reservations have not been checked yet.
+    There is no scrap, safety stock or minimum order, and no order has been released.
+  s3_zh: >-
+    在手的七十个连接件都可以用。另有六十个计划在第三周周初到货。仅在第一次决策时，暂且把这批到货当作可用；它的预留情况还没有核查。不考虑报废、安全库存或最低订货量，目前也还没有下达任何订单。
+  s3_zh_hk: >-
+    手頭上七十個連接件都可以用。另外有六十個預定喺第三周周初到貨。只係第一次決定嗰陣，暫時當呢批到貨可以用；佢嘅預留記錄仲未核查。唔考慮報廢、安全存貨或者最低訂貨量，而家亦都未發出任何訂單。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Order connectors now, or in week 2?
+  title_zh: 现在订连接件，还是第2周再订？
+  title_zh_hk: 而家訂連接件，定係第2周先訂？
+  en: >-
+    Assume all 60 incoming connectors are free. Would you order connectors now or in week 2? Give the
+    quantity, the week it is needed, and the start week of each assembly stage.
+  zh: 假设即将到货的六十个连接件全部可用。你会现在下单，还是等到第二周？请说出数量、需要的周次，以及各装配阶段的开工周次。
+  zh_hk: 假設即將到貨嘅六十個連接件全部可以用。你會而家落單，定係等到第二周？請講出數量、需要嘅周次，同埋每個裝配階段嘅開工周次。
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Forty of the sixty are taken
+  title_zh: 60个里有40个已被分配
+  title_zh_hk: 60個入面有40個已分配
+  row1_en: Scheduled receipt, week 3
+  row1_zh: 第3周计划到货
+  row1_zh_hk: 第3周預定到貨
+  row2_en: New order released now
+  row2_zh: 现在下达的新订单
+  row2_zh_hk: 而家發出嘅新訂單
+  row3_en: Order released in week 2
+  row3_zh: 第2周下达的订单
+  row3_zh_hk: 第2周發出嘅訂單
+  col1_en: For this job
+  col1_zh: 可用于本订单
+  col1_zh_hk: 可用於本工單
+  col2_en: Usable
+  col2_zh: 可用时间
+  col2_zh_hk: 可用時間
+  c11_en: 20 of 60
+  c11_zh: 60个中的20个
+  c11_zh_hk: 60個中嘅20個
+  c12_en: Week 3
+  c12_zh: 第3周
+  c12_zh_hk: 第3周
+  c21_en: Up to 90
+  c21_zh: 最多90个
+  c21_zh_hk: 最多90個
+  c22_en: Week 3
+  c22_zh: 第3周
+  c22_zh_hk: 第3周
+  c31_en: Any quantity
+  c31_zh: 按需数量
+  c31_zh_hk: 按需數量
+  c32_en: Week 4
+  c32_zh: 第4周
+  c32_zh_hk: 第4周
+  footer_en: HK$80 per order + HK$10 each; HK$0.50 to hold a week
+  footer_zh: 每笔80港元＋每个10港元；多存一周每个0.50港元
+  footer_zh_hk: 每張80港元＋每個10港元；多存一周每個0.50港元
+  s1_en: >-
+    It is still the start of week 1, and no order has been released. The reservation check shows that
+    40 of the 60 scheduled connectors are already allocated to another confirmed job. That commitment
+    cannot be borrowed. Only 20 are free for these displays, and all 70 on hand remain free.
+  s1_zh: >-
+    现在仍是第一周周初，还没有下达任何订单。预留核查发现，计划到货的六十个连接件里，有四十个已经分配给另一笔已确认的订单，这部分不能借用。只有二十个可以用于这批展示架，在手的七十个仍然全部可用。
+  s1_zh_hk: >-
+    而家仍然係第一周周初，仲未發出任何訂單。預留核查發現，預定到貨嘅六十個連接件入面，有四十個已經分配咗俾另一張已確認嘅工單，呢部分唔可以借用。只有二十個可以用喺呢批展示架，手頭上七十個就仍然全部可以用。
+  s2_en: >-
+    The supplier can deliver up to 90 new connectors at the start of week 3 if the order is released now.
+    A second order released in week 2 arrives in week 4. Each separate order costs 80 Hong Kong dollars
+    for administration and delivery, plus 10 dollars per connector.
+  s2_zh: >-
+    供应商确认，现在下单的话，九十个以内的新连接件可以在第三周周初到货。第二周再下的第二笔订单，第四周到货。每笔订单的管理和配送费用是八十港元，另加每个连接件十港元。
+  s2_zh_hk: >-
+    供應商確認，如果而家落單，九十個以內嘅新連接件可以喺第三周周初到貨。第二周先落嘅第二張單，第四周到貨。每張訂單嘅行政同運送費用係八十港元，另加每個連接件十港元。
+  s3_en: >-
+    Carrying an extra connector from week 3 to week 4 costs 50 cents. Compare one consolidated order arriving
+    in week 3 with two staged orders arriving in weeks 3 and 4. Buy only what this job needs. There is
+    no expediting, no substitution and no safety buffer.
+  s3_zh: >-
+    多出来的连接件从第三周存到第四周，每个持有成本是零点五港元。请比较两种方案：合并成一笔订单在第三周到货，或者分两笔分别在第三周和第四周到货。只采购这笔订单需要的数量，不能加急，不用替代品，也不加安全缓冲。
+  s3_zh_hk: >-
+    多出嚟嘅連接件由第三周存到第四周，每個持貨成本係零點五港元。請比較兩個方案：合併成一張單喺第三周到貨，或者分兩張單，分別喺第三周同第四周到貨。只買呢張工單需要嘅數量，唔可以加急，唔用替代品，亦都唔加安全緩衝。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: What must be ordered this week?
+  title_zh: 这一周必须订多少？
+  title_zh_hk: 今個星期一定要訂幾多？
+  en: >-
+    With only 20 incoming connectors available, what must be ordered this week? Recommend the consolidated
+    or staged plan, with quantities, dates and total relevant cost, without touching the other job's stock.
+  zh: 到货中只有二十个连接件可用，这一周必须订多少？你建议合并下单还是分批下单？请列出数量、日期和相关总成本，而且不能动用另一笔订单的库存。
+  zh_hk: >-
+    即將到貨嘅連接件只有二十個可以用，今個星期一定要訂幾多？你會建議合併下單定係分批下單？請列出數量、日期同相關總成本，而且唔可以動用另一張工單嘅存貨。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Work backwards through the product
+  title_zh: 沿着产品结构倒推
+  title_zh_hk: 沿產品結構倒推
+  step1_en: >-
+    Frames: 40 × 3 = 120 in week 3
+  step1_zh: 立架：40 × 3 = 第3周要120个
+  step1_zh_hk: 框架：40 × 3 = 第3周要120個
+  step2_en: >-
+    Bases: 30 × 2 = 60 in week 4
+  step2_zh: 底座：30 × 2 = 第4周要60个
+  step2_zh_hk: 底座：30 × 2 = 第4周要60個
+  s1_en: >-
+    Final assembly starts in week 5 to deliver 40 displays in week 6. Frames take two weeks, so 40 frames
+    start in week 3. Bases take one week: use the ten already made and start 30 new bases in week 4. Both
+    batches are usable in week 5.
+  s1_zh: >-
+    总装要在第五周开工，才能在第六周交出四十个展示架。立架要两周，所以四十个立架第三周开工。底座要一周：先用已做好的十个，再在第四周开工做三十个新底座。两批组件都在第五周可以用。
+  s1_zh_hk: >-
+    總裝要喺第五周開工，先可以喺第六周交出四十個展示架。框架要兩周，所以四十個框架第三周開工。底座要一周：先用已經做好嘅十個，再喺第四周開工做三十個新底座。兩批組件都喺第五周用得。
+  s2_en: >-
+    The frame batch needs 40 times 3, or 120 connectors, in week 3. The base batch needs 30 times 2, or
+    60, in week 4. The job needs 180, not 200, because the ten completed bases already contain their connectors.
+  s2_zh: >-
+    立架这一批，第三周需要四十乘三，也就是一百二十个连接件。底座这一批，第四周需要三十乘二，也就是六十个。这笔订单合计需要一百八十个，不是两百个，因为做好的十个底座里已经装了连接件。
+  s2_zh_hk: >-
+    框架呢一批，第三周需要四十乘三，即係一百二十個連接件。底座呢一批，第四周需要三十乘二，即係六十個。呢張工單合共需要一百八十個，唔係兩百個，因為做好嘅十個底座入面已經裝咗連接件。
+  s3_en: >-
+    Under the first-round assumption, 70 on hand plus 60 arriving gives 130. After 120 for frames, ten
+    remain, so order 50 in week 2 for week 4. Waiting until final assembly in week 5 would be too late
+    for both upstream stages.
+  s3_zh: >-
+    按第一轮的假设，在手七十个加到货六十个，一共一百三十个。立架用掉一百二十个后，还剩十个，所以第二周订五十个，第四周到货。如果等到第五周快总装时才订，两道上游工序都来不及。
+  s3_zh_hk: >-
+    按第一輪嘅假設，手頭上七十個加到貨六十個，一共一百三十個。框架用咗一百二十個之後，仲剩十個，所以第二周訂五十個，第四周到貨。如果等到第五周就快總裝先訂，兩道上游工序都趕唔切。
+  step3_en: >-
+    Job total: 180, not 200
+  step3_zh: 本订单合计180个，不是200个
+  step3_zh_hk: 本工單合共180個，唔係200個
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Net the corrected supply by date
+  title_zh: 按日期用修正后的供应量计算
+  title_zh_hk: 按日期扣除修正後的可用供應
+  step1_en: >-
+    Free supply: 70 + 20 = 90
+  step1_zh: 可用供应：70 + 20 = 90
+  step1_zh_hk: 可用供應：70 + 20 = 90
+  step2_en: Week 3 short 30; week 4 short 60
+  step2_zh: 第3周缺30个，第4周缺60个
+  step2_zh_hk: 第3周欠30個，第4周欠60個
+  s1_en: >-
+    After the check, free supply is only 70 plus 20, or 90. Frames need 120 in week 3, so at least 30
+    new connectors must arrive in week 3. With a two-week lead time, that order must be released now,
+    in week 1. The other 60 are needed in week 4.
+  s1_zh: >-
+    核查之后，可用供应只有七十加二十，也就是九十个。立架第三周要一百二十个，所以第三周至少要到三十个新连接件。采购要两周，这张订单必须现在，也就是第一周就下达。另外六十个是第四周需要的。
+  s1_zh_hk: >-
+    核查之後，可以用嘅供應只有七十加二十，即係九十個。框架第三周要一百二十個，所以第三周最少要到三十個新連接件。採購要兩周，呢張單一定要而家，即係第一周就發出。另外六十個係第四周需要嘅。
+  s2_en: >-
+    Both plans buy 90 connectors for 900 dollars. One consolidated order of 90 now adds one 80-dollar
+    fee and holds 60 extra connectors for a week, 30 dollars: 1,010 dollars. Staging adds two fees and
+    no extra holding: 1,060 dollars.
+  s2_zh: >-
+    两种方案都买九十个连接件，货款九百港元。现在合并订九十个，要加一笔八十港元的费用，再把多出的六十个存一周，三十港元，合计一千零一十港元。分批下单要两笔费用，不用多存货，合计一千零六十港元。
+  s2_zh_hk: >-
+    兩個方案都買九十個連接件，貨款九百港元。而家合併訂九十個，要加一筆八十港元費用，再將多出嚟嘅六十個存一周，三十港元，合共一千零一十港元。分批下單要兩筆費用，唔使多存貨，合共一千零六十港元。
+  s3_en: >-
+    Consolidation is 50 dollars cheaper under these dates and costs, but not because all 90 are needed
+    in week 3. Ordering all 90 in week 2 gets the total right and the first date wrong. The 40 connectors
+    allocated to the other job never enter this trace.
+  s3_zh: >-
+    按题中的日期和成本，合并下单便宜五十港元，但原因不是九十个都要在第三周用。如果九十个全部在第二周才订，总数对了，第一个日期却错了。分配给另一笔订单的四十个连接件，从头到尾都不计入。
+  s3_zh_hk: >-
+    按題目嘅日期同成本，合併下單平五十港元，但原因唔係九十個都要喺第三周用。如果九十個全部喺第二周先訂，總數啱咗，第一個日期就錯咗。分配咗俾另一張工單嘅四十個連接件，由頭到尾都唔計入去。
+  step3_en: >-
+    Order 90 now: HK$1,010 vs HK$1,060
+  step3_zh: 现在订90个：1,010港元对1,060港元
+  step3_zh_hk: 而家訂90個：1,010港元對1,060港元
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: When does the order fee change the plan?
+  title_zh: 订单费用怎样改变方案？
+  title_zh_hk: 訂單費用點樣改變方案？
+  en: >-
+    Transfer question: if each order cost 20 dollars instead of 80, which plan would be cheaper? Keep
+    the quantities and dates fixed, and say what your answer does not change.
+  zh: 迁移问题：如果每笔订单的费用是二十港元，而不是八十港元，哪种方案更便宜？数量和日期保持不变，并说明你的答案有哪些地方不会改变。
+  zh_hk: 延伸問題：如果每張訂單嘅費用係二十港元，而唔係八十港元，邊個方案會平啲？數量同日期維持不變，並講出你嘅答案有邊啲地方唔會變。
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Plan the date before the lot
+  title_zh: 先定日期，再定批量
+  title_zh_hk: 先定日期，再定批量
+  q1_en: Subtract parent stock first
+  q1_zh: 先扣除上层库存
+  q1_zh_hk: 先扣除上層存貨
+  q2_en: A release is not a receipt
+  q2_zh: 下单不等于到货
+  q2_zh_hk: 落單唔等於到貨
+  s1_en: >-
+    Start with the finished-product schedule, subtract usable parent stock, derive each child requirement,
+    combine the shared connector by needed date, subtract free dated supply, and offset each shortage
+    by the purchasing lead time.
+  s1_zh: >-
+    从成品计划开始，扣除可用的上层库存，推算每个下层零件的需求，再把共用的连接件按需要日期合并，扣除各日期的可用供应，最后按采购提前期把每个缺口往前推。
+  s1_zh_hk: >-
+    由成品計劃開始，扣除可用嘅上層存貨，計出每個下層零件嘅需求，再將共用嘅連接件按需要日期合併，扣除各日期嘅可用供應，最後按採購前置時間將每個欠缺往前推。
+  s2_en: >-
+    Net requirements and order quantities are different decisions. A different fee, holding cost, space
+    limit or verified supply risk could change the preferred lot pattern. A later change should trigger
+    replanning, not a silent transfer of another customer's allocation.
+  s2_zh: >-
+    净需求和订货量是两个不同的决定。订单费用、持有成本、仓储空间或已核实的供应风险不同，更合适的分批方式也可能不同。日后有变动，应该重新计划，而不是悄悄挪用分配给另一位客户的物料。
+  s2_zh_hk: >-
+    淨需求同訂貨量係兩個唔同嘅決定。訂單費用、持貨成本、倉存空間或者已核實嘅供應風險唔同，較合適嘅分批方式都可能唔同。之後有變動，應該重新計劃，而唔係靜靜雞挪用分配咗俾另一位客戶嘅物料。
+  s3_en: >-
+    The workshop and all figures are invented classroom assumptions. Official manufacturing documentation
+    explains the mechanism; it does not show that any vendor system uses this exact toy model.
+  s3_zh: 这家工场和全部数字，都是虚构的课堂假设。官方制造文档说明的是运作机制，并不表示任何厂商的系统完全采用这个简化模型。
+  s3_zh_hk: 呢間工場同全部數字，都係虛構嘅課堂假設。官方製造文件解釋嘅係運作機制，並唔表示任何供應商嘅系統完全採用呢個簡化模型。
+duration_target_s: 194

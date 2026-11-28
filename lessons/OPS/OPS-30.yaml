@@ -1,0 +1,346 @@
+id: OPS-30
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: One production lot. One recall boundary?
+title_zh: 一个生产批次，就只有一个召回范围？
+title_zh_hk: 一個生產批次，就只有一個回收範圍？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-30
+  kicker_en: OPS-30
+  kicker_zh: OPS-30
+  kicker_zh_hk: OPS-30
+  title_en: One production lot. One recall boundary?
+  title_zh: 一个生产批次，就只有一个召回范围？
+  title_zh_hk: 一個生產批次，就只有一個回收範圍？
+  image: art/one-lot-shared-ingredient-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Traceability standards link transformed inputs to outputs. This fictional design exercise tests whether
+    finer run codes stay useful when material crosses a boundary. It is a tabletop mock recall: no food
+    is unsafe, released or sold, and every quantity is invented.
+  zh: >-
+    可追溯性标准要求把加工中投入的物料和产出关联起来。这个虚构的设计练习，要检验物料跨批次流动时，更细的生产批次编码是否仍然有用。这是一次桌面模拟召回：没有不安全的食品，也没有食品放行或销售，所有数量都是虚构的。
+  zh_hk: >-
+    可追溯性標準要求將經加工嘅投入物料同產出連繫起嚟。呢個虛構嘅設計練習，要睇物料跨批流動嗰陣，細分生產批次嘅編碼仲有冇用。呢個係桌上模擬回收：冇任何食品唔安全，亦都冇食品放行或者出售，所有數量都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Three runs, one day
+  title_zh: 一天三次生产
+  title_zh_hk: 一日三個生產批次
+  row1_en: Run A
+  row1_zh: 生产批次 A
+  row1_zh_hk: 生產批次 A
+  row2_en: Run B
+  row2_zh: 生产批次 B
+  row2_zh_hk: 生產批次 B
+  row3_en: Run C
+  row3_zh: 生产批次 C
+  row3_zh_hk: 生產批次 C
+  row4_en: Separation
+  row4_zh: 隔离
+  row4_zh_hk: 隔離
+  col1_en: Packs
+  col1_zh: 包数
+  col1_zh_hk: 包數
+  col2_en: Opening assumption
+  col2_zh: 初始假设
+  col2_zh_hk: 初始假設
+  c11: '600'
+  c12_en: Ingredient X only
+  c12_zh: 仅使用原料 X
+  c12_zh_hk: 只用配料 X
+  c21: '400'
+  c22_en: Ingredient Y only
+  c22_zh: 仅使用原料 Y
+  c22_zh_hk: 只用配料 Y
+  c31: '800'
+  c32_en: Ingredient Z only
+  c32_zh: 仅使用原料 Z
+  c32_zh_hk: 只用配料 Z
+  c41_en: All runs
+  c41_zh: 所有批次
+  c41_zh_hk: 所有批次
+  c42_en: No transfers or cross-links
+  c42_zh: 没有转移或交叉关联
+  c42_zh_hk: 沒有轉移或跨批關聯
+  footer_en: >-
+    D: one day lot, 4 min · R: three run lots, 4 min each
+  footer_zh: D：全天一个批次，4分钟 · R：三个批次，每批4分钟
+  footer_zh_hk: D：全日一個批次，4分鐘 · R：三個批次，每批4分鐘
+  s1_en: >-
+    Fictional Hong Kong food packer Bay Pantry is designing records for a future dry-snack packing process.
+    The safety lead has fixed every food-safety, notification, withdrawal and disposal procedure. Both
+    designs meet the requirements; the choice is extra traceability detail, not whether to comply.
+  s1_zh: >-
+    虚构的香港食品分装企业Bay Pantry，正在为未来的干制零食包装流程设计记录方式。食品安全负责人已经定好所有食品安全、通报、撤回和处置程序。两种方案都符合要求；要决定的是追溯记录要多细，而不是要不要合规。
+  s1_zh_hk: >-
+    虛構嘅香港食品包裝商Bay Pantry，正為日後嘅乾身小食包裝流程設計記錄方式。食物安全主管已經訂好所有食物安全、通報、下架同處置程序。兩個方案都符合要求；要決定嘅係追溯記錄要幾細，而唔係係咪合規。
+  s2_en: >-
+    A day has runs A, B and C, producing 600, 400 and 800 packs. Design D gives the whole day one lot
+    and takes four staff-minutes. Design R gives each run its own lot, with ingredient inputs and destinations,
+    at four minutes per run. The manager prefers R if the extra eight minutes give a defensible narrower
+    boundary.
+  s2_zh: >-
+    一天有A、B、C三次生产，分别产出六百、四百和八百包。方案D把全天产出归为一个批次，用四人分钟。方案R每次生产各设一个批次，记录原料投入和产品去向，每批四分钟。如果多花的八分钟能有据可依地缩小范围，经理倾向选R。
+  s2_zh_hk: >-
+    一日有A、B、C三個生產批次，分別生產六百、四百同八百包。D方案將全日產量編做一個批次，需時四個員工分鐘。R方案每個生產批次各自編號，記錄配料投入同成品去向，每批四分鐘。如果額外八分鐘可以有充分依據咁縮小範圍，經理傾向揀R。
+  s3_en: >-
+    Under the opening assumptions, A uses only ingredient X, B only Y and C only Z. Inputs, tools and
+    processes are segregated, with no transfers, carryover or shared rework. If X is implicated, contain
+    every output that could include X, and do not narrow below what records and verified evidence establish.
+  s3_zh: >-
+    按初始假设，A只用原料X，B只用Y，C只用Z。各批次的投入物料、工具和工序彼此隔离，没有转移、残留带入或共用返工料。如果原料X出问题，就要隔离所有可能含X的产出；隔离范围不能小于记录和经核实证据能支持的程度。
+  s3_zh_hk: >-
+    按初始假設，A只用配料X，B只用Y，C只用Z。各批次嘅投入物料、工具同工序都分隔開，冇轉移、殘留帶入或者共用返工物料。如果配料X涉事，就要管控所有可能含X嘅產出；範圍唔可以細過記錄同經核實證據所支持嘅程度。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Design D or design R?
+  title_zh: 选方案D还是方案R？
+  title_zh_hk: 揀D方案定R方案？
+  en: >-
+    Which lot-recording design would you choose? If ingredient X were implicated under the opening assumptions,
+    what containment quantity could each design support?
+  zh: 你会选哪种批次记录方案？按初始假设，如果原料X出了问题，每种方案各能支持隔离多少包？
+  zh_hk: 你會揀邊個批次記錄方案？按初始假設，如果配料X涉事，每個方案各可以支持管控幾多包？
+- id: reveal
+  visual: table_grid
+  seconds: 24
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Ingredient X reached run B
+  title_zh: 原料X进了批次B
+  title_zh_hk: 配料X去咗批次B
+  row1_en: Run A
+  row1_zh: 批次 A
+  row1_zh_hk: 批次 A
+  row2_en: Run B
+  row2_zh: 批次 B
+  row2_zh_hk: 批次 B
+  row3_en: Run C
+  row3_zh: 批次 C
+  row3_zh_hk: 批次 C
+  col1_en: Verified evidence
+  col1_zh: 经核实的证据
+  col1_zh_hk: 經核實的證據
+  col2_en: Linked to X?
+  col2_zh: 与X有关联？
+  col2_zh_hk: 同X有關聯？
+  c11_en: Uses X
+  c11_zh: 使用X
+  c11_zh_hk: 使用X
+  c12_en: Yes, 600 packs
+  c12_zh: 是，600包
+  c12_zh_hk: 有，600包
+  c21_en: Mock transfer before mixing
+  c21_zh: 混合前有模拟转移
+  c21_zh_hk: 混合前有模擬轉移
+  c22_en: Yes, all 400
+  c22_zh: 是，全部400包
+  c22_zh_hk: 有，全部400包
+  c31_en: Sealed Z, separate line
+  c31_zh: 密封Z，独立产线
+  c31_zh_hk: 密封Z，獨立生產線
+  c32_en: No, independently confirmed
+  c32_zh: 否，已独立核实
+  c32_zh_hk: 冇，已獨立核實
+  footer_en: >-
+    The run log still says 'Y only': no field for transfers
+  footer_zh: 批次记录仍写“只用Y”：没有记录转移的栏位
+  footer_zh_hk: 批次記錄仍寫「只用Y」：冇記錄轉移嘅欄位
+  s1_en: >-
+    During the tabletop test of R, an observer's time-stamped log reveals a simulated transfer from ingredient
+    X's opened container into run B, before B's whole 400-pack batch was mixed. The proposed run log still
+    says Y only, because it has no field or approval step for transfers.
+  s1_zh: >-
+    在方案R的桌面测试中，观察员带时间记录的日志显示：批次B的四百包全部混合之前，曾模拟从已开封的原料X容器转移一些到B。拟用的批次记录仍写着只用Y，因为它根本没有记录转移的栏位或审批步骤。
+  s1_zh_hk: >-
+    喺R方案嘅桌上測試入面，觀察員有時間標記嘅記錄顯示：批次B嘅四百包全部混合之前，曾經模擬由已開封嘅配料X容器轉移啲去B。擬用嘅批次記錄仍然寫住只用Y，因為佢根本冇記錄轉移嘅欄位或者審批步驟。
+  s2_en: >-
+    The observer evidence establishes the transfer, but cannot identify a smaller subset within B. Run
+    A's 600 packs remain linked to X. Separate evidence confirms that C used sealed Z on a separate line
+    with dedicated tools and no transfers, rework or shared contact.
+  s2_zh: >-
+    观察员的证据足以确认发生了转移，但无法在B里找出更小的一部分。批次A的六百包仍然和X有关联。另有独立证据确认，C使用密封的Z，在独立产线上用专用工具生产，没有转移、返工或共用接触。
+  s2_zh_hk: >-
+    觀察員嘅證據足以確認有轉移，但冇辦法喺B入面搵出更細嘅一部分。批次A嘅六百包仍然同X有關聯。另外有獨立證據確認，C用密封嘅Z，喺獨立生產線用專用工具生產，冇轉移、返工或者共用接觸。
+  s3_en: >-
+    A and B have complete downstream destination records. C's exclusion rests on these verified facts,
+    not on its different code. The prototype must be corrected and retested before any future production,
+    and the mock event does not authorise releasing real food.
+  s3_zh: >-
+    A和B都有完整的下游去向记录。C能排除在外，靠的是这些经核实的事实，而不是它的编码不同。这个原型方案必须先修正、重新测试，才可用于未来生产；这次模拟也不代表可以放行真实的食品。
+  s3_zh_hk: >-
+    A同B都有完整嘅下游去向記錄。C可以排除喺外，靠嘅係呢啲經核實嘅事實，而唔係佢嘅編碼唔同。呢個原型方案一定要先修正、再測試，先可以用於日後生產；今次模擬亦都唔代表可以放行真實食品。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: What is the defensible boundary now?
+  title_zh: 现在有据可依的范围是多少？
+  title_zh_hk: 而家有依據嘅範圍係幾多？
+  en: >-
+    After the mock transfer, what is the defensible exercise containment boundary? What must change before
+    the finer design is approved for future production?
+  zh: 发现模拟转移后，演练中有证据支持的隔离范围是什么？在批准更细的方案用于未来生产之前，必须改什么？
+  zh_hk: 發現模擬轉移之後，演練入面有依據嘅管控範圍係乜嘢？喺批准更細嘅方案用於日後生產之前，一定要改乜嘢？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Follow ingredients, not just labels
+  title_zh: 追踪原料，不能只看标签
+  title_zh_hk: 追查配料流向，不只看標籤
+  step1_en: >-
+    D: 4 minutes, 1,800-pack boundary
+  step1_zh: D：4分钟，范围1,800包
+  step1_zh_hk: D：4分鐘，範圍1,800包
+  step2_en: >-
+    R: 12 minutes, 600-pack boundary if separate
+  step2_zh: R：12分钟，若隔离可缩到600包
+  step2_zh_hk: R：12分鐘，如分隔可縮到600包
+  s1_en: >-
+    Opening choice: R, on condition that its records match actual material movements. D takes four minutes
+    and supports only a whole-day boundary of 600 plus 400 plus 800, or 1,800 packs. R takes three times
+    four, or 12 minutes, eight more.
+  s1_zh: >-
+    第一轮的选择：选R，但前提是记录和实际物料流转一致。D用四分钟，只能支持全天的范围，六百加四百加八百，一共一千八百包。R用三乘四，十二分钟，多八分钟。
+  s1_zh_hk: >-
+    第一輪嘅選擇：揀R，但前提係記錄同實際物料流向一致。D用四分鐘，只可以支持全日嘅範圍，六百加四百加八百，一共一千八百包。R用三乘四，十二分鐘，多八分鐘。
+  s2_en: >-
+    Under complete separation, R could support an X-related boundary of A's 600 packs, a potential narrowing
+    of 1,200. That is not an expected saving or a guarantee about a real incident, and D stays a defensible
+    simpler option if the wider boundary is accepted.
+  s2_zh: >-
+    在完全隔离的前提下，R可以把和X有关的范围划在A的六百包，有可能少一千二百包。但这不是预期的节省，也不是对真实事件的保证；如果接受较大的范围，D仍是合理而更简单的选择。
+  s2_zh_hk: >-
+    喺完全分隔嘅前提之下，R可以將同X有關嘅範圍劃喺A嘅六百包，有可能少一千二百包。但呢個唔係預期嘅節省，亦都唔係對真實事件嘅保證；如果接受較大嘅範圍，D仍然係合理又簡單啲嘅選擇。
+  s3_en: >-
+    After the reveal, X has two output descendants: A's 600 packs and B's 400. The boundary is 1,000 packs
+    with their destinations. B was mixed and no smaller subset is identifiable, so all 400 are included.
+    C's 800 can be excluded only because independent evidence establishes separation.
+  s3_zh: >-
+    发现转移后，X流向两批产出：A的六百包和B的四百包。范围是一千包，连同它们的去向。B已经混合，找不出更小的部分，所以四百包全部纳入。C的八百包能排除，只是因为有独立证据证明它是隔离的。
+  s3_zh_hk: >-
+    發現轉移之後，X流向兩批產出：A嘅六百包同B嘅四百包。範圍係一千包，連同佢哋嘅去向。B已經混合，搵唔到更細嘅部分，所以四百包全部納入。C嘅八百包可以排除，只係因為有獨立證據證明佢係分隔嘅。
+  step3_en: >-
+    After the transfer: 600 + 400 = 1,000
+  step3_zh: 发现转移后：600 + 400 = 1,000
+  step3_zh_hk: 發現轉移後：600 + 400 = 1,000
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Repair the genealogy, then retest
+  title_zh: 补全批次谱系，再重新测试
+  title_zh_hk: 補全批次譜系，再重新測試
+  step1_en: Record every transfer event
+  step1_zh: 记录每一次转移
+  step1_zh_hk: 記錄每一次轉移
+  step2_en: Link inputs to outputs and destinations
+  step2_zh: 把投入和产出、去向连起来
+  step2_zh_hk: 將投入同產出、去向連埋一齊
+  s1_en: >-
+    Add transfer events linking the source ingredient lot or container, quantity and unit, time, destination
+    run and responsible operator. Capture additions, returns, carryover and rework, not only scheduled
+    ingredients.
+  s1_zh: >-
+    增加转移记录，把来源原料的批次或容器、数量和单位、时间、接收的生产批次和负责的操作员连起来。不只记录计划用的原料，也要记录添加、退回、残留带入和返工。
+  s1_zh_hk: >-
+    加入轉移記錄，將來源配料嘅批次或者容器、數量同單位、時間、接收嘅生產批次同負責嘅操作員連埋一齊。唔只記錄計劃用嘅配料，仲要記錄添加、退回、殘留帶入同返工。
+  s2_en: >-
+    Link every transformed input to output run codes, pack quantities and destinations, with contemporaneous
+    entry and a verification step. A balanced quantity total alone does not show which packs received
+    an ingredient.
+  s2_zh: 把每一种经过加工的投入物料，和产出批次编码、包数及去向连起来，要即时录入，并设核实步骤。光是数量对得上，并不能说明哪些包用了某种原料。
+  s2_zh_hk: 將每種經過加工嘅投入物料，同產出批次編碼、包數同去向連起嚟，要即時輸入，仲要有核實步驟。淨係數量對得上，唔能夠說明邊啲包用咗某種配料。
+  s3_en: >-
+    Repeat a mock trace from X to every destination and from B back to every source, including an unexpected
+    transfer. Approve only when the revised record catches the A–B link without the observer's separate
+    log. Extra codes cannot make shared material independent.
+  s3_zh: >-
+    重新做一次模拟追溯，从X追到所有去向，再从B倒查到每个来源，并加入一次意外转移。只有修订后的记录不靠观察员另外的日志，也能发现A和B之间的关联，才可以批准。多加编码，不能让共用的物料变成彼此独立。
+  s3_zh_hk: >-
+    重新做一次模擬追溯，由X追到所有去向，再由B倒查到每個來源，仲要加入一次意外轉移。只有修訂後嘅記錄唔靠觀察員另外嘅記錄，都可以發現A同B之間嘅關聯，先可以批准。多加編碼，唔可以令共用嘅物料變成互相獨立。
+  step3_en: Retest both directions before approval
+  step3_zh: 批准前双向重新测试
+  step3_zh_hk: 批准前雙向重新測試
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: Do different codes mean safe?
+  title_zh: 编码不同就代表安全吗？
+  title_zh_hk: 編碼唔同就代表安全？
+  en: >-
+    Transfer question: in a real incident, if C's separation could not be independently verified, how
+    should the boundary change? Why is an unresolved link a reason to escalate, not to exclude?
+  zh: 迁移问题：在真实事件中，如果无法独立核实C是隔离的，范围应该怎样调整？为什么悬而未决的关联是上报的理由，而不是排除的理由？
+  zh_hk: 延伸問題：喺真實事件入面，如果冇辦法獨立核實C係分隔嘅，範圍應該點樣調整？點解未解決嘅關聯係上報嘅理由，而唔係排除嘅理由？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Finer lots need matching records
+  title_zh: 批次分得细，记录也要跟上
+  title_zh_hk: 批次分得細，記錄都要跟得上
+  q1_en: Follow material, not labels
+  q1_zh: 追踪物料，不看标签
+  q1_zh_hk: 追查物料，唔睇標籤
+  q2_en: Verify before you narrow
+  q2_zh: 先核实，再缩小范围
+  q2_zh_hk: 先核實，再縮小範圍
+  s1_en: >-
+    Finer run codes narrow a recall boundary only when event records and physical controls support the
+    claimed separation. Contain every output that could include the implicated ingredient.
+  s1_zh: 只有事件记录和实物管控能支持所说的隔离，更细的批次编码才能缩小召回范围。所有可能含有问题原料的产出，都要隔离。
+  s1_zh_hk: 只有事件記錄同實物管控可以支持所講嘅分隔，更細嘅批次編碼先可以縮小回收範圍。所有可能含有涉事配料嘅產出，都要管控。
+  s2_en: >-
+    Record transfers, carryover and rework, link inputs to outputs and destinations, and retest in both
+    directions before approving a design. A balanced total is not proof of which packs received an ingredient.
+  s2_zh: 要记录转移、残留带入和返工，把投入和产出、去向连起来，并在批准方案前双向重新测试。数量总数对得上，不能证明哪些包用了某种原料。
+  s2_zh_hk: 要記錄轉移、殘留帶入同返工，將投入同產出、去向連起嚟，並喺批准方案之前雙向重新測試。數量總數對得上，唔能夠證明邊啲包用咗某種配料。
+  s3_en: >-
+    Bay Pantry and all quantities are fictional. This is a prospective mock exercise, not advice to delay
+    an actual recall or exclude products contrary to authorities' directions.
+  s3_zh: Bay Pantry和所有数量都是虚构的。这是事前的模拟练习，不是建议推迟真实召回，也不是建议违背主管部门的指示排除产品。
+  s3_zh_hk: Bay Pantry同所有數量都係虛構嘅。呢個係事前嘅模擬練習，唔係建議延遲真實回收，亦都唔係建議違反當局指示排除產品。
+duration_target_s: 192

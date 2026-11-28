@@ -1,0 +1,345 @@
+id: OPS-28
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Reserve capacity. Commit to every unit?
+title_zh: 预留产能，就得承诺全买？
+title_zh_hk: 預留產能，就要承諾全數購入？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-28
+  kicker_en: OPS-28
+  kicker_zh: OPS-28
+  kicker_zh_hk: OPS-28
+  title_en: Reserve capacity. Commit to every unit?
+  title_zh: 预留产能，就得承诺全买？
+  title_zh_hk: 預留產能，就要承諾全數購入？
+  image: art/reserve-capacity-commit-units-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Supply-contract research distinguishes reserving a supplier's capacity before demand is known from
+    placing the final order after better information arrives. Procurement clauses also separate estimated
+    or maximum quantities from a binding minimum. Both supplier offers and the fee-credit rule here are
+    fictional.
+  zh: >-
+    供应合同研究会区分两件事：在需求明确之前预留供应商的产能，和在掌握更多信息之后下最终订单。采购条款也会把估计量或最高量，和有约束力的最低量分开。这里的两份供应商报价和费用抵扣规则，都是虚构的。
+  zh_hk: >-
+    供應合約研究會分開兩件事：喺需求未明確之前預留供應商嘅產能，同喺掌握更多資料之後落最終訂單。採購條款亦都會將估計數量或者最高數量，同有約束力嘅最低數量分開。呢度兩份供應商報價同預留費抵扣規則，都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Six hundred or a thousand trays
+  title_zh: 600个还是1,000个托盘
+  title_zh_hk: 600個定1,000個托盤
+  row1_en: >-
+    F: fixed purchase
+  row1_zh: F：固定采购
+  row1_zh_hk: F：固定採購
+  row2_en: >-
+    R: reserve capacity
+  row2_zh: R：预留产能
+  row2_zh_hk: R：產能預留
+  col1_en: Commitment now
+  col1_zh: 现在的承诺
+  col1_zh_hk: 現時承諾
+  col2_en: Later quantity
+  col2_zh: 后续订购量
+  col2_zh_hk: 其後訂購量
+  col3_en: Price and fee
+  col3_zh: 价格与费用
+  col3_zh_hk: 單價及費用
+  c11_en: 1,000 trays
+  c11_zh: 1,000个托盘
+  c11_zh_hk: 1,000個托盤
+  c12_en: No reduction
+  c12_zh: 不可减量
+  c12_zh_hk: 不可減量
+  c13_en: HK$40 per tray
+  c13_zh: 每个40港元
+  c13_zh_hk: 每個40港元
+  c21_en: HK$6,000 fee; buy 600+
+  c21_zh: 费用6,000港元＋至少600个
+  c21_zh_hk: 預留費6,000港元＋最少600個
+  c22_en: 600–1,000, once known
+  c22_zh: 需求明确后600–1,000个
+  c22_zh_hk: 得知需求後600–1,000個
+  c23_en: HK$42 each; credit TBC
+  c23_zh: 每个42港元；抵扣条件待定
+  c23_zh_hk: 每個42港元；抵扣條件待確認
+  footer_en: >-
+    Demand: 600 at 25% or 1,000 at 75%
+  footer_zh: 需求：25%机会600个，75%机会1,000个
+  footer_zh_hk: 需求：25%機會600個，75%機會1,000個
+  s1_en: >-
+    A fictional Hong Kong event-products buyer needs identical tabletop display trays for one seasonal
+    event. Demand will be known before the supplier's final production cutoff: 600 trays with probability
+    25 per cent, or 1,000 with probability 75 per cent. These probabilities are given, not estimated.
+  s1_zh: >-
+    香港一家虚构的活动用品采购商，要为一场季节性活动采购同款桌面展示托盘。在供应商最后的生产截止日之前，需求就会明确：百分之二十五的机会是六百个，百分之七十五的机会是一千个。这些概率是题目给定的，不用估计。
+  s1_zh_hk: >-
+    香港一間虛構嘅活動用品採購商，要為一場季節性活動買同款枱面展示托盤。喺供應商最後嘅生產截止日之前，需求就會清楚：百分之二十五機會係六百個，百分之七十五機會係一千個。呢啲機率係題目俾定，唔使估計。
+  s2_en: >-
+    Fixed offer F commits today to buy 1,000 trays at 40 dollars each, whatever demand turns out to be.
+    Reservation R charges a 6,000-dollar fee today to reserve up to 1,000 trays. The buyer must later
+    buy at least 600, may choose any quantity up to 1,000, and pays 42 dollars per tray.
+  s2_zh: >-
+    固定方案F，今天就承诺以每个四十港元买一千个托盘，不管之后需求怎样。预留方案R今天收六千港元费用，预留最多一千个的产能。采购商之后至少要买六百个，最多可选到一千个，每个四十二港元。
+  s2_zh_hk: >-
+    固定方案F，今日就承諾以每個四十港元買一千個托盤，無論之後需求點樣。預留方案R今日收六千港元預留費，預留最多一千個嘅產能。採購商之後最少要買六百個，最多可以揀到一千個，每個四十二港元。
+  s3_en: >-
+    The summary says up to 6,000 dollars of the fee can be credited against the final invoice, but the
+    eligibility detail is not yet in the pack. The goal is the lowest expected procurement cash outlay
+    while meeting demand. Excess trays are worth nothing, and nothing has been signed.
+  s3_zh: >-
+    摘要说，费用中最多六千港元可以抵扣最终账单，但抵扣条件的细节还没收到。目标是在满足需求的前提下，预期采购现金支出最低。多余的托盘没有任何价值，目前也还没签约。
+  s3_zh_hk: >-
+    摘要話，預留費最多有六千港元可以抵扣最終發票，但抵扣條件嘅細節仲未收到。目標係喺滿足需求嘅前提之下，預期採購現金支出最低。多出嚟嘅托盤冇任何價值，而家亦都未簽約。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: F or R, before the clause arrives?
+  title_zh: 条款到之前，倾向F还是R？
+  title_zh_hk: 條款未到，傾向F定R？
+  en: >-
+    Which offer would you provisionally favour? What cash exposure is already clear, and what must you
+    establish about the fee credit before making a final choice?
+  zh: 你会暂时倾向哪个方案？哪些现金支出已经很清楚？在最终决定之前，关于费用抵扣，你必须先弄清什么？
+  zh_hk: 你會暫時傾向邊個方案？邊啲現金支出已經好清楚？喺最終決定之前，關於預留費抵扣，你一定要先搞清楚乜嘢？
+- id: reveal
+  visual: table_grid
+  seconds: 24
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Credit only above the minimum
+  title_zh: 只有超出最低量才抵扣
+  title_zh_hk: 超出最低量先有抵扣
+  row1_en: First 600 trays
+  row1_zh: 前600个托盘
+  row1_zh_hk: 頭600個托盤
+  row2_en: Each tray above 600
+  row2_zh: 超出600的每个托盘
+  row2_zh_hk: 超出600嘅每個托盤
+  row3_en: Credit cap
+  row3_zh: 抵扣上限
+  row3_zh_hk: 抵扣上限
+  col1_en: Credit earned
+  col1_zh: 可得抵扣
+  col1_zh_hk: 可得抵扣額
+  col2_en: Note
+  col2_zh: 说明
+  col2_zh_hk: 說明
+  c11_en: HK$0
+  c11_zh: 0港元
+  c11_zh_hk: 0港元
+  c12_en: Fee is non-refundable
+  c12_zh: 费用不退
+  c12_zh_hk: 預留費不退還
+  c21_en: HK$15
+  c21_zh: 15港元
+  c21_zh_hk: 15港元
+  c22_en: Tray still costs HK$42
+  c22_zh: 托盘仍是42港元
+  c22_zh_hk: 托盤仍然42港元
+  c31_en: HK$6,000
+  c31_zh: 6,000港元
+  c31_zh_hk: 6,000港元
+  c32_en: Unused credit expires
+  c32_zh: 未用抵扣作废
+  c32_zh_hk: 未用抵扣額作廢
+  footer_en: Total outlay = fee + HK$42 × trays − credit
+  footer_zh: 总支出 = 费用 + 42港元 × 数量 − 抵扣
+  footer_zh_hk: 總支出 = 預留費 + 42港元 × 數量 − 抵扣額
+  s1_en: >-
+    The full R clause says the 6,000-dollar fee is non-refundable. It earns a credit of 15 dollars for
+    each tray ordered above the 600-tray minimum, capped at 6,000 dollars. The first 600 trays earn no
+    credit.
+  s1_zh: R的完整条款规定，六千港元的费用不予退还。超过六百个最低量之后，每多订一个托盘，可得十五港元抵扣，上限六千港元。前六百个托盘没有抵扣。
+  s1_zh_hk: R嘅完整條款列明，六千港元預留費不會退還。超過六百個最低量之後，每多訂一個托盤，可以得十五港元抵扣，上限六千港元。頭六百個托盤冇抵扣。
+  s2_en: >-
+    Unused credit expires after this order and cannot be transferred or cashed. The final invoice is 42
+    dollars times the quantity, minus earned credit, and the fee paid today must still be counted in total
+    outlay.
+  s2_zh: >-
+    未用完的抵扣额在这张订单后作废，不能转让，也不能换现金。最终账单是四十二港元乘订购数量，再减去已得的抵扣；计算总支出时，今天付的费用仍要算进去。
+  s2_zh_hk: >-
+    未用嘅抵扣額喺呢張訂單之後作廢，唔可以轉讓，亦都唔可以換現金。最終發票係四十二港元乘訂購數量，再減已得嘅抵扣額；計總支出嗰陣，今日俾嘅預留費仍然要計埋。
+  s3_en: >-
+    All other terms and probabilities are unchanged. The buyer orders 600 trays in the low scenario and
+    1,000 in the high one; unused reserved capacity is never delivered. No extra order just to earn credit
+    is needed or authorised.
+  s3_zh: 其他条款和概率都不变。低需求时采购商订六百个，高需求时订一千个；没用到的预留产能不会交货。不需要、也不允许只为了赚抵扣而多订。
+  s3_zh_hk: 其他條款同機率都唔變。低需求時採購商訂六百個，高需求時訂一千個；冇用到嘅預留產能唔會交貨。唔需要、亦都唔准淨係為咗攞抵扣而多訂。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which offer has the lower expected outlay?
+  title_zh: 哪个方案预期支出更低？
+  title_zh_hk: 邊個方案預期支出較低？
+  en: >-
+    Under the full clause, which offer minimises expected procurement outlay, and how much fee is left
+    unrecovered in each demand scenario? Explain what capacity flexibility buys and what it does not remove.
+  zh: 按完整条款，哪个方案的预期采购支出最低？每种需求情况下，各有多少费用收不回来？请说明预留产能的灵活性换来了什么，又消除不了什么。
+  zh_hk: 按完整條款，邊個方案嘅預期採購支出最低？每種需求情況之下，各有幾多預留費收唔返？請講出產能彈性換到乜嘢，又消除唔到乜嘢。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Low demand earns no credit
+  title_zh: 低需求时没有抵扣
+  title_zh_hk: 低需求時沒有抵扣額
+  step1_en: >-
+    F: HK$40,000 in either case
+  step1_zh: F：两种情况都是40,000港元
+  step1_zh_hk: F：兩種情況都係40,000港元
+  step2_en: >-
+    R at 600: HK$31,200; fee unrecovered
+  step2_zh: R订600个：31,200港元；费用全收不回
+  step2_zh_hk: R訂600個：31,200港元；預留費全數收唔返
+  s1_en: >-
+    F costs 1,000 times 40, or 40,000 dollars in either scenario, leaving 400 excess trays when demand
+    is 600. R guarantees access to 1,000 but does not buy them all; before the clause, a final expected
+    ranking could not be made.
+  s1_zh: >-
+    F在两种情况下都是一千乘四十，四万港元；需求只有六百时，会多出四百个托盘。R保证最多能拿到一千个，但不是全部买下。条款到之前，还不能作出最终的预期成本排序。
+  s1_zh_hk: >-
+    F喺兩種情況都係一千乘四十，四萬港元；需求只有六百嗰陣，會多出四百個托盤。R保證最多可以攞到一千個，但唔係全部買落。條款未到之前，仲未可以作最終嘅預期成本排名。
+  s2_en: >-
+    At 600 trays, nothing is above the minimum, so credit is zero. R costs 6,000 plus 600 times 42, or
+    31,200 dollars, and all 6,000 of the fee is unrecovered. That is still 8,800 dollars less than F here.
+  s2_zh: >-
+    订六百个时，没有超出最低量，抵扣是零。R的支出是六千加六百乘四十二，三万一千二百港元，六千港元费用全部收不回来。但在这种情况下，仍比F少八千八百港元。
+  s2_zh_hk: >-
+    訂六百個嗰陣，冇超出最低量，抵扣係零。R嘅支出係六千加六百乘四十二，三萬一千二百港元，六千港元預留費全數收唔返。但喺呢個情況，仍然比F少八千八百港元。
+  s3_en: >-
+    At 1,000 trays, the 400 above the minimum earn 400 times 15, or 6,000 dollars, reaching the cap. The
+    invoice is 42,000 minus 6,000, or 36,000; adding the fee gives 42,000. No fee is lost, yet R costs
+    2,000 dollars more than F.
+  s3_zh: >-
+    订一千个时，超出最低量的四百个，可得四百乘十五，六千港元抵扣，刚好到上限。账单是四万二千减六千，三万六千港元；加上费用，总共四万二千港元。费用一分没浪费，但R还是比F贵二千港元。
+  s3_zh_hk: >-
+    訂一千個嗰陣，超出最低量嘅四百個，可以得四百乘十五，六千港元抵扣，啱啱到上限。發票係四萬二千減六千，三萬六千港元；加埋預留費，總共四萬二千港元。預留費一蚊都冇浪費，但R仍然比F貴二千港元。
+  step3_en: >-
+    R at 1,000: HK$42,000; fee fully credited
+  step3_zh: R订1,000个：42,000港元；费用全抵扣
+  step3_zh_hk: R訂1,000個：42,000港元；預留費全數抵扣
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Expected outlay favours R, narrowly
+  title_zh: 比较预期支出，R略占优势
+  title_zh_hk: R的預期支出略低
+  step1_en: >-
+    R expected: HK$39,300 vs F HK$40,000
+  step1_zh: R预期39,300港元，F为40,000港元
+  step1_zh_hk: R預期39,300港元，F係40,000港元
+  step2_en: R wins only if low demand > about 18.5%
+  step2_zh: 低需求概率高于约18.5%，R才较低
+  step2_zh_hk: 低需求機率高過約18.5%，R先較低
+  s1_en: >-
+    R's expected outlay is 0.25 times 31,200, plus 0.75 times 42,000: 7,800 plus 31,500, or 39,300 dollars.
+    F stays at 40,000. Choose R for a 700-dollar expected saving, while admitting it costs 2,000 more
+    if demand is high.
+  s1_zh: >-
+    R的预期支出是零点二五乘三万一千二百，加零点七五乘四万二千，即七千八百加三万一千五百，等于三万九千三百港元。F仍是四万港元。选R预期可省七百港元，但也要承认，需求高时它贵二千港元。
+  s1_zh_hk: >-
+    R嘅預期支出係零點二五乘三萬一千二百，加零點七五乘四萬二千，即係七千八百加三萬一千五百，等於三萬九千三百港元。F仍然係四萬港元。揀R預期慳七百港元，但都要承認，需求高嗰陣佢貴二千港元。
+  s2_en: >-
+    If p is the low-demand probability, R's expected cost is 42,000 minus 10,800 p. It beats F only when
+    p is above about 18.5 per cent. The given 25 per cent clears that threshold, but changed beliefs or
+    missing costs could change the choice.
+  s2_zh: >-
+    设低需求的概率为p，R的预期成本是四万二千减一万零八百乘p。只有p高于约百分之十八点五，R才比F便宜。题目给的百分之二十五超过这个门槛，但如果对需求的判断改变，或有遗漏的成本，选择也可能改变。
+  s2_zh_hk: >-
+    設低需求嘅機率係p，R嘅預期成本係四萬二千減一萬零八百乘p。只有p高過大約百分之十八點五，R先比F平。題目俾嘅百分之二十五超過呢個門檻，但如果對需求嘅判斷改變，或者有漏咗嘅成本，揀法都可能改變。
+  s3_en: >-
+    The reservation buys a later quantity choice between 600 and 1,000, not zero commitment or ownership
+    of 1,000 trays. A tray above the minimum earns 15 dollars but costs 42, so buying unneeded trays to
+    recover the fee only adds cost.
+  s3_zh: >-
+    预留产能换来的是之后在六百到一千之间选择数量，不是零承诺，也不是拥有一千个托盘。超出最低量的每个托盘可抵扣十五港元，但要付四十二港元，为了收回费用多买用不上的托盘，只会增加成本。
+  s3_zh_hk: >-
+    預留產能換到嘅係之後喺六百到一千之間揀數量，唔係零承諾，亦都唔係擁有一千個托盤。超出最低量嘅每個托盤可以抵扣十五港元，但要俾四十二港元，為咗收返預留費而買多啲用唔著嘅托盤，只會增加成本。
+  step3_en: An extra tray nets HK$27, not free
+  step3_zh: 多订一个净付27港元，不是免费
+  step3_zh_hk: 多訂一個淨付27港元，唔係免費
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if low demand were only 15 per cent likely?
+  title_zh: 如果低需求概率只有15%呢？
+  title_zh_hk: 如果低需求機率只有15%呢？
+  en: >-
+    Transfer question: if the low-demand probability were 15 per cent instead of 25, which offer would
+    have the lower expected outlay? Use the threshold, and say what the answer still does not tell you.
+  zh: 迁移问题：如果低需求的概率是百分之十五，而不是二十五，哪个方案的预期支出更低？请用门槛值判断，并说明这个答案仍然不能告诉你什么。
+  zh_hk: 延伸問題：如果低需求嘅機率係百分之十五，而唔係二十五，邊個方案嘅預期支出較低？請用門檻值判斷，並講出呢個答案仲係話唔到你知乜嘢。
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Flexibility has limits and a price
+  title_zh: 灵活性有边界，也有代价
+  title_zh_hk: 彈性有界限，亦有代價
+  q1_en: A reservation is not ownership
+  q1_zh: 预留不等于拥有
+  q1_zh_hk: 預留唔等於擁有
+  q2_en: Count the fee once, the credit once
+  q2_zh: 费用算一次，抵扣算一次
+  q2_zh_hk: 預留費計一次，抵扣計一次
+  s1_en: >-
+    Keep the fee, gross invoice and earned credit as separate cash lines, so you do not count a refund
+    that does not exist. Check low, high and expected totals, not just the headline credit.
+  s1_zh: 把费用、账单总额和已得抵扣分成三条现金项目，才不会算进一笔根本不存在的退款。要核对低需求、高需求和预期三个总额，而不只是看摘要上的抵扣额。
+  s1_zh_hk: >-
+    將預留費、發票總額同已得抵扣額分成三條現金項目，先唔會計咗一筆根本唔存在嘅退款。要核對低需求、高需求同預期三個總額，而唔係淨係睇摘要上面嘅抵扣額。
+  s2_en: >-
+    The minimum protects a base purchase, the maximum caps access, and the credit rewards only units above
+    the minimum. Demand must be observed by the cutoff; the case does not assume the same flexibility
+    afterwards.
+  s2_zh: 最低量保障基本采购，最高量限定可取得的数量，抵扣只奖励超出最低量的部分。需求必须在截止日前明确，本案例并不假设截止日后仍有同样的灵活性。
+  s2_zh_hk: >-
+    最低數量保障基本採購，最高數量限定可以攞到幾多，抵扣只係獎勵超出最低量嘅部分。需求一定要喺截止日前清楚，今次個案並冇假設截止日之後仲有同樣彈性。
+  s3_en: >-
+    The offers, fee formula and probabilities are fictional simplifying assumptions. Research and procurement
+    sources explain contractual flexibility, not this formula.
+  s3_zh: 这两份报价、费用公式和概率都是虚构的简化假设。研究和采购资料说明的是合同灵活性，并不是这条公式。
+  s3_zh_hk: 呢兩份報價、預留費公式同機率都係虛構嘅簡化假設。研究同採購資料解釋嘅係合約彈性，唔係呢條公式。
+duration_target_s: 192

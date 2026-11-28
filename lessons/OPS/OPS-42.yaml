@@ -1,0 +1,308 @@
+id: OPS-42
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Full terminal. Empty boxes in the wrong place?
+title_zh: 码头堆满了，空箱却放错了地方？
+title_zh_hk: 碼頭滿了，空櫃卻放錯地方？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-42
+  kicker_en: OPS-42
+  kicker_zh: OPS-42
+  kicker_zh_hk: OPS-42
+  title_en: Full terminal. Empty boxes in the wrong place?
+  title_zh: 码头堆满了，空箱却放错了地方？
+  title_zh_hk: 碼頭滿了，空櫃卻放錯地方？
+  image: art/full-terminal-empty-boxes-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Hong Kong's official shipping statistics for the fourth quarter of 2025 recorded throughput of 3.32
+    million twenty-foot equivalent units, including 0.70 million empty units. Those figures measure movement,
+    not boxes waiting for exporters. An empty box can be reused, or moved for another booking. The operator
+    here is fictional.
+  zh: >-
+    香港2025年第四季度的官方航运统计显示，集装箱吞吐量为3.32百万标准箱，其中空箱为0.70百万标准箱。这些数字反映的是流转量，不是等着出口商调用的库存。空箱可以重复使用，也可以调往别处，供另一笔订舱使用。课堂上的运营商是虚构的。
+  zh_hk: >-
+    香港官方航運統計顯示，2025年第四季嘅貨櫃吞吐量係3.32百萬個二十呎標準箱，當中0.70百萬個係空櫃。呢啲數字反映流轉量，唔係等緊出口商用嘅存貨。空櫃可以重用，亦可以調去第度，俾另一宗訂艙用。課堂上嘅營運商係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Ten boxes, ten bookings
+  title_zh: 十个空箱，十笔订舱
+  title_zh_hk: 十個空櫃，十宗訂艙
+  row1_en: Empty boxes now
+  row1_zh: 现有空箱
+  row1_zh_hk: 現有空櫃
+  row2_en: Initial forecast
+  row2_zh: 初始预测
+  row2_zh_hk: 初步預測
+  row3_en: Cost per booking short
+  row3_zh: 每笔缺箱成本
+  row3_zh_hk: 每宗缺櫃成本
+  col1_en: Hong Kong
+  col1_zh: 香港
+  col1_zh_hk: 香港
+  col2_en: Shenzhen
+  col2_zh: 深圳
+  col2_zh_hk: 深圳
+  c11: '8'
+  c12: '2'
+  c21: '6'
+  c22: '4'
+  c31_en: HK$300
+  c31_zh: 300港元
+  c31_zh_hk: 300港元
+  c32_en: HK$800
+  c32_zh: 800港元
+  c32_zh_hk: 800港元
+  footer_en: >-
+    Move HK to Shenzhen: 3 at HK$80 each · a 4th costs HK$200
+  footer_zh: 香港调往深圳：前3个每个80港元 · 第4个200港元
+  footer_zh_hk: 香港調往深圳：首3個每個80港元 · 第4個200港元
+  s1_en: >-
+    Nico plans empty-box moves for a fictional operator. Ten interchangeable empty 20-foot boxes are ready:
+    eight at the Hong Kong terminal and two in Shenzhen. Each export booking tomorrow needs one box at
+    its own terminal.
+  s1_zh: >-
+    Nico 在一家虚构的运营商负责安排空箱调拨。现在有十个可互换的二十英尺空箱：八个在香港码头，两个在深圳码头。明天每笔出口订舱，都要在对应码头拿到一个空箱。
+  s1_zh_hk: >-
+    Nico 喺一間虛構嘅營運商負責規劃空櫃調運。而家有十個可以互換嘅二十呎空櫃：八個喺香港碼頭，兩個喺深圳碼頭。聽日每宗出口訂艙，都要喺指定碼頭有一個貨櫃。
+  s2_en: >-
+    Tonight Nico can book up to three moves from Hong Kong to Shenzhen at 80 Hong Kong dollars each; a
+    fourth costs 200. Booked moves arrive before the cut-off and cannot be reversed.
+  s2_zh: 今晚 Nico 可以预订从香港调往深圳，最多三个，每个八十港元；第四个要两百港元。订好的调拨会在截单前到达，而且不能撤销。
+  s2_zh_hk: 今晚 Nico 可以預訂由香港調去深圳，最多三個，每個八十港元；第四個要兩百港元。預訂咗嘅調運會喺截單前到，而且唔可以撤回。
+  s3_en: >-
+    A booking left without a box costs 300 dollars in Hong Kong, or 800 in Shenzhen. The initial forecast
+    is six bookings in Hong Kong and four in Shenzhen. Count only shortage and moving costs for this one
+    day.
+  s3_zh: 没有分到空箱的订舱，在香港成本三百港元，在深圳是八百港元。初始预测是香港六笔、深圳四笔。这一天只算缺箱成本和调拨费。
+  s3_zh_hk: 冇貨櫃嘅訂艙，喺香港成本三百港元，喺深圳就係八百港元。初步預測係香港六宗、深圳四宗。呢一日只計缺櫃成本同調運費。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: How many boxes should move?
+  title_zh: 应该调几个空箱？
+  title_zh_hk: 應該調幾多個空櫃？
+  en: >-
+    If the forecast is certain, how many boxes should Nico move? Explain why ten boxes for ten bookings
+    does not settle the decision.
+  zh: 如果预测确定无误，Nico 应该调拨几个空箱？为什么十个空箱对应十笔订舱，还不足以作出决定？
+  zh_hk: 如果預測確定冇錯，Nico 應該調幾多個空櫃？點解十個空櫃對十宗訂艙，都未足夠定落調運方案？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Two possible splits
+  title_zh: 两种可能的需求分布
+  title_zh_hk: 兩種可能嘅需求分佈
+  row1_en: Current split
+  row1_zh: 目前分布
+  row1_zh_hk: 目前分佈
+  row2_en: Shipper switches
+  row2_zh: 托运人改单
+  row2_zh_hk: 貨主改單
+  col1_en: Chance
+  col1_zh: 概率
+  col1_zh_hk: 機會
+  col2_en: Hong Kong needs
+  col2_zh: 香港需要
+  col2_zh_hk: 香港需要
+  col3_en: Shenzhen needs
+  col3_zh: 深圳需要
+  col3_zh_hk: 深圳需要
+  c11: 60%
+  c12: '6'
+  c13: '4'
+  c21: 40%
+  c22: '4'
+  c23: '6'
+  footer_en: Known only after the move is booked · costs unchanged
+  footer_zh: 调拨订好后才知道 · 各项成本不变
+  footer_zh_hk: 調運預訂後先知道 · 各項成本不變
+  s1_en: >-
+    Just before tonight's deadline, a shipper might switch some export bookings to Shenzhen. The current
+    six-and-four split now has a sixty percent chance.
+  s1_zh: 临近今晚的截止时间，一位托运人可能会把部分出口订舱改到深圳。维持目前香港六个、深圳四个的概率，是百分之六十。
+  s1_zh_hk: 就喺今晚截止之前，有貨主可能會將部分出口訂艙改去深圳。維持目前香港六個、深圳四個嘅機會，係百分之六十。
+  s2_en: >-
+    There is a forty percent chance that Hong Kong needs four and Shenzhen needs six. The total is ten
+    either way.
+  s2_zh: 也有百分之四十的概率，变成香港需要四个、深圳需要六个。无论哪种情况，总数都是十个。
+  s2_zh_hk: 另外有百分之四十嘅機會，變成香港要四個、深圳要六個。無論邊種情況，總數都係十個。
+  s3_en: >-
+    The terminals learn which split applies only after the move must be booked. The move cap, the charges
+    and the shortage costs are unchanged.
+  s3_zh: 两个码头要等调拨预订截止后，才知道是哪一种分布。调拨上限、调拨费和缺箱成本都不变。
+  s3_zh_hk: 兩個碼頭要等調運預訂截止之後，先知道係邊一種分佈。調運上限、收費同缺櫃成本都唔變。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which move minimises expected cost?
+  title_zh: 调几个，期望成本最低？
+  title_zh_hk: 調幾多個，預期成本最低？
+  en: >-
+    Which transfer minimises expected cost across the two demand splits? What would happen to cost and
+    service if Nico moved one fewer or one more?
+  zh: 综合这两种需求分布，调拨几个空箱能使期望成本最低？如果少调一个或多调一个，成本和服务会怎样变化？
+  zh_hk: 綜合兩種需求分佈，調幾多個空櫃預期成本最低？如果少調一個或者多調一個，成本同服務會點變？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Put boxes where orders are
+  title_zh: 哪里有订单，就把空箱调到哪里
+  title_zh_hk: 邊度有訂艙，就將空櫃調去邊度
+  step1_en: >-
+    Certain forecast: move 2 for HK$160
+  step1_zh: 预测确定：调2个，160港元
+  step1_zh_hk: 預測確定：調2個，160港元
+  step2_en: >-
+    Move 2: 160 + 0.40 × 1,600 = HK$800
+  step2_zh: 调2个：160 + 0.40 × 1,600 = 800港元
+  step2_zh_hk: 調2個：160 + 0.40 × 1,600 = 800港元
+  s1_en: >-
+    With a certain forecast, moving two leaves six boxes in Hong Kong and four in Shenzhen for 160 dollars.
+    Fewer leaves Shenzhen short at 800 per booking; more leaves Hong Kong short and adds charges. Ten
+    boxes are not enough if they sit at the wrong terminal.
+  s1_zh: >-
+    如果预测确定，调两个就让香港剩六个、深圳有四个，费用一百六十港元。少调，深圳每缺一箱要八百港元；多调，香港会缺箱，还要多付调拨费。十个空箱放错码头，就不够用。
+  s1_zh_hk: >-
+    如果預測確定，調兩個就令香港有六個、深圳有四個，費用一百六十港元。少調，深圳每缺一個要八百港元；多調，香港會缺櫃，仲要多俾調運費。十個空櫃放錯碼頭，就唔夠用。
+  s2_en: >-
+    Under uncertainty, moving two is perfect in the six-and-four split. In the four-and-six split Shenzhen
+    is two short while two boxes sit idle in Hong Kong. Expected cost is 160 plus 0.4 times 1,600: 800
+    dollars.
+  s2_zh: >-
+    需求不确定时，调两个在香港六、深圳四的情况下刚好。在香港四、深圳六的情况下，深圳缺两个，香港却有两个闲置。期望成本是一百六十加零点四乘一千六百，等于八百港元。
+  s2_zh_hk: >-
+    需求未定嘅時候，調兩個喺香港六、深圳四嘅情況下啱啱好。喺香港四、深圳六嘅情況下，深圳欠兩個，香港就有兩個閒置。預期成本係一百六十加零點四乘一千六百，即係八百港元。
+  s3_en: >-
+    Moving three costs 240 and leaves five at each terminal. It misses one Hong Kong booking in the sixty
+    percent case and one Shenzhen booking in the forty percent case: 240 plus 0.6 times 300 plus 0.4 times
+    800, or 740 dollars.
+  s3_zh: >-
+    调三个要两百四十港元，两个码头各有五个空箱。在六成概率的情况下，香港缺一笔；在四成概率的情况下，深圳缺一笔。期望成本是两百四十，加零点六乘三百，再加零点四乘八百，共七百四十港元。
+  s3_zh_hk: >-
+    調三個要二百四十港元，兩個碼頭各有五個空櫃。喺六成機會嘅情況下，香港欠一宗；喺四成機會嘅情況下，深圳欠一宗。預期成本係二百四十，加零點六乘三百，再加零點四乘八百，合共七百四十港元。
+  step3_en: >-
+    Move 3: 240 + 180 + 320 = HK$740
+  step3_zh: 调3个：240 + 180 + 320 = 740港元
+  step3_zh_hk: 調3個：240 + 180 + 320 = 740港元
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Check every feasible choice
+  title_zh: 检查所有可行方案
+  title_zh_hk: 檢視所有可行方案
+  step1_en: >-
+    Move 4: 440 + 0.60 × 600 = HK$800
+  step1_zh: 调4个：440 + 0.60 × 600 = 800港元
+  step1_zh_hk: 調4個：440 + 0.60 × 600 = 800港元
+  step2_en: >-
+    Move 0: HK$2,240 · Move 1: HK$1,520
+  step2_zh: 调0个：2,240港元 · 调1个：1,520港元
+  step2_zh_hk: 調0個：2,240港元 · 調1個：1,520港元
+  s1_en: >-
+    The fourth box costs 200, so four moves cost 440. That leaves four in Hong Kong and six in Shenzhen:
+    two Hong Kong bookings missed in the sixty percent case, none in the forty. Expected cost: 440 plus
+    0.6 times 600, or 800 dollars.
+  s1_zh: >-
+    第四个空箱要两百港元，所以调四个共四百四十港元。这样香港剩四个、深圳有六个：六成概率的情况下香港缺两笔，四成概率的情况下都不缺。期望成本是四百四十加零点六乘六百，共八百港元。
+  s1_zh_hk: >-
+    第四個空櫃要兩百港元，所以調四個合共四百四十港元。咁樣香港剩四個、深圳有六個：六成機會嘅情況下香港欠兩宗，四成機會嘅情況下就唔欠。預期成本係四百四十加零點六乘六百，即係八百港元。
+  s2_en: >-
+    Moving none costs 2,240 dollars in expectation, and moving one costs 1,520. Shenzhen's 800-dollar
+    shortage cost makes too few moves expensive.
+  s2_zh: 完全不调的期望成本是两千二百四十港元，调一个是一千五百二十港元。深圳每缺一箱要八百港元，所以调得太少很贵。
+  s2_zh_hk: 完全唔調嘅預期成本係二千二百四十港元，調一個係一千五百二十港元。深圳每欠一個要八百港元，所以調得太少好貴。
+  s3_en: >-
+    Three moves give the lowest expected cost, 740, though one booking is always missed. Two or four can
+    serve everyone in one split, but each can leave two bookings short in the other.
+  s3_zh: >-
+    调三个的期望成本最低，七百四十港元，不过总有一笔订舱分不到空箱。调两个或四个，能在其中一种分布下满足所有订舱，但在另一种分布下，各有两笔缺箱。
+  s3_zh_hk: >-
+    調三個嘅預期成本最低，七百四十港元，不過總有一宗訂艙冇貨櫃。調兩個或者四個，可以喺其中一種分佈下滿足所有訂艙，但喺另一種分佈下，各有兩宗欠櫃。
+  step3_en: Three is cheapest, yet one booking is always missed
+  step3_zh: 调3个最便宜，但总缺一笔
+  step3_zh_hk: 調3個最平，但總有一宗欠櫃
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if a Hong Kong miss cost HK$800 too?
+  title_zh: 如果香港缺箱也要800港元呢？
+  title_zh_hk: 如果香港欠櫃都要800港元呢？
+  en: >-
+    Transfer question: if a missed Hong Kong booking also cost 800 dollars, would three moves still beat
+    two? Recompute only the terms that change.
+  zh: 迁移问题：如果香港每缺一箱也要八百港元，调三个还会比调两个便宜吗？只要重算会变的那几项。
+  zh_hk: 延伸問題：如果香港每欠一個貨櫃都要八百港元，調三個仲會唔會平過調兩個？只需要重計會變嘅嗰幾項。
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Count boxes by place and by chance
+  title_zh: 按地点和概率数空箱
+  title_zh_hk: 按地點同機會數空櫃
+  q1_en: Total supply can match total demand
+  q1_zh: 总供给可以等于总需求
+  q1_zh_hk: 總供應可以等於總需求
+  q2_en: Spread the risk you cannot remove
+  q2_zh: 消除不了的风险，就分摊开
+  q2_zh_hk: 消除唔到嘅風險，就分散開
+  s1_en: >-
+    Ten boxes for ten bookings settles nothing if the boxes sit at the wrong terminal. Price each shortage
+    where it happens, because a Shenzhen miss here costs far more than a Hong Kong one.
+  s1_zh: 十个空箱对十笔订舱，如果箱子放错码头，什么都解决不了。缺箱要按发生的地点计成本，因为这里深圳缺一箱比香港贵得多。
+  s1_zh_hk: 十個空櫃對十宗訂艙，如果貨櫃放錯碼頭，乜都解決唔到。欠櫃要按發生嘅地點計成本，因為呢度深圳欠一個貴過香港好多。
+  s2_en: >-
+    When the split is unknown at booking time, a plan that is perfect in one scenario can be costly in
+    the other. A middle choice can win on expected cost while never being perfect.
+  s2_zh: 预订时不知道需求分布，在一种情况下完美的方案，在另一种情况下可能很贵。折中的方案也许从不完美，却能让期望成本最低。
+  s2_zh_hk: 預訂嗰陣唔知道需求分佈，喺一種情況下完美嘅方案，喺另一種情況下可能好貴。折衷嘅方案可能永遠唔完美，但預期成本最低。
+  s3_en: >-
+    The operator, boxes, charges and chances are invented. The shipping statistics give context only;
+    they describe throughput, not any depot's inventory.
+  s3_zh: 运营商、空箱、费用和概率都是虚构的。航运统计只提供背景，反映的是吞吐量，不是哪个堆场的库存。
+  s3_zh_hk: 營運商、空櫃、收費同機會都係虛構嘅。航運統計只係提供背景，反映嘅係吞吐量，唔係任何堆場嘅存貨。
+duration_target_s: 194

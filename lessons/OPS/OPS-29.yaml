@@ -1,0 +1,339 @@
+id: OPS-29
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Ninety-five per cent service. Of what?
+title_zh: 服务水平达到百分之九十五，按什么算？
+title_zh_hk: 服務水平達九十五個百分點，量度的是甚麼？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-29
+  kicker_en: OPS-29
+  kicker_zh: OPS-29
+  kicker_zh_hk: OPS-29
+  title_en: Ninety-five per cent service. Of what?
+  title_zh: 服务水平达到百分之九十五，按什么算？
+  title_zh_hk: 服務水平達九十五個百分點，量度的是甚麼？
+  image: art/service-percentage-which-denominator-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Inventory service percentages can count different things: replenishment cycles without a shortage,
+    individual units supplied, or whole orders completed. A shared percentage without its denominator
+    is not a comparable service promise. This distributor and its demand log are fictional.
+  zh: >-
+    库存服务水平的百分比，可以算不同的东西：没有缺货的补货周期、供应了多少件，或者完成了多少张整单。只给一个百分比，不说分母，就不是可以比较的服务承诺。课堂上的经销商和需求日志都是虚构的。
+  zh_hk: >-
+    存貨服務水平嘅百分比，可以計唔同嘅嘢：冇缺貨嘅補貨周期、供應咗幾多件，或者完成咗幾多張整單。淨係俾一個百分比、唔講分母，就唔係可以比較嘅服務承諾。課堂上嘅分銷商同需求記錄都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Two policies, one headline
+  title_zh: 两种策略，同一个标题数字
+  title_zh_hk: 兩項政策，同一個標題數字
+  row1_en: Reported service
+  row1_zh: 报告的服务水平
+  row1_zh_hk: 報稱服務水平
+  row2_en: Test conditions
+  row2_zh: 试验条件
+  row2_zh_hk: 測試條件
+  row3_en: Primary objective
+  row3_zh: 首要目标
+  row3_zh_hk: 首要目標
+  col1_en: Policy A
+  col1_zh: 策略 A
+  col1_zh_hk: 政策 A
+  col2_en: Policy B
+  col2_zh: 策略 B
+  col2_zh_hk: 政策 B
+  c11_en: 95%; definition not supplied
+  c11_zh: 95%；尚未提供定义
+  c11_zh_hk: 95%；尚未提供定義
+  c12_en: 95%; definition not supplied
+  c12_zh: 95%；尚未提供定义
+  c12_zh_hk: 95%；尚未提供定義
+  c21_en: Same log and cost boundary
+  c21_zh: 需求日志和成本范围相同
+  c21_zh_hk: 需求記錄及成本範圍相同
+  c22_en: Same log and cost boundary
+  c22_zh: 需求日志和成本范围相同
+  c22_zh_hk: 需求記錄及成本範圍相同
+  c31_en: Fewest units not immediate
+  c31_zh: 无法立即供应的件数最少
+  c31_zh_hk: 未能即時供應的件數最少
+  c32_en: Fewest units not immediate
+  c32_zh: 无法立即供应的件数最少
+  c32_zh_hk: 未能即時供應的件數最少
+  footer_en: A late catch-up does not count as immediate
+  footer_zh: 事后补发不算即时供应
+  footer_zh_hk: 事後補發唔算即時供應
+  s1_en: >-
+    A Hong Kong distributor supplies one standard, non-safety-critical connector. Two teams propose replenishment
+    policies A and B for a bounded trial. Both report 95 per cent service from replays of the same demand
+    log, but neither summary says how service was counted.
+  s1_zh: >-
+    香港一家经销商供应一款标准、非安全关键的连接器。两个团队为一次有限的试验，分别提出补货策略A和B。两者都用同一份需求日志回放，报告服务水平百分之九十五，但摘要都没说服务是怎么算的。
+  s1_zh_hk: >-
+    香港一間分銷商供應一款標準、唔涉及安全關鍵嘅連接器。兩個團隊為一次有限度嘅試行，分別提出補貨政策A同B。兩者都用同一份需求記錄重播，報稱服務水平百分之九十五，但摘要都冇講服務係點計。
+  s2_en: >-
+    Both policies are feasible, with the same total cost, lead times and quality. Management's primary
+    objective is to minimise requested units not available immediately. It also wants effects on complete
+    orders and shortage-free cycles reported openly, and partial deliveries are allowed.
+  s2_zh: >-
+    两种策略都可行，总成本、提前期和质量都相同。管理层的首要目标，是让无法立即供应的需求件数最少；同时也要如实报告对整单和无缺货周期的影响。允许部分交付。
+  s2_zh_hk: >-
+    兩項政策都可行，總成本、前置時間同品質都一樣。管理層嘅首要目標，係令未能即時供應嘅需求件數最少；同時都要如實交代對整單同無缺貨周期嘅影響。容許部分交付。
+  s3_en: >-
+    A cycle is the interval between two scheduled replenishment arrivals. Immediate means available at
+    the original request. All requested demand, including unfilled units, stays in the denominator. Neither
+    summary is alleged to be false; their meanings are simply not yet established.
+  s3_zh: >-
+    一个周期，是两次计划补货到货之间的时间。即时供应，是指在原订单提出时就有货。所有需求件数，包括没供应的，都留在分母里。两份摘要都没有被指为造假，只是含义还没弄清楚。
+  s3_zh_hk: >-
+    一個周期，係兩次預定補貨到貨之間嘅時間。即時供應，係指原訂單提出嗰陣已經有貨。所有需求件數，包括未供應嘅，都留喺分母。兩份摘要都冇被指造假，只係意思仲未搞清楚。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Are the two 95 per cents equivalent?
+  title_zh: 两个95%等价吗？
+  title_zh_hk: 兩個95%係咪一樣？
+  en: >-
+    Can the two 95 per cent headlines justify treating A and B as equivalent? Which definitions and counts
+    do you need before choosing under the stated objective?
+  zh: 两个百分之九十五的标题数字，能否说明A和B等价？按既定目标作选择之前，你需要哪些定义和计数？
+  zh_hk: 兩個百分之九十五嘅標題數字，能唔能夠證明A同B一樣？按既定目標揀之前，你需要邊啲定義同點算？
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 3
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Twenty cycles, forty orders
+  title_zh: 二十个周期，四十张订单
+  title_zh_hk: 二十個周期，四十張訂單
+  row1_en: Cycles 1–10, first order
+  row1_zh: 第1–10周期第一单
+  row1_zh_hk: 1–10：每周期第一張
+  row2_en: Other orders, cycles 1–19
+  row2_zh: 第1–19周期其余订单
+  row2_zh_hk: 1–19：其餘訂單
+  row3_en: Cycle 20, first order
+  row3_zh: 第20周期第一单
+  row3_zh_hk: 20：第一張訂單
+  row4_en: Cycle 20, large order
+  row4_zh: 第20周期大单
+  row4_zh_hk: 20：大額訂單
+  col1_en: Orders × units requested
+  col1_zh: 订单数 × 每单件数
+  col1_zh_hk: 訂單數 × 每單件數
+  col2_en: A immediate per order
+  col2_zh: A每单即时供应
+  col2_zh_hk: A每單即時供應
+  col3_en: B immediate per order
+  col3_zh: B每单即时供应
+  col3_zh_hk: B每單即時供應
+  c11: 10 × 20
+  c12: '20'
+  c13: '15'
+  c21: 28 × 20
+  c22: '20'
+  c23: '20'
+  c31: 1 × 20
+  c32: '20'
+  c33: '20'
+  c41: 1 × 220
+  c42: '20'
+  c43: '220'
+  footer_en: Team A counts clean cycles; Team B counts units
+  footer_zh: A组算无缺货周期；B组算件数
+  footer_zh_hk: A隊計無缺貨周期；B隊計件數
+  s1_en: >-
+    The full log covers twenty consecutive replenishment cycles, with exactly two orders in each. There
+    are no other requests, cancellations or substitutions. Each order asks for 20 units, except the second
+    order in cycle 20, which asks for 220.
+  s1_zh: 完整日志涵盖连续二十个补货周期，每个周期正好两张订单，没有其他需求、取消或替代。每张订单要二十件，只有第二十个周期的第二张订单要二百二十件。
+  s1_zh_hk: >-
+    完整記錄涵蓋連續二十個補貨周期，每個周期啱啱好兩張訂單，冇其他需求、取消或者替代。每張訂單要二十件，只有第二十個周期嘅第二張訂單要二百二十件。
+  s2_en: >-
+    Policy A supplies every order in full, except the large order, where it supplies only 20. Policy B
+    supplies 15 of 20 on the first order of each of cycles 1 to 10, and everything else in full, including
+    the large order. Unfilled units are delivered later, outside the immediate score.
+  s2_zh: >-
+    策略A每张订单都足量供应，只有那张大单只供应了二十件。策略B在第一到第十个周期的第一张订单，都只供应二十件中的十五件，其余全部足量，包括那张大单。没供应的件数之后再补，不算即时供应。
+  s2_zh_hk: >-
+    政策A每張訂單都足量供應，只有嗰張大額訂單只供應咗二十件。政策B喺第一到第十個周期嘅第一張訂單，都只係供應二十件入面嘅十五件，其餘全部足量，包括嗰張大額訂單。未供應嘅件數之後再補，唔計入即時供應。
+  s3_en: >-
+    Team A counts cycles with no unmet immediate demand. Team B counts units filled immediately over units
+    requested. Also calculate complete-order service: orders filled entirely at once, over all original
+    orders. Do not split an incomplete order or average cycle percentages.
+  s3_zh: >-
+    A组算的是没有任何即时缺货的周期占比；B组算的是即时供应件数除以需求件数。另外也要算整单满足率：一次就完整供应的订单，除以全部原始订单。不要把不完整的订单拆开算，也不要直接平均各周期的百分比。
+  s3_zh_hk: >-
+    A隊計嘅係冇任何即時缺貨嘅周期比例；B隊計嘅係即時供應件數除以訂購件數。另外都要計整單滿足率：一次就完整供應嘅訂單，除以全部原本訂單。唔好將唔完整嘅訂單拆開計，亦都唔好直接平均各周期嘅百分比。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which policy enters the trial?
+  title_zh: 哪种策略进入试验？
+  title_zh_hk: 邊項政策進入試行？
+  en: >-
+    What are both policies' shortage-free cycle rates, unit fill rates and complete-order rates? Which
+    policy should enter the trial under the stated unit-based objective?
+  zh: 两种策略的无缺货周期占比、件数满足率和整单满足率各是多少？按以件数为准的既定目标，应该让哪种策略进入试验？
+  zh_hk: 兩項政策嘅無缺貨周期比例、件數滿足率同整單滿足率各係幾多？按以件數為準嘅既定目標，應該由邊項政策進入試行？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Count the common demand
+  title_zh: 汇总同一批需求
+  title_zh_hk: 點算共同的需求
+  step1_en: 40 orders, 1,000 units, 20 cycles
+  step1_zh: 40张订单，1,000件，20个周期
+  step1_zh_hk: 40張訂單，1,000件，20個周期
+  step2_en: >-
+    Policy A: 80% units, 95% cycles, 97.5% orders
+  step2_zh: 策略A：件数80%，周期95%，整单97.5%
+  step2_zh_hk: 政策A：件數80%，周期95%，整單97.5%
+  s1_en: >-
+    The headlines alone could not show equivalence. The log has 40 orders and 1,000 requested units. The
+    large order is 22 per cent of units but only one order in 40, or 2.5 per cent, in one of twenty cycles,
+    so each denominator weighs its shortage differently.
+  s1_zh: >-
+    单凭标题数字，不能说明两者等价。日志里有四十张订单、一千件需求。那张大单占件数的百分之二十二，却只是四十张订单中的一张，也就是百分之二点五，只落在二十个周期中的一个，所以不同分母给它的缺货不同权重。
+  s1_zh_hk: >-
+    淨係睇標題數字，唔能夠證明兩者一樣。記錄入面有四十張訂單、一千件需求。嗰張大額訂單佔件數百分之二十二，但只係四十張訂單入面嘅一張，即係百分之二點五，亦只係落喺二十個周期其中一個，所以唔同分母俾佢嘅缺貨唔同比重。
+  s2_en: >-
+    Policy A fills 800 of 1,000 units immediately, leaving 200 unavailable: unit fill is 80 per cent.
+    Only cycle 20 has a shortage, so 19 of 20 cycles, or 95 per cent, are shortage-free. Complete-order
+    service is 39 of 40, or 97.5 per cent.
+  s2_zh: >-
+    策略A即时供应一千件中的八百件，缺二百件，件数满足率百分之八十。只有第二十个周期缺货，所以二十个周期中有十九个无缺货，百分之九十五。整单满足率是四十张中的三十九张，百分之九十七点五。
+  s2_zh_hk: >-
+    政策A即時供應一千件入面嘅八百件，欠二百件，件數滿足率百分之八十。只有第二十個周期缺貨，所以二十個周期入面有十九個無缺貨，百分之九十五。整單滿足率係四十張入面嘅三十九張，百分之九十七點五。
+  s3_en: >-
+    Policy B misses five units on ten orders, 50 units in all, so it fills 950 of 1,000, or 95 per cent.
+    Ten cycles have a shortage, so only 50 per cent are shortage-free, and 30 of 40 orders, or 75 per
+    cent, are complete. Both teams' 95 per cent are correct, but they measure different things.
+  s3_zh: >-
+    策略B有十张订单各缺五件，共缺五十件，即时供应一千件中的九百五十件，百分之九十五。十个周期有缺货，无缺货周期只有百分之五十；四十张订单中三十张完整，百分之七十五。两组的百分之九十五都没算错，只是量的东西不同。
+  s3_zh_hk: >-
+    政策B有十張訂單各欠五件，共欠五十件，即時供應一千件入面嘅九百五十件，百分之九十五。十個周期有缺貨，無缺貨周期只有百分之五十；四十張訂單入面三十張完整，百分之七十五。兩隊嘅百分之九十五都冇計錯，只係量度嘅嘢唔同。
+  step3_en: >-
+    Policy B: 95% units, 50% cycles, 75% orders
+  step3_zh: 策略B：件数95%，周期50%，整单75%
+  step3_zh_hk: 政策B：件數95%，周期50%，整單75%
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Choose by the objective, disclose the trade-off
+  title_zh: 按目标选择，说清取舍
+  title_zh_hk: 按目標作選擇，交代取捨
+  step1_en: >-
+    B: 50 units missed, not 200
+  step1_zh: B缺50件，不是200件
+  step1_zh_hk: B欠50件，唔係200件
+  step2_en: >-
+    A: +45 points cycles, +22.5 points orders
+  step2_zh: A：周期高45个百分点，整单高22.5个百分点
+  step2_zh_hk: A：周期高45個百分點，整單高22.5個百分點
+  s1_en: >-
+    Choose B for the trial under the stated objective: 50 rather than 200 units unavailable immediately,
+    150 fewer. Its unit fill is 15 percentage points higher than A's.
+  s1_zh: 按既定目标，应选B进入试验：无法即时供应的是五十件，而不是二百件，少了一百五十件。B的件数满足率比A高十五个百分点。
+  s1_zh_hk: 按既定目標，應該揀B進入試行：未能即時供應嘅係五十件，而唔係二百件，少咗一百五十件。B嘅件數滿足率比A高十五個百分點。
+  s2_en: >-
+    Do not call B better on every measure. A has 45 percentage points more shortage-free cycles and 22.5
+    points more complete orders. If management prioritised complete orders or set a minimum order-service
+    level, the choice could change.
+  s2_zh: >-
+    不要说B在每项指标上都更好。A的无缺货周期占比高四十五个百分点，整单满足率高二十二点五个百分点。如果管理层优先保证整单，或者设置整单满足率下限，选择就可能改变。
+  s2_zh_hk: >-
+    唔好話B喺每項指標都好啲。A嘅無缺貨周期比例高四十五個百分點，整單滿足率高二十二點五個百分點。如果管理層優先保證整單，或者設定整單滿足率下限，揀法就可能改變。
+  s3_en: >-
+    Report all three labelled measures with counts and horizon. A late delivery cannot turn an initial
+    miss into an immediate success, and the replay does not guarantee that B will deliver 95 per cent
+    on every future demand path.
+  s3_zh: >-
+    三项指标都要标明名称，连同计数和时间范围一起报告。事后补发，不能把当初的缺货变成即时供应。这次回放也不能保证B在今后任何需求情况下都能做到百分之九十五。
+  s3_zh_hk: >-
+    三項指標都要標明名稱，連同點算同時間範圍一齊匯報。事後補發，唔可以將當初嘅缺貨變成即時供應。今次重播亦都唔能夠保證B喺將來任何需求情況之下都做到百分之九十五。
+  step3_en: Report all three measures with counts
+  step3_zh: 三项指标连同计数一起报告
+  step3_zh_hk: 三項指標連同點算一齊匯報
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: Which 95 per cent would a customer feel?
+  title_zh: 客户感受到的是哪个95%？
+  title_zh_hk: 客戶感受到嘅係邊個95%？
+  en: >-
+    Transfer question: a customer who places one large order cares about one measure, and a buyer of many
+    small orders cares about another. Which denominator matches each experience?
+  zh: 迁移问题：下一张大单的客户，关心的是一种指标；经常下小单的客户，关心的是另一种。哪个分母分别对应他们的感受？
+  zh_hk: 延伸問題：落一張大額訂單嘅客戶，關心嘅係一種指標；經常落細單嘅客戶，關心嘅係另一種。邊個分母分別對應佢哋嘅感受？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Name the denominator before comparing
+  title_zh: 比较之前，先说清分母
+  title_zh_hk: 比較之前，先講清分母
+  q1_en: Cycles, units and orders differ
+  q1_zh: 周期、件数、整单各不相同
+  q1_zh_hk: 周期、件數、整單各有不同
+  q2_en: Late is not immediate
+  q2_zh: 迟到不算即时
+  q2_zh_hk: 遲到唔算即時
+  s1_en: >-
+    Ask for the horizon, cycle boundaries, numerator, denominator, and whether a fill means units or complete
+    orders, before treating two service percentages as comparable.
+  s1_zh: 把两个服务百分比当作可比之前，先问清时间范围、周期边界、分子、分母，以及满足是按件数还是整单计算。
+  s1_zh_hk: 將兩個服務百分比當係可以比較之前，先問清楚時間範圍、周期界線、分子、分母，同埋滿足係按件數定整單計。
+  s2_en: >-
+    Pick the measure that matches the stated objective, then disclose the trade-offs on the others. Do
+    not split incomplete orders into smaller successes or average cycle percentages without demand weights.
+  s2_zh: 选与既定目标相符的指标，再把其他指标上的取舍说清楚。不要把不完整的订单拆成几张成功的小单，也不要不按需求加权就平均各周期的百分比。
+  s2_zh_hk: 揀同既定目標相符嘅指標，再將其他指標上嘅取捨講清楚。唔好將唔完整嘅訂單拆成幾張成功嘅細單，亦都唔好唔按需求加權就平均各周期嘅百分比。
+  s3_en: >-
+    The distributor, log and policies are fictional, and the cost equivalence is stipulated. Vendor metric
+    names and cutoffs vary, so printed definitions govern.
+  s3_zh: 这家经销商、需求日志和两种策略都是虚构的，成本相同也是题目设定。各厂商的指标名称和时限不同，应以书面定义为准。
+  s3_zh_hk: 呢間分銷商、需求記錄同兩項政策都係虛構嘅，成本相同亦都係題目設定。各廠商嘅指標名稱同時限都唔同，應以書面定義為準。
+duration_target_s: 194

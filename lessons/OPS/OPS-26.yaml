@@ -1,0 +1,338 @@
+id: OPS-26
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Ninety-eight per cent at every stage. What leaves the line?
+title_zh: 每道工序的合格率都是百分之九十八，最终能下线多少？
+title_zh_hk: 每道工序都有九十八個百分點的合格率，最終有多少成品下線？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-26
+  kicker_en: OPS-26
+  kicker_zh: OPS-26
+  kicker_zh_hk: OPS-26
+  title_en: Ninety-eight per cent at every stage. What leaves the line?
+  title_zh: 每道工序的合格率都是百分之九十八，最终能下线多少？
+  title_zh_hk: 每道工序都有九十八個百分點的合格率，最終有多少成品下線？
+  image: art/same-pass-rate-different-flow-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Quality guidance separates units accepted on their first attempt from units accepted only after repair
+    and retesting. A high final acceptance figure can hide substantial extra work. This two-stage production
+    exercise is fictional, not a reported factory result.
+  zh: >-
+    质量管理的指引，会把一次就合格的产品，和修理、复检后才合格的产品分开计算。最终合格率很高，也可能掩盖大量额外工作。这个两道工序的生产练习是虚构的，不是哪家工厂公布的结果。
+  zh_hk: >-
+    品質管理嘅指引，會將首次就合格嘅產品，同修理、重驗之後先合格嘅產品分開計。最終合格率就算好高，都可能掩蓋大量額外工作。呢個兩道工序嘅生產練習係虛構嘅，唔係邊間工廠公布嘅結果。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Same 10,000 starts
+  title_zh: 投产量均为10,000件
+  title_zh_hk: 同樣投產10,000件
+  row1_en: No improvement
+  row1_zh: 不做改进
+  row1_zh_hk: 不作改善
+  row2_en: Project A
+  row2_zh: 项目A
+  row2_zh_hk: 方案 A
+  row3_en: Project B
+  row3_zh: 项目B
+  row3_zh_hk: 方案 B
+  col1_en: Stage A reported pass
+  col1_zh: A工序看板合格率
+  col1_zh_hk: 工序 A 所報合格率
+  col2_en: Stage B reported pass
+  col2_zh: B工序看板合格率
+  col2_zh_hk: 工序 B 所報合格率
+  col3_en: Project cost
+  col3_zh: 项目成本
+  col3_zh_hk: 方案費用
+  c11: 98%
+  c12: 98%
+  c13_en: None
+  c13_zh: 无
+  c13_zh_hk: 無
+  c21: 99%
+  c22: 98%
+  c23: HK$20,000
+  c31: 98%
+  c32: 99%
+  c33: HK$20,000
+  footer_en: >-
+    Goal: most conforming finished units; fund one project
+  footer_zh: 目标：合格成品最多；只能做一个项目
+  footer_zh_hk: 目標：合格成品最多；只可以做一個方案
+  s1_en: >-
+    You manage a fictional Hong Kong producer of reusable display stands. A fixed batch of 10,000 units
+    passes through fitting stage A and finishing stage B. Only units meeting the specification at A enter
+    B, only units meeting the final specification ship, and no defect is waived.
+  s1_zh: >-
+    你管理香港一家虚构的企业，生产可重复使用的展示架。一批固定的一万件产品，要经过A装配工序和B整饰工序。只有在A符合规格的产品才进入B，只有符合最终规格的产品才能出货，任何缺陷都不能放行。
+  s1_zh_hk: >-
+    你管理一間虛構嘅香港企業，生產可重用嘅展示架。一批固定嘅一萬件產品，要經過A裝配工序同B修飾工序。只有喺A符合規格嘅產品先入B，只有符合最終規格嘅產品先可以出貨，任何缺陷都唔可以放行。
+  s2_en: >-
+    You can fund one of two improvements, each costing 20,000 dollars. The objective is the most conforming
+    finished units from this batch. First-pass performance and rework must also be reported, but they
+    are not the ranking criterion. Both fit within safe staffing, capacity and the deadline.
+  s2_zh: >-
+    两个改进项目每个都要两万港元，你只能做一个。目标是这批产品的合格成品最多。一次合格表现和返工量也要报告，但不是排序标准。两个项目都在安全人手、产能和期限之内。
+  s2_zh_hk: >-
+    兩個改善方案每個都要兩萬港元，你只可以揀一個。目標係呢批產品嘅合格成品最多。首次合格表現同返工量都要匯報，但唔係排名標準。兩個方案都喺安全人手、產能同限期之內。
+  s3_en: >-
+    The dashboard reports 98 per cent pass at A and 98 per cent at B. Project A raises A's figure to 99
+    per cent; Project B raises B's. The labels do not say whether a pass is first-time acceptance or acceptance
+    after rework, so treat the summary as incomplete evidence.
+  s3_zh: >-
+    看板显示A的合格率百分之九十八，B也是百分之九十八。项目A把A的数字提高到百分之九十九，项目B则提高B的数字。标签没有说明合格是一次合格，还是返工后合格，所以这份摘要只能算不完整的证据。
+  s3_zh_hk: >-
+    看板顯示A嘅合格率係百分之九十八，B都係百分之九十八。方案A將A嘅數字提升到百分之九十九，方案B就提升B嘅數字。標籤冇講明合格係首次合格，定係返工之後合格，所以呢份摘要只可以當係唔完整嘅證據。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Project A, Project B, or neither yet?
+  title_zh: 项目A、项目B，还是暂不选？
+  title_zh_hk: 方案A、方案B，定係暫時唔揀？
+  en: >-
+    Would the dashboard justify preferring Project A, Project B, or neither yet, for finished output?
+    State the missing definition you need before multiplying its percentages.
+  zh: 单看看板，能否说明为了成品产出应选项目A、项目B，还是暂时都不选？请说出在把这些百分比相乘之前，还缺少哪个定义。
+  zh_hk: 單睇看板，能唔能夠講到為咗成品產出應該揀方案A、方案B，定係暫時都唔揀？請講出喺將呢啲百分比相乘之前，仲欠缺邊個定義。
+- id: reveal
+  visual: table_grid
+  seconds: 26
+  rows: 2
+  cols: 3
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: The two 98s measure different things
+  title_zh: 两个98%量的不是同一回事
+  title_zh_hk: 兩個98%量度嘅唔係同一樣嘢
+  row1_en: Stage A, of 10,000 starts
+  row1_zh: A工序，投产10,000件
+  row1_zh_hk: 工序A，投產10,000件
+  row2_en: Stage B, of units entering
+  row2_zh: B工序，按进入件数
+  row2_zh_hk: 工序B，按進入件數
+  col1_en: Now
+  col1_zh: 现在
+  col1_zh_hk: 而家
+  col2_en: With its project
+  col2_zh: 实施对应项目后
+  col2_zh_hk: 採用對應方案後
+  col3_en: Reported pass counts
+  col3_zh: 看板合格率包括
+  col3_zh_hk: 所報合格率計算
+  c11_en: 9,000 first + 800 reworked
+  c11_zh: 一次合格9,000＋返工合格800
+  c11_zh_hk: 首次合格9,000＋返工合格800
+  c12_en: 9,100 first + 800 reworked
+  c12_zh: 一次合格9,100＋返工合格800
+  c12_zh_hk: 首次合格9,100＋返工合格800
+  c13_en: Includes rework
+  c13_zh: 含返工后合格
+  c13_zh_hk: 包括返工後合格
+  c21_en: 98% first; half of 2% saved
+  c21_zh: 一次合格98%；2%中一半救回
+  c21_zh_hk: 首次合格98%；2%中一半救返
+  c22_en: 99% first; half of 1% saved
+  c22_zh: 一次合格99%；1%中一半救回
+  c22_zh_hk: 首次合格99%；1%中一半救返
+  c23_en: First pass only
+  c23_zh: 只计一次合格
+  c23_zh_hk: 只計首次合格
+  footer_en: One rework attempt each; the rest are scrapped
+  footer_zh: 每件只返工一次，其余报废
+  footer_zh_hk: 每件只返工一次，其餘報廢
+  s1_en: >-
+    At A, the reported figure includes successful rework. Of 10,000 starts, 9,000 pass first time, 800
+    pass after one repair and retest, and 200 are scrapped. With Project A, 9,100 pass first time, 800
+    are reworked successfully and 100 are scrapped.
+  s1_zh: >-
+    A的看板合格率包括返工后合格的产品。一万件投产，九千件一次合格，八百件经一次修理复检后合格，二百件报废。实施项目A后，九千一百件一次合格，八百件返工后合格，一百件报废。
+  s1_zh_hk: >-
+    A所報嘅合格率包括返工後合格嘅產品。一萬件投產，九千件首次合格，八百件經一次修理重驗後合格，二百件報廢。採用方案A之後，九千一百件首次合格，八百件返工後合格，一百件報廢。
+  s2_en: >-
+    At B, the reported figure is first-pass acceptance divided by all units entering B. Now 98 per cent
+    pass first time; of the other 2 per cent, half pass after one rework attempt and half are scrapped.
+    Project B raises first pass to 99 per cent, and half of the remaining 1 per cent are saved.
+  s2_zh: >-
+    B的看板合格率，是一次合格件数除以进入B的总件数。现在百分之九十八一次合格，其余百分之二返工一次后，一半合格、一半报废。项目B把一次合格率提高到百分之九十九，剩下的百分之一也有一半救回。
+  s2_zh_hk: >-
+    B所報嘅合格率，係首次合格件數除以入B嘅總件數。而家百分之九十八首次合格，其餘百分之二返工一次之後，一半合格、一半報廢。方案B將首次合格率提升到百分之九十九，餘下嘅百分之一都有一半救返。
+  s3_en: >-
+    These B rates apply equally to units that passed A first time and those reworked at A. Rework attempts
+    are not new units in the denominator. Count unique finished units, units with no rework anywhere,
+    and rework attempts.
+  s3_zh: >-
+    无论产品在A是一次合格，还是返工后合格，进入B后都适用同样的比率。返工不算新投入，不计入分母。请分别计算不重复的成品件数、全程无返工的件数，以及返工次数。
+  s3_zh_hk: >-
+    無論產品喺A係首次合格，定係返工後合格，入咗B都用同樣嘅比率。返工唔會喺分母另計做新嘅一件。請分別計出唔重複嘅成品件數、全程無返工嘅件數，同埋返工次數。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which project ships more good units?
+  title_zh: 哪个项目出更多合格成品？
+  title_zh_hk: 邊個方案出更多合格成品？
+  en: >-
+    Using the route sheets, which project gives more conforming finished units? How would you report its
+    output and its no-rework yield without confusing the two?
+  zh: 根据流转记录，哪个项目能产出更多合格成品？你会怎样分别报告它的成品产出和全程无返工合格率，避免把两者混淆？
+  zh_hk: 根據流程記錄，邊個方案可以出更多合格成品？你會點樣分別匯報佢嘅成品產出同無返工合格率，先唔會混淆兩者？
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Reconcile the unchanged line
+  title_zh: 核对未改进时的产线流转
+  title_zh_hk: 核對未改善時的生產流向
+  step1_en: 9,800 enter B; 99% finally pass
+  step1_zh: 9,800件进入B；最终合格99%
+  step1_zh_hk: 9,800件入B；最終合格99%
+  step2_en: >-
+    Finished output: 9,702
+  step2_zh: 成品产出：9,702件
+  step2_zh_hk: 成品產出：9,702件
+  s1_en: >-
+    The opening percentages could not settle the choice. The defensible first answer was to withhold a
+    ranking and ask what a pass counts, what enters each denominator, and where failed units go.
+  s1_zh: 开头给出的百分比，不能决定该选哪个。第一轮站得住的回答，是先不排序，并追问：合格算的是什么，每个分母包括什么，不合格的产品去了哪里。
+  s1_zh_hk: 開場俾嘅百分比，唔足以決定揀邊個。第一輪站得住腳嘅答案，係暫時唔排名，並追問：合格計嘅係乜嘢，每個分母包括乜嘢，唔合格嘅產品去咗邊。
+  s2_en: >-
+    A sends 9,000 plus 800, or 9,800 units to B. B accepts 98 per cent first time plus half of the other
+    2 per cent, a final acceptance of 99 per cent. Baseline output is 9,800 times 0.99, or 9,702 finished
+    units.
+  s2_zh: >-
+    A送九千加八百，也就是九千八百件进入B。B一次合格百分之九十八，再加上其余百分之二中的一半，最终合格率是百分之九十九。基准成品产出是九千八百乘零点九九，等于九千七百零二件。
+  s2_zh_hk: >-
+    A送九千加八百，即係九千八百件入B。B首次合格百分之九十八，再加其餘百分之二入面嘅一半，最終合格率係百分之九十九。基準成品產出係九千八百乘零點九九，等於九千七百零二件。
+  s3_en: >-
+    Units with no rework anywhere are 9,000 times 0.98, or 8,820, which is 88.2 per cent of starts. Multiplying
+    the two dashboard figures gives 96.04 per cent, which is neither the final yield nor the no-rework
+    yield.
+  s3_zh: >-
+    全程无返工的件数是九千乘零点九八，等于八千八百二十件，占投产的百分之八十八点二。把看板上两个数字相乘，得到百分之九十六点零四，既不是最终合格率，也不是无返工合格率。
+  s3_zh_hk: >-
+    全程無返工嘅件數係九千乘零點九八，等於八千八百二十件，佔投產嘅百分之八十八點二。將看板上兩個數字相乘，得出百分之九十六點零四，既唔係最終合格率，亦都唔係無返工合格率。
+  step3_en: >-
+    No rework anywhere: 8,820 (88.2%)
+  step3_zh: 全程无返工：8,820件（88.2%）
+  step3_zh_hk: 全程無返工：8,820件（88.2%）
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Compare finished units on one basis
+  title_zh: 用同一口径比较成品件数
+  title_zh_hk: 以同一口徑比較成品件數
+  step1_en: >-
+    Project A: 9,801 finished
+  step1_zh: 项目A：成品9,801件
+  step1_zh_hk: 方案A：成品9,801件
+  step2_en: >-
+    Project B: 9,751 finished
+  step2_zh: 项目B：成品9,751件
+  step2_zh_hk: 方案B：成品9,751件
+  s1_en: >-
+    Project A sends 9,100 plus 800, or 9,900 units to B, which still finally accepts 99 per cent: 9,801
+    finished. Project B leaves 9,800 entering B, which now finally accepts 99.5 per cent: 9,751. Choose
+    Project A: 50 more finished units at equal cost.
+  s1_zh: >-
+    项目A送九千一百加八百，也就是九千九百件进入B，B最终合格率仍是百分之九十九，成品九千八百零一件。项目B进入B的仍是九千八百件，最终合格率变成百分之九十九点五，成品九千七百五十一件。应选项目A，同样成本多出五十件成品。
+  s1_zh_hk: >-
+    方案A送九千一百加八百，即係九千九百件入B，B最終合格率仍然係百分之九十九，成品九千八百零一件。方案B入B嘅仍然係九千八百件，最終合格率變成百分之九十九點五，成品九千七百五十一件。應該揀方案A，同樣成本多五十件成品。
+  s2_en: >-
+    Report the hidden work too. Project A has 9,100 times 0.98, or 8,918 units with no rework, 89.18 per
+    cent; its final yield is 98.01 per cent. Project B has 8,910 no-rework units, 89.10 per cent, and
+    a final yield of 97.51 per cent.
+  s2_zh: >-
+    看板看不见的工作量也要报告。项目A全程无返工的件数是九千一百乘零点九八，八千九百一十八件，即百分之八十九点一八，最终合格率百分之九十八点零一。项目B无返工八千九百一十件，即百分之八十九点一，最终合格率百分之九十七点五一。
+  s2_zh_hk: >-
+    數字背後嘅返工都要匯報。方案A全程無返工嘅件數係九千一百乘零點九八，八千九百一十八件，即係百分之八十九點一八，最終合格率百分之九十八點零一。方案B無返工八千九百一十件，即係百分之八十九點一，最終合格率百分之九十七點五一。
+  s3_en: >-
+    Project A needs 800 rework attempts at A and 198 at B, 998 in total. Project B needs 800 plus 98,
+    or 898. These are attempts, not necessarily different units. B lowers rework more, but that does not
+    overturn A under this objective and capacity.
+  s3_zh: >-
+    项目A在A工序返工八百次，在B返工一百九十八次，合计九百九十八次。项目B是八百加九十八，八百九十八次。这些是返工次数，不一定是不同的产品。项目B返工较少，但在这个目标和产能条件下，不改变选A的结论。
+  s3_zh_hk: >-
+    方案A喺工序A返工八百次，喺B返工一百九十八次，合共九百九十八次。方案B係八百加九十八，八百九十八次。呢啲係返工次數，唔一定係唔同嘅產品。方案B返工少啲，但喺呢個目標同產能條件之下，唔會推翻揀A嘅結論。
+  step3_en: >-
+    Rework attempts: A 998, B 898
+  step3_zh: 返工次数：A 998次，B 898次
+  step3_zh_hk: 返工次數：A 998次，B 898次
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: When would Project B win?
+  title_zh: 什么情况下应选项目B？
+  title_zh_hk: 乜嘢情況下應該揀方案B？
+  en: >-
+    Transfer question: if rework capacity were genuinely limited, or the objective rewarded avoided rework,
+    how could the preferred project change? Neither condition is present in this case.
+  zh: 迁移问题：如果返工产能真的有限，或者目标改为重视减少返工，选择可能怎样改变？本案例并不存在这两种情况。
+  zh_hk: 延伸問題：如果返工產能真係有限，或者目標改為重視減少返工，揀法可能點樣改變？今次個案並冇呢兩種情況。
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Define the pass before you multiply
+  title_zh: 先定义合格，再相乘
+  title_zh_hk: 先定義合格，再相乘
+  q1_en: A pass after repair is not a first pass
+  q1_zh: 修理后合格不算一次合格
+  q1_zh_hk: 修理後先合格唔算首次合格
+  q2_en: Reconcile every start
+  q2_zh: 每件投产都要对账
+  q2_zh_hk: 每件投產都要對數
+  s1_en: >-
+    Check what each pass counts and what enters each denominator before chaining stage percentages. Trace
+    every start into finished output or scrap, and report final yield and no-rework yield separately.
+  s1_zh: 把各工序的百分比连乘之前，先弄清每个合格率算的是什么、分母包括什么。把每件投产追踪到成品或报废，并分别报告最终合格率和无返工合格率。
+  s1_zh_hk: 將各工序嘅百分比連乘之前，先搞清楚每個合格率計嘅係乜嘢、分母包括乜嘢。將每件投產追蹤到成品或者報廢，並分別匯報最終合格率同無返工合格率。
+  s2_en: >-
+    Do not bypass inspection or ship failed units to improve a percentage. A better headline percentage
+    is not enough to show a better end-to-end flow.
+  s2_zh: 不能为了让百分比好看，就跳过检验或把不合格品出货。标题上的百分比好看，不足以证明整条流程更好。
+  s2_zh_hk: 唔可以為咗令百分比好睇，就跳過檢驗或者將唔合格產品出貨。標題上嘅百分比好睇，唔足以證明成條流程更好。
+  s3_en: >-
+    The producer and percentages are fictional planning assumptions, not a reported factory result. Applying
+    B's rates to both A cohorts is stated, not an unstated independence claim.
+  s3_zh: 这家企业和所有百分比都是虚构的计划假设，不是工厂公布的结果。B的比率同样适用于两类A产品，是题目明确给定的，不是暗中假设独立。
+  s3_zh_hk: 呢間企業同所有百分比都係虛構嘅計劃假設，唔係工廠公布嘅結果。B嘅比率同樣適用於兩類A產品，係題目明確講明，唔係暗中假設獨立。
+duration_target_s: 194

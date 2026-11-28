@@ -1,0 +1,314 @@
+id: OPS-25
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: The most units sold. The most trips walked?
+title_zh: 销量最多，拣货跑的趟数也最多？
+title_zh_hk: 銷量最高，揀貨走的趟數也最多？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-25
+  kicker_en: OPS-25
+  kicker_zh: OPS-25
+  kicker_zh_hk: OPS-25
+  title_en: The most units sold. The most trips walked?
+  title_zh: 销量最多，拣货跑的趟数也最多？
+  title_zh_hk: 銷量最高，揀貨走的趟數也最多？
+  image: art/units-sold-trips-walked-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    On 12 August 2020, DHL announced its IDEA warehouse software, describing growing online order volumes
+    with smaller shipments, and a tool that grouped orders and improved picking routes. That is a company
+    account, not proof of a slotting rule. This warehouse and every figure are invented.
+  zh: >-
+    二零二零年八月十二日，DHL发布了仓库管理软件IDEA。公告提到线上订单越来越多、单批发货量越来越小，并介绍这款工具如何把订单分组、优化拣货路线。这是企业自己的说法，不能证明某种储位分配规则有效。课堂上的仓库和全部数字都是虚构的。
+  zh_hk: >-
+    二零二零年八月十二日，DHL公布咗佢嘅貨倉軟件IDEA。公告提到網上訂單越嚟越多、每批出貨量越嚟越細，並介紹呢套工具點樣將訂單分組、改善揀貨路線。呢個係企業自己嘅講法，唔能夠證明某種貨位分配規則有效。課堂上嘅貨倉同全部數字都係虛構嘅。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 3
+  cols: 2
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Two nearby bays to fill
+  title_zh: 两个近端储位待分配
+  title_zh_hk: 兩個近處貨位要分配
+  row1_en: Presentation boxes
+  row1_zh: 礼盒
+  row1_zh_hk: 展示盒
+  row2_en: Adapter pouches
+  row2_zh: 适配器收纳袋
+  row2_zh_hk: 轉接器收納袋
+  row3_en: Label rolls
+  row3_zh: 成卷标签
+  row3_zh_hk: 成卷標籤
+  col1_en: Units due this week
+  col1_zh: 本周应发件数
+  col1_zh_hk: 本星期應出貨件數
+  col2_en: Near bays required
+  col2_zh: 所需近端储位数
+  col2_zh_hk: 所需近處貨位數
+  c11: 1,200
+  c12: '2'
+  c21: '600'
+  c22: '1'
+  c31: '200'
+  c32: '1'
+  footer_en: >-
+    Visit and back: 20 m near, 80 m far
+  footer_zh: 往返一趟：近处20米，远处80米
+  footer_zh_hk: 來回一趟：近處20米，遠處80米
+  s1_en: >-
+    You manage a fictional Hong Kong accessories wholesaler before a fixed one-week order book is picked.
+    Two empty bays near dispatch are free. Layout A puts bulky presentation boxes in both bays. Layout
+    BC puts adapter pouches in one and label rolls in the other.
+  s1_zh: >-
+    你管理一家虚构的香港配件批发商，下周的订单已经固定，即将拣货。发货区附近有两个空储位。布局A把体积大的礼盒放进两个储位；布局BC把适配器收纳袋放一个，成卷标签放另一个。
+  s1_zh_hk: >-
+    你管理一間虛構嘅香港配件批發商，一個星期嘅訂單已經固定，就快揀貨。出貨區附近有兩個空貨位。佈局A將大件嘅展示盒放晒入兩個貨位；佈局BC就將轉接器收納袋放一個，成卷標籤放另一個。
+  s2_en: >-
+    The table shows units due this week, not revenue or number of orders. The team has not checked how
+    units are grouped into picking requests. Every location passed the site's handling and storage review,
+    and boxes cannot share a bay with either compact product.
+  s2_zh: >-
+    表中是本周应发的件数，不是收入，也不是订单数。团队还没核查这些件数怎样组成一笔笔拣货要求。所有储位都通过了现场的搬运和存储审核，礼盒也不能和两种小件商品共用储位。
+  s2_zh_hk: >-
+    表入面係本星期應出貨嘅件數，唔係收入，亦都唔係訂單數目。團隊仲未查核呢啲件數點樣組成一項項揀貨要求。所有貨位都通過咗現場嘅搬運同存放審核，展示盒亦都唔可以同兩種細件產品共用貨位。
+  s3_en: >-
+    Each picking visit goes from dispatch to one product and back: 20 metres for a nearby location, 80
+    for a farther one. Each request is served separately, with no batching. Minimise total picking travel,
+    not headcount or a worker speed target.
+  s3_zh: >-
+    每趟拣货都是从发货区走到一种商品再回来：近端储位往返二十米，远端八十米。每笔要求单独处理，不合并拣货。目标是总拣货路程最短，不是减人手，也不是要求员工走快些。
+  s3_zh_hk: >-
+    每趟揀貨都係由出貨區行去一種產品再返嚟：近處貨位來回二十米，遠處八十米。每項要求分開處理，唔合併揀貨。目標係總揀貨路程最短，唔係減人手，亦都唔係要員工行快啲。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Near bays for boxes, or pouches and rolls?
+  title_zh: 近端储位给礼盒，还是收纳袋和标签？
+  title_zh_hk: 近處貨位俾展示盒，定係收納袋同標籤？
+  en: >-
+    Would you provisionally give the two nearby bays to presentation boxes, or to adapter pouches and
+    label rolls? Explain what the unit-sales table can and cannot tell you about travel.
+  zh: 你会暂定把两个近端储位给礼盒，还是给适配器收纳袋和成卷标签？请说明销量件数表能告诉你什么、不能告诉你什么。
+  zh_hk: 你會暫時將兩個近處貨位俾展示盒，定係俾轉接器收納袋同成卷標籤？請講出銷量件數表可以話你知乜嘢、唔可以話你知乜嘢。
+- id: reveal
+  visual: table_grid
+  seconds: 24
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: Units become separate visits
+  title_zh: 件数变成单独往返趟数
+  title_zh_hk: 件數變成獨立揀貨趟數
+  row1_en: Presentation boxes
+  row1_zh: 礼盒
+  row1_zh_hk: 展示盒
+  row2_en: Adapter pouches
+  row2_zh: 适配器收纳袋
+  row2_zh_hk: 轉接器收納袋
+  row3_en: Label rolls
+  row3_zh: 成卷标签
+  row3_zh_hk: 成卷標籤
+  col1_en: Units per request
+  col1_zh: 每笔件数
+  col1_zh_hk: 每項要求的件數
+  col2_en: Separate visits
+  col2_zh: 单独往返趟数
+  col2_zh_hk: 獨立揀貨趟數
+  c11: '40'
+  c12: '30'
+  c21: '2'
+  c22: '300'
+  c31: '1'
+  c32: '200'
+  footer_en: Complete counts that reconcile to the units
+  footer_zh: 完整计数，与件数相符
+  footer_zh_hk: 完整計數，同件數吻合
+  s1_en: >-
+    The team now checks the same fixed order book. All 1,200 presentation boxes leave in 30 full-carton
+    requests of 40 boxes each. The 600 adapter pouches leave in 300 requests of two each, and the 200
+    label rolls in 200 requests of one each.
+  s1_zh: >-
+    团队现在核查了同一份固定订单。一千二百个礼盒，分成三十笔整箱要求，每笔四十个。六百个适配器收纳袋分成三百笔，每笔两个；二百卷标签分成二百笔，每笔一卷。
+  s1_zh_hk: >-
+    團隊而家查核咗同一份固定訂單。一千二百個展示盒，分成三十項整箱要求，每項四十個。六百個轉接器收納袋分成三百項，每項兩個；二百卷標籤分成二百項，每項一卷。
+  s2_en: >-
+    Each request needs exactly one separate dispatch-to-product-and-back visit. These are complete counts,
+    not average order sizes, and they reconcile to the original unit totals.
+  s2_zh: 每笔要求都正好需要一趟单独往返。这些是完整的计数，不是平均订单规模，而且和原来的件数合计相符。
+  s2_zh_hk: 每項要求都啱啱好需要一趟獨立嘅來回。呢啲係完整計數，唔係平均訂單大細，而且同原本嘅件數合計吻合。
+  s3_en: >-
+    Storage, trolley capacity, no batching and no replenishment are unchanged, both layouts remain feasible,
+    and nothing has moved yet. Compare all three products in each layout, including those left farther
+    away. No wage rate, walking speed or cash saving is supplied.
+  s3_zh: >-
+    储位、推车容量、不合并拣货、不补货这些条件都不变，两种布局仍然可行，货物也还没搬。请比较每种布局下三种商品的路程，包括留在远处的商品。题目没有提供工资、步速或现金节省。
+  s3_zh_hk: >-
+    貨位、手推車容量、唔合併揀貨、唔補貨呢啲條件都唔變，兩種佈局仍然可行，貨物亦都未搬。請比較每種佈局下三種產品嘅路程，包括留喺遠處嘅產品。題目冇提供工資、步速或者現金節省。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Which layout walks less?
+  title_zh: 哪种布局走得少？
+  title_zh_hk: 邊種佈局行得少？
+  en: >-
+    Which layout would you now choose to minimise the week's picking travel? Calculate total distance
+    for both layouts, and explain why a unit-sales ranking is not a pick-visit ranking.
+  zh: 要让这一周的拣货路程最短，你现在会选哪种布局？请算出两种布局的总路程，并说明为什么销量件数的排名不等于拣货趟数的排名。
+  zh_hk: 要令呢個星期嘅揀貨路程最短，你而家會揀邊種佈局？請計出兩種佈局嘅總路程，並講出點解銷量件數嘅排名唔等於揀貨趟數嘅排名。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 24
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Count visits, not pieces
+  title_zh: 数趟数，不数件数
+  title_zh_hk: 數趟數，不數件數
+  step1_en: >-
+    Boxes: 1,200 units, 30 visits
+  step1_zh: 礼盒：1,200件，30趟
+  step1_zh_hk: 展示盒：1,200件，30趟
+  step2_en: >-
+    Pouches and rolls: 800 units, 500 visits
+  step2_zh: 收纳袋和标签：800件，500趟
+  step2_zh_hk: 收納袋同標籤：800件，500趟
+  s1_en: >-
+    The 1,200 boxes produce only 30 visits, because each request takes a full carton. The pouches and
+    rolls produce 500 visits from only 800 units. Sales units measure product flow; separate visits measure
+    repeated travel.
+  s1_zh: >-
+    一千二百个礼盒只要三十趟，因为每笔要求拿一整箱。收纳袋和标签只有八百件，却要五百趟。销量件数衡量的是货物流量，单独往返趟数衡量的才是重复走的路。
+  s1_zh_hk: >-
+    一千二百個展示盒只需要三十趟，因為每項要求拎一整箱。收納袋同標籤得八百件，卻要五百趟。銷量件數量度嘅係貨物流量，獨立揀貨趟數量度嘅先係重複要行嘅路。
+  s2_en: >-
+    Before the breakdown, preferring boxes because they sell more units was a plausible heuristic, not
+    a travel result. Preferring BC was also provisional: being compact does not show how often staff visit
+    a location.
+  s2_zh: >-
+    在拿到细分数据之前，因为礼盒卖得多就优先给它，是说得通的初步判断，但不是算出来的路程结果。偏向BC也只是暂定：体积小，不能说明员工多常去那个储位。
+  s2_zh_hk: >-
+    喺攞到細分數據之前，因為展示盒賣得多就優先俾佢，係講得通嘅初步判斷，但唔係計出嚟嘅路程結果。傾向BC都只係暫定：體積細，唔代表員工幾常去嗰個貨位。
+  s3_en: >-
+    Each visit moved from far to near saves 80 minus 20, or 60 metres. Neither revenue nor stock value
+    is the decision metric here; the count of separate visits is.
+  s3_zh: 每一趟从远处搬到近处，可以省八十减二十，也就是六十米。这里决策看的不是收入，也不是存货价值，而是单独往返的趟数。
+  s3_zh_hk: 每一趟由遠處搬到近處，可以慳八十減二十，即係六十米。呢度決策睇嘅唔係收入，亦都唔係存貨價值，而係獨立揀貨嘅趟數。
+  step3_en: Each far-to-near move saves 60 m
+  step3_zh: 每趟从远搬近省60米
+  step3_zh_hk: 每趟由遠搬近慳60米
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Compare both complete layouts
+  title_zh: 比较两种布局的总路程
+  title_zh_hk: 全面比較兩種佈局
+  step1_en: >-
+    Layout A: 40,600 m
+  step1_zh: 布局A：40,600米
+  step1_zh_hk: 佈局A：40,600米
+  step2_en: >-
+    Layout BC: 12,400 m
+  step2_zh: 布局BC：12,400米
+  step2_zh_hk: 佈局BC：12,400米
+  s1_en: >-
+    Layout A needs 30 times 20, plus 300 times 80, plus 200 times 80: 40,600 metres. Layout BC needs 30
+    times 80, plus 300 times 20, plus 200 times 20: 12,400 metres.
+  s1_zh: 布局A是三十乘二十，加三百乘八十，再加二百乘八十，等于四万零六百米。布局BC是三十乘八十，加三百乘二十，再加二百乘二十，等于一万二千四百米。
+  s1_zh_hk: 佈局A係三十乘二十，加三百乘八十，再加二百乘八十，等於四萬零六百米。佈局BC係三十乘八十，加三百乘二十，再加二百乘二十，等於一萬二千四百米。
+  s2_en: >-
+    BC saves 28,200 metres, or 28.2 kilometres, across the whole team's week, not one person's shift.
+    Check: all three far would be 530 visits times 80, or 42,400 metres. Boxes near save 1,800; pouches
+    and rolls near save 30,000.
+  s2_zh: >-
+    BC少走二万八千二百米，即二十八点二公里，这是全队一周的路程，不是一个人一班的路程。验算：三种都放远处，是五百三十趟乘八十，等于四万二千四百米。礼盒放近处省一千八百米，收纳袋和标签放近处省三万米。
+  s2_zh_hk: >-
+    BC少行二萬八千二百米，即係二十八點二公里，呢個係全隊一個星期嘅路程，唔係一個人一更嘅路程。驗算：三種都放遠處，係五百三十趟乘八十，等於四萬二千四百米。展示盒放近處慳一千八百米，收納袋同標籤放近處慳三萬米。
+  s3_en: >-
+    BC is the better of the two feasible layouts here, but space and safe handling define which layouts
+    can be considered first. Less travel is not a measured productivity gain, a faster delivery promise,
+    a staffing cut or a payroll saving.
+  s3_zh: >-
+    在这两种可行布局中，BC较好；但哪些布局能考虑，要先由空间和安全搬运来决定。路程少了，不等于实测的效率提升，不是更快交货的承诺，也不是减人手或省工资。
+  s3_zh_hk: >-
+    喺呢兩種可行佈局入面，BC比較好；但邊啲佈局可以考慮，要先由空間同安全搬運決定。路程少咗，唔等於實際量度到嘅效率提升，唔係更快交貨嘅承諾，亦都唔係減人手或者慳人工。
+  step3_en: BC saves 28.2 km of team travel
+  step3_zh: BC全队少走28.2公里
+  step3_zh_hk: BC全隊少行28.2公里
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What would change the per-visit comparison?
+  title_zh: 什么会改变按趟比较的结论？
+  title_zh_hk: 乜嘢會改變按趟比較嘅結論？
+  en: >-
+    Transfer question: which operational change, such as batching requests, replenishment trips or congestion
+    on shared routes, would make this simple per-visit comparison misleading?
+  zh: 迁移问题：哪种运营变化，例如合并拣货、补货往返或共用通道拥挤，会让这种简单的按趟比较产生误导？
+  zh_hk: 延伸問題：邊種營運變化，例如合併揀貨、補貨來回或者共用通道擠塞，會令呢種簡單嘅按趟比較出現誤導？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Slot by visits, within safe space
+  title_zh: 在安全空间内，按趟数安排储位
+  title_zh_hk: 喺安全空間內，按趟數安排貨位
+  q1_en: Units are not visits
+  q1_zh: 件数不等于趟数
+  q1_zh_hk: 件數唔等於趟數
+  q2_en: Count every product in each layout
+  q2_zh: 每种布局都计算所有商品
+  q2_zh_hk: 每種佈局都計晒所有產品
+  s1_en: >-
+    Find how units are grouped into picking requests before ranking locations. Count round trips, include
+    products left far away, and do not multiply units by metres.
+  s1_zh: 安排储位前，先弄清件数怎样组成拣货要求。要按往返计算，留在远处的商品也要算，不要把件数直接乘以米数。
+  s1_zh_hk: 安排貨位之前，先搞清楚件數點樣組成揀貨要求。要按來回計，留喺遠處嘅產品都要計，唔好將件數直接乘米數。
+  s2_en: >-
+    Products use different space, and heavy or awkward items may need a particular position or aid. In
+    larger problems, replenishment, congestion and shared routes can change the answer. Do not convert
+    kilometres into money without justified inputs.
+  s2_zh: >-
+    不同商品占用的空间不同，重或难搬的货品可能需要特定位置或辅助工具。在更大的问题里，补货、拥挤和共用路线都可能改变答案。没有充分依据，不要把公里数换算成金钱。
+  s2_zh_hk: >-
+    唔同產品佔用嘅空間唔同，重或者難搬嘅貨品可能需要特定位置或者輔助工具。喺更大嘅問題入面，補貨、擠塞同共用路線都可能改變答案。冇充分根據，唔好將公里數換算成金錢。
+  s3_en: >-
+    The warehouse, products, quantities and distances are invented teaching inputs. The DHL announcement
+    is a company account, not independent evidence for this rule.
+  s3_zh: 这家仓库、商品、数量和距离都是为教学虚构的。DHL的公告是企业自己的说法，不是这条规则的独立证据。
+  s3_zh_hk: 呢間貨倉、產品、數量同距離都係為教學虛構嘅。DHL嘅公告係企業自己嘅講法，唔係呢條規則嘅獨立證據。
+duration_target_s: 190

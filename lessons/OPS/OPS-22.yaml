@@ -1,0 +1,357 @@
+id: OPS-22
+course_en: Micro Cases
+course_zh: Micro Cases
+course_zh_hk: Micro Cases
+title_en: Shorten the longest task. Finish the project sooner?
+title_zh: 缩短最耗时的活动，项目就能提前完工吗？
+title_zh_hk: 縮短最費時的工序，工程就能提早完成？
+beats:
+- id: hook
+  visual: still_image
+  seconds: 22
+  kicker: OPS-22
+  kicker_en: OPS-22
+  kicker_zh: OPS-22
+  kicker_zh_hk: OPS-22
+  title_en: Shorten the longest task. Finish the project sooner?
+  title_zh: 缩短最耗时的活动，项目就能提前完工吗？
+  title_zh_hk: 縮短最費時的工序，工程就能提早完成？
+  image: art/shorten-the-task-or-the-project-scene.jpg
+  caption_en: Classroom assumptions, not a news report
+  caption_zh: 课堂假设，不是新闻报道
+  caption_zh_hk: 課堂假設，不是新聞報道
+  en: >-
+    Project scheduling guidance treats completion as the result of dependencies, not just a list of task
+    lengths. Adding resources to one activity may leave the handover unchanged, because another sequence
+    still finishes later. The venue, activities, durations and quotes are classroom assumptions.
+  zh: >-
+    项目进度管理的指引认为，完工时间取决于活动之间的先后关系，而不只是一串工期。给某项活动加人手，交付时间可能完全不变，因为另一串活动还是更晚完成。课堂上的场地、活动、工期和报价，都是假设。
+  zh_hk: >-
+    工程排程嘅指引認為，完工時間取決於工序之間嘅先後關係，而唔只係一串所需時間。幫某道工序加人手，交付時間可能完全唔變，因為另一串工序仍然遲啲先完成。課堂上嘅場地、工序、時間同報價，都係假設。
+- id: ledger
+  visual: table_grid
+  seconds: 26
+  rows: 4
+  cols: 3
+  kicker: Figures
+  kicker_en: Figures
+  kicker_zh: 数字
+  kicker_zh_hk: 數字
+  title_en: Five activities, two branches
+  title_zh: 五项活动，两条分支
+  title_zh_hk: 五道工序，兩條分支
+  row1_en: A · Layout release
+  row1_zh: A · 发布最终布局方案
+  row1_zh_hk: A · 確認並發放最終佈局圖
+  row2_en: B · Furniture zone
+  row2_zh: B · 准备家具区
+  row2_zh_hk: B · 準備傢俬區
+  row3_en: C · Panels
+  row3_zh: C · 制作装饰板并就位
+  row3_zh_hk: C · 製作及放置裝飾板
+  row4_en: D, E · Fit; hand over
+  row4_zh: D、E · 安装家具、检查交付
+  row4_zh_hk: D、E · 安裝傢俬、檢查交付
+  col1_en: Must wait for
+  col1_zh: 紧前活动
+  col1_zh_hk: 前置工序
+  col2_en: Days
+  col2_zh: 工期（天）
+  col2_zh_hk: 所需時間（天）
+  col3_en: Offer today
+  col3_zh: 今天可买
+  col3_zh_hk: 今日可買
+  c11_en: None
+  c11_zh: 无
+  c11_zh_hk: 無
+  c12: '2'
+  c13_en: —
+  c13_zh: —
+  c13_zh_hk: —
+  c21: A
+  c22: '4'
+  c23_en: 4 → 2 for HK$6,000
+  c23_zh: 6,000港元：4 → 2
+  c23_zh_hk: 6,000港元：4 → 2
+  c31: A
+  c32: '8'
+  c33_en: 8 → 6 for HK$6,000
+  c33_zh: 6,000港元：8 → 6
+  c33_zh_hk: 6,000港元：8 → 6
+  c41_en: D after B; E after C and D
+  c41_zh: D在B后；E在C和D后
+  c41_zh_hk: D在B後；E在C和D後
+  c42_en: 5, then 2
+  c42_zh: 5，然后2
+  c42_zh_hk: 5，然後2
+  c43_en: E cannot shorten
+  c43_zh: E不能缩短
+  c43_zh_hk: E不可縮短
+  footer_en: >-
+    Buy one package: B or C
+  footer_zh: 只买一个方案：B或C
+  footer_zh_hk: 只買一個方案：B或C
+  s1_en: >-
+    You coordinate a modest non-structural fit-out of a Hong Kong event room. The owner wants the earliest
+    feasible handover within an approved budget. Today you may buy one 6,000-dollar acceleration package:
+    shorten B from four working days to two, or shorten C from eight to six.
+  s1_zh: >-
+    你负责协调香港一间活动室的小型非结构性装修。业主希望在已批准的预算内尽早交付。今天你可以买一个六千港元的赶工方案：把B从四个工作天缩短到两天，或把C从八天缩短到六天。
+  s1_zh_hk: >-
+    你負責協調香港一個活動室嘅小型非結構性裝修工程。業主希望喺已批准嘅預算之內，盡早交付場地。今日你可以買一個六千港元嘅趕工方案：將B由四個工作天縮短到兩天，或者將C由八天縮短到六天。
+  s2_en: >-
+    Every predecessor must finish before its successor starts. After A, B and C can run in parallel. D
+    follows B, and E waits for both C and D. Separate teams and enough space make the parallel work feasible,
+    and durations are fixed in this calculation.
+  s2_zh: >-
+    每项紧前活动完成后，紧后活动才能开始。A完成后，B和C可以同时进行。D接在B之后，E要等C和D都完成。两组人各自施工，空间也够，所以可以并行。本题计算时，工期固定不变。
+  s2_zh_hk: >-
+    每道前置工序完成之後，後續工序先可以開始。A完成之後，B同C可以同時進行。D接喺B後面，E就要等C同D都完成。兩隊人分開施工，空間亦都夠，所以可以並行。今次計算，所需時間固定不變。
+  s3_en: >-
+    Time starts at zero: a two-day activity starting at 0 finishes at time 2, and its successor starts
+    then. E is two days of required checks and handover, and cannot be skipped or shortened. Every package
+    keeps the same quality and safe working arrangements.
+  s3_zh: >-
+    时间从零开始：一项两天的活动在时点零开始，到时点二完成，紧后活动随即开始。E是两天的必要检查和交付，不能跳过，也不能缩短。每个方案都保持同样的质量和安全施工安排。
+  s3_zh_hk: >-
+    時間由零開始：一道兩日嘅工序喺時點零開始，到時點二完成，後續工序隨即開始。E係兩日嘅必要檢查同交付，唔可以跳過，亦都唔可以縮短。每個方案都保持同樣嘅品質同安全施工安排。
+- id: pause1
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Buy the B package or the C package?
+  title_zh: 买B方案，还是C方案？
+  title_zh_hk: 買B方案，定係C方案？
+  en: >-
+    Which first acceleration, B or C, would you buy to finish the whole fit-out sooner? Calculate completion
+    with no acceleration and with each option, instead of picking the longest activity.
+  zh: 要让整个装修项目尽早完工，第一轮你会买B还是C？请分别算出不赶工和采用各方案时的完工时间，不要只挑耗时最长的那项活动。
+  zh_hk: 要令整項裝修工程提早完成，首輪你會買B定係C嘅趕工方案？請分別計出唔趕工同採用每個方案嘅完工時間，唔好淨係揀最費時嗰道工序。
+- id: reveal
+  visual: table_grid
+  seconds: 24
+  rows: 3
+  cols: 2
+  kicker: Round 2
+  kicker_en: Round 2
+  kicker_zh: 第二轮
+  kicker_zh_hk: 第二輪
+  title_en: B is now two days
+  title_zh: B现在是两天
+  title_zh_hk: B而家係兩日
+  row1_en: C · panels
+  row1_zh: C · 装饰板
+  row1_zh_hk: C · 裝飾板
+  row2_en: D · fit furniture
+  row2_zh: D · 安装家具
+  row2_zh_hk: D · 安裝傢俬
+  row3_en: Buy neither
+  row3_zh: 两个都不买
+  row3_zh_hk: 兩個都唔買
+  col1_en: Second package
+  col1_zh: 第二个方案
+  col1_zh_hk: 第二個方案
+  col2_en: Cost
+  col2_zh: 费用
+  col2_zh_hk: 費用
+  c11_en: 8 → 6 days
+  c11_zh: 8 → 6天
+  c11_zh_hk: 8 → 6日
+  c12_en: HK$6,000
+  c12_zh: 6,000港元
+  c12_zh_hk: 6,000港元
+  c21_en: 5 → 3 days
+  c21_zh: 5 → 3天
+  c21_zh_hk: 5 → 3日
+  c22_en: HK$6,000
+  c22_zh: 6,000港元
+  c22_zh_hk: 6,000港元
+  c31_en: No change
+  c31_zh: 不变
+  c31_zh_hk: 不變
+  c32_en: HK$0
+  c32_zh: 0港元
+  c32_zh_hk: 0港元
+  footer_en: E stays two days; no revenue per day is given
+  footer_zh: E仍是两天；没有每天收益数据
+  footer_zh_hk: E仍然係兩日；冇每日收益數字
+  s1_en: >-
+    Use this common position, whatever your first vote. The owner has approved the B package, so B is
+    now scheduled for two days. Work has not started; this is a revised plan. C is still eight days, and
+    D is still five.
+  s1_zh: >-
+    不管你第一轮怎么投，都从这个共同的计划出发。业主已经批准了B方案，所以B现在排为两天。工程还没开始，这只是修订后的计划。C仍然是八天，D仍然是五天。
+  s1_zh_hk: >-
+    無論你首輪點投，都由呢個共同嘅計劃出發。業主已經批准咗B方案，所以B而家排做兩日。工程仲未開始，呢個只係修訂咗嘅計劃。C仍然係八日，D仍然係五日。
+  s2_en: >-
+    A second, separate 6,000-dollar budget is available. Choose at most one more package: shorten C from
+    eight days to six, or shorten D from five days to three. Both meet the same safety and quality requirements,
+    and no other duration or dependency changes.
+  s2_zh: >-
+    现在又有一笔单独的六千港元预算。你最多再买一个方案：把C从八天缩短到六天，或者把D从五天缩短到三天。两个方案都符合同样的安全和质量要求，其他工期和先后关系都不变。
+  s2_zh_hk: >-
+    而家又有另一筆獨立嘅六千港元預算。你最多再買一個方案：將C由八日縮短到六日，或者將D由五日縮短到三日。兩個方案都符合同樣嘅安全同品質要求，其他時間同先後關係都唔變。
+  s3_en: >-
+    You may also keep the money by buying neither. E remains two days. The objective is still the earliest
+    feasible handover within the authorised budget, and no revenue per saved day is supplied.
+  s3_zh: 你也可以两个都不买，把钱留下。E仍然是两天。目标仍是在授权预算内尽早交付，题目没有给出每提前一天能带来多少收益。
+  s3_zh_hk: 你亦都可以兩個都唔買，將錢留低。E仍然係兩日。目標仍然係喺授權預算之內盡早交付，題目冇講每提早一日可以帶嚟幾多收益。
+- id: pause2
+  visual: title_card
+  seconds: 16
+  kicker: Decision
+  kicker_en: Decision
+  kicker_zh: 决策
+  kicker_zh_hk: 決定
+  title_en: Spend it on C, on D, or neither?
+  title_zh: 花在C、D，还是都不买？
+  title_zh_hk: 用喺C、D，定係都唔買？
+  en: >-
+    With B already at two days, would you spend the second 6,000 dollars on C, on D, or neither? Calculate
+    the finish for each choice and name the path that controls it.
+  zh: B已经缩短到两天，第二笔六千港元你会花在C、花在D，还是都不买？请算出每种选择的完工时间，并指出决定完工时间的是哪条路径。
+  zh_hk: B已經縮短到兩日，第二筆六千港元你會用喺C、用喺D，定係都唔買？請計出每個選擇嘅完工時間，並指出邊條路徑決定完工時間。
+- id: bridge
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: Trace both routes to handover
+  title_zh: 梳理通向交付的两条路径
+  title_zh_hk: 找出通往交付的兩條路徑
+  step1_en: >-
+    A–B–D–E: 13 days · A–C–E: 12 days
+  step1_zh: A–B–D–E：13天 · A–C–E：12天
+  step1_zh_hk: A–B–D–E：13日 · A–C–E：12日
+  step2_en: >-
+    C to six: still 13
+  step2_zh: C缩到六天：仍是13天
+  step2_zh_hk: C縮到六日：仍然13日
+  s1_en: >-
+    The two complete paths are A, B, D, E and A, C, E. Before acceleration they take 2 plus 4 plus 5 plus
+    2, or 13 days, and 2 plus 8 plus 2, or 12 days. The room needs both branches, so the later route sets
+    completion: 13 days, not their sum or average.
+  s1_zh: >-
+    两条完整路径是A、B、D、E，以及A、C、E。赶工前，前一条是二加四加五加二，十三天；后一条是二加八加二，十二天。两条分支都要完成，所以由较晚的那条决定完工：十三天，不是两者相加，也不是平均。
+  s1_zh_hk: >-
+    兩條完整路徑係A、B、D、E，同埋A、C、E。趕工之前，前一條係二加四加五加二，十三日；後一條係二加八加二，十二日。兩條分支都要完成，所以由遲啲嗰條決定完工：十三日，唔係兩條相加，亦都唔係平均。
+  s2_en: >-
+    The 13-day route is the critical path. C is the longest single activity, but it finishes at time 10
+    while D finishes at 11, so C has one day of total float. Shortening C to six makes its route 10 days,
+    yet the project still finishes at 13.
+  s2_zh: >-
+    十三天的那条就是关键路径。C是耗时最长的单项活动，但它在时点十完成，D在时点十一才完成，所以C有一天的总浮动时间。把C缩到六天，它那条路径变成十天，但项目仍在十三天完工。
+  s2_zh_hk: >-
+    十三日嗰條就係關鍵路徑。C係單一最費時嘅工序，但佢喺時點十完成，D要到時點十一先完成，所以C有一日嘅總浮動時間。將C縮到六日，佢嗰條路徑變成十日，但工程仍然要十三日先完成。
+  s3_en: >-
+    Shortening B to two makes A, B, D, E 11 days, while A, C, E stays 12. Completion becomes 12, one day
+    earlier, so buy B. Two days removed from B save only one project day, because the other branch now
+    controls the finish.
+  s3_zh: >-
+    把B缩到两天，A、B、D、E变成十一天，A、C、E仍是十二天。完工时间变成十二天，提前一天，所以应买B。B少了两天，项目只提前一天，因为现在由另一条分支决定完工。
+  s3_zh_hk: >-
+    將B縮到兩日，A、B、D、E變成十一日，A、C、E仍然係十二日。完工時間變成十二日，提早一日，所以應該買B。B少咗兩日，工程只係提早一日，因為而家由另一條分支決定完工。
+  step3_en: >-
+    B to two: finish at 12
+  step3_zh: B缩到两天：12天完工
+  step3_zh_hk: B縮到兩日：12日完工
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 26
+  kicker: Debrief
+  kicker_en: Debrief
+  kicker_zh: 讲评
+  kicker_zh_hk: 講評
+  title_en: The critical path moves
+  title_zh: 关键路径变了
+  title_zh_hk: 關鍵路徑轉移
+  step1_en: >-
+    Now A–C–E controls: 12
+  step1_zh: 现在由A–C–E决定：12天
+  step1_zh_hk: 而家由A–C–E決定：12日
+  step2_en: >-
+    D to three: still 12
+  step2_zh: D缩到三天：仍是12天
+  step2_zh_hk: D縮到三日：仍然12日
+  s1_en: >-
+    After B is shortened, A finishes at 2, B at 4, D at 9 and C at 10. E cannot start until 10, so it
+    finishes at 12. A, C, E is now critical. B and D share one day of total float; that is not two separate
+    days.
+  s1_zh: >-
+    B缩短后，A在时点二完成，B在时点四，D在时点九，C在时点十。E最早时点十才能开始，到十二完成。现在A、C、E是关键路径。B和D共享一天总浮动时间，不是各有一天。
+  s1_zh_hk: >-
+    B縮短之後，A喺時點二完成，B喺時點四，D喺時點九，C喺時點十。E最早要到時點十先開始，到十二完成。而家A、C、E係關鍵路徑。B同D共用一日總浮動時間，唔係各自有一日。
+  s2_en: >-
+    Shortening D to three makes A, B, D, E nine days, but the C route remains 12, so completion stays
+    at 12, the same as buying neither. Shortening C to six makes A, C, E 10 days, while A, B, D, E stays
+    11. Completion is 11, controlled by A, B, D, E again.
+  s2_zh: >-
+    把D缩到三天，A、B、D、E变成九天，但C那条仍是十二天，完工还是十二天，跟不买一样。把C缩到六天，A、C、E变成十天，A、B、D、E仍是十一天。完工时间是十一天，又改由A、B、D、E决定。
+  s2_zh_hk: >-
+    將D縮到三日，A、B、D、E變成九日，但C嗰條仍然係十二日，完工都係十二日，同唔買一樣。將C縮到六日，A、C、E變成十日，A、B、D、E仍然係十一日。完工時間係十一日，又再由A、B、D、E決定。
+  s3_en: >-
+    Choose C for the earliest finish. Together the two packages cost 12,000 dollars and save two project
+    days from 13, not four. Whether one more day is worth 6,000 dollars needs the value of an earlier
+    handover, which is not supplied.
+  s3_zh: 要最早完工，应选C。两个方案合计一万二千港元，从十三天提前两天，不是四天。多提前一天值不值六千港元，要看提早交付的价值，而题目没有提供。
+  s3_zh_hk: 想最早完工，應該揀C。兩個方案合共一萬二千港元，由十三日提早兩日，唔係四日。多提早一日值唔值六千港元，要睇提早交付嘅價值，而題目冇提供。
+  step3_en: >-
+    C to six: finish at 11
+  step3_zh: C缩到六天：11天完工
+  step3_zh_hk: C縮到六日：11日完工
+- id: check
+  visual: title_card
+  seconds: 16
+  kicker: Check
+  kicker_en: Check
+  kicker_zh: 检验
+  kicker_zh_hk: 檢驗
+  title_en: What if D could also shrink by one day?
+  title_zh: 如果D也能再缩短一天呢？
+  title_zh_hk: 如果D都可以再縮短一日呢？
+  en: >-
+    Transfer question: after buying B and C, which route controls the 11-day finish? Which activity would
+    a further acceleration have to touch to finish any earlier?
+  zh: 迁移问题：买了B和C之后，决定十一天完工的是哪条路径？如果还想更早完工，下一次赶工必须落在哪条路径的活动上？
+  zh_hk: 延伸問題：買咗B同C之後，決定十一日完工嘅係邊條路徑？如果想再早啲完工，下一次趕工一定要落喺邊條路徑嘅工序上面？
+- id: takeaway
+  visual: takeaway
+  seconds: 20
+  kicker: Takeaway
+  kicker_en: Takeaway
+  kicker_zh: 要点
+  kicker_zh_hk: 要點
+  title_en: Recheck the network after every change
+  title_zh: 每次改动后，重查整个网络
+  title_zh_hk: 每次改動後，重新檢視整個網絡
+  q1_en: Critical is not longest task
+  q1_zh: 关键不等于最长
+  q1_zh_hk: 關鍵唔等於最長
+  q2_en: Never add parallel branches
+  q2_zh: 并行分支不能相加
+  q2_zh_hk: 並行分支唔可以相加
+  s1_en: >-
+    At a merge point, the successor starts when the last required predecessor finishes. Measure acceleration
+    in project days saved, then recheck the whole network, because the controlling path can move.
+  s1_zh: 在路径汇合处，要等最后一项必需的紧前活动完成，紧后活动才能开始。衡量赶工要看项目提前了几天，然后重查整个网络，因为关键路径会转移。
+  s1_zh_hk: >-
+    喺路徑匯合嘅地方，要等最後一道必需嘅前置工序完成，後續工序先可以開始。衡量趕工要睇工程提早咗幾多日，然後重新檢視整個網絡，因為關鍵路徑會轉移。
+  s2_en: >-
+    Float belongs to a schedule with stated assumptions. It is not permission to miss safety, quality
+    or contractual requirements, and if a required check fails, the room is not released just because
+    the calculated time has arrived.
+  s2_zh: 浮动时间是在特定假设下的进度余地，不代表可以不符合安全、质量或合同要求。如果必需的检查没通过，就算到了计算出的时间，场地也不能交付。
+  s2_zh_hk: 浮動時間係喺指定假設之下嘅排程餘地，唔代表可以唔符合安全、品質或者合約要求。如果必需嘅檢查唔合格，就算到咗計出嚟嘅時間，場地都唔可以交付。
+  s3_en: >-
+    The venue, durations and quotes are invented classroom assumptions, not a construction timetable or
+    a claim about any named venue's safety procedures.
+  s3_zh: 场地、工期和报价都是虚构的课堂假设，不是施工时间表，也不是对任何具名场地安全程序的说法。
+  s3_zh_hk: 場地、所需時間同報價都係虛構嘅課堂假設，唔係施工時間表，亦都唔係對任何具名場地安全程序嘅講法。
+duration_target_s: 192

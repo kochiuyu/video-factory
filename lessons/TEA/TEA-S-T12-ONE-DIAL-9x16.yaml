@@ -3,6 +3,7 @@
 # On-screen lines and speech are the locked wording. Pictures have no text.
 # Official cards are contain-fit. Seconds are slides-only preview holds.
 # The hook still is the same official mug as the T11 hook.
+# An ideographic space keeps 嗎 with 了. A newline after the comma keeps 起了作用 together.
 id: TEA-S-T12-ONE-DIAL-9x16
 format: "9:16"
 clock: own
@@ -21,9 +22,7 @@ beats:
   title_zh: |
     这杯太呛了吗？
     不要一次改掉所有条件。
-  title_zh_hk: |
-    這杯太刺喉了嗎？
-    不要一次改掉所有條件。
+  title_zh_hk: "這杯太刺喉\u3000了嗎？\n不要一次改掉所有條件。"
   en: Is this mug too harsh? Do not change everything at once.
   zh: 这杯茶是不是太呛了？不要一次改掉所有条件。
   zh_hk: 呢杯茶會唔會太刺喉？唔好一次過改晒所有條件。
@@ -50,12 +49,8 @@ beats:
   title_en: |
     Change one dial, then taste again.
     That is how you find what helped.
-  title_zh: |
-    一次只改一项，再尝一口。
-    这样才知道，到底是哪一步起了作用。
-  title_zh_hk: |
-    一次只改一項，再嘗一口。
-    這樣才知道，到底是哪一步起了作用。
+  title_zh: "一次只改一项，再尝一口。\n这样才知道，\n到底是哪一步起了作用。"
+  title_zh_hk: "一次只改一項，再嘗一口。\n這樣才知道，\n到底是哪一步起了作用。"
   en: Change one dial, then taste again. That is how you find what helped.
   zh: 一次只改一项，再尝一口。这样才知道，到底是哪一步起了作用。
   zh_hk: 一次只改一項，再試一口。咁先知道究竟係邊一步幫咗忙。

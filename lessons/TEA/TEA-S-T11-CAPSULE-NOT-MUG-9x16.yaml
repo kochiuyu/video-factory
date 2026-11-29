@@ -4,6 +4,8 @@
 # Official cards are contain-fit. Seconds are slides-only preview holds.
 # The compare card uses a generic capsule. It is not official source art.
 # Cantonese card 2 uses official HK 普通一杯, not the ZH form 平常一杯.
+# No-break spaces keep “that headline” and “headline cup” together.
+# An ideographic space after 的 is a wrap hint. The renderer drops it at the line edge.
 id: TEA-S-T11-CAPSULE-NOT-MUG-9x16
 format: "9:16"
 clock: own
@@ -16,15 +18,9 @@ beats:
   visual: still_image
   seconds: 8
   image: art/t11-locked-hook.png
-  title_en: |
-    Is that headline about your mug?
-    A 200 mg capsule is not a cup of tea.
-  title_zh: |
-    标题里的那一杯，是你这杯吗？
-    200毫克的胶囊，不是一杯茶。
-  title_zh_hk: |
-    標題裏的那一杯，是你這杯嗎？
-    200毫克的膠囊，不是一杯茶。
+  title_en: "Is that\u00a0headline about\u00a0your\u00a0mug?\nA 200 mg capsule is not a cup of tea."
+  title_zh: "标题里的\u3000那一杯，是你这杯吗？\n200毫克的胶囊，不是一杯茶。"
+  title_zh_hk: "標題裏的\u3000那一杯，是你這杯嗎？\n200毫克的膠囊，不是一杯茶。"
   en: Is that headline about your mug? A 200 milligram capsule is not a cup of tea.
   zh: 标题里的那一杯，是你手里这杯吗？200毫克的胶囊，并不是一杯茶。
   zh_hk: 標題講嗰一杯，係咪你手上呢杯呢？200毫克嘅膠囊，並唔係一杯茶。
@@ -48,15 +44,9 @@ beats:
   visual: still_image
   seconds: 8
   image: art/t11-locked-takeaway.png
-  title_en: |
-    A headline cup is not your mug.
-    Amounts change with the leaf, the water, the temperature, and the time.
-  title_zh: |
-    标题里的那一杯，不是你这杯。
-    茶叶、水量、温度和时间一变，数字就会动。
-  title_zh_hk: |
-    標題裏的那一杯，不是你這杯。
-    茶葉、水量、溫度和時間一變，數字就會動。
+  title_en: "A headline\u00a0cup is not your\u00a0mug.\nAmounts change with the leaf, the water, the temperature, and the time."
+  title_zh: "标题里的\u3000那一杯，不是你这杯。\n茶叶、水量、温度和时间一变，数字就会动。"
+  title_zh_hk: "標題裏的\u3000那一杯，不是你這杯。\n茶葉、水量、溫度和時間一變，數字就會動。"
   en: A headline cup is not your mug. The amount changes with the leaf, the water, the temperature, and the time.
   zh: 标题里的那一杯，不是你这杯。茶叶、水量、温度和时间一变，数字就会动。
   zh_hk: 標題講嗰一杯，唔係你手上呢杯。茶葉、水量、溫度同時間一變，數字就會郁。

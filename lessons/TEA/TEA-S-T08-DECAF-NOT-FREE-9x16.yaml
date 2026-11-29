@@ -2,6 +2,7 @@
 # Not catalog-ready. Do not treat this file as a 16:9 lesson.
 # On-screen lines and speech are the locked wording. Pictures have no text.
 # Official cards are contain-fit. Seconds are slides-only preview holds.
+# An ideographic space is a wrap hint only. The renderer drops it at the line edge.
 id: TEA-S-T08-DECAF-NOT-FREE-9x16
 format: "9:16"
 clock: own
@@ -13,48 +14,36 @@ beats:
 - id: hook
   visual: still_image
   seconds: 8
-  image: art/t08-hook.png
+  image: art/t08-locked-hook.png
   title_en: |
-    Decaf tea
-    Is it caffeine-free?
-  title_zh: |
-    低因茶
-    是无咖啡因吗？
-  title_zh_hk: |
-    低因茶
-    是無咖啡因嗎？
-  en: Is decaf tea caffeine-free?
-  zh: 低因茶，是无咖啡因吗？
-  zh_hk: 低因茶，係咪無咖啡因？
-- id: claim
+    Is decaf caffeine-free?
+    Decaf does not mean caffeine-free.
+  title_zh: "低因茶等于\u3000无咖啡因吗？\n低因，并不代表零咖啡因。"
+  title_zh_hk: "低因茶等於\u3000無咖啡因嗎？\n低因，並不代表零咖啡因。"
+  en: Is decaf tea caffeine-free? Decaf does not mean caffeine-free.
+  zh: 低因茶等于无咖啡因吗？低因并不代表零咖啡因。
+  zh_hk: 低因茶係咪無咖啡因呢？低因並唔代表零咖啡因。
+- id: claims
   visual: still_image
   seconds: 8
-  image: art/t08-claim.png
+  image: art/t08-locked-claims.png
   title_en: |
-    Reduced caffeine
-    Not the same claim.
-  title_zh: |
-    减少咖啡因
-    和无咖啡因不是同一句。
-  title_zh_hk: |
-    減少咖啡因
-    和無咖啡因不是同一句。
-  en: Decaf tea has reduced caffeine. It does not mean caffeine-free.
-  zh: 低因茶经过处理，咖啡因减少了。这和无咖啡因不是同一句。
-  zh_hk: 低因茶經過處理，咖啡因減少咗。呢句同無咖啡因唔係同一句。
+    Two different claims
+    Decaf is reduced caffeine. “Caffeine-free” is not the same sentence.
+  title_zh: "这是两句\u3000不同的话\n低因是减少咖啡因，和“无咖啡因”不是同一句话。"
+  title_zh_hk: "這是兩句\u3000不同的話\n低因是減少咖啡因，和「無咖啡因」不是同一句話。"
+  en: Decaf tea is processed to reduce caffeine. That is not the same claim as herbal caffeine-free.
+  zh: 低因茶是经过处理、把咖啡因减少了的茶。它和花草所说的“无咖啡因”，不是同一句话。
+  zh_hk: 低因茶係經過處理、將咖啡因減少咗嘅茶。佢同花草所講嘅「無咖啡因」，唔係同一句話。
 - id: takeaway
   visual: still_image
   seconds: 8
-  image: art/t08-takeaway.png
+  image: art/t08-locked-takeaway.png
   title_en: |
-    Decaf tea
-    It is not caffeine-free.
-  title_zh: |
-    低因茶
-    不是无咖啡因。
-  title_zh_hk: |
-    低因茶
-    不是無咖啡因。
-  en: Decaf tea is not caffeine-free. Read the label.
-  zh: 低因茶不是无咖啡因。要看标签。外观上看不出来。
-  zh_hk: 低因茶唔係無咖啡因。要睇標籤。外觀睇唔出。
+    Decaf is not caffeine-free.
+    Check the label for the actual claim.
+  title_zh: "低因不是\u3000无咖啡因。\n要看标签上实际写的是哪一句。"
+  title_zh_hk: "低因不是\u3000無咖啡因。\n要看標籤上實際寫的是邊一句。"
+  en: Decaf is not the same as caffeine-free. Check the label for the actual claim.
+  zh: 低因不是无咖啡因。要看标签上实际写的是哪一句。
+  zh_hk: 低因唔等於無咖啡因。要睇標籤上面實際寫嘅係邊一句。

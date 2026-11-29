@@ -2,6 +2,8 @@
 # Not catalog-ready. Do not treat this file as a 16:9 lesson.
 # On-screen lines and speech are the locked wording. Pictures have no text.
 # Official cards are contain-fit. Seconds are slides-only preview holds.
+# Hook titles name the drink on purpose.
+# An ideographic space is a wrap hint only. The renderer drops it at the line edge.
 id: TEA-S-T13-SILK-STOCKING-9x16
 format: "9:16"
 clock: own
@@ -13,48 +15,44 @@ beats:
 - id: hook
   visual: still_image
   seconds: 8
-  image: art/t13-hook.png
+  image: art/t13-locked-hook.png
   title_en: |
-    Silk-stocking milk tea
-    Made with a stocking?
+    Silk-stocking milk tea?
+    Is it made with a stocking?
   title_zh: |
-    丝袜奶茶
+    丝袜奶茶？
     是用丝袜冲的吗？
   title_zh_hk: |
-    絲襪奶茶
+    絲襪奶茶？
     是用絲襪沖的嗎？
-  en: Silk-stocking milk tea. Is it made with a stocking?
-  zh: 丝袜奶茶，是用丝袜冲的吗？
-  zh_hk: 絲襪奶茶，係咪用絲襪沖嘅？
-- id: filter
+  en: Is silk-stocking milk tea made with a stocking? People call it silk-stocking milk tea.
+  zh: 人家叫它丝袜奶茶。它是用丝袜冲出来的吗？
+  zh_hk: 人哋叫佢絲襪奶茶。佢係咪用絲襪沖出嚟嘅呢？
+- id: strainer
   visual: still_image
   seconds: 8
-  image: art/t13-filter.png
+  image: art/t13-locked-strainer.png
   title_en: |
-    A cotton strainer
-    It is not a stocking.
+    It is a cotton strainer
+    The tea-stained mesh can look like a stocking. It is not one.
   title_zh: |
-    棉布滤袋
-    茶染过的滤袋，不是丝袜。
+    那是棉布滤袋
+    茶染过的滤袋，外形和颜色会让人想起丝袜，但并不是丝袜。
   title_zh_hk: |
-    棉布濾袋
-    茶染過的濾袋，不是絲襪。
-  en: It is named for a fine cotton strainer. It can look like a stocking. It is not a stocking.
-  zh: 这个名字说的是细棉布滤袋。茶染过的滤袋可以看起来像丝袜。它不是丝袜。
-  zh_hk: 呢個名講嘅係細棉布濾袋。茶染過嘅濾袋睇落可以似絲襪。佢唔係絲襪。
+    那是棉布濾袋
+    茶染過的濾袋，外形和顏色會讓人想起絲襪，但並不是絲襪。
+  en: The name refers to a fine cotton strainer. The tea-stained mesh can look like a stocking, but it is not made with a stocking.
+  zh: 这个名字来自细密的棉布滤袋。茶染过的滤袋，形状和颜色会让人想起丝袜，但并不是用丝袜冲茶。
+  zh_hk: 呢個名，係嚟自細密嘅棉布濾袋。茶染過嘅濾袋，形狀同顏色會令人想起絲襪，但並唔係用絲襪沖茶。
 - id: takeaway
   visual: still_image
   seconds: 8
-  image: art/t13-takeaway.png
+  image: art/t13-locked-takeaway.png
   title_en: |
-    Silk-stocking milk tea
-    Not a real stocking.
-  title_zh: |
-    丝袜奶茶
-    名字说的是滤袋，不是丝袜。
-  title_zh_hk: |
-    絲襪奶茶
-    名字講的是濾袋，不是絲襪。
-  en: Silk-stocking milk tea. The name describes the filter. Not a real stocking.
-  zh: 丝袜奶茶。名字说的是滤袋，不是真的丝袜。
-  zh_hk: 絲襪奶茶。個名講嘅係濾袋，唔係真係一隻絲襪。
+    The name is not a stocking recipe.
+    Silk-stocking milk tea is named for a cotton strainer.
+  title_zh: "这个名字不是\u3000丝袜配方。\n丝袜奶茶，是因棉布滤袋\u3000得名的。"
+  title_zh_hk: "這個名字不是\u3000絲襪配方。\n絲襪奶茶，是因棉布濾袋\u3000得名的。"
+  en: The name is not a stocking recipe. Silk-stocking milk tea is named for a cotton strainer.
+  zh: 这个名字不是丝袜配方。丝袜奶茶，是因棉布滤袋得名的。
+  zh_hk: 呢個名唔係絲襪配方。絲襪奶茶，係因為棉布濾袋而得名。

@@ -2,59 +2,61 @@
 # Not catalog-ready. Do not treat this file as a 16:9 lesson.
 # On-screen lines and speech are the locked wording. Pictures have no text.
 # Official cards are contain-fit. Seconds are slides-only preview holds.
+# The compare card uses a generic capsule. It is not official source art.
+# Cantonese card 2 uses official HK 普通一杯, not the ZH form 平常一杯.
 id: TEA-S-T11-CAPSULE-NOT-MUG-9x16
 format: "9:16"
 clock: own
-title_en: A study capsule is not your mug
-title_zh: 研究胶囊不是你这杯
-title_zh_hk: 研究膠囊不是你這杯
+title_en: A headline cup is not your mug
+title_zh: 标题里的那一杯，不是你这杯
+title_zh_hk: 標題裏的那一杯，不是你這杯
 duration_target_s: 60
 beats:
 - id: hook
   visual: still_image
   seconds: 8
-  image: art/t11-hook.png
+  image: art/t11-locked-hook.png
   title_en: |
-    A 200 mg capsule
-    Is it your mug?
+    Is that headline about your mug?
+    A 200 mg capsule is not a cup of tea.
   title_zh: |
-    200毫克胶囊
-    是你这杯吗？
+    标题里的那一杯，是你这杯吗？
+    200毫克的胶囊，不是一杯茶。
   title_zh_hk: |
-    200毫克膠囊
-    是你這杯嗎？
-  en: Does a study capsule match your mug?
-  zh: 研究里的胶囊，是你这杯茶吗？
-  zh_hk: 研究入面嘅膠囊，係咪你嗰杯茶？
-- id: capsule
+    標題裏的那一杯，是你這杯嗎？
+    200毫克的膠囊，不是一杯茶。
+  en: Is that headline about your mug? A 200 milligram capsule is not a cup of tea.
+  zh: 标题里的那一杯，是你手里这杯吗？200毫克的胶囊，并不是一杯茶。
+  zh_hk: 標題講嗰一杯，係咪你手上呢杯呢？200毫克嘅膠囊，並唔係一杯茶。
+- id: compare
   visual: still_image
   seconds: 8
-  image: art/t11-capsule.png
+  image: art/t11-locked-compare.png
   title_en: |
-    200 mg L-theanine
-    Not your mug.
+    Cups are not capsules
+    A lab capsule is often much stronger than one ordinary mug.
   title_zh: |
-    200毫克
-    茶氨酸，不是这杯茶。
+    杯子不是胶囊
+    实验室的胶囊，往往比平常一杯浓很多。
   title_zh_hk: |
-    200毫克
-    茶氨酸，不是這杯茶。
-  en: A capsule of L-theanine. The dose was 200 mg. That capsule is not your mug. Often much stronger than one mug.
-  zh: 那是一颗茶氨酸胶囊。剂量是200毫克。那颗胶囊不是你这杯茶。往往比平常一杯浓很多。
-  zh_hk: 嗰粒係茶氨酸膠囊。劑量係200毫克。嗰粒膠囊唔係你嗰杯茶。往往比平常一杯濃好多。
+    杯子不是膠囊
+    實驗室的膠囊，往往比普通一杯濃很多。
+  en: A lab capsule is often much stronger than one ordinary mug. A capsule dose is not a cup estimate.
+  zh: 实验室的胶囊，往往比平常一杯浓很多。胶囊的剂量，不能当作一杯茶的估计值。
+  zh_hk: 實驗室嘅膠囊，往往比普通一杯濃好多。膠囊嘅劑量，唔可以當作一杯茶嘅估算。
 - id: takeaway
   visual: still_image
   seconds: 8
-  image: art/t11-takeaway.png
+  image: art/t11-locked-takeaway.png
   title_en: |
-    Your mug varies
-    Leaf, water, and time.
+    A headline cup is not your mug.
+    Amounts change with the leaf, the water, the temperature, and the time.
   title_zh: |
-    你这杯会变
-    叶子、水，还有时间。
+    标题里的那一杯，不是你这杯。
+    茶叶、水量、温度和时间一变，数字就会动。
   title_zh_hk: |
-    你這杯會變
-    葉子、水，還有時間。
-  en: A study capsule is not your mug. The amount in a mug changes with the leaf, the water, and the time. This is not a drinking recommendation.
-  zh: 研究用的胶囊不是你这杯茶。一杯茶的量会变，要看叶子、水和时间。这不是饮用建议。
-  zh_hk: 研究用嘅膠囊唔係你嗰杯茶。一杯茶嘅量會變，要睇葉子、水和時間。呢個唔係飲用建議。
+    標題裏的那一杯，不是你這杯。
+    茶葉、水量、溫度和時間一變，數字就會動。
+  en: A headline cup is not your mug. The amount changes with the leaf, the water, the temperature, and the time.
+  zh: 标题里的那一杯，不是你这杯。茶叶、水量、温度和时间一变，数字就会动。
+  zh_hk: 標題講嗰一杯，唔係你手上呢杯。茶葉、水量、溫度同時間一變，數字就會郁。

@@ -1586,6 +1586,7 @@ class AnimatedRenderTest(unittest.TestCase):
 
 
 P1 = ROOT / "lessons" / "P1"
+P2 = ROOT / "lessons" / "P2"
 # Simplified forms whose traditional counterparts differ. Shared glyphs are omitted.
 LEAK = set(
     "凑个两还满这们边进绿圆东国学时间说话语对发经过门问为会后云块体从来里"
@@ -1875,7 +1876,38 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(count_event(beat(mode="tens", count=100)), (0, 10))
         self.assertEqual(labels_for(tens, "zh")["title"], "十和个")
         self.assertEqual(labels_for(tens, "zh_hk")["title"], "十同個")
-        self.assertTrue(scene_problems(beat(mode="tens", count=101)))
+        self.assertEqual(scene_problems(beat(mode="tens", count=101)), [])
+        self.assertEqual(count_event(beat(mode="tens", count=243)), (0, 2))
+        self.assertEqual(labels_for(beat(mode="tens", count=304), "zh_hk")["title"], "百、十同個")
+        self.assertIsNone(count_event(beat(mode="tens", count=100, rows=True)))
+        self.assertEqual(labels_for(beat(mode="tens", count=100, rows=True), "en")["title"], "One hundred")
+        self.assertTrue(scene_problems(beat(mode="tens", count=24, rows=True)))
+        self.assertTrue(scene_problems(beat(mode="tens", count=1000)))
+        wider = beat(mode="compare", a=305, b=350, symbol=True)
+        self.assertEqual(scene_problems(wider), [])
+        self.assertTrue(labels_for(wider, "en")["symbol"])
+        same = beat(mode="compare", a=628, b=628, symbol=True)
+        self.assertEqual(scene_problems(same), [])
+        self.assertEqual(scene_problems(beat(mode="order", a=340, b=403, n=430)), [])
+        self.assertEqual(scene_problems(beat(mode="hop", start=198, end=201)), [])
+        self.assertEqual(count_event(beat(mode="hop", start=302, end=299)), (1, 4))
+        self.assertEqual(labels_for(beat(mode="hop", start=198, end=201), "en")["title"], "Count on")
+        self.assertEqual(labels_for(beat(mode="hop", start=302, end=299), "en")["title"], "Count back")
+        self.assertEqual(labels_for(beat(mode="hop", start=302, end=299), "zh")["title"], "倒着数")
+        self.assertEqual(labels_for(beat(mode="hop", start=302, end=299), "zh_hk")["title"], "倒轉數")
+        self.assertTrue(scene_problems(beat(mode="hop", start=198, end=210)))
+        self.assertEqual(scene_problems(beat(mode="groups", a=20, n=6)), [])
+        self.assertEqual(count_event(beat(mode="groups", a=25, n=4)), (1, 4))
+        self.assertTrue(scene_problems(beat(mode="groups", a=20, n=6, b=1)))
+        self.assertTrue(scene_problems(beat(mode="groups", a=6, n=2)))
+        self.assertEqual(takeaway_cue_picture({"kind": "tens", "count": 243}), ("places", 2, 4, 3))
+        self.assertEqual(takeaway_cue_picture({"kind": "tens", "count": 304}), ("places", 3, 0, 4))
+        self.assertEqual(takeaway_cue_picture({"kind": "tens", "count": 100, "rows": True}), ("rows",))
+        self.assertEqual(takeaway_cue_picture({"kind": "tens", "count": 24}), ("tens", 2, 4))
+        self.assertEqual(takeaway_cue_picture({"kind": "compare", "a": 305, "b": 350}), ("compare", 305, 350, 350))
+        self.assertEqual(takeaway_cue_picture({"kind": "compare", "a": 628, "b": 628}), ("compare", 628, 628, None))
+        self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 20, "n": 6}), ("groups", 20, 6, 0))
+        self.assertIsNone(takeaway_cue_picture({"kind": "tiles", "values": [1000]}))
         compared = beat(mode="compare", a=24, b=42)
         self.assertEqual(scene_problems(compared), [])
         self.assertIsNone(count_event(compared))
@@ -1898,6 +1930,161 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(labels_for(loose, "zh_hk")["title"], "一組一組數")
         self.assertTrue(scene_problems(beat(mode="groups", a=2, n=6, b=2)))
         self.assertTrue(scene_problems(beat(mode="nope")))
+
+    def test_p2_lessons_keep_the_official_examples(self):
+        expected = {
+            "P2-NUM-01": ["lesson_hook", "number_blocks", "number_blocks", "number_blocks", "lesson_takeaway"],
+            "P2-NUM-02": [
+                "lesson_hook", "number_blocks", "number_blocks", "number_blocks", "number_blocks", "lesson_takeaway",
+            ],
+            "P2-NUM-03": ["lesson_hook", "number_blocks", "number_blocks", "number_blocks", "lesson_takeaway"],
+            "P2-NUM-04": [
+                "lesson_hook", "number_blocks", "number_blocks", "number_blocks", "number_blocks", "lesson_takeaway",
+            ],
+        }
+        titles = {
+            "P2-NUM-01": ("Build a hundred", "建立一百的概念", "建立一百的概念"),
+            "P2-NUM-02": ("Read, count and notice", "读数、数数与观察", "讀數、數數與觀察"),
+            "P2-NUM-03": ("Compare and order", "比较与排列", "比較與排列"),
+            "P2-NUM-04": ("Count bigger groups", "以较大的组数数", "以較大的組數數"),
+        }
+        for name, scenes in expected.items():
+            lesson = load_lesson(P2 / f"{name}.yaml")
+            self.assertEqual(validate(lesson, glyphs=False, source=P2 / f"{name}.yaml"), [], name)
+            self.assertEqual([beat["scene"] for beat in lesson["beats"]], scenes, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            hook = lesson["beats"][0]
+            self.assertEqual(hook.get("grade"), "P2")
+            self.assertEqual(labels_for(hook, "en")["grade"], "P2")
+            self.assertEqual(labels_for(hook, "zh")["grade"], "小二")
+            self.assertEqual(labels_for(hook, "zh_hk")["grade"], "小二")
+            cantonese = _beat_lines(lesson, "zh_hk")
+            self.assertNotIn("嗎", cantonese, name)
+            self.assertNotIn("吗", cantonese, name)
+            self.assertNotIn("是", cantonese, name)
+            self.assertNotIn("这", cantonese, name)
+            self.assertNotIn("没有", cantonese, name)
+        one = load_lesson(P1 / "P1-NUM-01.yaml")
+        self.assertNotIn("grade", one["beats"][0])
+        self.assertEqual(labels_for(one["beats"][0], "en")["grade"], "P1")
+        self.assertEqual(labels_for(one["beats"][0], "zh")["grade"], "小一")
+        self.assertEqual(labels_for(one["beats"][0], "zh_hk")["grade"], "小一")
+        built = load_lesson(P2 / "P2-NUM-01.yaml")
+        rows = next(beat for beat in built["beats"] if beat["id"] == "rows")
+        self.assertEqual(takeaway_cue_picture({"kind": "tens", "count": 100, "rows": True}), ("rows",))
+        self.assertEqual(rows["count"], 100)
+        read = load_lesson(P2 / "P2-NUM-02.yaml")
+        hops = [beat for beat in read["beats"] if beat.get("mode") == "hop"]
+        self.assertEqual([(beat["start"], beat["end"]) for beat in hops], [(198, 201), (302, 299), (304, 305)])
+        compared = load_lesson(P2 / "P2-NUM-03.yaml")
+        self.assertEqual(
+            [(beat.get("a"), beat.get("b")) for beat in compared["beats"] if beat.get("mode") == "compare"],
+            [(305, 350), (628, 628)],
+        )
+        groups = load_lesson(P2 / "P2-NUM-04.yaml")
+        self.assertEqual(
+            [(beat.get("a"), beat.get("n")) for beat in groups["beats"] if beat.get("mode") == "groups"],
+            [(20, 6), (25, 4), (50, 4), (100, 4)],
+        )
+
+    def test_three_digit_blocks_stay_in_frame(self):
+        """Hundred rows, place value, a symbol, and large trays stay inside both frames."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from scene_registry import scene_spec
+
+        prepare_fonts()
+
+        def spoken(**extra):
+            row = {
+                "visual": "animated",
+                "s1_en": "One.",
+                "s2_en": "Two.",
+                "s3_en": "Three.",
+                "s1_zh": "一。",
+                "s2_zh": "二。",
+                "s3_zh": "三。",
+                "s1_zh_hk": "一。",
+                "s2_zh_hk": "二。",
+                "s3_zh_hk": "三。",
+            }
+            row.update(extra)
+            return row
+
+        def render(beat, w, h, lang="en"):
+            spec = scene_spec(beat, lang)
+            n = step_count(beat)
+            scene = _make_scene(spec, [0.3] * n)
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def inside(scene, w, h):
+            fw = 8.0 * w / h
+            fh = 8.0
+            for mob in scene.mobjects:
+                self.assertGreaterEqual(float(mob.get_left()[0]), -fw / 2 - 0.2, mob)
+                self.assertLessEqual(float(mob.get_right()[0]), fw / 2 + 0.2, mob)
+                self.assertGreaterEqual(float(mob.get_bottom()[1]), -fh / 2 - 0.2, mob)
+                self.assertLessEqual(float(mob.get_top()[1]), fh / 2 + 0.2, mob)
+
+        samples = [
+            spoken(scene="number_blocks", mode="tens", count=100, rows=True),
+            spoken(scene="number_blocks", mode="tens", count=243),
+            spoken(scene="number_blocks", mode="tens", count=304),
+            spoken(scene="number_blocks", mode="compare", a=305, b=350, symbol=True),
+            spoken(scene="number_blocks", mode="compare", a=628, b=628, symbol=True),
+            spoken(scene="number_blocks", mode="hop", start=198, end=201),
+            spoken(scene="number_blocks", mode="groups", a=20, n=6),
+            spoken(
+                scene="lesson_hook", motif="ten_frame", grade="P2",
+                title_en="Build a hundred", title_zh="建立一百的概念", title_zh_hk="建立一百的概念",
+                s1_en="How many?", s1_zh="多少？", s1_zh_hk="幾多呀？",
+            ),
+        ]
+        for w, h in ((1920, 1080), (1080, 1920)):
+            hundred = render(samples[0], w, h)
+            inside(hundred, w, h)
+            self.assertEqual(len(hundred.vf_rows), 10)
+            self.assertEqual(len(hundred.vf_rows[0]), 10)
+            placed = render(samples[2], w, h)
+            inside(placed, w, h)
+            self.assertEqual(len(placed.vf_picture.vf_flats), 3)
+            self.assertTrue(placed.vf_picture.vf_zero)
+            self.assertGreaterEqual(float(placed.vf_number.height) * (h / 8.0), 36)
+            signed = render(samples[3], w, h)
+            inside(signed, w, h)
+            self.assertIsNotNone(signed.vf_sign)
+            self.assertGreater(float(signed.vf_sign.get_fill_opacity()), 0.9)
+        trays = render(samples[6], 1080, 1920)
+        inside(trays, 1080, 1920)
+        self.assertEqual(len(trays.vf_tags), 6)
+        hook = render(samples[7], 1920, 1080, lang="zh")
+        self.assertEqual(hook.vf_grade, "小二")
+        kept = render(
+            spoken(scene="lesson_hook", motif="ten_frame", title_en="Tens", title_zh="十", title_zh_hk="十",
+                   s1_en="How many?", s1_zh="多少？", s1_zh_hk="幾多呀？"),
+            1920, 1080, lang="zh",
+        )
+        self.assertEqual(kept.vf_grade, "小一")
 
     def test_twenty_is_two_full_frames(self):
         beat = dict(THIRTEEN, count=20)

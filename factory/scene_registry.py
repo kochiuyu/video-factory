@@ -815,6 +815,17 @@ def _title_line(beat: dict, lang: str) -> str:
     return str(beat.get(f"title_{suffix}") or beat.get("title_en") or "").strip()
 
 
+def _hook_grade(beat: dict, lang: str) -> str:
+    """P1 / 小一 unless the beat opts into P2 / 小二.
+
+    Omitting ``grade`` keeps the P1 tag, so existing lessons do not change.
+    """
+    grade = str((beat or {}).get("grade") or "").strip()
+    if grade == "P2":
+        return {"en": "P2", "zh": "小二", "zh_hk": "小二"}[label_lang(lang)]
+    return _copy(lang)["grade"]
+
+
 class LessonHook(SceneKind):
     """Title and the lesson's objects arrive with the opening question.
 
@@ -828,6 +839,9 @@ class LessonHook(SceneKind):
     steps = 1
 
     def problems(self, beat: dict) -> list[str]:
+        grade = str(beat.get("grade") or "").strip()
+        if grade and grade not in {"P1", "P2"}:
+            return [f"lesson_hook grade must be P1 or P2, not {grade!r}."]
         if _motif(beat) not in _MOTIFS:
             names = ", ".join(sorted(_MOTIFS))
             return [f"lesson_hook motif must be one of {names}, not {_motif(beat)!r}."]
@@ -844,9 +858,8 @@ class LessonHook(SceneKind):
         return []
 
     def labels(self, beat: dict, lang: str) -> dict:
-        copy = _copy(lang)
         out = {
-            "grade": copy["grade"],
+            "grade": _hook_grade(beat, lang),
             "title": _title_line(beat, lang),
             "motif": _motif(beat),
         }
@@ -872,6 +885,8 @@ class LessonHook(SceneKind):
 
     def parameters(self, beat: dict) -> dict:
         params = {"motif": _motif(beat), "title": _title_line(beat, "en")}
+        if str(beat.get("grade") or "").strip() == "P2":
+            params["grade"] = "P2"
         if _motif(beat) == "ordinal":
             n, mark = _ordinal_pair(beat)
             params["n"] = n
@@ -1004,15 +1019,25 @@ def takeaway_cue_picture(spec) -> tuple | None:
     kind = str(spec.get("kind") or "").strip()
     if kind == "tens":
         count = _as_int(spec.get("count"))
-        if count is None or not 0 <= count <= 100:
+        if count is None or not 0 <= count <= 999:
             return None
+        if spec.get("rows"):
+            if count != 100:
+                return None
+            return ("rows",)
+        if count > 100:
+            hundreds, rem = divmod(count, 100)
+            tens, ones = divmod(rem, 10)
+            return ("places", hundreds, tens, ones)
         return ("tens", count // 10, count % 10)
     if kind == "compare":
         left, right = _as_int(spec.get("a")), _as_int(spec.get("b"))
-        if left is None or right is None or left == right:
+        if left is None or right is None:
             return None
-        if not 0 <= left <= 100 or not 0 <= right <= 100:
+        if not 0 <= left <= 999 or not 0 <= right <= 999:
             return None
+        if left == right:
+            return ("compare", left, right, None)
         return ("compare", left, right, left if left > right else right)
     if kind == "tens_mark":
         left, right = _as_int(spec.get("a")), _as_int(spec.get("b"))
@@ -1035,7 +1060,7 @@ def takeaway_cue_picture(spec) -> tuple | None:
         numbers = []
         for value in values:
             number = _as_int(value)
-            if number is None or not 0 <= number <= 100:
+            if number is None or not 0 <= number <= 999:
                 return None
             numbers.append(number)
         return ("tiles", tuple(numbers))
@@ -1049,6 +1074,10 @@ def takeaway_cue_picture(spec) -> tuple | None:
         size = _as_int(spec.get("a"))
         boxes = _as_int(spec.get("n"))
         extra = _as_int(spec.get("extra")) or 0
+        if size in {20, 25, 50, 100}:
+            if boxes is None or not 1 <= boxes <= 6 or extra != 0:
+                return None
+            return ("groups", size, boxes, 0)
         if size is None or boxes is None or not 2 <= size <= 5 or not 1 <= boxes <= 6:
             return None
         if extra < 0 or extra >= size or size * boxes + extra > 20:
@@ -1387,8 +1416,15 @@ def count_event(beat: dict) -> tuple[int, int] | None:
         mode = str(beat.get("mode") or "").strip()
         if mode == "tens":
             count = _as_int(beat.get("count"))
-            if count is None or not 0 <= count <= 100:
+            if count is None or not 0 <= count <= 999:
                 return None
+            if beat.get("rows"):
+                return None
+            if count > 100:
+                hundreds = count // 100
+                if hundreds < 1:
+                    return None
+                return 0, hundreds
             tens = count // 10
             if tens < 1:
                 return None
@@ -1396,6 +1432,8 @@ def count_event(beat: dict) -> tuple[int, int] | None:
         if mode == "hop":
             start, end = _as_int(beat.get("start")), _as_int(beat.get("end"))
             if start is None or end is None or start == end:
+                return None
+            if not (0 <= start <= 999 and 0 <= end <= 999):
                 return None
             if abs(end - start) > 5:
                 return None
@@ -1592,14 +1630,19 @@ def schedule_marks(beat: dict, durations: list[float], words) -> list[list[float
 
 
 class NumberBlocks(SceneKind):
-    """Tens bundles up to 100, a comparison, an order, a short hop, or equal groups.
+    """Tens bundles, a comparison, an order, a short hop, or equal groups.
 
     ``mode`` is ``tens``, ``compare``, ``order``, ``hop``, or ``groups``.
-    ``tens`` draws ``count`` (0–100) as bundles of ten and the leftover ones.
-    Zero ones are an empty mat. ``compare`` shows ``a`` and ``b``. ``order``
-    shows ``a``, ``b``, and optional ``n`` and ``mark``, left to right.
-    ``hop`` is a short row from ``start`` to ``end``, at most five steps
-    apart. ``groups`` draws ``n`` boxes of ``a``, plus ``b`` loose counters.
+    ``tens`` draws ``count`` (0–999). Up to 100 it is bundles of ten and the
+    leftover ones, unchanged. Above 100 it is hundred-squares, ten-rods, and
+    ones, with a 0 mat for an empty place. ``rows: true`` with ``count: 100``
+    draws ten rows of ten squares instead of ten rods. ``compare`` shows
+    ``a`` and ``b`` from 0 to 999. ``symbol: true`` may set ``a == b`` and
+    writes <, >, or =. ``order`` shows ``a``, ``b``, and optional ``n`` and
+    ``mark``, left to right, each from 0 to 999. ``hop`` is a short row from
+    ``start`` to ``end``, at most five steps apart, each from 0 to 999.
+    ``groups`` draws ``n`` boxes of ``a``. ``a`` is 2–5 with the total at most
+    20, or 20, 25, 50, or 100 with no loose counters.
     """
 
     name = "number_blocks"
@@ -1609,29 +1652,31 @@ class NumberBlocks(SceneKind):
         mode = str(beat.get("mode") or "").strip()
         if mode == "tens":
             count = _as_int(beat.get("count"))
-            if count is None or not 0 <= count <= 100:
-                return ["number_blocks mode tens needs a count from 0 to 100."]
+            if count is None or not 0 <= count <= 999:
+                return ["number_blocks mode tens needs a count from 0 to 999."]
+            if beat.get("rows") and count != 100:
+                return ["number_blocks rows draws ten rows of ten, so count must be 100."]
             return []
         if mode == "compare":
             a, b = _as_int(beat.get("a")), _as_int(beat.get("b"))
-            if a is None or b is None or not (0 <= a <= 100 and 0 <= b <= 100):
-                return ["number_blocks mode compare needs a and b from 0 to 100."]
-            if a == b:
+            if a is None or b is None or not (0 <= a <= 999 and 0 <= b <= 999):
+                return ["number_blocks mode compare needs a and b from 0 to 999."]
+            if a == b and not beat.get("symbol"):
                 return ["number_blocks mode compare needs two different numbers."]
             return []
         if mode == "order":
             values = _block_values(beat)
             if len(values) < 2:
                 return ["number_blocks mode order needs a and b, and may add n and mark."]
-            if any(v is None or not 0 <= v <= 100 for v in values):
-                return ["number_blocks mode order needs values from 0 to 100."]
+            if any(v is None or not 0 <= v <= 999 for v in values):
+                return ["number_blocks mode order needs values from 0 to 999."]
             return []
         if mode == "hop":
             start, end = _as_int(beat.get("start")), _as_int(beat.get("end"))
             if start is None or end is None:
                 return ["number_blocks mode hop needs integer start and end."]
-            if not (0 <= start <= 100 and 0 <= end <= 100):
-                return ["number_blocks mode hop needs start and end from 0 to 100."]
+            if not (0 <= start <= 999 and 0 <= end <= 999):
+                return ["number_blocks mode hop needs start and end from 0 to 999."]
             if start == end:
                 return ["number_blocks mode hop needs a different start and end."]
             if abs(end - start) > 5:
@@ -1640,6 +1685,12 @@ class NumberBlocks(SceneKind):
         if mode == "groups":
             size, boxes, extra = _as_int(beat.get("a")), _as_int(beat.get("n")), _as_int(beat.get("b"))
             extra = 0 if extra is None else extra
+            if size in {20, 25, 50, 100}:
+                if boxes is None or not 1 <= boxes <= 6:
+                    return ["number_blocks large groups need n from 1 to 6."]
+                if extra != 0:
+                    return ["number_blocks large groups do not take a loose extra."]
+                return []
             if size is None or boxes is None or not 2 <= size <= 5 or not 1 <= boxes <= 6:
                 return ["number_blocks mode groups needs a from 2 to 5 and n from 1 to 6."]
             if not 0 <= extra < size:
@@ -1676,6 +1727,16 @@ class NumberBlocks(SceneKind):
             },
         }
         title = titles.get(code, titles["en"]).get(mode, titles["en"]["tens"])
+        if mode == "hop" and int(beat.get("end") or 0) < int(beat.get("start") or 0):
+            # Forward hops keep "Count on". Only a downward hop changes the title,
+            # so an existing forward hop draws the same heading.
+            title = _copy(lang)["back_title"]
+        if mode == "tens":
+            count = int(beat.get("count"))
+            if beat.get("rows"):
+                title = {"en": "One hundred", "zh": "一百", "zh_hk": "一百"}[code]
+            elif count > 100:
+                title = {"en": "Hundreds", "zh": "百、十和个", "zh_hk": "百、十同個"}[code]
         out = {"title": title, "mode": mode}
         if mode == "tens":
             out["count"] = int(beat.get("count"))
@@ -1683,9 +1744,13 @@ class NumberBlocks(SceneKind):
                 out["pair_ones"] = True
             if beat.get("rods_only"):
                 out["rods_only"] = True
+            if beat.get("rows"):
+                out["rows"] = True
         elif mode == "compare":
             out["a"] = int(beat.get("a"))
             out["b"] = int(beat.get("b"))
+            if beat.get("symbol"):
+                out["symbol"] = True
         elif mode == "order":
             out["values"] = _block_values(beat)
         elif mode == "hop":
@@ -1707,9 +1772,13 @@ class NumberBlocks(SceneKind):
                 out["pair_ones"] = True
             if beat.get("rods_only"):
                 out["rods_only"] = True
+            if beat.get("rows"):
+                out["rows"] = True
         elif mode == "compare":
             out["a"] = int(beat.get("a"))
             out["b"] = int(beat.get("b"))
+            if beat.get("symbol"):
+                out["symbol"] = True
         elif mode == "order":
             out["values"] = _block_values(beat)
         elif mode == "hop":

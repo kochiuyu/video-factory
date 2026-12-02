@@ -1,0 +1,110 @@
+# P2-NUM-03. Mirrors MathQuiz path numbers / lesson p2-compare.
+# Official titles: "Compare and order" / "比較與排列".
+# 305 and 350 both have 3 hundreds. 0 tens is less than 5 tens, so 305 < 350.
+# 628 = 628. Smallest to greatest: 340, 403, 430.
+# https://github.com/kochiuyu/mathquiz p2-learn-data.js (id p2-compare, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-03
+title_en: Compare and order
+title_zh: 比较与排列
+title_zh_hk: 比較與排列
+duration_target_s: 60
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: track
+  grade: P2
+  seconds: 8
+  title_en: Compare and order
+  title_zh: 比较与排列
+  title_zh_hk: 比較與排列
+  s1_en: Which is more, 305 or 350?
+  s1_zh: 305和350，哪个大？
+  s1_zh_hk: 305同350，邊個大呀？
+
+- id: more
+  visual: animated
+  scene: number_blocks
+  mode: compare
+  a: 305
+  b: 350
+  symbol: true
+  seconds: 13
+  s1_en: Both have 3 hundreds.
+  s1_zh: 两个都是三个百。
+  s1_zh_hk: 兩個都係三個百。
+  s2_en: 305 has 0 tens. 350 has 5 tens.
+  s2_zh: 305有零个十。350有五个十。
+  s2_zh_hk: 305有零個十。350有五個十。
+  s3_en: 350 is more. We write 305 < 350.
+  s3_zh: 350更大。写成305 < 350。
+  s3_zh_hk: 350大啲。寫做305 < 350。
+
+- id: equal
+  visual: animated
+  scene: number_blocks
+  mode: compare
+  a: 628
+  b: 628
+  symbol: true
+  seconds: 12
+  s1_en: Now look at 628 and 628.
+  s1_zh: 再看628和628。
+  s1_zh_hk: 再睇628同628。
+  s2_en: The hundreds, tens, and ones match.
+  s2_zh: 百位、十位、个位都一样。
+  s2_zh_hk: 百位、十位、個位都一樣。
+  s3_en: They are equal. We write 628 = 628.
+  s3_zh: 两个数相等。写成628 = 628。
+  s3_zh_hk: 兩個數一樣。寫做628 = 628。
+
+- id: order
+  visual: animated
+  scene: number_blocks
+  mode: order
+  a: 340
+  b: 403
+  n: 430
+  seconds: 13
+  s1_en: 340 has 3 hundreds.
+  s1_zh: 340有三个百。它排第一。
+  s1_zh_hk: 340有三個百。佢排第一。
+  s2_en: 403 has 0 tens. 430 has 3 tens.
+  s2_zh: 403有零个十。430有三个十。
+  s2_zh_hk: 403有零個十。430有三個十。
+  s3_en: Smallest to greatest is 340, 403, 430.
+  s3_zh: 由小到大，340，403，430。
+  s3_zh_hk: 由細到大，340，403，430。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: track
+  seconds: 14
+  title_en: Compare and order
+  title_zh: 比较与排列
+  title_zh_hk: 比較與排列
+  cues:
+  - kind: compare
+    a: 305
+    b: 350
+  - kind: tiles
+    values: [305, 350]
+  - kind: tiles
+    values: [628, 628]
+  - kind: tiles
+    values: [340, 403, 430]
+  s1_en: 350 is more.
+  s1_zh: 350比305大。
+  s1_zh_hk: 350大過305。
+  s2_en: 305 < 350. The open end faces 350.
+  s2_zh: 305 < 350。开口向着350。
+  s2_zh_hk: 305 < 350。開口向住350。
+  s3_en: 628 = 628.
+  s3_zh: 628等于628。
+  s3_zh_hk: 628等於628。
+  s4_en: 340, 403, 430. Smallest first.
+  s4_zh: 340，403，430。最小的排前。
+  s4_zh_hk: 340，403，430。最細嗰個排先。

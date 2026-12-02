@@ -1941,12 +1941,16 @@ class SceneRegistryTest(unittest.TestCase):
             "P2-NUM-04": [
                 "lesson_hook", "number_blocks", "number_blocks", "number_blocks", "number_blocks", "lesson_takeaway",
             ],
+            "P2-NUM-05": [
+                "lesson_hook", "estimate_group", "estimate_group", "estimate_group", "estimate_group", "lesson_takeaway",
+            ],
         }
         titles = {
             "P2-NUM-01": ("Build a hundred", "建立一百的概念", "建立一百的概念"),
             "P2-NUM-02": ("Read, count and notice", "读数、数数与观察", "讀數、數數與觀察"),
             "P2-NUM-03": ("Compare and order", "比较与排列", "比較與排列"),
             "P2-NUM-04": ("Count bigger groups", "以较大的组数数", "以較大的組數數"),
+            "P2-NUM-05": ("Estimate then check", "先估计，再验证", "先估計，再驗證"),
         }
         for name, scenes in expected.items():
             lesson = load_lesson(P2 / f"{name}.yaml")
@@ -1989,6 +1993,28 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(
             [(beat.get("a"), beat.get("n")) for beat in groups["beats"] if beat.get("mode") == "groups"],
             [(20, 6), (25, 4), (50, 4), (100, 4)],
+        )
+        estimate = load_lesson(P2 / "P2-NUM-05.yaml")
+        beats = [beat for beat in estimate["beats"] if beat.get("scene") == "estimate_group"]
+        self.assertEqual(
+            [(beat["part"], beat["reference"], beat["count"], beat["times"]) for beat in beats],
+            [("ref", 50, 138, 3), ("compare", 50, 138, 3), ("check", 50, 138, 3), ("check", 100, 275, 3)],
+        )
+        self.assertTrue(beats[2].get("spread"))
+        self.assertEqual(labels_for(beats[1], "en")["guess"], 150)
+        self.assertEqual(labels_for(beats[1], "en")["estimate"], "about 150")
+        self.assertEqual(labels_for(beats[1], "zh")["estimate"], "大约150")
+        self.assertEqual(labels_for(beats[1], "zh_hk")["estimate"], "大約150")
+        self.assertEqual(labels_for(beats[3], "en")["guess"], 300)
+        self.assertEqual(labels_for(beats[2], "en")["totals"], [50, 100, 138])
+        self.assertEqual(labels_for(beats[3], "en")["totals"], [100, 200, 275])
+        self.assertEqual(count_event(beats[2]), (1, 3))
+        self.assertEqual(count_event(beats[3]), (1, 3))
+        self.assertIsNone(count_event(beats[0]))
+        recap = next(beat for beat in estimate["beats"] if beat["id"] == "takeaway")
+        self.assertEqual(
+            labels_for(recap, "en")["cues"],
+            [("groups", 50, 1, 0), ("groups", 50, 3, 0), ("tiles", (150, 138)), ("tiles", (300, 275))],
         )
 
     def test_three_digit_blocks_stay_in_frame(self):
@@ -2278,6 +2304,173 @@ class SceneRegistryTest(unittest.TestCase):
             self.assertGreaterEqual(float(count.vf_answer.get_fill_opacity()), 0.9)
             self.assertEqual(len([dot for dot in count.vf_dots if inside(dot, count.vf_frame)]), 10)
             self.assertEqual(len([dot for dot in count.vf_dots if inside(dot, count.vf_frame2)]), 10)
+
+    def test_estimate_group_keeps_the_tens_path_and_opens_a_reference_path(self):
+        """11–29 still guesses by tens. A reference of 50 or 100 counts trays."""
+        from scene_registry import scene_spec
+
+        def spoken(**extra):
+            row = {
+                "visual": "animated",
+                "scene": "estimate_group",
+                "s1_en": "One.",
+                "s1_zh": "一。",
+                "s1_zh_hk": "一。",
+            }
+            row.update(extra)
+            return row
+
+        pile = spoken(part="pile", count=23)
+        self.assertEqual(step_count(pile), 1)
+        self.assertEqual(scene_problems(pile), [])
+        self.assertEqual(
+            labels_for(pile, "en"),
+            {"title": "About how many?", "count": 23, "tens": 2, "ones": 3, "guess": 20, "part": "pile"},
+        )
+        self.assertEqual(labels_for(pile, "zh")["title"], "大约有多少个？")
+        self.assertEqual(labels_for(pile, "zh_hk")["title"], "大約有幾多個呀？")
+        spec = scene_spec(spoken(part="count", count=23), "en")
+        self.assertEqual(
+            {key: spec[key] for key in ("count", "tens", "ones", "guess", "part")},
+            {"count": 23, "tens": 2, "ones": 3, "guess": 20, "part": "count"},
+        )
+        self.assertNotIn("reference", spec)
+        self.assertNotIn("reference", spec["labels"])
+        self.assertEqual(count_event(spoken(part="count", count=11)), (0, 2))
+        self.assertEqual(count_event(spoken(part="count", count=29)), (0, 11))
+        self.assertIsNone(count_event(spoken(part="guess", count=23)))
+        for bad in (10, 20, 30, 50, 138):
+            self.assertTrue(scene_problems(spoken(part="count", count=bad)), bad)
+        self.assertTrue(scene_problems(spoken(part="rods", count=23)))
+        self.assertTrue(any(
+            "11 to 29" in msg for msg in scene_problems(spoken(part="count", count=20))
+        ))
+
+        def larger(**extra):
+            row = spoken(
+                s2_en="Two.", s3_en="Three.",
+                s2_zh="二。", s3_zh="三。",
+                s2_zh_hk="二。", s3_zh_hk="三。",
+                reference=50, count=138, times=3, part="check",
+            )
+            row.update(extra)
+            return row
+
+        check = larger()
+        self.assertEqual(step_count(check), 3)
+        self.assertEqual(scene_problems(check), [])
+        self.assertEqual(labels_for(check, "en")["guess"], 150)
+        self.assertEqual(labels_for(check, "en")["totals"], [50, 100, 138])
+        self.assertEqual(labels_for(check, "zh")["title"], "分组来数")
+        self.assertEqual(labels_for(check, "zh_hk")["title"], "分組嚟數")
+        self.assertEqual(count_event(check), (1, 3))
+        self.assertEqual(scene_problems(larger(part="ref")), [])
+        self.assertEqual(scene_problems(larger(part="compare")), [])
+        self.assertEqual(scene_problems(larger(part="spread")), [])
+        self.assertIsNone(count_event(larger(part="compare")))
+        wide = larger(reference=100, count=275)
+        self.assertEqual(labels_for(wide, "en")["guess"], 300)
+        self.assertEqual(labels_for(wide, "en")["totals"], [100, 200, 275])
+        self.assertEqual(scene_problems(larger(reference=100, count=548, times=5)), [])
+        self.assertTrue(scene_problems(larger(reference=40)))
+        self.assertTrue(scene_problems(larger(reference=50, count=23)))
+        self.assertTrue(scene_problems(larger(reference=50, count=1000)))
+        self.assertTrue(scene_problems(larger(reference=100, count=601)))
+        self.assertTrue(scene_problems(larger(times=1)))
+        self.assertTrue(scene_problems(larger(times=7)))
+        self.assertTrue(scene_problems(larger(part="pile")))
+        self.assertTrue(scene_problems(larger(part="ref", spread=True)))
+        spec = scene_spec(larger(spread=True), "en")
+        self.assertEqual(spec["reference"], 50)
+        self.assertEqual(spec["guess"], 150)
+        self.assertTrue(spec["spread"])
+        self.assertTrue(spec["labels"]["spread"])
+
+    def test_reference_estimate_draws_trays_inside_both_frames(self):
+        """A reference tray, the recorded estimate, and the group count stay readable."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from scene_registry import scene_spec
+
+        prepare_fonts()
+
+        def beat(**extra):
+            row = {
+                "visual": "animated",
+                "scene": "estimate_group",
+                "reference": 50,
+                "count": 138,
+                "times": 3,
+                "part": "ref",
+                "s1_en": "Count this group.",
+                "s2_en": "We find 50.",
+                "s3_en": "This 50 is our reference.",
+                "s1_zh": "先数这一组。",
+                "s2_zh": "数出来是50。",
+                "s3_zh": "这个50，拿来做参考。",
+                "s1_zh_hk": "先數呢一組。",
+                "s2_zh_hk": "數出嚟係50。",
+                "s3_zh_hk": "呢個50，用嚟做參考。",
+            }
+            row.update(extra)
+            return row
+
+        def render(row, w, h):
+            spec = scene_spec(row, "en")
+            scene = _make_scene(spec, [0.35, 0.35, 0.35])
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 8,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def inside(scene, w, h):
+            fw = 8.0 * w / h
+            fh = 8.0
+            for mob in scene.mobjects:
+                self.assertGreaterEqual(float(mob.get_left()[0]), -fw / 2 - 0.05, mob)
+                self.assertLessEqual(float(mob.get_right()[0]), fw / 2 + 0.05, mob)
+                self.assertGreaterEqual(float(mob.get_bottom()[1]), -fh / 2 - 0.05, mob)
+                self.assertLessEqual(float(mob.get_top()[1]), fh / 2 + 0.05, mob)
+
+        for w, h in ((1920, 1080), (1080, 1920)):
+            ref = render(beat(), w, h)
+            inside(ref, w, h)
+            unit = h / 8.0
+            self.assertEqual(ref.vf_ref_tray.vf_filled, 50)
+            self.assertGreaterEqual(float(ref.vf_answer.height) * unit, 47)
+            self.assertGreaterEqual(float(ref.vf_ring.get_stroke_opacity()), 0.9)
+            compared = render(beat(part="compare"), w, h)
+            inside(compared, w, h)
+            self.assertEqual(len(compared.vf_trays), 3)
+            self.assertGreaterEqual(float(compared.vf_guess.height) * unit, 47)
+            self.assertGreaterEqual(float(compared.vf_guess.get_fill_opacity()), 0.9)
+            checked = render(beat(part="check", spread=True), w, h)
+            inside(checked, w, h)
+            self.assertEqual([tag.text for tag in checked.vf_tags], ["50", "100", "138"])
+            self.assertEqual(checked.vf_trays[-1].vf_filled, 38)
+            self.assertGreaterEqual(float(checked.vf_answer.height) * unit, 47)
+            self.assertGreaterEqual(float(checked.vf_ring.get_stroke_opacity()), 0.9)
+        hundred = render(beat(
+            part="check", reference=100, count=275,
+            s1_en="Reference 100.", s2_en="100, 200, 275.", s3_en="275.",
+        ), 1080, 1920)
+        inside(hundred, 1080, 1920)
+        self.assertEqual(hundred.vf_ref_tray.vf_filled, 100)
+        self.assertEqual([tag.text for tag in hundred.vf_tags], ["100", "200", "275"])
+        self.assertEqual(hundred.vf_trays[-1].vf_filled, 75)
 
     def test_groups_takeaway_picture_draws_each_counter(self):
         """A groups cue draws one counter per place, and skips when Manim is missing."""

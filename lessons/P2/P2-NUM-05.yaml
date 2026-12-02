@@ -1,0 +1,132 @@
+# P2-NUM-05. Mirrors MathQuiz path numbers / lesson p2-estimate.
+# Official titles: "Estimate then check" / "先估計，再驗證" / "先估计，再验证".
+# An estimate starts from a counted reference. 138 looks about three times 50, so about 150.
+# Count in groups: 50, 100, 138. Keep 150. Spreading the counters still leaves 138.
+# A reference of 100: 275 looks about three times, so about 300. The count is 275.
+# The classroom activity (an adult hides a total below 1000) stays off screen.
+# https://github.com/kochiuyu/mathquiz p2-learn-data.js (id p2-estimate, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-05
+title_en: Estimate then check
+title_zh: 先估计，再验证
+title_zh_hk: 先估計，再驗證
+duration_target_s: 63
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: counters
+  grade: P2
+  seconds: 7
+  title_en: Estimate then check
+  title_zh: 先估计，再验证
+  title_zh_hk: 先估計，再驗證
+  s1_en: This pile is big. About how many? First, count 50.
+  s1_zh: 这一大堆，大约有多少个？我们先数50个。
+  s1_zh_hk: 呢一大堆，大約有幾多個呀？我哋先數50個。
+
+- id: reference
+  visual: animated
+  scene: estimate_group
+  part: ref
+  reference: 50
+  count: 138
+  times: 3
+  seconds: 9
+  s1_en: Count this group.
+  s1_zh: 先数这一组。
+  s1_zh_hk: 先數呢一組。
+  s2_en: We find 50.
+  s2_zh: 数出来是50。
+  s2_zh_hk: 數出嚟係50。
+  s3_en: This 50 is our reference.
+  s3_zh: 这个50，拿来做参考。
+  s3_zh_hk: 呢個50，用嚟做參考。
+
+- id: compare
+  visual: animated
+  scene: estimate_group
+  part: compare
+  reference: 50
+  count: 138
+  times: 3
+  seconds: 10
+  s1_en: Use this 50.
+  s1_zh: 就用这个50。
+  s1_zh_hk: 就用呢個50。
+  s2_en: The other pile looks about three times as big.
+  s2_zh: 另一堆大约有三倍那么多。
+  s2_zh_hk: 另一堆大約多到三倍。
+  s3_en: Write about 150 first.
+  s3_zh: 先写下大约150。
+  s3_zh_hk: 先寫低大約150。
+
+- id: check
+  visual: animated
+  scene: estimate_group
+  part: check
+  reference: 50
+  count: 138
+  times: 3
+  spread: true
+  seconds: 12
+  s1_en: Keep about 150.
+  s1_zh: 大约150先留着。
+  s1_zh_hk: 大約150留住先。
+  s2_en: 50, 100, 138.
+  s2_zh: 50，100，138。
+  s2_zh_hk: 50，100，138。
+  s3_en: Spread them out. Still 138.
+  s3_zh: 摊开来，还是138。
+  s3_zh_hk: 攤開咗，仲係138。
+
+- id: hundred
+  visual: animated
+  scene: estimate_group
+  part: check
+  reference: 100
+  count: 275
+  times: 3
+  seconds: 12
+  s1_en: Now the reference is 100. About three times is about 300.
+  s1_zh: 这次用100做参考。大约三倍，就是大约300。
+  s1_zh_hk: 今次用100做參考。大約三倍，就係大約300。
+  s2_en: 100, 200, 275.
+  s2_zh: 100，200，275。
+  s2_zh_hk: 100，200，275。
+  s3_en: We counted 275. About 300 stays.
+  s3_zh: 数出来是275。大约300留着。
+  s3_zh_hk: 數出嚟係275。大約300留住。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: counters
+  seconds: 13
+  title_en: Estimate then check
+  title_zh: 先估计，再验证
+  title_zh_hk: 先估計，再驗證
+  cues:
+  - kind: groups
+    a: 50
+    n: 1
+  - kind: groups
+    a: 50
+    n: 3
+  - kind: tiles
+    values: [150, 138]
+  - kind: tiles
+    values: [300, 275]
+  s1_en: A counted group of 50 is the reference.
+  s1_zh: 先数好的50，就是参考。
+  s1_zh_hk: 數好咗嘅50，用嚟做參考。
+  s2_en: About three times 50 is about 150.
+  s2_zh: 大约三个50，是大约150。
+  s2_zh_hk: 大約三個50，就係大約150。
+  s3_en: We counted 138. About 150 stays.
+  s3_zh: 数出来是138。大约150留着。
+  s3_zh_hk: 數出嚟係138。大約150留住。
+  s4_en: With 100, about 300. We counted 275.
+  s4_zh: 用100做参考，大约300。数出来是275。
+  s4_zh_hk: 用100做參考，大約300。數出嚟係275。

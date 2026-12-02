@@ -1445,6 +1445,19 @@ def count_event(beat: dict) -> tuple[int, int] | None:
             return 1, boxes
         return None
     if scene == "estimate_group":
+        reference = _as_int(beat.get("reference"))
+        if reference is not None:
+            # P2 reference check lands one running total per group on line 2.
+            # The 11–29 count stays on its own line and is not this branch.
+            if str(beat.get("part") or "").strip() != "check":
+                return None
+            count = _as_int(beat.get("count"))
+            if reference not in _ESTIMATE_REFERENCES or count is None:
+                return None
+            totals = _estimate_totals(reference, count)
+            if not totals or len(totals) > 6:
+                return None
+            return 1, len(totals)
         if str(beat.get("part") or "").strip() != "count":
             return None
         count = _as_int(beat.get("count"))
@@ -1828,6 +1841,21 @@ def messy_spots(n: int, width: float, height: float, gap: float) -> list[tuple[f
 
 
 _ESTIMATE_PARTS = ("pile", "ten", "guess", "count", "close")
+_ESTIMATE_REFERENCES = (50, 100)
+_ESTIMATE_REF_PARTS = ("ref", "compare", "check", "spread")
+
+
+def _estimate_totals(reference: int, count: int) -> list[int]:
+    """Running totals for full reference groups, then a remainder when there is one."""
+    reference = int(reference)
+    count = int(count)
+    if reference <= 0 or count <= reference:
+        return []
+    full, rem = divmod(count, reference)
+    totals = [(index + 1) * reference for index in range(full)]
+    if rem:
+        totals.append(count)
+    return totals
 
 
 class EstimateGroup(SceneKind):
@@ -1836,12 +1864,24 @@ class EstimateGroup(SceneKind):
     ``count`` is 11 to 29, so there is at least one ten to guess with and at
     least one one left to find. ``part`` picks the beat. The guess is that many
     tens. The count beat lands on every ten and every one.
+
+    A ``reference`` of 50 or 100 is the P2 path: compare another collection
+    with a counted tray, record ``times`` times that reference, then check by
+    groups. That path is three spoken lines. Counts 11–29 do not set
+    ``reference`` and keep the one-line parts above.
     """
 
     name = "estimate_group"
     steps = 1
 
+    def step_count(self, beat: dict) -> int:
+        if _as_int(beat.get("reference")) is not None:
+            return 3
+        return self.steps
+
     def problems(self, beat: dict) -> list[str]:
+        if _as_int(beat.get("reference")) is not None:
+            return self._reference_problems(beat)
         found = []
         count = _as_int(beat.get("count"))
         if count is None or not 11 <= count <= 29 or count % 10 == 0:
@@ -1851,7 +1891,32 @@ class EstimateGroup(SceneKind):
             found.append("estimate_group part must be pile, ten, guess, count, or close.")
         return found
 
+    def _reference_problems(self, beat: dict) -> list[str]:
+        found = []
+        reference = _as_int(beat.get("reference"))
+        if reference not in _ESTIMATE_REFERENCES:
+            found.append("estimate_group reference must be 50 or 100.")
+        count = _as_int(beat.get("count"))
+        times = _as_int(beat.get("times"))
+        if reference in _ESTIMATE_REFERENCES:
+            if count is None or not reference < count <= 999:
+                found.append("estimate_group reference count must be greater than the reference and at most 999.")
+            elif len(_estimate_totals(reference, count)) > 6 or not _estimate_totals(reference, count):
+                found.append("estimate_group reference count must stay within six groups.")
+        elif count is None or not 30 <= count <= 999:
+            found.append("estimate_group reference count must be greater than the reference and at most 999.")
+        if times is None or not 2 <= times <= 6:
+            found.append("estimate_group times must be an integer from 2 to 6.")
+        part = str(beat.get("part") or "").strip()
+        if part not in _ESTIMATE_REF_PARTS:
+            found.append("estimate_group with a reference uses part ref, compare, check, or spread.")
+        if beat.get("spread") and part != "check":
+            found.append("estimate_group spread is only for the check part.")
+        return found
+
     def labels(self, beat: dict, lang: str) -> dict:
+        if _as_int(beat.get("reference")) is not None:
+            return self._reference_labels(beat, lang)
         code = label_lang(lang)
         titles = {
             "en": "About how many?",
@@ -1869,7 +1934,52 @@ class EstimateGroup(SceneKind):
             "part": str(beat.get("part") or "").strip(),
         }
 
+    def _reference_labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        part = str(beat.get("part") or "").strip()
+        titles = {
+            "ref": {"en": "Our reference", "zh": "参考的一组", "zh_hk": "參考嘅一組"},
+            "compare": {"en": "About how many?", "zh": "大约有多少？", "zh_hk": "大約有幾多呀？"},
+            "check": {"en": "Count in groups", "zh": "分组来数", "zh_hk": "分組嚟數"},
+            "spread": {"en": "Same number", "zh": "数量没变", "zh_hk": "數量冇變"},
+        }
+        about = {"en": "about", "zh": "大约", "zh_hk": "大約"}
+        title = titles.get(part, titles["ref"]).get(code, titles.get(part, titles["ref"])["en"])
+        reference = int(beat.get("reference"))
+        count = int(beat.get("count"))
+        times = int(beat.get("times"))
+        guess = times * reference
+        estimate = f"{about.get(code, about['en'])} {guess}" if code == "en" else f"{about.get(code, about['en'])}{guess}"
+        out = {
+            "title": title,
+            "part": part,
+            "reference": reference,
+            "count": count,
+            "times": times,
+            "guess": guess,
+            "about": about.get(code, about["en"]),
+            "estimate": estimate,
+            "totals": _estimate_totals(reference, count),
+        }
+        if beat.get("spread"):
+            out["spread"] = True
+        return out
+
     def parameters(self, beat: dict) -> dict:
+        if _as_int(beat.get("reference")) is not None:
+            reference = int(beat.get("reference"))
+            count = int(beat.get("count"))
+            times = int(beat.get("times"))
+            out = {
+                "reference": reference,
+                "count": count,
+                "times": times,
+                "guess": times * reference,
+                "part": str(beat.get("part") or "").strip(),
+            }
+            if beat.get("spread"):
+                out["spread"] = True
+            return out
         count = int(beat.get("count"))
         tens, ones = divmod(count, 10)
         return {

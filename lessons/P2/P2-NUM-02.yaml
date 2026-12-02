@@ -1,0 +1,123 @@
+# P2-NUM-02. Mirrors MathQuiz path numbers / lesson p2-sequence.
+# Official titles: "Read, count and notice" / "讀數、數數與觀察".
+# 105 is read as one hundred and five: 1 hundred, 0 tens, 5 ones.
+# Count on 198, 199, 200, 201. Count back 302, 301, 300, 299.
+# 304 ends in 4, so it is even. 305 ends in 5, so it is odd.
+# https://github.com/kochiuyu/mathquiz p2-learn-data.js (id p2-sequence, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-02
+title_en: Read, count and notice
+title_zh: 读数、数数与观察
+title_zh_hk: 讀數、數數與觀察
+duration_target_s: 66
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: track
+  grade: P2
+  seconds: 8
+  title_en: Read, count and notice
+  title_zh: 读数、数数与观察
+  title_zh_hk: 讀數、數數與觀察
+  s1_en: How do we read 105?
+  s1_zh: 105怎样读？
+  s1_zh_hk: 105點讀呀？
+
+- id: read
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 105
+  seconds: 11
+  s1_en: 105 has 1 hundred.
+  s1_zh: 105有一个百。
+  s1_zh_hk: 105有一個百。
+  s2_en: 0 tens and 5 ones.
+  s2_zh: 零个十，五个一。
+  s2_zh_hk: 零個十，五個一。
+  s3_en: Read it as one hundred and five.
+  s3_zh: 读作一百零五。
+  s3_zh_hk: 讀做一百零五。
+
+- id: forward
+  visual: animated
+  scene: number_blocks
+  mode: hop
+  start: 198
+  end: 201
+  seconds: 11
+  s1_en: Count on from 198.
+  s1_zh: 从198接着数。
+  s1_zh_hk: 由198順住數。
+  s2_en: 198. 199. 200. 201.
+  s2_zh: 198，199，200，201。
+  s2_zh_hk: 198，199，200，201。
+  s3_en: After 199 comes 200.
+  s3_zh: 199后面是200。
+  s3_zh_hk: 199後面係200。
+
+- id: backward
+  visual: animated
+  scene: number_blocks
+  mode: hop
+  start: 302
+  end: 299
+  seconds: 11
+  s1_en: Count back from 302.
+  s1_zh: 从302倒着数。
+  s1_zh_hk: 由302倒轉數。
+  s2_en: 302. 301. 300. 299.
+  s2_zh: 302，301，300，299。
+  s2_zh_hk: 302，301，300，299。
+  s3_en: 300 comes, then 299.
+  s3_zh: 300，然后是299。
+  s3_zh_hk: 300，然後係299。
+
+- id: parity
+  visual: animated
+  scene: number_blocks
+  mode: hop
+  start: 304
+  end: 305
+  seconds: 11
+  s1_en: Look at the ones place.
+  s1_zh: 看个位。
+  s1_zh_hk: 睇個位。
+  s2_en: 304. 305.
+  s2_zh: 304，305。
+  s2_zh_hk: 304，305。
+  s3_en: 304 ends in 4, so it is even. 305 ends in 5, so it is odd.
+  s3_zh: 304个位是4，所以是双数。305个位是5，所以是单数。
+  s3_zh_hk: 304個位係4，所以係雙數。305個位係5，所以係單數。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: track
+  seconds: 14
+  title_en: Read, count and notice
+  title_zh: 读数、数数与观察
+  title_zh_hk: 讀數、數數與觀察
+  cues:
+  - kind: tens
+    count: 105
+  - kind: tiles
+    values: [198, 199, 200, 201]
+  - kind: tiles
+    values: [302, 301, 300, 299]
+  - kind: tiles
+    values: [304, 305]
+  s1_en: 105 is one hundred and five.
+  s1_zh: 105读作一百零五。
+  s1_zh_hk: 105讀做一百零五。
+  s2_en: 198, 199, 200, 201.
+  s2_zh: 198，199，200，201。
+  s2_zh_hk: 198，199，200，201。
+  s3_en: 302, 301, 300, 299.
+  s3_zh: 302，301，300，299。
+  s3_zh_hk: 302，301，300，299。
+  s4_en: 304 is even. 305 is odd.
+  s4_zh: 304是双数。305是单数。
+  s4_zh_hk: 304係雙數。305係單數。

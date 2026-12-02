@@ -1,0 +1,128 @@
+# P2-NUM-04. Mirrors MathQuiz path numbers / lesson p2-groups.
+# Official titles: "Count bigger groups" / "以較大的組數數".
+# Six trays of 20 make 120. Four groups of 25 make 100.
+# Four groups of 50 make 200. Four groups of 100 make 400.
+# Point to each group once and say the running total.
+# https://github.com/kochiuyu/mathquiz p2-learn-data.js (id p2-groups, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-04
+title_en: Count bigger groups
+title_zh: 以较大的组数数
+title_zh_hk: 以較大的組數數
+duration_target_s: 64
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: counters
+  grade: P2
+  seconds: 8
+  title_en: Count bigger groups
+  title_zh: 以较大的组数数
+  title_zh_hk: 以較大的組數數
+  s1_en: Six trays have 20 dots each. How many dots?
+  s1_zh: 六盘，每盘20点。一共多少？
+  s1_zh_hk: 六盤，每盤20點。一共幾多呀？
+
+- id: twenties
+  visual: animated
+  scene: number_blocks
+  mode: groups
+  a: 20
+  n: 6
+  seconds: 11
+  s1_en: Each tray has 20 dots.
+  s1_zh: 每盘有20点。
+  s1_zh_hk: 每盤有20點。
+  s2_en: 20, 40, 60, 80, 100, 120.
+  s2_zh: 20，40，60，80，100，120。
+  s2_zh_hk: 20，40，60，80，100，120。
+  s3_en: Six trays make 120.
+  s3_zh: 六盘一共120。
+  s3_zh_hk: 六盤一共120。
+
+- id: twenty-fives
+  visual: animated
+  scene: number_blocks
+  mode: groups
+  a: 25
+  n: 4
+  seconds: 10
+  s1_en: Each group has 25.
+  s1_zh: 每组有25个。
+  s1_zh_hk: 每組有25個。
+  s2_en: 25, 50, 75, 100.
+  s2_zh: 25，50，75，100。
+  s2_zh_hk: 25，50，75，100。
+  s3_en: Four groups make 100.
+  s3_zh: 四组一共100。
+  s3_zh_hk: 四組一共100。
+
+- id: fifties
+  visual: animated
+  scene: number_blocks
+  mode: groups
+  a: 50
+  n: 4
+  seconds: 10
+  s1_en: Each group has 50.
+  s1_zh: 每组有50个。
+  s1_zh_hk: 每組有50個。
+  s2_en: 50, 100, 150, 200.
+  s2_zh: 50，100，150，200。
+  s2_zh_hk: 50，100，150，200。
+  s3_en: Four groups make 200.
+  s3_zh: 四组一共200。
+  s3_zh_hk: 四組一共200。
+
+- id: hundreds
+  visual: animated
+  scene: number_blocks
+  mode: groups
+  a: 100
+  n: 4
+  seconds: 11
+  s1_en: Each group has 100. Touch each group once.
+  s1_zh: 每组有100个。每组只点一次。
+  s1_zh_hk: 每組有100個。每組只指一次。
+  s2_en: 100, 200, 300, 400.
+  s2_zh: 100，200，300，400。
+  s2_zh_hk: 100，200，300，400。
+  s3_en: Four groups make 400.
+  s3_zh: 四组一共400。
+  s3_zh_hk: 四組一共400。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: counters
+  seconds: 14
+  title_en: Count bigger groups
+  title_zh: 以较大的组数数
+  title_zh_hk: 以較大的組數數
+  cues:
+  - kind: groups
+    a: 20
+    n: 6
+  - kind: groups
+    a: 25
+    n: 4
+  - kind: groups
+    a: 50
+    n: 4
+  - kind: groups
+    a: 100
+    n: 4
+  s1_en: Six groups of 20 make 120.
+  s1_zh: 六组20，是120。
+  s1_zh_hk: 六組20，係120。
+  s2_en: Four groups of 25 make 100.
+  s2_zh: 四组25，是100。
+  s2_zh_hk: 四組25，係100。
+  s3_en: Four groups of 50 make 200.
+  s3_zh: 四组50，是200。
+  s3_zh_hk: 四組50，係200。
+  s4_en: Four groups of 100 make 400.
+  s4_zh: 四组100，是400。
+  s4_zh_hk: 四組100，係400。

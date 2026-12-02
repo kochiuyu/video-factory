@@ -1,0 +1,106 @@
+# P2-NUM-01. Mirrors MathQuiz path numbers / lesson p2-hundred.
+# Official titles: "Build a hundred" / "建立一百的概念".
+# Ten ones make a ten. Ten rows of ten make one hundred.
+# 243 is 2 hundreds, 4 tens, and 3 ones: 200 + 40 + 3.
+# 304 is 3 hundreds, 0 tens, and 4 ones. The 0 keeps the tens place.
+# https://github.com/kochiuyu/mathquiz p2-learn-data.js (id p2-hundred, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-01
+title_en: Build a hundred
+title_zh: 建立一百的概念
+title_zh_hk: 建立一百的概念
+duration_target_s: 64
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 8
+  title_en: Build a hundred
+  title_zh: 建立一百的概念
+  title_zh_hk: 建立一百的概念
+  s1_en: How many small squares make one hundred?
+  s1_zh: 一百里面有多少个小格？
+  s1_zh_hk: 一百入面有幾多格呀？
+
+- id: rows
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 100
+  rows: true
+  seconds: 14
+  s1_en: Ten ones make one ten.
+  s1_zh: 十个一，是一个十。
+  s1_zh_hk: 十個一，係一個十。
+  s2_en: Ten rows. Each row is one ten.
+  s2_zh: 十行。每一行是一个十。
+  s2_zh_hk: 十行。每一行係一個十。
+  s3_en: Ten tens make one hundred. One hundred squares.
+  s3_zh: 十个十，是一百。一共一百格。
+  s3_zh_hk: 十個十，係一百。一共一百格。
+
+- id: two-forty-three
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 243
+  seconds: 14
+  s1_en: Two hundreds.
+  s1_zh: 两个百。
+  s1_zh_hk: 兩個百。
+  s2_en: Four tens and three ones.
+  s2_zh: 四个十，三个一。
+  s2_zh_hk: 四個十，三個一。
+  s3_en: 243 is 200 + 40 + 3.
+  s3_zh: 243是200加40加3。
+  s3_zh_hk: 243係200加40加3。
+
+- id: three-oh-four
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 304
+  seconds: 14
+  s1_en: Three hundreds.
+  s1_zh: 三个百。
+  s1_zh_hk: 三個百。
+  s2_en: No tens. Write 0. Four ones.
+  s2_zh: 没有十。十位写0。四个一。
+  s2_zh_hk: 冇十。十位寫0。四個一。
+  s3_en: 304. The 0 keeps the tens place.
+  s3_zh: 304。这个0留在十位。
+  s3_zh_hk: 304。呢個0留喺十位。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: track
+  seconds: 14
+  title_en: Build a hundred
+  title_zh: 建立一百的概念
+  title_zh_hk: 建立一百的概念
+  cues:
+  - kind: tens
+    count: 100
+    rows: true
+  - kind: tens
+    count: 243
+  - kind: tens
+    count: 304
+  - kind: tiles
+    values: [200, 40, 3]
+  s1_en: Ten tens make 100. One hundred squares.
+  s1_zh: 十个十，是一百。一共一百格。
+  s1_zh_hk: 十個十，係一百。一共一百格。
+  s2_en: 243 is 2 hundreds, 4 tens, and 3 ones.
+  s2_zh: 243是两个百，四个十，三个一。
+  s2_zh_hk: 243係兩個百，四個十，三個一。
+  s3_en: 304 has 0 tens and 4 ones.
+  s3_zh: 304有零个十，四个一。
+  s3_zh_hk: 304有零個十，四個一。
+  s4_en: 200 + 40 + 3 makes 243.
+  s4_zh: 200加40加3，是243。
+  s4_zh_hk: 200加40加3，係243。

@@ -5253,6 +5253,21 @@ def _scene_types() -> dict:
             mob.set_color(color)
             return mob
 
+        def _operator(self, text, step, scale=1.0, color=NAVY):
+            """Same font size as a digit. Do not fit '=' to the digit height.
+
+            '=' is only two thin strokes, so scaling it to a digit's height
+            stretches it into a wide black bar.
+            """
+            latin, cjk = self.vf_fonts
+            probe = styled("0", latin, cjk, 64)
+            mob = styled(str(text), latin, cjk, 64)
+            target = step * scale
+            if float(probe.height) > 0 and target > 0:
+                mob.scale(target / float(probe.height))
+            mob.set_color(color)
+            return mob
+
         def _fit(self, group):
             left, right, bot_lim, top_lim = _safe_limits()
             max_w = (right - left) * 0.96
@@ -5287,7 +5302,10 @@ def _scene_types() -> dict:
                 rings.append(ring)
             rest_ring = SurroundingRectangle(numbers[rest_index], color=GREEN, buff=step * 0.1, stroke_width=6)
             rest_ring.set_fill(opacity=0)
-            line_y = float(top.get_bottom()[1]) - step * 0.42
+            # A first guess. The real gap is set after _fit, because scaling
+            # the group shrinks this distance and leaves the stroke at 8px.
+            lowest_box = min(float(ring.get_bottom()[1]) for ring in rings + [rest_ring])
+            line_y = lowest_box - step * 0.55
             line = Line(
                 [float(numbers[join[0]].get_center()[0]), line_y, 0],
                 [float(numbers[join[1]].get_center()[0]), line_y, 0],
@@ -5298,9 +5316,13 @@ def _scene_types() -> dict:
             def equation(tokens, accent_at):
                 mobs = []
                 for index, token in enumerate(tokens):
-                    mobs.append(self._glyph(token, step, 1.0, GREEN if index in accent_at else NAVY))
+                    color = GREEN if index in accent_at else NAVY
+                    if token == "=":
+                        mobs.append(self._operator(token, step, 1.0, color))
+                    else:
+                        mobs.append(self._glyph(token, step, 1.0, color))
                 row = VGroup(*mobs)
-                row.arrange(RIGHT, buff=step * 0.24)
+                row.arrange(RIGHT, buff=step * 0.28)
                 return row, mobs
 
             eq1, eq1_mobs = equation(
@@ -5318,6 +5340,18 @@ def _scene_types() -> dict:
             title.next_to(body, UP, buff=0.28)
             group = VGroup(title, body)
             self._fit(group)
+            # Stroke stays in pixels when the group scales, so measure the gap
+            # afterwards. 14px of cream sits between the boxes and the bar.
+            unit = float(config.pixel_height or 1080) / 8.0
+            lowest_box = min(float(ring.get_bottom()[1]) for ring in rings + [rest_ring])
+            box_bottom = lowest_box - 3.0 / unit
+            line_top = float(line.get_center()[1]) + 4.0 / unit
+            short = (14.0 / unit) - (box_bottom - line_top)
+            if short > 0:
+                drop = DOWN * short
+                line.shift(drop)
+                eq1.shift(drop)
+                eq2.shift(drop)
             line.set_stroke(opacity=0)
             eq1.set_opacity(0)
             eq2.set_opacity(0)

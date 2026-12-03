@@ -2922,6 +2922,21 @@ class SceneRegistryTest(unittest.TestCase):
                 self.assertGreater(float(scene.vf_join_line.get_stroke_opacity()), 0.8)
                 self.assertGreater(float(scene.vf_numbers[0].get_bottom()[1]), float(scene.vf_join_line.get_top()[1]) - 0.02)
                 self.assertGreater(float(scene.vf_join_line.get_bottom()[1]), float(scene.vf_pair_eq[0].get_top()[1]) - 0.02)
+                boxes = list(scene.vf_pair_rings) + [scene.vf_rest_ring]
+                lowest_box = min(float(box.get_bottom()[1]) for box in boxes)
+                # The gold bar stays a clear gap under the highlight boxes.
+                # 18px covers the box stroke, the bar stroke, and air between them.
+                self.assertLess(
+                    float(scene.vf_join_line.get_center()[1]),
+                    lowest_box - 18.0 / unit,
+                )
+                for row in (scene.vf_pair_eq, scene.vf_total_eq):
+                    equals = next(mob for mob in row if getattr(mob, "text", "") == "=")
+                    number = row[0]
+                    # '=' keeps the digit font. Fitting it to a digit's height
+                    # stretches the two strokes into a wide bar.
+                    self.assertLess(float(equals.height), float(number.height) * 0.55, equals.text)
+                    self.assertLess(float(equals.width), float(number.width) * 0.75, number.text)
                 self.assertGreater(float(scene.vf_pair_eq[0].get_bottom()[1]), float(scene.vf_total_eq[0].get_top()[1]) - 0.02)
             else:
                 ink = list(scene.vf_headers.values()) + list(scene.vf_digits.values())

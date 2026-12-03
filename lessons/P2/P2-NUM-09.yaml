@@ -1,0 +1,125 @@
+# P2-NUM-09. Mirrors MathQuiz path numbers / lesson p2-substeps.
+# Official titles: "Subtract in the stated order" / "按次序减去" / "按次序減去".
+# 82 − 37 − 18 starts at 82, removes 37, then removes 18.
+# First 82 − 37 = 45. Then 45 − 18 = 27. Left to right.
+# Write both remainders. Do not swap the numbers as in addition.
+# 12 counters: remove 5, then 3, and 4 remain.
+# 5 − 3 = 2, then remove only 2 from 12, and 10 remain.
+# Those are different actions, so the answers differ.
+# count_objects can count, rearrange, or show zero. It cannot remove 5 and then 3.
+# part_whole can send one part away, not both actions in one picture.
+# The contrast is a steps slide, not a new scene.
+# https://github.com/kochiuyu/mathquiz p2-arithmetic-data.js (id p2-substeps, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-09
+title_en: Subtract in the stated order
+title_zh: 按次序减去
+title_zh_hk: 按次序減去
+duration_target_s: 59
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Subtract in the stated order
+  title_zh: 按次序减去
+  title_zh_hk: 按次序減去
+  s1_en: 82 take away 37, then 18. What is left?
+  s1_zh: 82减37，再减18。还剩多少？
+  s1_zh_hk: 82減37，再減18。仲剩幾多呀？
+
+- id: first-removal
+  visual: animated
+  scene: column_calc
+  op: sub
+  a: 82
+  b: 37
+  seconds: 14
+  s1_en: 82 take away 37.
+  s1_zh: 82减37。
+  s1_zh_hk: 82減37。
+  s2_en: Still 82. 12 take away 7 is 5.
+  s2_zh: 还是82。12减7是5。
+  s2_zh_hk: 仲係82。12減7係5。
+  s3_en: 7 take away 3 is 4. 45 remain now.
+  s3_zh: 7减3是4。现在剩45。
+  s3_zh_hk: 7減3係4。而家剩45。
+
+- id: second-removal
+  visual: animated
+  scene: column_calc
+  op: sub
+  a: 45
+  b: 18
+  seconds: 13
+  s1_en: Take away 18.
+  s1_zh: 再减18。
+  s1_zh_hk: 再減18。
+  s2_en: Still 45. 15 take away 8 is 7.
+  s2_zh: 还是45。15减8是7。
+  s2_zh_hk: 仲係45。15減8係7。
+  s3_en: 3 take away 1 is 2. 27 remain now.
+  s3_zh: 3减1是2。现在剩27。
+  s3_zh_hk: 3減1係2。而家剩27。
+
+- id: contrast
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Counters
+  kicker_zh: 圆片
+  kicker_zh_hk: 圓片
+  title_en: Two different actions
+  title_zh: 两种做法
+  title_zh_hk: 兩種做法
+  step1_en: 12 - 5 - 3 = 4
+  step1_zh: 12 - 5 - 3 = 4
+  step1_zh_hk: 12 - 5 - 3 = 4
+  step2_en: 5 - 3 = 2
+  step2_zh: 5 - 3 = 2
+  step2_zh_hk: 5 - 3 = 2
+  step3_en: 12 - 2 = 10
+  step3_zh: 12 - 2 = 10
+  step3_zh_hk: 12 - 2 = 10
+  s1_en: Remove 5, then 3. 4 remain.
+  s1_zh: 先拿走5，再拿走3。剩4。
+  s1_zh_hk: 先攞走5，再攞走3。剩返4。
+  s2_en: 5 take away 3 is 2.
+  s2_zh: 5减3是2。
+  s2_zh_hk: 5減3係2。
+  s3_en: From 12, remove 2. 10 remain.
+  s3_zh: 从12只拿走2。剩10。
+  s3_zh_hk: 由12淨係攞走2。剩返10。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Subtract in the stated order
+  title_zh: 按次序减去
+  title_zh_hk: 按次序減去
+  cues:
+  - kind: tiles
+    values: [82, 37, 45]
+  - kind: tiles
+    values: [45, 18, 27]
+  - kind: tiles
+    values: [12, 5, 3, 4]
+  - kind: tiles
+    values: [12, 2, 10]
+  s1_en: 82 take away 37 is 45.
+  s1_zh: 82减37等于45。
+  s1_zh_hk: 82減37等於45。
+  s2_en: 45 take away 18 is 27. In that order.
+  s2_zh: 45减18等于27。就按这个次序。
+  s2_zh_hk: 45減18等於27。就跟呢個次序。
+  s3_en: Remove 5, then 3. 4 remain.
+  s3_zh: 先拿走5，再拿走3。剩4。
+  s3_zh_hk: 先攞走5，再攞走3。剩返4。
+  s4_en: Remove 2. 10 remain. Different.
+  s4_zh: 只拿走2。剩10。不一样。
+  s4_zh_hk: 淨係攞走2。剩返10。唔同。

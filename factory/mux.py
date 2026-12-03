@@ -1121,18 +1121,39 @@ def _still_chain(n: int, durations: list[float], fade: float) -> tuple[str, str]
     return ";".join(prepared), "scat"
 
 
+def slide_frame_filter(width: int = 1920, height: int = 1080) -> str:
+    """Fit a 16:9 slide onto the lesson frame without stretching it.
+
+    1920×1080 keeps the factory scale. A 9:16 frame letterboxes the slide
+    on the cream field and sets a square pixel aspect.
+    """
+    if int(width) == 1920 and int(height) == 1080:
+        return "scale=1920:1080,format=yuv420p,setsar=1"
+    w, h = int(width), int(height)
+    return (
+        f"scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,"
+        f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0xF7F4EE,"
+        f"format=yuv420p,setsar=1"
+    )
+
+
 def make_beat_clip(
     slides: list[Path],
     durations: list[float],
     audio: Path,
     out_path: Path,
     progress_bar: bool = True,
+    size: tuple[int, int] | None = None,
 ) -> Path:
     """Encode one beat: captioned stills + gold bar + that beat's audio.
 
     Many stills as separate -loop inputs hang imageio-ffmpeg on Windows
     (GAME-APP-01 compare, 8 caption pages). Concat demuxer is one video input.
+    ``size`` is the lesson frame. The default is 1920×1080. A portrait lesson
+    fits the same still inside that frame.
     """
+    width, height = (1920, 1080) if size is None else (int(size[0]), int(size[1]))
+    fit = slide_frame_filter(width, height)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     pair = list(zip(slides, durations))
     if not pair:
@@ -1167,18 +1188,18 @@ def make_beat_clip(
     fps = clip_fps()
     if progress_bar:
         graph = (
-            f"[0:v]fps={fps},scale=1920:1080,format=yuv420p,setsar=1[base];"
-            f"color=c=0xC4A35A@0.28:s=1920x8:d={total:.3f},format=rgba[rail];"
-            f"color=c=0xC4A35A:s=1920x8:d={total:.3f},format=rgba[gold];"
+            f"[0:v]fps={fps},{fit}[base];"
+            f"color=c=0xC4A35A@0.28:s={width}x8:d={total:.3f},format=rgba[rail];"
+            f"color=c=0xC4A35A:s={width}x8:d={total:.3f},format=rgba[gold];"
             f"[base][rail]overlay=0:0[v0];"
-            f"[v0][gold]overlay=x='-1920+1920*t/{total:.3f}':y=0[vout2]"
+            f"[v0][gold]overlay=x='-{width}+{width}*t/{total:.3f}':y=0[vout2]"
             f"{extra}"
         )
         cmd += ["-filter_complex", graph, "-map", f"[{vout}]", "-map", "1:a:0"]
     elif extra:
         cmd += [
             "-filter_complex",
-            f"[0:v]fps={fps},scale=1920:1080,format=yuv420p,setsar=1[vout2]{extra}",
+            f"[0:v]fps={fps},{fit}[vout2]{extra}",
             "-map",
             f"[{vout}]",
             "-map",
@@ -1187,7 +1208,7 @@ def make_beat_clip(
     else:
         cmd += [
             "-vf",
-            f"fps={fps},scale=1920:1080,format=yuv420p",
+            f"fps={fps},{fit}",
             "-map",
             "0:v:0",
             "-map",

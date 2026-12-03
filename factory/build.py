@@ -138,6 +138,7 @@ def _clip_key(
     progress_bar: bool,
     cap: str,
     cap_time: str = CAP_TIME_WEIGHT,
+    size: tuple[int, int] = (1920, 1080),
 ) -> str:
     from mux import clip_fps
 
@@ -152,13 +153,14 @@ def _clip_key(
         "fps": clip_fps(),
         "join": "concat",
         "cap_time": cap_time,
+        "frame": [int(size[0]), int(size[1])],
     }
     return digest_obj(payload)
 
 
-def _run_one_clip(stills, holds, audio, clip, key, bar: bool) -> Path:
+def _run_one_clip(stills, holds, audio, clip, key, bar: bool, size: tuple[int, int] = (1920, 1080)) -> Path:
     print(f"clip: start {clip.name} ({len(stills)} stills)", flush=True)
-    make_beat_clip(stills, holds, audio, clip, progress_bar=bar)
+    make_beat_clip(stills, holds, audio, clip, progress_bar=bar, size=size)
     write_mark(clip, key)
     return clip
 
@@ -168,8 +170,8 @@ def _encode_clips(pending: list[tuple], workers: int, cell_i: int, n_cells: int,
     total = max(1, len(pending))
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = {
-            pool.submit(_run_one_clip, stills, holds, audio, clip, key, bar): label
-            for clip, stills, holds, audio, key, label, bar in pending
+            pool.submit(_run_one_clip, stills, holds, audio, clip, key, bar, size): label
+            for clip, stills, holds, audio, key, label, bar, size in pending
         }
         for fut in as_completed(futures):
             label = futures[fut]
@@ -889,6 +891,9 @@ def build(
     srt_dir.mkdir(parents=True, exist_ok=True)
     n_beats = len(lesson["beats"])
     n_cells = max(1, len(cells))
+    from anim import frame_size
+
+    frame = frame_size(lesson)
     for cell_i, (name, (audio_lang, sub_lang, slide_lang)) in enumerate(cells.items(), start=1):
         code, second = cell_slides.get(name, (slide_lang, None))
         folder = code if not second else f"{code}+{second}"
@@ -954,16 +959,18 @@ def build(
                 stamped.append(dest)
                 _publish_caption_preview(dest, still, out_dir / "preview" / folder, j, len(pages))
             clip = clip_dir / f"{i:02d}_{beat['id']}.mp4"
-            clip_key = _clip_key(stamped, holds, audio, progress_bar, cap="on", cap_time=cap_time)
+            clip_key = _clip_key(
+                stamped, holds, audio, progress_bar, cap="on", cap_time=cap_time, size=frame,
+            )
             clips.append(clip)
             if stamp_ok(clip, clip_key):
                 print(f"clip: reuse {clip.name}")
             else:
-                pending.append((clip, stamped, holds, audio, clip_key, f"{name}/{beat['id']}", progress_bar))
+                pending.append((clip, stamped, holds, audio, clip_key, f"{name}/{beat['id']}", progress_bar, frame))
             if experiment_pack and pack_nocap:
                 raw_clip = clip_dir / f"{i:02d}_{beat['id']}_nocap.mp4"
                 raw_key = _clip_key(
-                    stills[: len(holds)], holds, audio, progress_bar, cap="off", cap_time=cap_time
+                    stills[: len(holds)], holds, audio, progress_bar, cap="off", cap_time=cap_time, size=frame,
                 )
                 nocap_clips.append(raw_clip)
                 if stamp_ok(raw_clip, raw_key):
@@ -978,6 +985,7 @@ def build(
                             raw_key,
                             f"{name}/{beat['id']}_nocap",
                             progress_bar,
+                            frame,
                         )
                     )
         if pending:

@@ -2068,6 +2068,264 @@ class PlaceSum(SceneKind):
         return {"op": str(beat.get("op") or "add").strip(), "values": _place_values(beat)}
 
 
+_COLUMN_OPS = ("add", "sub", "pair")
+# Index by place: 0 ones, 1 tens, 2 hundreds. On screen they read left to right.
+_COLUMN_HEADERS = {
+    "en": ("O", "T", "H"),
+    "zh": ("个", "十", "百"),
+    "zh_hk": ("個", "十", "百"),
+}
+_COLUMN_TITLES = {
+    "add": {"en": "Right to left", "zh": "从右往左", "zh_hk": "由右至左"},
+    "sub": {"en": "Exchange first", "zh": "先退位", "zh_hk": "先退位"},
+    "pair": {"en": "A helpful pair", "zh": "先配一对", "zh_hk": "先配一對"},
+}
+_COLUMN_STILL = {"en": "still {n}", "zh": "还是{n}", "zh_hk": "仲係{n}"}
+
+
+def _column_values(beat: dict) -> list[int]:
+    values = []
+    for key in ("a", "b", "c"):
+        number = _as_int((beat or {}).get(key))
+        if number is None:
+            break
+        values.append(number)
+    return values
+
+
+def _round_power(total: int) -> int:
+    """How many trailing zeros. 200 is 2. A sum that is not a ten is 0."""
+    if total <= 0 or total % 10:
+        return 0
+    power = 0
+    while total % 10 == 0:
+        power += 1
+        total //= 10
+    return power
+
+
+def _helpful_join(values: list[int]) -> tuple[int, int] | None:
+    """Indexes of the friendliest pair.
+
+    The pair that makes the roundest ten wins. A tie prefers the larger sum,
+    then the pair that starts further left.
+    """
+    best = None
+    found = None
+    for i in range(len(values)):
+        for j in range(i + 1, len(values)):
+            power = _round_power(values[i] + values[j])
+            if power <= 0:
+                continue
+            key = (power, values[i] + values[j], -i, -j)
+            if best is None or key > best:
+                best = key
+                found = (i, j)
+    return found
+
+
+def _column_width(op: str, values: list[int]) -> int:
+    if op == "sub":
+        return 3 if values[0] >= 100 else 2
+    biggest = max(list(values) + [sum(values)])
+    return 3 if biggest >= 100 else 2
+
+
+def column_calc_plan(op: str, values: list[int]) -> dict:
+    """Column steps for one valid ``column_calc``. Place 0 is the ones.
+
+    Addition records the incoming carry, the digit to write, and the carry
+    sent to the next column. Subtraction records each exchange before the
+    digit is written: the source column drops by 1, a skipped 0 becomes 9,
+    and the short column gains 10. A pair joins the friendly ten first.
+    """
+    op = str(op or "").strip()
+    values = [int(v) for v in values]
+    if op == "pair":
+        join = _helpful_join(values)
+        i, j = join if join is not None else (0, min(1, len(values) - 1))
+        pair_sum = values[i] + values[j]
+        rest_index = next(k for k in range(len(values)) if k not in {i, j})
+        rest = values[rest_index]
+        return {
+            "op": "pair",
+            "values": values,
+            "width": 0,
+            "join": [i, j],
+            "pair": [values[i], values[j]],
+            "pair_sum": pair_sum,
+            "rest_index": rest_index,
+            "rest": rest,
+            "total": pair_sum + rest,
+            "places": [],
+        }
+    width = _column_width(op, values)
+    if op == "sub":
+        a, b = values[0], values[1]
+        working = [(a // 10 ** place) % 10 for place in range(width)]
+        taken = [(b // 10 ** place) % 10 for place in range(width)]
+        places = []
+        for place in range(width):
+            exchange = []
+            if working[place] < taken[place]:
+                source = place + 1
+                while source < width and working[source] == 0:
+                    source += 1
+                if source >= width:
+                    raise ValueError(f"column_calc cannot exchange {a} - {b}.")
+                exchange.append({
+                    "place": source,
+                    "old": working[source],
+                    "new": working[source] - 1,
+                })
+                working[source] -= 1
+                for mid in range(source - 1, place, -1):
+                    exchange.append({"place": mid, "old": working[mid], "new": 9})
+                    working[mid] = 9
+                exchange.append({
+                    "place": place,
+                    "old": working[place],
+                    "new": working[place] + 10,
+                })
+                working[place] += 10
+            places.append({
+                "place": place,
+                "have": working[place],
+                "take": taken[place],
+                "write": working[place] - taken[place],
+                "incoming": 0,
+                "carry": 0,
+                "exchange": exchange,
+            })
+        return {
+            "op": "sub",
+            "values": values,
+            "width": width,
+            "total": a - b,
+            "places": places,
+            "join": [],
+        }
+    carry = 0
+    places = []
+    for place in range(width):
+        incoming = carry
+        column_sum = sum((value // 10 ** place) % 10 for value in values) + incoming
+        carry = column_sum // 10
+        places.append({
+            "place": place,
+            "incoming": incoming,
+            "have": column_sum,
+            "take": 0,
+            "write": column_sum % 10,
+            "carry": carry,
+            "exchange": [],
+        })
+    return {
+        "op": "add",
+        "values": values,
+        "width": width,
+        "total": sum(values),
+        "places": places,
+        "join": [],
+    }
+
+
+class ColumnCalc(SceneKind):
+    """Add, subtract, or regroup in place-value columns.
+
+    ``op`` is ``add``, ``sub``, or ``pair``. Addition takes two or three
+    numbers from 0 to 999 and keeps the total within 999. Subtraction takes
+    ``a`` and ``b`` with ``0 <= b <= a <= 999`` and can exchange across a
+    zero. ``pair`` takes three numbers and joins the friendly ten first.
+    Spoken lines are the setup, then one line per column from the ones.
+    A pair is three lines: the numbers, the friendly pair, then the total.
+    """
+
+    name = "column_calc"
+    steps = 4
+
+    def step_count(self, beat: dict) -> int:
+        op = str((beat or {}).get("op") or "").strip()
+        if op == "pair":
+            return 3
+        values = _column_values(beat or {})
+        if op == "sub":
+            top = values[0] if values else 0
+            return 1 + (3 if top >= 100 else 2)
+        if op == "add" and values:
+            return 1 + _column_width("add", values)
+        return 3
+
+    def problems(self, beat: dict) -> list[str]:
+        op = str(beat.get("op") or "").strip()
+        values = _column_values(beat)
+        if op not in _COLUMN_OPS:
+            return ["column_calc op must be add, sub, or pair."]
+        if op == "add":
+            if len(values) < 2 or any(not 0 <= value <= 999 for value in values):
+                return ["column_calc addition needs two or three numbers from 0 to 999."]
+            if sum(values) > 999:
+                return ["column_calc addition stays within 999."]
+            return []
+        if op == "sub":
+            if len(values) != 2:
+                return ["column_calc subtraction uses two numbers."]
+            first, second = values
+            if not (0 <= second <= first <= 999):
+                return ["column_calc subtraction needs 0 <= b <= a <= 999."]
+            return []
+        if len(values) != 3 or any(not 0 <= value <= 999 for value in values):
+            return ["column_calc pair needs three numbers from 0 to 999."]
+        if sum(values) > 999:
+            return ["column_calc pair stays within 999."]
+        if _helpful_join(values) is None:
+            return ["column_calc pair needs two numbers that make a ten."]
+        return []
+
+    def _ready_plan(self, beat: dict, op: str, values: list[int]) -> dict | None:
+        if self.problems(dict(beat, op=op)):
+            return None
+        return column_calc_plan(op, values)
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        op = str(beat.get("op") or "add").strip()
+        if op not in _COLUMN_OPS:
+            op = "add"
+        values = _column_values(beat)
+        title = _COLUMN_TITLES[op].get(code, _COLUMN_TITLES[op]["en"])
+        out = {"title": title, "op": op, "values": values, "headers": [], "width": 0, "total": 0, "places": [], "join": []}
+        plan = self._ready_plan(beat, op, values)
+        if plan is None:
+            return out
+        width = int(plan.get("width") or 0)
+        names = _COLUMN_HEADERS.get(code, _COLUMN_HEADERS["en"])
+        out["headers"] = [names[place] for place in range(width - 1, -1, -1)]
+        out["width"] = width
+        out["total"] = int(plan.get("total") or 0)
+        out["places"] = plan.get("places") or []
+        out["join"] = list(plan.get("join") or [])
+        if op == "sub" and values:
+            out["still"] = _COLUMN_STILL.get(code, _COLUMN_STILL["en"]).format(n=values[0])
+        if op == "pair":
+            out["pair"] = list(plan["pair"])
+            out["pair_sum"] = int(plan["pair_sum"])
+            out["rest"] = int(plan["rest"])
+            out["rest_index"] = int(plan["rest_index"])
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        op = str(beat.get("op") or "").strip()
+        values = _column_values(beat)
+        params: dict = {"op": op, "values": values}
+        if op == "pair" and len(values) == 3:
+            join = _helpful_join(values)
+            if join is not None:
+                params["join"] = [join[0], join[1]]
+        elif op in {"add", "sub"} and values and not self.problems(beat):
+            params["width"] = column_calc_plan(op, values)["width"]
+        return params
+
 
 _ROW_PARTS = ("rows", "match", "gap", "hold", "equal")
 
@@ -2119,6 +2377,7 @@ class RowMatch(SceneKind):
 register(EstimateGroup())
 register(RowMatch())
 register(PlaceSum())
+register(ColumnCalc())
 
 
 _FLAT_KINDS = ("triangle", "quad", "pentagon", "hexagon", "circle")

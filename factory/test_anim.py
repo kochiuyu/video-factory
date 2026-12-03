@@ -34,6 +34,7 @@ from scene_registry import (
     schedule_marks,
     step_count,
     takeaway_cue_picture,
+    column_calc_plan,
     ordinal_columns,
     group_columns,
     track_columns,
@@ -1652,7 +1653,7 @@ class SceneRegistryTest(unittest.TestCase):
             [
                 "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
-                "estimate_group", "row_match", "place_sum",
+                "estimate_group", "row_match", "place_sum", "column_calc",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "object_place",
                 "measure_line", "coin_row", "day_time",
                 "lesson_hook", "lesson_takeaway",
@@ -1944,6 +1945,9 @@ class SceneRegistryTest(unittest.TestCase):
             "P2-NUM-05": [
                 "lesson_hook", "estimate_group", "estimate_group", "estimate_group", "estimate_group", "lesson_takeaway",
             ],
+            "P2-NUM-06": ["lesson_hook", "column_calc", "column_calc", "lesson_takeaway"],
+            "P2-NUM-07": ["lesson_hook", "column_calc", "column_calc", "column_calc", "lesson_takeaway"],
+            "P2-NUM-08": ["lesson_hook", "column_calc", "column_calc", "column_calc", "lesson_takeaway"],
         }
         titles = {
             "P2-NUM-01": ("Build a hundred", "建立一百的概念", "建立一百的概念"),
@@ -1951,6 +1955,9 @@ class SceneRegistryTest(unittest.TestCase):
             "P2-NUM-03": ("Compare and order", "比较与排列", "比較與排列"),
             "P2-NUM-04": ("Count bigger groups", "以较大的组数数", "以較大的組數數"),
             "P2-NUM-05": ("Estimate then check", "先估计，再验证", "先估計，再驗證"),
+            "P2-NUM-06": ("Add with exchanges", "进位加法", "進位加法"),
+            "P2-NUM-07": ("Choose helpful addition pairs", "选择方便计算的加数", "選擇方便計算的加數"),
+            "P2-NUM-08": ("Exchange a ten to subtract", "退位减法", "退位減法"),
         }
         for name, scenes in expected.items():
             lesson = load_lesson(P2 / f"{name}.yaml")
@@ -2016,6 +2023,62 @@ class SceneRegistryTest(unittest.TestCase):
             labels_for(recap, "en")["cues"],
             [("groups", 50, 1, 0), ("groups", 50, 3, 0), ("tiles", (150, 138)), ("tiles", (300, 275))],
         )
+        carry = load_lesson(P2 / "P2-NUM-06.yaml")
+        added = [beat for beat in carry["beats"] if beat.get("scene") == "column_calc"]
+        self.assertEqual(
+            [(beat["op"], beat["a"], beat["b"], beat.get("c")) for beat in added],
+            [("add", 248, 176, None), ("add", 126, 237, 148)],
+        )
+        self.assertEqual(step_count(added[0]), 4)
+        self.assertEqual(labels_for(added[0], "en")["places"][0]["carry"], 1)
+        self.assertEqual(labels_for(added[0], "en")["total"], 424)
+        self.assertEqual(labels_for(added[1], "en")["places"][0]["carry"], 2)
+        self.assertEqual(labels_for(added[1], "en")["places"][1]["carry"], 1)
+        self.assertEqual(labels_for(added[1], "en")["total"], 511)
+        self.assertEqual(labels_for(added[0], "zh_hk")["headers"], ["百", "十", "個"])
+        self.assertEqual(labels_for(added[0], "zh")["headers"], ["百", "十", "个"])
+        self.assertNotIn("個", labels_for(added[0], "zh")["title"])
+        paired = load_lesson(P2 / "P2-NUM-07.yaml")
+        pairs = [beat for beat in paired["beats"] if beat.get("op") == "pair"]
+        self.assertEqual(
+            [(beat["a"], beat["b"], beat["c"]) for beat in pairs],
+            [(198, 37, 2), (49, 126, 51)],
+        )
+        self.assertEqual(labels_for(pairs[0], "en")["join"], [0, 2])
+        self.assertEqual(labels_for(pairs[0], "en")["pair_sum"], 200)
+        self.assertEqual(labels_for(pairs[0], "en")["rest"], 37)
+        self.assertEqual(labels_for(pairs[0], "en")["total"], 237)
+        self.assertEqual(labels_for(pairs[1], "en")["pair"], [49, 51])
+        self.assertEqual(labels_for(pairs[1], "en")["pair_sum"], 100)
+        self.assertEqual(labels_for(pairs[1], "en")["total"], 226)
+        checked = next(beat for beat in paired["beats"] if beat["id"] == "same-order")
+        self.assertEqual((checked["a"], checked["b"]), (235, 2))
+        self.assertEqual(labels_for(checked, "en")["total"], 237)
+        borrowed = load_lesson(P2 / "P2-NUM-08.yaml")
+        taken = [beat for beat in borrowed["beats"] if beat.get("op") == "sub"]
+        self.assertEqual([(beat["a"], beat["b"]) for beat in taken], [(52, 27), (80, 46)])
+        ones = labels_for(taken[0], "en")["places"][0]
+        self.assertEqual([(row["place"], row["new"]) for row in ones["exchange"]], [(1, 4), (0, 12)])
+        self.assertEqual(ones["write"], 5)
+        self.assertEqual(labels_for(taken[0], "en")["total"], 25)
+        self.assertEqual(labels_for(taken[0], "zh_hk")["still"], "仲係52")
+        self.assertEqual(labels_for(taken[0], "zh")["still"], "还是52")
+        zero = labels_for(taken[1], "en")["places"][0]
+        self.assertEqual([(row["place"], row["new"]) for row in zero["exchange"]], [(1, 7), (0, 10)])
+        self.assertEqual(labels_for(taken[1], "en")["total"], 34)
+        back = next(beat for beat in borrowed["beats"] if beat["id"] == "check")
+        self.assertEqual((back["op"], back["a"], back["b"]), ("add", 46, 34))
+        self.assertEqual(labels_for(back, "en")["total"], 80)
+        for name in ("P2-NUM-06", "P2-NUM-07", "P2-NUM-08"):
+            lesson = load_lesson(P2 / f"{name}.yaml")
+            trad = _beat_lines(lesson, "zh_hk")
+            leaked = sorted({ch for ch in trad if ch in LEAK})
+            self.assertEqual(leaked, [], f"{name} {trad}")
+            for beat in lesson["beats"]:
+                if beat.get("visual") != "animated":
+                    continue
+                traditional = _label_text(labels_for(beat, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
 
     def test_three_digit_blocks_stay_in_frame(self):
         """Hundred rows, place value, a symbol, and large trays stay inside both frames."""
@@ -2704,6 +2767,268 @@ class SceneRegistryTest(unittest.TestCase):
             unit = 1920 / (8 * 16 / 9)
             self.assertGreaterEqual(float(tall.vf_title.height) * unit, 47)
             self.assertGreater(float(tall.vf_title.get_bottom()[1]), float(tall.vf_grid.get_top()[1]) - 0.05)
+
+    def test_column_calc_exchanges_carries_and_pairs(self):
+        """Addition carries, a borrow from zero, and a helpful pair stay readable."""
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.", "s4_en": "Four.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。", "s4_zh": "四。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。", "s4_zh_hk": "四。",
+        }
+
+        def beat(op, a, b, c=None, n=4):
+            row = {"visual": "animated", "scene": "column_calc", "op": op, "a": a, "b": b}
+            if c is not None:
+                row["c"] = c
+            for key, value in spoken.items():
+                step = int(key[1])
+                if step <= n:
+                    row[key] = value
+            return row
+
+        self.assertEqual(scene_problems(beat("add", 248, 176)), [])
+        self.assertEqual(step_count(beat("add", 248, 176)), 4)
+        self.assertEqual(step_count(beat("add", 46, 34, n=3)), 3)
+        self.assertEqual(step_count(beat("sub", 52, 27, n=3)), 3)
+        self.assertEqual(step_count(beat("sub", 200, 46)), 4)
+        self.assertEqual(step_count(beat("pair", 198, 37, 2, n=3)), 3)
+        self.assertIn(
+            "column_calc addition stays within 999.",
+            scene_problems(beat("add", 600, 600)),
+        )
+        self.assertIn(
+            "column_calc subtraction needs 0 <= b <= a <= 999.",
+            scene_problems(beat("sub", 27, 52, n=3)),
+        )
+        self.assertIn(
+            "column_calc subtraction uses two numbers.",
+            scene_problems(beat("sub", 80, 46, 1)),
+        )
+        self.assertIn(
+            "column_calc pair needs two numbers that make a ten.",
+            scene_problems(beat("pair", 1, 2, 4, n=3)),
+        )
+        self.assertIn(
+            "column_calc op must be add, sub, or pair.",
+            scene_problems(beat("times", 2, 3, n=3)),
+        )
+        short = beat("add", 248, 176)
+        del short["s4_en"]
+        del short["s4_zh"]
+        self.assertTrue(any("s4_en" in msg for msg in scene_problems(short)))
+        plan = column_calc_plan("add", [126, 237, 148])
+        self.assertEqual([row["carry"] for row in plan["places"]], [2, 1, 0])
+        self.assertEqual([row["write"] for row in plan["places"]], [1, 1, 5])
+        self.assertEqual(plan["total"], 511)
+        fifty = column_calc_plan("sub", [52, 27])
+        self.assertEqual(fifty["places"][0]["exchange"], [
+            {"place": 1, "old": 5, "new": 4},
+            {"place": 0, "old": 2, "new": 12},
+        ])
+        self.assertEqual([row["write"] for row in fifty["places"]], [5, 2])
+        eighty = column_calc_plan("sub", [80, 46])
+        self.assertEqual(eighty["places"][0]["exchange"][0]["new"], 7)
+        self.assertEqual(eighty["places"][0]["exchange"][1]["new"], 10)
+        self.assertEqual(eighty["total"], 34)
+        across = column_calc_plan("sub", [200, 46])
+        self.assertEqual(
+            [(row["place"], row["new"]) for row in across["places"][0]["exchange"]],
+            [(2, 1), (1, 9), (0, 10)],
+        )
+        self.assertEqual(across["total"], 154)
+        again = column_calc_plan("sub", [321, 159])
+        self.assertEqual([row["new"] for row in again["places"][0]["exchange"]], [1, 11])
+        self.assertEqual([row["new"] for row in again["places"][1]["exchange"]], [2, 11])
+        self.assertEqual(again["total"], 162)
+        friendly = column_calc_plan("pair", [198, 37, 2])
+        self.assertEqual(friendly["join"], [0, 2])
+        self.assertEqual(friendly["pair_sum"], 200)
+        self.assertEqual(friendly["rest"], 37)
+        self.assertEqual(column_calc_plan("pair", [49, 126, 51])["total"], 226)
+        self.assertEqual(column_calc_plan("add", [99, 1])["width"], 3)
+        self.assertEqual(column_calc_plan("add", [50, 40])["width"], 2)
+        blank = column_calc_plan("sub", [58, 6])
+        self.assertEqual(blank["total"], 52)
+        self.assertEqual(blank["places"][0]["exchange"], [])
+
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from mux import caption_safe_top
+        from scene_registry import scene_spec
+
+        prepare_fonts()
+
+        def render(row, w, h, durs):
+            spec = scene_spec(row, "en")
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene = _make_scene(spec, durs)
+                scene.render(preview=False)
+            return scene
+
+        def overlaps(a, b, slop=0.02):
+            return (
+                float(a.get_left()[0]) < float(b.get_right()[0]) - slop
+                and float(b.get_left()[0]) < float(a.get_right()[0]) - slop
+                and float(a.get_bottom()[1]) < float(b.get_top()[1]) - slop
+                and float(b.get_bottom()[1]) < float(a.get_top()[1]) - slop
+            )
+
+        def shown(mob):
+            try:
+                fill = float(mob.get_fill_opacity())
+            except Exception:
+                fill = 0.0
+            try:
+                stroke = float(mob.get_stroke_opacity())
+            except Exception:
+                stroke = 0.0
+            return fill >= 0.4 or stroke >= 0.4
+
+        def assert_clear(scene, w, h):
+            fh = 8.0
+            fw = 8.0 * w / h
+            safe_px = caption_safe_top(h)
+            bottom = fh / 2 - (safe_px / float(h)) * fh + 0.12
+            top = fh / 2 - 0.28
+            side = 0.4
+            group = scene.mobjects[0]
+            self.assertGreaterEqual(float(group.get_left()[0]), -fw / 2 + side - 0.06, scene.vf_op)
+            self.assertLessEqual(float(group.get_right()[0]), fw / 2 - side + 0.06, scene.vf_op)
+            self.assertGreaterEqual(float(group.get_bottom()[1]), bottom - 0.06, scene.vf_op)
+            self.assertLessEqual(float(group.get_top()[1]), top + 0.06, scene.vf_op)
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            carry_floor = 34 if w > h else 40
+            self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1)
+            if scene.vf_op == "pair":
+                ink = list(scene.vf_numbers) + list(scene.vf_pluses)
+                ink += list(scene.vf_pair_eq) + list(scene.vf_total_eq) + [scene.vf_title, scene.vf_join_line]
+                for mob in scene.vf_numbers:
+                    self.assertGreaterEqual(float(mob.height) * unit, floor)
+                self.assertGreater(float(scene.vf_join_line.get_stroke_opacity()), 0.8)
+                self.assertGreater(float(scene.vf_numbers[0].get_bottom()[1]), float(scene.vf_join_line.get_top()[1]) - 0.02)
+                self.assertGreater(float(scene.vf_join_line.get_bottom()[1]), float(scene.vf_pair_eq[0].get_top()[1]) - 0.02)
+                boxes = list(scene.vf_pair_rings) + [scene.vf_rest_ring]
+                lowest_box = min(float(box.get_bottom()[1]) for box in boxes)
+                # The gold bar stays a clear gap under the highlight boxes.
+                # 18px covers the box stroke, the bar stroke, and air between them.
+                self.assertLess(
+                    float(scene.vf_join_line.get_center()[1]),
+                    lowest_box - 18.0 / unit,
+                )
+                for row in (scene.vf_pair_eq, scene.vf_total_eq):
+                    equals = next(mob for mob in row if getattr(mob, "text", "") == "=")
+                    number = row[0]
+                    # '=' keeps the digit font. Fitting it to a digit's height
+                    # stretches the two strokes into a wide bar.
+                    self.assertLess(float(equals.height), float(number.height) * 0.55, equals.text)
+                    self.assertLess(float(equals.width), float(number.width) * 0.75, number.text)
+                self.assertGreater(float(scene.vf_pair_eq[0].get_bottom()[1]), float(scene.vf_total_eq[0].get_top()[1]) - 0.02)
+            else:
+                ink = list(scene.vf_headers.values()) + list(scene.vf_digits.values())
+                ink += [mob for mob in scene.vf_answers.values() if shown(mob)]
+                ink += [mob for group in scene.vf_rewrites.values() for mob in group if shown(mob)]
+                ink += [mob for mob in scene.vf_carries.values() if shown(mob)]
+                ink += list(scene.vf_signs) + [scene.vf_rule, scene.vf_title]
+                if scene.vf_still is not None:
+                    ink.extend(getattr(scene.vf_still, "vf_parts", None) or [scene.vf_still])
+                for mob in list(scene.vf_digits.values()) + list(scene.vf_answers.values()) + list(scene.vf_headers.values()):
+                    if shown(mob):
+                        self.assertGreaterEqual(float(mob.height) * unit, floor, getattr(mob, "text", mob))
+                for carry in scene.vf_carries.values():
+                    if shown(carry):
+                        self.assertGreaterEqual(float(carry.height) * unit, carry_floor, carry.text)
+                for place, strike in scene.vf_strikes.items():
+                    if not shown(strike):
+                        continue
+                    own = scene.vf_digits[(0, place)]
+                    self.assertTrue(overlaps(strike, own, slop=0.0) or overlaps(strike, own, slop=-0.2))
+                    for mob in ink:
+                        if mob is own:
+                            continue
+                        self.assertFalse(overlaps(strike, mob), (place, getattr(mob, "text", mob)))
+                for box in scene.vf_boxes.values():
+                    if not shown(box):
+                        continue
+                    for mob in list(scene.vf_headers.values()) + [c for c in scene.vf_carries.values() if shown(c)]:
+                        self.assertFalse(overlaps(box, mob, slop=0.01), getattr(mob, "text", mob))
+                    for group in scene.vf_rewrites.values():
+                        for mob in group:
+                            if shown(mob):
+                                self.assertFalse(overlaps(box, mob, slop=0.01), getattr(mob, "text", ""))
+            named = [(getattr(mob, "text", type(mob).__name__), mob) for mob in ink if shown(mob)]
+            for i, (aname, a) in enumerate(named):
+                for bname, b in named[i + 1:]:
+                    self.assertFalse(overlaps(a, b), f"{aname} overlaps {bname}")
+
+        samples = [
+            (beat("add", 126, 237, 148), [0.45, 0.45, 0.45, 0.45]),
+            (beat("add", 248, 176), [0.4, 0.4, 0.4, 0.4]),
+            (beat("add", 46, 34, n=3), [0.4, 0.4, 0.4]),
+            (beat("sub", 52, 27, n=3), [0.45, 0.9, 0.45]),
+            (beat("sub", 80, 46, n=3), [0.45, 0.9, 0.45]),
+            (beat("sub", 200, 46), [0.4, 0.9, 0.45, 0.4]),
+            (beat("sub", 321, 159), [0.4, 0.8, 0.8, 0.4]),
+            (beat("sub", 58, 6, n=3), [0.35, 0.35, 0.35]),
+            (beat("pair", 198, 37, 2, n=3), [0.4, 0.45, 0.45]),
+            (beat("pair", 49, 126, 51, n=3), [0.4, 0.45, 0.45]),
+        ]
+        for w, h in ((1920, 1080), (1080, 1920)):
+            for row, durs in samples:
+                scene = render(row, w, h, durs)
+                assert_clear(scene, w, h)
+        carry = render(samples[0][0], 1920, 1080, samples[0][1])
+        self.assertEqual(carry.vf_carries[1].text, "2")
+        self.assertEqual(carry.vf_carries[2].text, "1")
+        self.assertEqual([carry.vf_answers[i].text for i in range(3)], ["1", "1", "5"])
+        self.assertGreaterEqual(float(carry.vf_carries[1].get_fill_opacity()), 0.9)
+        self.assertGreater(float(carry.vf_headers[1].get_bottom()[1]), float(carry.vf_carries[1].get_top()[1]))
+        self.assertGreater(float(carry.vf_carries[1].get_bottom()[1]), float(carry.vf_digits[(0, 1)].get_top()[1]))
+        fifty = render(samples[3][0], 1920, 1080, [0.4, 0.9, 0.0])
+        self.assertEqual(fifty.vf_answers[0].text, "5")
+        self.assertGreaterEqual(float(fifty.vf_answers[0].get_fill_opacity()), 0.9)
+        self.assertLess(float(fifty.vf_answers[1].get_fill_opacity()), 0.1)
+        self.assertEqual(fifty.vf_rewrites[1][-1].text, "4")
+        self.assertEqual(fifty.vf_rewrites[0][-1].text, "12")
+        self.assertGreaterEqual(float(fifty.vf_strikes[1].get_stroke_opacity()), 0.9)
+        self.assertEqual(fifty.vf_still.vf_source, "still 52")
+        self.assertGreaterEqual(float(fifty.vf_still.get_fill_opacity()), 0.9)
+        eighty = render(samples[4][0], 1080, 1920, samples[4][1])
+        self.assertEqual(eighty.vf_rewrites[0][-1].text, "10")
+        self.assertEqual(eighty.vf_rewrites[1][-1].text, "7")
+        self.assertEqual([eighty.vf_answers[i].text for i in range(2)], ["4", "3"])
+        self.assertEqual(eighty.vf_still.vf_source, "still 80")
+        blank = render(samples[7][0], 1920, 1080, samples[7][1])
+        self.assertNotIn((1, 1), blank.vf_digits)
+        self.assertEqual(blank.vf_answers[0].text, "2")
+        self.assertEqual(blank.vf_answers[1].text, "5")
+        self.assertFalse(blank.vf_strikes)
+        twice = render(samples[6][0], 1920, 1080, samples[6][1])
+        self.assertEqual([mob.text for mob in twice.vf_rewrites[1]], ["1", "11"])
+        self.assertLess(float(twice.vf_rewrites[1][0].get_fill_opacity()), 0.1)
+        self.assertGreaterEqual(float(twice.vf_rewrites[1][1].get_fill_opacity()), 0.9)
+        self.assertEqual(twice.vf_total, 162)
+        friendly = render(samples[8][0], 1080, 1920, samples[8][1])
+        self.assertEqual([mob.text for mob in friendly.vf_numbers], ["198", "37", "2"])
+        self.assertEqual(friendly.vf_pair_sum.text, "200")
+        self.assertEqual(friendly.vf_total_text.text, "237")
+        self.assertGreaterEqual(float(friendly.vf_rest_ring.get_stroke_opacity()), 0.9)
+        for mob in friendly.vf_numbers:
+            self.assertGreaterEqual(float(mob.get_fill_opacity()), 0.9)
 
     def test_shape_scenes_draw_points_flats_joins_and_solids(self):
         """New shape scenes stay readable, and a circle has no straight sides."""

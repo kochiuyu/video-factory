@@ -131,7 +131,7 @@ These visuals paint progressive stills. Write one spoken chunk per still:
 
 Authoring, the scenes, caption timing, and the cache live in [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md). The demo file is `examples/demo-ten-and-ones.yaml`. It is outside `lessons/`, so `build --all` does not pick it up.
 
-`estimate_group` takes `count` (11–29, not a multiple of 10) and `part` (`pile`, `ten`, `guess`, `count`, or `close`). Each part is one spoken line. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
+`estimate_group` takes `count` (11–29, not a multiple of 10) and `part` (`pile`, `ten`, `guess`, `count`, or `close`). Each part is one spoken line. A `reference` of 50 or 100, with `times` from 2 to 6, opts into three spoken lines (`ref`, `compare`, `check`, or `spread`) for a larger collection. The 11–29 parts stay as they are. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
 `row_match` takes `a` and `b` (0–12) and `part` (`rows`, `match`, `gap`, `hold`, or `equal`). Each part is one spoken line. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 

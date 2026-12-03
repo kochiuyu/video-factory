@@ -4467,12 +4467,19 @@ def _scene_types() -> dict:
                 self.spend_each(2, [reveal_loose])
 
     class EstimateGroup(_Board):
-        """One paced step. The ten-frame never sits on top of the pile."""
+        """One paced step. The ten-frame never sits on top of the pile.
+
+        A reference of 50 or 100 draws counted trays. Counts 11–29 stay on
+        the ten-frame path below.
+        """
 
         def construct(self):
             labels = self.vf_labels
             latin, cjk = self.vf_fonts
             part = str(labels.get("part") or "pile")
+            if labels.get("reference") and part not in {"pile", "ten", "guess", "count", "close"}:
+                self._reference_estimate()
+                return
             count = int(labels.get("count") or 23)
             tens, ones = divmod(count, 10)
             ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
@@ -4713,6 +4720,276 @@ def _scene_types() -> dict:
 
             hops = [hop_ten, hop_twenty] + [hop_one(j) for j in range(ones)]
             self.spend_marked(0, hops, self.marks_for(0))
+
+        def _reference_estimate(self):
+            """Counted trays of 50 or 100. The true total stays hidden until the check."""
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            part = str(labels.get("part") or "ref")
+            reference = int(labels.get("reference") or 50)
+            count = int(labels.get("count") or reference * 2)
+            times = max(2, int(labels.get("times") or 2))
+            totals = [int(n) for n in (labels.get("totals") or [])]
+            full = len([n for n in totals if n % reference == 0 and n != count]) if count % reference else len(totals)
+            if count % reference:
+                full = max(0, len(totals) - 1)
+            else:
+                full = len(totals)
+            spread = bool(labels.get("spread")) or part == "spread"
+            ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+            pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+            portrait = ph > pw
+            left, right, bot, top = _safe_limits()
+            frame_w = float(config.frame_width)
+            inset = frame_w * 0.08
+            left = max(left, -frame_w / 2 + inset)
+            right = min(right, frame_w / 2 - inset)
+            max_w = right - left
+            max_h = top - bot
+
+            def glyph(text, scale=1.0):
+                mob = styled(str(text) if str(text).strip() else " ", latin, cjk, 64)
+                target = _ordinal_label_height() * scale
+                if float(mob.height) > 0:
+                    mob.scale(target / float(mob.height))
+                return mob
+
+            def make_tray(filled, radius, color):
+                cols = 10
+                n = max(1, int(filled))
+                rows = (n + cols - 1) // cols
+                dots = VGroup(*[counter(color, radius) for _ in range(n)])
+                dots.arrange_in_grid(rows=rows, cols=min(cols, n), buff=max(0.012, radius * 0.45))
+                pad = RoundedRectangle(
+                    width=float(dots.width) + radius * 2.4,
+                    height=float(dots.height) + radius * 2.4,
+                    corner_radius=max(0.04, radius * 0.8),
+                    stroke_color=NAVY if color == GREEN else GOLD,
+                    stroke_width=3,
+                    fill_color=WHITE,
+                    fill_opacity=1,
+                )
+                dots.move_to(pad)
+                for dot in dots:
+                    dot.set_z_index(4)
+                pad.set_z_index(1)
+                tray = VGroup(pad, dots)
+                tray.vf_filled = n
+                return tray
+
+            title = glyph(labels.get("title") or "", 1.05)
+            if float(title.width) > max_w * 0.96:
+                title.scale((max_w * 0.96) / float(title.width))
+            body_h = max_h - float(title.height) - 0.46
+            ref_num = glyph(str(reference))
+            about = glyph(labels.get("estimate") or str(labels.get("guess") or ""))
+            times_label = glyph(f"{times} × {reference}")
+            tags = [glyph(str(n)) for n in totals]
+
+            def column_count(n_trays, radius):
+                if n_trays <= 1:
+                    return 1
+                if portrait and reference >= 100 and n_trays >= 3:
+                    return 1
+                if portrait and n_trays >= 4:
+                    return 2
+                return min(3 if not portrait else n_trays, n_trays)
+
+            def build(radius):
+                ref_tray = make_tray(reference, radius, GREEN)
+                ref_block = VGroup(ref_tray, ref_num).arrange(DOWN, buff=0.16)
+                ghosts = VGroup(*[make_tray(reference, radius * 0.92, GOLD) for _ in range(times)])
+                used = column_count(times, radius)
+                ghosts.arrange_in_grid(rows=(times + used - 1) // used, cols=used, buff=0.18)
+                ghost_block = VGroup(ghosts, times_label).arrange(DOWN, buff=0.16)
+                counted = []
+                for index, _total in enumerate(totals):
+                    filled = reference if index < full else max(1, count - full * reference)
+                    counted.append(make_tray(filled, radius, GREEN))
+                count_cols = column_count(max(1, len(counted)), radius)
+                pairs = [VGroup(tray, tag).arrange(DOWN, buff=0.2) for tray, tag in zip(counted, tags)]
+                count_row = VGroup(*pairs)
+                if counted:
+                    count_row.arrange_in_grid(
+                        rows=(len(counted) + count_cols - 1) // count_cols,
+                        cols=count_cols,
+                        buff=0.22,
+                    )
+                    # One row shares a label line, so a shorter remainder tray
+                    # does not pull its number up into the tray above it.
+                    if count_cols == len(counted) and len(tags) > 1:
+                        line = min(float(tag.get_center()[1]) for tag in tags)
+                        for tag in tags:
+                            tag.set_y(line)
+                return ref_tray, ref_block, ghosts, ghost_block, counted, count_row
+
+            def too_big(mob):
+                return float(mob.width) > max_w * 0.98 or float(mob.height) > body_h
+
+            radius = 0.07 if reference >= 100 else 0.09
+            picture = None
+            pieces = None
+            for _attempt in range(12):
+                pieces = build(radius)
+                ref_tray, ref_block, ghosts, ghost_block, counted, count_row = pieces
+                if part == "ref":
+                    picture = ref_block
+                elif part == "compare":
+                    across = DOWN if portrait else RIGHT
+                    picture = VGroup(ref_block, ghost_block).arrange(across, buff=0.28)
+                    picture = VGroup(picture, about).arrange(DOWN, buff=0.2)
+                else:
+                    # The estimate sits under the reference, in both aspects,
+                    # so it cannot cover the reference number.
+                    header = VGroup(ref_block, about).arrange(DOWN, buff=0.16)
+                    if counted:
+                        picture = VGroup(header, count_row).arrange(DOWN, buff=0.18)
+                    else:
+                        picture = header
+                if not too_big(picture):
+                    break
+                radius *= 0.78
+            ref_tray, ref_block, ghosts, ghost_block, counted, count_row = pieces
+            # Labels stay at the shared floor. Only the trays shrank in the loop above.
+            stack = VGroup(title, picture).arrange(DOWN, buff=0.32)
+            if float(stack.width) > max_w * 0.98 and float(stack.width) > 0:
+                # A wide title may shrink. Number labels are shorter than the title.
+                stack.scale((max_w * 0.98) / float(stack.width))
+            stack.move_to([(left + right) / 2.0, (bot + top) / 2.0, 0])
+            if float(stack.get_bottom()[1]) < bot:
+                stack.shift(UP * (bot - float(stack.get_bottom()[1])))
+            if float(stack.get_top()[1]) > top:
+                over = float(stack.get_top()[1]) - top
+                if float(stack.height) > max_h > 0:
+                    stack.scale(max_h / float(stack.height))
+                    stack.move_to([(left + right) / 2.0, (bot + top) / 2.0, 0])
+                else:
+                    stack.shift(DOWN * over)
+
+            ring_target = tags[-1] if tags and part in {"check", "spread"} else (about if part == "compare" else ref_tray)
+            ring = SurroundingRectangle(ring_target, color=GOLD, buff=0.06, stroke_width=5)
+            ring.set_fill(opacity=0)
+            ring.set_stroke(opacity=0)
+            ring.set_z_index(5)
+
+            homes = []
+            spread_to = []
+            if spread and len(counted) > 1:
+                # The count is drawn at the readable spacing. The last line
+                # eases the same groups further apart. The numbers travel with them.
+                centres = [tray.get_center() for tray in counted]
+                pivot = sum((centre for centre in centres), centres[0] * 0) / len(centres)
+                for tray, tag in zip(counted, tags):
+                    homes.append((tray.get_center().copy(), tag.get_center().copy()))
+
+                def fits(factor):
+                    boxes = []
+                    for tray, tag, (home_tray, home_tag) in zip(counted, tags, homes):
+                        delta = (home_tray - pivot) * factor
+                        for mob, home in ((tray, home_tray), (tag, home_tag)):
+                            centre = home + delta
+                            half_w = float(mob.width) / 2 + 0.02
+                            half_h = float(mob.height) / 2 + 0.02
+                            cx, cy = float(centre[0]), float(centre[1])
+                            if cx - half_w < left + 0.02 or cx + half_w > right - 0.02:
+                                return False
+                            if cy - half_h < bot + 0.02 or cy + half_h > top - 0.02:
+                                return False
+                        tag_c = home_tag + delta
+                        half_w = float(tag.width) / 2 + 0.05
+                        half_h = float(tag.height) / 2 + 0.04
+                        boxes.append((
+                            float(tag_c[0]) - half_w, float(tag_c[0]) + half_w,
+                            float(tag_c[1]) - half_h, float(tag_c[1]) + half_h,
+                        ))
+                    for i, box in enumerate(boxes):
+                        for other in boxes[i + 1:]:
+                            if box[0] < other[1] and other[0] < box[1] and box[2] < other[3] and other[2] < box[3]:
+                                return False
+                    return True
+
+                factor = 0.0
+                for guess in (0.22, 0.14, 0.08):
+                    if fits(guess):
+                        factor = guess
+                        break
+                if factor:
+                    for home_tray, home_tag in homes:
+                        delta = (home_tray - pivot) * factor
+                        spread_to.append((home_tray + delta, home_tag + delta))
+
+            self.vf_title = title
+            self.vf_ref_tray = ref_tray
+            self.vf_ref_number = ref_num
+            self.vf_guess = about
+            self.vf_times = times_label
+            self.vf_trays = list(ghosts) if part == "compare" else list(counted)
+            self.vf_tags = tags
+            self.vf_answer = ref_num if part == "ref" else (about if part == "compare" else (tags[-1] if tags else about))
+            self.vf_ring = ring
+            self.add(stack, ring)
+
+            def hide(*mobs):
+                for mob in mobs:
+                    if mob is None:
+                        continue
+                    mob.set_opacity(0)
+
+            if part == "ref":
+                hide(title, ref_block, ref_num)
+                self.spend(0, title.animate.set_opacity(1), ref_tray.animate.set_opacity(1))
+                self.spend(1, ref_num.animate.set_opacity(1))
+                self.spend(2, ring.animate.set_stroke(opacity=1))
+                return
+
+            if part == "compare":
+                hide(title, ref_block, ghost_block, about)
+                self.spend(0, title.animate.set_opacity(1), ref_block.animate.set_opacity(1))
+                self.spend(1, ghost_block.animate.set_opacity(1))
+                self.spend(2, about.animate.set_opacity(1), ring.animate.set_stroke(opacity=1))
+                return
+
+            hide(title, ref_block, about, count_row)
+
+            def spread_anims():
+                anims = []
+                for tray, tag, (dest_tray, dest_tag) in zip(counted, tags, spread_to):
+                    anims.append(tray.animate.move_to(dest_tray))
+                    anims.append(tag.animate.move_to(dest_tag))
+                anims.append(ring.animate.set_stroke(opacity=1).move_to(spread_to[-1][1]))
+                return anims
+
+            if part == "spread":
+                title.set_opacity(1)
+                ref_block.set_opacity(1)
+                about.set_opacity(1)
+                count_row.set_opacity(1)
+                self.spend(0)
+                self.spend(1)
+                if spread_to:
+                    self.spend(2, *spread_anims())
+                else:
+                    self.spend(2, ring.animate.set_stroke(opacity=1))
+                return
+
+            self.spend(0, title.animate.set_opacity(1), ref_block.animate.set_opacity(1), about.animate.set_opacity(1))
+
+            def reveal(index):
+                def play(index=index):
+                    return AnimationGroup(
+                        counted[index].animate.set_opacity(1),
+                        tags[index].animate.set_opacity(1),
+                    )
+                return play
+
+            if counted:
+                self.spend_marked(1, [reveal(i) for i in range(len(counted))], self.marks_for(1))
+            else:
+                self.spend(1)
+            if spread_to:
+                self.spend(2, *spread_anims())
+            else:
+                self.spend(2, ring.animate.set_stroke(opacity=1))
 
     class RowMatch(_Board):
         """Two rows, matched one to one, then the unmatched counters."""

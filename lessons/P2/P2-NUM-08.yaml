@@ -1,0 +1,109 @@
+# P2-NUM-08. Mirrors MathQuiz path numbers / lesson p2-borrow.
+# Official titles: "Exchange a ten to subtract" / "退位减法" / "退位減法".
+# 52 − 27: 2 ones is not enough for 7. Exchange 1 of the 5 tens.
+# 52 is now 4 tens and 12 ones. Same amount. Nothing was added.
+# Ones: 12 − 7 = 5. Tens: 4 − 2 = 2. Do not keep the 5 tens. Answer 25.
+# 80 − 46: exchange 1 ten. 7 tens and 10 ones. Answer 34.
+# Check by adding back: 46 + 34 = 80.
+# https://github.com/kochiuyu/mathquiz p2-arithmetic-data.js (id p2-borrow, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-08
+title_en: Exchange a ten to subtract
+title_zh: 退位减法
+title_zh_hk: 退位減法
+duration_target_s: 61
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Exchange a ten to subtract
+  title_zh: 退位减法
+  title_zh_hk: 退位減法
+  s1_en: 52 take away 27. Are 2 ones enough?
+  s1_zh: 52减27。个位够不够？
+  s1_zh_hk: 52減27。個位夠唔夠呀？
+
+- id: fifty-two
+  visual: animated
+  scene: column_calc
+  op: sub
+  a: 52
+  b: 27
+  seconds: 15
+  s1_en: 2 ones are not enough.
+  s1_zh: 2个一不够减7。
+  s1_zh_hk: 2個一唔夠減7。
+  s2_en: 4 tens and 12 ones, still 52. 12 take away 7 is 5.
+  s2_zh: 4个十和12个一。还是52。12减7是5。
+  s2_zh_hk: 4個十同12個一。仲係52。12減7係5。
+  s3_en: 4 take away 2 is 2. Answer 25.
+  s3_zh: 4减2是2。不是5个十。得25。
+  s3_zh_hk: 4減2係2。唔係5個十。係25。
+
+- id: eighty
+  visual: animated
+  scene: column_calc
+  op: sub
+  a: 80
+  b: 46
+  seconds: 14
+  s1_en: 80 take away 46. 0 ones are not enough.
+  s1_zh: 80减46。0不够减6。
+  s1_zh_hk: 80減46。0唔夠減6。
+  s2_en: 7 tens and 10 ones. 10 take away 6 is 4.
+  s2_zh: 7个十和10个一。10减6是4。
+  s2_zh_hk: 7個十同10個一。10減6係4。
+  s3_en: 7 take away 4 is 3. Answer 34.
+  s3_zh: 7减4是3。得34。
+  s3_zh_hk: 7減4係3。係34。
+
+- id: check
+  visual: animated
+  scene: column_calc
+  op: add
+  a: 46
+  b: 34
+  seconds: 12
+  s1_en: Check. 46 + 34.
+  s1_zh: 加回去。46加34。
+  s1_zh_hk: 加返嚟。46加34。
+  s2_en: 6 + 4 = 10, write 0, carry 1.
+  s2_zh: 6加4是10。写0，进1。
+  s2_zh_hk: 6加4係10。寫0，進1。
+  s3_en: 4 + 3 + 1 = 8. That is 80.
+  s3_zh: 4加3加1是8。是80。
+  s3_zh_hk: 4加3加1係8。係80。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Exchange a ten to subtract
+  title_zh: 退位减法
+  title_zh_hk: 退位減法
+  cues:
+  - kind: tiles
+    values: [52, 27]
+  - kind: tiles
+    values: [25]
+  - kind: tiles
+    values: [80, 46]
+  - kind: tiles
+    values: [46, 34, 80]
+  s1_en: 52 take away 27 is 25. Still 52.
+  s1_zh: 52减27等于25。还是52。
+  s1_zh_hk: 52減27等於25。仲係52。
+  s2_en: 12 take away 7 is 5, and 4 take away 2 is 2.
+  s2_zh: 12减7是5。4减2是2。不是5个十。
+  s2_zh_hk: 12減7係5。4減2係2。唔係5個十。
+  s3_en: 80 take away 46 is 34.
+  s3_zh: 80减46等于34。
+  s3_zh_hk: 80減46等於34。
+  s4_en: 46 + 34 = 80.
+  s4_zh: 46加34等于80。
+  s4_zh_hk: 46加34等於80。

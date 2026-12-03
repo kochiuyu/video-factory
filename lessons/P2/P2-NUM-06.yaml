@@ -1,0 +1,102 @@
+# P2-NUM-06. Mirrors MathQuiz path numbers / lesson p2-carry.
+# Official titles: "Add with exchanges" / "进位加法" / "進位加法".
+# 248 + 176 lines up hundreds, tens, and ones.
+# Ones: 8 + 6 = 14. Keep 4 ones. Exchange 10 ones for 1 ten.
+# Tens: 4 + 7 + 1 = 12. Keep 2 tens. Exchange 10 tens for 1 hundred.
+# Hundreds: 2 + 1 + 1 = 4. Sum 424.
+# Three addends can carry 2: 126 + 237 + 148.
+# Ones: 6 + 7 + 8 = 21. Write 1. Carry 2 tens.
+# Tens: 2 + 3 + 4 + 2 = 11. Write 1. Carry 1 hundred.
+# Hundreds: 1 + 2 + 1 + 1 = 5. Sum 511.
+# https://github.com/kochiuyu/mathquiz p2-arithmetic-data.js (id p2-carry, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-06
+title_en: Add with exchanges
+title_zh: 进位加法
+title_zh_hk: 進位加法
+duration_target_s: 54
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Add with exchanges
+  title_zh: 进位加法
+  title_zh_hk: 進位加法
+  s1_en: What is 248 + 176?
+  s1_zh: 248加176是多少？
+  s1_zh_hk: 248加176係幾多？
+
+- id: two-addends
+  visual: animated
+  scene: column_calc
+  op: add
+  a: 248
+  b: 176
+  seconds: 16
+  s1_en: Line up the places.
+  s1_zh: 248和176，对齐。
+  s1_zh_hk: 248同176，對齊。
+  s2_en: 8 + 6 = 14, write 4, carry 1 ten.
+  s2_zh: 8加6是14。写4，进1个十。
+  s2_zh_hk: 8加6係14。寫4，進1個十。
+  s3_en: 4 + 7 + 1 = 12, write 2, carry 1 hundred.
+  s3_zh: 4加7加1是12。写2，进1个百。
+  s3_zh_hk: 4加7加1係12。寫2，進1個百。
+  s4_en: 2 + 1 + 1 = 4. Sum 424.
+  s4_zh: 2加1加1是4。和是424。
+  s4_zh_hk: 2加1加1係4。和係424。
+
+- id: three-addends
+  visual: animated
+  scene: column_calc
+  op: add
+  a: 126
+  b: 237
+  c: 148
+  seconds: 18
+  s1_en: 126, 237, 148.
+  s1_zh: 再看126、237、148。
+  s1_zh_hk: 再睇126、237、148。
+  s2_en: 6 + 7 + 8 = 21, write 1, carry 2 tens.
+  s2_zh: 6加7加8是21。写1，进2个十。
+  s2_zh_hk: 6加7加8係21。寫1，進2個十。
+  s3_en: 2 + 3 + 4 + 2 = 11, write 1, carry 1.
+  s3_zh: 2加3加4加2是11。写1，进1。
+  s3_zh_hk: 2加3加4加2係11。寫1，進1。
+  s4_en: Hundreds are 5. 511.
+  s4_zh: 1加2加1加1是5。和是511。
+  s4_zh_hk: 1加2加1加1係5。和係511。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Add with exchanges
+  title_zh: 进位加法
+  title_zh_hk: 進位加法
+  cues:
+  - kind: tiles
+    values: [248, 176]
+  - kind: tiles
+    values: [424]
+  - kind: tiles
+    values: [126, 237, 148]
+  - kind: tiles
+    values: [511]
+  s1_en: 248 + 176 = 424.
+  s1_zh: 248加176等于424。
+  s1_zh_hk: 248加176等於424。
+  s2_en: Ones 14, carry 1. Tens 12, carry 1.
+  s2_zh: 个位14，进1。十位12，进1。
+  s2_zh_hk: 個位14，進1。十位12，進1。
+  s3_en: 126 + 237 + 148 = 511.
+  s3_zh: 126加237加148等于511。
+  s3_zh_hk: 126加237加148等於511。
+  s4_en: Ones 21, carry 2. Tens 11, carry 1.
+  s4_zh: 个位21，进2。十位11，进1。
+  s4_zh_hk: 個位21，進2。十位11，進1。

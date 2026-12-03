@@ -1,0 +1,114 @@
+# P2-NUM-07. Mirrors MathQuiz path numbers / lesson p2-smartadd.
+# Official titles: "Choose helpful addition pairs" / "选择方便计算的加数" / "選擇方便計算的加數".
+# 198 + 37 + 2: join 198 and 2 first. 200 + 37 = 237.
+# Moving the counters changes the grouping, not the total.
+# 49 + 126 + 51: join 49 and 51 first. 100 + 126 = 226.
+# Every addend is used once. In the original order, 198 + 37 = 235 and 235 + 2 = 237.
+# This is for addition, not subtraction.
+# https://github.com/kochiuyu/mathquiz p2-arithmetic-data.js (id p2-smartadd, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-07
+title_en: Choose helpful addition pairs
+title_zh: 选择方便计算的加数
+title_zh_hk: 選擇方便計算的加數
+duration_target_s: 60
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Choose helpful addition pairs
+  title_zh: 选择方便计算的加数
+  title_zh_hk: 選擇方便計算的加數
+  s1_en: Which two numbers make an easy pair?
+  s1_zh: 哪两个数加起来方便？
+  s1_zh_hk: 邊兩個數加埋方便呀？
+
+- id: make-two-hundred
+  visual: animated
+  scene: column_calc
+  op: pair
+  a: 198
+  b: 37
+  c: 2
+  seconds: 12
+  s1_en: 198 + 37 + 2.
+  s1_zh: 198加37加2。
+  s1_zh_hk: 198加37加2。
+  s2_en: Join 198 and 2. That is 200.
+  s2_zh: 先加198和2，得200。
+  s2_zh_hk: 先加198同2，得200。
+  s3_en: 200 + 37 = 237. Each number once.
+  s3_zh: 200加37等于237。每个数用一次。
+  s3_zh_hk: 200加37等於237。每個數用一次。
+
+- id: make-one-hundred
+  visual: animated
+  scene: column_calc
+  op: pair
+  a: 49
+  b: 126
+  c: 51
+  seconds: 12
+  s1_en: 49 + 126 + 51.
+  s1_zh: 49加126加51。
+  s1_zh_hk: 49加126加51。
+  s2_en: Join 49 and 51. That is 100.
+  s2_zh: 先加49和51，得100。
+  s2_zh_hk: 先加49同51，得100。
+  s3_en: 100 + 126 = 226.
+  s3_zh: 100加126等于226。
+  s3_zh_hk: 100加126等於226。
+
+- id: same-order
+  visual: animated
+  scene: column_calc
+  op: add
+  a: 235
+  b: 2
+  seconds: 16
+  s1_en: In order, 198 + 37 = 235.
+  s1_zh: 原来的顺序，198加37是235。再加2。
+  s1_zh_hk: 原來次序，198加37係235。再加2。
+  s2_en: Add 2. Ones are 7.
+  s2_zh: 5加2等于7。
+  s2_zh_hk: 5加2等於7。
+  s3_en: Tens stay 3.
+  s3_zh: 十位还是3。
+  s3_zh_hk: 十位仲係3。
+  s4_en: Still 237.
+  s4_zh: 百位还是2。还是237。
+  s4_zh_hk: 百位仲係2。仲係237。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Choose helpful addition pairs
+  title_zh: 选择方便计算的加数
+  title_zh_hk: 選擇方便計算的加數
+  cues:
+  - kind: tiles
+    values: [198, 2]
+  - kind: tiles
+    values: [49, 51]
+  - kind: tiles
+    values: [235, 237]
+  - kind: tiles
+    values: [226]
+  s1_en: 198 + 2 = 200, then 237.
+  s1_zh: 198加2等于200。再加37等于237。
+  s1_zh_hk: 198加2等於200。再加37等於237。
+  s2_en: 49 + 51 = 100, then 226.
+  s2_zh: 49加51等于100。再加126等于226。
+  s2_zh_hk: 49加51等於100。再加126等於226。
+  s3_en: In order, still 237.
+  s3_zh: 按顺序，235加2还是237。
+  s3_zh_hk: 跟次序，235加2仲係237。
+  s4_en: Addition, not subtraction.
+  s4_zh: 这是加法。减法不行。
+  s4_zh_hk: 呢個係加法。減法唔得。

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from cache import digest_obj, file_fingerprint
 from scene_registry import (
+    column_calc_plan,
     label_lang,
     labels_for,
     messy_spots,
@@ -5228,6 +5229,390 @@ def _scene_types() -> dict:
             )
 
 
+    class ColumnCalc(_Board):
+        """Columns with a moving carry, a visible exchange, or a helpful pair."""
+
+        _STRIKE = "#C2452D"
+        _HEADER = "#5C6B7A"
+
+        def construct(self):
+            labels = self.vf_labels
+            op = str(labels.get("op") or "add")
+            values = [int(value) for value in (labels.get("values") or [])]
+            if op == "pair":
+                self._construct_pair(labels, values)
+                return
+            self._construct_columns(labels, op, values)
+
+        def _glyph(self, text, step, scale=1.0, color=NAVY):
+            latin, cjk = self.vf_fonts
+            mob = styled(str(text), latin, cjk, 64)
+            target = step * scale
+            if float(mob.height) > 0 and target > 0:
+                mob.scale(target / float(mob.height))
+            mob.set_color(color)
+            return mob
+
+        def _fit(self, group):
+            left, right, bot_lim, top_lim = _safe_limits()
+            max_w = (right - left) * 0.96
+            max_h = (top_lim - bot_lim) * 0.96
+            if float(group.width) > max_w > 0:
+                group.scale(max_w / float(group.width))
+            if float(group.height) > max_h > 0:
+                group.scale(max_h / float(group.height))
+            group.move_to([(left + right) / 2.0, (bot_lim + top_lim) / 2.0, 0])
+            return left, right, bot_lim, top_lim
+
+        def _construct_pair(self, labels, values):
+            step = _ordinal_label_height()
+            plan = column_calc_plan("pair", values)
+            join = [int(index) for index in plan["join"]]
+            rest_index = int(plan["rest_index"])
+            numbers = [self._glyph(str(value), step, 1.12) for value in values]
+            parts = []
+            pluses = []
+            for index, number in enumerate(numbers):
+                if index:
+                    plus = self._glyph("+", step, 1.0)
+                    pluses.append(plus)
+                    parts.append(plus)
+                parts.append(number)
+            top = VGroup(*parts)
+            top.arrange(RIGHT, buff=step * 0.38)
+            rings = []
+            for index in join:
+                ring = SurroundingRectangle(numbers[index], color=GOLD, buff=step * 0.1, stroke_width=6)
+                ring.set_fill(opacity=0)
+                rings.append(ring)
+            rest_ring = SurroundingRectangle(numbers[rest_index], color=GREEN, buff=step * 0.1, stroke_width=6)
+            rest_ring.set_fill(opacity=0)
+            line_y = float(top.get_bottom()[1]) - step * 0.42
+            line = Line(
+                [float(numbers[join[0]].get_center()[0]), line_y, 0],
+                [float(numbers[join[1]].get_center()[0]), line_y, 0],
+                color=GOLD,
+                stroke_width=8,
+            )
+
+            def equation(tokens, accent_at):
+                mobs = []
+                for index, token in enumerate(tokens):
+                    mobs.append(self._glyph(token, step, 1.0, GREEN if index in accent_at else NAVY))
+                row = VGroup(*mobs)
+                row.arrange(RIGHT, buff=step * 0.24)
+                return row, mobs
+
+            eq1, eq1_mobs = equation(
+                [str(plan["pair"][0]), "+", str(plan["pair"][1]), "=", str(plan["pair_sum"])],
+                {4},
+            )
+            eq2, eq2_mobs = equation(
+                [str(plan["pair_sum"]), "+", str(plan["rest"]), "=", str(plan["total"])],
+                {0, 4},
+            )
+            eq1.next_to(line, DOWN, buff=step * 0.46)
+            eq2.next_to(eq1, DOWN, buff=step * 0.4)
+            body = VGroup(top, line, eq1, eq2, *rings, rest_ring)
+            title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+            title.next_to(body, UP, buff=0.28)
+            group = VGroup(title, body)
+            self._fit(group)
+            line.set_stroke(opacity=0)
+            eq1.set_opacity(0)
+            eq2.set_opacity(0)
+            for ring in rings:
+                ring.set_stroke(opacity=0)
+            rest_ring.set_stroke(opacity=0)
+            self.add(group)
+            self.vf_title = title
+            self.vf_op = "pair"
+            self.vf_numbers = numbers
+            self.vf_pluses = pluses
+            self.vf_pair_rings = rings
+            self.vf_rest_ring = rest_ring
+            self.vf_join_line = line
+            self.vf_pair_eq = eq1_mobs
+            self.vf_total_eq = eq2_mobs
+            self.vf_pair_sum = eq1_mobs[-1]
+            self.vf_total_text = eq2_mobs[-1]
+            self.vf_join = join
+            self.vf_total = int(plan["total"])
+            self.vf_grid = body
+            self.spend(0)
+            self.spend(
+                1,
+                line.animate.set_stroke(opacity=1),
+                eq1.animate.set_opacity(1),
+                *[ring.animate.set_stroke(opacity=1) for ring in rings],
+            )
+            self.spend(
+                2,
+                eq2.animate.set_opacity(1),
+                rest_ring.animate.set_stroke(opacity=1),
+            )
+
+        def _construct_columns(self, labels, op, values):
+            step = _ordinal_label_height()
+            plan = column_calc_plan(op, values)
+            width = int(plan["width"])
+            places = list(plan["places"])
+            widest = step * 0.7
+            for text in ("12", "11", "10", "8", *(labels.get("headers") or [])):
+                widest = max(widest, float(self._glyph(text, step, 1.0).width))
+            col = widest + step * 0.8
+            pitch = step * 1.64
+
+            def x_of(place):
+                return ((width - 1) / 2.0 - place) * col
+
+            header_names = list(labels.get("headers") or [])
+            by_place = {}
+            for index, place in enumerate(range(width - 1, -1, -1)):
+                by_place[place] = header_names[index] if index < len(header_names) else " "
+
+            header_y = 0.0
+            rewrite_y = -pitch
+            addend_ys = [-(2 + index) * pitch for index in range(len(values))]
+            answer_y = addend_ys[-1] - pitch
+            headers = {}
+            for place in range(width):
+                mob = self._glyph(by_place[place], step, 1.0, self._HEADER)
+                mob.move_to([x_of(place), header_y, 0])
+                headers[place] = mob
+
+            def shown(row_index, place, value):
+                if op == "sub" and row_index == 0:
+                    return (int(value) // 10 ** place) % 10
+                if place == 0 or int(value) >= 10 ** place:
+                    return (int(value) // 10 ** place) % 10
+                return None
+
+            operand = {}
+            for row, value in enumerate(values):
+                for place in range(width):
+                    digit = shown(row, place, value)
+                    if digit is None:
+                        continue
+                    mob = self._glyph(str(digit), step, 1.0)
+                    mob.move_to([x_of(place), addend_ys[row], 0])
+                    operand[(row, place)] = mob
+
+            answers = {}
+            for info in places:
+                mob = self._glyph(str(info["write"]), step, 1.0)
+                mob.move_to([x_of(info["place"]), answer_y, 0])
+                answers[info["place"]] = mob
+
+            rewrite_lists = {place: [] for place in range(width)}
+            for info in places:
+                for change in info["exchange"]:
+                    mob = self._glyph(str(change["new"]), step, 1.0, GREEN)
+                    mob.move_to([x_of(change["place"]), rewrite_y, 0])
+                    rewrite_lists[change["place"]].append(mob)
+            rewrites = [mob for group in rewrite_lists.values() for mob in group]
+
+            strikes = {}
+            for place, group in rewrite_lists.items():
+                digit = operand.get((0, place))
+                if not group or digit is None:
+                    continue
+                start = digit.get_corner(DOWN + LEFT)
+                end = digit.get_corner(UP + RIGHT)
+                strike = Line(
+                    start + RIGHT * step * 0.04 + UP * step * 0.06,
+                    end + LEFT * step * 0.04 + DOWN * step * 0.06,
+                    color=self._STRIKE,
+                    stroke_width=7,
+                )
+                strike.set_z_index(6)
+                strikes[place] = strike
+
+            carries = {}
+            for info in places:
+                if not info["carry"]:
+                    continue
+                dest = info["place"] + 1
+                mob = self._glyph(str(info["carry"]), step, 0.78, GOLD)
+                mob.move_to([x_of(dest), rewrite_y, 0])
+                mob.set_z_index(5)
+                carries[dest] = mob
+
+            anchors = {}
+            for place in range(width):
+                dot = Circle(radius=0.012, stroke_width=0, fill_opacity=0, color=NAVY)
+                dot.set_opacity(0)
+                dot.move_to([x_of(place), rewrite_y, 0])
+                anchors[place] = dot
+
+            plus = self._glyph("+", step, 1.0)
+            sign_x = x_of(width - 1) - widest / 2.0 - float(plus.width) / 2.0 - step * 0.5
+            signs = []
+            for row in range(1, len(values)):
+                if op == "sub":
+                    sign = Line(
+                        [-step * 0.34, 0, 0],
+                        [step * 0.34, 0, 0],
+                        color=NAVY,
+                        stroke_width=7,
+                    )
+                else:
+                    sign = self._glyph("+", step, 1.0)
+                sign.move_to([sign_x, addend_ys[row], 0])
+                signs.append(sign)
+
+            rule_y = (addend_ys[-1] + answer_y) / 2.0
+            rule = Line(
+                [sign_x - step * 0.46, rule_y, 0],
+                [x_of(0) + widest / 2.0 + step * 0.22, rule_y, 0],
+                color=NAVY,
+                stroke_width=5,
+            )
+            boxes = {}
+            for place in range(width):
+                members = [operand[(row, place)] for row in range(len(values)) if (row, place) in operand]
+                members.append(answers[place])
+                box = SurroundingRectangle(VGroup(*members), color=GOLD, buff=step * 0.07, stroke_width=6)
+                box.set_fill(opacity=0)
+                boxes[place] = box
+
+            still = None
+            if op == "sub":
+                import re
+
+                raw = str(labels.get("still") or "")
+                match = re.search(r"(\d+)$", raw)
+                if match and match.start():
+                    parts = [
+                        self._glyph(raw[:match.start()].strip(), step, 0.84, GREEN),
+                        self._glyph(match.group(1), step, 0.84, GREEN),
+                    ]
+                    still = VGroup(*parts).arrange(RIGHT, buff=step * 0.9)
+                    still.vf_parts = parts
+                else:
+                    still = self._glyph(raw, step, 0.84, GREEN)
+                    still.vf_parts = [still]
+                still.vf_source = raw
+                right_edge = x_of(0) + widest / 2.0
+                for mob in [operand.get((0, 0)), answers.get(0), *rewrite_lists.get(0, [])]:
+                    if mob is not None:
+                        right_edge = max(right_edge, float(mob.get_right()[0]))
+                still.move_to([
+                    right_edge + step * 0.46 + float(still.width) / 2.0,
+                    addend_ys[0],
+                    0,
+                ])
+
+            bits = (
+                list(headers.values())
+                + list(operand.values())
+                + list(answers.values())
+                + rewrites
+                + list(strikes.values())
+                + list(carries.values())
+                + list(anchors.values())
+                + signs
+                + [rule]
+                + list(boxes.values())
+            )
+            if still is not None:
+                bits.append(still)
+            grid = VGroup(*bits)
+            title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+            title.next_to(grid, UP, buff=0.26)
+            group = VGroup(title, grid)
+            self._fit(group)
+
+            homes = {}
+            for dest, carry in carries.items():
+                home = carry.get_center().copy()
+                homes[dest] = home
+                start = (anchors[dest - 1].get_center() + home) / 2.0
+                carry.move_to(start)
+
+            for mob in list(answers.values()) + rewrites + list(carries.values()):
+                mob.set_opacity(0)
+            if still is not None:
+                still.set_opacity(0)
+            for strike in strikes.values():
+                strike.set_stroke(opacity=0)
+            for box in boxes.values():
+                box.set_stroke(opacity=0)
+            self.add(group)
+            self.vf_title = title
+            self.vf_grid = grid
+            self.vf_headers = headers
+            self.vf_digits = operand
+            self.vf_answers = answers
+            self.vf_rewrites = rewrite_lists
+            self.vf_strikes = strikes
+            self.vf_carries = carries
+            self.vf_boxes = boxes
+            self.vf_still = still
+            self.vf_signs = signs
+            self.vf_rule = rule
+            self.vf_op = op
+            self.vf_total = int(plan["total"])
+            self.vf_width = width
+            self.vf_anchors = anchors
+            self.spend(0)
+
+            prev = None
+            cursor = {place: 0 for place in range(width)}
+            still_shown = False
+            for info in places:
+                place = info["place"]
+                box = boxes[place]
+                moves = []
+
+                def highlight(box=box, prev=prev):
+                    anims = [box.animate.set_stroke(opacity=1)]
+                    if prev is not None:
+                        anims.append(prev.animate.set_stroke(opacity=0))
+                    return AnimationGroup(*anims)
+
+                moves.append(highlight)
+                for change in info["exchange"]:
+                    dest = change["place"]
+                    mob = rewrite_lists[dest][cursor[dest]]
+                    earlier = rewrite_lists[dest][cursor[dest] - 1] if cursor[dest] else None
+                    cursor[dest] += 1
+                    strike = strikes.get(dest)
+
+                    def apply(mob=mob, earlier=earlier, strike=strike):
+                        anims = [mob.animate.set_opacity(1)]
+                        if earlier is not None:
+                            anims.append(earlier.animate.set_opacity(0))
+                        if strike is not None:
+                            anims.append(strike.animate.set_stroke(opacity=1))
+                        return AnimationGroup(*anims)
+
+                    moves.append(apply)
+                if still is not None and info["exchange"] and not still_shown:
+                    still_shown = True
+
+                    def show_still(still=still):
+                        return still.animate.set_opacity(1)
+
+                    moves.append(show_still)
+                answer = answers[place]
+
+                def write(answer=answer):
+                    return answer.animate.set_opacity(1)
+
+                moves.append(write)
+                if info["carry"]:
+                    carry = carries[place + 1]
+                    home = homes[place + 1]
+
+                    def fly(carry=carry, home=home):
+                        return carry.animate.move_to(home).set_opacity(1)
+
+                    moves.append(fly)
+                self.spend_each(1 + place, moves)
+                prev = box
+
+
     def _shape_title(text, latin, cjk):
         title = styled(str(text or " "), latin, cjk, 54)
         floor = _ordinal_label_height()
@@ -5759,6 +6144,7 @@ def _scene_types() -> dict:
         "estimate_group": EstimateGroup,
         "row_match": RowMatch,
         "place_sum": PlaceSum,
+        "column_calc": ColumnCalc,
         "shape_line": ShapeLine,
         "flat_shape": FlatShape,
         "shape_join": ShapeJoin,

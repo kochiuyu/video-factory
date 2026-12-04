@@ -523,6 +523,7 @@ def _scene_types() -> dict:
         FadeOut,
         LaggedStart,
         Circle,
+        DashedLine,
         Line,
         Rectangle,
         RoundedRectangle,
@@ -6194,6 +6195,10 @@ def _scene_types() -> dict:
                 self._sentence(labels, latin, cjk, portrait)
             elif mode == "array":
                 self._array(labels, latin, cjk, portrait)
+            elif mode == "split":
+                self._split(labels, latin, cjk, portrait)
+            elif str(labels.get("action") or "") == "neighbour":
+                self._neighbour(labels, latin, cjk, portrait)
             else:
                 self._facts(labels, latin, cjk, portrait)
 
@@ -6444,6 +6449,9 @@ def _scene_types() -> dict:
             row, dots, _pads, _blocks = self._tray_row(counts, self._dot_radius(portrait), portrait)
             ring = self._ring(row)
             action = str(labels.get("action") or "write")
+            if action == "story":
+                self._story(labels, latin, cjk, title, row, dots, ring)
+                return
             if action == "contrast":
                 wrong = self._equation(labels.get("plus_tokens") or [], latin)
                 note = self._label(labels.get("not_this") or "", latin, cjk)
@@ -6529,6 +6537,8 @@ def _scene_types() -> dict:
                 self._array_turn(labels, latin, cjk, rows, cols, dx, dots, title, radius)
             elif action == "pair":
                 self._array_pair(labels, latin, cjk, rows, cols, dots, title)
+            elif action == "parts":
+                self._array_parts(labels, latin, cjk, rows, cols, dx, dots, title, radius)
             else:
                 self._array_count(labels, latin, cjk, rows, cols, dots, title)
 
@@ -6704,6 +6714,249 @@ def _scene_types() -> dict:
 
             self.spend(1, show_labels())
             self.spend(2, self._on(times), self._on(swap), self._on(same))
+
+        def _story(self, labels, latin, cjk, title, row, dots, ring):
+            groups_label = self._label(labels.get("groups_label") or "", latin, cjk)
+            each_label = self._label(labels.get("each_label") or "", latin, cjk)
+            times = self._equation(labels.get("times_tokens") or [], latin)
+            swap = self._equation(labels.get("swap_tokens") or [], latin)
+            unit = self._label(labels.get("unit_label") or "", latin, cjk)
+            # A wide gap keeps the two factor labels from reading as one phrase.
+            roles = VGroup(groups_label, each_label).arrange(RIGHT, buff=0.42)
+            orders = VGroup(times, swap).arrange(DOWN, buff=0.08)
+            footer = VGroup(roles, orders, unit).arrange(DOWN, buff=0.1)
+            picture = VGroup(row, ring)
+            self._seat(title, picture, footer)
+            self._hide(title, groups_label, each_label, times, swap, unit)
+            self.add(title, picture, footer)
+            self.vf_dots = dots
+            self.vf_part1 = groups_label
+            self.vf_part2 = each_label
+            self.spend(0, self._on(title), self._on(row), self._on(groups_label), self._on(each_label))
+
+            def show_times(ring=ring, times=times):
+                ring.set_stroke(opacity=1)
+                ring.set_fill(opacity=0)
+                return times.animate.set_opacity(1)
+
+            self.spend(1, show_times())
+            self.spend(2, self._on(swap), self._on(unit))
+
+        def _array_parts(self, labels, latin, cjk, rows, cols, dx, dots, title, radius):
+            k = int(labels.get("k") or 1)
+            for r in range(k, rows):
+                for c in range(cols):
+                    dots[r * cols + c].set_fill(GOLD)
+            height = (rows - 1) * dx
+            width = (cols - 1) * dx
+            y_cut = height / 2.0 - (k - 0.5) * dx
+            dash = DashedLine(
+                [-width / 2.0 - radius * 1.4, y_cut, 0],
+                [width / 2.0 + radius * 1.4, y_cut, 0],
+                color=NAVY,
+                stroke_width=3,
+                dash_length=0.09,
+            )
+            dash.set_z_index(4)
+            turned_w = (rows - 1) * dx
+            turned_h = (cols - 1) * dx
+            turned = []
+            for r in range(rows):
+                for c in range(cols):
+                    rr, cc = c, rows - 1 - r
+                    turned.append((cc * dx - turned_w / 2.0, -(rr * dx - turned_h / 2.0)))
+            markers = []
+            for spot in turned:
+                mark = counter(GREEN, 0.04)
+                mark.move_to([spot[0], spot[1], 0])
+                mark.set_opacity(0)
+                markers.append(mark)
+            ring = Circle(radius=radius + 0.05, stroke_color=NAVY, stroke_width=4, fill_opacity=0)
+            ring.set_fill(opacity=0)
+            ring.move_to(dots[0])
+            ring.set_z_index(5)
+            part1 = self._label(str(labels.get("part1_label") or ""), latin, cjk)
+            part2 = self._label(str(labels.get("part2_label") or ""), latin, cjk)
+            parts = VGroup(part1, part2).arrange(RIGHT, buff=0.62)
+            added = self._equation(labels.get("sum_tokens") or [], latin)
+            times = self._equation(labels.get("times_tokens") or [], latin)
+            swap = self._equation(labels.get("swap_tokens") or [], latin)
+            footer = VGroup(parts, added, times, swap).arrange(DOWN, buff=0.08)
+            picture = VGroup(*dots, dash, *markers, ring)
+            self._seat(title, picture, footer)
+            targets = [mark.get_center().copy() for mark in markers]
+            self._hide(title, part1, part2, added, times, swap)
+            self.add(title, picture, footer)
+            self.vf_dots = dots
+            self.vf_part1 = part1
+            self.vf_part2 = part2
+            self.vf_targets = targets
+            self.vf_track = dots[0]
+            self.vf_ring = ring
+            self.spend(0, self._on(title), self._on(VGroup(*dots)), self._on(dash), self._on(part1))
+            self.spend(1, self._on(part2), self._on(added))
+            anims = [dot.animate.move_to(targets[i]) for i, dot in enumerate(dots)]
+            anims.append(ring.animate.move_to(targets[0]))
+            anims.append(dash.animate.set_opacity(0))
+            anims.append(self._on(times))
+            anims.append(self._on(swap))
+            self.spend(2, AnimationGroup(*anims))
+
+        def _split_dx(self, rows, cols, portrait):
+            _left, _right, _bot, _top, max_w, max_h = self._limits()
+            room_w = max_w * (0.78 if portrait else 0.42)
+            room_h = max_h * (0.50 if portrait else 0.46)
+            dx = min(room_w / max(int(cols), 1), room_h / max(int(rows), 1))
+            return min(0.46, max(0.20, dx))
+
+        def _cross_over(self, mob):
+            cx, cy, _cz = [float(v) for v in mob.get_center()]
+            w = max(float(mob.width) * 0.42, 0.16)
+            h = max(float(mob.height) * 0.55, 0.12)
+            a = Line([cx - w, cy + h, 0], [cx + w, cy - h, 0], color=NAVY, stroke_width=5)
+            b = Line([cx + w, cy + h, 0], [cx - w, cy - h, 0], color=NAVY, stroke_width=5)
+            mark = VGroup(a, b)
+            mark.set_z_index(6)
+            return mark
+
+        def _split(self, labels, latin, cjk, portrait):
+            rows = int(labels.get("rows") or 2)
+            cols = int(labels.get("cols") or 2)
+            keep = int(labels.get("keep") or 1)
+            op = str(labels.get("op") or "+")
+            dx = self._split_dx(rows, cols, portrait)
+            radius = min(0.14, max(0.05, dx * 0.32))
+            height = (rows - 1) * dx
+            width = (cols - 1) * dx
+            first_dots = []
+            second_dots = []
+            for r in range(rows):
+                for c in range(cols):
+                    color = GOLD if op == "+" and r >= keep else GREEN
+                    dot = counter(color, radius)
+                    dot.move_to([c * dx - width / 2.0, height / 2.0 - r * dx, 0])
+                    dot.set_z_index(3)
+                    if r < keep:
+                        first_dots.append(dot)
+                    else:
+                        second_dots.append(dot)
+            dots = first_dots + second_dots
+            y_cut = height / 2.0 - (keep - 0.5) * dx
+            dash = DashedLine(
+                [-width / 2.0 - radius * 1.6, y_cut, 0],
+                [width / 2.0 + radius * 1.6, y_cut, 0],
+                color=NAVY,
+                stroke_width=3,
+                dash_length=0.09,
+            )
+            dash.set_z_index(4)
+            first = VGroup(*first_dots)
+            second = VGroup(*second_dots)
+            title = self._label(labels.get("title") or "", latin, cjk)
+            fact = self._equation(labels.get("fact_tokens") or [], latin)
+            if op == "-":
+                cross = self._cross_over(second)
+                start = self._equation(labels.get("start_tokens") or [], latin)
+                minus = self._equation(labels.get("minus_tokens") or [], latin)
+                note = self._label(labels.get("remove_label") or "", latin, cjk)
+                whole = self._label(labels.get("not_one") or "", latin, cjk)
+                # Stack the words. A side-by-side pair is wider than a 9:16 frame
+                # and would shrink every equation below the label floor.
+                footer = VGroup(start, note, whole, minus, fact).arrange(DOWN, buff=0.06)
+                picture = VGroup(first, second, dash, cross)
+                self._seat(title, picture, footer)
+                self._hide(title, note, whole, minus, fact, cross, dash)
+                self.add(title, picture, footer)
+                self.vf_dots = dots
+                self.vf_part1 = start
+                self.vf_part2 = minus
+                self.vf_cross = cross
+                self.spend(0, self._on(title), self._on(first), self._on(second), self._on(start))
+
+                def take_away(cross=cross, dash=dash, second=second, note=note, whole=whole):
+                    for dot in second:
+                        dot.set_opacity(0.38)
+                    cross.set_opacity(1)
+                    dash.set_opacity(1)
+                    return AnimationGroup(self._on(note), self._on(whole))
+
+                self.spend(1, take_away())
+                self.spend(2, self._on(minus), self._on(fact))
+                return
+            part1 = self._label(str(labels.get("part1_label") or ""), latin, cjk)
+            part2 = self._label(str(labels.get("part2_label") or ""), latin, cjk)
+            # The gap stays wider than a digit so 12 and 12 do not become 1212.
+            parts = VGroup(part1, part2).arrange(RIGHT, buff=0.62)
+            added = self._equation(labels.get("sum_tokens") or [], latin)
+            doubled = bool(labels.get("double"))
+            lines = [parts, added, fact]
+            double = None
+            if doubled:
+                double = self._label(labels.get("double_label") or "", latin, cjk)
+                lines.append(double)
+            footer = VGroup(*lines).arrange(DOWN, buff=0.08)
+            picture = VGroup(first, second, dash)
+            self._seat(title, picture, footer)
+            hidden = [title, part1, part2, added, fact, second, dash]
+            if double is not None:
+                hidden.append(double)
+            self._hide(*hidden)
+            self.add(title, picture, footer)
+            self.vf_dots = dots
+            self.vf_part1 = part1
+            self.vf_part2 = part2
+            self.spend(0, self._on(title), self._on(first), self._on(part1))
+            show = [self._on(second), self._on(dash), self._on(part2), self._on(added)]
+            if double is not None:
+                show.append(self._on(double))
+            self.spend(1, AnimationGroup(*show))
+            self.spend(2, self._on(fact))
+
+        def _neighbour(self, labels, latin, cjk, portrait):
+            groups = int(labels.get("groups") or 2)
+            more = int(labels.get("more") or 1)
+            each = int(labels.get("each") or 2)
+            counts = [each] * (groups + more)
+            title = self._label(labels.get("title") or "", latin, cjk)
+            radius = self._dot_radius(portrait)
+            if len(counts) >= 7:
+                radius = min(radius, 0.09 if portrait else 0.1)
+            blocks = []
+            dots = []
+            for index, count in enumerate(counts):
+                pad, tray_dots = self._tray(count, radius)
+                if index >= groups:
+                    for dot in tray_dots:
+                        dot.set_fill(GOLD)
+                blocks.append(VGroup(pad, *tray_dots))
+                dots.extend(tray_dots)
+            cols = len(blocks)
+            if portrait and len(blocks) >= 4:
+                cols = 2
+            elif len(blocks) >= 7:
+                cols = 4
+            row = VGroup(*blocks)
+            if cols >= len(blocks):
+                row.arrange(RIGHT, buff=0.16)
+            else:
+                row.arrange_in_grid(rows=(len(blocks) + cols - 1) // cols, cols=cols, buff=0.14)
+            fact = self._equation(labels.get("fact_tokens") or [], latin)
+            bridge = self._equation(labels.get("bridge_tokens") or [], latin)
+            nxt = self._equation(labels.get("next_tokens") or [], latin)
+            added = self._label(labels.get("add_n") or "", latin, cjk)
+            # Keep "Add 4" on its own line so it does not read as part of 24 + 4.
+            footer = VGroup(fact, added, bridge, nxt).arrange(DOWN, buff=0.08)
+            self._seat(title, row, footer)
+            extra = blocks[groups:]
+            self._hide(title, bridge, nxt, added, *extra)
+            self.add(title, row, footer)
+            self.vf_dots = dots
+            self.vf_blocks = blocks
+            self.spend(0, self._on(title), self._on(VGroup(*blocks[:groups])), self._on(fact))
+            show = [self._on(block) for block in extra]
+            show.extend([self._on(added), self._on(bridge)])
+            self.spend(1, AnimationGroup(*show))
+            self.spend(2, self._on(nxt))
 
         def _facts(self, labels, latin, cjk, portrait):
             groups = int(labels.get("groups") or 2)

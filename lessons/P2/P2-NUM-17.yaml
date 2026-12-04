@@ -1,0 +1,131 @@
+# P2-NUM-17. Mirrors MathQuiz path facts / lesson p2-facts34.
+# Official titles: "Build the 3 and 4 facts" / "建立3和4的算式" / "建立3和4的算式".
+# Three groups: two groups and one more. 3 × 6 = 12 + 6 = 18.
+# Four groups: double two groups. 4 × 6 = 12 + 12 = 24. Each part is two rows of six.
+# 4 rows of 7, turned to 7 × 4. 3 rows of 7, turned to 7 × 3.
+# Not the full 3 or 4 table. Not ×1. Not ×0.
+# https://github.com/kochiuyu/mathquiz p2-facts-data.js (id p2-facts34, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-17
+title_en: Build the 3 and 4 facts
+title_zh: 建立3和4的算式
+title_zh_hk: 建立3和4的算式
+duration_target_s: 68
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Build the 3 and 4 facts
+  title_zh: 建立3和4的算式
+  title_zh_hk: 建立3和4的算式
+  s1_en: Two groups of six. How do we make three?
+  s1_zh: 两组，每组六个。怎样变成三组？
+  s1_zh_hk: 兩組，每組六個。點樣變成三組呀？
+
+- id: three-sixes
+  visual: animated
+  scene: equal_groups
+  mode: split
+  op: "+"
+  a: 3
+  b: 6
+  k: 2
+  seconds: 12
+  s1_en: Two groups of six. That is 12.
+  s1_zh: 先看两组，每组六个。是12。
+  s1_zh_hk: 先睇兩組，每組六個。係12。
+  s2_en: One more group of six.
+  s2_zh: 再加一组六个。
+  s2_zh_hk: 再加一組六個。
+  s3_en: 12 + 6 = 18. 3 times 6 is 18.
+  s3_zh: 12加6等于18。3乘6等于18。
+  s3_zh_hk: 12加6等於18。3乘6等於18。
+
+- id: four-sixes
+  visual: animated
+  scene: equal_groups
+  mode: split
+  op: "+"
+  a: 4
+  b: 6
+  k: 2
+  seconds: 12
+  s1_en: Two rows of six. That is 12.
+  s1_zh: 两行，每行六个。是12。
+  s1_zh_hk: 兩行，每行六個。係12。
+  s2_en: Double it. Another two rows of six.
+  s2_zh: 加倍。再来两行，每行六个。
+  s2_zh_hk: 加倍。再嚟兩行，每行六個。
+  s3_en: 12 + 12 = 24. 4 times 6 is 24.
+  s3_zh: 12加12等于24。4乘6等于24。
+  s3_zh_hk: 12加12等於24。4乘6等於24。
+
+- id: four-sevens
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: turn
+  rows: 4
+  cols: 7
+  seconds: 12
+  s1_en: Four rows of seven.
+  s1_zh: 四行，每行七个。
+  s1_zh_hk: 四行，每行七個。
+  s2_en: Turn the whole array.
+  s2_zh: 把整个排列转过来。
+  s2_zh_hk: 將成個排列轉過嚟。
+  s3_en: 4 times 7 equals 7 times 4. Both are 28.
+  s3_zh: 4乘7等于7乘4。都是28。
+  s3_zh_hk: 4乘7等於7乘4。都係28。
+
+- id: three-sevens
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: turn
+  rows: 3
+  cols: 7
+  seconds: 12
+  s1_en: Three rows of seven. Same kind of turn.
+  s1_zh: 三行，每行七个。也这样转。
+  s1_zh_hk: 三行，每行七個。都係咁轉。
+  s2_en: Now it is seven rows of three.
+  s2_zh: 现在是七行，每行三个。
+  s2_zh_hk: 而家係七行，每行三個。
+  s3_en: 3 times 7 equals 7 times 3. Both are 21.
+  s3_zh: 3乘7等于7乘3。都是21。
+  s3_zh_hk: 3乘7等於7乘3。都係21。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Build the 3 and 4 facts
+  title_zh: 建立3和4的算式
+  title_zh_hk: 建立3和4的算式
+  cues:
+  - kind: tiles
+    values: [12, 6, 18]
+  - kind: tiles
+    values: [12, 12, 24]
+  - kind: tiles
+    values: [4, 7, 28]
+  - kind: tiles
+    values: [3, 7, 21]
+  s1_en: 3 times 6 is 18. That is 12 plus 6.
+  s1_zh: 3乘6等于18。就是12加6。
+  s1_zh_hk: 3乘6等於18。就係12加6。
+  s2_en: 4 times 6 is 24. That is 12 plus 12.
+  s2_zh: 4乘6等于24。就是12加12。
+  s2_zh_hk: 4乘6等於24。就係12加12。
+  s3_en: 4 times 7 is 28. 7 times 4 is 28 too.
+  s3_zh: 4乘7等于28。7乘4也是28。
+  s3_zh_hk: 4乘7等於28。7乘4都係28。
+  s4_en: 3 times 7 is 21. 7 times 3 is 21 too.
+  s4_zh: 3乘7等于21。7乘3也是21。
+  s4_zh_hk: 3乘7等於21。7乘3都係21。

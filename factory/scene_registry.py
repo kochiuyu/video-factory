@@ -1619,9 +1619,11 @@ def removal_marks(words, step_start: float, step_dur: float, covered: int, kept:
     return offsets
 
 
-_EQUAL_MODES = ("groups", "unequal", "rearrange", "sentence", "array", "facts")
-_SENTENCE_ACTIONS = ("write", "contrast")
-_ARRAY_ACTIONS = ("count", "turn", "pair")
+_EQUAL_MODES = ("groups", "unequal", "rearrange", "sentence", "array", "facts", "split")
+_SENTENCE_ACTIONS = ("write", "contrast", "story")
+_ARRAY_ACTIONS = ("count", "turn", "pair", "parts")
+_FACT_ACTIONS = ("", "neighbour")
+_SPLIT_OPS = ("+", "-")
 
 
 def _equal_counts(beat: dict) -> list[int] | None:
@@ -1714,24 +1716,56 @@ def equal_groups_problems(beat: dict) -> list[str]:
     if mode == "array":
         rows, cols = _as_int(beat.get("rows")), _as_int(beat.get("cols"))
         action = str(beat.get("action") or "").strip()
-        if rows is None or cols is None or not 2 <= rows <= 5 or not 2 <= cols <= 6:
-            return ["equal_groups mode array needs rows from 2 to 5 and cols from 2 to 6."]
-        if rows * cols > 30:
-            return ["equal_groups mode array stays within 30 counters."]
+        if rows is None or cols is None or not 2 <= rows <= 10 or not 2 <= cols <= 10:
+            return ["equal_groups mode array needs rows from 2 to 10 and cols from 2 to 10."]
+        if rows * cols > 80:
+            return ["equal_groups mode array stays within 80 counters."]
         if action not in _ARRAY_ACTIONS:
-            return ["equal_groups mode array action must be count, turn, or pair."]
+            return ["equal_groups mode array action must be count, turn, pair, or parts."]
+        if action == "parts":
+            k = _as_int(beat.get("k"))
+            if k is None or not 1 <= k < rows:
+                return ["equal_groups mode array action parts needs k from 1 to one less than the rows."]
         return []
+    if mode == "split":
+        return _split_problems(beat)
     each, groups, more = _as_int(beat.get("each")), _as_int(beat.get("groups")), _as_int(beat.get("more"))
+    action = str(beat.get("action") or "").strip()
     if more is None:
         more = 0
-    if each is None or groups is None or not 2 <= each <= 10 or not 2 <= groups <= 6:
-        return ["equal_groups mode facts needs each from 2 to 10 and groups from 2 to 6."]
+    if each is None or groups is None or not 2 <= each <= 10 or not 2 <= groups <= 10:
+        return ["equal_groups mode facts needs each from 2 to 10 and groups from 2 to 10."]
     if more not in {0, 1}:
         return ["equal_groups mode facts adds at most one more group."]
-    if groups + more > 6:
-        return ["equal_groups mode facts stays within 6 groups."]
-    if (groups + more) * each > 50:
-        return ["equal_groups mode facts stays within 50 counters."]
+    if action not in _FACT_ACTIONS:
+        return ["equal_groups mode facts action must be neighbour when it is set."]
+    if action == "neighbour" and more != 1:
+        return ["equal_groups mode facts action neighbour adds one group."]
+    if groups + more > 10:
+        return ["equal_groups mode facts stays within 10 groups."]
+    if (groups + more) * each > 100:
+        return ["equal_groups mode facts stays within 100 counters."]
+    return []
+
+
+def _split_problems(beat: dict) -> list[str]:
+    """Bounds for a fact split. The number in each group stays ``b``."""
+    a, b, k = _as_int(beat.get("a")), _as_int(beat.get("b")), _as_int(beat.get("k"))
+    op = str(beat.get("op") or "+").strip()
+    if op not in _SPLIT_OPS:
+        return ["equal_groups mode split op must be + or -."]
+    if b is None or not 2 <= b <= 10:
+        return ["equal_groups mode split needs b from 2 to 10. That number stays in each group."]
+    if op == "+":
+        if a is None or k is None or not 2 <= a <= 10 or not 1 <= k < a:
+            return ["equal_groups mode split with + needs a from 2 to 10 and k from 1 to a - 1."]
+        if a * b > 100:
+            return ["equal_groups mode split stays within 100 counters."]
+        return []
+    if a is None or k is None or not 2 <= a <= 9 or not a < k <= 10:
+        return ["equal_groups mode split with - starts from k groups, k from a + 1 to 10, and keeps a groups."]
+    if k * b > 100:
+        return ["equal_groups mode split stays within 100 counters."]
     return []
 
 
@@ -1795,7 +1829,7 @@ def equal_groups_plan(beat: dict) -> dict:
     if mode == "array":
         rows, cols = int(beat["rows"]), int(beat["cols"])
         action = str(beat.get("action") or "").strip()
-        return {
+        plan = {
             "mode": mode,
             "action": action,
             "rows": rows,
@@ -1807,11 +1841,23 @@ def equal_groups_plan(beat: dict) -> dict:
             "turned_cols": rows,
             "steps": 3,
         }
+        if action == "parts":
+            k = int(beat["k"])
+            part1 = k * cols
+            part2 = (rows - k) * cols
+            plan["k"] = k
+            plan["part1"] = part1
+            plan["part2"] = part2
+            plan["sum"] = [part1, part2, part1 + part2]
+        return plan
+    if mode == "split":
+        return _split_plan(beat)
     each, groups = int(beat["each"]), int(beat["groups"])
     more = _as_int(beat.get("more"))
     more = 0 if more is None else more
     built = groups + more
-    return {
+    action = str(beat.get("action") or "").strip()
+    plan = {
         "mode": mode,
         "each": each,
         "groups": groups,
@@ -1822,6 +1868,61 @@ def equal_groups_plan(beat: dict) -> dict:
         "next_skip": [each * i for i in range(1, built + 1)],
         "fact": [groups, each, groups * each],
         "next_fact": [built, each, built * each],
+        "steps": 3,
+    }
+    if action == "neighbour":
+        plan["action"] = action
+        plan["bridge"] = [groups * each, each, built * each]
+    return plan
+
+
+def _split_plan(beat: dict) -> dict:
+    """Numbers for a fact split. ``op`` ``-`` starts at ``k`` groups and removes whole groups."""
+    a, b, k = int(beat["a"]), int(beat["b"]), int(beat["k"])
+    op = str(beat.get("op") or "+").strip()
+    if op == "-":
+        start_total = k * b
+        drop = k - a
+        drop_total = drop * b
+        product = a * b
+        return {
+            "mode": "split",
+            "op": op,
+            "a": a,
+            "b": b,
+            "k": k,
+            "rows": k,
+            "cols": b,
+            "keep": a,
+            "drop": drop,
+            "part1": start_total,
+            "part2": drop_total,
+            "total": product,
+            "double": False,
+            "start_fact": [k, b, start_total],
+            "minus": [start_total, drop_total, product],
+            "fact": [a, b, product],
+            "steps": 3,
+        }
+    part1 = k * b
+    part2 = (a - k) * b
+    product = a * b
+    return {
+        "mode": "split",
+        "op": op,
+        "a": a,
+        "b": b,
+        "k": k,
+        "rows": a,
+        "cols": b,
+        "keep": k,
+        "drop": a - k,
+        "part1": part1,
+        "part2": part2,
+        "total": product,
+        "double": k * 2 == a,
+        "sum": [part1, part2, product],
+        "fact": [a, b, product],
         "steps": 3,
     }
 
@@ -2647,6 +2748,16 @@ def _equal_phrase(lang: str) -> dict[str, str]:
             "in_col": "{n} in each column",
             "same_counters": "Same counters",
             "add_group": "Add one group",
+            "parts": "Two parts",
+            "story": "The story",
+            "split": "Two parts",
+            "double": "Double",
+            "remove": "Take away",
+            "remove_group": "Take away one group",
+            "remove_groups": "Take away {n} groups",
+            "not_one": "Not one counter",
+            "add_n": "Add {n}",
+            "whole": "Whole group",
         },
         "zh": {
             "groups": "等量分组",
@@ -2673,6 +2784,16 @@ def _equal_phrase(lang: str) -> dict[str, str]:
             "in_col": "每列{n}个",
             "same_counters": "还是这些",
             "add_group": "再加一组",
+            "parts": "分成两部分",
+            "story": "这个情境",
+            "split": "分成两部分",
+            "double": "加倍",
+            "remove": "拿走",
+            "remove_group": "拿走整组",
+            "remove_groups": "拿走{n}组",
+            "not_one": "不是一个",
+            "add_n": "加{n}",
+            "whole": "整组",
         },
         "zh_hk": {
             "groups": "等量分組",
@@ -2699,31 +2820,49 @@ def _equal_phrase(lang: str) -> dict[str, str]:
             "in_col": "每列{n}個",
             "same_counters": "仲係呢啲",
             "add_group": "再加一組",
+            "parts": "分成兩部分",
+            "story": "呢個情境",
+            "split": "分成兩部分",
+            "double": "加倍",
+            "remove": "攞走",
+            "remove_group": "攞走成組",
+            "remove_groups": "攞走{n}組",
+            "not_one": "唔係一個",
+            "add_n": "加{n}",
+            "whole": "成組",
         },
     }
     return table[label_lang(lang)]
 
 
+def _equal_text(beat: dict, stem: str, lang: str) -> str:
+    """A lesson-authored line for one language. Empty when that field is omitted."""
+    code = label_lang(lang)
+    return str((beat or {}).get(f"{stem}_{code}") or "").strip()
+
+
 class EqualGroups(SceneKind):
-    """Equal groups, a rearranged collection, a multiplication sentence, an array, or 2/5/10 facts.
+    """Equal groups, a story, a fact split, a multiplication sentence, an array, or a fact family.
 
-    ``number_blocks`` mode ``groups`` is unchanged. This scene is the P2
-    picture: unequal trays, a move that keeps the total, the × sentence and
-    the product, a turned array, and skip-counting by 2, 5, and 10.
-
-    Later 2N3 work can reuse the same fields. A story can add a unit label.
-    A longer fact family can raise ``groups`` inside the cap below. This batch
-    draws only the pictures P2-NUM-12 to P2-NUM-15 speak.
+    ``number_blocks`` mode ``groups`` is unchanged. Pictures for P2-NUM-12 to
+    P2-NUM-15 keep the same fields and the same limits they already use.
 
     ``mode`` ``groups`` takes ``groups`` (2–6) and ``each`` (2–10), at most 40
     counters. ``unequal`` takes ``counts`` (2–5 trays, 1–10 each, not all
     equal, total at most 20). ``rearrange`` takes those counts and ``each``,
     which must divide the total and make a different grouping. ``sentence``
-    takes ``groups``, ``each``, and ``action`` ``write`` or ``contrast``.
-    ``array`` takes ``rows`` (2–5), ``cols`` (2–6), at most 30 counters, and
-    ``action`` ``count``, ``turn``, or ``pair``. ``facts`` takes ``each``
-    (2–10), ``groups`` (2–6), and ``more`` (0 or 1). The finished set stays
-    within 6 groups and 50 counters. Three spoken lines.
+    takes ``groups``, ``each``, and ``action`` ``write``, ``contrast``, or
+    ``story``. ``story`` may set ``left_*``, ``right_*``, and ``unit_*`` so
+    the two factors and the total carry a unit. ``array`` takes ``rows``
+    (2–10), ``cols`` (2–10), at most 80 counters, and ``action`` ``count``,
+    ``turn``, ``pair``, or ``parts``. ``parts`` also takes ``k``, the first
+    part's row count. ``facts`` takes ``each`` (2–10), ``groups`` (2–10), and
+    ``more`` (0 or 1). The finished set stays within 10 groups and 100
+    counters. ``action: neighbour`` adds one group and writes the bridge sum
+    instead of skip-counting. ``split`` takes ``a`` groups of ``b``, ``k``,
+    and ``op`` ``+`` or ``-``. ``+`` builds ``k`` groups and ``a - k`` groups.
+    ``-`` starts from ``k`` groups and removes ``k - a`` whole groups. A
+    double is a ``+`` split whose two parts are equal. Three spoken lines.
     """
 
     name = "equal_groups"
@@ -2765,12 +2904,47 @@ class EqualGroups(SceneKind):
             out["times_tokens"] = _times_tokens(plan["times"])
             out["swap_tokens"] = _times_tokens(plan["swapped"])
             out["plus_tokens"] = _sum_tokens(plan["plus"][:2], plan["plus"][2])
-        if mode == "array" and action in {"turn", "pair"}:
+        if mode == "array" and action in {"turn", "pair", "parts"}:
             out["times_tokens"] = _times_tokens([plan["rows"], plan["cols"], plan["total"]])
             out["swap_tokens"] = _times_tokens([plan["cols"], plan["rows"], plan["total"]])
+        if mode == "array" and action == "parts":
+            out["sum_tokens"] = _sum_tokens(plan["sum"][:2], plan["sum"][2])
+            out["part1_label"] = str(plan["part1"])
+            out["part2_label"] = str(plan["part2"])
+        if mode == "sentence" and action == "story":
+            left = _equal_text(beat, "left", lang)
+            right = _equal_text(beat, "right", lang)
+            unit = _equal_text(beat, "unit", lang)
+            if left:
+                out["groups_label"] = left
+            if right:
+                out["each_label"] = right
+            out["unit_label"] = unit or str(plan.get("total") or "")
+            out["title"] = copy["story"]
         if mode == "facts":
             out["fact_tokens"] = _times_tokens(plan["fact"])
             out["next_tokens"] = _times_tokens(plan["next_fact"])
+            if plan.get("action") == "neighbour":
+                out["bridge_tokens"] = _sum_tokens(plan["bridge"][:2], plan["bridge"][2])
+                out["add_n"] = copy["add_n"].format(n=plan["each"])
+        if mode == "split":
+            if plan["op"] == "-":
+                out["title"] = copy["remove"]
+            else:
+                out["title"] = copy["double"] if plan.get("double") else copy["split"]
+            out["part1_label"] = str(plan["part1"])
+            out["part2_label"] = str(plan["part2"])
+            out["fact_tokens"] = _times_tokens(plan["fact"])
+            out["double_label"] = copy["double"]
+            out["whole"] = copy["whole"]
+            out["not_one"] = copy["not_one"]
+            if plan["op"] == "+":
+                out["sum_tokens"] = _sum_tokens(plan["sum"][:2], plan["sum"][2])
+            else:
+                out["start_tokens"] = _times_tokens(plan["start_fact"])
+                out["minus_tokens"] = [str(plan["minus"][0]), "−", str(plan["minus"][1]), "=", str(plan["minus"][2])]
+                drop = int(plan["drop"])
+                out["remove_label"] = copy["remove_group"] if drop == 1 else copy["remove_groups"].format(n=drop)
         if mode == "unequal":
             out["groups_label"] = copy["n_groups"].format(n=len(plan["counts"]))
         if mode == "rearrange":
@@ -2782,7 +2956,10 @@ class EqualGroups(SceneKind):
         if equal_groups_problems(beat):
             return {"mode": str(beat.get("mode") or "").strip()}
         plan = equal_groups_plan(beat)
-        kept = ("mode", "action", "groups", "each", "counts", "rows", "cols", "more", "total")
+        kept = (
+            "mode", "action", "groups", "each", "counts", "rows", "cols",
+            "more", "total", "a", "b", "k", "op",
+        )
         return {key: plan[key] for key in kept if key in plan}
 
 

@@ -1,0 +1,135 @@
+# P2-NUM-21. Mirrors MathQuiz path facts / lesson p2-timesone.
+# Official titles: "One group and one in each" / "一组与每组一个" / "一組與每組一個".
+# One tray of seven: 1 × 7 = 7. Visual V(1, 7).
+# Seven trays of one: 7 × 1 = 7. Visual V(7, 1). Turning the one-row array connects them.
+# 1 × 6 = 6, 6 × 1 = 6, and 6 + 1 = 7. Times one is not plus one.
+# The tray comparison stays a short slide. It is not a second filmed workshop.
+# https://github.com/kochiuyu/mathquiz p2-facts-data.js (id p2-timesone, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-21
+title_en: One group and one in each
+title_zh: 一组与每组一个
+title_zh_hk: 一組與每組一個
+duration_target_s: 63
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: One group and one in each
+  title_zh: 一组与每组一个
+  title_zh_hk: 一組與每組一個
+  s1_en: One tray holds seven counters. How many?
+  s1_zh: 一盘有七个圆片。一共多少个？
+  s1_zh_hk: 一盤有七個圓片。一共幾多個呀？
+
+- id: one-row
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: fact
+  rows: 1
+  cols: 7
+  seconds: 12
+  s1_en: One row of seven counters.
+  s1_zh: 一行七个圆片。
+  s1_zh_hk: 一行七個圓片。
+  s2_en: One row. Seven in that row.
+  s2_zh: 一行。这一行有七个。
+  s2_zh_hk: 一行。呢一行有七個。
+  s3_en: 1 times 7 is 7. There is only one group.
+  s3_zh: 1乘7等于7。只有一组要数。
+  s3_zh_hk: 1乘7等於7。得一組要數。
+
+- id: turn-one
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: turn
+  rows: 1
+  cols: 7
+  seconds: 12
+  s1_en: One row of seven.
+  s1_zh: 还是一行七个。
+  s1_zh_hk: 仲係一行七個。
+  s2_en: Turn the row. Now seven rows, one in each.
+  s2_zh: 把这一行转过来。现在是七行，每行一个。
+  s2_zh_hk: 將呢一行轉過嚟。而家係七行，每行一個。
+  s3_en: 1 times 7 and 7 times 1. Both are 7.
+  s3_zh: 1乘7和7乘1。都是7。
+  s3_zh_hk: 1乘7同7乘1。都係7。
+
+- id: keeps
+  visual: animated
+  scene: equal_groups
+  mode: sentence
+  action: contrast
+  groups: 6
+  each: 1
+  seconds: 12
+  s1_en: 6 plus 1 is 7. That is adding one.
+  s1_zh: 6加1等于7。这是加一。
+  s1_zh_hk: 6加1等於7。呢個係加一。
+  s2_en: 6 times 1 is 6. Not 7.
+  s2_zh: 6乘1等于6。不是7。
+  s2_zh_hk: 6乘1等於6。唔係7。
+  s3_en: 1 times 6 is 6 too. Times one keeps the number.
+  s3_zh: 1乘6也是6。乘一，这个数不变。
+  s3_zh_hk: 1乘6都係6。乘一，呢個數不變。
+
+- id: your-trays
+  visual: steps
+  layout: rows
+  seconds: 8
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: One tray, or one each
+  title_zh: 一盘，或每盘一个
+  title_zh_hk: 一盤，或者每盤一個
+  step1_en: One tray of counters
+  step1_zh: 一盘，里面多个
+  step1_zh_hk: 一盤，入面好多個
+  step2_en: Several trays, one each
+  step2_zh: 几盘，每盘一个
+  step2_zh_hk: 幾盤，每盤一個
+  step3_en: Pick a number from 1 to 10
+  step3_zh: 自己选1到10
+  step3_zh_hk: 自己揀1到10
+  s1_en: Compare one tray of counters with trays that hold one each.
+  s1_zh: 比一比。一盘多个，和几盘每盘一个。
+  s1_zh_hk: 比一比。一盤好多個，同幾盤每盤一個。
+  s2_en: Say what each number means.
+  s2_zh: 说说每个数在数什么。
+  s2_zh_hk: 講下每個數喺度數咩。
+  s3_en: Choose a number from 1 to 10. The total stays the same.
+  s3_zh: 从1到10里选一个。总数不变。
+  s3_zh_hk: 由1到10揀一個。總數唔變。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 13
+  title_en: One group and one in each
+  title_zh: 一组与每组一个
+  title_zh_hk: 一組與每組一個
+  cues:
+  - kind: tiles
+    values: [1, 7, 7]
+  - kind: tiles
+    values: [7, 1, 7]
+  - kind: tiles
+    values: [6, 1, 6]
+  s1_en: One row of seven. 1 times 7 is 7.
+  s1_zh: 一行七个。1乘7等于7。
+  s1_zh_hk: 一行七個。1乘7等於7。
+  s2_en: Turn it. 7 times 1 is 7 too.
+  s2_zh: 转过来。7乘1也是7。
+  s2_zh_hk: 轉過嚟。7乘1都係7。
+  s3_en: 6 times 1 is 6. 6 plus 1 is 7. That is not times one.
+  s3_zh: 6乘1等于6。6加1等于7。这不是乘一。
+  s3_zh_hk: 6乘1等於6。6加1等於7。呢個唔係乘一。

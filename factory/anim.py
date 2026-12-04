@@ -6197,6 +6197,10 @@ def _scene_types() -> dict:
                 self._array(labels, latin, cjk, portrait)
             elif mode == "split":
                 self._split(labels, latin, cjk, portrait)
+            elif mode == "zero":
+                self._zero(labels, latin, cjk, portrait)
+            elif mode == "table":
+                self._table(labels, latin, cjk, portrait)
             elif str(labels.get("action") or "") == "neighbour":
                 self._neighbour(labels, latin, cjk, portrait)
             else:
@@ -6458,14 +6462,18 @@ def _scene_types() -> dict:
                 times = self._equation(labels.get("times_tokens") or [], latin)
                 swap = self._equation(labels.get("swap_tokens") or [], latin)
                 same = self._label(labels.get("same") or "", latin, cjk)
-                wrong_row = VGroup(wrong, note).arrange(RIGHT, buff=0.16)
-                same_row = VGroup(swap, same).arrange(RIGHT, buff=0.16)
-                footer = VGroup(wrong_row, times, same_row).arrange(DOWN, buff=0.1)
+                # The callout sits under the equation. Beside it, "Not this"
+                # reads as part of 6 + 1 = 7.
+                footer = VGroup(wrong, note, times, swap, same).arrange(DOWN, buff=0.08)
                 picture = VGroup(row, ring)
                 self._seat(title, picture, footer)
                 self._hide(title, wrong, note, times, swap, same)
                 self.add(title, picture, footer)
                 self.vf_dots = dots
+                self.vf_plus = wrong
+                self.vf_note = note
+                self.vf_swap_line = swap
+                self.vf_same_label = same
                 self.spend(0, self._on(title), self._on(row), self._on(wrong), self._on(note))
                 self.spend(1, self._on(times))
                 self.spend(2, self._on(swap), self._on(same))
@@ -6539,6 +6547,10 @@ def _scene_types() -> dict:
                 self._array_pair(labels, latin, cjk, rows, cols, dots, title)
             elif action == "parts":
                 self._array_parts(labels, latin, cjk, rows, cols, dx, dots, title, radius)
+            elif action == "fact":
+                self._array_fact(labels, latin, cjk, dots, title)
+            elif action == "story":
+                self._array_story(labels, latin, cjk, dots, title)
             else:
                 self._array_count(labels, latin, cjk, rows, cols, dots, title)
 
@@ -7015,6 +7027,242 @@ def _scene_types() -> dict:
                 show.append(self._on(block))
                 show.append(self._on(tag))
             self.spend(2, AnimationGroup(*show))
+
+        def _array_fact(self, labels, latin, cjk, dots, title):
+            """One array and one product. The swapped order stays on a later beat."""
+            row_band = self._ring(VGroup(*dots))
+            picture = VGroup(*dots, row_band)
+            rows_label = self._label(labels.get("rows_label") or "", latin, cjk)
+            in_row = self._label(labels.get("in_row") or "", latin, cjk)
+            times = self._equation(labels.get("times_tokens") or [], latin)
+            line = VGroup(rows_label, in_row).arrange(RIGHT, buff=0.2)
+            footer = VGroup(line, times).arrange(DOWN, buff=0.1)
+            self._seat(title, picture, footer)
+            self._hide(title, rows_label, in_row, times)
+            self.add(title, picture, footer)
+            self.spend(0, self._on(title), self._on(VGroup(*dots)))
+
+            def show_labels(row_band=row_band, rows_label=rows_label, in_row=in_row):
+                row_band.set_stroke(opacity=1)
+                row_band.set_fill(opacity=0)
+                return AnimationGroup(self._on(rows_label), self._on(in_row))
+
+            self.spend(1, show_labels())
+            self.spend(2, self._on(times))
+
+        def _array_story(self, labels, latin, cjk, dots, title):
+            """The array, what each factor counts, both orders, and the unit."""
+            groups_label = self._label(labels.get("groups_label") or "", latin, cjk)
+            each_label = self._label(labels.get("each_label") or "", latin, cjk)
+            times = self._equation(labels.get("times_tokens") or [], latin)
+            swap = self._equation(labels.get("swap_tokens") or [], latin)
+            unit = self._label(labels.get("unit_label") or "", latin, cjk)
+            roles = VGroup(groups_label, each_label).arrange(DOWN, buff=0.06)
+            orders = VGroup(times, swap).arrange(DOWN, buff=0.06)
+            footer = VGroup(roles, orders, unit).arrange(DOWN, buff=0.08)
+            picture = VGroup(*dots)
+            self._seat(title, picture, footer)
+            self._hide(title, groups_label, each_label, times, swap, unit)
+            self.add(title, picture, footer)
+            self.vf_part1 = groups_label
+            self.vf_part2 = each_label
+            self.spend(0, self._on(title), self._on(picture), self._on(groups_label), self._on(each_label))
+            self.spend(1, self._on(times))
+            self.spend(2, self._on(swap), self._on(unit))
+
+        def _empty_tray(self, word, latin, cjk):
+            label = self._label(word, latin, cjk)
+            pad = RoundedRectangle(
+                width=max(float(label.width) + 0.4, 1.15),
+                height=max(float(label.height) + 0.46, 0.9),
+                corner_radius=0.1,
+                stroke_color=NAVY,
+                stroke_width=3,
+                fill_color=WHITE,
+                fill_opacity=1,
+            )
+            pad.set_z_index(1)
+            # The fill sits above a default label, which would hide the word Empty.
+            label.set_z_index(4)
+            label.move_to(pad)
+            return VGroup(pad, label), label
+
+        def _block_row(self, blocks, portrait: bool):
+            cols = len(blocks)
+            if portrait and len(blocks) >= 4:
+                cols = 2
+            row = VGroup(*blocks)
+            if cols >= len(blocks):
+                row.arrange(RIGHT, buff=0.2)
+            else:
+                row.arrange_in_grid(
+                    rows=(len(blocks) + cols - 1) // cols,
+                    cols=cols,
+                    buff=0.16,
+                )
+            return row
+
+        def _zero(self, labels, latin, cjk, portrait):
+            """n empty trays, or a clear empty stage when no trays are taken."""
+            groups = int(labels.get("groups") or 0)
+            action = str(labels.get("action") or "")
+            title = self._label(labels.get("title") or "", latin, cjk)
+            times = self._equation(labels.get("times_tokens") or [], latin)
+            self.vf_trays = 0
+            self.vf_dots = []
+            if groups > 0:
+                blocks = []
+                words = []
+                for _ in range(groups):
+                    block, word = self._empty_tray(labels.get("empty") or "Empty", latin, cjk)
+                    blocks.append(block)
+                    words.append(word)
+                row = self._block_row(blocks, portrait)
+                self.vf_trays = groups
+                self.vf_empty = words[0]
+                if action == "contrast":
+                    plus = self._equation(labels.get("plus_tokens") or [], latin)
+                    note = self._label(labels.get("not_same") or "", latin, cjk)
+                    plus_row = VGroup(plus, note).arrange(DOWN, buff=0.06)
+                    footer = VGroup(times, plus_row).arrange(DOWN, buff=0.1)
+                    self._seat(title, row, footer)
+                    self._hide(title, times, plus, note)
+                    self.add(title, row, footer)
+                    self.spend(0, self._on(title), self._on(row))
+                    self.spend(1, self._on(times))
+                    self.spend(2, self._on(plus), self._on(note))
+                    return
+                groups_label = self._label(labels.get("groups_label") or "", latin, cjk)
+                each_label = self._label(labels.get("each_label") or "", latin, cjk)
+                footer = VGroup(groups_label, each_label, times).arrange(DOWN, buff=0.08)
+                self._seat(title, row, footer)
+                self._hide(title, groups_label, each_label, times)
+                self.add(title, row, footer)
+                self.spend(0, self._on(title), self._on(row), self._on(groups_label))
+                self.spend(1, self._on(each_label))
+                self.spend(2, self._on(times))
+                return
+            none = self._label(labels.get("none") or "", latin, cjk, scale=1.15)
+            would = self._label(labels.get("would") or "", latin, cjk)
+            picture = VGroup(none)
+            footer = VGroup(would, times).arrange(DOWN, buff=0.1)
+            self._seat(title, picture, footer)
+            self._hide(title, none, would, times)
+            self.add(title, picture, footer)
+            self.vf_none = none
+            self.spend(0, self._on(title), self._on(none))
+            self.spend(1, self._on(would))
+            self.spend(2, self._on(times))
+
+        def _table_grid(self, cells, portrait: bool):
+            n = len(cells)
+            if portrait or n >= 4:
+                return VGroup(*cells).arrange(DOWN, buff=0.16)
+            # A wide gap keeps 6 × 7 from running into 7 × 6.
+            return VGroup(*cells).arrange(RIGHT, buff=0.72)
+
+        def _table(self, labels, latin, cjk, portrait):
+            """A few fact cells: blank products, a swapped pair, or a short track."""
+            title = self._label(labels.get("title") or "", latin, cjk)
+            action = str(labels.get("action") or "track")
+            raw = list(labels.get("cells") or [])
+            cell_mobs = []
+            for cell in raw:
+                times = self._equation(cell.get("times") or [], latin)
+                if cell.get("blank"):
+                    height = _ordinal_label_height()
+                    box = RoundedRectangle(
+                        width=height * 1.7,
+                        height=height * 0.72,
+                        corner_radius=0.06,
+                        stroke_color=NAVY,
+                        stroke_width=3,
+                        fill_color=WHITE,
+                        fill_opacity=1,
+                    )
+                    product = box
+                else:
+                    product = self._equation(cell.get("product") or [], latin)
+                cell_mobs.append(VGroup(times, product).arrange(DOWN, buff=0.06))
+            grid = self._table_grid(cell_mobs, portrait)
+            show_methods = bool(labels.get("methods"))
+            methods = [
+                self._label(word, latin, cjk, scale=0.92)
+                for word in (labels.get("methods_labels") or [])
+            ] if show_methods else []
+            # Two explicit rows. arrange_in_grid can report a zero height, which
+            # drops the marks line onto the words.
+            if len(methods) == 4:
+                method_row = VGroup(
+                    VGroup(methods[0], methods[1]).arrange(RIGHT, buff=0.28),
+                    VGroup(methods[2], methods[3]).arrange(RIGHT, buff=0.28),
+                ).arrange(DOWN, buff=0.14)
+            elif methods:
+                method_row = VGroup(*methods).arrange(DOWN, buff=0.12)
+            else:
+                method_row = VGroup()
+            marks = self._label(labels.get("same_marks") or "", latin, cjk, scale=0.92) if show_methods else None
+            span = self._label(labels.get("range") or "", latin, cjk)
+            sections = self._label(labels.get("sections") or "", latin, cjk)
+            same = self._label(labels.get("same") or "", latin, cjk)
+            if action == "blank":
+                bits = [same, span]
+                if show_methods and marks is not None:
+                    bits.extend([method_row, marks])
+                footer = VGroup(*bits).arrange(DOWN, buff=0.08)
+                hidden = [title, grid, same, span]
+                if show_methods and marks is not None:
+                    hidden.extend([marks, *methods])
+            elif action == "pairs":
+                footer = VGroup(sections)
+                hidden = [title, sections, *cell_mobs]
+            else:
+                bits = []
+                if show_methods and marks is not None:
+                    bits.extend([method_row, marks])
+                footer = VGroup(*bits).arrange(DOWN, buff=0.16) if bits else VGroup()
+                hidden = [title, *cell_mobs]
+                if show_methods and marks is not None:
+                    hidden.extend([marks, *methods])
+            self._seat(title, grid, footer)
+            self._hide(*hidden)
+            self.add(title, grid, footer)
+            self.vf_cells = cell_mobs
+            if action == "blank":
+                self.spend(0, self._on(title), self._on(grid))
+                ring = self._ring(VGroup(*cell_mobs[:2])) if len(cell_mobs) >= 2 else self._ring(grid)
+                self.add(ring)
+
+                def show_pair(ring=ring, same=same):
+                    ring.set_stroke(opacity=1)
+                    ring.set_fill(opacity=0)
+                    return same.animate.set_opacity(1)
+
+                self.spend(1, show_pair())
+                show = [self._on(span)]
+                if labels.get("methods"):
+                    show.extend(self._on(mob) for mob in (*methods, marks))
+                self.spend(2, AnimationGroup(*show) if show else self._on(span))
+                return
+            if action == "pairs":
+                first = cell_mobs[:2]
+                second = cell_mobs[2:]
+                self.spend(0, self._on(title), *[self._on(mob) for mob in first])
+                self.spend(1, *[self._on(mob) for mob in second])
+                self.spend(2, self._on(sections))
+                return
+            reveal = [self._on(title)]
+            if cell_mobs:
+                reveal.append(self._on(cell_mobs[0]))
+            self.spend(0, *reveal)
+            if len(cell_mobs) > 1:
+                self.spend(1, self._on(cell_mobs[1]))
+            else:
+                self.spend(1, self._on(title))
+            last = [self._on(cell_mobs[2])] if len(cell_mobs) > 2 else []
+            if labels.get("methods"):
+                last.extend(self._on(mob) for mob in (*methods, marks))
+            self.spend(2, AnimationGroup(*last) if last else self._on(title))
 
     _scene_types._cache = {
         "one_ten": OneTen,

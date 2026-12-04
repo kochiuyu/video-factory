@@ -1,0 +1,175 @@
+# P2-NUM-20. Mirrors MathQuiz path facts / lesson p2-facttable.
+# Official titles: "Build the 2–10 table in sessions" / "分节建立2至10乘法表" / "分節建立2至10乘法表".
+# One row at a time. Begin with 2, 5 and 10, then 3, 4, 6, 8, 7 and 9.
+# Visual: 3 rows of 5. Products start blank.
+# 6 × 7 = 42, 7 × 6 = 42, 7 × 7 = 42 + 7. Method labels do not change the marks.
+# Nine rows, 2 × 2 to 10 × 10. A filled table is not recall. Then 1 and 0.
+# The 81-cell workshop stays a short slide and one small row. It is not filmed.
+# https://github.com/kochiuyu/mathquiz p2-facts-data.js (id p2-facttable, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-20
+title_en: Build the 2–10 table in sessions
+title_zh: 分节建立2至10乘法表
+title_zh_hk: 分節建立2至10乘法表
+duration_target_s: 75
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Build the 2–10 table in sessions
+  title_zh: 分节建立2至10乘法表
+  title_zh_hk: 分節建立2至10乘法表
+  s1_en: We build the table from 2 to 10. Which row first?
+  s1_zh: 我们来建2到10的乘法表。先做哪一行？
+  s1_zh_hk: 我哋嚟砌2到10嘅乘法表。先做邊一行呀？
+
+- id: three-fives
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: pair
+  rows: 3
+  cols: 5
+  seconds: 12
+  s1_en: Three rows of five.
+  s1_zh: 三行，每行五个。
+  s1_zh_hk: 三行，每行五個。
+  s2_en: Three counts the rows. Five counts each row.
+  s2_zh: 3是有几行。5是每行几个。
+  s2_zh_hk: 3係有幾多行。5係每行幾個。
+  s3_en: 3 times 5 is 15. This is one row of the table.
+  s3_zh: 3乘5等于15。这是乘法表的一行。
+  s3_zh_hk: 3乘5等於15。呢個係乘法表嘅一行。
+
+- id: sessions
+  visual: steps
+  layout: rows
+  seconds: 9
+  kicker_en: A few days
+  kicker_zh: 分几天
+  kicker_zh_hk: 分幾日
+  title_en: Start with some rows
+  title_zh: 先做几行
+  title_zh_hk: 先做幾行
+  step1_en: Rows 2, 5, and 10
+  step1_zh: 先做2、5、10
+  step1_zh_hk: 先做2、5、10
+  step2_en: Then 3, 4, 6, 8, 7, 9
+  step2_zh: 再做3、4、6、8、7、9
+  step2_zh_hk: 再做3、4、6、8、7、9
+  step3_en: Each box starts blank
+  step3_zh: 每格的积先留空
+  step3_zh_hk: 每格嘅積先留空
+  s1_en: Start with the rows for 2, 5, and 10.
+  s1_zh: 先做2、5和10这几行。
+  s1_zh_hk: 先做2、5同10呢幾行。
+  s2_en: Later, try 3, 4, 6, 8, 7, and 9.
+  s2_zh: 之后再试3、4、6、8、7和9。
+  s2_zh_hk: 之後再試3、4、6、8、7同9。
+  s3_en: Each box asks for a product. It starts blank.
+  s3_zh: 每格填一个积。开始时留空。
+  s3_zh_hk: 每格填一個積。開始嗰陣留空。
+
+- id: methods
+  visual: animated
+  scene: equal_groups
+  mode: table
+  action: track
+  methods: true
+  cells:
+  - [6, 7, 42]
+  - [7, 6, 42]
+  - [7, 7, "42+7"]
+  seconds: 13
+  s1_en: 6 times 7 is 42. Use counters, or a fact you know.
+  s1_zh: 6乘7等于42。可以用圆片，或用已经知道的算式。
+  s1_zh_hk: 6乘7等於42。可以用圓片，或者用已經知道嘅算式。
+  s2_en: 7 times 6 is 42 too. Same product.
+  s2_zh: 7乘6也是42。积相同。
+  s2_zh_hk: 7乘6都係42。積相同。
+  s3_en: 7 times 7 is 42 plus 7. Counted, derived, recalled, or looked up. Same marks.
+  s3_zh: 7乘7是42加7。点算、推算、记得或查表，分数一样。
+  s3_zh_hk: 7乘7係42加7。點算、推算、記得或者查表，分數一樣。
+
+- id: blank-row
+  visual: animated
+  scene: equal_groups
+  mode: table
+  action: blank
+  cells:
+  - [2, 5]
+  - [5, 2]
+  - [10, 10]
+  seconds: 12
+  s1_en: One row. The boxes start blank.
+  s1_zh: 看一行。积的格子先留空。
+  s1_zh_hk: 睇一行。積嘅格先留空。
+  s2_en: 2 times 5 and 5 times 2. The products match. Say why.
+  s2_zh: 2乘5和5乘2。积一样。说说为什么。
+  s2_zh_hk: 2乘5同5乘2。積一樣。講下點解。
+  s3_en: Nine rows, from 2 times 2 to 10 times 10. You can pause. Next is 1 and 0.
+  s3_zh: 一共九行，从2乘2到10乘10。可以暂停。下一课是1和0。
+  s3_zh_hk: 一共九行，由2乘2到10乘10。可以暫停。下一課係1同0。
+
+- id: several-days
+  visual: steps
+  layout: rows
+  seconds: 9
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Over a few days
+  title_zh: 分几天做完
+  title_zh_hk: 分幾日做完
+  step1_en: Build it over a few days
+  step1_zh: 分几天把表建好
+  step1_zh_hk: 分幾日將表砌好
+  step2_en: Check a box with objects
+  step2_zh: 用实物检查一格
+  step2_zh_hk: 用實物檢查一格
+  step3_en: A full table is not recall
+  step3_zh: 填完不等于记得
+  step3_zh_hk: 填完唔等於記得
+  s1_en: Build the 2 to 10 table over a few days.
+  s1_zh: 分几天把2到10的表建好。
+  s1_zh_hk: 分幾日將2到10嘅表砌好。
+  s2_en: Use real objects to check a box.
+  s2_zh: 用桌上的实物检查一格。
+  s2_zh_hk: 用檯上嘅實物檢查一格。
+  s3_en: A filled table does not mean you remember every fact.
+  s3_zh: 表填完了，也不等于每条都记得。
+  s3_zh_hk: 表填完，都唔等於每條都記得。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Build the 2–10 table in sessions
+  title_zh: 分节建立2至10乘法表
+  title_zh_hk: 分節建立2至10乘法表
+  cues:
+  - kind: tiles
+    values: [3, 5, 15]
+  - kind: tiles
+    values: [6, 7, 42]
+  - kind: tiles
+    values: [7, 6, 42]
+  - kind: tiles
+    values: [42, 7]
+  s1_en: Three rows of five. 3 times 5 is 15.
+  s1_zh: 三行五个。3乘5等于15。
+  s1_zh_hk: 三行五個。3乘5等於15。
+  s2_en: 6 times 7 is 42.
+  s2_zh: 6乘7等于42。
+  s2_zh_hk: 6乘7等於42。
+  s3_en: 7 times 6 is 42 too.
+  s3_zh: 7乘6也是42。
+  s3_zh_hk: 7乘6都係42。
+  s4_en: 7 times 7 is 42 plus 7. Boxes can start blank.
+  s4_zh: 7乘7是42加7。格子可以先留空。
+  s4_zh_hk: 7乘7係42加7。格可以先留空。

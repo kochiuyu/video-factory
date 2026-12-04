@@ -1,0 +1,155 @@
+# P2-NUM-22. Mirrors MathQuiz path facts / lesson p2-timeszero.
+# Official titles: "Empty groups and no groups" / "空组与没有组" / "空組與沒有組".
+# Four empty trays: 4 × 0 = 0. The trays are there. No counters altogether.
+# No trays of four: 0 × 4 = 0. Do not draw the four trays.
+# 6 × 0 = 0, 0 × 6 = 0, 0 × 0 = 0, and 6 + 0 = 6. Times zero is not plus zero.
+# The real-object comparison stays a short slide.
+# https://github.com/kochiuyu/mathquiz p2-facts-data.js (id p2-timeszero, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-22
+title_en: Empty groups and no groups
+title_zh: 空组与没有组
+title_zh_hk: 空組與沒有組
+duration_target_s: 65
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Empty groups and no groups
+  title_zh: 空组与没有组
+  title_zh_hk: 空組與沒有組
+  s1_en: Four empty trays. How many counters?
+  s1_zh: 四个空盘。一共多少个圆片？
+  s1_zh_hk: 四個空盤。一共幾多個圓片呀？
+
+- id: empty-trays
+  visual: animated
+  scene: equal_groups
+  mode: zero
+  groups: 4
+  each: 0
+  seconds: 12
+  s1_en: Four trays. Each one is empty.
+  s1_zh: 四个盘。每个都是空的。
+  s1_zh_hk: 四個盤。每個都係空嘅。
+  s2_en: Zero counters in each tray.
+  s2_zh: 每盘零个圆片。
+  s2_zh_hk: 每盤零個圓片。
+  s3_en: 4 times 0 is 0. There are no counters altogether.
+  s3_zh: 4乘0等于0。一共没有圆片。
+  s3_zh_hk: 4乘0等於0。一共冇圓片。
+
+- id: no-trays
+  visual: animated
+  scene: equal_groups
+  mode: zero
+  groups: 0
+  each: 4
+  seconds: 12
+  s1_en: No trays taken.
+  s1_zh: 一个盘也没有取。
+  s1_zh_hk: 一個盤都冇取。
+  s2_en: Each tray would hold four. We took none.
+  s2_zh: 如果取盘，每盘四个。现在一个也没取。
+  s2_zh_hk: 如果取盤，每盤四個。而家一個都冇取。
+  s3_en: 0 times 4 is 0. Zero groups, not four empty trays.
+  s3_zh: 0乘4等于0。这是零组，不是四个空盘。
+  s3_zh_hk: 0乘4等於0。呢個係零組，唔係四個空盤。
+
+- id: zero-track
+  visual: steps
+  layout: rows
+  seconds: 14
+  kicker_en: Times zero
+  kicker_zh: 乘零
+  kicker_zh_hk: 乘零
+  title_en: Not the same as plus zero
+  title_zh: 和加零不一样
+  title_zh_hk: 同加零唔同
+  step1_en: 6 × 0 = 0
+  step1_zh: 6 × 0 = 0
+  step1_zh_hk: 6 × 0 = 0
+  step2_en: 0 × 6 = 0
+  step2_zh: 0 × 6 = 0
+  step2_zh_hk: 0 × 6 = 0
+  step3_en: 0 × 0 = 0
+  step3_zh: 0 × 0 = 0
+  step3_zh_hk: 0 × 0 = 0
+  step4_en: 6 + 0 = 6
+  step4_zh: 6 + 0 = 6
+  step4_zh_hk: 6 + 0 = 6
+  s1_en: Any number times zero is zero. 6 times 0 is 0.
+  s1_zh: 任何数乘0都是0。6乘0等于0。
+  s1_zh_hk: 任何數乘0都係0。6乘0等於0。
+  s2_en: 0 times 6 is 0 too.
+  s2_zh: 0乘6也是0。
+  s2_zh_hk: 0乘6都係0。
+  s3_en: 0 times 0 is 0.
+  s3_zh: 0乘0也是0。
+  s3_zh_hk: 0乘0都係0。
+  s4_en: 6 plus 0 is 6. Adding zero is different.
+  s4_zh: 6加0等于6。加零不一样。
+  s4_zh_hk: 6加0等於6。加零唔同。
+
+- id: your-objects
+  visual: steps
+  layout: rows
+  seconds: 8
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Empty, then none
+  title_zh: 先空盘，再没取盘
+  title_zh_hk: 先空盤，再冇取盤
+  step1_en: Show empty trays
+  step1_zh: 先摆几个空盘
+  step1_zh_hk: 先擺幾個空盤
+  step2_en: Then show no trays
+  step2_zh: 再表示没有取盘
+  step2_zh_hk: 再表示冇取盤
+  step3_en: Compare times 0 and plus 0
+  step3_zh: 比一比乘0和加0
+  step3_zh_hk: 比一比乘0同加0
+  s1_en: Show some empty trays with real objects.
+  s1_zh: 用实物摆几个空盘。
+  s1_zh_hk: 用實物擺幾個空盤。
+  s2_en: Then show that no trays were taken.
+  s2_zh: 再表示一个盘也没有取。
+  s2_zh_hk: 再表示一個盤都冇取。
+  s3_en: Compare times zero with plus zero.
+  s3_zh: 用实物比一比乘零和加零。
+  s3_zh_hk: 用實物比一比乘零同加零。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 13
+  title_en: Empty groups and no groups
+  title_zh: 空组与没有组
+  title_zh_hk: 空組與沒有組
+  cues:
+  - kind: tiles
+    values: [4, 0, 0]
+  - kind: tiles
+    values: [0, 4, 0]
+  - kind: tiles
+    values: [0, 0, 0]
+  - kind: tiles
+    values: [6, 0, 6]
+  s1_en: Four empty trays. 4 times 0 is 0.
+  s1_zh: 四个空盘。4乘0等于0。
+  s1_zh_hk: 四個空盤。4乘0等於0。
+  s2_en: No trays taken. 0 times 4 is 0.
+  s2_zh: 没有取盘。0乘4等于0。
+  s2_zh_hk: 冇取盤。0乘4等於0。
+  s3_en: 0 times 0 is 0.
+  s3_zh: 0乘0等于0。
+  s3_zh_hk: 0乘0等於0。
+  s4_en: 6 plus 0 is 6. 6 times 0 is 0.
+  s4_zh: 6加0等于6。6乘0等于0。
+  s4_zh_hk: 6加0等於6。6乘0等於0。

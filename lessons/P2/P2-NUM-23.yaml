@@ -1,0 +1,183 @@
+# P2-NUM-23. Mirrors MathQuiz path facts / lesson p2-factuse.
+# Official titles: "Choose, explain and revisit facts" / "选方法、解释及重温" / "選方法、解釋及重溫".
+# Return to the 0–10 table. The track is 0 × 10, 1 × 10, 9 × 7, 10 × 10.
+# A filled table is work you built. Cover it and try a few facts. No speed test.
+# Visual for that try: V(6, 8).
+# Seven boxes of eight pencils: 56 pencils. Both factors and the unit.
+# Visual: V(7, 8). A made-up story, including one or zero, stays a short slide.
+# The 121-cell workshop is not filmed.
+# https://github.com/kochiuyu/mathquiz p2-facts-data.js (id p2-factuse, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-23
+title_en: Choose, explain and revisit facts
+title_zh: 选方法、解释及重温
+title_zh_hk: 選方法、解釋及重溫
+duration_target_s: 74
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Choose, explain and revisit facts
+  title_zh: 选方法、解释及重温
+  title_zh_hk: 選方法、解釋及重溫
+  s1_en: Seven boxes of eight pencils. How many pencils?
+  s1_zh: 七盒铅笔，每盒八枝。一共多少枝？
+  s1_zh_hk: 七盒鉛筆，每盒八枝。一共幾多枝呀？
+
+- id: small-parts
+  visual: animated
+  scene: equal_groups
+  mode: table
+  action: pairs
+  cells:
+  - [0, 10]
+  - [1, 10]
+  - [9, 7]
+  - [10, 10]
+  seconds: 12
+  s1_en: 0 times 10, and 1 times 10.
+  s1_zh: 0乘10，还有1乘10。
+  s1_zh_hk: 0乘10，仲有1乘10。
+  s2_en: 9 times 7, and 10 times 10.
+  s2_zh: 9乘7，还有10乘10。
+  s2_zh_hk: 9乘7，仲有10乘10。
+  s3_en: Do a small part of the 0 to 10 table. Come back another day.
+  s3_zh: 0到10的表，每次做一小部分。改天再来。
+  s3_zh_hk: 0到10嘅表，每次做一小部分。改天再嚟。
+
+- id: cover
+  visual: steps
+  layout: rows
+  seconds: 9
+  kicker_en: Recall
+  kicker_zh: 回忆
+  kicker_zh_hk: 記唔記得
+  title_en: Cover the table
+  title_zh: 把表遮住
+  title_zh_hk: 將表遮住
+  step1_en: Cover the table
+  step1_zh: 把表遮住
+  step1_zh_hk: 將表遮住
+  step2_en: Try a few on paper
+  step2_zh: 在纸上试几条
+  step2_zh_hk: 喺紙上試幾條
+  step3_en: No speed test
+  step3_zh: 不比快慢
+  step3_zh_hk: 唔比快慢
+  s1_en: Cover the table.
+  s1_zh: 把表遮住。
+  s1_zh_hk: 將表遮住。
+  s2_en: Try a few facts on paper. An adult writes the fact and the method.
+  s2_zh: 在纸上试几条。大人记下算式，还有你是记得、推算、点算还是查表。
+  s2_zh_hk: 喺紙上試幾條。大人寫低算式，同你係記得、推算、點算定係查表。
+  s3_en: There is no speed test.
+  s3_zh: 不比谁快。
+  s3_zh_hk: 唔比邊個快。
+
+- id: six-eights
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: pair
+  rows: 6
+  cols: 8
+  seconds: 12
+  s1_en: Six rows of eight.
+  s1_zh: 六行，每行八个。
+  s1_zh_hk: 六行，每行八個。
+  s2_en: Six counts the rows. Eight counts each row.
+  s2_zh: 6是有几行。8是每行几个。
+  s2_zh_hk: 6係有幾多行。8係每行幾個。
+  s3_en: 6 times 8 is 48. 8 times 6 is 48 too.
+  s3_zh: 6乘8等于48。8乘6也是48。
+  s3_zh_hk: 6乘8等於48。8乘6都係48。
+
+- id: pencils
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: story
+  rows: 7
+  cols: 8
+  left_en: 7 boxes
+  left_zh: 7盒
+  left_zh_hk: 7盒
+  right_en: 8 pencils each
+  right_zh: 每盒8枝
+  right_zh_hk: 每盒8枝
+  unit_en: 56 pencils
+  unit_zh: 56枝铅笔
+  unit_zh_hk: 56枝鉛筆
+  seconds: 13
+  s1_en: Seven boxes. Eight pencils in each box.
+  s1_zh: 七盒。每盒八枝铅笔。
+  s1_zh_hk: 七盒。每盒八枝鉛筆。
+  s2_en: 7 times 8 is 56.
+  s2_zh: 7乘8等于56。
+  s2_zh_hk: 7乘8等於56。
+  s3_en: 8 times 7 is 56 too. That is 56 pencils. The total alone is not enough.
+  s3_zh: 8乘7也是56。一共56枝铅笔。只写对总数还不够。
+  s3_zh_hk: 8乘7都係56。一共56枝鉛筆。淨係寫啱總數仲唔夠。
+
+- id: your-story
+  visual: steps
+  layout: rows
+  seconds: 8
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Tell a story
+  title_zh: 编一个情境
+  title_zh_hk: 砌一個情境
+  step1_en: Make up a story
+  step1_zh: 编一个情境
+  step1_zh_hk: 砌一個情境
+  step2_en: Include one or zero
+  step2_zh: 要有一或零
+  step2_zh_hk: 要有一或者零
+  step3_en: A partner builds it
+  step3_zh: 伙伴来摆
+  step3_zh_hk: 拍檔嚟擺
+  s1_en: Make up a story for one fact.
+  s1_zh: 选一条算式，编一个情境。
+  s1_zh_hk: 揀一條算式，砌一個情境。
+  s2_en: Include a story about one, or about zero.
+  s2_zh: 里面要有一，或者有零。
+  s2_zh_hk: 入面要有一，或者有零。
+  s3_en: A partner builds it and says what each number counts.
+  s3_zh: 请伙伴摆出来，说说每个数在数什么。
+  s3_zh_hk: 請拍檔擺出嚟，講下每個數喺度數咩。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Choose, explain and revisit facts
+  title_zh: 选方法、解释及重温
+  title_zh_hk: 選方法、解釋及重溫
+  cues:
+  - kind: tiles
+    values: [0, 10, 0]
+  - kind: tiles
+    values: [1, 10, 10]
+  - kind: tiles
+    values: [6, 8, 48]
+  - kind: tiles
+    values: [7, 8, 56]
+  s1_en: 0 times 10 is 0. 1 times 10 is 10.
+  s1_zh: 0乘10等于0。1乘10等于10。
+  s1_zh_hk: 0乘10等於0。1乘10等於10。
+  s2_en: Cover the table. There is no speed test.
+  s2_zh: 把表遮住。不比快慢。
+  s2_zh_hk: 將表遮住。唔比快慢。
+  s3_en: Six rows of eight. 6 times 8 is 48.
+  s3_zh: 六行八个。6乘8等于48。
+  s3_zh_hk: 六行八個。6乘8等於48。
+  s4_en: Seven boxes of eight pencils. 56 pencils.
+  s4_zh: 七盒，每盒八枝。一共56枝铅笔。
+  s4_zh_hk: 七盒，每盒八枝。一共56枝鉛筆。

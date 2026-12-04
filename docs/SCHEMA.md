@@ -137,6 +137,8 @@ Authoring, the scenes, caption timing, and the cache live in [docs/ANIMATED_SCEN
 
 `place_sum` takes `op` (`add` or `sub`), `a` and `b` (0–99), and optional `c` for an addition. Three spoken lines. A subtraction stays inside each column, and the answer stays within 99. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
+`equal_groups` takes `mode` (`groups`, `unequal`, `rearrange`, `sentence`, `array`, or `facts`). `groups` uses `groups` and `each`. `unequal` and `rearrange` use `counts`. `rearrange` also uses `each`. `sentence` uses `groups`, `each`, and `action` (`write` or `contrast`). `array` uses `rows`, `cols`, and `action` (`count`, `turn`, or `pair`). `facts` uses `each`, `groups`, and `more` (0 or 1). Three spoken lines. `number_blocks` mode `groups` is unchanged. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
+
 `column_calc` takes `op` (`add`, `sub`, or `pair`). Addition takes two or three numbers from 0 to 999 and stays within 999. Subtraction takes `a` and `b` with `0 <= b <= a <= 999`. A pair takes three numbers and joins the friendly ten first. Spoken lines are the setup plus one line per column, or three lines for a pair. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
 `shape_line` takes `part` (`marks`, `lines`, or `routes`). `marks` counts `n` places. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).

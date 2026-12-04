@@ -6165,6 +6165,604 @@ def _scene_types() -> dict:
             self.vf_day = getattr(picture, "vf_day", None)
             self.vf_column = getattr(picture, "vf_column", None)
 
+    class EqualGroups(_Board):
+        """Equal groups, the × sentence, a turned array, or a 2, 5, or 10 fact.
+
+        Operators stay the font's own × and =. A later scale is uniform, so
+        those glyphs are not stretched into bars.
+        """
+
+        def construct(self):
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+            pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+            portrait = ph > pw
+            mode = str(labels.get("mode") or "")
+            self.vf_mode = mode
+            self.vf_action = str(labels.get("action") or "")
+            self.vf_equations = []
+            self.vf_track = None
+            self.vf_dots = []
+            if mode == "groups":
+                self._labelled(labels, latin, cjk, portrait)
+            elif mode == "unequal":
+                self._unequal(labels, latin, cjk, portrait)
+            elif mode == "rearrange":
+                self._rearrange(labels, latin, cjk, portrait)
+            elif mode == "sentence":
+                self._sentence(labels, latin, cjk, portrait)
+            elif mode == "array":
+                self._array(labels, latin, cjk, portrait)
+            else:
+                self._facts(labels, latin, cjk, portrait)
+
+        def _label(self, text, latin, cjk, scale=1.0):
+            glyph = styled(str(text) if str(text).strip() else " ", latin, cjk, 64)
+            target = _ordinal_label_height() * scale
+            if float(glyph.height) > 0:
+                glyph.scale(target / float(glyph.height))
+            return glyph
+
+        def _limits(self):
+            left, right, bot, top = _safe_limits()
+            return left, right, bot, top, right - left, top - bot
+
+        def _fit_width(self, mob, max_w):
+            if float(mob.width) > max_w > 0 and float(mob.width) > 0:
+                mob.scale(max_w / float(mob.width))
+            return mob
+
+        def _equation(self, tokens, latin):
+            line = equation([str(tok) for tok in tokens], latin, 48)
+            digit = next((glyph for glyph in line if str(getattr(glyph, "text", "")).isdigit()), None)
+            target = _ordinal_label_height()
+            if digit is not None and float(digit.height) > 0:
+                line.scale(target / float(digit.height))
+            self.vf_equations.append(line)
+            return line
+
+        def _seat(self, title, picture, footer):
+            left, right, bot, top, max_w, _max_h = self._limits()
+            cx = (left + right) / 2.0
+            self._fit_width(title, max_w * 0.96)
+            if len(footer):
+                self._fit_width(footer, max_w * 0.96)
+            title.move_to([cx, top - float(title.height) / 2.0 - 0.04, 0])
+            if len(footer):
+                footer.move_to([cx, bot + float(footer.height) / 2.0 + 0.04, 0])
+                room_bot = float(footer.get_top()[1]) + 0.12
+            else:
+                room_bot = bot + 0.08
+            room_top = float(title.get_bottom()[1]) - 0.1
+            if room_bot > room_top - 0.3 and len(footer) and float(footer.height) > 0:
+                spare = max(0.4, room_top - bot - 0.2)
+                factor = min(1.0, spare / float(footer.height))
+                factor = max(0.7, factor)
+                footer.scale(factor)
+                footer.move_to([cx, bot + float(footer.height) / 2.0 + 0.04, 0])
+                room_bot = float(footer.get_top()[1]) + 0.1
+            room_h = max(0.35, room_top - room_bot)
+            room_w = max_w * 0.96
+            if float(picture.height) > room_h > 0:
+                picture.scale(room_h / float(picture.height))
+            if float(picture.width) > room_w > 0:
+                picture.scale(room_w / float(picture.width))
+            picture.move_to([cx, (room_top + room_bot) / 2.0, 0])
+            self.vf_title = title
+            self.vf_picture = picture
+            self.vf_footer = footer
+            return picture
+
+        def _dot_radius(self, portrait: bool) -> float:
+            ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+            unit = ph / float(config.frame_height or 8.0)
+            px = 46 if portrait else 40
+            return max(0.07, min(0.16, (px / unit) / 2.0))
+
+        def _tray(self, count: int, radius: float):
+            cols = count if count <= 5 else 5
+            rows = (count + cols - 1) // cols
+            dots = [counter(GREEN, radius) for _ in range(count)]
+            for dot in dots:
+                dot.set_z_index(3)
+            group = VGroup(*dots)
+            if count > 1:
+                group.arrange_in_grid(rows=rows, cols=cols, buff=max(0.05, radius * 0.7))
+            pad = RoundedRectangle(
+                width=max(float(group.width), radius * 2) + radius * 1.5,
+                height=max(float(group.height), radius * 2) + radius * 1.35,
+                corner_radius=0.1,
+                stroke_color=NAVY,
+                stroke_width=3,
+                fill_color=WHITE,
+                fill_opacity=1,
+            )
+            pad.set_z_index(1)
+            group.move_to(pad)
+            return pad, dots
+
+        def _tray_row(self, counts, radius: float, portrait: bool):
+            blocks = []
+            dots = []
+            pads = []
+            for count in counts:
+                pad, tray_dots = self._tray(int(count), radius)
+                blocks.append(VGroup(pad, *tray_dots))
+                pads.append(pad)
+                dots.extend(tray_dots)
+            cols = len(blocks)
+            if portrait and len(blocks) >= 4:
+                cols = 2
+            elif portrait and len(blocks) == 3 and max(counts) >= 8:
+                cols = 2
+            row = VGroup(*blocks)
+            if cols >= len(blocks):
+                row.arrange(RIGHT, buff=0.22)
+            else:
+                row.arrange_in_grid(
+                    rows=(len(blocks) + cols - 1) // cols,
+                    cols=cols,
+                    buff=0.18,
+                )
+            return row, dots, pads, blocks
+
+        def _ring(self, mob, color=GOLD):
+            ring = SurroundingRectangle(mob, color=color, buff=0.08, stroke_width=5)
+            ring.set_fill(opacity=0)
+            ring.set_stroke(opacity=0)
+            ring.set_z_index(4)
+            return ring
+
+        def _hide(self, *mobs):
+            for mob in mobs:
+                if mob is None:
+                    continue
+                mob.set_opacity(0)
+
+        def _on(self, mob):
+            # FadeIn keeps a hidden mobject hidden: its target is the current opacity.
+            return mob.animate.set_opacity(1)
+
+        def _labelled(self, labels, latin, cjk, portrait):
+            counts = [int(n) for n in labels.get("counts") or []]
+            title = self._label(labels.get("title") or "", latin, cjk)
+            groups_label = self._label(labels.get("groups_label") or "", latin, cjk)
+            each_label = self._label(labels.get("each_label") or "", latin, cjk)
+            row, dots, _pads, blocks = self._tray_row(counts, self._dot_radius(portrait), portrait)
+            groups_ring = self._ring(row)
+            each_ring = self._ring(blocks[0])
+            footer = VGroup(groups_label, each_label).arrange(DOWN, buff=0.08)
+            picture = VGroup(row, groups_ring, each_ring)
+            self._seat(title, picture, footer)
+            self._hide(title, groups_label, each_label)
+            self.add(title, picture, footer)
+            self.vf_dots = dots
+            self.vf_groups_label = groups_label
+            self.vf_each_label = each_label
+            self.spend(0, self._on(title), self._on(row))
+
+            def show_groups(groups_ring=groups_ring, groups_label=groups_label):
+                groups_ring.set_stroke(opacity=1)
+                groups_ring.set_fill(opacity=0)
+                return groups_label.animate.set_opacity(1)
+
+            self.spend(1, show_groups())
+
+            def show_each(groups_ring=groups_ring, each_ring=each_ring, each_label=each_label):
+                groups_ring.set_stroke(opacity=0.35)
+                each_ring.set_stroke(opacity=1)
+                each_ring.set_fill(opacity=0)
+                return each_label.animate.set_opacity(1)
+
+            self.spend(2, show_each())
+
+        def _unequal(self, labels, latin, cjk, portrait):
+            counts = [int(n) for n in labels.get("counts") or []]
+            title = self._label(labels.get("title") or "", latin, cjk)
+            total = self._label(str(labels.get("total") or ""), latin, cjk)
+            note = self._label(labels.get("not_equal") or "", latin, cjk)
+            radius = self._dot_radius(portrait)
+            blocks = []
+            dots = []
+            tags = []
+            for count in counts:
+                pad, tray_dots = self._tray(count, radius)
+                tag = self._label(str(count), latin, cjk)
+                blocks.append(VGroup(VGroup(pad, *tray_dots), tag).arrange(DOWN, buff=0.06))
+                dots.extend(tray_dots)
+                tags.append(tag)
+            row = VGroup(*blocks).arrange(RIGHT, buff=0.2)
+            footer = VGroup(total, note).arrange(DOWN, buff=0.08)
+            self._seat(title, row, footer)
+            self._hide(title, total, note)
+            self.add(title, row, footer)
+            self.vf_dots = dots
+            self.vf_tags = tags
+            self.vf_total = total
+            self.vf_note = note
+            self.spend(0, self._on(title), self._on(row))
+            self.spend(1, self._on(total))
+            self.spend(2, self._on(note))
+
+        def _rearrange(self, labels, latin, cjk, portrait):
+            counts = [int(n) for n in labels.get("counts") or []]
+            target = [int(n) for n in labels.get("target") or []]
+            moves = [int(n) for n in labels.get("moves") or []]
+            title = self._label(labels.get("title") or "", latin, cjk)
+            total = self._label(labels.get("still") or "", latin, cjk)
+            done = self._label(labels.get("equal_now") or "", latin, cjk)
+            radius = self._dot_radius(portrait)
+            start_row, dots, _start_pads, _start_blocks = self._tray_row(counts, radius, portrait)
+            end_row, end_dots, _end_pads, end_blocks = self._tray_row(target, radius, portrait)
+            start_row.move_to([0, 0, 0])
+            end_row.move_to([0, 0, 0])
+            start_at = [dot.get_center().copy() for dot in dots]
+            slots = []
+            cursor = 0
+            for count in target:
+                slots.append([end_dots[cursor + i].get_center().copy() for i in range(count)])
+                cursor += count
+            used = [0] * len(target)
+            end_at = []
+            for group in moves:
+                end_at.append(slots[group][used[group]])
+                used[group] += 1
+            for dot, at in zip(dots, start_at):
+                dot.move_to(at)
+            markers = VGroup()
+            for at in end_at:
+                mark = counter(GREEN, 0.04)
+                mark.move_to(at)
+                mark.set_opacity(0)
+                markers.add(mark)
+            for dot in end_dots:
+                dot.set_opacity(0)
+            for block in end_blocks:
+                block[0].set_opacity(0)
+            footer = VGroup(total, done).arrange(DOWN, buff=0.08)
+            picture = VGroup(start_row, end_row, markers)
+            self._seat(title, picture, footer)
+            targets = [mark.get_center().copy() for mark in markers]
+            self._hide(title, total, done)
+            self.add(title, picture, footer)
+            self.vf_dots = dots
+            self.vf_targets = targets
+            self.vf_total = total
+            self.vf_done = done
+            self.spend(0, self._on(title), self._on(start_row), self._on(total))
+            # Fade the trays only. The counters are the same objects, so they stay put and then move.
+            anims = [dot.animate.move_to(targets[i]) for i, dot in enumerate(dots)]
+            anims.extend(block[0].animate.set_opacity(0) for block in _start_blocks)
+            anims.extend(block[0].animate.set_opacity(1) for block in end_blocks)
+            self.spend(1, AnimationGroup(*anims))
+            self.spend(2, self._on(done))
+
+        def _sentence(self, labels, latin, cjk, portrait):
+            counts = [int(n) for n in labels.get("counts") or []]
+            title = self._label(labels.get("title") or "", latin, cjk)
+            row, dots, _pads, _blocks = self._tray_row(counts, self._dot_radius(portrait), portrait)
+            ring = self._ring(row)
+            action = str(labels.get("action") or "write")
+            if action == "contrast":
+                wrong = self._equation(labels.get("plus_tokens") or [], latin)
+                note = self._label(labels.get("not_this") or "", latin, cjk)
+                times = self._equation(labels.get("times_tokens") or [], latin)
+                swap = self._equation(labels.get("swap_tokens") or [], latin)
+                same = self._label(labels.get("same") or "", latin, cjk)
+                wrong_row = VGroup(wrong, note).arrange(RIGHT, buff=0.16)
+                same_row = VGroup(swap, same).arrange(RIGHT, buff=0.16)
+                footer = VGroup(wrong_row, times, same_row).arrange(DOWN, buff=0.1)
+                picture = VGroup(row, ring)
+                self._seat(title, picture, footer)
+                self._hide(title, wrong, note, times, swap, same)
+                self.add(title, picture, footer)
+                self.vf_dots = dots
+                self.spend(0, self._on(title), self._on(row), self._on(wrong), self._on(note))
+                self.spend(1, self._on(times))
+                self.spend(2, self._on(swap), self._on(same))
+                return
+            added = self._equation(labels.get("add_tokens") or [], latin)
+            times = self._equation(labels.get("times_tokens") or [], latin)
+            word = self._label(labels.get("multiply") or "", latin, cjk)
+            product = self._label(labels.get("product") or "", latin, cjk)
+            product_num = self._label(str(labels.get("total") or ""), latin, cjk)
+            # A wide gap keeps "× sign" from reading as one phrase with "product 12".
+            callout = VGroup(product, product_num).arrange(RIGHT, buff=0.12)
+            product_row = VGroup(word, callout).arrange(RIGHT, buff=0.62)
+            footer = VGroup(added, times, product_row).arrange(DOWN, buff=0.1)
+            picture = VGroup(row, ring)
+            self._seat(title, picture, footer)
+            self._hide(title, times, word, product, product_num)
+            self.add(title, picture, footer)
+            self.vf_dots = dots
+            self.vf_sign = word
+            self.vf_product = product
+            self.vf_product_num = product_num
+            self.spend(0, self._on(title), self._on(row), self._on(added))
+
+            def show_times(ring=ring, times=times, word=word):
+                ring.set_stroke(opacity=1)
+                ring.set_fill(opacity=0)
+                return AnimationGroup(self._on(times), self._on(word))
+
+            self.spend(1, show_times())
+            self.spend(2, self._on(product), self._on(product_num))
+
+        def _array_metrics(self, rows, cols, portrait):
+            _left, _right, _bot, _top, max_w, max_h = self._limits()
+            span = max(int(rows), int(cols))
+            room = min(max_w * 0.72, max_h * 0.42)
+            dx = room / max(span, 1)
+            dx = min(0.58, max(0.28, dx))
+            if portrait:
+                dx = min(dx, max_w * 0.78 / max(span, 1))
+            return dx
+
+        def _grid_spots(self, rows, cols, dx, mapping=None):
+            width = (cols - 1) * dx
+            height = (rows - 1) * dx
+            spots = []
+            for r in range(rows):
+                for c in range(cols):
+                    rr, cc = (r, c) if mapping is None else mapping(r, c)
+                    spots.append((cc * dx - width / 2.0, -(rr * dx - height / 2.0)))
+            return spots
+
+        def _array(self, labels, latin, cjk, portrait):
+            rows = int(labels.get("rows") or 2)
+            cols = int(labels.get("cols") or 2)
+            action = str(labels.get("action") or "count")
+            dx = self._array_metrics(rows, cols, portrait)
+            radius = min(0.16, dx * 0.28)
+            radius = max(0.07, radius)
+            start = self._grid_spots(rows, cols, dx)
+            dots = []
+            for spot in start:
+                dot = counter(GREEN, radius)
+                dot.move_to([spot[0], spot[1], 0])
+                dot.set_z_index(3)
+                dots.append(dot)
+            title = self._label(labels.get("title") or "", latin, cjk)
+            self.vf_dots = dots
+            if action == "turn":
+                self._array_turn(labels, latin, cjk, rows, cols, dx, dots, title, radius)
+            elif action == "pair":
+                self._array_pair(labels, latin, cjk, rows, cols, dots, title)
+            else:
+                self._array_count(labels, latin, cjk, rows, cols, dots, title)
+
+        def _array_count(self, labels, latin, cjk, rows, cols, dots, title):
+            row_bands = []
+            for r in range(rows):
+                band = self._ring(VGroup(*dots[r * cols:(r + 1) * cols]))
+                row_bands.append(band)
+            col_bands = []
+            for c in range(cols):
+                band = self._ring(VGroup(*[dots[r * cols + c] for r in range(rows)]))
+                col_bands.append(band)
+            picture = VGroup(*dots, *row_bands, *col_bands)
+            rows_label = self._label(labels.get("rows_label") or "", latin, cjk)
+            in_row = self._label(labels.get("in_row") or "", latin, cjk)
+            cols_label = self._label(labels.get("cols_label") or "", latin, cjk)
+            in_col = self._label(labels.get("in_col") or "", latin, cjk)
+            row_totals = [self._label(str(n), latin, cjk) for n in labels.get("row_totals") or []]
+            col_totals = [self._label(str(n), latin, cjk) for n in labels.get("col_totals") or []]
+            row_line = VGroup(rows_label, in_row).arrange(RIGHT, buff=0.16)
+            col_line = VGroup(cols_label, in_col).arrange(RIGHT, buff=0.16)
+            # One slot for the running total. Later numbers sit on the first.
+            total_slot = VGroup(*row_totals, *col_totals)
+            if row_totals:
+                anchor = row_totals[0]
+                for glyph in row_totals[1:] + col_totals:
+                    glyph.move_to(anchor)
+            footer = VGroup(row_line, total_slot, col_line).arrange(DOWN, buff=0.08)
+            self._seat(title, picture, footer)
+            self._hide(title, rows_label, in_row, cols_label, in_col, *row_totals, *col_totals)
+            self.add(title, picture, footer)
+            self.vf_row_bands = row_bands
+            self.vf_col_bands = col_bands
+            self.spend(0, self._on(title), self._on(VGroup(*dots)), self._on(rows_label), self._on(in_row))
+
+            def light_rows(band):
+                def go(band=band):
+                    band.set_stroke(opacity=1)
+                    band.set_fill(opacity=0)
+                    return band.animate.set_stroke(opacity=1)
+                return go
+
+            row_moves = []
+            for index, band in enumerate(row_bands):
+                glyph = row_totals[index] if index < len(row_totals) else None
+
+                def go(band=band, glyph=glyph, prior=row_totals[:index]):
+                    band.set_stroke(opacity=1)
+                    band.set_fill(opacity=0)
+                    anims = []
+                    if glyph is not None:
+                        anims.append(self._on(glyph))
+                    for old in prior:
+                        anims.append(FadeOut(old))
+                    return AnimationGroup(*anims) if anims else band.animate.set_stroke(opacity=1)
+
+                row_moves.append(go)
+            marks = self.marks_for(1)
+            if marks and len(marks) == len(row_moves):
+                self.spend_marked(1, row_moves, marks)
+            else:
+                self.spend_each(1, row_moves)
+
+            def light_cols():
+                for band in row_bands:
+                    band.set_stroke(opacity=0.2)
+
+            col_moves = []
+            for index, band in enumerate(col_bands):
+                glyph = col_totals[index] if index < len(col_totals) else None
+
+                def go(band=band, glyph=glyph, prior=col_totals[:index], index=index):
+                    if index == 0:
+                        for old in row_bands:
+                            old.set_stroke(opacity=0.15)
+                        for old in row_totals:
+                            old.set_opacity(0)
+                    band.set_stroke(opacity=1)
+                    band.set_fill(opacity=0)
+                    anims = []
+                    if glyph is not None:
+                        anims.append(self._on(glyph))
+                    for old in prior:
+                        anims.append(FadeOut(old))
+                    return AnimationGroup(*anims) if anims else band.animate.set_stroke(opacity=1)
+
+                col_moves.append(go)
+            marks = self.marks_for(2)
+            intro = [self._on(cols_label), self._on(in_col)]
+            if marks and len(marks) == len(col_moves):
+                self.spend_marked(2, col_moves, marks, intro=AnimationGroup(*intro))
+            else:
+                self.spend_each(2, intro + col_moves)
+
+        def _array_turn(self, labels, latin, cjk, rows, cols, dx, dots, title, radius):
+            def mapping(r, c, rows=rows):
+                return c, rows - 1 - r
+
+            turned = self._grid_spots(cols, rows, dx, mapping)
+            # _grid_spots with mapping still uses the destination rows/cols for the span.
+            # Rebuild from the turned index directly so the bounding box is the turned array.
+            width = (rows - 1) * dx
+            height = (cols - 1) * dx
+            turned = []
+            for r in range(rows):
+                for c in range(cols):
+                    rr, cc = c, rows - 1 - r
+                    turned.append((cc * dx - width / 2.0, -(rr * dx - height / 2.0)))
+            markers = []
+            for spot in turned:
+                mark = counter(GREEN, 0.04)
+                mark.move_to([spot[0], spot[1], 0])
+                mark.set_opacity(0)
+                markers.append(mark)
+            ring = Circle(
+                radius=radius + 0.06,
+                stroke_color=NAVY,
+                stroke_width=4,
+                fill_opacity=0,
+            )
+            ring.set_fill(opacity=0)
+            ring.move_to(dots[0])
+            ring.set_z_index(5)
+            rows_label = self._label(labels.get("rows_label") or "", latin, cjk)
+            in_row = self._label(labels.get("in_row") or "", latin, cjk)
+            turned_rows = self._label(labels.get("turned_rows_label") or "", latin, cjk)
+            turned_each = self._label(labels.get("turned_in_row") or "", latin, cjk)
+            times = self._equation(labels.get("times_tokens") or [], latin)
+            swap = self._equation(labels.get("swap_tokens") or [], latin)
+            same = self._label(labels.get("same_counters") or "", latin, cjk)
+            now = VGroup(rows_label, in_row).arrange(RIGHT, buff=0.16)
+            later = VGroup(turned_rows, turned_each).arrange(RIGHT, buff=0.16)
+            later.move_to(now)
+            fact = VGroup(times, swap, same).arrange(DOWN, buff=0.08)
+            footer = VGroup(VGroup(now, later), fact).arrange(DOWN, buff=0.1)
+            picture = VGroup(*dots, *markers, ring)
+            self._seat(title, picture, footer)
+            targets = [mark.get_center().copy() for mark in markers]
+            self._hide(title, rows_label, in_row, turned_rows, turned_each, times, swap, same)
+            self.add(title, picture, footer)
+            self.vf_track = dots[0]
+            self.vf_ring = ring
+            self.vf_targets = targets
+            self.spend(0, self._on(title), self._on(VGroup(*dots)), self._on(rows_label), self._on(in_row))
+            anims = [dot.animate.move_to(targets[i]) for i, dot in enumerate(dots)]
+            anims.append(ring.animate.move_to(targets[0]))
+            anims.append(FadeOut(rows_label))
+            anims.append(FadeOut(in_row))
+            anims.append(self._on(turned_rows))
+            anims.append(self._on(turned_each))
+            self.spend(1, AnimationGroup(*anims))
+            self.spend(2, self._on(times), self._on(swap), self._on(same))
+
+        def _array_pair(self, labels, latin, cjk, rows, cols, dots, title):
+            row_band = self._ring(VGroup(*dots[:cols]))
+            picture = VGroup(*dots, row_band)
+            rows_label = self._label(labels.get("rows_label") or "", latin, cjk)
+            in_row = self._label(labels.get("in_row") or "", latin, cjk)
+            times = self._equation(labels.get("times_tokens") or [], latin)
+            swap = self._equation(labels.get("swap_tokens") or [], latin)
+            same = self._label(labels.get("same") or "", latin, cjk)
+            line = VGroup(rows_label, in_row).arrange(RIGHT, buff=0.16)
+            footer = VGroup(line, times, VGroup(swap, same).arrange(RIGHT, buff=0.14)).arrange(DOWN, buff=0.08)
+            self._seat(title, picture, footer)
+            self._hide(title, rows_label, in_row, times, swap, same)
+            self.add(title, picture, footer)
+            self.spend(0, self._on(title), self._on(VGroup(*dots)))
+
+            def show_labels(row_band=row_band, rows_label=rows_label, in_row=in_row):
+                row_band.set_stroke(opacity=1)
+                row_band.set_fill(opacity=0)
+                return AnimationGroup(self._on(rows_label), self._on(in_row))
+
+            self.spend(1, show_labels())
+            self.spend(2, self._on(times), self._on(swap), self._on(same))
+
+        def _facts(self, labels, latin, cjk, portrait):
+            groups = int(labels.get("groups") or 2)
+            more = int(labels.get("more") or 0)
+            each = int(labels.get("each") or 2)
+            counts = [each] * (groups + more)
+            title = self._label(labels.get("title") or "", latin, cjk)
+            radius = self._dot_radius(portrait)
+            if each >= 8:
+                radius = min(radius, 0.09 if portrait else 0.11)
+            blocks = []
+            dots = []
+            skip_labels = []
+            skip_values = [int(n) for n in labels.get("next_skip") or []]
+            for index, count in enumerate(counts):
+                pad, tray_dots = self._tray(count, radius)
+                blocks.append(VGroup(pad, *tray_dots))
+                dots.extend(tray_dots)
+                word = str(skip_values[index] if index < len(skip_values) else count * (index + 1))
+                skip_labels.append(self._label(word, latin, cjk))
+            cols = len(blocks)
+            if portrait and len(blocks) >= 4:
+                cols = 2
+            row = VGroup(*blocks)
+            if cols >= len(blocks):
+                row.arrange(RIGHT, buff=0.16)
+            else:
+                row.arrange_in_grid(rows=(len(blocks) + cols - 1) // cols, cols=cols, buff=0.14)
+            fact = self._equation(labels.get("fact_tokens") or [], latin)
+            nxt = self._equation(labels.get("next_tokens") or [], latin)
+            added = self._label(labels.get("add_group") or "", latin, cjk)
+            # Skip labels stay in the footer so a scaled tray cannot shrink them.
+            # A wide gap keeps 10 20 30 from reading as one number.
+            skip_row = VGroup(*skip_labels).arrange(RIGHT, buff=0.42)
+            footer = VGroup(skip_row, fact, nxt, added).arrange(DOWN, buff=0.08)
+            self._seat(title, row, footer)
+            self._hide(title, fact, nxt, added, *blocks, *skip_labels)
+            self.add(title, row, footer)
+            self.vf_dots = dots
+            self.vf_blocks = blocks
+            self.vf_skip = skip_labels
+            first = list(zip(blocks[:groups], skip_labels[:groups]))
+            extra = list(zip(blocks[groups:], skip_labels[groups:]))
+            moves = [
+                (lambda block=block, tag=tag: AnimationGroup(self._on(block), self._on(tag)))
+                for block, tag in first
+            ]
+            marks = self.marks_for(0)
+            if marks and len(marks) == len(moves):
+                self.spend_marked(0, moves, marks, intro=self._on(title))
+            else:
+                self.spend_each(0, [self._on(title), *moves])
+            self.spend(1, self._on(fact))
+            show = [self._on(nxt), self._on(added)]
+            for block, tag in extra:
+                show.append(self._on(block))
+                show.append(self._on(tag))
+            self.spend(2, AnimationGroup(*show))
+
     _scene_types._cache = {
         "one_ten": OneTen,
         "ten_and_ones": TenAndOnes,
@@ -6179,6 +6777,7 @@ def _scene_types() -> dict:
         "row_match": RowMatch,
         "place_sum": PlaceSum,
         "column_calc": ColumnCalc,
+        "equal_groups": EqualGroups,
         "shape_line": ShapeLine,
         "flat_shape": FlatShape,
         "shape_join": ShapeJoin,

@@ -1,0 +1,108 @@
+# P2-NUM-12. Mirrors MathQuiz path multiply / lesson p2-equalgroups.
+# Official titles: "Look for equal groups" / "找出等量的组" / "找出等量的組".
+# Three trays of four. "Three groups" counts the trays. "Four in each" counts one tray.
+# Trays of 2, 3 and 4 are not equal groups, even though the total is 9.
+# Move the same nine counters into three groups of three. The total stays 9.
+# https://github.com/kochiuyu/mathquiz p2-multiply-data.js (id p2-equalgroups, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-12
+title_en: Look for equal groups
+title_zh: 找出等量的组
+title_zh_hk: 找出等量的組
+duration_target_s: 55
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Look for equal groups
+  title_zh: 找出等量的组
+  title_zh_hk: 找出等量的組
+  s1_en: Three trays of four. Are the groups equal?
+  s1_zh: 三个盘，每盘四个。这些组相等吗？
+  s1_zh_hk: 三個盤，每盤四個。呢啲組相唔相等呀？
+
+- id: three-fours
+  visual: animated
+  scene: equal_groups
+  mode: groups
+  groups: 3
+  each: 4
+  seconds: 12
+  s1_en: Three trays. Four counters in each tray.
+  s1_zh: 三个盘。每盘四个圆片。
+  s1_zh_hk: 三個盤。每盤四個圓片。
+  s2_en: Three groups counts the trays.
+  s2_zh: “三组”数的是盘。
+  s2_zh_hk: 「三組」數嘅係盤。
+  s3_en: Four in each counts one tray.
+  s3_zh: “每组四个”数的是一盘圆片。
+  s3_zh_hk: 「每組四個」數嘅係一盤圓片。
+
+- id: not-equal
+  visual: animated
+  scene: equal_groups
+  mode: unequal
+  counts: [2, 3, 4]
+  seconds: 11
+  s1_en: These trays hold two, three, and four.
+  s1_zh: 这三盘是两个、三个、四个。
+  s1_zh_hk: 呢三盤係兩個、三個、四個。
+  s2_en: The total is nine.
+  s2_zh: 一共是九个。
+  s2_zh_hk: 一共係九個。
+  s3_en: The groups are not equal.
+  s3_zh: 每组不一样。不是相等的组。
+  s3_zh_hk: 每組唔同。唔係相等嘅組。
+
+- id: make-equal
+  visual: animated
+  scene: equal_groups
+  mode: rearrange
+  counts: [2, 3, 4]
+  each: 3
+  seconds: 12
+  s1_en: The same nine counters.
+  s1_zh: 还是这九个圆片。
+  s1_zh_hk: 仲係呢九個圓片。
+  s2_en: Move them into three groups of three.
+  s2_zh: 挪成三组，每组三个。
+  s2_zh_hk: 搬成三組，每組三個。
+  s3_en: Still nine. Now the groups are equal.
+  s3_zh: 还是九个。现在每组相同。
+  s3_zh_hk: 仲係九個。而家每組相同。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Look for equal groups
+  title_zh: 找出等量的组
+  title_zh_hk: 找出等量的組
+  cues:
+  - kind: groups
+    a: 4
+    n: 3
+  - kind: tiles
+    values: [2, 3, 4]
+  - kind: tiles
+    values: [9]
+  - kind: groups
+    a: 3
+    n: 3
+  s1_en: Three groups. Four in each.
+  s1_zh: 三组。每组四个。
+  s1_zh_hk: 三組。每組四個。
+  s2_en: Two, three, and four. Not equal.
+  s2_zh: 两个、三个、四个。不相等。
+  s2_zh_hk: 兩個、三個、四個。唔相等。
+  s3_en: The total is nine.
+  s3_zh: 一共是九个。
+  s3_zh_hk: 一共係九個。
+  s4_en: Three groups of three. Still nine.
+  s4_zh: 三组，每组三个。还是九个。
+  s4_zh_hk: 三組，每組三個。仲係九個。

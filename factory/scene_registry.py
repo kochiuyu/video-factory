@@ -1619,6 +1619,245 @@ def removal_marks(words, step_start: float, step_dur: float, covered: int, kept:
     return offsets
 
 
+_EQUAL_MODES = ("groups", "unequal", "rearrange", "sentence", "array", "facts")
+_SENTENCE_ACTIONS = ("write", "contrast")
+_ARRAY_ACTIONS = ("count", "turn", "pair")
+
+
+def _equal_counts(beat: dict) -> list[int] | None:
+    raw = (beat or {}).get("counts")
+    if not isinstance(raw, (list, tuple)) or not raw:
+        return None
+    nums = [_as_int(v) for v in raw]
+    if any(n is None for n in nums):
+        return None
+    return [int(n) for n in nums]
+
+
+def equal_groups_moves(counts: list[int], each: int) -> list[int]:
+    """New group index for each counter, in the order the trays are drawn.
+
+    A counter stays when its group is one of the finished groups and that
+    group still has room. Only the extras move. ``each`` must divide the total.
+    """
+    total = sum(int(n) for n in counts)
+    groups = total // int(each)
+    start: list[int] = []
+    for group, count in enumerate(counts):
+        start.extend([group] * int(count))
+    target = [-1] * total
+    filled = [0] * groups
+    for index, group in enumerate(start):
+        if group < groups and filled[group] < each:
+            target[index] = group
+            filled[group] += 1
+    hole = 0
+    for index in range(total):
+        if target[index] >= 0:
+            continue
+        while hole < groups and filled[hole] >= each:
+            hole += 1
+        target[index] = hole
+        filled[hole] += 1
+    return target
+
+
+def equal_groups_problems(beat: dict) -> list[str]:
+    """Parameter errors for ``equal_groups``. Empty when the beat can be drawn."""
+    mode = str((beat or {}).get("mode") or "").strip()
+    if mode not in _EQUAL_MODES:
+        return [f"equal_groups mode must be {', '.join(_EQUAL_MODES)}, not {mode!r}."]
+    if mode == "groups":
+        groups, each = _as_int(beat.get("groups")), _as_int(beat.get("each"))
+        if groups is None or each is None or not 2 <= groups <= 6 or not 2 <= each <= 10:
+            return ["equal_groups mode groups needs groups from 2 to 6 and each from 2 to 10."]
+        if groups * each > 40:
+            return ["equal_groups mode groups stays within 40 counters."]
+        return []
+    if mode == "unequal":
+        counts = _equal_counts(beat)
+        if counts is None or not 2 <= len(counts) <= 5 or any(not 1 <= n <= 10 for n in counts):
+            return ["equal_groups mode unequal needs 2 to 5 counts, each from 1 to 10."]
+        if len(set(counts)) == 1:
+            return ["equal_groups mode unequal needs groups that are not all the same size."]
+        if sum(counts) > 20:
+            return ["equal_groups mode unequal stays within 20 counters."]
+        return []
+    if mode == "rearrange":
+        counts = _equal_counts(beat)
+        each = _as_int(beat.get("each"))
+        if counts is None or not 2 <= len(counts) <= 5 or any(not 1 <= n <= 10 for n in counts):
+            return ["equal_groups mode rearrange needs 2 to 5 counts, each from 1 to 10."]
+        total = sum(counts)
+        if total > 20:
+            return ["equal_groups mode rearrange stays within 20 counters."]
+        if each is None or not 2 <= each <= 10 or total % each != 0:
+            return ["equal_groups mode rearrange needs each from 2 to 10, and each must divide the total."]
+        groups = total // each
+        if not 2 <= groups <= 6:
+            return ["equal_groups mode rearrange makes 2 to 6 groups."]
+        if counts == [each] * groups:
+            return ["equal_groups mode rearrange changes the grouping."]
+        return []
+    if mode == "sentence":
+        groups, each = _as_int(beat.get("groups")), _as_int(beat.get("each"))
+        action = str(beat.get("action") or "write").strip()
+        if groups is None or each is None or not 2 <= groups <= 6 or not 2 <= each <= 10:
+            return ["equal_groups mode sentence needs groups from 2 to 6 and each from 2 to 10."]
+        if groups * each > 40:
+            return ["equal_groups mode sentence stays within 40 counters."]
+        if action not in _SENTENCE_ACTIONS:
+            return ["equal_groups mode sentence action must be write or contrast."]
+        if groups + each == groups * each:
+            return ["equal_groups mode sentence does not use 2 × 2, because 2 + 2 equals the product."]
+        return []
+    if mode == "array":
+        rows, cols = _as_int(beat.get("rows")), _as_int(beat.get("cols"))
+        action = str(beat.get("action") or "").strip()
+        if rows is None or cols is None or not 2 <= rows <= 5 or not 2 <= cols <= 6:
+            return ["equal_groups mode array needs rows from 2 to 5 and cols from 2 to 6."]
+        if rows * cols > 30:
+            return ["equal_groups mode array stays within 30 counters."]
+        if action not in _ARRAY_ACTIONS:
+            return ["equal_groups mode array action must be count, turn, or pair."]
+        return []
+    each, groups, more = _as_int(beat.get("each")), _as_int(beat.get("groups")), _as_int(beat.get("more"))
+    if more is None:
+        more = 0
+    if each is None or groups is None or not 2 <= each <= 10 or not 2 <= groups <= 6:
+        return ["equal_groups mode facts needs each from 2 to 10 and groups from 2 to 6."]
+    if more not in {0, 1}:
+        return ["equal_groups mode facts adds at most one more group."]
+    if groups + more > 6:
+        return ["equal_groups mode facts stays within 6 groups."]
+    if (groups + more) * each > 50:
+        return ["equal_groups mode facts stays within 50 counters."]
+    return []
+
+
+def equal_groups_plan(beat: dict) -> dict:
+    """Numbers the ``equal_groups`` scene draws. The beat must already be valid."""
+    problems = equal_groups_problems(beat)
+    if problems:
+        raise ValueError(problems[0])
+    mode = str(beat.get("mode") or "").strip()
+    if mode == "groups":
+        groups, each = int(beat["groups"]), int(beat["each"])
+        return {
+            "mode": mode,
+            "groups": groups,
+            "each": each,
+            "counts": [each] * groups,
+            "total": groups * each,
+            "steps": 3,
+        }
+    if mode == "unequal":
+        counts = _equal_counts(beat) or []
+        return {
+            "mode": mode,
+            "counts": counts,
+            "total": sum(counts),
+            "equal": False,
+            "steps": 3,
+        }
+    if mode == "rearrange":
+        counts = _equal_counts(beat) or []
+        each = int(beat["each"])
+        total = sum(counts)
+        groups = total // each
+        return {
+            "mode": mode,
+            "counts": counts,
+            "each": each,
+            "groups": groups,
+            "total": total,
+            "target": [each] * groups,
+            "moves": equal_groups_moves(counts, each),
+            "steps": 3,
+        }
+    if mode == "sentence":
+        groups, each = int(beat["groups"]), int(beat["each"])
+        action = str(beat.get("action") or "write").strip()
+        total = groups * each
+        return {
+            "mode": mode,
+            "action": action,
+            "groups": groups,
+            "each": each,
+            "counts": [each] * groups,
+            "total": total,
+            "addends": [each] * groups,
+            "times": [groups, each, total],
+            "swapped": [each, groups, total],
+            "plus": [groups, each, groups + each],
+            "steps": 3,
+        }
+    if mode == "array":
+        rows, cols = int(beat["rows"]), int(beat["cols"])
+        action = str(beat.get("action") or "").strip()
+        return {
+            "mode": mode,
+            "action": action,
+            "rows": rows,
+            "cols": cols,
+            "total": rows * cols,
+            "row_totals": [cols * i for i in range(1, rows + 1)],
+            "col_totals": [rows * i for i in range(1, cols + 1)],
+            "turned_rows": cols,
+            "turned_cols": rows,
+            "steps": 3,
+        }
+    each, groups = int(beat["each"]), int(beat["groups"])
+    more = _as_int(beat.get("more"))
+    more = 0 if more is None else more
+    built = groups + more
+    return {
+        "mode": mode,
+        "each": each,
+        "groups": groups,
+        "more": more,
+        "total": groups * each,
+        "next_total": built * each,
+        "skip": [each * i for i in range(1, groups + 1)],
+        "next_skip": [each * i for i in range(1, built + 1)],
+        "fact": [groups, each, groups * each],
+        "next_fact": [built, each, built * each],
+        "steps": 3,
+    }
+
+
+def _times_tokens(factors: list[int]) -> list[str]:
+    left, right, product = factors
+    return [str(left), "×", str(right), "=", str(product)]
+
+
+def _sum_tokens(values: list[int], total: int) -> list[str]:
+    tokens: list[str] = []
+    for index, value in enumerate(values):
+        if index:
+            tokens.append("+")
+        tokens.append(str(value))
+    tokens.extend(["=", str(total)])
+    return tokens
+
+
+def equal_groups_counts(beat: dict) -> list[tuple[int, int]]:
+    """(step index, landings) for a skip-count or a row and column count.
+
+    Other ``equal_groups`` beats keep an even motion. Audio is never trimmed.
+    """
+    if str((beat or {}).get("scene") or "").strip() != "equal_groups":
+        return []
+    if equal_groups_problems(beat):
+        return []
+    plan = equal_groups_plan(beat)
+    if plan["mode"] == "facts":
+        return [(0, int(plan["groups"]))]
+    if plan["mode"] == "array" and plan.get("action") == "count":
+        return [(1, int(plan["rows"])), (2, int(plan["cols"]))]
+    return []
+
+
 def schedule_marks(beat: dict, durations: list[float], words) -> list[list[float]]:
     """Per-step landing offsets. An empty list means even spacing for that step."""
     n_steps = step_count(beat)
@@ -1630,6 +1869,12 @@ def schedule_marks(beat: dict, durations: list[float], words) -> list[list[float
             found = count_marks(words, sum(float(d) for d in durations[:index]), float(durations[index]), n)
             if found:
                 marks[index] = [round(float(x), 3) for x in found]
+    for index, n in equal_groups_counts(beat):
+        if not durations or not 0 <= index < len(durations) or marks[index]:
+            continue
+        found = count_marks(words, sum(float(d) for d in durations[:index]), float(durations[index]), n)
+        if found:
+            marks[index] = [round(float(x), 3) for x in found]
     leave = str((beat or {}).get("leave") or "").strip()
     pair = _part_pair(beat) if str((beat or {}).get("scene") or "") == "part_whole" else None
     if leave in {"a", "b"} and pair and durations and len(durations) >= 3:
@@ -2374,10 +2619,178 @@ class RowMatch(SceneKind):
 
 
 
+def _equal_phrase(lang: str) -> dict[str, str]:
+    """On-screen words for ``equal_groups``. zh is 简体. zh_hk is 繁體."""
+    table = {
+        "en": {
+            "groups": "Equal groups",
+            "unequal": "Not equal",
+            "rearrange": "Same counters",
+            "write": "Multiply",
+            "contrast": "Not this sum",
+            "count": "Rows and columns",
+            "turn": "Turn the array",
+            "pair": "Same product",
+            "facts": "Build the fact",
+            "n_groups": "{n} groups",
+            "n_each": "{n} in each",
+            "not_equal": "Not equal",
+            "still": "Still {n}",
+            "equal_now": "Equal now",
+            "product": "product",
+            "multiply": "× sign",
+            "not_this": "Not this",
+            "same": "Same product",
+            "n_rows": "{n} rows",
+            "n_cols": "{n} columns",
+            "in_row": "{n} in each row",
+            "in_col": "{n} in each column",
+            "same_counters": "Same counters",
+            "add_group": "Add one group",
+        },
+        "zh": {
+            "groups": "等量分组",
+            "unequal": "各组不同",
+            "rearrange": "还是这些",
+            "write": "乘法",
+            "contrast": "不是相加",
+            "count": "行和列",
+            "turn": "转动排列",
+            "pair": "积相同",
+            "facts": "建立算式",
+            "n_groups": "{n}组",
+            "n_each": "每组{n}个",
+            "not_equal": "不相等",
+            "still": "还是{n}",
+            "equal_now": "现在相等",
+            "product": "积",
+            "multiply": "乘号",
+            "not_this": "不是",
+            "same": "积相同",
+            "n_rows": "{n}行",
+            "n_cols": "{n}列",
+            "in_row": "每行{n}个",
+            "in_col": "每列{n}个",
+            "same_counters": "还是这些",
+            "add_group": "再加一组",
+        },
+        "zh_hk": {
+            "groups": "等量分組",
+            "unequal": "各組唔同",
+            "rearrange": "仲係呢啲",
+            "write": "乘法",
+            "contrast": "唔係相加",
+            "count": "行同列",
+            "turn": "轉動排列",
+            "pair": "積相同",
+            "facts": "建立算式",
+            "n_groups": "{n}組",
+            "n_each": "每組{n}個",
+            "not_equal": "唔相等",
+            "still": "仲係{n}",
+            "equal_now": "而家相等",
+            "product": "積",
+            "multiply": "乘號",
+            "not_this": "唔係",
+            "same": "積相同",
+            "n_rows": "{n}行",
+            "n_cols": "{n}列",
+            "in_row": "每行{n}個",
+            "in_col": "每列{n}個",
+            "same_counters": "仲係呢啲",
+            "add_group": "再加一組",
+        },
+    }
+    return table[label_lang(lang)]
+
+
+class EqualGroups(SceneKind):
+    """Equal groups, a rearranged collection, a multiplication sentence, an array, or 2/5/10 facts.
+
+    ``number_blocks`` mode ``groups`` is unchanged. This scene is the P2
+    picture: unequal trays, a move that keeps the total, the × sentence and
+    the product, a turned array, and skip-counting by 2, 5, and 10.
+
+    Later 2N3 work can reuse the same fields. A story can add a unit label.
+    A longer fact family can raise ``groups`` inside the cap below. This batch
+    draws only the pictures P2-NUM-12 to P2-NUM-15 speak.
+
+    ``mode`` ``groups`` takes ``groups`` (2–6) and ``each`` (2–10), at most 40
+    counters. ``unequal`` takes ``counts`` (2–5 trays, 1–10 each, not all
+    equal, total at most 20). ``rearrange`` takes those counts and ``each``,
+    which must divide the total and make a different grouping. ``sentence``
+    takes ``groups``, ``each``, and ``action`` ``write`` or ``contrast``.
+    ``array`` takes ``rows`` (2–5), ``cols`` (2–6), at most 30 counters, and
+    ``action`` ``count``, ``turn``, or ``pair``. ``facts`` takes ``each``
+    (2–10), ``groups`` (2–6), and ``more`` (0 or 1). The finished set stays
+    within 6 groups and 50 counters. Three spoken lines.
+    """
+
+    name = "equal_groups"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        return equal_groups_problems(beat)
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        if equal_groups_problems(beat):
+            return {"title": "", "mode": str(beat.get("mode") or "").strip()}
+        plan = equal_groups_plan(beat)
+        copy = _equal_phrase(lang)
+        mode = plan["mode"]
+        action = str(plan.get("action") or "")
+        title_key = action if mode in {"sentence", "array"} else mode
+        out = dict(plan)
+        out["title"] = copy[title_key]
+        out["groups_label"] = copy["n_groups"].format(n=plan.get("groups") or len(plan.get("counts") or []))
+        out["each_label"] = copy["n_each"].format(n=plan.get("each") or 0)
+        out["not_equal"] = copy["not_equal"]
+        out["still"] = copy["still"].format(n=plan.get("total") or 0)
+        out["equal_now"] = copy["equal_now"]
+        out["product"] = copy["product"]
+        out["multiply"] = copy["multiply"]
+        out["not_this"] = copy["not_this"]
+        out["same"] = copy["same"]
+        out["same_counters"] = copy["same_counters"]
+        out["add_group"] = copy["add_group"]
+        if mode == "array":
+            out["rows_label"] = copy["n_rows"].format(n=plan["rows"])
+            out["cols_label"] = copy["n_cols"].format(n=plan["cols"])
+            out["in_row"] = copy["in_row"].format(n=plan["cols"])
+            out["in_col"] = copy["in_col"].format(n=plan["rows"])
+            out["turned_rows_label"] = copy["n_rows"].format(n=plan["turned_rows"])
+            out["turned_in_row"] = copy["in_row"].format(n=plan["turned_cols"])
+        if mode == "sentence":
+            out["add_tokens"] = _sum_tokens(plan["addends"], plan["total"])
+            out["times_tokens"] = _times_tokens(plan["times"])
+            out["swap_tokens"] = _times_tokens(plan["swapped"])
+            out["plus_tokens"] = _sum_tokens(plan["plus"][:2], plan["plus"][2])
+        if mode == "array" and action in {"turn", "pair"}:
+            out["times_tokens"] = _times_tokens([plan["rows"], plan["cols"], plan["total"]])
+            out["swap_tokens"] = _times_tokens([plan["cols"], plan["rows"], plan["total"]])
+        if mode == "facts":
+            out["fact_tokens"] = _times_tokens(plan["fact"])
+            out["next_tokens"] = _times_tokens(plan["next_fact"])
+        if mode == "unequal":
+            out["groups_label"] = copy["n_groups"].format(n=len(plan["counts"]))
+        if mode == "rearrange":
+            out["groups_label"] = copy["n_groups"].format(n=plan["groups"])
+            out["each_label"] = copy["n_each"].format(n=plan["each"])
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        if equal_groups_problems(beat):
+            return {"mode": str(beat.get("mode") or "").strip()}
+        plan = equal_groups_plan(beat)
+        kept = ("mode", "action", "groups", "each", "counts", "rows", "cols", "more", "total")
+        return {key: plan[key] for key in kept if key in plan}
+
+
 register(EstimateGroup())
 register(RowMatch())
 register(PlaceSum())
 register(ColumnCalc())
+register(EqualGroups())
 
 
 _FLAT_KINDS = ("triangle", "quad", "pentagon", "hexagon", "circle")

@@ -1,0 +1,113 @@
+# P2-NUM-19. Mirrors MathQuiz path facts / lesson p2-facts79.
+# Official titles: "Use nearby facts for 7 and 9" / "用邻近算式建立7和9" / "用鄰近算式建立7和9".
+# Seven groups: five and two. 7 × 6 uses 5 × 6 = 30 and 2 × 6 = 12. Altogether 42.
+# Nine groups: ten groups, then remove one whole group. 9 × 7 = 70 − 7 = 63.
+# 7 × 8 is five groups and two groups: 40 + 16 = 56. Turning gives 8 × 7 = 56.
+# https://github.com/kochiuyu/mathquiz p2-facts-data.js (id p2-facts79, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-19
+title_en: Use nearby facts for 7 and 9
+title_zh: 用邻近算式建立7和9
+title_zh_hk: 用鄰近算式建立7和9
+duration_target_s: 58
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Use nearby facts for 7 and 9
+  title_zh: 用邻近算式建立7和9
+  title_zh_hk: 用鄰近算式建立7和9
+  s1_en: Ten groups of seven is 70. What is nine groups?
+  s1_zh: 十组，每组七个，是70。九组是多少？
+  s1_zh_hk: 十組，每組七個，係70。九組係幾多呀？
+
+- id: seven-sixes
+  visual: animated
+  scene: equal_groups
+  mode: split
+  op: "+"
+  a: 7
+  b: 6
+  k: 5
+  seconds: 13
+  s1_en: Five groups of six. 5 times 6 is 30.
+  s1_zh: 五组，每组六个。5乘6等于30。
+  s1_zh_hk: 五組，每組六個。5乘6等於30。
+  s2_en: Two more groups of six. 2 times 6 is 12.
+  s2_zh: 再加两组六个。2乘6等于12。
+  s2_zh_hk: 再加兩組六個。2乘6等於12。
+  s3_en: 30 + 12 = 42. 7 times 6 is 42.
+  s3_zh: 30加12等于42。7乘6等于42。
+  s3_zh_hk: 30加12等於42。7乘6等於42。
+
+- id: nine-sevens
+  visual: animated
+  scene: equal_groups
+  mode: split
+  op: "-"
+  a: 9
+  b: 7
+  k: 10
+  seconds: 13
+  s1_en: Start with ten groups of seven. That is 70.
+  s1_zh: 先摆十组，每组七个。是70。
+  s1_zh_hk: 先擺十組，每組七個。係70。
+  s2_en: Take away one whole group of seven. Not one counter.
+  s2_zh: 拿走整组七个。不是只拿走一个。
+  s2_zh_hk: 攞走成組七個。唔係淨係攞走一個。
+  s3_en: 70 − 7 = 63. 9 times 7 is 63.
+  s3_zh: 70减7等于63。9乘7等于63。
+  s3_zh_hk: 70減7等於63。9乘7等於63。
+
+- id: seven-eights
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: parts
+  rows: 7
+  cols: 8
+  k: 5
+  seconds: 13
+  s1_en: Seven rows of eight. Five rows are 40.
+  s1_zh: 七行，每行八个。五行是40。
+  s1_zh_hk: 七行，每行八個。五行係40。
+  s2_en: Two rows are 16. 40 + 16 = 56.
+  s2_zh: 两行是16。40加16等于56。
+  s2_zh_hk: 兩行係16。40加16等於56。
+  s3_en: Turn the array. 8 times 7 is 56 too.
+  s3_zh: 把排列转过来。8乘7也是56。
+  s3_zh_hk: 將排列轉過嚟。8乘7都係56。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 13
+  title_en: Use nearby facts for 7 and 9
+  title_zh: 用邻近算式建立7和9
+  title_zh_hk: 用鄰近算式建立7和9
+  cues:
+  - kind: tiles
+    values: [30, 12, 42]
+  - kind: tiles
+    values: [70, 7, 63]
+  - kind: tiles
+    values: [40, 16, 56]
+  - kind: tiles
+    values: [8, 7, 56]
+  s1_en: 7 times 6 is 42. That is 30 plus 12.
+  s1_zh: 7乘6等于42。就是30加12。
+  s1_zh_hk: 7乘6等於42。就係30加12。
+  s2_en: 9 times 7 is 63. That is 70 take away 7.
+  s2_zh: 9乘7等于63。就是70减7。
+  s2_zh_hk: 9乘7等於63。就係70減7。
+  s3_en: 40 plus 16 is 56. 7 times 8 is 56.
+  s3_zh: 40加16等于56。7乘8等于56。
+  s3_zh_hk: 40加16等於56。7乘8等於56。
+  s4_en: Turn it. 8 times 7 is 56 too.
+  s4_zh: 转过来。8乘7也是56。
+  s4_zh_hk: 轉過嚟。8乘7都係56。

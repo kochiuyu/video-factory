@@ -2415,6 +2415,244 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertIn("4×10=40", tokens)
         self.assertIn("5×10=50", tokens)
 
+    def test_equal_groups_story_split_and_wider_facts(self):
+        """P2-NUM-16 to 19: story unit, fact splits, neighbour trays, and wider arrays."""
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+
+        def beat(**extra):
+            row = {"visual": "animated", "scene": "equal_groups"}
+            row.update(spoken)
+            row.update(extra)
+            return row
+
+        self.assertEqual(scene_problems(beat(mode="split", op="+", a=3, b=6, k=2)), [])
+        self.assertEqual(scene_problems(beat(mode="split", op="+", a=4, b=6, k=2)), [])
+        self.assertEqual(scene_problems(beat(mode="split", op="+", a=6, b=7, k=3)), [])
+        self.assertEqual(scene_problems(beat(mode="split", op="+", a=8, b=6, k=4)), [])
+        self.assertEqual(scene_problems(beat(mode="split", op="+", a=7, b=6, k=5)), [])
+        self.assertEqual(scene_problems(beat(mode="split", op="-", a=9, b=7, k=10)), [])
+        self.assertEqual(scene_problems(beat(mode="array", action="turn", rows=4, cols=7)), [])
+        self.assertEqual(scene_problems(beat(mode="array", action="turn", rows=3, cols=7)), [])
+        self.assertEqual(scene_problems(beat(mode="array", action="parts", rows=7, cols=8, k=5)), [])
+        self.assertEqual(scene_problems(beat(mode="facts", action="neighbour", each=4, groups=6, more=1)), [])
+        self.assertEqual(scene_problems(beat(mode="facts", each=7, groups=10, more=0)), [])
+        self.assertEqual(scene_problems(beat(mode="sentence", action="story", groups=4, each=5)), [])
+        self.assertIn(
+            "equal_groups mode array stays within 80 counters.",
+            scene_problems(beat(mode="array", action="count", rows=10, cols=10)),
+        )
+        self.assertIn(
+            "equal_groups mode facts stays within 10 groups.",
+            scene_problems(beat(mode="facts", each=2, groups=10, more=1)),
+        )
+        self.assertIn(
+            "equal_groups mode split with - starts from k groups",
+            scene_problems(beat(mode="split", op="-", a=9, b=7, k=9))[0],
+        )
+        three = equal_groups_plan(beat(mode="split", op="+", a=3, b=6, k=2))
+        self.assertEqual(three["sum"], [12, 6, 18])
+        self.assertEqual(three["fact"], [3, 6, 18])
+        self.assertFalse(three["double"])
+        doubled = equal_groups_plan(beat(mode="split", op="+", a=8, b=6, k=4))
+        self.assertTrue(doubled["double"])
+        self.assertEqual(doubled["sum"], [24, 24, 48])
+        self.assertEqual(equal_groups_plan(beat(mode="split", op="+", a=6, b=7, k=3))["sum"], [21, 21, 42])
+        self.assertEqual(equal_groups_plan(beat(mode="split", op="+", a=4, b=6, k=2))["sum"], [12, 12, 24])
+        seven = equal_groups_plan(beat(mode="split", op="+", a=7, b=6, k=5))
+        self.assertEqual(seven["sum"], [30, 12, 42])
+        nine = equal_groups_plan(beat(mode="split", op="-", a=9, b=7, k=10))
+        self.assertEqual(nine["rows"], 10)
+        self.assertEqual(nine["start_fact"], [10, 7, 70])
+        self.assertEqual(nine["minus"], [70, 7, 63])
+        self.assertEqual(nine["fact"], [9, 7, 63])
+        wide = equal_groups_plan(beat(mode="array", action="parts", rows=7, cols=8, k=5))
+        self.assertEqual(wide["sum"], [40, 16, 56])
+        self.assertEqual(wide["total"], 56)
+        self.assertEqual(wide["turned_rows"], 8)
+        neighbour = equal_groups_plan(beat(mode="facts", action="neighbour", each=4, groups=6, more=1))
+        self.assertEqual(neighbour["fact"], [6, 4, 24])
+        self.assertEqual(neighbour["bridge"], [24, 4, 28])
+        self.assertEqual(neighbour["next_fact"], [7, 4, 28])
+        self.assertNotIn("action", equal_groups_plan(beat(mode="facts", each=2, groups=4, more=1)))
+        removed = labels_for(beat(mode="split", op="-", a=9, b=7, k=10), "zh_hk")
+        self.assertEqual(removed["title"], "攞走")
+        self.assertEqual(removed["remove_label"], "攞走成組")
+        self.assertEqual(removed["not_one"], "唔係一個")
+        self.assertEqual(labels_for(beat(mode="split", op="-", a=9, b=7, k=10), "en")["title"], "Take away")
+        self.assertEqual(labels_for(beat(mode="split", op="-", a=9, b=7, k=10), "zh")["title"], "拿走")
+        self.assertEqual(removed["minus_tokens"], ["70", "−", "7", "=", "63"])
+        self.assertEqual(labels_for(beat(mode="split", op="+", a=8, b=6, k=4), "zh")["title"], "加倍")
+        self.assertEqual(labels_for(beat(mode="facts", action="neighbour", each=4, groups=6, more=1), "en")["add_n"], "Add 4")
+        story = beat(
+            mode="sentence", action="story", groups=4, each=5,
+            left_en="4 bags", left_zh="4袋", left_zh_hk="4袋",
+            right_en="5 shells each", right_zh="每袋5个", right_zh_hk="每袋5個",
+            unit_en="20 shells", unit_zh="20个贝壳", unit_zh_hk="20個貝殼",
+        )
+        self.assertEqual(labels_for(story, "en")["groups_label"], "4 bags")
+        self.assertEqual(labels_for(story, "zh_hk")["unit_label"], "20個貝殼")
+        self.assertEqual(labels_for(story, "en")["times_tokens"], ["4", "×", "5", "=", "20"])
+        self.assertEqual(labels_for(story, "en")["swap_tokens"], ["5", "×", "4", "=", "20"])
+        self.assertEqual(sorted({ch for ch in _label_text(labels_for(story, "zh_hk")) if ch in LEAK}), [])
+
+        titles = {
+            "P2-NUM-16": ("Explain equal-group stories", "解释等量分组情境", "解釋等量分組情境"),
+            "P2-NUM-17": ("Build the 3 and 4 facts", "建立3和4的算式", "建立3和4的算式"),
+            "P2-NUM-18": ("Double to build 6 and 8 facts", "用加倍建立6和8的算式", "用加倍建立6和8的算式"),
+            "P2-NUM-19": ("Use nearby facts for 7 and 9", "用邻近算式建立7和9", "用鄰近算式建立7和9"),
+        }
+        for name, title in titles.items():
+            lesson = load_lesson(P2 / f"{name}.yaml")
+            self.assertEqual(validate(lesson, glyphs=False, source=P2 / f"{name}.yaml"), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2")
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "是", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+
+        sixteen = load_lesson(P2 / "P2-NUM-16.yaml")
+        bags = next(item for item in sixteen["beats"] if item["id"] == "bags")
+        self.assertEqual(labels_for(bags, "en")["unit_label"], "20 shells")
+        self.assertEqual(
+            [item["id"] for item in sixteen["beats"] if item.get("scene") == "equal_groups"],
+            ["bags", "boundary"],
+        )
+        self.assertEqual(next(item for item in sixteen["beats"] if item["id"] == "boundary")["counts"], [2, 3, 4])
+        seventeen = load_lesson(P2 / "P2-NUM-17.yaml")
+        splits = [item for item in seventeen["beats"] if item.get("mode") == "split"]
+        self.assertEqual([(item["a"], item["b"], item["k"]) for item in splits], [(3, 6, 2), (4, 6, 2)])
+        arrays = [item for item in seventeen["beats"] if item.get("mode") == "array"]
+        self.assertEqual([(item["rows"], item["cols"]) for item in arrays], [(4, 7), (3, 7)])
+        eighteen = load_lesson(P2 / "P2-NUM-18.yaml")
+        self.assertEqual(labels_for(next(item for item in eighteen["beats"] if item["id"] == "one-more-tray"), "en")["bridge"], [24, 4, 28])
+        self.assertEqual(
+            next(item for item in eighteen["beats"] if item["id"] == "takeaway")["cues"][-1]["values"],
+            [7, 4, 28],
+        )
+        nineteen = load_lesson(P2 / "P2-NUM-19.yaml")
+        gone = next(item for item in nineteen["beats"] if item["id"] == "nine-sevens")
+        self.assertEqual((gone["op"], gone["a"], gone["b"], gone["k"]), ("-", 9, 7, 10))
+        parts = next(item for item in nineteen["beats"] if item["id"] == "seven-eights")
+        self.assertEqual(labels_for(parts, "en")["sum"], [40, 16, 56])
+
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from mux import caption_safe_top
+        from scene_registry import scene_spec
+
+        prepare_fonts()
+
+        def render(row, w, h):
+            spec = scene_spec(row, "en")
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene = _make_scene(spec, [0.4, 0.4, 0.4])
+                scene.render(preview=False)
+            return scene
+
+        def glyph_text(mob):
+            return str(getattr(mob, "text", "") or "")
+
+        def walk(mob):
+            yield mob
+            for child in getattr(mob, "submobjects", []):
+                yield from walk(child)
+
+        def assert_clear(scene, w, h):
+            fh = 8.0
+            fw = 8.0 * w / h
+            safe_px = caption_safe_top(h)
+            bottom = fh / 2 - (safe_px / float(h)) * fh + 0.12
+            top = fh / 2 - 0.28
+            side = 0.4
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1, scene.vf_mode)
+            for mob in scene.mobjects:
+                self.assertGreaterEqual(float(mob.get_left()[0]), -fw / 2 + side - 0.08, scene.vf_mode)
+                self.assertLessEqual(float(mob.get_right()[0]), fw / 2 - side + 0.08, scene.vf_mode)
+                self.assertGreaterEqual(float(mob.get_bottom()[1]), bottom - 0.08, scene.vf_mode)
+                self.assertLessEqual(float(mob.get_top()[1]), top + 0.08, scene.vf_mode)
+            for line in scene.vf_equations:
+                glyphs = list(line)
+                digit = next(glyph for glyph in glyphs if glyph_text(glyph).isdigit())
+                self.assertGreaterEqual(float(digit.height) * unit, floor - 1, scene.vf_mode)
+                for glyph in glyphs:
+                    token = glyph_text(glyph)
+                    if token not in {"×", "=", "+"}:
+                        continue
+                    ratio = float(glyph.width) / max(float(glyph.height), 1e-6)
+                    if token == "=":
+                        self.assertLess(float(glyph.height), float(digit.height) * 0.55, token)
+                        self.assertGreater(ratio, 1.3, token)
+                    elif token == "×":
+                        self.assertLess(float(glyph.height), float(digit.height) * 0.95, token)
+                        self.assertGreater(ratio, 0.7, token)
+                        self.assertLess(ratio, 1.35, token)
+
+        pictures = [
+            beat(mode="split", op="+", a=3, b=6, k=2),
+            beat(mode="split", op="+", a=8, b=6, k=4),
+            beat(mode="split", op="-", a=9, b=7, k=10),
+            beat(mode="array", action="turn", rows=4, cols=7),
+            beat(mode="array", action="parts", rows=7, cols=8, k=5),
+            beat(mode="facts", action="neighbour", each=4, groups=6, more=1),
+            beat(mode="sentence", action="story", groups=4, each=5, left_en="4 bags", right_en="5 shells each", unit_en="20 shells"),
+        ]
+        for row in pictures:
+            for w, h in ((1920, 1080), (1080, 1920)):
+                assert_clear(render(row, w, h), w, h)
+
+        doubled = render(beat(mode="split", op="+", a=8, b=6, k=4), 1920, 1080)
+        self.assertEqual(len(doubled.vf_dots), 48)
+        gap = float(doubled.vf_part2.get_left()[0] - doubled.vf_part1.get_right()[0])
+        self.assertGreater(gap, float(doubled.vf_part1.width), "part totals need a gap")
+        removed_scene = render(beat(mode="split", op="-", a=9, b=7, k=10), 1080, 1920)
+        self.assertEqual(len(removed_scene.vf_dots), 70)
+        cross_ink = [
+            mob for mob in walk(removed_scene.vf_cross)
+            if float(getattr(mob, "get_stroke_opacity", lambda: 0)() or 0) > 0.4
+        ]
+        self.assertTrue(cross_ink, "the removed group keeps a cross")
+        tokens = ["".join(glyph_text(glyph) for glyph in line) for line in removed_scene.vf_equations]
+        self.assertIn("10×7=70", tokens)
+        self.assertIn("70−7=63", tokens)
+        self.assertIn("9×7=63", tokens)
+        wide_scene = render(beat(mode="array", action="parts", rows=7, cols=8, k=5), 1920, 1080)
+        self.assertEqual(len(wide_scene.vf_dots), 56)
+        self.assertEqual(len(wide_scene.vf_targets), 56)
+        fours = render(beat(mode="array", action="turn", rows=4, cols=7), 1920, 1080)
+        self.assertEqual(len(fours.vf_dots), 28)
+        trays = render(beat(mode="facts", action="neighbour", each=4, groups=6, more=1), 1920, 1080)
+        self.assertEqual(len(trays.vf_dots), 28)
+        self.assertEqual(len(trays.vf_blocks), 7)
+        told = render(beat(mode="sentence", action="story", groups=4, each=5), 1920, 1080)
+        self.assertEqual(len(told.vf_dots), 20)
+
     def test_three_digit_blocks_stay_in_frame(self):
         """Hundred rows, place value, a symbol, and large trays stay inside both frames."""
         try:

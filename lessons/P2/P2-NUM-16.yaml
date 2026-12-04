@@ -1,0 +1,160 @@
+# P2-NUM-16. Mirrors MathQuiz path multiply / lesson p2-multstories.
+# Official titles: "Explain equal-group stories" / "解释等量分组情境" / "解釋等量分組情境".
+# Four bags of five shells. 4 counts bags. 5 counts shells in each bag.
+# 4 × 5 = 20 or 5 × 4 = 20. The answer is 20 shells.
+# Trays of 2, 3 and 4 stay unequal. Do not force them into a times sentence.
+# A multiplication, the unit, and what each number counts. A total alone is not enough.
+# The practical task points to real objects. It does not show a second child.
+# https://github.com/kochiuyu/mathquiz p2-multiply-data.js (id p2-multstories, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-16
+title_en: Explain equal-group stories
+title_zh: 解释等量分组情境
+title_zh_hk: 解釋等量分組情境
+duration_target_s: 63
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Explain equal-group stories
+  title_zh: 解释等量分组情境
+  title_zh_hk: 解釋等量分組情境
+  s1_en: Four bags of five shells. How many shells?
+  s1_zh: 四袋贝壳，每袋五个。一共多少个？
+  s1_zh_hk: 四袋貝殼，每袋五個。一共幾多個呀？
+
+- id: bags
+  visual: animated
+  scene: equal_groups
+  mode: sentence
+  action: story
+  groups: 4
+  each: 5
+  left_en: 4 bags
+  left_zh: 4袋
+  left_zh_hk: 4袋
+  right_en: 5 shells each
+  right_zh: 每袋5个
+  right_zh_hk: 每袋5個
+  unit_en: 20 shells
+  unit_zh: 20个贝壳
+  unit_zh_hk: 20個貝殼
+  seconds: 13
+  s1_en: Four counts the bags. Five counts the shells in one bag.
+  s1_zh: 4是有几袋。5是一袋里的贝壳。
+  s1_zh_hk: 4係有幾多袋。5係一袋入面嘅貝殼。
+  s2_en: 4 times 5 is 20.
+  s2_zh: 4乘5等于20。
+  s2_zh_hk: 4乘5等於20。
+  s3_en: 5 times 4 is 20 too. That is 20 shells.
+  s3_zh: 5乘4也是20。一共20个贝壳。
+  s3_zh_hk: 5乘4都係20。一共20個貝殼。
+
+- id: boundary
+  visual: animated
+  scene: equal_groups
+  mode: unequal
+  counts: [2, 3, 4]
+  seconds: 11
+  s1_en: Draw a boundary around each group first.
+  s1_zh: 先给每一组画个框。
+  s1_zh_hk: 先幫每一組畫個框。
+  s2_en: These groups are two, three, and four.
+  s2_zh: 这几组是两个、三个、四个。
+  s2_zh_hk: 呢幾組係兩個、三個、四個。
+  s3_en: They are not equal. Do not write a times sentence.
+  s3_zh: 各组不一样。不要写成乘法。
+  s3_zh_hk: 各組唔同。唔好寫成乘法。
+
+- id: model
+  visual: steps
+  layout: rows
+  seconds: 11
+  kicker_en: Explain
+  kicker_zh: 解释
+  kicker_zh_hk: 解釋
+  title_en: More than the total
+  title_zh: 不只写总数
+  title_zh_hk: 唔止寫總數
+  step1_en: 4 × 5 = 20
+  step1_zh: 4 × 5 = 20
+  step1_zh_hk: 4 × 5 = 20
+  step2_en: 20 shells
+  step2_zh: 20个贝壳
+  step2_zh_hk: 20個貝殼
+  step3_en: 4 bags, 5 each
+  step3_zh: 4袋，每袋5个
+  step3_zh_hk: 4袋，每袋5個
+  s1_en: Write a times sentence.
+  s1_zh: 写下乘法算式。
+  s1_zh_hk: 寫低乘法算式。
+  s2_en: Write the total with the unit. 20 shells.
+  s2_zh: 总数要带单位。20个贝壳。
+  s2_zh_hk: 總數要帶單位。20個貝殼。
+  s3_en: Say what 4 and 5 count. The total alone is not enough.
+  s3_zh: 说说4和5各数什么。只写对总数还不够。
+  s3_zh_hk: 講下4同5各數咩。淨係寫啱總數仲唔夠。
+
+- id: your-story
+  visual: steps
+  layout: rows
+  seconds: 8
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: A real story
+  title_zh: 用实物编一题
+  title_zh_hk: 用實物砌一題
+  step1_en: Make up a story
+  step1_zh: 编一个情境
+  step1_zh_hk: 砌一個情境
+  step2_en: A classmate builds it
+  step2_zh: 同学来摆
+  step2_zh_hk: 同學嚟擺
+  step3_en: Use real objects
+  step3_zh: 用桌上的实物
+  step3_zh_hk: 用檯上嘅實物
+  s1_en: Make up an equal-group story.
+  s1_zh: 编一个等量分组的情境。
+  s1_zh_hk: 砌一個等量分組嘅情境。
+  s2_en: A classmate can build the groups.
+  s2_zh: 请同学把这些组摆出来。
+  s2_zh_hk: 請同學將呢啲組擺出嚟。
+  s3_en: Use real objects on the table.
+  s3_zh: 用桌上的实物来做。
+  s3_zh_hk: 用檯上嘅實物嚟做。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Explain equal-group stories
+  title_zh: 解释等量分组情境
+  title_zh_hk: 解釋等量分組情境
+  cues:
+  - kind: groups
+    a: 5
+    n: 4
+  - kind: tiles
+    values: [5, 4, 20]
+  - kind: tiles
+    values: [2, 3, 4]
+  - kind: tiles
+    values: [20]
+  s1_en: Four bags. Five shells in each bag.
+  s1_zh: 四袋。每袋五个贝壳。
+  s1_zh_hk: 四袋。每袋五個貝殼。
+  s2_en: 4 times 5 is 20. 5 times 4 is 20 too.
+  s2_zh: 4乘5等于20。5乘4也是20。
+  s2_zh_hk: 4乘5等於20。5乘4都係20。
+  s3_en: Two, three, and four. Not a times sentence.
+  s3_zh: 两个、三个、四个。不是乘法。
+  s3_zh_hk: 兩個、三個、四個。唔係乘法。
+  s4_en: 20 shells. The total alone is not enough.
+  s4_zh: 一共20个贝壳。只写总数还不够。
+  s4_zh_hk: 一共20個貝殼。淨係寫總數仲唔夠。

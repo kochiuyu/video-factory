@@ -1,0 +1,113 @@
+# P2-NUM-18. Mirrors MathQuiz path facts / lesson p2-facts68.
+# Official titles: "Double to build 6 and 8 facts" / "用加倍建立6和8的算式" / "用加倍建立6和8的算式".
+# Six groups from three and three. 3 × 7 = 21, so 6 × 7 = 21 + 21 = 42. Seven in each group.
+# Eight groups from four and four. 4 × 6 = 24, so 8 × 6 = 24 + 24 = 48. Group size stays six.
+# From 6 × 4 to 7 × 4, add one tray of four, not one. 24 + 4 = 28.
+# https://github.com/kochiuyu/mathquiz p2-facts-data.js (id p2-facts68, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-18
+title_en: Double to build 6 and 8 facts
+title_zh: 用加倍建立6和8的算式
+title_zh_hk: 用加倍建立6和8的算式
+duration_target_s: 57
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Double to build 6 and 8 facts
+  title_zh: 用加倍建立6和8的算式
+  title_zh_hk: 用加倍建立6和8的算式
+  s1_en: 3 times 7 is 21. What is 6 times 7?
+  s1_zh: 3乘7等于21。6乘7是多少？
+  s1_zh_hk: 3乘7等於21。6乘7係幾多呀？
+
+- id: six-sevens
+  visual: animated
+  scene: equal_groups
+  mode: split
+  op: "+"
+  a: 6
+  b: 7
+  k: 3
+  seconds: 13
+  s1_en: Three groups of seven. 3 times 7 is 21.
+  s1_zh: 三组，每组七个。3乘7等于21。
+  s1_zh_hk: 三組，每組七個。3乘7等於21。
+  s2_en: Another three groups. Still seven in each.
+  s2_zh: 再加三组。每组还是七个。
+  s2_zh_hk: 再加三組。每組仲係七個。
+  s3_en: 21 + 21 = 42. 6 times 7 is 42.
+  s3_zh: 21加21等于42。6乘7等于42。
+  s3_zh_hk: 21加21等於42。6乘7等於42。
+
+- id: eight-sixes
+  visual: animated
+  scene: equal_groups
+  mode: split
+  op: "+"
+  a: 8
+  b: 6
+  k: 4
+  seconds: 13
+  s1_en: Four groups of six. 4 times 6 is 24.
+  s1_zh: 四组，每组六个。4乘6等于24。
+  s1_zh_hk: 四組，每組六個。4乘6等於24。
+  s2_en: Double the groups. Each group stays six.
+  s2_zh: 组数加倍。每组还是六个。
+  s2_zh_hk: 組數加倍。每組仲係六個。
+  s3_en: 24 + 24 = 48. 8 times 6 is 48.
+  s3_zh: 24加24等于48。8乘6等于48。
+  s3_zh_hk: 24加24等於48。8乘6等於48。
+
+- id: one-more-tray
+  visual: animated
+  scene: equal_groups
+  mode: facts
+  action: neighbour
+  each: 4
+  groups: 6
+  more: 1
+  seconds: 13
+  s1_en: Six groups of four. 6 times 4 is 24.
+  s1_zh: 六组，每组四个。6乘4等于24。
+  s1_zh_hk: 六組，每組四個。6乘4等於24。
+  s2_en: One more tray adds four, not one.
+  s2_zh: 再加一盘，是加四，不是加一。
+  s2_zh_hk: 再加一盤，係加四，唔係加一。
+  s3_en: 24 + 4 = 28. 7 times 4 is 28.
+  s3_zh: 24加4等于28。7乘4等于28。
+  s3_zh_hk: 24加4等於28。7乘4等於28。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 12
+  title_en: Double to build 6 and 8 facts
+  title_zh: 用加倍建立6和8的算式
+  title_zh_hk: 用加倍建立6和8的算式
+  cues:
+  - kind: tiles
+    values: [21, 21, 42]
+  - kind: tiles
+    values: [24, 24, 48]
+  - kind: tiles
+    values: [24, 4, 28]
+  - kind: tiles
+    values: [7, 4, 28]
+  s1_en: 6 times 7 is 42. That is 21 plus 21.
+  s1_zh: 6乘7等于42。就是21加21。
+  s1_zh_hk: 6乘7等於42。就係21加21。
+  s2_en: 8 times 6 is 48. That is 24 plus 24.
+  s2_zh: 8乘6等于48。就是24加24。
+  s2_zh_hk: 8乘6等於48。就係24加24。
+  s3_en: From 24, add four. Not one.
+  s3_zh: 从24再加四。不是加一。
+  s3_zh_hk: 由24再加四。唔係加一。
+  s4_en: 7 times 4 is 28.
+  s4_zh: 7乘4等于28。
+  s4_zh_hk: 7乘4等於28。

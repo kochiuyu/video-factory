@@ -260,7 +260,7 @@ def cache_key(
             "marks": marks or [],
             # Bump when a scene's motion changes but the spec does not, so a
             # cached silent clip cannot keep an old hop.
-            "motion": 6,
+            "motion": 7,
             "lang": label_lang(lang),
             "frame": [int(frame[0]), int(frame[1])],
             "manim": str(manim_version),
@@ -2960,9 +2960,14 @@ def _scene_types() -> dict:
             if kind == "rows":
                 return self._cue_rows()
             if kind == "four":
-                return self._cue_four(
-                    int(picture[1]), int(picture[2]), int(picture[3]), int(picture[4]), latin, cjk,
+                parts = (
+                    int(picture[1]), int(picture[2]), int(picture[3]), int(picture[4]),
                 )
+                # 1000 as a place picture is one block beside three big 0 tiles.
+                # Draw ten hundreds and the digits instead.
+                if parts == (1, 0, 0, 0):
+                    return self._cue_labelled_thousand(latin, cjk)
+                return self._cue_four(*parts, latin, cjk)
             if kind == "places":
                 return self._cue_places(int(picture[1]), int(picture[2]), int(picture[3]), latin, cjk)
             if kind == "tens":
@@ -3135,6 +3140,37 @@ def _scene_types() -> dict:
             ring.set_fill(opacity=0)
             loose = VGroup(dot, ring)
             return VGroup(group, loose).arrange(RIGHT, buff=0.14)
+
+        def _cue_labelled_thousand(self, latin: str, cjk: str):
+            """Ten hundred-squares equal one thousand, with the digits 1000.
+
+            A four-place cue of 1000 is one block beside three large 0 tiles,
+            which reads as 000. This cue does not draw those tiles.
+            """
+
+            def flat():
+                return RoundedRectangle(
+                    width=0.12, height=0.12, corner_radius=0.02,
+                    stroke_color=NAVY, stroke_width=1.2,
+                    fill_color=GREEN, fill_opacity=1,
+                )
+
+            grids = VGroup(*[flat() for _ in range(10)])
+            grids.arrange_in_grid(rows=2, cols=5, buff=0.02)
+            eq = styled("=", latin, cjk, 36)
+            front = RoundedRectangle(
+                width=0.36, height=0.36, corner_radius=0.04,
+                stroke_color=NAVY, stroke_width=1.6,
+                fill_color=GREEN, fill_opacity=1,
+            )
+            back = front.copy().shift(RIGHT * 0.05 + UP * 0.05)
+            stack = VGroup(back, front)
+            top = VGroup(grids, eq, stack).arrange(RIGHT, buff=0.08)
+            num = styled("1000", latin, cjk, 42)
+            group = VGroup(top, num).arrange(DOWN, buff=0.06)
+            group.vf_share = None
+            group.vf_labelled_thousand = True
+            return group
 
         def _cue_four(self, thousands: int, hundreds: int, tens: int, ones: int, latin: str, cjk: str):
             """A small four-place cue. An empty place is a 0, not a missing column."""
@@ -4122,7 +4158,11 @@ def _scene_types() -> dict:
             group.arrange_in_grid(rows=(count + cols - 1) // cols, cols=cols, buff=buff)
             return group
 
+        def _cjk_heading(self, name: str) -> bool:
+            return any("\u4e00" <= ch <= "\u9fff" for ch in str(name))
+
         def _four_picture(self, count, latin, cjk, places, *, unit, portrait):
+            """Place models only. Headings are mounted after the models are fitted."""
             thousands, rem = divmod(int(count), 1000)
             hundreds, rem = divmod(rem, 100)
             tens, ones = divmod(rem, 10)
@@ -4134,30 +4174,171 @@ def _scene_types() -> dict:
             columns = []
             column_map = {}
             zeros = []
-            for kind, n, name in zip(kinds, counts, names):
-                head = self._label(name, latin, cjk, 0.85)
+            for kind, n in zip(kinds, counts):
                 if n <= 0:
                     models = self._zero_mat(latin, cjk, max(unit * 1.35, 0.62))
                     zeros.append(models)
                 else:
                     models = self._models(kind, n, unit)
-                cap = max(float(models.width), unit * 1.2)
-                if float(head.width) > cap > 0:
-                    head.scale(cap / float(head.width))
-                col = VGroup(head, models).arrange(DOWN, buff=0.08)
-                columns.append(col)
-                column_map[kind] = col
+                columns.append(models)
+                column_map[kind] = models
             if portrait:
+                # The lower headings, including 十位, sit in the gap under the top row.
+                gap = _ordinal_label_height() + 0.18
                 grid = VGroup(
-                    VGroup(columns[0], columns[1]).arrange(RIGHT, buff=0.18),
-                    VGroup(columns[2], columns[3]).arrange(RIGHT, buff=0.18),
-                ).arrange(DOWN, buff=0.16)
+                    VGroup(columns[0], columns[1]).arrange(RIGHT, buff=0.28),
+                    VGroup(columns[2], columns[3]).arrange(RIGHT, buff=0.28),
+                ).arrange(DOWN, buff=gap)
             else:
                 grid = VGroup(*columns).arrange(RIGHT, buff=0.18)
             grid.vf_columns = column_map
             grid.vf_zeros = zeros
             grid.vf_counts = counts
+            grid.vf_names = names
+            grid.vf_heads = []
             return grid
+
+        def _mount_place_heads(self, pic, latin, cjk):
+            """Put place names above the fitted models.
+
+            Chinese names stay at the label floor. Scaling them with the
+            blocks turns 十 into a plus. English names may shrink to the
+            column, which already keeps 10 readable.
+            """
+            names = list(getattr(pic, "vf_names", []) or [])
+            if len(names) < 4:
+                return []
+            for old in list(getattr(pic, "vf_heads", []) or []):
+                if old in pic.submobjects:
+                    pic.remove(old)
+            kinds = ("thousands", "hundreds", "tens", "ones")
+            floor = _ordinal_label_height()
+            heads = []
+            for kind, name in zip(kinds, names):
+                models = pic.vf_columns[kind]
+                # Noto's 十 is a symmetric cross and reads as a plus above the
+                # blocks. 十位 keeps the same place and shows the vertical stroke.
+                shown = "十位" if str(name) == "十" else str(name)
+                head = self._label(shown, latin, cjk, 1.0 if self._cjk_heading(shown) else 0.85)
+                head.vf_text = shown
+                head.vf_place_head = True
+                if not self._cjk_heading(name):
+                    cap = max(float(models.width), floor * 1.15)
+                    if float(head.width) > cap > 0:
+                        head.scale(cap / float(head.width))
+                head.next_to(models, UP, buff=0.06)
+                pic.add(head)
+                models.vf_head = head
+                heads.append(head)
+            pic.vf_heads = heads
+            self._uncollide_cjk_heads(heads)
+            self._keep_heads_off_models(pic)
+            return heads
+
+        def _overlaps(self, a, b, pad: float = 0.02) -> bool:
+            return (
+                float(a.get_right()[0]) > float(b.get_left()[0]) + pad
+                and float(a.get_left()[0]) < float(b.get_right()[0]) - pad
+                and float(a.get_top()[1]) > float(b.get_bottom()[1]) + pad
+                and float(a.get_bottom()[1]) < float(b.get_top()[1]) - pad
+            )
+
+        def _keep_heads_off_models(self, pic):
+            """A wide 十位 must not cover another column's blocks."""
+            floor = _ordinal_label_height() * 0.78
+            columns = list(pic.vf_columns.values())
+            for head in pic.vf_heads:
+                own = next((col for col in columns if getattr(col, "vf_head", None) is head), None)
+                anchor = own.get_top() if own is not None else head.get_bottom()
+                for _ in range(8):
+                    hit = any(
+                        col is not own and self._overlaps(head, col)
+                        for col in columns
+                    )
+                    if not hit or float(head.height) <= floor:
+                        break
+                    head.scale(0.88, about_point=anchor)
+
+        def _remember_place_heads(self, *pics):
+            held = []
+            for pic in pics:
+                held.extend(getattr(pic, "vf_heads", []) or [])
+            self.vf_place_heads = held
+
+        def _bound_ring(self, mobs, stroke_width=7):
+            mobs = [mob for mob in mobs if mob is not None]
+            left = min(float(mob.get_left()[0]) for mob in mobs) - 0.06
+            right = max(float(mob.get_right()[0]) for mob in mobs) + 0.06
+            bottom = min(float(mob.get_bottom()[1]) for mob in mobs) - 0.06
+            top = max(float(mob.get_top()[1]) for mob in mobs) + 0.06
+            rect = Rectangle(
+                width=max(0.12, right - left),
+                height=max(0.12, top - bottom),
+                stroke_color=GOLD,
+                stroke_width=stroke_width,
+                fill_opacity=0,
+            )
+            rect.move_to([(left + right) / 2.0, (bottom + top) / 2.0, 0])
+            rect.set_fill(opacity=0)
+            return rect
+
+        def _uncollide_cjk_heads(self, heads):
+            """Shrink Chinese headings together if a fitted row would overlap."""
+            cjk = [head for head in heads if self._cjk_heading(getattr(head, "vf_text", ""))]
+            if len(cjk) < 2:
+                return
+            floor = _ordinal_label_height() * 0.92
+
+            def rows_of():
+                pending = sorted(cjk, key=lambda mob: float(mob.get_center()[1]), reverse=True)
+                grouped = []
+                while pending:
+                    top = float(pending[0].get_center()[1])
+                    band = [mob for mob in pending if abs(float(mob.get_center()[1]) - top) < 0.2]
+                    pending = [mob for mob in pending if mob not in band]
+                    grouped.append(sorted(band, key=lambda mob: float(mob.get_center()[0])))
+                return grouped
+
+            for _ in range(8):
+                crowded = False
+                for row in rows_of():
+                    for left, right in zip(row, row[1:]):
+                        if float(left.get_right()[0]) + 0.03 > float(right.get_left()[0]):
+                            crowded = True
+                            break
+                if not crowded:
+                    return
+                if min(float(head.height) for head in cjk) <= floor:
+                    return
+                for head in cjk:
+                    head.scale(0.92, about_point=head.get_bottom())
+
+        def _restore_cjk_place_heads(self, *pics):
+            """Seat can scale a stack. Put Chinese headings back on the floor."""
+            target = _ordinal_label_height()
+            for pic in pics:
+                heads = [
+                    head for head in (getattr(pic, "vf_heads", []) or [])
+                    if self._cjk_heading(getattr(head, "vf_text", ""))
+                ]
+                for head in heads:
+                    height = float(head.height)
+                    if target * 0.98 > height > 0:
+                        head.scale(target / height, about_point=head.get_bottom())
+                self._uncollide_cjk_heads(heads)
+                self._keep_heads_off_models(pic)
+
+        def _fit_models(self, pic, max_w: float, max_h: float):
+            if float(pic.height) > max_h > 0.3:
+                pic.scale(max_h / float(pic.height))
+            self._fit_width(pic, max_w)
+            return pic
+
+        def _with_head(self, mob):
+            head = getattr(mob, "vf_head", None)
+            if head is None:
+                return [mob]
+            return [mob, head]
 
         def _four_digits(self, labels, latin, cjk, title):
             count = int(labels.get("count") or 0)
@@ -4173,20 +4354,23 @@ def _scene_types() -> dict:
                 unit = 0.34 if portrait else 0.4
             pic = self._four_picture(count, latin, cjk, places, unit=unit, portrait=portrait)
             number = self._label(str(count), latin, cjk, 1.45)
+            head_h = _ordinal_label_height()
             if also is None:
-                self._fit_picture(pic, title, number, max_w, max_h)
+                room = max_h - float(title.height) - float(number.height) - head_h - 0.55
+                self._fit_models(pic, max_w * 0.96, room)
+                self._mount_place_heads(pic, latin, cjk)
                 stack = self._seat(VGroup(title, pic, number).arrange(DOWN, buff=0.16))
+                self._restore_cjk_place_heads(pic)
                 focus_ring = None
                 if focus in getattr(pic, "vf_columns", {}):
-                    focus_ring = SurroundingRectangle(
-                        pic.vf_columns[focus], color=GOLD, buff=0.06, stroke_width=7,
-                    )
-                    focus_ring.set_fill(opacity=0)
+                    column = pic.vf_columns[focus]
+                    focus_ring = self._bound_ring(self._with_head(column), stroke_width=7)
                     focus_ring.set_stroke(opacity=0)
                 title.set_opacity(0)
                 number.set_opacity(0)
                 for col in pic.vf_columns.values():
-                    col.set_opacity(0)
+                    for mob in self._with_head(col):
+                        mob.set_opacity(0)
                 self.add(stack)
                 if focus_ring is not None:
                     self.add(focus_ring)
@@ -4194,8 +4378,10 @@ def _scene_types() -> dict:
                 self.vf_number = number
                 self.vf_title = title
                 self.vf_focus = focus_ring
-                thousands = pic.vf_columns["thousands"]
-                rest = [pic.vf_columns[name] for name in ("hundreds", "tens", "ones")]
+                thousands = self._with_head(pic.vf_columns["thousands"])
+                rest = []
+                for name in ("hundreds", "tens", "ones"):
+                    rest.extend(self._with_head(pic.vf_columns[name]))
 
                 def reveal(mobs, ring=None):
                     def play(mobs=mobs, ring=ring):
@@ -4206,22 +4392,30 @@ def _scene_types() -> dict:
                     return play
 
                 if focus == "thousands":
-                    self.spend_each(0, [reveal([title, thousands], focus_ring)])
+                    self.spend_each(0, [reveal([title, *thousands], focus_ring)])
                     self.spend_each(1, [reveal(rest)])
                 elif focus_ring is not None:
-                    self.spend_each(0, [reveal([title, thousands])])
+                    self.spend_each(0, [reveal([title, *thousands])])
                     self.spend_each(1, [reveal(rest, focus_ring)])
                 else:
-                    self._show(0, title, thousands)
+                    self._show(0, title, *thousands)
                     self._show(1, *rest)
                 self._show(2, number)
+                self._remember_place_heads(pic)
                 return
 
             other = self._four_picture(int(also), latin, cjk, places, unit=unit, portrait=portrait)
             other_num = self._label(str(int(also)), latin, cjk, 1.35)
-            left = VGroup(pic, number).arrange(DOWN, buff=0.1)
-            right = VGroup(other, other_num).arrange(DOWN, buff=0.1)
             note = self._label(str(labels.get("zero_note") or "0"), latin, cjk, 1.0)
+            head_rows = 2 if portrait else 1
+            room = max_h - float(title.height) - float(note.height) - head_h * head_rows - 0.6
+            model_cap = max_w * (0.96 if portrait else 0.46)
+            self._fit_models(pic, model_cap, room / (2 if portrait else 1))
+            self._fit_models(other, model_cap, room / (2 if portrait else 1))
+            self._mount_place_heads(pic, latin, cjk)
+            self._mount_place_heads(other, latin, cjk)
+            left = VGroup(pic, number)
+            right = VGroup(other, other_num)
             pair = VGroup(left, right)
             across = DOWN if portrait else RIGHT
 
@@ -4231,16 +4425,8 @@ def _scene_types() -> dict:
                 pair.arrange(across, buff=0.16 if portrait else 0.28)
 
             pack()
-            room = max_h - float(title.height) - float(note.height) - 0.55
-            for _ in range(8):
-                if float(pair.height) <= room and float(pair.width) <= max_w * 0.96:
-                    break
-                for board in (pic, other):
-                    if float(board.height) > 0.2:
-                        board.scale(0.84)
-                pack()
-            self._fit_width(pair, max_w * 0.96)
             stack = self._seat(VGroup(title, pair, note).arrange(DOWN, buff=0.14))
+            self._restore_cjk_place_heads(pic, other)
             zero_rings = []
             for board in (pic, other):
                 for mat in getattr(board, "vf_zeros", []):
@@ -4260,6 +4446,7 @@ def _scene_types() -> dict:
                 self.spend(2, AnimationGroup(note.animate.set_opacity(1), *[Create(box) for box in zero_rings]))
             else:
                 self._show(2, note)
+            self._remember_place_heads(pic, other)
 
         def _exchange(self, labels, latin, cjk, title):
             ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
@@ -4867,7 +5054,10 @@ def _scene_types() -> dict:
                 pair = VGroup(left_card, right_card)
             _arrange_pair()
             _left, _right, _bot, _top, max_w, max_h = self._limits()
-            room = max_h - float(title.height) - 0.45
+            four_cards = [card for card in (left_card, right_card) if getattr(card[1], "vf_names", None)]
+            head_h = _ordinal_label_height() if four_cards else 0.0
+            extra = head_h * (len(four_cards) if portrait else (1 if four_cards else 0))
+            room = max_h - float(title.height) - extra - 0.45
             # Three-digit place pictures shrink on their own. The numerals
             # stay at the label floor. Smaller compares keep the old scale.
             if a > 100 or b > 100:
@@ -4881,8 +5071,13 @@ def _scene_types() -> dict:
                     _arrange_pair()
             elif float(pair.height) > room > 0.4:
                 pair.scale(room / float(pair.height))
+            for card in four_cards:
+                self._mount_place_heads(card[1], latin, cjk)
+            _arrange_pair()
             self._fit_width(pair, max_w * 0.96)
             stack = self._seat(VGroup(title, pair).arrange(DOWN, buff=0.24))
+            self._restore_cjk_place_heads(*(card[1] for card in four_cards))
+            self._remember_place_heads(*(card[1] for card in four_cards))
             ring = None
             if a != b:
                 winner = left_num if a > b else right_num
@@ -4894,8 +5089,7 @@ def _scene_types() -> dict:
                     column = getattr(card[1], "vf_columns", {}).get(place)
                     if column is None:
                         continue
-                    box = SurroundingRectangle(column, color=GOLD, buff=0.05, stroke_width=6)
-                    box.set_fill(opacity=0)
+                    box = self._bound_ring(self._with_head(column), stroke_width=6)
                     place_rings.append(box)
             fading = [title, left_card, right_card]
             if sign is not None:

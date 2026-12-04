@@ -3088,8 +3088,8 @@ class SceneRegistryTest(unittest.TestCase):
             row.update(extra)
             return row
 
-        def render(beat, w, h):
-            spec = scene_spec(beat, "en")
+        def render(beat, w, h, lang="en"):
+            spec = scene_spec(beat, lang)
             scene = _make_scene(spec, [0.3] * step_count(beat))
             with tempconfig({
                 "pixel_width": w,
@@ -3152,6 +3152,83 @@ class SceneRegistryTest(unittest.TestCase):
                     self.assertEqual(getattr(scene.vf_sign, "text", "").replace(" ", ""), "<")
                 if name == "gt":
                     self.assertEqual(getattr(scene.vf_sign, "text", "").replace(" ", ""), ">")
+
+        def texts_under(mob, found):
+            written = getattr(mob, "text", None)
+            if written:
+                found.append(str(written))
+            for sub in getattr(mob, "submobjects", []) or []:
+                texts_under(sub, found)
+
+        def labelled_thousand(mob):
+            if getattr(mob, "vf_labelled_thousand", False):
+                return mob
+            children = list(getattr(mob, "mobjects", []) or []) + list(getattr(mob, "submobjects", []) or [])
+            for sub in children:
+                found = labelled_thousand(sub)
+                if found is not None:
+                    return found
+            return None
+
+        # Chinese tens headings stay at the label floor, so 十 is not a plus.
+        cjk_beats = [
+            ("2034", samples[1][1]),
+            ("3204", samples[2][1]),
+            ("2040", samples[3][1]),
+            ("lt", samples[12][1]),
+            ("gt", samples[11][1]),
+        ]
+        for lang in ("zh", "zh_hk"):
+            for w, h in ((1920, 1080), (1080, 1920)):
+                unit = h / 8.0
+                floor = 46 if w > h else 52
+                for name, beat in cjk_beats:
+                    scene = render(beat, w, h, lang)
+                    inside(scene, w, h, f"{name} {lang} {w}x{h}")
+                    tens = [
+                        head for head in (getattr(scene, "vf_place_heads", []) or [])
+                        if getattr(head, "text", "") == "十位"
+                    ]
+                    self.assertTrue(tens, f"{name} {lang} {w}x{h}")
+                    for head in tens:
+                        self.assertGreaterEqual(
+                            float(head.height) * unit, floor - 1, f"{name} {lang} {w}x{h}",
+                        )
+
+        takeaway = spoken(
+            scene="lesson_takeaway",
+            motif="ten_frame",
+            title_en="Ten hundreds",
+            title_zh="十个百",
+            title_zh_hk="十個百",
+            cues=[
+                {"kind": "tens", "count": 1000},
+                {"kind": "tiles", "values": [200]},
+                {"kind": "tens", "count": 2034},
+            ],
+            s1_en="Ten hundreds make one thousand.",
+            s2_en="It means 200.",
+            s3_en="In 2034, the 2 means 2000.",
+            s1_zh="十个百是一千。",
+            s2_zh="它表示200。",
+            s3_zh="2034的2是2000。",
+            s1_zh_hk="十個百係一千。",
+            s2_zh_hk="佢表示200。",
+            s3_zh_hk="2034嘅2係2000。",
+        )
+        for w, h in ((1920, 1080), (1080, 1920)):
+            scene = render(takeaway, w, h, "zh")
+            inside(scene, w, h, f"takeaway {w}x{h}")
+            cue = labelled_thousand(scene)
+            self.assertIsNotNone(cue, f"takeaway {w}x{h}")
+            written = []
+            texts_under(cue, written)
+            self.assertIn("1000", written, f"takeaway {w}x{h}")
+            self.assertNotIn("0", written, f"takeaway {w}x{h}")
+            tile = []
+            for mob in scene.mobjects:
+                texts_under(mob, tile)
+            self.assertIn("200", tile)
 
     def test_thousands_lessons_keep_the_official_examples(self):
         titles = {

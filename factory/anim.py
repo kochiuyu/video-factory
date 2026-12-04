@@ -6467,14 +6467,18 @@ def _scene_types() -> dict:
             word = self._label(labels.get("multiply") or "", latin, cjk)
             product = self._label(labels.get("product") or "", latin, cjk)
             product_num = self._label(str(labels.get("total") or ""), latin, cjk)
-            product_row = VGroup(word, product, product_num).arrange(RIGHT, buff=0.14)
+            # A wide gap keeps "× sign" from reading as one phrase with "product 12".
+            callout = VGroup(product, product_num).arrange(RIGHT, buff=0.12)
+            product_row = VGroup(word, callout).arrange(RIGHT, buff=0.62)
             footer = VGroup(added, times, product_row).arrange(DOWN, buff=0.1)
             picture = VGroup(row, ring)
             self._seat(title, picture, footer)
             self._hide(title, times, word, product, product_num)
             self.add(title, picture, footer)
             self.vf_dots = dots
+            self.vf_sign = word
             self.vf_product = product
+            self.vf_product_num = product_num
             self.spend(0, self._on(title), self._on(row), self._on(added))
 
             def show_times(ring=ring, times=times, word=word):

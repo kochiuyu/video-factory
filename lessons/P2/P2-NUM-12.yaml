@@ -53,7 +53,7 @@ beats:
   s1_zh_hk: 呢三盤係兩個、三個、四個。
   s2_en: The total is nine.
   s2_zh: 一共是九个。
-  s2_zh_hk: 一齊係九個。
+  s2_zh_hk: 一共係九個。
   s3_en: The groups are not equal.
   s3_zh: 每组不一样。不是相等的组。
   s3_zh_hk: 每組唔同。唔係相等嘅組。
@@ -102,7 +102,7 @@ beats:
   s2_zh_hk: 兩個、三個、四個。唔相等。
   s3_en: The total is nine.
   s3_zh: 一共是九个。
-  s3_zh_hk: 一齊係九個。
+  s3_zh_hk: 一共係九個。
   s4_en: Three groups of three. Still nine.
   s4_zh: 三组，每组三个。还是九个。
   s4_zh_hk: 三組，每組三個。仲係九個。

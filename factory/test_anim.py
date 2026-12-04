@@ -2215,13 +2215,19 @@ class SceneRegistryTest(unittest.TestCase):
             equal_groups_counts(beat(mode="array", action="count", rows=3, cols=4)),
             [(1, 3), (2, 4)],
         )
-        zh = labels_for(beat(mode="sentence", action="write", groups=3, each=4), "zh")
-        hk = labels_for(beat(mode="sentence", action="write", groups=3, each=4), "zh_hk")
+        written_labels = beat(mode="sentence", action="write", groups=3, each=4)
+        en = labels_for(written_labels, "en")
+        zh = labels_for(written_labels, "zh")
+        hk = labels_for(written_labels, "zh_hk")
+        self.assertEqual(en["multiply"], "× sign")
         self.assertEqual(zh["add_tokens"], ["4", "+", "4", "+", "4", "=", "12"])
         self.assertEqual(zh["times_tokens"], ["3", "×", "4", "=", "12"])
         self.assertEqual(zh["multiply"], "乘号")
         self.assertEqual(hk["multiply"], "乘號")
         self.assertEqual(hk["product"], "積")
+        contrast = beat(mode="sentence", action="contrast", groups=3, each=4)
+        self.assertEqual(labels_for(contrast, "zh")["title"], "不是相加")
+        self.assertEqual(labels_for(contrast, "zh_hk")["title"], "唔係相加")
         self.assertNotIn("個", _label_text(zh))
         self.assertEqual(sorted({ch for ch in _label_text(hk) if ch in LEAK}), [])
         turn = labels_for(beat(mode="array", action="turn", rows=3, cols=4), "zh_hk")
@@ -2257,6 +2263,9 @@ class SceneRegistryTest(unittest.TestCase):
                 traditional = _label_text(labels_for(item, "zh_hk"))
                 self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
         twelve = load_lesson(P2 / "P2-NUM-12.yaml")
+        by_id = {item["id"]: item for item in twelve["beats"]}
+        self.assertEqual(by_id["not-equal"]["s2_zh_hk"], "一共係九個。")
+        self.assertEqual(by_id["takeaway"]["s3_zh_hk"], "一共係九個。")
         self.assertEqual(
             [(item.get("mode"), item.get("counts"), item.get("groups"), item.get("each")) for item in twelve["beats"] if item.get("scene") == "equal_groups"],
             [("groups", None, 3, 4), ("unequal", [2, 3, 4], None, None), ("rearrange", [2, 3, 4], None, 3)],
@@ -2362,6 +2371,10 @@ class SceneRegistryTest(unittest.TestCase):
         for row in pictures:
             drawn = render(row, 1920, 1080)
             assert_clear(drawn, 1920, 1080)
+            if row.get("action") == "write":
+                sign_gap = float(drawn.vf_product.get_left()[0] - drawn.vf_sign.get_right()[0])
+                number_gap = float(drawn.vf_product_num.get_left()[0] - drawn.vf_product.get_right()[0])
+                self.assertGreater(sign_gap, number_gap * 2, "the × sign callout needs a clear gap before the product")
         for row in (
             beat(mode="unequal", counts=[2, 3, 4]),
             beat(mode="array", action="turn", rows=3, cols=4),

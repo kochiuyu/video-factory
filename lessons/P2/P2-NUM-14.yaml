@@ -1,0 +1,110 @@
+# P2-NUM-14. Mirrors MathQuiz path multiply / lesson p2-arrays.
+# Official titles: "Turn rows and columns" / "转动行与列" / "轉動行與列".
+# Three rows of four are also four columns of three. Count rows, then columns.
+# Turn the array. No counter is added or removed, so 3 × 4 = 4 × 3 = 12.
+# Both orders give the same product. Another pair: 2 × 5. Rows and each row stay distinct.
+# https://github.com/kochiuyu/mathquiz p2-multiply-data.js (id p2-arrays, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-14
+title_en: Turn rows and columns
+title_zh: 转动行与列
+title_zh_hk: 轉動行與列
+duration_target_s: 58
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Turn rows and columns
+  title_zh: 转动行与列
+  title_zh_hk: 轉動行與列
+  s1_en: Three rows of four. What if we turn it?
+  s1_zh: 三行，每行四个。转一下会怎样？
+  s1_zh_hk: 三行，每行四個。轉一轉會點樣呀？
+
+- id: by-rows
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: count
+  rows: 3
+  cols: 4
+  seconds: 13
+  s1_en: Three rows. Four in each row.
+  s1_zh: 三行。每行四个。
+  s1_zh_hk: 三行。每行四個。
+  s2_en: Count the rows. Four, eight, twelve.
+  s2_zh: 按行数。四、八、十二。
+  s2_zh_hk: 按行數。四、八、十二。
+  s3_en: Four columns of three. Three, six, nine, twelve.
+  s3_zh: 四列，每列三个。三、六、九、十二。
+  s3_zh_hk: 四列，每列三個。三、六、九、十二。
+
+- id: turn-array
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: turn
+  rows: 3
+  cols: 4
+  seconds: 13
+  s1_en: Watch one counter. Turn the whole array.
+  s1_zh: 盯住一个圆片。转动整个排列。
+  s1_zh_hk: 望實一個圓片。轉動成個排列。
+  s2_en: Now it is four rows of three.
+  s2_zh: 现在是四行，每行三个。
+  s2_zh_hk: 而家係四行，每行三個。
+  s3_en: None added or taken away. 3 times 4 equals 4 times 3. Both are 12.
+  s3_zh: 没有添，也没有拿走。3乘4等于4乘3，都是12。
+  s3_zh_hk: 冇加，亦冇攞走。3乘4等於4乘3，都係12。
+
+- id: two-fives
+  visual: animated
+  scene: equal_groups
+  mode: array
+  action: pair
+  rows: 2
+  cols: 5
+  seconds: 12
+  s1_en: Two rows of five.
+  s1_zh: 再看两行，每行五个。
+  s1_zh_hk: 再睇兩行，每行五個。
+  s2_en: Two counts the rows. Five counts each row.
+  s2_zh: 2是行数。5是每行的个数。
+  s2_zh_hk: 2係行數。5係每行嘅個數。
+  s3_en: 2 times 5 equals 5 times 2. Both are 10.
+  s3_zh: 2乘5等于5乘2，都是10。
+  s3_zh_hk: 2乘5等於5乘2，都係10。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Turn rows and columns
+  title_zh: 转动行与列
+  title_zh_hk: 轉動行與列
+  cues:
+  - kind: tiles
+    values: [3, 4, 12]
+  - kind: tiles
+    values: [4, 3, 12]
+  - kind: tiles
+    values: [12]
+  - kind: tiles
+    values: [2, 5, 10]
+  s1_en: Three rows of four. Four columns of three.
+  s1_zh: 三行四个。四列三个。
+  s1_zh_hk: 三行四個。四列三個。
+  s2_en: 3 times 4 is 12.
+  s2_zh: 3乘4等于12。
+  s2_zh_hk: 3乘4等於12。
+  s3_en: 4 times 3 is 12. Same counters.
+  s3_zh: 4乘3等于12。还是这些圆片。
+  s3_zh_hk: 4乘3等於12。仲係呢啲圓片。
+  s4_en: Two rows of five. 2 times 5 is 10.
+  s4_zh: 两行五个。2乘5等于10。
+  s4_zh_hk: 兩行五個。2乘5等於10。

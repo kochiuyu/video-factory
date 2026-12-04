@@ -1,0 +1,111 @@
+# P2-NUM-15. Mirrors MathQuiz path multiply / lesson p2-firstfacts.
+# Official titles: "Build facts with 2, 5 and 10" / "用2、5和10建立乘法算式" / "用2、5和10建立乘法算式".
+# Four groups of two: 2, 4, 6, 8, so 4 × 2 = 8. One more group: 5 × 2 = 10.
+# Three groups of five: 5, 10, 15. A fourth group: 4 × 5 = 20.
+# Groups of ten: 10, 20, 30, 40, so 4 × 10 = 40. Add ten again: 5 × 10 = 50.
+# Other facts, and ×1 and ×0, come later. Do not teach them here.
+# https://github.com/kochiuyu/mathquiz p2-multiply-data.js (id p2-firstfacts, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-15
+title_en: Build facts with 2, 5 and 10
+title_zh: 用2、5和10建立乘法算式
+title_zh_hk: 用2、5和10建立乘法算式
+duration_target_s: 57
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Build facts with 2, 5 and 10
+  title_zh: 用2、5和10建立乘法算式
+  title_zh_hk: 用2、5和10建立乘法算式
+  s1_en: Four groups of two. What comes next?
+  s1_zh: 四组，每组两个。再加一组呢？
+  s1_zh_hk: 四組，每組兩個。再加一組呢？
+
+- id: twos
+  visual: animated
+  scene: equal_groups
+  mode: facts
+  each: 2
+  groups: 4
+  more: 1
+  seconds: 12
+  s1_en: Two, four, six, eight.
+  s1_zh: 二、四、六、八。
+  s1_zh_hk: 二、四、六、八。
+  s2_en: 4 times 2 is 8.
+  s2_zh: 4乘2等于8。
+  s2_zh_hk: 4乘2等於8。
+  s3_en: One more group adds two. 5 times 2 is 10.
+  s3_zh: 再加一组，就是加2。5乘2等于10。
+  s3_zh_hk: 再加一組，就係加2。5乘2等於10。
+
+- id: fives
+  visual: animated
+  scene: equal_groups
+  mode: facts
+  each: 5
+  groups: 3
+  more: 1
+  seconds: 12
+  s1_en: Five, ten, fifteen.
+  s1_zh: 五、十、十五。
+  s1_zh_hk: 五、十、十五。
+  s2_en: 3 times 5 is 15.
+  s2_zh: 3乘5等于15。
+  s2_zh_hk: 3乘5等於15。
+  s3_en: One more group adds five. 4 times 5 is 20.
+  s3_zh: 再加一组，就是加5。4乘5等于20。
+  s3_zh_hk: 再加一組，就係加5。4乘5等於20。
+
+- id: tens
+  visual: animated
+  scene: equal_groups
+  mode: facts
+  each: 10
+  groups: 4
+  more: 1
+  seconds: 13
+  s1_en: Ten, twenty, thirty, forty.
+  s1_zh: 十、二十、三十、四十。
+  s1_zh_hk: 十、二十、三十、四十。
+  s2_en: 4 times 10 is 40.
+  s2_zh: 4乘10等于40。
+  s2_zh_hk: 4乘10等於40。
+  s3_en: Add ten again. 5 times 10 is 50.
+  s3_zh: 再加十。5乘10等于50。
+  s3_zh_hk: 再加十。5乘10等於50。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Build facts with 2, 5 and 10
+  title_zh: 用2、5和10建立乘法算式
+  title_zh_hk: 用2、5和10建立乘法算式
+  cues:
+  - kind: tiles
+    values: [2, 4, 6, 8, 10]
+  - kind: tiles
+    values: [5, 10, 15, 20]
+  - kind: tiles
+    values: [10, 20, 30, 40, 50]
+  - kind: tiles
+    values: [2, 5, 10]
+  s1_en: 4 times 2 is 8. Then 5 times 2 is 10.
+  s1_zh: 4乘2等于8。再加一组是10。
+  s1_zh_hk: 4乘2等於8。再加一組係10。
+  s2_en: 3 times 5 is 15. Then 4 times 5 is 20.
+  s2_zh: 3乘5等于15。再加一组是20。
+  s2_zh_hk: 3乘5等於15。再加一組係20。
+  s3_en: 4 times 10 is 40. Then 5 times 10 is 50.
+  s3_zh: 4乘10等于40。再加一组是50。
+  s3_zh_hk: 4乘10等於40。再加一組係50。
+  s4_en: Twos, fives, and tens. Times 1 and times 0 come later.
+  s4_zh: 先学2、5和10。乘1和乘0以后再学。
+  s4_zh_hk: 先學2、5同10。乘1同乘0之後先學。

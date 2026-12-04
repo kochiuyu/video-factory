@@ -1,0 +1,92 @@
+# P2-NUM-13. Mirrors MathQuiz path multiply / lesson p2-repeated.
+# Official titles: "From repeated addition to ×" / "从连加到乘法" / "從連加到乘法".
+# Three trays of four: 4 + 4 + 4 = 12, one addend per tray.
+# Then 3 × 4 = 12. × is the multiplication sign. The product is 12, all the counters.
+# 3 + 4 = 7 adds only two numbers. 4 × 3 is also 12. The array is the next lesson.
+# https://github.com/kochiuyu/mathquiz p2-multiply-data.js (id p2-repeated, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-13
+title_en: From repeated addition to ×
+title_zh: 从连加到乘法
+title_zh_hk: 從連加到乘法
+duration_target_s: 45
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: From repeated addition to ×
+  title_zh: 从连加到乘法
+  title_zh_hk: 從連加到乘法
+  s1_en: Three trays of four. What is 3 times 4?
+  s1_zh: 三个盘，每盘四个。3乘4是多少？
+  s1_zh_hk: 三個盤，每盤四個。3乘4係幾多？
+
+- id: times-sentence
+  visual: animated
+  scene: equal_groups
+  mode: sentence
+  action: write
+  groups: 3
+  each: 4
+  seconds: 13
+  s1_en: One addend for each tray. 4 + 4 + 4 = 12.
+  s1_zh: 每盘一个加数。4加4加4等于12。
+  s1_zh_hk: 每盤一個加數。4加4加4等於12。
+  s2_en: 3 times 4 is 12. The sign is times.
+  s2_zh: 3乘4等于12。这个符号是乘号。
+  s2_zh_hk: 3乘4等於12。呢個符號係乘號。
+  s3_en: The product is 12. That is all the counters.
+  s3_zh: 积是12。是全部圆片，不是盘数。
+  s3_zh_hk: 積係12。係全部圓片，唔係盤數。
+
+- id: not-plus
+  visual: animated
+  scene: equal_groups
+  mode: sentence
+  action: contrast
+  groups: 3
+  each: 4
+  seconds: 12
+  s1_en: 3 + 4 adds two numbers. That is 7.
+  s1_zh: 3加4只加两个数。得7。
+  s1_zh_hk: 3加4淨係加兩個數。係7。
+  s2_en: 3 times 4 is 12. Not 7.
+  s2_zh: 3乘4等于12。不是7。
+  s2_zh_hk: 3乘4等於12。唔係7。
+  s3_en: 4 times 3 is 12 too. An array shows why next.
+  s3_zh: 4乘3也是12。下一课用排列来看。
+  s3_zh_hk: 4乘3都係12。下一課用排列睇。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: From repeated addition to ×
+  title_zh: 从连加到乘法
+  title_zh_hk: 從連加到乘法
+  cues:
+  - kind: tiles
+    values: [4, 4, 4, 12]
+  - kind: tiles
+    values: [3, 4, 12]
+  - kind: tiles
+    values: [3, 4, 7]
+  - kind: tiles
+    values: [4, 3, 12]
+  s1_en: 4 + 4 + 4 = 12.
+  s1_zh: 4加4加4等于12。
+  s1_zh_hk: 4加4加4等於12。
+  s2_en: 3 times 4 is 12. The product is 12.
+  s2_zh: 3乘4等于12。积是12。
+  s2_zh_hk: 3乘4等於12。積係12。
+  s3_en: 3 + 4 = 7. Not this.
+  s3_zh: 3加4等于7。不是这个。
+  s3_zh_hk: 3加4等於7。唔係呢個。
+  s4_en: 4 times 3 is 12 too.
+  s4_zh: 4乘3也是12。
+  s4_zh_hk: 4乘3都係12。

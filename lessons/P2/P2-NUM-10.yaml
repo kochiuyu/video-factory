@@ -1,0 +1,132 @@
+# P2-NUM-10. Mirrors MathQuiz path numbers / lesson p2-stories.
+# Official titles: "Choose a calculation and explain" / "选择算式并解释" / "選擇算式並解釋".
+# Join: a library receives 125, 236 and 147 books. 125 + 236 + 147 = 508.
+# Say the library receives 508 books altogether.
+# Take away twice: 72 tickets. First 28 are used, then 19.
+# 72 − 28 = 44, then 44 − 19 = 25. Say 25 tickets remain.
+# Compare: one box has 63 pencils and another has 38.
+# 63 − 38 = 25. Say the first box has 25 more pencils.
+# A bare number does not explain the question. Include the unit.
+# https://github.com/kochiuyu/mathquiz p2-arithmetic-data.js (id p2-stories, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-10
+title_en: Choose a calculation and explain
+title_zh: 选择算式并解释
+title_zh_hk: 選擇算式並解釋
+duration_target_s: 74
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 7
+  title_en: Choose a calculation and explain
+  title_zh: 选择算式并解释
+  title_zh_hk: 選擇算式並解釋
+  s1_en: 125, 236 and 147 books. How many altogether?
+  s1_zh: 125、236和147本书。一共多少本？
+  s1_zh_hk: 125、236同147本書。一共幾多本呀？
+
+- id: books
+  visual: animated
+  scene: column_calc
+  op: add
+  a: 125
+  b: 236
+  c: 147
+  seconds: 16
+  s1_en: Add the three amounts.
+  s1_zh: 三次的书加起来。
+  s1_zh_hk: 三次嘅書加埋。
+  s2_en: 5 + 6 + 7 = 18. Write 8, carry 1.
+  s2_zh: 5加6加7是18。写8，进1。
+  s2_zh_hk: 5加6加7係18。寫8，進1。
+  s3_en: 2 + 3 + 4 + 1 = 10. Write 0, carry 1.
+  s3_zh: 2加3加4加1是10。写0，进1。
+  s3_zh_hk: 2加3加4加1係10。寫0，進1。
+  s4_en: Hundreds are 5. The library receives 508 books altogether.
+  s4_zh: 百位是5。图书馆一共收到508本书。
+  s4_zh_hk: 百位係5。圖書館一共收到508本書。
+
+- id: tickets-first
+  visual: animated
+  scene: column_calc
+  op: sub
+  a: 72
+  b: 28
+  seconds: 12
+  s1_en: 72 tickets. 28 are used.
+  s1_zh: 72张票。用了28张。
+  s1_zh_hk: 72張票。用咗28張。
+  s2_en: Still 72. 12 take away 8 is 4.
+  s2_zh: 还是72。12减8是4。
+  s2_zh_hk: 仲係72。12減8係4。
+  s3_en: 6 take away 2 is 4. 44 remain now.
+  s3_zh: 6减2是4。现在剩44。
+  s3_zh_hk: 6減2係4。而家剩44。
+
+- id: tickets-second
+  visual: animated
+  scene: column_calc
+  op: sub
+  a: 44
+  b: 19
+  seconds: 12
+  s1_en: Then 19 are used.
+  s1_zh: 再用19张。
+  s1_zh_hk: 再用19張。
+  s2_en: Still 44. 14 take away 9 is 5.
+  s2_zh: 还是44。14减9是5。
+  s2_zh_hk: 仲係44。14減9係5。
+  s3_en: 3 take away 1 is 2. 25 tickets remain.
+  s3_zh: 3减1是2。还剩25张票。
+  s3_zh_hk: 3減1係2。仲有25張票。
+
+- id: pencils
+  visual: animated
+  scene: column_calc
+  op: sub
+  a: 63
+  b: 38
+  seconds: 13
+  s1_en: 63 pencils and 38. How many more?
+  s1_zh: 63枝铅笔和38枝。多多少？
+  s1_zh_hk: 63枝鉛筆同38枝。多幾多呀？
+  s2_en: Still 63. 13 take away 8 is 5.
+  s2_zh: 还是63。13减8是5。
+  s2_zh_hk: 仲係63。13減8係5。
+  s3_en: 5 take away 3 is 2. The first box has 25 more pencils.
+  s3_zh: 5减3是2。第一盒多25枝铅笔。
+  s3_zh_hk: 5減3係2。第一盒多25枝鉛筆。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Choose a calculation and explain
+  title_zh: 选择算式并解释
+  title_zh_hk: 選擇算式並解釋
+  cues:
+  - kind: tiles
+    values: [125, 236, 147, 508]
+  - kind: tiles
+    values: [72, 28, 44]
+  - kind: tiles
+    values: [44, 19, 25]
+  - kind: tiles
+    values: [63, 38, 25]
+  s1_en: 125 + 236 + 147 = 508 books.
+  s1_zh: 125加236加147等于508本书。
+  s1_zh_hk: 125加236加147等於508本書。
+  s2_en: 72 take away 28 is 44.
+  s2_zh: 72减28等于44。
+  s2_zh_hk: 72減28等於44。
+  s3_en: 44 take away 19 is 25 tickets.
+  s3_zh: 44减19等于25张票。
+  s3_zh_hk: 44減19等於25張票。
+  s4_en: 63 take away 38 is 25 more pencils.
+  s4_zh: 63减38等于25枝铅笔。
+  s4_zh_hk: 63減38等於25枝鉛筆。

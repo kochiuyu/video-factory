@@ -360,6 +360,36 @@ class SpeechAndClipCache(unittest.TestCase):
         self.assertNotEqual(weight, words)
         self.assertEqual(weight, _clip_key([], holds, audio, True, "on"))
 
+    def test_landscape_clip_key_keeps_the_old_shape(self) -> None:
+        from build import _clip_key
+        from cache import file_fingerprint
+        from mux import clip_fps
+
+        audio = Path("missing.mp3")
+        holds = [1.0, 3.0]
+        stills: list[Path] = []
+        legacy = {
+            "stills": [file_fingerprint(p) for p in stills],
+            "holds": [round(float(h), 3) for h in holds],
+            "audio": file_fingerprint(audio),
+            "bar": True,
+            "cap": "on",
+            "still_fade": os.environ.get("VF_STILL_FADE", "0.18"),
+            "beat_fade": os.environ.get("VF_BEAT_FADE", "0"),
+            "fps": clip_fps(),
+            "join": "concat",
+            "cap_time": CAP_TIME_WEIGHT,
+        }
+        self.assertNotIn("frame", legacy)
+        landscape = _clip_key(stills, holds, audio, True, "on", size=(1920, 1080))
+        self.assertEqual(landscape, digest_obj(legacy))
+        self.assertEqual(landscape, _clip_key(stills, holds, audio, True, "on"))
+        portrait = _clip_key(stills, holds, audio, True, "on", size=(1080, 1920))
+        self.assertNotEqual(landscape, portrait)
+        with_frame = dict(legacy)
+        with_frame["frame"] = [1080, 1920]
+        self.assertEqual(portrait, digest_obj(with_frame))
+
 
 class BalancedCaptionCards(unittest.TestCase):
     """C5: sentence cards are balanced, never end on a 1-2 word / 1-3 char card."""

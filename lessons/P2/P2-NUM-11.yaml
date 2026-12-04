@@ -1,0 +1,156 @@
+# P2-NUM-11. Mirrors MathQuiz path numbers / lesson p2-roughcheck.
+# Official titles: "Estimate and check results" / "估算与验算" / "估算與驗算".
+# 287 + 196. Nearby bound: 300 + 200 = 500.
+# Both addends were increased, so the exact sum is below 500. It cannot be 883.
+# The exact sum is 483.
+# 81 − 39. Nearby pair: 80 − 40 = 40. Record about 40 and the reason first.
+# Then calculate exactly: 42. The estimate checks the size.
+# Another sensible estimate can use other nearby amounts, such as 290 + 200 = 490.
+# No formal rounding rule. estimate_group is for trays of 50 or 100, not this bound.
+# The estimate beats are slides. The exact checks are column_calc.
+# https://github.com/kochiuyu/mathquiz p2-arithmetic-data.js (id p2-roughcheck, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-11
+title_en: Estimate and check results
+title_zh: 估算与验算
+title_zh_hk: 估算與驗算
+duration_target_s: 72
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Estimate and check results
+  title_zh: 估算与验算
+  title_zh_hk: 估算與驗算
+  s1_en: 287 + 196. Can it be 883?
+  s1_zh: 287加196。会是883吗？
+  s1_zh_hk: 287加196。會唔會係883呀？
+
+- id: bound
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Estimate
+  kicker_zh: 估计
+  kicker_zh_hk: 估計
+  title_en: A size check
+  title_zh: 先看大小
+  title_zh_hk: 先睇大小
+  step1_en: 300 + 200 = 500
+  step1_zh: 300 + 200 = 500
+  step1_zh_hk: 300 + 200 = 500
+  step2_en: Both numbers are bigger
+  step2_zh: 两个数都变大了
+  step2_zh_hk: 兩個數都變大咗
+  step3_en: Under 500. Not 883.
+  step3_zh: 小于500。不是883。
+  step3_zh_hk: 細過500。唔係883。
+  s1_en: 300 + 200 = 500.
+  s1_zh: 300加200等于500。
+  s1_zh_hk: 300加200等於500。
+  s2_en: Both numbers got bigger.
+  s2_zh: 两个数都变大了。
+  s2_zh_hk: 兩個數都變大咗。
+  s3_en: Under 500. Not 883.
+  s3_zh: 小于500。不是883。
+  s3_zh_hk: 細過500。唔係883。
+
+- id: exact-sum
+  visual: animated
+  scene: column_calc
+  op: add
+  a: 287
+  b: 196
+  seconds: 16
+  s1_en: 287 + 196.
+  s1_zh: 287加196。
+  s1_zh_hk: 287加196。
+  s2_en: 7 + 6 = 13. Write 3, carry 1.
+  s2_zh: 7加6是13。写3，进1。
+  s2_zh_hk: 7加6係13。寫3，進1。
+  s3_en: 8 + 9 + 1 = 18. Write 8, carry 1.
+  s3_zh: 8加9加1是18。写8，进1。
+  s3_zh_hk: 8加9加1係18。寫8，進1。
+  s4_en: 2 + 1 + 1 = 4. Sum 483.
+  s4_zh: 2加1加1是4。和是483。
+  s4_zh_hk: 2加1加1係4。和係483。
+
+- id: about-forty
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Estimate
+  kicker_zh: 估计
+  kicker_zh_hk: 估計
+  title_en: About 40
+  title_zh: 大约40
+  title_zh_hk: 大約40
+  step1_en: 80 - 40 = 40
+  step1_zh: 80 - 40 = 40
+  step1_zh_hk: 80 - 40 = 40
+  step2_en: About 40
+  step2_zh: 大约40
+  step2_zh_hk: 大約40
+  step3_en: Then calculate
+  step3_zh: 再准确算
+  step3_zh_hk: 再準確計
+  s1_en: 81 take away 39. Try 80 take away 40.
+  s1_zh: 81减39。想成80减40。
+  s1_zh_hk: 81減39。當80減40。
+  s2_en: About 40. 80 and 40 are easy.
+  s2_zh: 大约40。80和40好算。
+  s2_zh_hk: 大約40。80同40好計。
+  s3_en: It checks the size. Then calculate.
+  s3_zh: 用来看大小。再准确算。
+  s3_zh_hk: 用嚟睇大小。再準確計。
+
+- id: exact-difference
+  visual: animated
+  scene: column_calc
+  op: sub
+  a: 81
+  b: 39
+  seconds: 12
+  s1_en: 81 take away 39.
+  s1_zh: 81减39。
+  s1_zh_hk: 81減39。
+  s2_en: Still 81. 11 take away 9 is 2.
+  s2_zh: 还是81。11减9是2。
+  s2_zh_hk: 仲係81。11減9係2。
+  s3_en: 7 take away 3 is 4. Answer 42.
+  s3_zh: 7减3是4。答案是42。
+  s3_zh_hk: 7減3係4。答案係42。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Estimate and check results
+  title_zh: 估算与验算
+  title_zh_hk: 估算與驗算
+  cues:
+  - kind: tiles
+    values: [300, 200, 500, 483]
+  - kind: tiles
+    values: [80, 40, 42]
+  - kind: tiles
+    values: [500, 40, 483, 42]
+  - kind: tiles
+    values: [290, 200, 490]
+  s1_en: 300 + 200 = 500. Sum 483.
+  s1_zh: 300加200等于500。和是483。
+  s1_zh_hk: 300加200等於500。和係483。
+  s2_en: 80 take away 40 is about 40. 42.
+  s2_zh: 80减40大约是40。答案42。
+  s2_zh_hk: 80減40大約係40。答案42。
+  s3_en: Keep 500 and 40. Check 483 and 42.
+  s3_zh: 留下500和40。再看483和42。
+  s3_zh_hk: 留低500同40。再睇483同42。
+  s4_en: 290 + 200 = 490 works too.
+  s4_zh: 290加200等于490，也可以。
+  s4_zh_hk: 290加200等於490，都得。

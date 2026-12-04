@@ -247,6 +247,13 @@ class AnimatedSchemaTest(unittest.TestCase):
         self.assertNotIn("animated", STAGEABLE)
         self.assertEqual(LAYOUT_VERSION, "2026-11-04-reveal-steps-type-v1")
         self.assertIn("scale=1920:1080", MUX.read_text(encoding="utf-8"))
+        from mux import slide_frame_filter
+
+        self.assertEqual(slide_frame_filter(1920, 1080), "scale=1920:1080,format=yuv420p,setsar=1")
+        portrait = slide_frame_filter(1080, 1920)
+        self.assertIn("force_original_aspect_ratio=decrease", portrait)
+        self.assertIn("pad=1080:1920", portrait)
+        self.assertIn("setsar=1", portrait)
         self.assertEqual(stage_plan(THIRTEEN, 12), [0])
 
 
@@ -1948,6 +1955,11 @@ class SceneRegistryTest(unittest.TestCase):
             "P2-NUM-06": ["lesson_hook", "column_calc", "column_calc", "lesson_takeaway"],
             "P2-NUM-07": ["lesson_hook", "column_calc", "column_calc", "column_calc", "lesson_takeaway"],
             "P2-NUM-08": ["lesson_hook", "column_calc", "column_calc", "column_calc", "lesson_takeaway"],
+            "P2-NUM-09": ["lesson_hook", "column_calc", "column_calc", "steps", "lesson_takeaway"],
+            "P2-NUM-10": [
+                "lesson_hook", "column_calc", "column_calc", "column_calc", "column_calc", "lesson_takeaway",
+            ],
+            "P2-NUM-11": ["lesson_hook", "steps", "column_calc", "steps", "column_calc", "lesson_takeaway"],
         }
         titles = {
             "P2-NUM-01": ("Build a hundred", "建立一百的概念", "建立一百的概念"),
@@ -1958,11 +1970,18 @@ class SceneRegistryTest(unittest.TestCase):
             "P2-NUM-06": ("Add with exchanges", "进位加法", "進位加法"),
             "P2-NUM-07": ("Choose helpful addition pairs", "选择方便计算的加数", "選擇方便計算的加數"),
             "P2-NUM-08": ("Exchange a ten to subtract", "退位减法", "退位減法"),
+            "P2-NUM-09": ("Subtract in the stated order", "按次序减去", "按次序減去"),
+            "P2-NUM-10": ("Choose a calculation and explain", "选择算式并解释", "選擇算式並解釋"),
+            "P2-NUM-11": ("Estimate and check results", "估算与验算", "估算與驗算"),
         }
         for name, scenes in expected.items():
             lesson = load_lesson(P2 / f"{name}.yaml")
             self.assertEqual(validate(lesson, glyphs=False, source=P2 / f"{name}.yaml"), [], name)
-            self.assertEqual([beat["scene"] for beat in lesson["beats"]], scenes, name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes, name)
             self.assertEqual(
                 (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
                 titles[name],
@@ -2069,7 +2088,42 @@ class SceneRegistryTest(unittest.TestCase):
         back = next(beat for beat in borrowed["beats"] if beat["id"] == "check")
         self.assertEqual((back["op"], back["a"], back["b"]), ("add", 46, 34))
         self.assertEqual(labels_for(back, "en")["total"], 80)
-        for name in ("P2-NUM-06", "P2-NUM-07", "P2-NUM-08"):
+        ordered = load_lesson(P2 / "P2-NUM-09.yaml")
+        chain = [beat for beat in ordered["beats"] if beat.get("op") == "sub"]
+        self.assertEqual([(beat["a"], beat["b"]) for beat in chain], [(82, 37), (45, 18)])
+        self.assertEqual(labels_for(chain[0], "en")["total"], 45)
+        self.assertEqual(labels_for(chain[1], "en")["total"], 27)
+        contrast = next(beat for beat in ordered["beats"] if beat["id"] == "contrast")
+        self.assertEqual(contrast["layout"], "rows")
+        self.assertEqual(
+            (contrast["step1_en"], contrast["step2_en"], contrast["step3_en"]),
+            ("12 - 5 - 3 = 4", "5 - 3 = 2", "12 - 2 = 10"),
+        )
+        self.assertNotIn("estimate_group", [beat.get("scene") for beat in ordered["beats"]])
+        stories = load_lesson(P2 / "P2-NUM-10.yaml")
+        told = [beat for beat in stories["beats"] if beat.get("scene") == "column_calc"]
+        self.assertEqual(
+            [(beat["op"], beat["a"], beat["b"], beat.get("c")) for beat in told],
+            [("add", 125, 236, 147), ("sub", 72, 28, None), ("sub", 44, 19, None), ("sub", 63, 38, None)],
+        )
+        self.assertEqual(
+            [labels_for(beat, "en")["total"] for beat in told],
+            [508, 44, 25, 25],
+        )
+        rough = load_lesson(P2 / "P2-NUM-11.yaml")
+        self.assertFalse(any(beat.get("scene") == "estimate_group" for beat in rough["beats"]))
+        checked_sum = [beat for beat in rough["beats"] if beat.get("scene") == "column_calc"]
+        self.assertEqual(
+            [(beat["op"], beat["a"], beat["b"]) for beat in checked_sum],
+            [("add", 287, 196), ("sub", 81, 39)],
+        )
+        self.assertEqual(labels_for(checked_sum[0], "en")["total"], 483)
+        self.assertEqual(labels_for(checked_sum[1], "en")["total"], 42)
+        bound = next(beat for beat in rough["beats"] if beat["id"] == "bound")
+        self.assertEqual(bound["step1_en"], "300 + 200 = 500")
+        about = next(beat for beat in rough["beats"] if beat["id"] == "about-forty")
+        self.assertEqual(about["step1_en"], "80 - 40 = 40")
+        for name in ("P2-NUM-06", "P2-NUM-07", "P2-NUM-08", "P2-NUM-09", "P2-NUM-10", "P2-NUM-11"):
             lesson = load_lesson(P2 / f"{name}.yaml")
             trad = _beat_lines(lesson, "zh_hk")
             leaked = sorted({ch for ch in trad if ch in LEAK})

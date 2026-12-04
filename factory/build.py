@@ -153,8 +153,11 @@ def _clip_key(
         "fps": clip_fps(),
         "join": "concat",
         "cap_time": cap_time,
-        "frame": [int(size[0]), int(size[1])],
     }
+    width, height = int(size[0]), int(size[1])
+    # 1920×1080 keeps the key that production caches already stored.
+    if (width, height) != (1920, 1080):
+        payload["frame"] = [width, height]
     return digest_obj(payload)
 
 

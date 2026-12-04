@@ -6462,14 +6462,18 @@ def _scene_types() -> dict:
                 times = self._equation(labels.get("times_tokens") or [], latin)
                 swap = self._equation(labels.get("swap_tokens") or [], latin)
                 same = self._label(labels.get("same") or "", latin, cjk)
-                wrong_row = VGroup(wrong, note).arrange(RIGHT, buff=0.16)
-                same_row = VGroup(swap, same).arrange(RIGHT, buff=0.16)
-                footer = VGroup(wrong_row, times, same_row).arrange(DOWN, buff=0.1)
+                # The callout sits under the equation. Beside it, "Not this"
+                # reads as part of 6 + 1 = 7.
+                footer = VGroup(wrong, note, times, swap, same).arrange(DOWN, buff=0.08)
                 picture = VGroup(row, ring)
                 self._seat(title, picture, footer)
                 self._hide(title, wrong, note, times, swap, same)
                 self.add(title, picture, footer)
                 self.vf_dots = dots
+                self.vf_plus = wrong
+                self.vf_note = note
+                self.vf_swap_line = swap
+                self.vf_same_label = same
                 self.spend(0, self._on(title), self._on(row), self._on(wrong), self._on(note))
                 self.spend(1, self._on(times))
                 self.spend(2, self._on(swap), self._on(same))

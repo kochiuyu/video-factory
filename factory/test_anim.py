@@ -2759,19 +2759,39 @@ class SceneRegistryTest(unittest.TestCase):
         twenty = load_lesson(P2 / "P2-NUM-20.yaml")
         methods = next(item for item in twenty["beats"] if item["id"] == "methods")
         self.assertEqual(labels_for(methods, "en")["cells"][2]["product"], ["=", "42", "+", "7"])
+        self.assertEqual(labels_for(methods, "en")["title"], "Known facts")
+        self.assertEqual(labels_for(methods, "zh")["title"], "已知算式")
+        self.assertEqual(labels_for(methods, "zh_hk")["title"], "已知算式")
+        blank = next(item for item in twenty["beats"] if item["id"] == "blank-row")
+        self.assertEqual(labels_for(blank, "en")["title"], "Blank products")
         twenty_one = load_lesson(P2 / "P2-NUM-21.yaml")
         self.assertEqual(
             [(item["rows"], item["cols"], item["action"]) for item in twenty_one["beats"] if item.get("mode") == "array"],
             [(1, 7, "fact"), (1, 7, "turn")],
         )
+        keeps = next(item for item in twenty_one["beats"] if item["id"] == "keeps")
+        self.assertEqual(labels_for(keeps, "en")["not_this"], "Not this")
+        self.assertEqual(labels_for(keeps, "zh")["not_this"], "不是相加")
+        self.assertEqual(labels_for(keeps, "zh_hk")["not_this"], "唔係相加")
+        recap = next(item for item in twenty_one["beats"] if item["id"] == "takeaway")
+        self.assertEqual([cue["values"] for cue in recap["cues"]], [[1, 7, 7], [7, 1, 7], [6, 1, 6]])
+        self.assertFalse(str(recap.get("s4_en") or "").strip())
         twenty_two = load_lesson(P2 / "P2-NUM-22.yaml")
         zeros = [item for item in twenty_two["beats"] if item.get("mode") == "zero"]
         self.assertEqual([(item["groups"], item["each"]) for item in zeros], [(4, 0), (0, 4)])
         self.assertIn("一共", _beat_lines(twenty_two, "zh_hk"))
+        self.assertEqual(
+            next(item for item in twenty_two["beats"] if item["id"] == "takeaway")["cues"][-1]["values"],
+            [6, 0, 0],
+        )
         twenty_three = load_lesson(P2 / "P2-NUM-23.yaml")
         pencils = next(item for item in twenty_three["beats"] if item["id"] == "pencils")
         self.assertEqual(labels_for(pencils, "zh_hk")["unit_label"], "56枝鉛筆")
         self.assertEqual(labels_for(pencils, "en")["times_tokens"], ["7", "×", "8", "=", "56"])
+        parts = next(item for item in twenty_three["beats"] if item["id"] == "small-parts")
+        self.assertEqual(labels_for(parts, "en")["title"], "A small part")
+        self.assertEqual(labels_for(parts, "zh")["title"], "一小部分")
+        self.assertEqual(labels_for(parts, "zh_hk")["title"], "一小部分")
 
         try:
             require_manim()
@@ -2852,7 +2872,7 @@ class SceneRegistryTest(unittest.TestCase):
             "contrast": ((1080, 1920),),
             "table": ((1080, 1920),),
             "story": ((1080, 1920),),
-            "keeps": ((1080, 1920),),
+            "keeps": ((1920, 1080), (1080, 1920)),
         }
         rows = {
             "turn": beat(mode="array", action="turn", rows=1, cols=7),
@@ -2889,6 +2909,10 @@ class SceneRegistryTest(unittest.TestCase):
         tokens = ["".join(glyph_text(glyph) for glyph in line) for line in contrast.vf_equations]
         self.assertIn("6×0=0", tokens)
         self.assertIn("6+0=6", tokens)
+        for w, h in ((1920, 1080), (1080, 1920)):
+            kept = rendered[("keeps", w, h)]
+            self.assertLess(float(kept.vf_note.get_top()[1]), float(kept.vf_plus.get_bottom()[1]) - 0.04)
+            self.assertLess(float(kept.vf_same_label.get_top()[1]), float(kept.vf_swap_line.get_bottom()[1]) - 0.04)
         self.assertEqual(rendered[("one", 1080, 1920)].vf_mode, "groups")
         self.assertEqual(len(rendered[("turn", 1080, 1920)].vf_dots), 7)
 

@@ -140,7 +140,7 @@ beats:
   - kind: tiles
     values: [0, 0, 0]
   - kind: tiles
-    values: [6, 0, 6]
+    values: [6, 0, 0]
   s1_en: Four empty trays. 4 times 0 is 0.
   s1_zh: 四个空盘。4乘0等于0。
   s1_zh_hk: 四個空盤。4乘0等於0。

@@ -124,17 +124,12 @@ beats:
     values: [7, 1, 7]
   - kind: tiles
     values: [6, 1, 6]
-  - kind: tiles
-    values: [6, 1, 7]
   s1_en: One row of seven. 1 times 7 is 7.
   s1_zh: 一行七个。1乘7等于7。
   s1_zh_hk: 一行七個。1乘7等於7。
   s2_en: Turn it. 7 times 1 is 7 too.
   s2_zh: 转过来。7乘1也是7。
   s2_zh_hk: 轉過嚟。7乘1都係7。
-  s3_en: 6 times 1 is 6.
-  s3_zh: 6乘1等于6。
-  s3_zh_hk: 6乘1等於6。
-  s4_en: 6 plus 1 is 7. That is not times one.
-  s4_zh: 6加1等于7。这不是乘一。
-  s4_zh_hk: 6加1等於7。呢個唔係乘一。
+  s3_en: 6 times 1 is 6. 6 plus 1 is 7. That is not times one.
+  s3_zh: 6乘1等于6。6加1等于7。这不是乘一。
+  s3_zh_hk: 6乘1等於6。6加1等於7。呢個唔係乘一。

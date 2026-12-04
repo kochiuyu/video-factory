@@ -2880,6 +2880,7 @@ def _equal_phrase(lang: str) -> dict[str, str]:
             "none": "No trays taken",
             "would": "Each would hold {n}",
             "not_same": "Not the same",
+            "known": "Known facts",
             "table": "One row",
             "blank_title": "Blank products",
             "counted": "Counted",
@@ -2907,7 +2908,7 @@ def _equal_phrase(lang: str) -> dict[str, str]:
             "equal_now": "现在相等",
             "product": "积",
             "multiply": "乘号",
-            "not_this": "不是",
+            "not_this": "不是相加",
             "same": "积相同",
             "n_rows": "{n}行",
             "n_cols": "{n}列",
@@ -2936,6 +2937,7 @@ def _equal_phrase(lang: str) -> dict[str, str]:
             "none": "没有取盘",
             "would": "每盘原定{n}个",
             "not_same": "不一样",
+            "known": "已知算式",
             "table": "一行",
             "blank_title": "积先留空",
             "counted": "点算",
@@ -2963,7 +2965,7 @@ def _equal_phrase(lang: str) -> dict[str, str]:
             "equal_now": "而家相等",
             "product": "積",
             "multiply": "乘號",
-            "not_this": "唔係",
+            "not_this": "唔係相加",
             "same": "積相同",
             "n_rows": "{n}行",
             "n_cols": "{n}列",
@@ -2992,6 +2994,7 @@ def _equal_phrase(lang: str) -> dict[str, str]:
             "none": "沒有取盤",
             "would": "每盤原定{n}個",
             "not_same": "唔同",
+            "known": "已知算式",
             "table": "一行",
             "blank_title": "積先留空",
             "counted": "點算",
@@ -3171,7 +3174,14 @@ class EqualGroups(SceneKind):
                 out["groups_label"] = _count_word(copy, int(plan["groups"]), "n_groups", "one_group")
                 out["each_label"] = copy["n_each"].format(n=0)
         if mode == "table":
-            out["title"] = copy["blank_title"] if action == "blank" else copy["table"]
+            if action == "blank":
+                out["title"] = copy["blank_title"]
+            elif action == "pairs":
+                out["title"] = copy["sections"]
+            elif action == "track":
+                out["title"] = copy["known"]
+            else:
+                out["title"] = copy["table"]
             out["methods_labels"] = [copy["counted"], copy["derived"], copy["recalled"], copy["looked"]]
             out["same_marks"] = copy["same_marks"]
             out["range"] = copy["range"]

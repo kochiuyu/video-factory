@@ -1780,6 +1780,23 @@ def _scene_types() -> dict:
                 ring.move_to(lone)
                 ring.set_stroke(opacity=0)
                 ring.set_z_index(5)
+            if n == 0:
+                # A ones digit of 0 has no counters to pair. Show the 0, then Even.
+                glyph = styled("0", latin, cjk, 64)
+                target = _ordinal_label_height() * 1.8
+                if float(glyph.height) > 0:
+                    glyph.scale(target / float(glyph.height))
+                mat = RoundedRectangle(
+                    width=float(glyph.width) + 0.55,
+                    height=float(glyph.height) + 0.42,
+                    corner_radius=0.12,
+                    stroke_color=NAVY,
+                    stroke_width=4,
+                    fill_color=WHITE,
+                    fill_opacity=1,
+                )
+                glyph.move_to(mat)
+                dots = VGroup(mat, glyph)
             anchor = dots if len(dots) else marker
             if portrait and len(dots):
                 limit = max(float(dots.width), 0.2)
@@ -2906,7 +2923,12 @@ def _scene_types() -> dict:
 
         def _cue_place_compare(self, left: int, right: int, larger, latin: str, cjk: str):
             def card(number: int):
-                if int(number) > 100:
+                if int(number) >= 1000:
+                    thousands, rem = divmod(int(number), 1000)
+                    hundreds, rem = divmod(rem, 100)
+                    tens, ones = divmod(rem, 10)
+                    blocks = self._cue_four(thousands, hundreds, tens, ones, latin, cjk)
+                elif int(number) > 100:
                     hundreds, rem = divmod(int(number), 100)
                     tens, ones = divmod(rem, 10)
                     blocks = self._cue_places(hundreds, tens, ones, latin, cjk)
@@ -2937,6 +2959,10 @@ def _scene_types() -> dict:
             kind = picture[0] if picture else ""
             if kind == "rows":
                 return self._cue_rows()
+            if kind == "four":
+                return self._cue_four(
+                    int(picture[1]), int(picture[2]), int(picture[3]), int(picture[4]), latin, cjk,
+                )
             if kind == "places":
                 return self._cue_places(int(picture[1]), int(picture[2]), int(picture[3]), latin, cjk)
             if kind == "tens":
@@ -3110,8 +3136,97 @@ def _scene_types() -> dict:
             loose = VGroup(dot, ring)
             return VGroup(group, loose).arrange(RIGHT, buff=0.14)
 
+        def _cue_four(self, thousands: int, hundreds: int, tens: int, ones: int, latin: str, cjk: str):
+            """A small four-place cue. An empty place is a 0, not a missing column."""
+
+            def mini_thousand():
+                front = RoundedRectangle(
+                    width=0.2, height=0.2, corner_radius=0.03,
+                    stroke_color=NAVY, stroke_width=1.4,
+                    fill_color=GREEN, fill_opacity=1,
+                )
+                back = front.copy().shift(RIGHT * 0.035 + UP * 0.035)
+                return VGroup(back, front)
+
+            def mini_flat():
+                return RoundedRectangle(
+                    width=0.16, height=0.16, corner_radius=0.03,
+                    stroke_color=NAVY, stroke_width=1.3,
+                    fill_color=GREEN, fill_opacity=1,
+                )
+
+            def zero():
+                glyph = Text("0", font=latin, font_size=22, color=NAVY)
+                mat = RoundedRectangle(
+                    width=float(glyph.width) + 0.08,
+                    height=float(glyph.height) + 0.06,
+                    corner_radius=0.03,
+                    stroke_color=NAVY, stroke_width=1.3,
+                    fill_color=WHITE, fill_opacity=1,
+                )
+                glyph.move_to(mat)
+                return VGroup(mat, glyph)
+
+            specs = (
+                (thousands, mini_thousand),
+                (hundreds, mini_flat),
+                (tens, lambda: self._cue_rod(0.07, 0.16)),
+                (ones, lambda: self._cue_cube(0.08)),
+            )
+            cols = []
+            for n, make in specs:
+                if int(n) <= 0:
+                    cols.append(zero())
+                    continue
+                bits = VGroup(*[make() for _ in range(int(n))])
+                used = min(3, int(n))
+                bits.arrange_in_grid(rows=(int(n) + used - 1) // used, cols=used, buff=0.02)
+                cols.append(bits)
+            group = VGroup(*cols).arrange(RIGHT, buff=0.05)
+            group.vf_share = None
+            return group
+
+        def _cue_place_tray(self, size: int):
+            def flat():
+                return RoundedRectangle(
+                    width=0.11, height=0.11, corner_radius=0.02,
+                    stroke_color=NAVY, stroke_width=1,
+                    fill_color=GREEN, fill_opacity=1,
+                )
+
+            if size == 1000:
+                front = flat()
+                back = flat().shift(RIGHT * 0.03 + UP * 0.03)
+                models = VGroup(back, front)
+            elif size == 500:
+                models = VGroup(*[flat() for _ in range(5)])
+                models.arrange_in_grid(rows=2, cols=3, buff=0.015)
+            elif size == 200:
+                models = VGroup(flat(), flat()).arrange(RIGHT, buff=0.02)
+            else:
+                half = RoundedRectangle(
+                    width=0.16, height=0.07, corner_radius=0.02,
+                    stroke_color=NAVY, stroke_width=1,
+                    fill_color="#7EAF6A", fill_opacity=1,
+                )
+                models = VGroup(
+                    VGroup(flat(), flat()).arrange(RIGHT, buff=0.02),
+                    half,
+                ).arrange(DOWN, buff=0.02)
+            pad = RoundedRectangle(
+                width=float(models.width) + 0.06,
+                height=float(models.height) + 0.06,
+                corner_radius=0.04,
+                stroke_color=NAVY, stroke_width=1.4,
+                fill_color=WHITE, fill_opacity=1,
+            )
+            models.move_to(pad)
+            return VGroup(pad, models)
+
         def _cue_group_box(self, size: int):
             """One box of equal counters. Five sit as three and two."""
+            if int(size) in {200, 250, 500, 1000}:
+                return self._cue_place_tray(int(size))
             if int(size) > 5:
                 dot_cols, dot_rows = {20: (5, 4), 25: (5, 5), 50: (10, 5), 100: (10, 10)}[int(size)]
                 dots = VGroup(*[counter(GREEN, 0.028) for _ in range(int(size))])
@@ -3839,6 +3954,8 @@ def _scene_types() -> dict:
                 self._hop(labels, latin, cjk, title)
             elif mode == "groups":
                 self._groups(labels, latin, cjk, portrait, title)
+            elif mode == "numeral":
+                self._numeral(labels, latin, cjk, portrait, title)
             else:
                 self._tens(labels, latin, cjk, title)
 
@@ -3941,10 +4058,556 @@ def _scene_types() -> dict:
                 return
             self.spend_each(index, [lambda chosen=chosen: AnimationGroup(*[mob.animate.set_opacity(1) for mob in chosen])])
 
+        def _different_place(self, a: int, b: int) -> str:
+            for name, unit in (("thousands", 1000), ("hundreds", 100), ("tens", 10), ("ones", 1)):
+                if (int(a) // unit) % 10 != (int(b) // unit) % 10:
+                    return name
+            return ""
+
+        def _fifty(self, side: float):
+            """A half hundred-grid: five rows of ten. It is the fifty in 250."""
+            side = max(0.16, float(side))
+            width, height = side, side * 0.5
+            body = RoundedRectangle(
+                width=width,
+                height=height,
+                corner_radius=min(0.06, height * 0.12),
+                stroke_color=NAVY,
+                stroke_width=2.5,
+                fill_color="#7EAF6A",
+                fill_opacity=1,
+            )
+            lines = VGroup()
+            for i in range(1, 10):
+                x = -width / 2.0 + i * width / 10.0
+                lines.add(Line([x, -height / 2.0, 0], [x, height / 2.0, 0], stroke_color=WHITE, stroke_width=1.1))
+            for i in range(1, 5):
+                y = -height / 2.0 + i * height / 5.0
+                lines.add(Line([-width / 2.0, y, 0], [width / 2.0, y, 0], stroke_color=WHITE, stroke_width=1.1))
+            lines.move_to(body)
+            return VGroup(body, lines)
+
+        def _thousand(self, side: float, *, floor: float = 0.36):
+            """One thousand: a short stack of hundred-grids, not ten separate squares."""
+            side = max(float(floor), float(side))
+            shift = side * 0.07
+            faces = VGroup()
+            for i in range(3, -1, -1):
+                face = self._flat(side * 0.9, floor=floor * 0.9)
+                face.shift(RIGHT * shift * i + UP * shift * i)
+                faces.add(face)
+            return faces
+
+        def _models(self, kind: str, count: int, unit: float):
+            count = max(1, int(count))
+            unit = max(0.2, float(unit))
+            if kind == "thousands":
+                mobs = [self._thousand(unit) for _ in range(count)]
+                cols = 2 if count > 2 else count
+                buff = unit * 0.1
+            elif kind == "hundreds":
+                mobs = [self._flat(unit) for _ in range(count)]
+                cols = 3 if count > 3 else count
+                buff = unit * 0.08
+            elif kind == "tens":
+                mobs = [self._rod(unit * 0.34, unit * 0.92) for _ in range(count)]
+                cols = min(5, count)
+                buff = unit * 0.08
+            else:
+                radius = min(0.14, max(0.07, unit * 0.18))
+                mobs = [counter(GOLD, radius) for _ in range(count)]
+                cols = min(5, count)
+                buff = 0.06
+            group = VGroup(*mobs)
+            group.arrange_in_grid(rows=(count + cols - 1) // cols, cols=cols, buff=buff)
+            return group
+
+        def _four_picture(self, count, latin, cjk, places, *, unit, portrait):
+            thousands, rem = divmod(int(count), 1000)
+            hundreds, rem = divmod(rem, 100)
+            tens, ones = divmod(rem, 10)
+            counts = (thousands, hundreds, tens, ones)
+            kinds = ("thousands", "hundreds", "tens", "ones")
+            names = [str(item) for item in (places or [])][:4]
+            while len(names) < 4:
+                names.append(" ")
+            columns = []
+            column_map = {}
+            zeros = []
+            for kind, n, name in zip(kinds, counts, names):
+                head = self._label(name, latin, cjk, 0.85)
+                if n <= 0:
+                    models = self._zero_mat(latin, cjk, max(unit * 1.35, 0.62))
+                    zeros.append(models)
+                else:
+                    models = self._models(kind, n, unit)
+                cap = max(float(models.width), unit * 1.2)
+                if float(head.width) > cap > 0:
+                    head.scale(cap / float(head.width))
+                col = VGroup(head, models).arrange(DOWN, buff=0.08)
+                columns.append(col)
+                column_map[kind] = col
+            if portrait:
+                grid = VGroup(
+                    VGroup(columns[0], columns[1]).arrange(RIGHT, buff=0.18),
+                    VGroup(columns[2], columns[3]).arrange(RIGHT, buff=0.18),
+                ).arrange(DOWN, buff=0.16)
+            else:
+                grid = VGroup(*columns).arrange(RIGHT, buff=0.18)
+            grid.vf_columns = column_map
+            grid.vf_zeros = zeros
+            grid.vf_counts = counts
+            return grid
+
+        def _four_digits(self, labels, latin, cjk, title):
+            count = int(labels.get("count") or 0)
+            also = labels.get("also")
+            places = labels.get("places") or ["1000", "100", "10", "1"]
+            focus = str(labels.get("focus") or "")
+            ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+            pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+            portrait = ph > pw
+            _left, _right, _bot, _top, max_w, max_h = self._limits()
+            unit = 0.48 if portrait else 0.62
+            if also is not None:
+                unit = 0.34 if portrait else 0.4
+            pic = self._four_picture(count, latin, cjk, places, unit=unit, portrait=portrait)
+            number = self._label(str(count), latin, cjk, 1.45)
+            if also is None:
+                self._fit_picture(pic, title, number, max_w, max_h)
+                stack = self._seat(VGroup(title, pic, number).arrange(DOWN, buff=0.16))
+                focus_ring = None
+                if focus in getattr(pic, "vf_columns", {}):
+                    focus_ring = SurroundingRectangle(
+                        pic.vf_columns[focus], color=GOLD, buff=0.06, stroke_width=7,
+                    )
+                    focus_ring.set_fill(opacity=0)
+                    focus_ring.set_stroke(opacity=0)
+                title.set_opacity(0)
+                number.set_opacity(0)
+                for col in pic.vf_columns.values():
+                    col.set_opacity(0)
+                self.add(stack)
+                if focus_ring is not None:
+                    self.add(focus_ring)
+                self.vf_picture = pic
+                self.vf_number = number
+                self.vf_title = title
+                self.vf_focus = focus_ring
+                thousands = pic.vf_columns["thousands"]
+                rest = [pic.vf_columns[name] for name in ("hundreds", "tens", "ones")]
+
+                def reveal(mobs, ring=None):
+                    def play(mobs=mobs, ring=ring):
+                        if ring is not None:
+                            ring.set_fill(opacity=0)
+                            ring.set_stroke(opacity=1)
+                        return AnimationGroup(*[mob.animate.set_opacity(1) for mob in mobs])
+                    return play
+
+                if focus == "thousands":
+                    self.spend_each(0, [reveal([title, thousands], focus_ring)])
+                    self.spend_each(1, [reveal(rest)])
+                elif focus_ring is not None:
+                    self.spend_each(0, [reveal([title, thousands])])
+                    self.spend_each(1, [reveal(rest, focus_ring)])
+                else:
+                    self._show(0, title, thousands)
+                    self._show(1, *rest)
+                self._show(2, number)
+                return
+
+            other = self._four_picture(int(also), latin, cjk, places, unit=unit, portrait=portrait)
+            other_num = self._label(str(int(also)), latin, cjk, 1.35)
+            left = VGroup(pic, number).arrange(DOWN, buff=0.1)
+            right = VGroup(other, other_num).arrange(DOWN, buff=0.1)
+            note = self._label(str(labels.get("zero_note") or "0"), latin, cjk, 1.0)
+            pair = VGroup(left, right)
+            across = DOWN if portrait else RIGHT
+
+            def pack():
+                left.arrange(DOWN, buff=0.1)
+                right.arrange(DOWN, buff=0.1)
+                pair.arrange(across, buff=0.16 if portrait else 0.28)
+
+            pack()
+            room = max_h - float(title.height) - float(note.height) - 0.55
+            for _ in range(8):
+                if float(pair.height) <= room and float(pair.width) <= max_w * 0.96:
+                    break
+                for board in (pic, other):
+                    if float(board.height) > 0.2:
+                        board.scale(0.84)
+                pack()
+            self._fit_width(pair, max_w * 0.96)
+            stack = self._seat(VGroup(title, pair, note).arrange(DOWN, buff=0.14))
+            zero_rings = []
+            for board in (pic, other):
+                for mat in getattr(board, "vf_zeros", []):
+                    box = SurroundingRectangle(mat, color=GOLD, buff=0.04, stroke_width=5)
+                    box.set_fill(opacity=0)
+                    zero_rings.append(box)
+            for mob in (title, left, right, note):
+                mob.set_opacity(0)
+            self.add(stack)
+            self.vf_picture = pic
+            self.vf_other = other
+            self.vf_number = number
+            self.vf_title = title
+            self._show(0, title, left)
+            self._show(1, right)
+            if zero_rings:
+                self.spend(2, AnimationGroup(note.animate.set_opacity(1), *[Create(box) for box in zero_rings]))
+            else:
+                self._show(2, note)
+
+        def _exchange(self, labels, latin, cjk, title):
+            ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+            pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+            portrait = ph > pw
+            one = self._flat(1.35 if portrait else 1.65)
+            small = 0.36 if portrait else 0.42
+            grids = VGroup(*[self._flat(small) for _ in range(10)])
+            grids.arrange_in_grid(rows=2, cols=5, buff=0.05)
+            block = self._thousand(0.95 if portrait else 1.15)
+            eq = self._label("=", latin, cjk, 1.6)
+            number = self._label("1000", latin, cjk, 1.5)
+            if portrait:
+                top = VGroup(one, grids).arrange(DOWN, buff=0.12)
+                low = VGroup(eq, block).arrange(RIGHT, buff=0.18)
+                body = VGroup(top, low, number)
+            else:
+                row = VGroup(one, grids, eq, block)
+                body = VGroup(row, number)
+            _left, _right, _bot, _top, max_w, max_h = self._limits()
+            room = max_h - float(title.height) - 0.4
+
+            def pack():
+                if portrait:
+                    top.arrange(DOWN, buff=0.12)
+                    low.arrange(RIGHT, buff=0.18)
+                    body.arrange(DOWN, buff=0.12)
+                else:
+                    row.arrange(RIGHT, buff=0.18)
+                    body.arrange(DOWN, buff=0.14)
+
+            pack()
+            for _ in range(8):
+                if float(body.width) <= max_w * 0.96 and float(body.height) <= room:
+                    break
+                for mob in (one, grids, block):
+                    mob.scale(0.88)
+                pack()
+            stack = self._seat(VGroup(title, body).arrange(DOWN, buff=0.16))
+            for mob in (title, one, grids, eq, block, number):
+                mob.set_opacity(0)
+            self.add(stack)
+            self.vf_sign = eq
+            self.vf_number = number
+            self.vf_title = title
+            self.vf_grids = grids
+            self._show(0, title, one)
+            self._show(1, grids)
+            self._show(2, eq, block, number)
+
+        def _digit_board(self, number, latin, cjk, places):
+            text = f"{int(number):04d}"
+            names = [str(item) for item in (places or [])][:4]
+            while len(names) < 4:
+                names.append(" ")
+            cells = []
+            zeros = []
+            for ch, name in zip(text, names):
+                glyph = self._label(ch, latin, cjk, 1.65)
+                head = self._label(name, latin, cjk, 0.78)
+                box = RoundedRectangle(
+                    width=max(float(glyph.width), min(float(head.width), float(glyph.width) * 1.8)) + 0.32,
+                    height=float(glyph.height) + 0.3,
+                    corner_radius=0.1,
+                    stroke_color=NAVY,
+                    stroke_width=4,
+                    fill_color=WHITE,
+                    fill_opacity=1,
+                )
+                glyph.move_to(box)
+                if float(head.width) > float(box.width) * 0.92:
+                    head.scale(float(box.width) * 0.92 / float(head.width))
+                cell = VGroup(VGroup(box, glyph), head).arrange(DOWN, buff=0.08)
+                cell.vf_digit = glyph
+                cell.vf_head = head
+                cell.vf_box = box
+                cells.append(cell)
+                if ch == "0":
+                    zeros.append(cell)
+            row = VGroup(*cells).arrange(RIGHT, buff=0.12)
+            row.vf_cells = cells
+            row.vf_zeros = zeros
+            return row
+
+        def _numeral(self, labels, latin, cjk, portrait, title):
+            number = int(labels.get("n") or 0)
+            also = labels.get("also")
+            places = labels.get("places") or ["1000", "100", "10", "1"]
+            primary = self._digit_board(number, latin, cjk, places)
+            _left, _right, _bot, _top, max_w, max_h = self._limits()
+            if also is not None:
+                secondary = self._digit_board(int(also), latin, cjk, places)
+                pair = VGroup(primary, secondary)
+                pair.arrange(DOWN if portrait else RIGHT, buff=0.28 if portrait else 0.4)
+                self._fit_width(pair, max_w * 0.96)
+                room = max_h - float(title.height) - 0.4
+                if float(pair.height) > room > 0.4:
+                    pair.scale(room / float(pair.height))
+                stack = self._seat(VGroup(title, pair).arrange(DOWN, buff=0.22))
+                frames = []
+                for board in (primary, secondary):
+                    frame = SurroundingRectangle(board, color=GOLD, buff=0.08, stroke_width=6)
+                    frame.set_fill(opacity=0)
+                    frames.append(frame)
+                for mob in (title, primary, secondary):
+                    mob.set_opacity(0)
+                self.add(stack)
+                self.vf_number = primary
+                self.vf_title = title
+                self._show(0, title, primary)
+                self._show(1, secondary)
+                self.spend(2, AnimationGroup(*[Create(frame) for frame in frames]))
+                return
+            self._fit_width(primary, max_w * 0.96)
+            room = max_h - float(title.height) - 0.45
+            if float(primary.height) > room > 0.4:
+                primary.scale(room / float(primary.height))
+            stack = self._seat(VGroup(title, primary).arrange(DOWN, buff=0.24))
+            frame = SurroundingRectangle(primary, color=GOLD, buff=0.1, stroke_width=7)
+            frame.set_fill(opacity=0)
+            title.set_opacity(0)
+            zeros = list(primary.vf_zeros)
+            nonzero = [cell for cell in primary.vf_cells if cell not in zeros]
+            for cell in primary.vf_cells:
+                cell.set_opacity(0)
+            self.add(stack)
+            self.vf_number = primary
+            self.vf_title = title
+            if zeros:
+                self._show(0, title, *nonzero)
+                rings = []
+                for cell in zeros:
+                    ring = SurroundingRectangle(cell.vf_box, color=GOLD, buff=0.05, stroke_width=6)
+                    ring.set_fill(opacity=0)
+                    rings.append(ring)
+
+                def reveal_zeros(zeros=zeros, rings=rings):
+                    for cell in zeros:
+                        cell.set_opacity(1)
+                    return AnimationGroup(*[Create(ring) for ring in rings])
+
+                self.spend_each(1, [reveal_zeros])
+            else:
+                # No empty place: digits first, place names on the next line.
+                for cell in primary.vf_cells:
+                    cell.vf_head.set_opacity(0)
+
+                def reveal_digits(title=title, cells=primary.vf_cells):
+                    for cell in cells:
+                        cell.set_opacity(1)
+                        cell.vf_head.set_opacity(0)
+                    return title.animate.set_opacity(1)
+
+                self.spend_each(0, [reveal_digits])
+                self._show(1, *[cell.vf_head for cell in primary.vf_cells])
+            self.spend(2, Create(frame))
+
+        def _hop_wide(self, labels, latin, cjk, title, start, end, hop_step):
+            step_by = hop_step if end >= start else -hop_step
+            values = list(range(int(start), int(end) + step_by, step_by))
+            sample = self._label(str(max(values, key=lambda n: len(str(n)))), latin, cjk, 1.0)
+            answer = self._label(str(end), latin, cjk, 1.4)
+            _left, _right, _bot, _top, max_w, max_h = self._limits()
+            # The track uses the safe width. The title and the landing number stay full size.
+            budget = max_w * 0.96
+            room = max_h - float(title.height) - float(answer.height) - 0.7
+            gap = 0.1
+            glyph_w = max(float(sample.width), 0.2)
+            glyph_h = max(float(sample.height), 0.2)
+
+            def fit(cols: int):
+                rows = (len(values) + cols - 1) // cols
+                cell_w = (budget - gap * (cols - 1)) / cols
+                scale = 1.0 if glyph_w <= cell_w * 0.86 else (cell_w * 0.86) / glyph_w
+                row_h = glyph_h * scale + 0.2
+                total_h = rows * row_h + gap * (rows - 1)
+                return scale, total_h, cell_w
+
+            chosen = None
+            for cols in range(len(values), 0, -1):
+                scale, total_h, cell_w = fit(cols)
+                if total_h <= max(room, 0.4) and scale >= 0.92:
+                    chosen = (cols, scale, cell_w)
+                    break
+            if chosen is None:
+                best = None
+                for cols in range(1, len(values) + 1):
+                    scale, total_h, cell_w = fit(cols)
+                    if total_h <= max(room, 0.4) and (best is None or scale > best[1]):
+                        best = (cols, scale, cell_w)
+                chosen = best or (min(2, len(values)), 0.75, budget)
+            cols, scale, cell_w = chosen
+            pad_w = min(cell_w, glyph_w * scale + 0.22)
+            pad_h = glyph_h * scale + 0.2
+            rows_n = (len(values) + cols - 1) // cols
+            boxes = {}
+            grid = VGroup()
+            for i, value in enumerate(values):
+                num = self._label(str(value), latin, cjk, 1.0)
+                if scale < 0.999:
+                    num.scale(scale)
+                box = RoundedRectangle(
+                    width=pad_w,
+                    height=pad_h,
+                    corner_radius=0.1,
+                    stroke_color=NAVY,
+                    stroke_width=3,
+                    fill_color=WHITE,
+                    fill_opacity=1,
+                )
+                num.move_to(box)
+                card = VGroup(box, num)
+                r, c = divmod(i, cols)
+                in_row = min(cols, len(values) - r * cols)
+                card.move_to([
+                    (c - (in_row - 1) / 2.0) * (pad_w + gap),
+                    ((rows_n - 1) / 2.0 - r) * (pad_h + gap),
+                    0,
+                ])
+                boxes[value] = card
+                grid.add(card)
+            marker = RoundedRectangle(
+                width=pad_w * 1.08,
+                height=pad_h * 1.12,
+                corner_radius=0.12,
+                stroke_color=GOLD,
+                stroke_width=8,
+                fill_opacity=0,
+            )
+            marker.set_fill(opacity=0)
+            body = VGroup(title, grid, answer).arrange(DOWN, buff=0.22)
+            # A wide track shrinks on its own. The title and the landing number stay large.
+            for _ in range(6):
+                if float(body.width) <= budget and float(body.height) <= max_h * 0.98:
+                    break
+                if float(grid.width) > 0.3:
+                    grid.scale(0.9)
+                body.arrange(DOWN, buff=0.22)
+            stack = self._seat(body)
+            home = boxes[start]
+            marker.stretch_to_fit_width(max(0.2, float(home.width) * 1.04))
+            marker.stretch_to_fit_height(max(0.2, float(home.height) * 1.06))
+            marker.move_to(home)
+            answer.set_opacity(0)
+            marker.set_stroke(opacity=0)
+            title.set_opacity(0)
+            self.add(stack, marker)
+            self.vf_title = title
+            self.vf_number = answer
+            self._show(0, title, grid)
+            hops = [lambda: marker.animate.set_stroke(opacity=1)]
+            for value in values[1:]:
+                dest = boxes[value].get_center().copy()
+                hops.append(lambda dest=dest: marker.animate.move_to(dest))
+            counted = self.marks_for(1)
+            if counted and len(counted) == len(hops):
+                self.spend_marked(1, hops, counted)
+            else:
+                self.spend_each(1, hops)
+            self._show(2, answer)
+
+        def _group_models(self, size: int, unit: float):
+            floor = min(0.36, max(0.16, float(unit) * 0.85))
+            if size == 1000:
+                return self._thousand(unit, floor=floor)
+            if size == 500:
+                flats = VGroup(*[self._flat(unit, floor=floor) for _ in range(5)])
+                flats.arrange_in_grid(rows=2, cols=3, buff=unit * 0.1)
+                return flats
+            if size == 200:
+                pair = VGroup(
+                    self._flat(unit, floor=floor),
+                    self._flat(unit, floor=floor),
+                ).arrange(RIGHT, buff=max(0.04, unit * 0.12))
+                return pair
+            flats = VGroup(
+                self._flat(unit, floor=floor),
+                self._flat(unit, floor=floor),
+            ).arrange(RIGHT, buff=max(0.04, unit * 0.1))
+            return VGroup(flats, self._fifty(unit)).arrange(DOWN, buff=max(0.04, unit * 0.08))
+
+        def _place_groups(self, labels, latin, cjk, portrait, title):
+            """Trays of 200, 250, 500, or 1000. Running totals stay at the label size."""
+            size = int(labels.get("a") or 200)
+            boxes_n = int(labels.get("n") or 1)
+            if portrait or boxes_n == 4:
+                cols = 2 if boxes_n >= 4 else boxes_n
+            else:
+                cols = 3 if boxes_n >= 4 else boxes_n
+            _left, _right, _bot, _top, max_w, max_h = self._limits()
+            total = self._label(str(size * boxes_n), latin, cjk, 1.35)
+            room = max_h - float(title.height) - float(total.height) - 0.7
+            unit = 0.52
+            columns = []
+            tags = []
+            row = VGroup()
+            for _attempt in range(7):
+                columns = []
+                tags = []
+                for i in range(boxes_n):
+                    models = self._group_models(size, unit)
+                    pad = RoundedRectangle(
+                        width=float(models.width) + 0.16,
+                        height=float(models.height) + 0.16,
+                        corner_radius=0.08,
+                        stroke_color=NAVY,
+                        stroke_width=3,
+                        fill_color=WHITE,
+                        fill_opacity=1,
+                    )
+                    models.move_to(pad)
+                    tag = self._label(str((i + 1) * size), latin, cjk)
+                    columns.append(VGroup(VGroup(pad, models), tag).arrange(DOWN, buff=0.08))
+                    tags.append(tag)
+                used = min(cols, boxes_n)
+                row = VGroup(*columns)
+                row.arrange_in_grid(rows=(boxes_n + used - 1) // used, cols=used, buff=0.14)
+                if float(row.width) <= max_w * 0.96 and float(row.height) <= max(room, 0.5):
+                    break
+                unit *= 0.82
+            stack = self._seat(VGroup(title, row, total).arrange(DOWN, buff=0.16))
+            for mob in (title, total, *tags):
+                mob.set_opacity(0)
+            self.add(stack)
+            pads = [column[0] for column in columns]
+            self.vf_tags = tags
+            self.vf_pads = pads
+            self.vf_number = total
+            self.vf_title = title
+            self._show(0, title, *pads)
+            marks = self.marks_for(1)
+            reveals = [lambda tag=tag: tag.animate.set_opacity(1) for tag in tags]
+            if marks and len(marks) == len(reveals):
+                self.spend_marked(1, reveals, marks)
+            else:
+                self.spend_each(1, reveals)
+            self._show(2, total)
+
         def _tens(self, labels, latin, cjk, title):
             count = int(labels.get("count") or 0)
+            if labels.get("exchange"):
+                self._exchange(labels, latin, cjk, title)
+                return
             if labels.get("rows") and count == 100:
                 self._hundred_rows(labels, latin, cjk, title)
+                return
+            if count >= 1000:
+                self._four_digits(labels, latin, cjk, title)
                 return
             if count > 100:
                 self._places(labels, latin, cjk, title)
@@ -4002,8 +4665,10 @@ def _scene_types() -> dict:
                 self.spend(1)
             self._show(2, number)
 
-        def _flat(self, side: float):
-            side = max(0.36, float(side))
+        def _flat(self, side: float, *, floor: float = 0.36):
+            # The default floor is the hundred-square used by 101–999 pictures.
+            # A four-digit tray may pass a lower floor so the label can stay large.
+            side = max(float(floor), float(side))
             body = RoundedRectangle(
                 width=side,
                 height=side,
@@ -4164,7 +4829,16 @@ def _scene_types() -> dict:
             self._show(2, number)
 
         def _card(self, count, latin, cjk):
-            if int(count) > 100:
+            if int(count) >= 1000:
+                ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+                pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+                places = self.vf_labels.get("places") or ["1000", "100", "10", "1"]
+                pic = self._four_picture(
+                    int(count), latin, cjk, places,
+                    unit=0.36 if ph > pw else 0.46,
+                    portrait=ph > pw,
+                )
+            elif int(count) > 100:
                 pic = self._place_picture(int(count), latin, cjk, compact=True)
             else:
                 pic, _rods, _loose = self._bundles(count, latin, cjk, rod_w=0.3, rod_h=0.58, cols=5)
@@ -4213,6 +4887,16 @@ def _scene_types() -> dict:
             if a != b:
                 winner = left_num if a > b else right_num
                 ring = SurroundingRectangle(winner, color=GOLD, buff=0.12, stroke_width=7)
+            place_rings = []
+            if a >= 1000 and b >= 1000 and a != b:
+                place = self._different_place(a, b)
+                for card in (left_card, right_card):
+                    column = getattr(card[1], "vf_columns", {}).get(place)
+                    if column is None:
+                        continue
+                    box = SurroundingRectangle(column, color=GOLD, buff=0.05, stroke_width=6)
+                    box.set_fill(opacity=0)
+                    place_rings.append(box)
             fading = [title, left_card, right_card]
             if sign is not None:
                 fading.append(sign)
@@ -4220,16 +4904,21 @@ def _scene_types() -> dict:
                 mob.set_opacity(0)
             self.add(stack)
             self.vf_sign = sign
+            self.vf_place_rings = place_rings
             self.vf_numbers = (left_num, right_num)
             self.vf_title = title
             self._show(0, title, left_card)
             self._show(1, right_card)
-            if ring is not None and sign is not None:
-                self.spend(2, AnimationGroup(Create(ring), sign.animate.set_opacity(1)))
-            elif ring is not None:
-                self.spend(2, Create(ring))
-            elif sign is not None:
-                self._show(2, sign)
+            closing = []
+            if ring is not None:
+                closing.append(Create(ring))
+            closing.extend(Create(box) for box in place_rings)
+            if sign is not None:
+                closing.append(sign.animate.set_opacity(1))
+            if len(closing) > 1:
+                self.spend(2, AnimationGroup(*closing))
+            elif closing:
+                self.spend(2, closing[0])
             else:
                 self.spend(2)
 
@@ -4266,6 +4955,12 @@ def _scene_types() -> dict:
         def _hop(self, labels, latin, cjk, title):
             start = int(labels.get("start") or 0)
             end = int(labels.get("end") or start)
+            hop_step = int(labels.get("step") or 1)
+            # Ones hops inside 0–999 keep the single row. A four-digit value
+            # or a hundreds step uses the wrapping track.
+            if hop_step != 1 or start > 999 or end > 999:
+                self._hop_wide(labels, latin, cjk, title, start, end, hop_step)
+                return
             lo, hi = min(start, end), max(start, end)
             values = list(range(lo, hi + 1))
             sample = self._label(str(max(values, key=lambda n: len(str(n)))), latin, cjk)
@@ -4399,7 +5094,11 @@ def _scene_types() -> dict:
             self._show(2, total)
 
         def _groups(self, labels, latin, cjk, portrait, title):
-            size = max(2, int(labels.get("a") or 2))
+            raw_size = int(labels.get("a") or 2)
+            if raw_size in {200, 250, 500, 1000}:
+                self._place_groups(labels, latin, cjk, portrait, title)
+                return
+            size = max(2, raw_size)
             boxes_n = max(1, int(labels.get("n") or 1))
             extra = max(0, int(labels.get("extra") or 0))
             if size > 5:

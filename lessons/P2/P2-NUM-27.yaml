@@ -1,0 +1,139 @@
+# P2-NUM-27. Mirrors MathQuiz path thousands / lesson p2-largegroups.
+# Official titles: "Count in larger groups" / "以较大组别数数" / "以較大組別數數".
+# 200 is two hundreds. 250 is two hundreds and fifty. Six groups of 500.
+# Count thousand groups. Say every running total. No multiplication sentence.
+# https://github.com/kochiuyu/mathquiz p2-thousands-data.js (id p2-largegroups, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-27
+title_en: Count in larger groups
+title_zh: 以较大组别数数
+title_zh_hk: 以較大組別數數
+duration_target_s: 80
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 8
+  title_en: Count in larger groups
+  title_zh: 以较大组别数数
+  title_zh_hk: 以較大組別數數
+  s1_en: How do we count groups of 250?
+  s1_zh: 一组250，怎么数？
+  s1_zh_hk: 250一組，點樣數呀？
+
+- id: two-fifty
+  visual: animated
+  scene: number_blocks
+  mode: groups
+  a: 250
+  n: 3
+  seconds: 16
+  s1_en: Check one group first. 200 is two hundreds. 250 is two hundreds and fifty.
+  s1_zh: 先核对一组。200是两个百。250是两个百和五十。
+  s1_zh_hk: 先核對一組。200係兩個百。250係兩個百同五十。
+  s2_en: 250, 500, 750.
+  s2_zh: 250，500，750。
+  s2_zh_hk: 250、500、750。
+  s3_en: Say a new total each time you point to a group.
+  s3_zh: 每指一组，就说一个新的总数。
+  s3_zh_hk: 每指一組，就講一個新嘅總數。
+
+- id: five-hundred
+  visual: animated
+  scene: number_blocks
+  mode: groups
+  a: 500
+  n: 6
+  seconds: 16
+  s1_en: Six groups of 500.
+  s1_zh: 六组500。
+  s1_zh_hk: 六組500。
+  s2_en: 500, 1000, 1500, 2000, 2500, 3000.
+  s2_zh: 500，1000，1500，2000，2500，3000。
+  s2_zh_hk: 500、1000、1500、2000、2500、3000。
+  s3_en: Say every count as you point. The last total alone misses the counting.
+  s3_zh: 边指边说每一个数。只说最后的总数，看不出怎么数。
+  s3_zh_hk: 邊指邊講每一個數。淨係講最後嘅總數，睇唔到點數。
+
+- id: thousands
+  visual: animated
+  scene: number_blocks
+  mode: groups
+  a: 1000
+  n: 3
+  seconds: 14
+  s1_en: Count in thousands. Each group is one thousand.
+  s1_zh: 用一千一千来数。每一组是一个千。
+  s1_zh_hk: 用一千一千嚟數。每一組係一個千。
+  s2_en: 1000, 2000, 3000.
+  s2_zh: 1000，2000，3000。
+  s2_zh_hk: 1000、2000、3000。
+  s3_en: Practise 200, 250, 500, and 1000. You do not need a times sentence.
+  s3_zh: 四种组都练一练。这个数数不用乘法算式。
+  s3_zh_hk: 四種組都練一練。呢個數數唔使乘法算式。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Point and say the totals
+  title_zh: 边指边说总数
+  title_zh_hk: 邊指邊講總數
+  step1_en: Point to six groups
+  step1_zh: 指着六组
+  step1_zh_hk: 指住六組
+  step2_en: Say every running total
+  step2_zh: 说出每次的总数
+  step2_zh_hk: 講出每次嘅總數
+  step3_en: Try 200, 250, 500, 1000
+  step3_zh: 试试200、250、500、1000
+  step3_zh_hk: 試下200、250、500、1000
+  s1_en: Point to six groups of one size.
+  s1_zh: 指着同一大小的六组。
+  s1_zh_hk: 指住同一大小嘅六組。
+  s2_en: Say every running total. Write them down.
+  s2_zh: 说出每一次的总数，并记下来。
+  s2_zh_hk: 講出每一次嘅總數，再記低。
+  s3_en: Do 200, 250, 500, and 1000. A short turn for each size.
+  s3_zh: 200、250、500、1000都数。每种只练一小会儿。
+  s3_zh_hk: 200、250、500、1000都數。每種只練一小陣。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Count in larger groups
+  title_zh: 以较大组别数数
+  title_zh_hk: 以較大組別數數
+  cues:
+  - kind: groups
+    a: 250
+    n: 3
+  - kind: groups
+    a: 500
+    n: 6
+  - kind: groups
+    a: 1000
+    n: 3
+  - kind: groups
+    a: 200
+    n: 1
+  s1_en: 250, 500, 750. Say a new total at each group.
+  s1_zh: 250，500，750。每组都说一个新的总数。
+  s1_zh_hk: 250、500、750。每組都講一個新嘅總數。
+  s2_en: Six groups of 500. Say 500, 1000, 1500, 2000, 2500, 3000.
+  s2_zh: 六组500。说500，1000，1500，2000，2500，3000。
+  s2_zh_hk: 六組500。講500、1000、1500、2000、2500、3000。
+  s3_en: 1000, 2000, 3000. No times sentence.
+  s3_zh: 1000，2000，3000。不用乘法算式。
+  s3_zh_hk: 1000、2000、3000。唔使乘法算式。
+  s4_en: One group of 200 is two hundreds.
+  s4_zh: 一组200是两个百。
+  s4_zh_hk: 一組200係兩個百。

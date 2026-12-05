@@ -7893,6 +7893,13 @@ class ShareGroupsReadTest(unittest.TestCase):
                 self.assertGreater(fact_y, div_y, frame)
                 self.assertGreater(div_y, right_y, frame)
                 self.assertGreater(right_y, other_y, frame)
+                right_bottom = min(float(dot.get_bottom()[1]) for dot in pair.vf_right_dots)
+                fact_top = max(float(mob.get_top()[1]) for mob in below)
+                self.assertGreater(right_bottom, fact_top + 0.04, frame)
+                for dot in list(pair.vf_left_dots) + list(pair.vf_right_dots):
+                    for mob in family_text(pair.vf_footer):
+                        if shown(mob):
+                            self.assertFalse(overlaps(dot, mob), (frame, raw(mob)))
             for key in ("names", "open", "zero", "pair"):
                 lines = [raw(mob) for mob in family_text(drawn[key].vf_footer)]
                 self.assertFalse(any(line.rstrip().endswith("= 4") or line.rstrip().endswith("= 3") for line in lines), (key, frame, lines))

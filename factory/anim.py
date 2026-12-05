@@ -9509,6 +9509,13 @@ def _scene_types() -> dict:
             right.next_to(left, RIGHT, buff=1.15)
             return VGroup(left, right)
 
+        def _reserve_homes(self, group, homes, radius):
+            for mark in homes:
+                pin = Circle(radius=radius, color=CREAM, stroke_width=0, fill_opacity=0)
+                pin.set_stroke(opacity=0)
+                pin.move_to(mark.get_center())
+                group.add(pin)
+
         def _fit_slot(self, mob, slot_h, max_w):
             if slot_h > 0 and float(mob.height) > slot_h:
                 mob.scale(slot_h / float(mob.height))
@@ -9522,6 +9529,10 @@ def _scene_types() -> dict:
             Facts stay at the label floor; only the pictures scale.
             """
             left, right = self._pair_sides(labels, radius, True)
+            # Homes are empty anchors. Without a pin, the box stops at the pile
+            # and the counters land on the fact underneath.
+            self._reserve_homes(left, self.vf_left_homes, radius)
+            self._reserve_homes(right, self.vf_right_homes, radius)
             left_lim, _right_lim, bot, top = _safe_limits()
             cx = (left_lim + _right_lim) / 2
             title.move_to([cx, top - float(title.height) / 2 - 0.02, 0])
@@ -9530,7 +9541,7 @@ def _scene_types() -> dict:
             note = reveals[2][0]
             half = max_w * 0.31
             rule = Line([-half, 0, 0], [half, 0, 0], color=NAVY, stroke_width=8)
-            gap = 0.14
+            gap = 0.18
             pieces_h = (
                 float(fact_a.height) + float(fact_b.height) + float(note.height)
                 + float(rule.height) + gap * 5

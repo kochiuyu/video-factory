@@ -411,12 +411,53 @@ def caption_orphans(text: str) -> list[str]:
     return bad
 
 
+def caption_line_count() -> int:
+    """How many wrapped lines one caption card may hold.
+
+    The default is one line, so existing lessons keep one card per wrap piece.
+    ``VF_CAPTION_LINES`` may raise that to two or three. A lesson may also set
+    ``caption_lines``; :func:`caption_lines_for` applies it for that build only.
+    """
+    raw = os.environ.get("VF_CAPTION_LINES", CAPTION_LINES_DEFAULT) or CAPTION_LINES_DEFAULT
+    try:
+        count = int(raw)
+    except ValueError:
+        count = 1
+    return max(1, min(3, count))
+
+
+def caption_lines_for(lesson: dict | None):
+    """Apply a lesson's ``caption_lines`` for one build, then restore the default.
+
+    Omitting the field leaves ``VF_CAPTION_LINES`` untouched.
+    """
+    from contextlib import contextmanager
+
+    @contextmanager
+    def scope():
+        raw = None if not isinstance(lesson, dict) else lesson.get("caption_lines")
+        if raw is None or str(raw).strip() == "":
+            yield
+            return
+        key = "VF_CAPTION_LINES"
+        previous = os.environ.get(key)
+        os.environ[key] = str(max(1, min(3, int(raw))))
+        try:
+            yield
+        finally:
+            if previous is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = previous
+
+    return scope()
+
+
 def caption_pages(text: str, keep_units: bool = False) -> list[str]:
     """Sentence-first cards. Default one line; extra wrap pieces become new cards."""
     size = int(os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT) or CAPTION_SIZE_DEFAULT)
     size = max(24, min(72, size))
-    max_lines = int(os.environ.get("VF_CAPTION_LINES", CAPTION_LINES_DEFAULT) or CAPTION_LINES_DEFAULT)
-    max_lines = max(1, min(3, max_lines))
+    max_lines = caption_line_count()
     body = (text or "").replace("\n", " ").strip()
     if not body:
         return [" "]
@@ -712,8 +753,7 @@ def _caption_card(text: str, dest: Path) -> Path:
     size = int(os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT) or CAPTION_SIZE_DEFAULT)
     size = max(CAPTION_SIZE_MIN, min(CAPTION_SIZE_MAX, size))
     align = (os.environ.get("VF_CAPTION_ALIGN", "center") or "center").lower()
-    max_lines = int(os.environ.get("VF_CAPTION_LINES", CAPTION_LINES_DEFAULT) or CAPTION_LINES_DEFAULT)
-    max_lines = max(1, min(CAPTION_LINES_MAX, max_lines))
+    max_lines = min(CAPTION_LINES_MAX, caption_line_count())
     opacity = int(os.environ.get("VF_CAPTION_OPACITY", "72") or 72)
     opacity = max(30, min(90, opacity))
     line_h = max(30, int(size * 1.28))
@@ -832,7 +872,7 @@ def stamp_caption(slide: Path, text: str, dest: Path) -> Path:
             "text": text,
             "size": os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT),
             "align": os.environ.get("VF_CAPTION_ALIGN", "center"),
-            "lines": os.environ.get("VF_CAPTION_LINES", CAPTION_LINES_DEFAULT),
+            "lines": str(caption_line_count()),
             "pill": CAPTION_PILL_MAX,
             "opacity": os.environ.get("VF_CAPTION_OPACITY", "72"),
             "bar": os.environ.get("VF_CAPTION_BAR", ""),

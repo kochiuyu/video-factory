@@ -1668,7 +1668,7 @@ class SceneRegistryTest(unittest.TestCase):
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
                 "estimate_group", "row_match", "place_sum", "column_calc", "equal_groups",
                 "share_groups",
-                "shape_line", "flat_shape", "shape_join", "solid_shape", "object_place",
+                "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "object_place",
                 "measure_line", "coin_row", "money_change", "day_time",
                 "lesson_hook", "lesson_takeaway",
             ],
@@ -1677,6 +1677,7 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(REGISTRY["count_objects"].steps, 3)
         self.assertEqual(REGISTRY["number_track"].steps, 3)
         self.assertEqual(REGISTRY["share_groups"].steps, 3)
+        self.assertEqual(REGISTRY["solid_faces"].steps, 3)
         self.assertEqual(REGISTRY["money_change"].steps, 3)
         self.assertEqual(scene_problems({"visual": "title_card", "scene": "nope"}), [])
 
@@ -7448,6 +7449,261 @@ class PartWholeRenderTest(unittest.TestCase):
         self.assertGreater(len(xs), 20, path.name)
         span = max(xs) - min(xs)
         self.assertGreaterEqual(span, int(w * (0.74 if portrait else 0.82)), f"{path.name} motif span {span} of {w}")
+
+
+class SolidFacesTest(unittest.TestCase):
+    """Right solids, faces, and base traces. Other scenes ignore these fields."""
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_names_tags_and_rejected_fields(self):
+        prism = self._spoken(scene="solid_faces", family="prism", n=3, outline=True, part="L", turn=90, view=True, named=True)
+        self.assertEqual(scene_problems(prism), [])
+        self.assertEqual(labels_for(prism, "en")["cards"][0]["name"], "Triangular prism")
+        self.assertEqual(labels_for(prism, "zh")["cards"][0]["name"], "三角柱体")
+        self.assertEqual(labels_for(prism, "zh_hk")["cards"][0]["name"], "三角柱體")
+        self.assertEqual(labels_for(prism, "en")["cards"][0]["tags"]["Bp"], "B′")
+        self.assertEqual(labels_for(prism, "en")["cards"][0]["show"], ["B", "Bp", "L"])
+        pair = self._spoken(scene="solid_faces", items=[
+            {"family": "cylinder"},
+            {"family": "cone", "outline": True},
+        ])
+        self.assertEqual(scene_problems(pair), [])
+        self.assertEqual(labels_for(pair, "en")["cards"][0]["show"], ["B", "Bp", "C"])
+        self.assertEqual(labels_for(pair, "en")["cards"][1]["show"], ["B", "C"])
+        self.assertTrue(scene_problems(self._spoken(scene="solid_faces", family="box")))
+        self.assertTrue(scene_problems(self._spoken(scene="solid_faces", family="cylinder", n=4)))
+        self.assertTrue(scene_problems(self._spoken(scene="solid_faces", family="sphere", part="B")))
+        self.assertTrue(scene_problems(self._spoken(scene="solid_faces", family="cone", part="L")))
+        self.assertTrue(scene_problems(self._spoken(scene="solid_faces", items=[{"family": "prism", "n": 3}])))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="solid_faces",
+            items=[{"family": "prism", "n": 4, "view": True}, {"family": "pyramid", "n": 4}],
+        )))
+
+    def test_omitted_scene_keeps_existing_parameters(self):
+        from scene_registry import share_groups_plan
+
+        fair = self._spoken(scene="share_groups", mode="share", part="fair", n=12, d=3)
+        self.assertEqual(
+            REGISTRY["share_groups"].parameters(fair),
+            {"mode": "share", "part": "fair", "n": 12, "d": 3, "each": 4, "groups": 3, "left": 0},
+        )
+        self.assertEqual(REGISTRY["share_groups"].parameters(fair), share_groups_plan(fair))
+        solid = self._spoken(scene="solid_shape", part="pair", items=["prism", "cylinder"])
+        self.assertEqual(
+            REGISTRY["solid_shape"].parameters(solid),
+            {"part": "pair", "items": ["prism", "cylinder"], "turn": 25},
+        )
+        self.assertNotIn("cards", REGISTRY["solid_shape"].parameters(solid))
+        untouched = {
+            "money_change": self._spoken(scene="money_change", part="pay", start=20, cost=8),
+            "coin_row": self._spoken(scene="coin_row", part="show", coins=[10, 5]),
+            "equal_groups": self._spoken(scene="equal_groups", mode="rows", groups=2, each=4),
+            "number_blocks": self._spoken(scene="number_blocks", mode="tens", count=40),
+            "column_calc": self._spoken(scene="column_calc", op="add", values=[23, 14]),
+            "estimate_group": self._spoken(scene="estimate_group", count=32, part="ref"),
+            "place_sum": self._spoken(scene="place_sum", mode="split", n=46),
+        }
+        for name, beat in untouched.items():
+            params = REGISTRY[name].parameters(beat)
+            self.assertNotIn("cards", params, name)
+            self.assertNotIn("family", params, name)
+
+    def test_drawings_keep_labels_off_the_solid(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def boxes_overlap(left, right, pad=0.02):
+            return not (
+                float(left.get_right()[0]) < float(right.get_left()[0]) - pad
+                or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
+                or float(left.get_top()[1]) < float(right.get_bottom()[1]) - pad
+                or float(right.get_top()[1]) < float(left.get_bottom()[1]) - pad
+            )
+
+        def render(beat, w, h):
+            spec = {"scene": "solid_faces", "lang": "en", "labels": labels_for(beat, "en")}
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4, 0.5, 0.45])
+                scene.render(preview=False)
+                return scene
+
+        cases = [
+            self._spoken(scene="solid_faces", family="prism", n=4, outline=True),
+            self._spoken(scene="solid_faces", family="prism", n=3, turn=90, outline=True, view=True, named=True),
+            self._spoken(scene="solid_faces", family="pyramid", n=4, part="L"),
+            self._spoken(scene="solid_faces", family="sphere", outline=True),
+            self._spoken(scene="solid_faces", family="cylinder"),
+            self._spoken(scene="solid_faces", family="cone", outline=True),
+        ]
+        for beat in cases:
+            for size in ((960, 540), (540, 960)):
+                scene = render(beat, *size)
+                self.assertEqual(len(scene.vf_solids), 1)
+                solid = scene.vf_solids[0]
+                for tag in scene.vf_tags:
+                    self.assertGreater(float(tag.get_height()), 0)
+                    self.assertFalse(boxes_overlap(tag, solid), beat.get("family"))
+                for left, right in zip(scene.vf_tags, scene.vf_tags[1:]):
+                    self.assertFalse(boxes_overlap(left, right), beat.get("family"))
+                for outline in scene.vf_outlines:
+                    self.assertFalse(boxes_overlap(outline, solid, pad=0.08))
+                    for tag in scene.vf_tags:
+                        self.assertFalse(
+                            boxes_overlap(tag, outline, pad=0.02),
+                            (beat.get("family"), size),
+                        )
+                    trace = outline.vf_trace
+                    self.assertGreater(len(list(trace)), 2)
+                    for piece in trace:
+                        self.assertEqual(piece.__class__.__name__, "Line")
+                if beat.get("family") == "sphere":
+                    texts = " ".join(str(getattr(tag, "text", "") or "") for tag in scene.vf_tags)
+                    self.assertNotIn("B′", texts)
+                    self.assertIn("C", texts)
+                if beat.get("turn"):
+                    self.assertTrue(scene.vf_tags)
+                    base = scene.vf_tags[0]
+                    self.assertLess(float(base.get_center()[0]), float(solid.get_center()[0]))
+
+        pair = self._spoken(scene="solid_faces", items=[
+            {"family": "prism", "n": 5, "outline": True},
+            {"family": "pyramid", "n": 5, "outline": True},
+        ])
+        tall = render(pair, 540, 960)
+        self.assertIsNotNone(tall.vf_divider)
+        divider_y = float(tall.vf_divider.get_center()[1])
+        self.assertGreater(float(tall.vf_cards[0].get_center()[1]), divider_y)
+        self.assertLess(float(tall.vf_cards[1].get_center()[1]), divider_y)
+        for tag in tall.vf_cards[0].vf_tags:
+            self.assertGreater(float(tag.get_bottom()[1]), divider_y)
+        for tag in tall.vf_cards[1].vf_tags:
+            self.assertLess(float(tag.get_top()[1]), divider_y)
+        for card in tall.vf_cards:
+            if card.vf_outline is None:
+                continue
+            for tag in card.vf_tags:
+                self.assertFalse(boxes_overlap(tag, card.vf_outline, pad=0.02))
+
+        rounds = self._spoken(scene="solid_faces", items=[
+            {"family": "cylinder"},
+            {"family": "cone"},
+        ])
+        cans = render(rounds, 540, 960)
+        self.assertEqual(len(cans.vf_solids), 2)
+        for card, solid in zip(cans.vf_cards, cans.vf_solids):
+            texts = " ".join(str(getattr(tag, "text", "") or "") for tag in card.vf_tags)
+            self.assertIn("B", texts)
+            self.assertIn("C", texts)
+            for tag in card.vf_tags:
+                self.assertFalse(boxes_overlap(tag, solid))
+        cylinder_text = " ".join(str(getattr(tag, "text", "") or "") for tag in cans.vf_cards[0].vf_tags)
+        cone_text = " ".join(str(getattr(tag, "text", "") or "") for tag in cans.vf_cards[1].vf_tags)
+        self.assertIn("B′", cylinder_text)
+        self.assertNotIn("B′", cone_text)
+
+    def test_p2_shp_01_to_05_follow_the_official_face_lessons(self):
+        titles = {
+            "P2-SHP-01": ("Touch flat and curved surfaces", "触摸平面与曲面", "觸摸平面與曲面"),
+            "P2-SHP-02": ("Find a prism's bases and lateral faces", "找出柱体的底与侧面", "找出柱體的底與側面"),
+            "P2-SHP-03": ("Find a pyramid's base and lateral faces", "找出锥体的底与侧面", "找出錐體的底與側面"),
+            "P2-SHP-04": ("Name solids from their bases", "按底的形状命名", "按底的形狀命名"),
+            "P2-SHP-05": ("Turn, compare and explain", "转动、比较与解释", "轉動、比較與解釋"),
+        }
+        scenes = {
+            "P2-SHP-01": ["lesson_hook", "solid_faces", "solid_faces", "solid_faces", "steps", "lesson_takeaway"],
+            "P2-SHP-02": ["lesson_hook", "solid_faces", "solid_faces", "solid_faces", "steps", "lesson_takeaway"],
+            "P2-SHP-03": ["lesson_hook", "solid_faces", "solid_faces", "solid_faces", "steps", "lesson_takeaway"],
+            "P2-SHP-04": ["lesson_hook", "solid_faces", "solid_faces", "solid_faces", "steps", "lesson_takeaway"],
+            "P2-SHP-05": ["lesson_hook", "solid_faces", "solid_faces", "steps", "lesson_takeaway"],
+        }
+        cantonese_bits = set("嘅唔喺佢哋嚟咗")
+        for name, expected in scenes.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertNotIn("format", lesson, name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "是", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            leaked = sorted({ch for ch in cantonese if ch in LEAK})
+            self.assertEqual(leaked, [], name)
+            putonghua = _beat_lines(lesson, "zh") + lesson["title_zh"]
+            self.assertEqual(sorted({ch for ch in putonghua if ch in cantonese_bits}), [], name)
+        named = load_lesson(P2 / "P2-SHP-04.yaml")
+        triangle = next(beat for beat in named["beats"] if beat["id"] == "triangle")
+        self.assertEqual(labels_for(triangle, "en")["cards"][0]["name"], "Triangular prism")
+        self.assertEqual(labels_for(triangle, "zh")["cards"][1]["name"], "三角锥体")
+        self.assertEqual(labels_for(triangle, "zh_hk")["cards"][0]["name"], "三角柱體")
+        five = next(beat for beat in named["beats"] if beat["id"] == "five")
+        self.assertEqual(labels_for(five, "en")["cards"][0]["name"], "Pentagonal prism")
+        self.assertEqual(labels_for(five, "en")["cards"][1]["name"], "Pentagonal pyramid")
+        turned = load_lesson(P2 / "P2-SHP-05.yaml")
+        same = next(beat for beat in turned["beats"] if beat["id"] == "same")
+        self.assertEqual(labels_for(same, "en")["cards"][0]["view_word"], "View")
+        self.assertTrue(labels_for(same, "en")["cards"][0]["outline"])
+        check = next(beat for beat in turned["beats"] if beat["id"] == "check")
+        self.assertEqual(check.get("visual"), "steps")
+        surfaces = load_lesson(P2 / "P2-SHP-01.yaml")
+        self.assertEqual(
+            [beat["id"] for beat in surfaces["beats"] if beat.get("scene") == "solid_faces"],
+            ["trace", "round", "ball"],
+        )
+        touch = next(beat for beat in surfaces["beats"] if beat["id"] == "touch")
+        self.assertEqual(touch.get("visual"), "steps")
+        ball = next(beat for beat in surfaces["beats"] if beat["id"] == "ball")
+        self.assertEqual(ball.get("family"), "sphere")
+        self.assertTrue(ball.get("outline"))
+        from mux import caption_lines_for, caption_pages
+
+        sentence = "The flat trace and the whole solid are different things."
+        self.assertEqual(
+            caption_pages(sentence),
+            ["The flat trace and the whole", "solid are different things."],
+        )
+        with caption_lines_for(surfaces):
+            page = caption_pages(sentence)
+            self.assertEqual(len(page), 1)
+            self.assertIn("The flat trace and the whole", page[0])
+            self.assertIn("solid are different things.", page[0])
+            names = caption_pages(
+                "A five-sided base has two names. A pentagonal prism, or a pentagonal pyramid."
+            )
+            self.assertFalse(any("pentagonal\nprism" in page.lower() for page in names))
+        self.assertIsNone(os.environ.get("VF_CAPTION_LINES"))
 
 
 class ShareGroupsReadTest(unittest.TestCase):

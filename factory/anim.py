@@ -261,7 +261,7 @@ def cache_key(
             "marks": marks or [],
             # Bump when a scene's motion changes but the spec does not, so a
             # cached silent clip cannot keep an old hop.
-            "motion": 7,
+            "motion": 8,
             "lang": label_lang(lang),
             "frame": [int(frame[0]), int(frame[1])],
             "manim": str(manim_version),
@@ -9645,6 +9645,47 @@ def _scene_types() -> dict:
             self.vf_loose_box = None
             return VGroup(row, extra, stand_g, pile, *dots)
 
+    class SolidFaces(_Board):
+        """Right solids, marked faces, and a paper trace. Three spoken lines."""
+
+        def construct(self):
+            from faces_draw import faces_board
+
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+            pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+            portrait = ph > pw
+            title = _shape_title(labels.get("title") or "", latin, cjk)
+
+            def write(text, size=48, latin=latin, cjk=cjk):
+                return styled(str(text) if str(text).strip() else " ", latin, cjk, size)
+
+            picture = faces_board(labels, write, portrait, _ordinal_label_height())
+            _place_shape(self, title, picture, grow=True)
+            for mob in picture.vf_mid:
+                mob.set_opacity(0)
+            for mob in picture.vf_later:
+                mob.set_opacity(0)
+            self.vf_cards = picture.vf_cards
+            self.vf_tags = picture.vf_tags
+            self.vf_solids = picture.vf_solids
+            self.vf_outlines = picture.vf_outlines
+            self.vf_divider = picture.vf_divider
+            self.vf_turn = float(getattr(picture, "vf_turn", 0) or 0)
+            self.spend(0)
+            step = [mob.animate.set_opacity(1) for mob in picture.vf_mid]
+            step += [mob.animate.set_opacity(0) for mob in picture.vf_hide]
+            if step:
+                self.spend(1, *step)
+            else:
+                self.spend(1)
+            later = [mob.animate.set_opacity(1) for mob in picture.vf_later]
+            if later:
+                self.spend(2, *later)
+            else:
+                self.spend(2)
+
     def equation_line(raw: str, latin: str):
         tokens = [piece for piece in str(raw).split(" ") if piece]
         return equation(tokens, latin, 48)
@@ -9669,6 +9710,7 @@ def _scene_types() -> dict:
         "flat_shape": FlatShape,
         "shape_join": ShapeJoin,
         "solid_shape": SolidShape,
+        "solid_faces": SolidFaces,
         "object_place": ObjectPlace,
         "measure_line": MeasureLine,
         "coin_row": CoinRow,

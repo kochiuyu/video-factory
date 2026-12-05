@@ -1,0 +1,143 @@
+# P2-SHP-02. Mirrors MathQuiz path faces / lesson p2-prismfaces.
+# On this right prism, B and B′ are the selected pair of bases.
+# They have the same shape and the same size. One may be hidden.
+# The faces that join those bases are lateral faces, marked L.
+# On our right prisms they are rectangles or squares.
+# For now, children may call them quadrilaterals.
+# A base need not sit underneath. This lesson always uses the marked pair.
+# https://github.com/kochiuyu/mathquiz p2-faces-data.js (id p2-prismfaces, branch master).
+# Speech is for P2: one short idea per sentence.
+id: P2-SHP-02
+title_en: Find a prism's bases and lateral faces
+title_zh: 找出柱体的底与侧面
+title_zh_hk: 找出柱體的底與側面
+duration_target_s: 75
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: prism
+  grade: P2
+  seconds: 7
+  title_en: Find a prism's bases and lateral faces
+  title_zh: 找出柱体的底与侧面
+  title_zh_hk: 找出柱體的底與側面
+  s1_en: A prism has two bases. Can you find both?
+  s1_zh: 柱体有两个底。你找得到两个吗？
+  s1_zh_hk: 柱體有兩個底。你搵唔搵到兩個呀？
+
+- id: bases
+  visual: animated
+  scene: solid_faces
+  family: prism
+  n: 3
+  seconds: 14
+  title_en: Two matching bases
+  title_zh: 两个相同的底
+  title_zh_hk: 兩個相同嘅底
+  s1_en: On this right prism, B and B′ are the two bases. They match in shape and size.
+  s1_zh: 在这个正柱体上，B和B′是一对底。形状相同，大小也相同。
+  s1_zh_hk: 喺呢個正柱體上，B同B′係一對底。形狀一樣，大細都一樣。
+  s2_en: One base may be hidden. Turn the real model until you see it.
+  s2_zh: 有一个底可能被挡住。转动真正的模型，直到看见它。
+  s2_zh_hk: 有一個底可能被擋住。轉吓真正嘅模型，直至見到佢。
+  s3_en: This is a triangular prism. The two triangles are the bases.
+  s3_zh: 这是三角柱体。两个三角形是底。
+  s3_zh_hk: 呢個係三角柱體。兩個三角形係底。
+
+- id: sides
+  visual: animated
+  scene: solid_faces
+  family: prism
+  n: 5
+  part: L
+  seconds: 14
+  title_en: A lateral face
+  title_zh: 一个侧面
+  title_zh_hk: 一個側面
+  s1_en: The other faces join the two bases. They are the lateral faces. One is marked L.
+  s1_zh: 其他的面连着两个底。这些是侧面。其中一个标着L。
+  s1_zh_hk: 其他嘅面連住兩個底。呢啲係側面。其中一個標住L。
+  s2_en: On our right prisms, a lateral face is a rectangle or a square.
+  s2_zh: 在我们的正柱体上，侧面是长方形或正方形。
+  s2_zh_hk: 喺我哋嘅正柱體上，側面係長方形或者正方形。
+  s3_en: For now, you may call that face a quadrilateral. This base has five sides.
+  s3_zh: 现在可以叫它四边形。这个底有五条边。
+  s3_zh_hk: 而家可以叫佢四邊形。呢個底有五條邊。
+
+- id: marked
+  visual: animated
+  scene: solid_faces
+  family: prism
+  n: 4
+  turn: 90
+  seconds: 14
+  title_en: The marked pair
+  title_zh: 标好的那一对
+  title_zh_hk: 標好嗰一對
+  s1_en: Keep B and B′ on the same pair while you turn the prism.
+  s1_zh: 转动柱体时，B和B′还标在原来的那一对底上。
+  s1_zh_hk: 轉柱體嘅時候，B同B′都係標喺原來嗰一對底。
+  s2_en: A base does not have to sit underneath.
+  s2_zh: 底不一定在下面。
+  s2_zh_hk: 底唔一定喺下面。
+  s3_en: Some prisms have another pair that could be bases. This lesson uses the marked pair.
+  s3_zh: 有的柱体还可以换另一对做底。这一课用标好的那一对。
+  s3_zh_hk: 有啲柱體仲可以換另一對做底。呢一課用標好嗰一對。
+
+- id: label
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: With a real prism
+  kicker_zh: 用真正的柱体
+  kicker_zh_hk: 用真正嘅柱體
+  title_en: Label, trace, and turn
+  title_zh: 贴标签、描、再转
+  title_zh_hk: 貼標籤、描、再轉
+  step1_en: Label one matching pair
+  step1_zh: 标出一对相同的底
+  step1_zh_hk: 標出一對相同嘅底
+  step2_en: Trace both and lay them together
+  step2_zh: 两个都描，再叠在一起
+  step2_zh_hk: 兩個都描，再疊埋一齊
+  step3_en: Touch a side, then turn
+  step3_zh: 摸一个侧面，再转动
+  step3_zh_hk: 摸一個側面，再轉動
+  s1_en: Label one matching pair of bases. Trace both. Lay the two traces together.
+  s1_zh: 标出一对相同的底。两个都描下来。把两张轮廓叠在一起。
+  s1_zh_hk: 標出一對相同嘅底。兩個都描低。將兩張輪廓疊埋。
+  s2_en: Touch one lateral face. Say if it is a rectangle or a square.
+  s2_zh: 摸一个侧面。说说它是长方形还是正方形。
+  s2_zh_hk: 摸一個側面。講吓佢係長方形定正方形。
+  s3_en: Turn the model. Find the same labelled pair again.
+  s3_zh: 转动模型。再找出标好的那一对。
+  s3_zh_hk: 轉吓模型。再搵返標好嗰一對。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 14
+  title_en: Find a prism's bases and lateral faces
+  title_zh: 找出柱体的底与侧面
+  title_zh_hk: 找出柱體的底與側面
+  cues:
+  - kind: solid
+    shape: prism
+  - kind: solid
+    shape: prism
+  - kind: solid
+    shape: prism
+  s1_en: B and B′ are one pair of bases. They match in shape and size.
+  s1_zh: B和B′是一对底。形状相同，大小相同。
+  s1_zh_hk: B同B′係一對底。形狀一樣，大細一樣。
+  s2_en: Faces that join them are lateral faces. On a right prism they are rectangles or squares.
+  s2_zh: 连着两个底的是侧面。正柱体的侧面是长方形或正方形。
+  s2_zh_hk: 連住兩個底嘅係側面。正柱體嘅側面係長方形或者正方形。
+  s3_en: Turn the model. This lesson keeps the marked pair.
+  s3_zh: 转动模型。这一课用标好的那一对。
+  s3_zh_hk: 轉吓模型。呢一課用標好嗰一對。

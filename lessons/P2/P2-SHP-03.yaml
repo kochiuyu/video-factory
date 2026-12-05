@@ -1,0 +1,145 @@
+# P2-SHP-03. Mirrors MathQuiz path faces / lesson p2-pyramidfaces.
+# This pyramid has one selected base, B.
+# Its lateral faces are triangles that meet at one point.
+# The base may be a triangle, a quadrilateral, a pentagon, or a hexagon.
+# Do not name the pyramid from just one lateral face.
+# Turn the model on its side. B still marks the same base.
+# The flat trace and the whole solid are different things.
+# https://github.com/kochiuyu/mathquiz p2-faces-data.js (id p2-pyramidfaces, branch master).
+# Speech is for P2: one short idea per sentence.
+id: P2-SHP-03
+title_en: Find a pyramid's base and lateral faces
+title_zh: 找出锥体的底与侧面
+title_zh_hk: 找出錐體的底與側面
+duration_target_s: 75
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: pyramid
+  grade: P2
+  seconds: 7
+  title_en: Find a pyramid's base and lateral faces
+  title_zh: 找出锥体的底与侧面
+  title_zh_hk: 找出錐體的底與側面
+  s1_en: A pyramid has one base. Where is it?
+  s1_zh: 锥体有一个底。底在哪里？
+  s1_zh_hk: 錐體有一個底。底喺邊度呀？
+
+- id: base
+  visual: animated
+  scene: solid_faces
+  family: pyramid
+  n: 4
+  part: L
+  seconds: 14
+  title_en: One base
+  title_zh: 一个底
+  title_zh_hk: 一個底
+  s1_en: This pyramid has one selected base, B.
+  s1_zh: 这个锥体有一个选定的底，标着B。
+  s1_zh_hk: 呢個錐體有一個揀定嘅底，標住B。
+  s2_en: The lateral faces are triangles. They meet at one point.
+  s2_zh: 侧面是三角形。它们交在一个点上。
+  s2_zh_hk: 側面係三角形。佢哋交喺一個點。
+  s3_en: Touch each face on a real model. This base has four sides.
+  s3_zh: 在真正的模型上，每一个面都摸一摸。这个底有四条边。
+  s3_zh_hk: 喺真正嘅模型上，每一個面都摸吓。呢個底有四條邊。
+
+- id: kinds
+  visual: animated
+  scene: solid_faces
+  family: pyramid
+  n: 5
+  outline: true
+  seconds: 14
+  title_en: Still triangles
+  title_zh: 侧面还是三角形
+  title_zh_hk: 側面都係三角形
+  s1_en: The base may be a triangle, a quadrilateral, a pentagon, or a hexagon.
+  s1_zh: 底可以是三角形、四边形、五边形或六边形。
+  s1_zh_hk: 底可以係三角形、四邊形、五邊形或者六邊形。
+  s2_en: The lateral faces are still triangles.
+  s2_zh: 侧面仍然是三角形。
+  s2_zh_hk: 側面都係三角形。
+  s3_en: Do not name the pyramid from just one lateral face. Look at the base too.
+  s3_zh: 不要只看一个侧面就给锥体起名。底也要看。
+  s3_zh_hk: 唔好淨係睇一個側面就幫錐體改名。底都要睇。
+
+- id: turned
+  visual: animated
+  scene: solid_faces
+  family: pyramid
+  n: 6
+  turn: 90
+  outline: true
+  seconds: 14
+  title_en: Still a pyramid
+  title_zh: 还是锥体
+  title_zh_hk: 都係錐體
+  s1_en: Turn the model onto its side. B still marks the same base.
+  s1_zh: 把模型侧过来。B还是标着原来的底。
+  s1_zh_hk: 將模型側轉。B都係標住原來嘅底。
+  s2_en: The object is still a pyramid.
+  s2_zh: 这个物体还是锥体。
+  s2_zh_hk: 呢件物件都係錐體。
+  s3_en: The flat trace and the whole solid are different things.
+  s3_zh: 纸上的平底轮廓，和整个立体，是两样东西。
+  s3_zh_hk: 紙上嘅平底輪廓，同成個立體，係兩樣嘢。
+
+- id: compare
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: With real models
+  kicker_zh: 用真正的模型
+  kicker_zh_hk: 用真正嘅模型
+  title_en: Mark, trace, and compare
+  title_zh: 标出、描下、再比
+  title_zh_hk: 標出、描低、再比
+  step1_en: Mark the base and trace it
+  step1_zh: 标出底，再描下来
+  step1_zh_hk: 標出底，再描低
+  step2_en: Touch a side, then turn
+  step2_zh: 摸侧面，再找出标签
+  step2_zh_hk: 摸側面，再搵返標籤
+  step3_en: Compare a prism and a pyramid
+  step3_zh: 比一比柱体和锥体
+  step3_zh_hk: 比一比柱體同錐體
+  s1_en: Mark the base. Trace it. Touch one lateral face.
+  s1_zh: 标出底。把底描下来。摸一个侧面。
+  s1_zh_hk: 標出底。將底描低。摸一個側面。
+  s2_en: Turn the model. Find the same label again.
+  s2_zh: 转动模型。再找出同一个标签。
+  s2_zh_hk: 轉吓模型。再搵返同一個標籤。
+  s3_en: Compare a prism and a pyramid whose base outlines match.
+  s3_zh: 比一比底的轮廓相同的柱体和锥体。
+  s3_zh_hk: 比一比底嘅輪廓一樣嘅柱體同錐體。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 14
+  title_en: Find a pyramid's base and lateral faces
+  title_zh: 找出锥体的底与侧面
+  title_zh_hk: 找出錐體的底與側面
+  cues:
+  - kind: solid
+    shape: pyramid
+  - kind: solid
+    shape: pyramid
+  - kind: solid
+    shape: pyramid
+  s1_en: A pyramid has one base, B. Its lateral faces are triangles that meet at one point.
+  s1_zh: 锥体有一个底B。侧面是三角形，交在一个点上。
+  s1_zh_hk: 錐體有一個底B。側面係三角形，交喺一個點。
+  s2_en: The base may have 3, 4, 5, or 6 sides. Do not name it from one side face.
+  s2_zh: 底可以有3、4、5或6条边。不要只看一个侧面就起名。
+  s2_zh_hk: 底可以有3、4、5或者6條邊。唔好淨係睇一個側面就改名。
+  s3_en: Turn it. B stays on the same base. The trace is not the whole solid.
+  s3_zh: 转一转。B还在同一个底上。轮廓不是整个立体。
+  s3_zh_hk: 轉一轉。B都喺同一個底。輪廓唔係成個立體。

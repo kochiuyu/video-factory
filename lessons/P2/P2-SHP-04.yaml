@@ -1,0 +1,170 @@
+# P2-SHP-04. Mirrors MathQuiz path faces / lesson p2-basenames.
+# Choose prism or pyramid, then add the base name.
+# Triangle, quadrilateral, pentagon, hexagon become
+# triangular, quadrilateral, pentagonal, hexagonal.
+# Chinese: 三角 / 四角 / 五角 / 六角 + 柱体 / 锥体.
+# A five-sided base can be a pentagonal prism or a pentagonal pyramid.
+# The base alone does not tell the family. Look at the whole model.
+# The name does not change when the model is taller, wider, or turned.
+# https://github.com/kochiuyu/mathquiz p2-faces-data.js (id p2-basenames, branch master).
+# Speech is for P2: one short idea per sentence.
+id: P2-SHP-04
+title_en: Name solids from their bases
+title_zh: 按底的形状命名
+title_zh_hk: 按底的形狀命名
+duration_target_s: 73
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: prism
+  grade: P2
+  seconds: 7
+  title_en: Name solids from their bases
+  title_zh: 按底的形状命名
+  title_zh_hk: 按底的形狀命名
+  s1_en: Prism or pyramid? Then name the base.
+  s1_zh: 先看是柱体还是锥体。再说底的名字。
+  s1_zh_hk: 先睇係柱體定係錐體。再講底嘅名。
+
+- id: triangle
+  visual: animated
+  scene: solid_faces
+  seconds: 14
+  title_en: Prism or pyramid
+  title_zh: 柱体还是锥体
+  title_zh_hk: 柱體定錐體
+  items:
+  - family: prism
+    n: 3
+    outline: true
+    named: true
+  - family: pyramid
+    n: 3
+    outline: true
+    named: true
+  s1_en: Choose prism or pyramid first.
+  s1_zh: 先选定是柱体还是锥体。
+  s1_zh_hk: 先揀係柱體定係錐體。
+  s2_en: Then add the base name. A triangle makes it triangular.
+  s2_zh: 再加上底的名字。三角形的底，就叫三角。
+  s2_zh_hk: 再加底嘅名。三角形嘅底，就叫三角。
+  s3_en: Triangular prism. Triangular pyramid.
+  s3_zh: 三角柱体。三角锥体。
+  s3_zh_hk: 三角柱體。三角錐體。
+
+- id: five
+  visual: animated
+  scene: solid_faces
+  seconds: 14
+  title_en: Five sides, two families
+  title_zh: 五条边，两类
+  title_zh_hk: 五條邊，兩類
+  items:
+  - family: prism
+    n: 5
+    outline: true
+    named: true
+  - family: pyramid
+    n: 5
+    outline: true
+    named: true
+  s1_en: A five-sided base has two names. A pentagonal prism, or a pentagonal pyramid.
+  s1_zh: 五条边的底，可以是五角柱体，也可以是五角锥体。
+  s1_zh_hk: 五條邊嘅底，可以係五角柱體，亦可以係五角錐體。
+  s2_en: The base outline alone does not tell you which family.
+  s2_zh: 只看底的轮廓，还不能确定是哪一类。
+  s2_zh_hk: 淨係睇底嘅輪廓，都未確定係邊一類。
+  s3_en: Look at the whole model too.
+  s3_zh: 整个模型也要看。
+  s3_zh_hk: 成個模型都要睇。
+
+- id: turned
+  visual: animated
+  scene: solid_faces
+  seconds: 14
+  title_en: The name stays
+  title_zh: 名字不变
+  title_zh_hk: 名都唔變
+  items:
+  - family: prism
+    n: 4
+    turn: 90
+    outline: true
+    named: true
+  - family: pyramid
+    n: 6
+    turn: 90
+    outline: true
+    named: true
+  s1_en: Turn a quadrilateral prism. The name stays quadrilateral prism.
+  s1_zh: 把四角柱体转一转。名字还是四角柱体。
+  s1_zh_hk: 將四角柱體轉一轉。名都係四角柱體。
+  s2_en: Turn a hexagonal pyramid. The name stays hexagonal pyramid.
+  s2_zh: 把六角锥体转一转。名字还是六角锥体。
+  s2_zh_hk: 將六角錐體轉一轉。名都係六角錐體。
+  s3_en: Taller, wider, or turned, the name does not change. Count the sides of the trace first.
+  s3_zh: 更高、更宽、转了方向，名字都不变。命名前，先数轮廓有几条边。
+  s3_zh_hk: 高啲、闊啲、轉咗方向，名都唔變。改名之前，先數輪廓有幾多條邊。
+
+- id: name
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: With an adult
+  kicker_zh: 和大人一起
+  kicker_zh_hk: 同大人一齊
+  title_en: Find, trace, and name
+  title_zh: 找出、描下、命名
+  title_zh_hk: 搵出、描低、改名
+  step1_en: Use bases with 3 to 6 sides
+  step1_zh: 底有3到6条边
+  step1_zh_hk: 底有3到6條邊
+  step2_en: Trace, turn, then count
+  step2_zh: 描下，转一转，再数边
+  step2_zh_hk: 描低，轉一轉，再數邊
+  step3_en: Name the base and the solid
+  step3_zh: 说出底和立体的名字
+  step3_zh_hk: 講出底同立體嘅名
+  s1_en: An adult gives you right prisms and pyramids. The bases have 3, 4, 5, or 6 sides.
+  s1_zh: 大人给你正柱体和正锥体。底有3条、4条、5条或6条边。
+  s1_zh_hk: 大人畀你正柱體同正錐體。底有3條、4條、5條或者6條邊。
+  s2_en: Find the base. Trace it. Turn the trace, then count the sides.
+  s2_zh: 找出底。描下来。先把轮廓转一转，再数边。
+  s2_zh_hk: 搵出底。描低。先將輪廓轉一轉，再數邊。
+  s3_en: Name the base, then name the solid.
+  s3_zh: 先说底的名字，再说立体的名字。
+  s3_zh_hk: 先講底嘅名，再講立體嘅名。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 12
+  title_en: Name solids from their bases
+  title_zh: 按底的形状命名
+  title_zh_hk: 按底的形狀命名
+  cues:
+  - kind: solid
+    shape: prism
+  - kind: solid
+    shape: pyramid
+  - kind: solid
+    shape: prism
+  - kind: solid
+    shape: pyramid
+  s1_en: Triangular prism. Triangular pyramid.
+  s1_zh: 三角柱体。三角锥体。
+  s1_zh_hk: 三角柱體。三角錐體。
+  s2_en: Quadrilateral prism. Quadrilateral pyramid.
+  s2_zh: 四角柱体。四角锥体。
+  s2_zh_hk: 四角柱體。四角錐體。
+  s3_en: Pentagonal prism. Pentagonal pyramid.
+  s3_zh: 五角柱体。五角锥体。
+  s3_zh_hk: 五角柱體。五角錐體。
+  s4_en: Hexagonal prism. Hexagonal pyramid.
+  s4_zh: 六角柱体。六角锥体。
+  s4_zh_hk: 六角柱體。六角錐體。

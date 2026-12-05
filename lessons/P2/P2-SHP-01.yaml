@@ -1,0 +1,144 @@
+# P2-SHP-01. Mirrors MathQuiz path faces / lesson p2-surfaces.
+# Official teach: touch one flat face, lay it on paper, and trace the outline.
+# The outline is flat. The object is still a solid.
+# A cylinder has two circular flat bases, B and B′, and a curved surface C.
+# A cone has one circular flat base B and a curved surface C.
+# A sphere has a curved surface and no flat base.
+# A circle drawn for a ball is not a flat face. Rolling does not name every surface.
+# Hands-on tracing stays a slide. Children touch real models with an adult.
+# https://github.com/kochiuyu/mathquiz p2-faces-data.js (id p2-surfaces, branch master).
+# Speech is for P2: one short idea per sentence.
+id: P2-SHP-01
+title_en: Touch flat and curved surfaces
+title_zh: 触摸平面与曲面
+title_zh_hk: 觸摸平面與曲面
+duration_target_s: 71
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: prism
+  grade: P2
+  seconds: 7
+  title_en: Touch flat and curved surfaces
+  title_zh: 触摸平面与曲面
+  title_zh_hk: 觸摸平面與曲面
+  s1_en: Touch a real object. Which part is flat?
+  s1_zh: 摸摸真正的物体。哪一部分是平的？
+  s1_zh_hk: 摸吓真正嘅物件。邊一部分係平㗎？
+
+- id: trace
+  visual: animated
+  scene: solid_faces
+  family: prism
+  n: 4
+  outline: true
+  seconds: 14
+  title_en: A flat outline
+  title_zh: 一个平的轮廓
+  title_zh_hk: 一個平嘅輪廓
+  s1_en: Start with a real solid. Touch one flat face.
+  s1_zh: 先拿一个真正的立体。摸一个平面。
+  s1_zh_hk: 先攞一個真正嘅立體。摸一個平面。
+  s2_en: Lay that face on paper. Trace the outline. The outline is flat.
+  s2_zh: 把这一面放在纸上，描出轮廓。轮廓是平的。
+  s2_zh_hk: 將呢一面放喺紙上，描出輪廓。輪廓係平嘅。
+  s3_en: The object is still a solid. The drawing is only the flat outline.
+  s3_zh: 物体还是立体。图画只是那个平面的轮廓。
+  s3_zh_hk: 物件都係立體。圖畫只係嗰個平面嘅輪廓。
+
+- id: round
+  visual: animated
+  scene: solid_faces
+  seconds: 12
+  title_en: A can and a cone
+  title_zh: 圆柱体和圆锥体
+  title_zh_hk: 圓柱體同圓錐體
+  items:
+  - family: cylinder
+  - family: cone
+  s1_en: A cylinder has two circular flat bases, B and B′. Turn the model and touch both.
+  s1_zh: 圆柱体有两个圆形平面，B和B′。转动模型，两面都摸一摸。
+  s1_zh_hk: 圓柱體有兩個圓形平面，B同B′。轉吓模型，兩面都摸吓。
+  s2_en: A cone has one circular flat base, B, and a curved surface, C.
+  s2_zh: 圆锥体有一个圆形平底B，还有曲面C。
+  s2_zh_hk: 圓錐體有一個圓形平底B，仲有曲面C。
+  s3_en: Touch the curved surface too. A curve is not a flat face.
+  s3_zh: 曲面也要摸。曲面不是平面。
+  s3_zh_hk: 曲面都要摸。曲面唔係平面。
+
+- id: ball
+  visual: animated
+  scene: solid_faces
+  family: sphere
+  outline: true
+  seconds: 12
+  title_en: A curved ball
+  title_zh: 一个曲面的球
+  title_zh_hk: 一個曲面嘅波
+  s1_en: A sphere has a curved surface and no flat base.
+  s1_zh: 球体有曲面，没有平底。
+  s1_zh_hk: 球體有曲面，冇平底。
+  s2_en: The letter C marks that curved surface.
+  s2_zh: 字母C标出那个曲面。
+  s2_zh_hk: 字母C標出嗰個曲面。
+  s3_en: A circle drawn to show a ball is not a flat face on the ball. Rolling does not name every surface.
+  s3_zh: 用来表示球的圆，不是球上的平面。只让球滚动，认不出每一个面。
+  s3_zh_hk: 用嚟表示波嘅圓，唔係波上面嘅平面。淨係碌個波，認唔到每一個面。
+
+- id: touch
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: With an adult
+  kicker_zh: 和大人一起
+  kicker_zh_hk: 同大人一齊
+  title_en: Touch real models
+  title_zh: 摸真正的模型
+  title_zh_hk: 摸真正嘅模型
+  step1_en: Touch each surface
+  step1_zh: 摸每一个面
+  step1_zh_hk: 摸每一個面
+  step2_en: Trace only flat faces
+  step2_zh: 只描平面
+  step2_zh_hk: 只描平面
+  step3_en: Match the outlines
+  step3_zh: 把轮廓叠在一起
+  step3_zh_hk: 將輪廓疊埋一齊
+  s1_en: With an adult, use a safe solid, a cylinder, a cone, and a sphere.
+  s1_zh: 和大人一起，用安全的立体、圆柱体、圆锥体和球体。
+  s1_zh_hk: 同大人一齊，用安全嘅立體、圓柱體、圓錐體同球體。
+  s2_en: Touch each surface. Say if it is flat or curved.
+  s2_zh: 摸每一个面。说说它是平的还是弯的。
+  s2_zh_hk: 摸每一個面。講吓佢係平定係彎。
+  s3_en: Trace only the flat faces. Match each outline to its face.
+  s3_zh: 只描平面。把轮廓和那个面对上。
+  s3_zh_hk: 只描平面。將輪廓同嗰個面對返。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 14
+  title_en: Touch flat and curved surfaces
+  title_zh: 触摸平面与曲面
+  title_zh_hk: 觸摸平面與曲面
+  cues:
+  - kind: solid
+    shape: prism
+  - kind: solid
+    shape: cylinder
+  - kind: solid
+    shape: sphere
+  s1_en: A flat face can be traced. The outline is flat. The object is still a solid.
+  s1_zh: 平面可以描出来。轮廓是平的。物体还是立体。
+  s1_zh_hk: 平面可以描出嚟。輪廓係平嘅。物件都係立體。
+  s2_en: A cylinder has two flat bases. A cone has one. Both have a curved surface.
+  s2_zh: 圆柱体有两个平底。圆锥体有一个。两者都有曲面。
+  s2_zh_hk: 圓柱體有兩個平底。圓錐體有一個。兩個都有曲面。
+  s3_en: A sphere has a curved surface and no flat base. Touch it. Do not only roll it.
+  s3_zh: 球体有曲面，没有平底。用手摸，不要只让它滚。
+  s3_zh_hk: 球體有曲面，冇平底。用手摸，唔好淨係碌佢。

@@ -98,7 +98,7 @@ A lesson uses these cards only by setting the beat `visual` to a `whatis_*` name
 
 An optional beat `kicker_*` replaces the small role label (Definition, Example, Takeaway). Contrast headings stay What it is / What it is not (它是什么 / 它不是什么, 佢係咩 / 佢唔係咩). A bilingual cell (`en+zh`, `en+hk`) keeps the English line at that size and paints the matching Chinese underneath it. `validate.py` does not require `whatis_*` fields on any other visual, and does not require `source_*`.
 
-Every lesson times each language on its own speech, then holds the card for a 0.4 s breath. It does not pad a shorter language up to the longest one, and it does not hold the card for the YAML `seconds` after the line has finished. Mixed cells follow the English speech. `clock: shared` opts into the old shared clock (pad each beat to the longest language; `VF_PAD_CAP` / `--pad-cap` can cap that pad). `clock: own` is an explicit alias for the default. A `whatis_*` lesson uses this same default and can still opt out with `clock: shared`.
+Every lesson times each language on its own speech, then holds the card for a 0.4 s breath. It does not pad a shorter language up to the longest one, and it does not hold the card for the YAML `seconds` after the line has finished. Mixed cells follow the English speech. `clock: shared` opts into the old shared clock (pad each beat to the longest language; `VF_PAD_CAP` / `--pad-cap` can cap that pad). `clock: own` is an explicit alias for the default. Optional `caption_lines` (2 or 3) lets one lesson wrap a spoken sentence inside a single caption card. Omit it and the card stays one line. A `whatis_*` lesson uses this same default and can still opt out with `clock: shared`.
 
 ## Stage speech
 
@@ -152,6 +152,8 @@ Authoring, the scenes, caption timing, and the cache live in [docs/ANIMATED_SCEN
 `shape_join` takes `result` (`quad`, `triangle`, `pentagon`, or `hexagon`). Three spoken lines. The last line counts the outside only. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
 `solid_shape` takes `items` (one or two of `prism`, `cylinder`, `pyramid`, `cone`, `sphere`) and `part` (`pair`, `turn`, or `stack`). Optional `turns` is one angle per item. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
+
+`solid_faces` is opt-in. One solid sets `family` (`prism`, `pyramid`, `cylinder`, `cone`, or `sphere`). A prism or a pyramid also sets `n` (3–6). Optional `turn` lays that solid on its side and keeps the same base label. `outline` draws the base trace on paper. `part` is `B`, `Bp`, `L`, or `C`. `view` names the trace as a view. `named` writes the solid’s base name. `items` is two solids instead of those beat-level fields. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
 `object_place` takes `layout` (`row`, `column`, or `depth`) and `items` (`ball`, `book`, or `cup`). A row may hold three items. Optional `focus` rings one item. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 

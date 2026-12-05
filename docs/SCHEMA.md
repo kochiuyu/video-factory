@@ -153,6 +153,8 @@ Authoring, the scenes, caption timing, and the cache live in [docs/ANIMATED_SCEN
 
 `solid_shape` takes `items` (one or two of `prism`, `cylinder`, `pyramid`, `cone`, `sphere`) and `part` (`pair`, `turn`, or `stack`). Optional `turns` is one angle per item. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
+`solid_faces` is opt-in. One solid sets `family` (`prism`, `pyramid`, `cylinder`, `cone`, or `sphere`). A prism or a pyramid also sets `n` (3–6). Optional `turn` lays that solid on its side and keeps the same base label. `outline` draws the base trace on paper. `part` is `B`, `Bp`, `L`, or `C`. `view` names the trace as a view. `named` writes the solid’s base name. `items` is two solids instead of those beat-level fields. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
+
 `object_place` takes `layout` (`row`, `column`, or `depth`) and `items` (`ball`, `book`, or `cup`). A row may hold three items. Optional `focus` rings one item. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
 `measure_line` takes `mode` (`length`, `distance`, `units`, `scale`, `reference`, or `tools`) and an `action` for every mode except `tools`. Lengths `a` and `b` are 1 to 10. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).

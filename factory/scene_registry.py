@@ -4560,6 +4560,186 @@ class SolidShape(SceneKind):
         return params
 
 
+_FACE_FAMILIES = ("prism", "pyramid", "cylinder", "cone", "sphere")
+_FACE_BASE = {
+    3: {"en": "Triangular", "zh": "三角", "zh_hk": "三角"},
+    4: {"en": "Quadrilateral", "zh": "四角", "zh_hk": "四角"},
+    5: {"en": "Pentagonal", "zh": "五角", "zh_hk": "五角"},
+    6: {"en": "Hexagonal", "zh": "六角", "zh_hk": "六角"},
+}
+_FACE_NOUN = {
+    "prism": {"en": "prism", "zh": "柱体", "zh_hk": "柱體"},
+    "pyramid": {"en": "pyramid", "zh": "锥体", "zh_hk": "錐體"},
+}
+_FACE_ROUND = {
+    "cylinder": {"en": "Cylinder", "zh": "圆柱体", "zh_hk": "圓柱體"},
+    "cone": {"en": "Cone", "zh": "圆锥体", "zh_hk": "圓錐體"},
+    "sphere": {"en": "Sphere", "zh": "球体", "zh_hk": "球體"},
+}
+_FACE_VIEW = {"en": "View", "zh": "图", "zh_hk": "圖"}
+_FACE_TAGS = {"B": "B", "Bp": "B′", "L": "L", "C": "C"}
+
+
+def _face_flag(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes"}
+    return False
+
+
+def _face_part(value) -> str:
+    text = str(value or "").strip()
+    if text in {"B'", "B′", "B’", "Bp"}:
+        return "Bp"
+    if text in {"B", "L", "C"}:
+        return text
+    return ""
+
+
+def _face_name(family: str, n: int, lang: str) -> str:
+    code = label_lang(lang)
+    if family in _FACE_ROUND:
+        return _named(_FACE_ROUND, family, code)
+    base = _named(_FACE_BASE, n, code)
+    noun = _named(_FACE_NOUN, family, code)
+    if code == "en":
+        return f"{base} {noun}"
+    return f"{base}{noun}"
+
+
+def _face_show(family: str, part: str) -> list[str]:
+    keys = []
+    if family != "sphere":
+        keys.append("B")
+    if family in {"prism", "cylinder"}:
+        keys.append("Bp")
+    if part == "L":
+        keys.append("L")
+    if family in {"cylinder", "cone", "sphere"}:
+        keys.append("C")
+    return keys
+
+
+def _face_cards(beat: dict) -> list[dict]:
+    items = beat.get("items")
+    if isinstance(items, list) and items:
+        return [item for item in items if isinstance(item, dict)]
+    return [beat]
+
+
+def _face_card_problems(card: dict, where: str) -> list[str]:
+    family = str(card.get("family") or "").strip()
+    if family not in _FACE_FAMILIES:
+        return [f"solid_faces {where} family must be prism, pyramid, cylinder, cone, or sphere."]
+    count = card.get("n")
+    number = _as_int(count)
+    if family in {"prism", "pyramid"}:
+        if number is None or not 3 <= number <= 6:
+            return [f"solid_faces {where} n must be from 3 to 6."]
+    elif count is not None:
+        return [f"solid_faces {where} does not take n."]
+    if card.get("turn") is not None and _as_int(card.get("turn")) is None:
+        return [f"solid_faces {where} turn must be a whole number of degrees."]
+    turn = _as_int(card.get("turn")) or 0
+    if not -180 <= turn <= 180:
+        return [f"solid_faces {where} turn must be from -180 to 180."]
+    raw = str(card.get("part") or "").strip()
+    if raw and not _face_part(raw):
+        return [f"solid_faces {where} part must be B, Bp, L, or C."]
+    part = _face_part(raw)
+    if part == "L" and family not in {"prism", "pyramid"}:
+        return [f"solid_faces {where} marks L on a prism or a pyramid."]
+    if part == "Bp" and family not in {"prism", "cylinder"}:
+        return [f"solid_faces {where} marks B′ on a prism or a cylinder."]
+    if part == "B" and family == "sphere":
+        return ["solid_faces sphere has no flat base B."]
+    if part == "C" and family not in {"cylinder", "cone", "sphere"}:
+        return [f"solid_faces {where} marks C on a cylinder, a cone, or a sphere."]
+    return []
+
+
+def _face_card_spec(card: dict, lang: str) -> dict:
+    family = str(card.get("family") or "").strip()
+    number = _as_int(card.get("n")) or 0
+    part = _face_part(card.get("part"))
+    return {
+        "family": family,
+        "n": number,
+        "turn": _as_int(card.get("turn")) or 0,
+        "outline": _face_flag(card.get("outline")),
+        "part": part,
+        "view": _face_flag(card.get("view")),
+        "named": _face_flag(card.get("named")),
+        "name": _face_name(family, number, lang) if _face_flag(card.get("named")) else "",
+        "show": _face_show(family, part),
+        "tags": dict(_FACE_TAGS),
+        "view_word": _named({"view": _FACE_VIEW}, "view", lang),
+    }
+
+
+class SolidFaces(SceneKind):
+    """Right solids, their faces, and a paper trace of a marked base.
+
+    One solid uses ``family``. A prism or a pyramid also takes ``n`` (3–6).
+    ``turn`` lays that same solid on its side. B stays on the same base.
+    ``outline`` draws the base trace on a separate sheet. ``part`` is
+    ``B``, ``Bp``, ``L``, or ``C``. ``items`` is two solids, each with the
+    same fields. ``view`` adds the word for a drawing. ``named`` writes the
+    base name. Three spoken lines. Omitting the scene leaves every other
+    scene on its own drawing path.
+    """
+
+    name = "solid_faces"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        items = beat.get("items")
+        if items is not None:
+            if beat.get("family") or beat.get("n") is not None or beat.get("part") or beat.get("outline") or beat.get("view") or beat.get("named") or beat.get("turn") is not None:
+                return ["solid_faces items replace family, n, turn, outline, part, view, and named."]
+            if not isinstance(items, list) or len(items) != 2 or any(not isinstance(item, dict) for item in items):
+                return ["solid_faces items must be two solids."]
+            found = []
+            for index, item in enumerate(items, start=1):
+                found.extend(_face_card_problems(item, f"item {index}"))
+                if _face_flag(item.get("view")):
+                    found.append("solid_faces view is for one solid, not a pair.")
+            return found
+        if _face_flag(beat.get("view")) and _face_flag(beat.get("named")):
+            # Both can sit under one solid: the trace is the view, the name is the solid.
+            pass
+        return _face_card_problems(beat, "solid")
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        cards = [_face_card_spec(card, lang) for card in _face_cards(beat)]
+        return {
+            "title": _shape_heading(beat, lang, {
+                "en": "Faces and bases",
+                "zh": "面和底",
+                "zh_hk": "面同底",
+            }),
+            "cards": cards,
+        }
+
+    def parameters(self, beat: dict) -> dict:
+        cards = []
+        for card in _face_cards(beat):
+            family = str(card.get("family") or "").strip()
+            item = {
+                "family": family,
+                "turn": _as_int(card.get("turn")) or 0,
+                "outline": _face_flag(card.get("outline")),
+                "part": _face_part(card.get("part")),
+                "view": _face_flag(card.get("view")),
+                "named": _face_flag(card.get("named")),
+            }
+            if family in {"prism", "pyramid"}:
+                item["n"] = _as_int(card.get("n")) or 0
+            cards.append(item)
+        return {"cards": cards}
+
+
 _OBJECT_KINDS = ("ball", "book", "cup")
 _PLACE_LAYOUTS = ("row", "column", "depth")
 _OBJECT_NAMES = {
@@ -4920,6 +5100,7 @@ register(ShapeLine())
 register(FlatShape())
 register(ShapeJoin())
 register(SolidShape())
+register(SolidFaces())
 register(ObjectPlace())
 register(MeasureLine())
 register(CoinRow())

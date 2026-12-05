@@ -1,0 +1,131 @@
+# P2-SHP-05. Mirrors MathQuiz path faces / lesson p2-turnsolids.
+# Turn the same solid and keep its base label.
+# The label moves. The base shape and the solid’s name stay the same.
+# A drawing is a view of an object, not the object itself.
+# A prism and a pyramid can share a pentagonal base outline.
+# The prism has a pair of bases. The pyramid has one base.
+# The official third teach beat is an investigation. It is a short slide here.
+# Children predict, label, turn, trace, and explain with a real model.
+# https://github.com/kochiuyu/mathquiz p2-faces-data.js (id p2-turnsolids, branch master).
+# Speech is for P2: one short idea per sentence.
+id: P2-SHP-05
+title_en: Turn, compare and explain
+title_zh: 转动、比较与解释
+title_zh_hk: 轉動、比較與解釋
+duration_target_s: 63
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: prism
+  grade: P2
+  seconds: 7
+  title_en: Turn, compare and explain
+  title_zh: 转动、比较与解释
+  title_zh_hk: 轉動、比較與解釋
+  s1_en: Turn a solid. Does the name change?
+  s1_zh: 把立体转一转。名字会变吗？
+  s1_zh_hk: 將立體轉一轉。名會唔會變呀？
+
+- id: same
+  visual: animated
+  scene: solid_faces
+  family: prism
+  n: 3
+  turn: 90
+  outline: true
+  view: true
+  named: true
+  seconds: 14
+  title_en: The same name
+  title_zh: 名字还是一样
+  title_zh_hk: 名都係一樣
+  s1_en: Turn the same solid. Keep the base label on it.
+  s1_zh: 转动同一个立体。底的标签跟着走。
+  s1_zh_hk: 轉同一個立體。底嘅標籤跟住走。
+  s2_en: The label moves. The base shape stays the same. The name stays the same.
+  s2_zh: 标签的位置变了。底的形状不变。名字也不变。
+  s2_zh_hk: 標籤嘅位置變咗。底嘅形狀唔變。名都唔變。
+  s3_en: A drawing is a view of an object. It is not the object itself.
+  s3_zh: 图画是物体的一个视图。图画不是物体本身。
+  s3_zh_hk: 圖畫係物件嘅一個視圖。圖畫唔係物件本身。
+
+- id: pair
+  visual: animated
+  scene: solid_faces
+  seconds: 14
+  title_en: Same outline, two solids
+  title_zh: 轮廓相同，两个立体
+  title_zh_hk: 輪廓一樣，兩個立體
+  items:
+  - family: prism
+    n: 5
+    outline: true
+  - family: pyramid
+    n: 5
+    outline: true
+  s1_en: These two bases are both pentagons. The outlines match.
+  s1_zh: 这两个底都是五边形。轮廓是一样的。
+  s1_zh_hk: 呢兩個底都係五邊形。輪廓係一樣嘅。
+  s2_en: The prism has a pair of bases, B and B′.
+  s2_zh: 柱体有一对底，B和B′。
+  s2_zh_hk: 柱體有一對底，B同B′。
+  s3_en: The pyramid has one base, B. Its side faces are triangles that meet at one point.
+  s3_zh: 锥体只有一个底B。侧面是三角形，交在一个点上。
+  s3_zh_hk: 錐體得一個底B。側面係三角形，交喺一個點。
+
+- id: check
+  visual: steps
+  layout: rows
+  seconds: 14
+  kicker_en: With a real model
+  kicker_zh: 用真正的模型
+  kicker_zh_hk: 用真正嘅模型
+  title_en: Predict, then check
+  title_zh: 先猜，再核对
+  title_zh_hk: 先估，再核對
+  step1_en: Predict, then label
+  step1_zh: 先猜，再贴标签
+  step1_zh_hk: 先估，再貼標籤
+  step2_en: Turn, trace, and check
+  step2_zh: 转动、描下、核对
+  step2_zh_hk: 轉動、描低、核對
+  step3_en: Explain to an adult
+  step3_zh: 向大人解释
+  step3_zh_hk: 同大人解釋
+  s1_en: Predict whether turning changes the name. Then label the base.
+  s1_zh: 先猜一猜，转动后名字变不变。再给底贴上标签。
+  s1_zh_hk: 先估吓，轉完之後名變唔變。再幫底貼標籤。
+  s2_en: Turn the real model. Trace the base. Check your prediction.
+  s2_zh: 转动真正的模型。描出底。核对你的猜想。
+  s2_zh_hk: 轉吓真正嘅模型。描出底。核對你嘅猜想。
+  s3_en: Ask an adult for a new model from this topic. Explain what you see.
+  s3_zh: 请大人拿出这一课里的一个新模型。说说你看到了什么。
+  s3_zh_hk: 請大人拿出呢一課嘅一個新模型。講吓你見到咩。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 14
+  title_en: Turn, compare and explain
+  title_zh: 转动、比较与解释
+  title_zh_hk: 轉動、比較與解釋
+  cues:
+  - kind: solid
+    shape: prism
+  - kind: solid
+    shape: prism
+  - kind: solid
+    shape: pyramid
+  s1_en: Turn a solid. The base label moves. The shape and the name stay the same.
+  s1_zh: 转动立体。底的标签会移动。形状和名字不变。
+  s1_zh_hk: 轉吓立體。底嘅標籤會郁。形狀同名唔變。
+  s2_en: A drawing is one view. It is not the solid.
+  s2_zh: 图画是一个视图。它不是那个立体。
+  s2_zh_hk: 圖畫係一個視圖。佢唔係嗰個立體。
+  s3_en: Matching outlines can be a prism or a pyramid. Look at the whole model.
+  s3_zh: 相同的底轮廓，可能是柱体，也可能是锥体。要看整个模型。
+  s3_zh_hk: 一樣嘅底輪廓，可以係柱體，亦可以係錐體。要睇成個模型。

@@ -1188,6 +1188,19 @@ def takeaway_cue_picture(spec) -> tuple | None:
         return _coin_cue(spec)
     if kind == "time":
         return _time_cue(spec)
+    if kind == "angle":
+        opening = _as_int(spec.get("a"))
+        if opening is None or not 15 <= opening <= 170:
+            return None
+        turn = _as_int(spec.get("turn")) or 0
+        if not -180 <= turn <= 180:
+            return None
+        length = _as_int(spec.get("len"))
+        if length is None:
+            length = _as_int(spec.get("length")) or 95
+        if not 40 <= length <= 160:
+            return None
+        return ("angle", opening, turn, length, bool(spec.get("reference")))
     return None
 
 
@@ -5096,11 +5109,156 @@ class DayTime(SceneKind):
         return params
 
 
+def _angle_int(beat: dict, key: str, default: int | None = None) -> int | None:
+    if key not in beat or beat.get(key) in (None, ""):
+        return default
+    return _as_int(beat.get(key))
+
+
+def _angle_opening(value, name: str) -> tuple[int | None, str]:
+    number = _as_int(value)
+    if number is None or not 15 <= number <= 170:
+        return None, f"shape_angle {name} must be a whole number from 15 to 170."
+    return number, ""
+
+
+class ShapeAngle(SceneKind):
+    """One opening, a hinge, two openings, or acute / right / obtuse.
+
+    The opening is a drawing size. It is not spoken as degrees. ``shape_line``
+    does not read these fields.
+    """
+
+    name = "shape_angle"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        if mode not in {"one", "hinge", "pair", "kinds"}:
+            return ["shape_angle mode must be one, hinge, pair, or kinds."]
+        turn = _angle_int(beat, "turn", 0)
+        if turn is None or not -180 <= turn <= 180:
+            return ["shape_angle turn must be a whole number from -180 to 180."]
+        if mode == "kinds":
+            openings = beat.get("openings")
+            if not isinstance(openings, list) or len(openings) != 3:
+                return ["shape_angle kinds needs three openings."]
+            found = []
+            for index, opening in enumerate(openings, start=1):
+                _number, message = _angle_opening(opening, f"opening {index}")
+                if message:
+                    found.append(message)
+            lengths = beat.get("lengths")
+            if lengths is not None:
+                if not isinstance(lengths, list) or len(lengths) != 3:
+                    return found + ["shape_angle kinds lengths must be three side lengths."]
+                for index, length in enumerate(lengths, start=1):
+                    number = _as_int(length)
+                    if number is None or not 40 <= number <= 160:
+                        found.append(f"shape_angle side length {index} must be from 40 to 160.")
+            if beat.get("overlay"):
+                found.append("shape_angle overlay is for a pair.")
+            return found
+        opening, message = _angle_opening(beat.get("a"), "a")
+        if message:
+            return [message]
+        length = _angle_int(beat, "len", 95)
+        if length is None or not 40 <= length <= 160:
+            return ["shape_angle len must be a whole number from 40 to 160."]
+        if mode == "pair":
+            _other, message = _angle_opening(beat.get("b"), "b")
+            if message:
+                return [message]
+            lengths = beat.get("lengths")
+            if lengths is not None:
+                if not isinstance(lengths, list) or len(lengths) != 2:
+                    return ["shape_angle pair lengths must be two side lengths."]
+                for index, item in enumerate(lengths, start=1):
+                    number = _as_int(item)
+                    if number is None or not 40 <= number <= 160:
+                        return [f"shape_angle side length {index} must be from 40 to 160."]
+            return []
+        if beat.get("overlay"):
+            return ["shape_angle overlay is for a pair."]
+        if beat.get("b") is not None:
+            return ["shape_angle b is for a pair."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        titles = {
+            "hinge": {"en": "The opening", "zh": "张口", "zh_hk": "張口"},
+            "one": {"en": "The opening", "zh": "张口", "zh_hk": "張口"},
+            "pair": {"en": "Compare the openings", "zh": "比较张口", "zh_hk": "比較張口"},
+            "kinds": {"en": "Three kinds", "zh": "三种角", "zh_hk": "三種角"},
+        }
+        words = {
+            "a": "A",
+            "b": "B",
+            "acute": {"en": "Acute", "zh": "锐角", "zh_hk": "銳角"}[label_lang(lang)],
+            "right": {"en": "Right", "zh": "直角", "zh_hk": "直角"}[label_lang(lang)],
+            "obtuse": {"en": "Obtuse", "zh": "钝角", "zh_hk": "鈍角"}[label_lang(lang)],
+        }
+        out = {
+            "title": _shape_heading(beat, lang, titles.get(mode) or titles["one"]),
+            "mode": mode,
+            "a": _angle_int(beat, "a", 60) or 60,
+            "turn": _angle_int(beat, "turn", 0) or 0,
+            "length": _angle_int(beat, "len", 95) or 95,
+            "reference": bool(beat.get("reference")),
+            "overlay": bool(beat.get("overlay")),
+            "words": words,
+        }
+        if mode == "pair":
+            out["b"] = _angle_int(beat, "b", out["a"]) or out["a"]
+            lengths = beat.get("lengths")
+            if isinstance(lengths, list) and len(lengths) == 2:
+                out["lengths"] = [int(_as_int(item) or out["length"]) for item in lengths]
+            else:
+                out["lengths"] = [out["length"], out["length"]]
+        if mode == "kinds":
+            openings = [int(_as_int(item) or 0) for item in (beat.get("openings") or [])]
+            out["openings"] = openings
+            lengths = beat.get("lengths")
+            if isinstance(lengths, list) and len(lengths) == 3:
+                out["lengths"] = [int(_as_int(item) or 95) for item in lengths]
+            else:
+                out["lengths"] = [80, 120, 70]
+            def _kind_word(opening: int) -> str:
+                if abs(opening - 90) < 1:
+                    return words["right"]
+                if opening < 90:
+                    return words["acute"]
+                return words["obtuse"]
+
+            out["kind_names"] = [_kind_word(opening) for opening in openings]
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        face = self.labels(beat, "en")
+        kept = {
+            "mode": face["mode"],
+            "a": face["a"],
+            "turn": face["turn"],
+            "length": face["length"],
+            "reference": face["reference"],
+            "overlay": face["overlay"],
+        }
+        if face["mode"] == "pair":
+            kept["b"] = face["b"]
+            kept["lengths"] = list(face["lengths"])
+        if face["mode"] == "kinds":
+            kept["openings"] = list(face["openings"])
+            kept["lengths"] = list(face["lengths"])
+        return kept
+
+
 register(ShapeLine())
 register(FlatShape())
 register(ShapeJoin())
 register(SolidShape())
 register(SolidFaces())
+register(ShapeAngle())
 register(ObjectPlace())
 register(MeasureLine())
 register(CoinRow())

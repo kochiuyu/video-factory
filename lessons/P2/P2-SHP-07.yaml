@@ -1,0 +1,155 @@
+# P2-SHP-07. Mirrors MathQuiz path angles / lesson p2-compareangles.
+# Compare the opening, not how long the sides are drawn.
+# Trace one angle, line up the shared point and one side, then look at the other side.
+# Equal openings can have different side lengths.
+# A shorter drawing can have the larger opening.
+# The comparison pictures move. Tracing on paper stays a short slide.
+# https://github.com/kochiuyu/mathquiz p2-angles-data.js (id p2-compareangles, branch master).
+# Speech is for P2: one short idea per sentence.
+id: P2-SHP-07
+title_en: Compare openings, not side lengths
+title_zh: 比较张口，不比较边长
+title_zh_hk: 比較張口，不比較邊長
+duration_target_s: 75
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: angle
+  grade: P2
+  seconds: 7
+  title_en: Compare openings, not side lengths
+  title_zh: 比较张口，不比较边长
+  title_zh_hk: 比較張口，不比較邊長
+  s1_en: Which opening is larger?
+  s1_zh: 哪个张口更大？
+  s1_zh_hk: 邊個張口大啲？
+
+- id: trace
+  visual: animated
+  scene: shape_angle
+  mode: pair
+  a: 45
+  b: 110
+  turn: 80
+  lengths: [110, 70]
+  overlay: true
+  seconds: 14
+  title_en: Line them up
+  title_zh: 对齐再比
+  title_zh_hk: 對齊再比
+  s1_en: Trace angle A. Move the tracing onto angle B.
+  s1_zh: 把角A描下来。移到角B上面。
+  s1_zh_hk: 將角A描低。移去角B上面。
+  s2_en: Put the shared points together. Line up one side.
+  s2_zh: 两个共同点叠在一起。一条边对齐。
+  s2_zh_hk: 兩個共同點疊埋一齊。一條邊對齊。
+  s3_en: Look where the other side reaches.
+  s3_zh: 看另一条边伸到哪里。
+  s3_zh_hk: 睇另一條邊去到邊度。
+
+- id: equal
+  visual: animated
+  scene: shape_angle
+  mode: pair
+  a: 90
+  b: 90
+  turn: 135
+  lengths: [70, 110]
+  overlay: true
+  seconds: 14
+  title_en: Equal angles
+  title_zh: 一样大的角
+  title_zh_hk: 一樣大嘅角
+  s1_en: Line these two up in the same way.
+  s1_zh: 用同样的方法，把这两个角对齐。
+  s1_zh_hk: 用同樣嘅方法，將呢兩個角對齊。
+  s2_en: The other sides land on each other.
+  s2_zh: 另一边也叠在一起了。
+  s2_zh_hk: 另一邊都疊埋一齊。
+  s3_en: The sides have different lengths. The angles are equal.
+  s3_zh: 边的长短不同。两个角一样大。
+  s3_zh_hk: 邊嘅長短唔同。兩個角一樣大。
+
+- id: short
+  visual: animated
+  scene: shape_angle
+  mode: pair
+  a: 125
+  b: 55
+  turn: 30
+  lengths: [70, 110]
+  overlay: true
+  seconds: 14
+  title_en: Short sides, larger opening
+  title_zh: 边短，张口更大
+  title_zh_hk: 邊短，張口更大
+  s1_en: Predict first. Which opening is larger?
+  s1_zh: 先猜一猜。哪个张口更大？
+  s1_zh_hk: 先估一估。邊個張口大啲？
+  s2_en: The shorter drawing can be the larger opening.
+  s2_zh: 边比较短的图，张口可以更大。
+  s2_zh_hk: 邊比較短嘅圖，張口可以更大。
+  s3_en: Explain it from the opening, not from the length.
+  s3_zh: 用张口来说明，不要用边的长短。
+  s3_zh_hk: 用張口嚟講，唔好用邊嘅長短。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: On your paper
+  kicker_zh: 在纸上
+  kicker_zh_hk: 喺紙上
+  title_en: Trace and overlay
+  title_zh: 描下来再叠
+  title_zh_hk: 描低再疊
+  step1_en: Trace and line up
+  step1_zh: 描下并对齐
+  step1_zh_hk: 描低並對齊
+  step2_en: Equal, different sides
+  step2_zh: 一样大，边不同
+  step2_zh_hk: 一樣大，邊唔同
+  step3_en: Short sides, larger opening
+  step3_zh: 边短，张口更大
+  step3_zh_hk: 邊短，張口更大
+  s1_en: Trace the angles and overlay them. Line up the shared point and one side.
+  s1_zh: 把角描下来，叠在一起。对齐共同点和一条边。
+  s1_zh_hk: 將角描低，疊埋一齊。對齊共同點同一條邊。
+  s2_en: Make an equal pair with different side lengths.
+  s2_zh: 做一对一样大的角。两边长短不同。
+  s2_zh_hk: 做一對一樣大嘅角。兩邊長短唔同。
+  s3_en: Then draw a shorter angle with the larger opening.
+  s3_zh: 再画一个边更短、张口更大的角。
+  s3_zh_hk: 再畫一個邊更短、張口更大嘅角。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 14
+  title_en: Compare openings, not side lengths
+  title_zh: 比较张口，不比较边长
+  title_zh_hk: 比較張口，不比較邊長
+  cues:
+  - kind: angle
+    a: 45
+    len: 110
+  - kind: angle
+    a: 90
+    len: 70
+  - kind: angle
+    a: 125
+    len: 70
+  s1_en: Line up the shared point and one side. Then compare the other side.
+  s1_zh: 先对齐共同点和一条边。再比另一条边。
+  s1_zh_hk: 先對齊共同點同一條邊。再比另一條邊。
+  s2_en: Equal openings match, even when the sides have different lengths.
+  s2_zh: 张口一样大，边的长短可以不同。
+  s2_zh_hk: 張口一樣大，邊嘅長短可以唔同。
+  s3_en: A shorter drawing can have the larger opening.
+  s3_zh: 边比较短的图，张口可以更大。
+  s3_zh_hk: 邊比較短嘅圖，張口可以更大。

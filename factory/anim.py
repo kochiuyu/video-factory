@@ -2650,6 +2650,10 @@ def _scene_types() -> dict:
                     return VGroup(bar, mark)
                 if kind in {"triangle", "quad", "pentagon", "hexagon", "circle"}:
                     return flat_picture(kind)
+                if kind == "angle":
+                    from angle_draw import angle_icon
+
+                    return angle_icon()
                 return flat_picture("triangle")
             dots = VGroup(*[counter(GREEN, 0.26) for _ in range(5)])
             dots.arrange(RIGHT, buff=0.18)
@@ -2993,6 +2997,10 @@ def _scene_types() -> dict:
                 return self._cue_dots(int(picture[1]))
             if kind in {"line", "flat", "solid", "join", "place"}:
                 return _shape_takeaway_cue(picture)
+            if kind == "angle":
+                from angle_draw import angle_cue
+
+                return angle_cue(int(picture[1]), int(picture[2]), int(picture[3]), bool(picture[4]))
             if kind in {"measure", "coin", "time"}:
                 from everyday_draw import everyday_icon
 
@@ -3362,23 +3370,26 @@ def _scene_types() -> dict:
                             word.scale(shrink)
             rows = []
             # Tens rows share one scale, so a cube stays smaller than a rod and
-            # ten rods are the same rod as four rods. Other cues still fill
-            # their own cell.
-            tens_scale = None
-            if cues and all(getattr(cue, "vf_share", None) == "tens" for cue in cues):
-                fits = []
-                for cue in cues:
-                    vis_w, vis_h, _portion = self._cue_vis(grid, portrait, False)
-                    if float(cue.width) > 0 and float(cue.height) > 0:
-                        fits.append(min(vis_w / float(cue.width), vis_h / float(cue.height)))
-                tens_scale = min(fits) if fits else 1.0
+            # ten rods are the same rod as four rods. Angle rows share one
+            # scale too, so a longer side stays longer than a shorter side.
+            # Other cues still fill their own cell.
+            shared_scale = None
+            if cues and all(getattr(cue, "vf_share", None) in {"tens", "angle"} for cue in cues):
+                kind = getattr(cues[0], "vf_share", None)
+                if all(getattr(cue, "vf_share", None) == kind for cue in cues):
+                    fits = []
+                    for cue in cues:
+                        vis_w, vis_h, _portion = self._cue_vis(grid, portrait, False)
+                        if float(cue.width) > 0 and float(cue.height) > 0:
+                            fits.append(min(vis_w / float(cue.width), vis_h / float(cue.height)))
+                    shared_scale = min(fits) if fits else 1.0
             for cue, word, cell in zip(cues, words, grid["cells"]):
                 compared = bool(getattr(cue, "vf_compare_cards", None))
                 vis_w, vis_h, portion = self._cue_vis(grid, portrait, compared)
                 if compared:
                     self._fit_compare_cards(cue, vis_w, vis_h)
-                elif tens_scale is not None:
-                    cue.scale(tens_scale)
+                elif shared_scale is not None:
+                    cue.scale(shared_scale)
                 elif float(cue.width) > 0 and float(cue.height) > 0:
                     cue.scale(min(vis_w / float(cue.width), vis_h / float(cue.height)))
                 if portrait:
@@ -7052,6 +7063,77 @@ def _scene_types() -> dict:
             edge.set_stroke(opacity=1)
         return pic
 
+    class ShapeAngle(_Board):
+        """An opening, a hinge, two openings, or three kinds. Three spoken lines."""
+
+        def construct(self):
+            from angle_draw import align_animation, angle_board, hinge_close
+
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+            pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+            portrait = ph > pw
+            title = _shape_title(labels.get("title") or "", latin, cjk)
+
+            def write(text, size=48, latin=latin, cjk=cjk):
+                return styled(str(text) if str(text).strip() else " ", latin, cjk, size)
+
+            picture = angle_board(labels, write, portrait, _ordinal_label_height())
+            _place_shape(self, title, picture, grow=True)
+            hinge_close(picture)
+            for mob in picture.vf_mid:
+                mob.set_opacity(0)
+            for mob in picture.vf_later:
+                if getattr(mob, "vf_stroke_only", False):
+                    mob.set_stroke(opacity=0)
+                else:
+                    mob.set_fill(opacity=0)
+                    mob.set_stroke(opacity=0)
+            for mob in picture.vf_stretch_in:
+                mob.set_stroke(opacity=0)
+            self.vf_angles = picture.vf_angles
+            self.vf_labels = picture.vf_labels
+            self.vf_divider = picture.vf_divider
+            self.vf_title = title
+            self.spend(0)
+            step = [mob.animate.set_opacity(1) for mob in picture.vf_mid]
+            if picture.vf_moving is not None and picture.vf_hinge_sweep:
+                dot = picture.vf_angles[0].vf_dot.get_center()
+                step.append(picture.vf_moving.animate.rotate(picture.vf_hinge_sweep, about_point=dot))
+            if picture.vf_align is not None:
+                moving, target = picture.vf_align
+                step.append(align_animation(moving, target))
+                if picture.vf_divider is not None and picture.vf_fade_divider:
+                    step.append(picture.vf_divider.animate.set_opacity(0))
+            if picture.vf_spin_step == 2:
+                for visual, dot, angle in picture.vf_spins:
+                    step.append(visual.animate.rotate(angle, about_point=dot.get_center()))
+            if step:
+                self.spend(1, *step)
+            else:
+                self.spend(1)
+            later = []
+            arc = picture.vf_angles[0].vf_arc if picture.vf_angles else None
+            for mob in picture.vf_later:
+                if mob is arc:
+                    later.append(mob.animate.set_stroke(opacity=1))
+                else:
+                    later.append(mob.animate.set_fill(opacity=0.55))
+            for mob in picture.vf_stretch_in:
+                later.append(mob.animate.set_stroke(opacity=1))
+            for mob in picture.vf_stretch_out:
+                later.append(mob.animate.set_stroke(opacity=0))
+            if picture.vf_spin_step == 3:
+                for visual, dot, angle in picture.vf_spins:
+                    later.append(visual.animate.rotate(angle, about_point=dot.get_center()))
+            if picture.vf_mark_fit is not None:
+                later.append(picture.vf_mark_fit.animate.set_stroke(color=GREEN, width=8))
+            if later:
+                self.spend(2, *later)
+            else:
+                self.spend(2)
+
     class ShapeLine(_Board):
         """Points, a straight line, or a curve. Three spoken lines."""
 
@@ -9707,6 +9789,7 @@ def _scene_types() -> dict:
         "equal_groups": EqualGroups,
         "share_groups": ShareGroups,
         "shape_line": ShapeLine,
+        "shape_angle": ShapeAngle,
         "flat_shape": FlatShape,
         "shape_join": ShapeJoin,
         "solid_shape": SolidShape,

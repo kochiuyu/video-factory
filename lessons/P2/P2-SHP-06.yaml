@@ -1,0 +1,154 @@
+# P2-SHP-06. Mirrors MathQuiz path angles / lesson p2-opening.
+# An angle is the opening between two sides that meet at one point.
+# A longer drawn side does not open it. Turning the whole model does not either.
+# The official third teach beat is a short slide: a door, clock hands, and a drawing.
+# Children try the strips with an adult. That hands-on beat is a slide too.
+# https://github.com/kochiuyu/mathquiz p2-angles-data.js (id p2-opening, branch master).
+# Speech is for P2: one short idea per sentence.
+id: P2-SHP-06
+title_en: An angle is an opening
+title_zh: 角是两边的张口
+title_zh_hk: 角是兩邊的張口
+duration_target_s: 73
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: angle
+  grade: P2
+  seconds: 7
+  title_en: An angle is an opening
+  title_zh: 角是两边的张口
+  title_zh_hk: 角是兩邊的張口
+  s1_en: Two strips meet at one point. What can change?
+  s1_zh: 两条纸条接在一个点上。什么会变？
+  s1_zh_hk: 兩條紙條接喺一個點。咩會變呀？
+
+- id: hinge
+  visual: animated
+  scene: shape_angle
+  mode: hinge
+  a: 60
+  len: 95
+  seconds: 14
+  title_en: The opening changes
+  title_zh: 张口会变
+  title_zh_hk: 張口會變
+  s1_en: Join two straight strips at one point.
+  s1_zh: 把两条直纸条接在一个点上。
+  s1_zh_hk: 將兩條直紙條接喺一個點。
+  s2_en: Hold one strip still. Move the other one.
+  s2_zh: 按住一条。移动另一条。
+  s2_zh_hk: 撳住一條。郁另一條。
+  s3_en: The opening changes. Then make one with paper strips.
+  s3_zh: 张口变了。再用纸条做一个。
+  s3_zh_hk: 張口變咗。再用紙條做一個。
+
+- id: same
+  visual: animated
+  scene: shape_angle
+  mode: pair
+  a: 60
+  b: 60
+  turn: 120
+  lengths: [65, 110]
+  seconds: 14
+  title_en: Same opening
+  title_zh: 一样的张口
+  title_zh_hk: 一樣嘅張口
+  s1_en: These two openings match.
+  s1_zh: 这两个张口一样大。
+  s1_zh_hk: 呢兩個張口一樣大。
+  s2_en: One drawing has longer sides. The opening stays the same.
+  s2_zh: 有一幅图的边更长。张口还是一样。
+  s2_zh_hk: 有一幅圖嘅邊長啲。張口都係一樣。
+  s3_en: Turn the whole model. That does not open the angle.
+  s3_zh: 把整个模型转一转。这样不会把角张开。
+  s3_zh_hk: 將成個模型轉一轉。噉樣唔會將角張開。
+
+- id: look
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Look around you
+  kicker_zh: 看看身边
+  kicker_zh_hk: 睇吓身邊
+  title_en: Find an opening
+  title_zh: 找一个张口
+  title_zh_hk: 搵一個張口
+  step1_en: The shared point
+  step1_zh: 指出共同点
+  step1_zh_hk: 指出共同點
+  step2_en: A door or a clock
+  step2_zh: 门或者钟针
+  step2_zh_hk: 門或者鐘針
+  step3_en: Draw two openings
+  step3_zh: 画两个张口
+  step3_zh_hk: 畫兩個張口
+  s1_en: Point to the shared point and the two sides.
+  s1_zh: 指出共同点，还有两条边。
+  s1_zh_hk: 指出共同點，同埋兩條邊。
+  s2_en: Find an opening on a door, or between two clock hands. Say what moved.
+  s2_zh: 在门上找张口，或者看钟的两根针。说说什么动了。
+  s2_zh_hk: 喺門度搵張口，或者睇吓鐘嘅兩支針。講吓咩郁咗。
+  s3_en: Draw two different openings.
+  s3_zh: 画两个不一样的张口。
+  s3_zh_hk: 畫兩個唔同嘅張口。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: With an adult
+  kicker_zh: 和大人一起
+  kicker_zh_hk: 同大人一齊
+  title_en: Make two sizes
+  title_zh: 做两种大小
+  title_zh_hk: 做兩種大小
+  step1_en: Open and close
+  step1_zh: 张开，再合拢
+  step1_zh_hk: 張開，再合埋
+  step2_en: Longer side, same opening
+  step2_zh: 边加长，张口不变
+  step2_zh_hk: 邊加長，張口唔變
+  step3_en: Draw both sizes
+  step3_zh: 两种都画下来
+  step3_zh_hk: 兩種都畫低
+  s1_en: With an adult, join two strips. Open them, then close them.
+  s1_zh: 和大人一起，把两条纸条接上。张开，再合拢。
+  s1_zh_hk: 同大人一齊，將兩條紙條接上。張開，再合埋。
+  s2_en: Make a drawn side longer. Turn the model. Keep the same opening.
+  s2_zh: 把画出的边加长。转一转模型。张口保持一样。
+  s2_zh_hk: 將畫出嚟嘅邊加長。轉一轉模型。張口保持一樣。
+  s3_en: Make two sizes, and draw both.
+  s3_zh: 做两种大小，两种都画下来。
+  s3_zh_hk: 做兩種大小，兩種都畫低。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 14
+  title_en: An angle is an opening
+  title_zh: 角是两边的张口
+  title_zh_hk: 角是兩邊的張口
+  cues:
+  - kind: angle
+    a: 60
+  - kind: angle
+    a: 60
+    len: 130
+  - kind: angle
+    a: 120
+  s1_en: An angle is the opening between two sides.
+  s1_zh: 角是两边中间的张口。
+  s1_zh_hk: 角係兩邊中間嘅張口。
+  s2_en: A longer side does not open it. Turning the whole model does not open it.
+  s2_zh: 边画长了，张口不变。整个模型转一转，张口也不变。
+  s2_zh_hk: 邊畫長咗，張口唔變。成個模型轉一轉，張口都唔變。
+  s3_en: Find an opening on a door or a clock. Draw two sizes.
+  s3_zh: 在门上或钟上找张口。画出两种大小。
+  s3_zh_hk: 喺門度或者鐘上面搵張口。畫出兩種大小。

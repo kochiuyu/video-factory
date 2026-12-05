@@ -1,0 +1,150 @@
+# P2-SHP-09. Mirrors MathQuiz path angles / lesson p2-anglekinds.
+# An acute angle opens less than a right angle.
+# An obtuse angle is larger than one right angle and smaller than two together.
+# It is not opened into a straight line.
+# Turning the drawing, or changing the side lengths, does not change the kind.
+# Making the three kinds with strips or by folding stays a short slide.
+# https://github.com/kochiuyu/mathquiz p2-angles-data.js (id p2-anglekinds, branch master).
+# Speech is for P2: one short idea per sentence.
+id: P2-SHP-09
+title_en: Make acute, right and obtuse angles
+title_zh: 制作锐角、直角及钝角
+title_zh_hk: 製作銳角、直角及鈍角
+duration_target_s: 75
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: angle
+  grade: P2
+  seconds: 7
+  title_en: Make acute, right and obtuse angles
+  title_zh: 制作锐角、直角及钝角
+  title_zh_hk: 製作銳角、直角及鈍角
+  s1_en: Can you make three kinds of opening?
+  s1_zh: 你能做出三种张口吗？
+  s1_zh_hk: 你可唔可以做出三種張口呀？
+
+- id: acute
+  visual: animated
+  scene: shape_angle
+  mode: one
+  a: 45
+  turn: 15
+  len: 95
+  reference: true
+  seconds: 14
+  title_en: Smaller than a right angle
+  title_zh: 比直角小
+  title_zh_hk: 比直角細
+  s1_en: An acute angle opens less than a right angle.
+  s1_zh: 锐角的张口比直角小。
+  s1_zh_hk: 銳角嘅張口比直角細。
+  s2_en: Make one with strips. Check it on a right-angle corner.
+  s2_zh: 用纸条做一个。放到直角的纸角上比一比。
+  s2_zh_hk: 用紙條做一個。放到直角嘅紙角上面比一比。
+  s3_en: Then draw that acute angle.
+  s3_zh: 再把这个锐角画下来。
+  s3_zh_hk: 再將呢個銳角畫低。
+
+- id: obtuse
+  visual: animated
+  scene: shape_angle
+  mode: one
+  a: 130
+  len: 95
+  reference: true
+  seconds: 14
+  title_en: Wider than a right angle
+  title_zh: 比一个直角大
+  title_zh_hk: 比一個直角大
+  s1_en: An obtuse angle is larger than one right angle.
+  s1_zh: 钝角比一个直角大。
+  s1_zh_hk: 鈍角比一個直角大。
+  s2_en: It is smaller than two right angles together.
+  s2_zh: 它比两个直角合在一起要小。
+  s2_zh_hk: 佢比兩個直角合埋一齊要細。
+  s3_en: Open the strips wider than the corner. Do not make a straight line.
+  s3_zh: 把纸条张得比纸角更阔。不要张成一条直线。
+  s3_zh_hk: 將紙條張得比紙角更闊。唔好張成一條直線。
+
+- id: kinds
+  visual: animated
+  scene: shape_angle
+  mode: kinds
+  openings: [45, 90, 130]
+  lengths: [80, 120, 70]
+  seconds: 14
+  title_en: The opening decides
+  title_zh: 看张口来决定
+  title_zh_hk: 睇張口嚟決定
+  s1_en: Make an acute angle, a right angle, and an obtuse angle.
+  s1_zh: 做出锐角、直角和钝角。
+  s1_zh_hk: 做出銳角、直角同鈍角。
+  s2_en: Turn them. Change how long the drawn sides are.
+  s2_zh: 转一转。再把画出的边加长或者缩短。
+  s2_zh_hk: 轉一轉。再將畫出嚟嘅邊加長或者縮短。
+  s3_en: Check again. The opening decides the kind.
+  s3_zh: 再检查一次。种类看张口，不看放在哪里。
+  s3_zh_hk: 再檢查一次。種類睇張口，唔睇放喺邊度。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: With an adult
+  kicker_zh: 和大人一起
+  kicker_zh_hk: 同大人一齊
+  title_en: Fold or use strips
+  title_zh: 折纸或用纸条
+  title_zh_hk: 摺紙或者用紙條
+  step1_en: Make the three kinds
+  step1_zh: 做出三种
+  step1_zh_hk: 做出三種
+  step2_en: Draw and check
+  step2_zh: 画下来，再检查
+  step2_zh_hk: 畫低，再檢查
+  step3_en: Turn and check again
+  step3_zh: 转一转，再检查
+  step3_zh_hk: 轉一轉，再檢查
+  s1_en: Fold paper, or use strips. Make an acute angle, a right angle, and an obtuse angle.
+  s1_zh: 折一折纸，或者用纸条。做出锐角、直角和钝角。
+  s1_zh_hk: 摺一摺紙，或者用紙條。做出銳角、直角同鈍角。
+  s2_en: Draw each one. Check it with a set square.
+  s2_zh: 每一个都画下来。用三角尺检查。
+  s2_zh_hk: 每一個都畫低。用三角尺檢查。
+  s3_en: Turn the drawing. Check it again.
+  s3_zh: 把图画转一转。再检查一次。
+  s3_zh_hk: 將圖畫轉一轉。再檢查一次。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 14
+  title_en: Make acute, right and obtuse angles
+  title_zh: 制作锐角、直角及钝角
+  title_zh_hk: 製作銳角、直角及鈍角
+  cues:
+  - kind: angle
+    a: 45
+    reference: true
+  - kind: angle
+    a: 90
+    turn: 20
+    reference: true
+  - kind: angle
+    a: 130
+    reference: true
+  s1_en: An acute angle opens less than a right angle.
+  s1_zh: 锐角的张口比直角小。
+  s1_zh_hk: 銳角嘅張口比直角細。
+  s2_en: A right angle matches the corner. An obtuse angle is wider, but not a straight line.
+  s2_zh: 直角和纸角相合。钝角更阔，但不是一条直线。
+  s2_zh_hk: 直角同紙角相合。鈍角更闊，但唔係一條直線。
+  s3_en: Turn it, or change the side lengths. The opening still decides the kind.
+  s3_zh: 转一转，或者改变边的长短。还是看张口来决定种类。
+  s3_zh_hk: 轉一轉，或者改邊嘅長短。都係睇張口嚟決定種類。

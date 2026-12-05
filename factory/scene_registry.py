@@ -3915,6 +3915,296 @@ _SHARE_ASIDE = {
     "group": {"en": "Not a full group", "zh": "不够一组", "zh_hk": "唔夠一組"},
 }
 
+# Opt-in pictures for naming a remainder, checking, and comparing two divisions.
+# Omitted ``read`` never consults these tables.
+_SHARE_READS = ("names", "open", "check", "array", "pair", "story", "seats")
+_SHARE_STORIES = ("stickers", "packs")
+_SHARE_REM = {"en": "remainder", "zh": "余", "zh_hk": "餘"}
+_SHARE_ROLES = {
+    "en": ("dividend", "divisor", "quotient", "remainder"),
+    "zh": ("被除数", "除数", "商", "余数"),
+    "zh_hk": ("被除數", "除數", "商", "餘數"),
+}
+
+
+def _share_plain_problems(beat: dict) -> list[str]:
+    """The batch-9 checks. Callers use this only when ``read`` is omitted."""
+    mode = str(beat.get("mode") or "").strip()
+    part = str(beat.get("part") or "").strip()
+    if mode not in _SHARE_MODES:
+        return ["share_groups mode must be share or group."]
+    if part not in _SHARE_PARTS:
+        return ["share_groups part must be fair or left."]
+    total, size = _span(beat.get("n"), 1, 24), _span(beat.get("d"), 2, 6)
+    if total is None or size is None:
+        return ["share_groups needs n from 1 to 24 and d from 2 to 6."]
+    full, left = divmod(total, size)
+    if full < 1 or full > 8:
+        return ["share_groups makes 1 to 8 full shares or full groups."]
+    if mode == "share" and full > 8:
+        return ["share_groups keeps at most 8 counters in a tray."]
+    if part == "fair" and left != 0:
+        return ["share_groups fair uses every counter."]
+    if part == "left" and not 0 < left < size:
+        return ["share_groups left keeps a leftover smaller than one more share or group."]
+    return []
+
+
+def _share_quot(n_raw, d_raw) -> tuple[str, int, int]:
+    """Quotient and remainder for an opt-in division. Zero is never the divisor."""
+    total, size = _as_int(n_raw), _as_int(d_raw)
+    if size == 0:
+        return "share_groups does not divide by zero.", 0, 0
+    if total is None or size is None or not 0 <= total <= 24 or not 1 <= size <= 8:
+        return "share_groups read needs n from 0 to 24 and d from 1 to 8.", 0, 0
+    quotient, remainder = divmod(total, size)
+    if quotient > 8:
+        return "share_groups read makes at most 8 full shares or full groups.", quotient, remainder
+    return "", quotient, remainder
+
+
+def _share_part_fit(part: str, remainder: int) -> str:
+    if part not in _SHARE_PARTS:
+        return "share_groups part must be fair or left."
+    if remainder == 0 and part != "fair":
+        return "share_groups remainder 0 uses part fair."
+    if remainder > 0 and part != "left":
+        return "share_groups with a remainder uses part left."
+    return ""
+
+
+def _share_read_problems(beat: dict) -> list[str]:
+    read = str(beat.get("read") or "").strip()
+    if read not in _SHARE_READS:
+        return [f"share_groups read must be one of {', '.join(_SHARE_READS)}."]
+    mode = str(beat.get("mode") or "").strip()
+    part = str(beat.get("part") or "").strip()
+    if read == "pair":
+        if mode != "group":
+            return ["share_groups pair uses mode group."]
+        if part:
+            return ["share_groups pair does not take part."]
+        err, _q, _r = _share_quot(beat.get("n"), beat.get("d"))
+        if err:
+            return [err]
+        other = beat.get("also")
+        if not isinstance(other, (list, tuple)) or len(other) != 2:
+            return ["share_groups pair needs also: [n, d] for the second division."]
+        err, _q2, _r2 = _share_quot(other[0], other[1])
+        return [err] if err else []
+    if mode not in _SHARE_MODES:
+        return ["share_groups mode must be share or group."]
+    err, quotient, remainder = _share_quot(beat.get("n"), beat.get("d"))
+    if err:
+        return [err]
+    total = int(_as_int(beat.get("n")) or 0)
+    fit = _share_part_fit(part, remainder)
+    if read == "names":
+        if total == 0 and mode != "share":
+            return ["share_groups shows 0 counters as empty trays, so use mode share."]
+        if mode == "share" and quotient == 0 and total != 0:
+            return ["share_groups share with quotient 0 is only a total of 0. Use mode group for a quotient of 0."]
+        return [fit] if fit else []
+    if read == "open":
+        if mode != "group":
+            return ["share_groups open uses mode group."]
+        if quotient < 2:
+            return ["share_groups open holds back one full group, so the quotient is at least 2."]
+        return [fit] if fit else []
+    if read == "check":
+        if mode != "group":
+            return ["share_groups check uses mode group."]
+        if quotient < 1:
+            return ["share_groups check needs at least one full group."]
+        return [fit] if fit else []
+    if read == "array":
+        if mode != "group" or part != "fair" or remainder != 0 or quotient < 1:
+            return ["share_groups array uses mode group and part fair, with at least one row."]
+        return []
+    if read == "story":
+        story = str(beat.get("story") or "").strip()
+        if story not in _SHARE_STORIES:
+            return ["share_groups story must be stickers or packs."]
+        if story == "stickers" and mode != "share":
+            return ["share_groups stickers uses mode share."]
+        if story == "packs" and mode != "group":
+            return ["share_groups packs uses mode group."]
+        if quotient < 1 or remainder <= 0:
+            return ["share_groups story keeps a remainder and at least one full share or pack."]
+        return [fit] if fit else []
+    if mode != "group":
+        return ["share_groups seats uses mode group."]
+    if quotient < 1 or remainder <= 0:
+        return ["share_groups seats needs full tables and children still standing."]
+    return [fit] if fit else []
+
+
+def _share_sentence(n: int, d: int, q: int, r: int, code: str) -> str:
+    """One remainder fact. The quotient stays with the remainder."""
+    if code == "en":
+        return f"{n} ÷ {d} = {q} remainder {r}"
+    word = "余" if code == "zh" else "餘"
+    return f"{n}÷{d}={q}{word}{r}"
+
+
+def _share_eq_lines(n: int, d: int, q: int, r: int, code: str) -> list[str]:
+    return [_share_sentence(n, d, q, r, code)]
+
+
+def _share_motion(read: str, mode: str, n: int, d: int, q: int) -> str:
+    if read == "open":
+        return "open"
+    if read == "check":
+        return "check"
+    if read == "array":
+        return "array"
+    if read == "pair":
+        return "pair"
+    if read == "seats":
+        return "seats"
+    if mode == "share" and n == 0:
+        return "empty"
+    if mode == "group" and d == 1 and q >= 1:
+        return "ones"
+    if mode == "group" and q == 0:
+        return "none"
+    if mode == "share":
+        return "share"
+    return "group"
+
+
+def _share_read_labels(beat: dict, code: str) -> dict:
+    """On-screen words for one opt-in division picture. The beat is already valid."""
+    read = str(beat.get("read") or "").strip()
+    mode = str(beat.get("mode") or "").strip()
+    part = str(beat.get("part") or "").strip()
+    _err, quotient, remainder = _share_quot(beat.get("n"), beat.get("d"))
+    total, size = int(beat.get("n")), int(beat.get("d"))
+    if mode == "share":
+        each, groups = quotient, size
+    else:
+        each, groups = size, quotient
+    motion = _share_motion(read, mode, total, size, quotient)
+    sentence = _share_sentence(total, size, quotient, remainder, code)
+    steps: list[list[str]] = [[], [], []]
+    title = ""
+    extra: dict = {}
+    if read == "names":
+        dividend, divisor, quo_word = _SHARE_ROLES[code][:3]
+        if total == 0:
+            title = {"en": "Share zero", "zh": "分0个", "zh_hk": "分0個"}[code]
+        elif quotient == 0:
+            title = {"en": "Quotient 0", "zh": "商是0", "zh_hk": "商係0"}[code]
+        elif remainder == 0 and size == 1 and mode == "share":
+            title = {"en": "One tray", "zh": "一个盘", "zh_hk": "一個盤"}[code]
+        elif remainder == 0 and size == 1 and mode == "group":
+            title = {"en": "Groups of 1", "zh": "每组1个", "zh_hk": "每組1個"}[code]
+        elif remainder == 0 and total == size and mode == "share":
+            title = {"en": "One in each", "zh": "每盘1个", "zh_hk": "每盤1個"}[code]
+        elif remainder == 0:
+            title = {"en": "Remainder 0", "zh": "余数是0", "zh_hk": "餘數係0"}[code]
+        else:
+            title = {"en": "Quotient and remainder", "zh": "商和余数", "zh_hk": "商同餘數"}[code]
+        steps = [
+            [f"{total} {dividend}"],
+            [f"{size} {divisor}", f"{quotient} {quo_word}"],
+            _share_eq_lines(total, size, quotient, remainder, code),
+        ]
+    elif read == "open":
+        title = {"en": "Not finished yet", "zh": "还没分完", "zh_hk": "未分完"}[code]
+        held, loose = quotient - 1, remainder + size
+        note = {
+            "en": "Not finished",
+            "zh": "还没分完",
+            "zh_hk": "未分完",
+        }[code]
+        smaller = {
+            "en": f"{remainder} is smaller than {size}",
+            "zh": f"{remainder}比{size}小",
+            "zh_hk": f"{remainder}比{size}細",
+        }[code]
+        steps = [
+            [*_share_eq_lines(total, size, held, loose, code), note],
+            [],
+            [*_share_eq_lines(total, size, quotient, remainder, code), smaller],
+        ]
+        extra = {"open_groups": held, "open_left": loose, "open_equation": _share_sentence(total, size, held, loose, code)}
+    elif read == "check":
+        title = {"en": f"Check {total} ÷ {size}", "zh": f"验算{total}÷{size}", "zh_hk": f"驗算{total}÷{size}"}[code]
+        product = size * quotient
+        steps = [
+            [f"{size} × {quotient} = {product}"],
+            [f"{quotient} × {size} = {product}"],
+            [f"{product} + {remainder} = {total}", f"{_SHARE_REM[code]} {remainder}"],
+        ]
+        sentence = f"{size} × {quotient} + {remainder} = {total}"
+        extra = {"product": product}
+    elif read == "array":
+        title = {"en": "Two division facts", "zh": "两条除法", "zh_hk": "兩條除法"}[code]
+        steps = [
+            [f"{quotient} × {size} = {total}"],
+            [f"{total} ÷ {quotient} = {size}"],
+            [f"{total} ÷ {size} = {quotient}"],
+        ]
+        sentence = f"{total} ÷ {quotient} = {size}"
+        extra = {"rows": quotient, "cols": size, "equation_2": f"{total} ÷ {size} = {quotient}"}
+    elif read == "pair":
+        title = {"en": "Two questions", "zh": "两条题目", "zh_hk": "兩條題目"}[code]
+        other = beat.get("also")
+        n2, d2 = int(other[0]), int(other[1])
+        q2, r2 = divmod(n2, d2)
+        steps = [
+            _share_eq_lines(total, size, quotient, remainder, code),
+            _share_eq_lines(n2, d2, q2, r2, code),
+            [{"en": "Not the same", "zh": "结果不同", "zh_hk": "結果唔同"}[code]],
+        ]
+        extra = {
+            "also": [n2, d2],
+            "also_q": q2,
+            "also_r": r2,
+            "equation_2": _share_sentence(n2, d2, q2, r2, code),
+        }
+    elif read == "story":
+        story = str(beat.get("story") or "").strip()
+        if story == "stickers":
+            title = {"en": "Share the stickers", "zh": "分贴纸", "zh_hk": "分貼紙"}[code]
+            each_line = {"en": f"{quotient} each", "zh": f"每人{quotient}张", "zh_hk": f"每人{quotient}張"}[code]
+            left_line = {"en": f"{remainder} kept", "zh": f"老师留{remainder}张", "zh_hk": f"老師留{remainder}張"}[code]
+        else:
+            title = {"en": "Full packs", "zh": "完整包装", "zh_hk": "完整包裝"}[code]
+            each_line = {"en": f"{quotient} full packs", "zh": f"{quotient}个完整包", "zh_hk": f"{quotient}個完整包"}[code]
+            left_line = {"en": f"{remainder} loose", "zh": f"{remainder}枝未包", "zh_hk": f"{remainder}枝未包"}[code]
+        steps = [[], [each_line], [*_share_eq_lines(total, size, quotient, remainder, code), left_line]]
+        extra = {"story": story, "line_a": each_line, "line_b": left_line}
+    else:
+        tables = quotient + 1
+        title = {"en": "How many tables?", "zh": "要多少桌？", "zh_hk": "要幾多桌？"}[code]
+        count = {"en": f"{tables} tables", "zh": f"{tables}桌", "zh_hk": f"{tables}桌"}[code]
+        steps = [[], _share_eq_lines(total, size, quotient, remainder, code), [count]]
+        extra = {"tables": tables, "line_a": count}
+    out = {
+        "title": title,
+        "mode": mode,
+        "part": part,
+        "lang": code,
+        "read": read,
+        "motion": motion,
+        "n": total,
+        "d": size,
+        "each": each,
+        "groups": groups,
+        "left": remainder,
+        "quotient": quotient,
+        "remainder": remainder,
+        "line_a": extra.pop("line_a", ""),
+        "line_b": extra.pop("line_b", ""),
+        "aside": "",
+        "equation": sentence,
+        "steps": steps,
+    }
+    out.update(extra)
+    return out
+
 
 class ShareGroups(SceneKind):
     """Share counters into equal trays, or make groups of a fixed size.
@@ -3923,33 +4213,49 @@ class ShareGroups(SceneKind):
     ``n`` is the counters and ``d`` is the trays, or the size of one group.
     A leftover is shown aside. It is not named as a remainder. Three spoken
     lines. ``equal_groups`` and ``number_blocks`` are unchanged.
+
+    ``read`` is opt-in. When it is omitted, the checks and the labels above
+    are the whole picture. ``names``, ``open``, ``check``, ``array``,
+    ``pair``, ``story``, and ``seats`` add the division pictures used once
+    remainders are named. Those beats may use n 0–24 and d 1–8. Zero is
+    never the divisor.
     """
 
     name = "share_groups"
     steps = 3
 
     def problems(self, beat: dict) -> list[str]:
-        mode = str(beat.get("mode") or "").strip()
-        part = str(beat.get("part") or "").strip()
-        if mode not in _SHARE_MODES:
-            return ["share_groups mode must be share or group."]
-        if part not in _SHARE_PARTS:
-            return ["share_groups part must be fair or left."]
-        total, size = _span(beat.get("n"), 1, 24), _span(beat.get("d"), 2, 6)
-        if total is None or size is None:
-            return ["share_groups needs n from 1 to 24 and d from 2 to 6."]
-        full, left = divmod(total, size)
-        if full < 1 or full > 8:
-            return ["share_groups makes 1 to 8 full shares or full groups."]
-        if mode == "share" and full > 8:
-            return ["share_groups keeps at most 8 counters in a tray."]
-        if part == "fair" and left != 0:
-            return ["share_groups fair uses every counter."]
-        if part == "left" and not 0 < left < size:
-            return ["share_groups left keeps a leftover smaller than one more share or group."]
-        return []
+        read = str(beat.get("read") or "").strip()
+        if not read:
+            if beat.get("also") is not None or str(beat.get("story") or "").strip():
+                return ["share_groups also and story need an opt-in read."]
+            return _share_plain_problems(beat)
+        return _share_read_problems(beat)
 
     def labels(self, beat: dict, lang: str) -> dict:
+        if str(beat.get("read") or "").strip():
+            code = label_lang(lang)
+            mode = str(beat.get("mode") or "").strip()
+            part = str(beat.get("part") or "").strip()
+            if self.problems(beat):
+                return {
+                    "title": "",
+                    "mode": mode,
+                    "part": part,
+                    "lang": code,
+                    "read": str(beat.get("read") or "").strip(),
+                    "n": 0,
+                    "d": 0,
+                    "each": 0,
+                    "groups": 0,
+                    "left": 0,
+                    "line_a": "",
+                    "line_b": "",
+                    "aside": "",
+                    "equation": "",
+                    "steps": [[], [], []],
+                }
+            return _share_read_labels(beat, code)
         code = label_lang(lang)
         mode = str(beat.get("mode") or "").strip()
         part = str(beat.get("part") or "").strip()
@@ -3989,9 +4295,31 @@ class ShareGroups(SceneKind):
     def parameters(self, beat: dict) -> dict:
         mode = str(beat.get("mode") or "").strip()
         part = str(beat.get("part") or "").strip()
+        read = str(beat.get("read") or "").strip()
+        if not read:
+            if self.problems(beat):
+                return {"mode": mode, "part": part}
+            return share_groups_plan(beat)
         if self.problems(beat):
-            return {"mode": mode, "part": part}
-        return share_groups_plan(beat)
+            return {"mode": mode, "part": part, "read": read}
+        face = _share_read_labels(beat, "en")
+        kept = {
+            "read": read,
+            "mode": mode,
+            "part": part,
+            "motion": face.get("motion"),
+            "n": face["n"],
+            "d": face["d"],
+            "each": face["each"],
+            "groups": face["groups"],
+            "left": face["left"],
+            "quotient": face["quotient"],
+            "remainder": face["remainder"],
+        }
+        for key in ("open_groups", "open_left", "product", "rows", "cols", "also", "also_q", "also_r", "tables", "story"):
+            if key in face:
+                kept[key] = face[key]
+        return kept
 
 
 register(EstimateGroup())

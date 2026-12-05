@@ -7546,22 +7546,38 @@ class ShareGroupsReadTest(unittest.TestCase):
         self.assertEqual((en["quotient"], en["remainder"], en["motion"]), (4, 2, "group"))
         self.assertEqual(en["equation"], "14 ÷ 3 = 4 remainder 2")
         self.assertEqual(en["steps"][0], ["14 dividend"])
-        self.assertIn("remainder 2", en["steps"][2])
-        self.assertEqual(labels_for(named, "zh")["steps"][2][1], "余 2")
-        self.assertEqual(labels_for(named, "zh_hk")["steps"][0], ["14 被除數"])
+        self.assertEqual(en["steps"][2], ["14 ÷ 3 = 4 remainder 2"])
+        self.assertNotIn("2 remainder", [line for step in en["steps"] for line in step])
+        zh_named = labels_for(named, "zh")
+        self.assertEqual(zh_named["equation"], "14÷3=4余2")
+        self.assertEqual(zh_named["steps"][2], ["14÷3=4余2"])
+        self.assertNotIn("2余数", [line for step in zh_named["steps"] for line in step])
+        hk_named = labels_for(named, "zh_hk")
+        self.assertEqual(hk_named["steps"][0], ["14 被除數"])
+        self.assertEqual(hk_named["equation"], "14÷3=4餘2")
+        self.assertEqual(hk_named["steps"][2], ["14÷3=4餘2"])
+        self.assertNotIn("2餘數", [line for step in hk_named["steps"] for line in step])
         opened = self._spoken(scene="share_groups", read="open", mode="group", part="left", n=14, d=3)
         face = labels_for(opened, "en")
         self.assertEqual((face["open_groups"], face["open_left"], face["remainder"]), (3, 5, 2))
-        self.assertIn("3", face["open_equation"])
-        self.assertIn("5", face["open_equation"])
+        self.assertEqual(face["open_equation"], "14 ÷ 3 = 3 remainder 5")
+        self.assertEqual(face["steps"][0], ["14 ÷ 3 = 3 remainder 5", "Not finished"])
+        self.assertEqual(face["steps"][2][0], "14 ÷ 3 = 4 remainder 2")
+        self.assertEqual(face["steps"][2][1], "2 is smaller than 3")
+        self.assertEqual(labels_for(opened, "zh")["steps"][2][0], "14÷3=4余2")
+        self.assertEqual(labels_for(opened, "zh_hk")["open_equation"], "14÷3=3餘5")
         self.assertEqual(face["motion"], "open")
         zero_q = self._spoken(scene="share_groups", read="names", mode="group", part="left", n=3, d=5)
         self.assertEqual(labels_for(zero_q, "en")["title"], "Quotient 0")
         self.assertEqual(labels_for(zero_q, "en")["motion"], "none")
         self.assertEqual((labels_for(zero_q, "en")["quotient"], labels_for(zero_q, "en")["remainder"]), (0, 3))
+        self.assertEqual(labels_for(zero_q, "en")["steps"][2], ["3 ÷ 5 = 0 remainder 3"])
+        self.assertEqual(labels_for(zero_q, "zh")["steps"][2], ["3÷5=0余3"])
         exact = self._spoken(scene="share_groups", read="names", mode="group", part="fair", n=24, d=6)
         self.assertEqual(labels_for(exact, "en")["title"], "Remainder 0")
-        self.assertIn("remainder 0", labels_for(exact, "en")["equation"])
+        self.assertEqual(labels_for(exact, "en")["steps"][2], ["24 ÷ 6 = 4 remainder 0"])
+        self.assertNotIn("0 remainder", [line for step in labels_for(exact, "en")["steps"] for line in step])
+        self.assertEqual(labels_for(exact, "zh_hk")["equation"], "24÷6=4餘0")
         empty = self._spoken(scene="share_groups", read="names", mode="share", part="fair", n=0, d=4)
         self.assertEqual(labels_for(empty, "en")["motion"], "empty")
         one = self._spoken(scene="share_groups", read="names", mode="share", part="fair", n=7, d=1)
@@ -7586,8 +7602,10 @@ class ShareGroupsReadTest(unittest.TestCase):
         self.assertEqual(scene_problems(paired), [])
         pair = labels_for(paired, "en")
         self.assertEqual((pair["also_q"], pair["also_r"]), (0, 2))
-        self.assertIn("remainder 0", pair["equation"])
-        self.assertIn("remainder 2", pair["equation_2"])
+        self.assertEqual(pair["steps"][0], ["8 ÷ 2 = 4 remainder 0"])
+        self.assertEqual(pair["steps"][1], ["2 ÷ 8 = 0 remainder 2"])
+        self.assertEqual(labels_for(paired, "zh")["steps"][0], ["8÷2=4余0"])
+        self.assertEqual(labels_for(paired, "zh_hk")["steps"][1], ["2÷8=0餘2"])
         self.assertTrue(scene_problems(self._spoken(
             scene="share_groups", read="pair", mode="group", part="fair", n=8, d=2, also=[2, 8],
         )))
@@ -7596,10 +7614,15 @@ class ShareGroupsReadTest(unittest.TestCase):
         ), "en")
         self.assertEqual(stickers["line_a"], "3 each")
         self.assertEqual(stickers["line_b"], "2 kept")
+        self.assertEqual(stickers["steps"][2], ["17 ÷ 5 = 3 remainder 2", "2 kept"])
+        self.assertEqual(labels_for(self._spoken(
+            scene="share_groups", read="story", story="stickers", mode="share", part="left", n=17, d=5,
+        ), "zh")["steps"][2][0], "17÷5=3余2")
         packs = labels_for(self._spoken(
             scene="share_groups", read="story", story="packs", mode="group", part="left", n=17, d=5,
         ), "en")
         self.assertIn("full", packs["line_a"])
+        self.assertEqual(packs["steps"][2], ["17 ÷ 5 = 3 remainder 2", "2 loose"])
         self.assertIn("完整", labels_for(self._spoken(
             scene="share_groups", read="story", story="packs", mode="group", part="left", n=17, d=5,
         ), "zh")["line_a"])
@@ -7608,7 +7631,11 @@ class ShareGroupsReadTest(unittest.TestCase):
         ), "en")
         self.assertEqual(seats["tables"], 4)
         self.assertEqual(seats["line_a"], "4 tables")
-        self.assertIn("remainder 2", seats["equation"])
+        self.assertEqual(seats["steps"][1], ["17 ÷ 5 = 3 remainder 2"])
+        self.assertEqual(seats["steps"][2], ["4 tables"])
+        self.assertEqual(labels_for(self._spoken(
+            scene="share_groups", read="seats", mode="group", part="left", n=17, d=5,
+        ), "zh_hk")["steps"][1], ["17÷5=3餘2"])
 
     def test_p2_num_37_to_40_follow_the_official_division_lessons(self):
         titles = {
@@ -7647,6 +7674,8 @@ class ShareGroupsReadTest(unittest.TestCase):
         named = load_lesson(P2 / "P2-NUM-37.yaml")
         fourteen = next(beat for beat in named["beats"] if beat["id"] == "fourteen")
         self.assertEqual(labels_for(fourteen, "en")["equation"], "14 ÷ 3 = 4 remainder 2")
+        self.assertEqual(labels_for(fourteen, "zh")["equation"], "14÷3=4余2")
+        self.assertEqual(labels_for(fourteen, "zh_hk")["steps"][2], ["14÷3=4餘2"])
         opened = next(beat for beat in named["beats"] if beat["id"] == "unfinished")
         self.assertEqual(labels_for(opened, "en")["open_left"], 5)
         zero = next(beat for beat in named["beats"] if beat["id"] == "three-five")
@@ -7830,18 +7859,44 @@ class ShareGroupsReadTest(unittest.TestCase):
             pair = drawn["pair"]
             self.assertEqual(len(pair.vf_left_dots), 8, frame)
             self.assertEqual(len(pair.vf_right_dots), 2, frame)
+
+            def raw(mob):
+                return str(getattr(mob, "original_text", "") or getattr(mob, "text", "") or "")
+
             if frame[0] > frame[1]:
                 self.assertLess(
                     sum(float(dot.get_center()[0]) for dot in pair.vf_left_dots) / 8,
                     sum(float(dot.get_center()[0]) for dot in pair.vf_right_dots) / 2,
                     frame,
                 )
+                left_edge = max(float(dot.get_center()[0]) for dot in pair.vf_left_dots)
+                right_edge = min(float(dot.get_center()[0]) for dot in pair.vf_right_dots)
+                self.assertGreater(right_edge, left_edge + 0.3, frame)
             else:
-                self.assertGreater(
-                    sum(float(dot.get_center()[1]) for dot in pair.vf_left_dots) / 8,
-                    sum(float(dot.get_center()[1]) for dot in pair.vf_right_dots) / 2,
-                    frame,
-                )
+                left_y = sum(float(dot.get_center()[1]) for dot in pair.vf_left_dots) / 8
+                right_y = sum(float(dot.get_center()[1]) for dot in pair.vf_right_dots) / 2
+                self.assertGreater(left_y, right_y, frame)
+                above = [
+                    mob for mob in family_text(pair.vf_footer)
+                    if "remainder 0" in raw(mob)
+                ]
+                below = [
+                    mob for mob in family_text(pair.vf_footer)
+                    if "remainder 2" in raw(mob)
+                ]
+                self.assertTrue(above, frame)
+                self.assertTrue(below, frame)
+                fact_y = float(above[0].get_center()[1])
+                other_y = float(below[0].get_center()[1])
+                div_y = float(pair.vf_divider.get_center()[1])
+                self.assertGreater(left_y, fact_y, frame)
+                self.assertGreater(fact_y, div_y, frame)
+                self.assertGreater(div_y, right_y, frame)
+                self.assertGreater(right_y, other_y, frame)
+            for key in ("names", "open", "zero", "pair"):
+                lines = [raw(mob) for mob in family_text(drawn[key].vf_footer)]
+                self.assertFalse(any(line.rstrip().endswith("= 4") or line.rstrip().endswith("= 3") for line in lines), (key, frame, lines))
+                self.assertFalse(any(line in {"remainder 2", "2 remainder", "remainder 0", "0 remainder"} for line in lines), (key, frame, lines))
             seats = drawn["seats"]
             self.assertGreaterEqual(float(seats.vf_extra_box.get_fill_opacity()), 0.9, frame)
             seated = [
@@ -7855,6 +7910,12 @@ class ShareGroupsReadTest(unittest.TestCase):
 
             seat_words = " ".join(wording(mob) for mob in family_text(seats.vf_footer) + family_text(seats.vf_title))
             self.assertIn("4 tables", seat_words)
+            self.assertIn("17 ÷ 5 = 3 remainder 2", seat_words)
+            zh_names, _, _ = render(cases["names"], *frame, "zh")
+            zh_joined = "".join(wording(mob) for mob in family_text(zh_names.vf_footer))
+            self.assertIn("14÷3=4余2", zh_joined)
+            self.assertNotIn("2余数", zh_joined)
+            self.assertNotIn("余2", zh_joined.replace("14÷3=4余2", ""))
             check_words = " ".join(
                 wording(mob) for mob in family_text(drawn["check"].vf_footer) + family_text(drawn["check"].vf_title)
             )

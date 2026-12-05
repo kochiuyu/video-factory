@@ -8988,6 +8988,9 @@ def _scene_types() -> dict:
             max_w = (right_lim - left_lim) * 0.96
             title = self._read_block(str(labels.get("title") or " "), latin, cjk, max_w)
             footer, reveals = self._read_footer(labels, latin, cjk, max_w)
+            if motion == "pair" and portrait:
+                self._construct_pair_portrait(labels, radius, title, footer, reveals, max_w)
+                return
             if motion == "share":
                 picture = self._share_picture(total, groups, each, left, radius, portrait)
             elif motion in ("group", "check"):
@@ -9066,20 +9069,68 @@ def _scene_types() -> dict:
                 buf.append(ch)
             flush()
             row = VGroup(*runs)
-            row.arrange(RIGHT, buff=0.05)
             target = _ordinal_label_height()
-            tall = max(float(glyph.height) for glyph in runs)
-            if tall > 0:
-                row.scale(target / tall)
+            ops = set("÷×=+−")
+
+            def _is_op(glyph):
+                face = str(getattr(glyph, "text", "") or "")
+                return bool(face) and set(face) <= ops
+
+            digits = [glyph for glyph in runs if not _is_op(glyph)]
+            base = None
+            for glyph in digits:
+                sample = str(getattr(glyph, "original_text", "") or glyph.text or "")
+                if not any("\u4e00" <= ch <= "\u9fff" for ch in sample):
+                    base = glyph
+                    break
+            if base is None and digits:
+                base = digits[0]
+            factor = target / float(base.height) if base is not None and float(base.height) > 0 else 1.0
+            for glyph in runs:
+                if _is_op(glyph):
+                    glyph.scale(factor)
+                elif float(glyph.height) > 0:
+                    glyph.scale(target / float(glyph.height))
+            row.arrange(RIGHT, buff=0.05)
             return row
 
         def _read_block(self, text, latin, cjk, max_w):
-            """One label at the floor height. A wide line wraps on spaces, still at that height."""
+            """One label at the floor height.
+
+            A remainder fact stays one line when it fits. If it must wrap, the
+            quotient stays with the remainder, so the line does not end at `= 4`.
+            """
             raw = str(text).strip() or " "
             line = self._read_line(raw, latin, cjk)
             if max_w <= 0 or float(line.width) <= max_w or " " not in raw:
                 return line
             words = raw.split(" ")
+
+            def stacked(cut):
+                top = self._read_line(" ".join(words[:cut]), latin, cjk)
+                bot = self._read_line(" ".join(words[cut:]), latin, cjk)
+                if float(top.width) <= max_w and float(bot.width) <= max_w:
+                    block = VGroup(top, bot)
+                    block.arrange(DOWN, buff=0.06)
+                    return block
+                return None
+
+            if "remainder" in words:
+                index = words.index("remainder")
+                tail = index - 1 if index > 0 else index
+                if 0 < tail < len(words):
+                    block = stacked(tail)
+                    if block is not None:
+                        return block
+                    for cut in range(tail - 1, 0, -1):
+                        block = stacked(cut)
+                        if block is not None:
+                            return block
+                    top = self._read_line(" ".join(words[:tail]), latin, cjk)
+                    bot = self._read_line(" ".join(words[tail:]), latin, cjk)
+                    block = VGroup(top, bot)
+                    block.arrange(DOWN, buff=0.06)
+                    return block
             best = None
             mid = max(1, len(words) // 2)
             for cut in range(1, len(words)):
@@ -9091,7 +9142,7 @@ def _scene_types() -> dict:
             if best is None:
                 return line
             block = VGroup(best[1], best[2])
-            block.arrange(DOWN, buff=0.04)
+            block.arrange(DOWN, buff=0.06)
             return block
 
         def _read_footer(self, labels, latin, cjk, max_w):
@@ -9430,16 +9481,12 @@ def _scene_types() -> dict:
             pieces.extend([pile, *dots])
             return VGroup(*pieces), dots, homes, rings
 
-        def _pair_picture(self, labels, radius, portrait):
+        def _pair_sides(self, labels, radius, portrait):
             total = int(labels.get("n") or 0)
             size = int(labels.get("d") or 1)
             other = labels.get("also") or [0, 1]
             left, ldots, lhomes, lrings = self._mini_groups(total, size, radius, portrait)
             right, rdots, rhomes, rrings = self._mini_groups(int(other[0]), int(other[1]), radius, portrait)
-            if portrait:
-                right.next_to(left, DOWN, buff=0.62)
-            else:
-                right.next_to(left, RIGHT, buff=1.15)
             self.vf_left_dots = ldots
             self.vf_left_homes = lhomes
             self.vf_left_rings = lrings
@@ -9454,7 +9501,75 @@ def _scene_types() -> dict:
             self.vf_round = []
             self.vf_rest = []
             self.vf_loose_box = None
+            return left, right
+
+        def _pair_picture(self, labels, radius, portrait):
+            """16:9 keeps the two questions side by side. 9:16 is seated apart."""
+            left, right = self._pair_sides(labels, radius, portrait)
+            right.next_to(left, RIGHT, buff=1.15)
             return VGroup(left, right)
+
+        def _fit_slot(self, mob, slot_h, max_w):
+            if slot_h > 0 and float(mob.height) > slot_h:
+                mob.scale(slot_h / float(mob.height))
+            if max_w > 0 and float(mob.width) > max_w:
+                mob.scale(max_w / float(mob.width))
+
+        def _construct_pair_portrait(self, labels, radius, title, footer, reveals, max_w):
+            """Each question gets its own picture and fact, with a divider between them.
+
+            The two loose counters must not read as a remainder of the first question.
+            Facts stay at the label floor; only the pictures scale.
+            """
+            left, right = self._pair_sides(labels, radius, True)
+            left_lim, _right_lim, bot, top = _safe_limits()
+            cx = (left_lim + _right_lim) / 2
+            title.move_to([cx, top - float(title.height) / 2 - 0.02, 0])
+            fact_a = reveals[0][0]
+            fact_b = reveals[1][0]
+            note = reveals[2][0]
+            half = max_w * 0.31
+            rule = Line([-half, 0, 0], [half, 0, 0], color=NAVY, stroke_width=8)
+            gap = 0.14
+            pieces_h = (
+                float(fact_a.height) + float(fact_b.height) + float(note.height)
+                + float(rule.height) + gap * 5
+            )
+            room_top = float(title.get_bottom()[1]) - gap
+            room_bot = bot + 0.04
+            room = max(0.8, room_top - room_bot - pieces_h)
+            self._fit_slot(left, room * 0.62, max_w)
+            self._fit_slot(right, room * 0.38, max_w)
+            y = room_top
+
+            def drop(mob):
+                nonlocal y
+                mob.move_to([cx, y - float(mob.height) / 2, 0])
+                y = float(mob.get_bottom()[1]) - gap
+
+            drop(left)
+            drop(fact_a)
+            drop(rule)
+            drop(right)
+            drop(fact_b)
+            drop(note)
+            picture = VGroup(left, right, rule)
+            self.add(title, picture, footer)
+            self.vf_title = title
+            self.vf_picture = picture
+            self.vf_footer = footer
+            self.vf_divider = rule
+            self.vf_read = str(labels.get("read") or "")
+            self.vf_motion = "pair"
+            self.vf_reveals = reveals
+            packs = self._read_motions("pair")
+            for index in range(3):
+                anims = list(packs[index])
+                anims.extend(mob.animate.set_opacity(1) for mob in reveals[index])
+                if anims:
+                    self.spend(index, *anims)
+                else:
+                    self.spend(index)
 
         def _seats_picture(self, total, size, radius, portrait):
             quotient, remainder = divmod(int(total), int(size))

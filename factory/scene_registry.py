@@ -4040,11 +4040,15 @@ def _share_read_problems(beat: dict) -> list[str]:
 
 
 def _share_sentence(n: int, d: int, q: int, r: int, code: str) -> str:
-    return f"{n} ÷ {d} = {q} {_SHARE_REM[code]} {r}"
+    """One remainder fact. The quotient stays with the remainder."""
+    if code == "en":
+        return f"{n} ÷ {d} = {q} remainder {r}"
+    word = "余" if code == "zh" else "餘"
+    return f"{n}÷{d}={q}{word}{r}"
 
 
 def _share_eq_lines(n: int, d: int, q: int, r: int, code: str) -> list[str]:
-    return [f"{n} ÷ {d} = {q}", f"{_SHARE_REM[code]} {r}"]
+    return [_share_sentence(n, d, q, r, code)]
 
 
 def _share_motion(read: str, mode: str, n: int, d: int, q: int) -> str:
@@ -4086,7 +4090,7 @@ def _share_read_labels(beat: dict, code: str) -> dict:
     title = ""
     extra: dict = {}
     if read == "names":
-        dividend, divisor, quo_word, rem_word = _SHARE_ROLES[code]
+        dividend, divisor, quo_word = _SHARE_ROLES[code][:3]
         if total == 0:
             title = {"en": "Share zero", "zh": "分0个", "zh_hk": "分0個"}[code]
         elif quotient == 0:
@@ -4104,7 +4108,7 @@ def _share_read_labels(beat: dict, code: str) -> dict:
         steps = [
             [f"{total} {dividend}"],
             [f"{size} {divisor}", f"{quotient} {quo_word}"],
-            [*_share_eq_lines(total, size, quotient, remainder, code), f"{remainder} {rem_word}"],
+            _share_eq_lines(total, size, quotient, remainder, code),
         ]
     elif read == "open":
         title = {"en": "Not finished yet", "zh": "还没分完", "zh_hk": "未分完"}[code]

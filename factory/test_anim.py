@@ -7450,5 +7450,425 @@ class PartWholeRenderTest(unittest.TestCase):
         self.assertGreaterEqual(span, int(w * (0.74 if portrait else 0.82)), f"{path.name} motif span {span} of {w}")
 
 
+class ShareGroupsReadTest(unittest.TestCase):
+    """Opt-in remainder pictures. Omitting read keeps the batch-9 drawing."""
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_omitted_read_keeps_the_batch9_labels(self):
+        from scene_registry import share_groups_plan
+
+        plain_keys = {
+            "aside", "d", "each", "equation", "groups", "lang", "left",
+            "line_a", "line_b", "mode", "n", "part", "title",
+        }
+        fair = self._spoken(scene="share_groups", mode="share", part="fair", n=12, d=3)
+        self.assertEqual(scene_problems(fair), [])
+        self.assertEqual(REGISTRY["share_groups"].parameters(fair), share_groups_plan(fair))
+        self.assertNotIn("read", REGISTRY["share_groups"].parameters(fair))
+        shared = labels_for(fair, "en")
+        self.assertEqual(set(shared), plain_keys)
+        self.assertEqual(shared["title"], "Share equally")
+        self.assertEqual(shared["equation"], "12 ÷ 3 = 4")
+        self.assertEqual((shared["each"], shared["groups"], shared["left"]), (4, 3, 0))
+        self.assertEqual(labels_for(fair, "zh")["line_a"], "3盘")
+        self.assertEqual(labels_for(fair, "zh")["line_b"], "每盘4个")
+        self.assertEqual(labels_for(fair, "zh_hk")["line_a"], "3盤")
+        self.assertEqual(labels_for(fair, "zh_hk")["line_b"], "每盤4個")
+        left = self._spoken(scene="share_groups", mode="share", part="left", n=14, d=3)
+        aside = labels_for(left, "en")
+        self.assertEqual(set(aside), plain_keys)
+        self.assertEqual(aside["aside"], "Not one more")
+        self.assertEqual(aside["equation"], "")
+        self.assertEqual(labels_for(left, "zh")["aside"], "不够再分")
+        self.assertEqual(labels_for(left, "zh_hk")["aside"], "唔夠再分")
+        grouped = self._spoken(scene="share_groups", mode="group", part="fair", n=12, d=3)
+        self.assertEqual(labels_for(grouped, "en")["line_a"], "3 in a group")
+        self.assertEqual(labels_for(grouped, "en")["line_b"], "4 groups")
+        self.assertEqual(labels_for(grouped, "zh")["title"], "分组")
+        self.assertEqual(labels_for(grouped, "zh_hk")["title"], "分組")
+        loose = self._spoken(scene="share_groups", mode="group", part="left", n=14, d=3)
+        self.assertEqual(labels_for(loose, "en")["aside"], "Not a full group")
+        self.assertEqual(labels_for(loose, "zh")["aside"], "不够一组")
+        self.assertEqual(labels_for(loose, "zh_hk")["aside"], "唔夠一組")
+        for spec in (
+            self._spoken(scene="share_groups", mode="share", part="fair", n=0, d=4),
+            self._spoken(scene="share_groups", mode="share", part="fair", n=7, d=1),
+            self._spoken(scene="share_groups", mode="share", part="fair", n=7, d=7),
+            self._spoken(scene="share_groups", mode="group", part="left", n=3, d=5),
+            self._spoken(scene="share_groups", mode="group", part="left", n=8, d=2, also=[2, 8]),
+            self._spoken(scene="share_groups", mode="share", part="left", n=17, d=5, story="stickers"),
+        ):
+            self.assertTrue(scene_problems(spec), spec)
+        self.assertIn("does not divide by zero", scene_problems(self._spoken(
+            scene="share_groups", read="names", mode="group", part="left", n=8, d=0,
+        ))[0])
+
+    def test_other_scenes_ignore_the_read_field(self):
+        samples = []
+        for name in ("P2-NUM-01", "P2-NUM-05", "P2-NUM-12", "P2-NUM-33", "P2-NUM-34"):
+            lesson = load_lesson(P2 / f"{name}.yaml")
+            for beat in lesson["beats"]:
+                if beat.get("visual") == "animated" and beat.get("scene") not in ("lesson_hook", "lesson_takeaway"):
+                    samples.append(beat)
+                    break
+        names = {beat["scene"] for beat in samples}
+        self.assertTrue({"number_blocks", "estimate_group", "equal_groups", "money_change", "column_calc"} <= names)
+        for beat in samples:
+            face = labels_for(beat, "en")
+            self.assertNotIn("read", face, beat["scene"])
+            self.assertNotIn("read", REGISTRY[beat["scene"]].parameters(beat), beat["scene"])
+        coin = self._spoken(scene="coin_row", part="show", coins=[10, 20, 50], focus=0)
+        self.assertEqual(scene_problems(coin), [])
+        self.assertNotIn("read", labels_for(coin, "en"))
+        placed = next(
+            beat for beat in load_lesson(ROOT / "lessons" / "P1" / "P1-NUM-22.yaml")["beats"]
+            if beat.get("scene") == "place_sum"
+        )
+        self.assertEqual(scene_problems(placed), [])
+        placed_labels = labels_for(placed, "en")
+        self.assertNotIn("read", placed_labels)
+        self.assertEqual(placed_labels["values"], [23, 14])
+
+    def test_read_names_the_official_division_facts(self):
+        named = self._spoken(scene="share_groups", read="names", mode="group", part="left", n=14, d=3)
+        self.assertEqual(scene_problems(named), [])
+        en = labels_for(named, "en")
+        self.assertEqual(en["title"], "Quotient and remainder")
+        self.assertEqual((en["quotient"], en["remainder"], en["motion"]), (4, 2, "group"))
+        self.assertEqual(en["equation"], "14 ÷ 3 = 4 remainder 2")
+        self.assertEqual(en["steps"][0], ["14 dividend"])
+        self.assertIn("remainder 2", en["steps"][2])
+        self.assertEqual(labels_for(named, "zh")["steps"][2][1], "余 2")
+        self.assertEqual(labels_for(named, "zh_hk")["steps"][0], ["14 被除數"])
+        opened = self._spoken(scene="share_groups", read="open", mode="group", part="left", n=14, d=3)
+        face = labels_for(opened, "en")
+        self.assertEqual((face["open_groups"], face["open_left"], face["remainder"]), (3, 5, 2))
+        self.assertIn("3", face["open_equation"])
+        self.assertIn("5", face["open_equation"])
+        self.assertEqual(face["motion"], "open")
+        zero_q = self._spoken(scene="share_groups", read="names", mode="group", part="left", n=3, d=5)
+        self.assertEqual(labels_for(zero_q, "en")["title"], "Quotient 0")
+        self.assertEqual(labels_for(zero_q, "en")["motion"], "none")
+        self.assertEqual((labels_for(zero_q, "en")["quotient"], labels_for(zero_q, "en")["remainder"]), (0, 3))
+        exact = self._spoken(scene="share_groups", read="names", mode="group", part="fair", n=24, d=6)
+        self.assertEqual(labels_for(exact, "en")["title"], "Remainder 0")
+        self.assertIn("remainder 0", labels_for(exact, "en")["equation"])
+        empty = self._spoken(scene="share_groups", read="names", mode="share", part="fair", n=0, d=4)
+        self.assertEqual(labels_for(empty, "en")["motion"], "empty")
+        one = self._spoken(scene="share_groups", read="names", mode="share", part="fair", n=7, d=1)
+        self.assertEqual(labels_for(one, "en")["title"], "One tray")
+        ones = self._spoken(scene="share_groups", read="names", mode="group", part="fair", n=7, d=1)
+        self.assertEqual(labels_for(ones, "en")["motion"], "ones")
+        self.assertEqual(labels_for(ones, "en")["title"], "Groups of 1")
+        each = self._spoken(scene="share_groups", read="names", mode="share", part="fair", n=7, d=7)
+        self.assertEqual(labels_for(each, "en")["title"], "One in each")
+        checked = self._spoken(scene="share_groups", read="check", mode="group", part="left", n=17, d=5)
+        check = labels_for(checked, "en")
+        self.assertEqual(check["product"], 15)
+        self.assertEqual(check["equation"], "5 × 3 + 2 = 17")
+        self.assertEqual(check["steps"][1], ["3 × 5 = 15"])
+        self.assertEqual(check["steps"][2][0], "15 + 2 = 17")
+        array = labels_for(self._spoken(
+            scene="share_groups", read="array", mode="group", part="fair", n=12, d=4,
+        ), "en")
+        self.assertEqual((array["rows"], array["cols"]), (3, 4))
+        self.assertEqual(array["steps"], [["3 × 4 = 12"], ["12 ÷ 3 = 4"], ["12 ÷ 4 = 3"]])
+        paired = self._spoken(scene="share_groups", read="pair", mode="group", n=8, d=2, also=[2, 8])
+        self.assertEqual(scene_problems(paired), [])
+        pair = labels_for(paired, "en")
+        self.assertEqual((pair["also_q"], pair["also_r"]), (0, 2))
+        self.assertIn("remainder 0", pair["equation"])
+        self.assertIn("remainder 2", pair["equation_2"])
+        self.assertTrue(scene_problems(self._spoken(
+            scene="share_groups", read="pair", mode="group", part="fair", n=8, d=2, also=[2, 8],
+        )))
+        stickers = labels_for(self._spoken(
+            scene="share_groups", read="story", story="stickers", mode="share", part="left", n=17, d=5,
+        ), "en")
+        self.assertEqual(stickers["line_a"], "3 each")
+        self.assertEqual(stickers["line_b"], "2 kept")
+        packs = labels_for(self._spoken(
+            scene="share_groups", read="story", story="packs", mode="group", part="left", n=17, d=5,
+        ), "en")
+        self.assertIn("full", packs["line_a"])
+        self.assertIn("完整", labels_for(self._spoken(
+            scene="share_groups", read="story", story="packs", mode="group", part="left", n=17, d=5,
+        ), "zh")["line_a"])
+        seats = labels_for(self._spoken(
+            scene="share_groups", read="seats", mode="group", part="left", n=17, d=5,
+        ), "en")
+        self.assertEqual(seats["tables"], 4)
+        self.assertEqual(seats["line_a"], "4 tables")
+        self.assertIn("remainder 2", seats["equation"])
+
+    def test_p2_num_37_to_40_follow_the_official_division_lessons(self):
+        titles = {
+            "P2-NUM-37": ("Name the quotient and remainder", "认识商与余数", "認識商與餘數"),
+            "P2-NUM-38": ("Use multiplication to check", "用乘法验算", "用乘法驗算"),
+            "P2-NUM-39": ("Divide with zero and one", "除法中的零与一", "除法中的零與一"),
+            "P2-NUM-40": ("What do the leftovers mean?", "余下的怎样处理？", "餘下的怎樣處理？"),
+        }
+        scenes = {
+            "P2-NUM-37": ["lesson_hook", "share_groups", "share_groups", "share_groups", "share_groups", "steps", "lesson_takeaway"],
+            "P2-NUM-38": ["lesson_hook", "share_groups", "share_groups", "share_groups", "steps", "lesson_takeaway"],
+            "P2-NUM-39": ["lesson_hook", "share_groups", "share_groups", "share_groups", "share_groups", "steps", "lesson_takeaway"],
+            "P2-NUM-40": ["lesson_hook", "share_groups", "share_groups", "share_groups", "steps", "lesson_takeaway"],
+        }
+        for name, expected in scenes.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertNotIn("format", lesson, name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "是", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            leaked = sorted({ch for ch in cantonese if ch in LEAK})
+            self.assertEqual(leaked, [], name)
+        named = load_lesson(P2 / "P2-NUM-37.yaml")
+        fourteen = next(beat for beat in named["beats"] if beat["id"] == "fourteen")
+        self.assertEqual(labels_for(fourteen, "en")["equation"], "14 ÷ 3 = 4 remainder 2")
+        opened = next(beat for beat in named["beats"] if beat["id"] == "unfinished")
+        self.assertEqual(labels_for(opened, "en")["open_left"], 5)
+        zero = next(beat for beat in named["beats"] if beat["id"] == "three-five")
+        self.assertEqual(labels_for(zero, "en")["quotient"], 0)
+        exact = next(beat for beat in named["beats"] if beat["id"] == "twenty-four")
+        self.assertEqual(labels_for(exact, "en")["remainder"], 0)
+        self.assertEqual(len(named["beats"][-1]["cues"]), 4)
+        checked = load_lesson(P2 / "P2-NUM-38.yaml")
+        array = next(beat for beat in checked["beats"] if beat["id"] == "array")
+        self.assertEqual(labels_for(array, "en")["steps"][2], ["12 ÷ 4 = 3"])
+        pair = next(beat for beat in checked["beats"] if beat["id"] == "swap")
+        self.assertNotIn("part", pair)
+        self.assertEqual(labels_for(pair, "en")["also"], [2, 8])
+        zero_one = load_lesson(P2 / "P2-NUM-39.yaml")
+        self.assertEqual(labels_for(next(beat for beat in zero_one["beats"] if beat["id"] == "zero"), "en")["n"], 0)
+        self.assertEqual(labels_for(next(beat for beat in zero_one["beats"] if beat["id"] == "groups-of-one"), "en")["motion"], "ones")
+        self.assertIn("0", next(beat for beat in zero_one["beats"] if beat["id"] == "zero")["s3_en"])
+        stories = load_lesson(P2 / "P2-NUM-40.yaml")
+        seats = next(beat for beat in stories["beats"] if beat["id"] == "tables")
+        self.assertEqual(labels_for(seats, "en")["tables"], 4)
+        self.assertIn("full", labels_for(next(beat for beat in stories["beats"] if beat["id"] == "packs"), "en")["line_a"])
+
+    def test_read_pictures_draw_in_both_frames(self):
+        """New pictures stay in the caption box. Omitting read still draws the old trays."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def limits():
+            from manim import config
+            from mux import caption_safe_top
+
+            ph = int(config.pixel_height)
+            pw = int(config.pixel_width)
+            portrait = ph > pw
+            floor = ((56.0 if portrait else 48.0) * (ph / (1920.0 if portrait else 1080.0))) / (
+                ph / float(config.frame_height)
+            )
+            fh = float(config.frame_height)
+            fw = float(config.frame_width)
+            safe_px = caption_safe_top(ph)
+            bottom = fh / 2 - (safe_px / float(ph)) * fh + 0.12
+            top = fh / 2 - 0.28
+            return floor, (-fw / 2 + 0.4, fw / 2 - 0.4, bottom, top)
+
+        def render(spec, w, h, lang="en"):
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 8,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                floor, box = limits()
+                scene = _make_scene(
+                    {"scene": spec["scene"], "lang": lang, "labels": labels_for(spec, lang)},
+                    [0.4, 0.4, 0.4],
+                )
+                scene.render(preview=False)
+            return scene, floor, box
+
+        def inside(mob, box):
+            left, right, bot, top = box
+            return (
+                float(mob.get_left()[0]) >= left - 0.08
+                and float(mob.get_right()[0]) <= right + 0.08
+                and float(mob.get_bottom()[1]) >= bot - 0.08
+                and float(mob.get_top()[1]) <= top + 0.08
+            )
+
+        def family_text(root):
+            found = []
+            if str(getattr(root, "text", "") or ""):
+                found.append(root)
+            for child in getattr(root, "submobjects", []) or []:
+                found.extend(family_text(child))
+            return found
+
+        def shown(mob):
+            return float(getattr(mob, "fill_opacity", 1) or 0) > 0.4 or float(getattr(mob, "stroke_opacity", 0) or 0) > 0.4
+
+        def overlaps(a, b):
+            return (
+                float(a.get_left()[0]) < float(b.get_right()[0]) - 0.02
+                and float(b.get_left()[0]) < float(a.get_right()[0]) - 0.02
+                and float(a.get_bottom()[1]) < float(b.get_top()[1]) - 0.02
+                and float(b.get_bottom()[1]) < float(a.get_top()[1]) - 0.02
+            )
+
+        def in_box(dot, tray):
+            return (
+                float(tray.get_left()[0]) - 0.02 <= float(dot.get_center()[0]) <= float(tray.get_right()[0]) + 0.02
+                and float(tray.get_bottom()[1]) - 0.02 <= float(dot.get_center()[1]) <= float(tray.get_top()[1]) + 0.02
+            )
+
+        cases = {
+            "plain": self._spoken(scene="share_groups", mode="share", part="left", n=14, d=3),
+            "names": self._spoken(scene="share_groups", read="names", mode="group", part="left", n=14, d=3),
+            "open": self._spoken(scene="share_groups", read="open", mode="group", part="left", n=14, d=3),
+            "none": self._spoken(scene="share_groups", read="names", mode="group", part="left", n=3, d=5),
+            "zero": self._spoken(scene="share_groups", read="names", mode="group", part="fair", n=24, d=6),
+            "empty": self._spoken(scene="share_groups", read="names", mode="share", part="fair", n=0, d=4),
+            "ones": self._spoken(scene="share_groups", read="names", mode="group", part="fair", n=7, d=1),
+            "each": self._spoken(scene="share_groups", read="names", mode="share", part="fair", n=7, d=7),
+            "check": self._spoken(scene="share_groups", read="check", mode="group", part="left", n=17, d=5),
+            "array": self._spoken(scene="share_groups", read="array", mode="group", part="fair", n=12, d=4),
+            "pair": self._spoken(scene="share_groups", read="pair", mode="group", n=8, d=2, also=[2, 8]),
+            "seats": self._spoken(scene="share_groups", read="seats", mode="group", part="left", n=17, d=5),
+        }
+        for frame in ((1920, 1080), (1080, 1920)):
+            drawn = {}
+            floors = {}
+            boxes = {}
+            for key, spec in cases.items():
+                scene, floor, box = render(spec, *frame)
+                drawn[key] = scene
+                floors[key] = floor
+                boxes[key] = box
+                self.assertTrue(inside(scene.vf_title, box), (key, frame))
+                self.assertTrue(inside(scene.vf_picture, box), (key, frame))
+                self.assertTrue(inside(scene.vf_footer, box), (key, frame))
+                words = [mob for mob in family_text(scene.vf_footer) + family_text(scene.vf_title) if shown(mob)]
+                self.assertTrue(words, (key, frame))
+                for mob in words:
+                    if str(mob.text) in {"÷", "×", "=", "+", "−"}:
+                        self.assertGreater(float(mob.height), float(mob.width) * 0.35, (key, frame, mob.text))
+                        continue
+                    self.assertGreaterEqual(float(mob.height), floor - 0.02, (key, frame, mob.text))
+                for i, a in enumerate(words):
+                    for b in words[i + 1:]:
+                        self.assertFalse(overlaps(a, b), (key, frame, a.text, b.text))
+            plain = drawn["plain"]
+            self.assertEqual(getattr(plain, "vf_read", ""), "")
+            joined = " ".join(mob.text for mob in family_text(plain))
+            self.assertNotIn("remainder", joined.lower())
+            counts = [sum(in_box(dot, tray) for dot in plain.vf_dots) for tray in plain.vf_trays]
+            self.assertEqual(counts, [4, 4, 4], frame)
+            self.assertEqual(len(plain.vf_loose), 2, frame)
+            opened = drawn["open"]
+            self.assertEqual(len(opened.vf_rings), 4, frame)
+            self.assertTrue(all(float(ring.get_stroke_opacity()) > 0.9 for ring in opened.vf_rings), frame)
+            def covered(dot, ring):
+                return (
+                    float(ring.get_left()[0]) <= float(dot.get_center()[0]) <= float(ring.get_right()[0])
+                    and float(ring.get_bottom()[1]) <= float(dot.get_center()[1]) <= float(ring.get_top()[1])
+                )
+
+            per_ring = [
+                sum(covered(dot, ring) for dot in opened.vf_dots)
+                for ring in opened.vf_rings
+            ]
+            self.assertEqual(per_ring, [3, 3, 3, 3], frame)
+            self.assertEqual(len(opened.vf_loose), 2, frame)
+            self.assertTrue(all(
+                not any(covered(dot, ring) for ring in opened.vf_rings)
+                for dot in opened.vf_loose
+            ), frame)
+            empty = drawn["empty"]
+            self.assertEqual(len(empty.vf_trays), 4, frame)
+            self.assertEqual(empty.vf_dots, [], frame)
+            ones = drawn["ones"]
+            self.assertEqual(len(ones.vf_rings), 7, frame)
+            self.assertEqual([sum(in_box(dot, ring) for dot in ones.vf_dots) for ring in ones.vf_rings], [1] * 7, frame)
+            for i, a in enumerate(ones.vf_rings):
+                for b in ones.vf_rings[i + 1:]:
+                    self.assertFalse(overlaps(a, b), frame)
+            self.assertEqual(len(drawn["each"].vf_trays), 7, frame)
+            self.assertEqual(len(drawn["array"].vf_dots), 12, frame)
+            self.assertEqual(len(drawn["array"].vf_row_rings), 3, frame)
+            self.assertEqual(len(drawn["array"].vf_col_rings), 4, frame)
+            self.assertTrue(all(float(ring.get_stroke_opacity()) > 0.9 for ring in drawn["array"].vf_rings), frame)
+            pair = drawn["pair"]
+            self.assertEqual(len(pair.vf_left_dots), 8, frame)
+            self.assertEqual(len(pair.vf_right_dots), 2, frame)
+            if frame[0] > frame[1]:
+                self.assertLess(
+                    sum(float(dot.get_center()[0]) for dot in pair.vf_left_dots) / 8,
+                    sum(float(dot.get_center()[0]) for dot in pair.vf_right_dots) / 2,
+                    frame,
+                )
+            else:
+                self.assertGreater(
+                    sum(float(dot.get_center()[1]) for dot in pair.vf_left_dots) / 8,
+                    sum(float(dot.get_center()[1]) for dot in pair.vf_right_dots) / 2,
+                    frame,
+                )
+            seats = drawn["seats"]
+            self.assertGreaterEqual(float(seats.vf_extra_box.get_fill_opacity()), 0.9, frame)
+            seated = [
+                sum(in_box(dot, tray) for dot in seats.vf_dots)
+                for tray in seats.vf_trays
+            ]
+            self.assertEqual(seated, [5, 5, 5], frame)
+            self.assertEqual(sum(in_box(dot, seats.vf_extra_box) for dot in seats.vf_dots), 2, frame)
+            def wording(mob):
+                return str(getattr(mob, "original_text", "") or getattr(mob, "text", "") or "")
+
+            seat_words = " ".join(wording(mob) for mob in family_text(seats.vf_footer) + family_text(seats.vf_title))
+            self.assertIn("4 tables", seat_words)
+            check_words = " ".join(
+                wording(mob) for mob in family_text(drawn["check"].vf_footer) + family_text(drawn["check"].vf_title)
+            )
+            self.assertIn("×", check_words)
+            self.assertIn("=", check_words)
+            zh, zh_floor, _zh_box = render(cases["check"], *frame, "zh")
+            zh_face = family_text(zh.vf_title) + family_text(zh.vf_footer)
+            zh_ops = [mob for mob in zh_face if str(getattr(mob, "text", "")) in {"×", "=", "+", "÷"}]
+            self.assertTrue(zh_ops, frame)
+            self.assertIn("×", " ".join(wording(mob) for mob in zh_face))
+            for mob in zh_ops:
+                self.assertGreater(float(mob.width), float(mob.height) * 0.35, (frame, mob.text))
+                self.assertLess(float(mob.height), zh_floor * 1.15, (frame, mob.text))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,156 @@
+# P2-NUM-39. Mirrors MathQuiz path division / lesson p2-divzeroone.
+# Official titles: "Divide with zero and one" / "除法中的零与一" / "除法中的零與一".
+# Share 0 counters among 4 trays: 0 ÷ 4 = 0. Zero is never the divisor.
+# 7 ÷ 1 = 7, as one tray or as 7 groups of 1. Both use 1 × 7 = 7.
+# Share 7 counters among 7 trays: 7 ÷ 7 = 1. That is not 7 ÷ 1.
+# https://github.com/kochiuyu/mathquiz p2-division-data.js (id p2-divzeroone, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-39
+title_en: Divide with zero and one
+title_zh: 除法中的零与一
+title_zh_hk: 除法中的零與一
+duration_target_s: 74
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: counters
+  grade: P2
+  seconds: 7
+  title_en: Divide with zero and one
+  title_zh: 除法中的零与一
+  title_zh_hk: 除法中的零與一
+  s1_en: 0 counters and 4 trays. How many in each tray?
+  s1_zh: 0个圆片，4个盘。每盘有多少个？
+  s1_zh_hk: 0個圓片，4個盤。每個盤有幾多個呀？
+
+- id: zero
+  visual: animated
+  scene: share_groups
+  read: names
+  mode: share
+  part: fair
+  n: 0
+  d: 4
+  seconds: 12
+  s1_en: Share 0 counters among 4 trays.
+  s1_zh: 把0个圆片分到4个盘。
+  s1_zh_hk: 把0個圓片分去4個盤。
+  s2_en: Every tray has 0. None remain.
+  s2_zh: 每个盘都是0个。没有剩下的。
+  s2_zh_hk: 每個盤都係0個。冇剩低。
+  s3_en: 0 ÷ 4 = 0. This is the same for every divisor that is not 0. We do not use 0 as the divisor.
+  s3_zh: 0÷4=0。除数不是0的时候，都是这样。我们不用0做除数。
+  s3_zh_hk: 0÷4=0。除數唔係0嗰陣，都係咁。我哋唔用0做除數。
+
+- id: one-tray
+  visual: animated
+  scene: share_groups
+  read: names
+  mode: share
+  part: fair
+  n: 7
+  d: 1
+  seconds: 12
+  s1_en: Put 7 counters into one tray.
+  s1_zh: 把7个圆片放进1个盘。
+  s1_zh_hk: 把7個圓片放進1個盤。
+  s2_en: That tray has all 7. 7 ÷ 1 = 7.
+  s2_zh: 这个盘里有7个。7÷1=7。
+  s2_zh_hk: 呢個盤入面有7個。7÷1=7。
+  s3_en: One group of 7 uses the same fact. 1 × 7 = 7.
+  s3_zh: 1组7个，用的是同一条。1乘7等于7。
+  s3_zh_hk: 1組7個，用嘅係同一條。1乘7等於7。
+
+- id: groups-of-one
+  visual: animated
+  scene: share_groups
+  read: names
+  mode: group
+  part: fair
+  n: 7
+  d: 1
+  seconds: 11
+  s1_en: Now make groups of 1 from the same 7 counters.
+  s1_zh: 现在用同样的7个圆片，每1个分成一组。
+  s1_zh_hk: 而家用同樣嘅7個圓片，每1個分成一組。
+  s2_en: There are 7 groups.
+  s2_zh: 有7组。
+  s2_zh_hk: 有7組。
+  s3_en: 7 ÷ 1 = 7 again. Both pictures use 1 × 7 = 7.
+  s3_zh: 还是7÷1=7。两个图都用1乘7等于7。
+  s3_zh_hk: 都係7÷1=7。兩幅圖都用1乘7等於7。
+
+- id: seven-trays
+  visual: animated
+  scene: share_groups
+  read: names
+  mode: share
+  part: fair
+  n: 7
+  d: 7
+  seconds: 12
+  s1_en: Share 7 counters among 7 trays.
+  s1_zh: 把7个圆片分到7个盘。
+  s1_zh_hk: 把7個圓片分去7個盤。
+  s2_en: Each tray gets 1. 7 ÷ 7 = 1.
+  s2_zh: 每个盘分到1个。7÷7=1。
+  s2_zh_hk: 每個盤分到1個。7÷7=1。
+  s3_en: This is not 7 ÷ 1. Keep the total first, and the divisor in its own place.
+  s3_zh: 这和7÷1不同。总数写在前面，除数写在自己的位置。
+  s3_zh_hk: 呢個同7÷1唔同。總數寫喺前面，除數寫喺自己嘅位置。
+
+- id: trays
+  visual: steps
+  layout: rows
+  seconds: 8
+  kicker_en: Your trays
+  kicker_zh: 你的盘子
+  kicker_zh_hk: 你嘅盤
+  title_en: Zero, one tray, seven trays
+  title_zh: 零个、一个盘、七个盘
+  title_zh_hk: 零個、一個盤、七個盤
+  step1_en: Show 0 ÷ 4 with empty trays
+  step1_zh: 用空盘说明0÷4
+  step1_zh_hk: 用空盤講0÷4
+  step2_en: Share 7 into 1 tray, then 7
+  step2_zh: 7个先分到1个盘，再分到7个盘
+  step2_zh_hk: 7個先分去1個盤，再分去7個盤
+  step3_en: Say, draw, then write
+  step3_zh: 先说，再画，然后写
+  step3_zh_hk: 先講，再畫，然後寫
+  s1_en: Use empty trays to show 0 ÷ 4.
+  s1_zh: 用空盘说明0÷4。
+  s1_zh_hk: 用空盤講0÷4。
+  s2_en: With 7 counters, share them into 1 tray, then into 7 trays.
+  s2_zh: 用7个圆片，先分到1个盘，再分到7个盘。
+  s2_zh_hk: 用7個圓片，先分去1個盤，再分去7個盤。
+  s3_en: Say each result, draw it, then write the symbols. Do not use 0 as the divisor.
+  s3_zh: 每次先说，再画，然后写符号。不用0做除数。
+  s3_zh_hk: 每次先講，再畫，然後寫符號。唔好用0做除數。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: counters
+  seconds: 12
+  title_en: Divide with zero and one
+  title_zh: 除法中的零与一
+  title_zh_hk: 除法中的零與一
+  cues:
+  - kind: tiles
+    values: [0, 4, 0]
+  - kind: tiles
+    values: [7, 1, 7]
+  - kind: tiles
+    values: [7, 7, 1]
+  s1_en: 0 ÷ 4 = 0. We do not use 0 as the divisor.
+  s1_zh: 0÷4=0。我们不用0做除数。
+  s1_zh_hk: 0÷4=0。我哋唔用0做除數。
+  s2_en: 7 ÷ 1 = 7. One tray, or 7 groups of 1. Both use 1 × 7 = 7.
+  s2_zh: 7÷1=7。1个盘，或者7组每组1个，都用1乘7=7。
+  s2_zh_hk: 7÷1=7。1個盤，或者7組每組1個，都用1乘7=7。
+  s3_en: 7 ÷ 7 = 1. That is not the same as 7 ÷ 1.
+  s3_zh: 7÷7=1。这和7÷1不同。
+  s3_zh_hk: 7÷7=1。呢個同7÷1唔同。

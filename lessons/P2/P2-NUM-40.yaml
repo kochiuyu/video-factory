@@ -1,0 +1,141 @@
+# P2-NUM-40. Mirrors MathQuiz path division / lesson p2-divstories.
+# Official titles: "What do the leftovers mean?" / "余下的怎样处理？" / "餘下的怎樣處理？".
+# The same 17 ÷ 5 has three meanings.
+# Stickers: each child gets 3, and the teacher keeps 2.
+# Pencils: 3 full packs and 2 loose pencils. The loose pencils are not a fourth full pack.
+# Seats: 3 tables seat 15, and the other 2 children need another table, so 4 tables.
+# The division is still 3 remainder 2.
+# https://github.com/kochiuyu/mathquiz p2-division-data.js (id p2-divstories, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-40
+title_en: What do the leftovers mean?
+title_zh: 余下的怎样处理？
+title_zh_hk: 餘下的怎樣處理？
+duration_target_s: 66
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: counters
+  grade: P2
+  seconds: 7
+  title_en: What do the leftovers mean?
+  title_zh: 余下的怎样处理？
+  title_zh_hk: 餘下的怎樣處理？
+  s1_en: 17 stickers and 5 children. What do we do with the leftovers?
+  s1_zh: 17张贴纸，5个小朋友。剩下的怎么办？
+  s1_zh_hk: 17張貼紙，5個小朋友。剩低嘅點算呀？
+
+- id: stickers
+  visual: animated
+  scene: share_groups
+  read: story
+  story: stickers
+  mode: share
+  part: left
+  n: 17
+  d: 5
+  seconds: 13
+  s1_en: Share 17 stickers among 5 children. Keep every sticker whole.
+  s1_zh: 把17张贴纸分给5个小朋友。每张贴纸都不剪开。
+  s1_zh_hk: 把17張貼紙分畀5個小朋友。每張都唔好剪開。
+  s2_en: Each child gets 3. The quotient counts the stickers for one child.
+  s2_zh: 每人3张。商是每个小朋友的贴纸数。
+  s2_zh_hk: 每人3張。商係每個小朋友嘅貼紙數。
+  s3_en: 2 stickers are left. The teacher keeps them. The remainder counts those stickers.
+  s3_zh: 剩下2张。老师留着。余数就是留下的贴纸。
+  s3_zh_hk: 剩低2張。老師留住。餘數就係留低嘅貼紙。
+
+- id: packs
+  visual: animated
+  scene: share_groups
+  read: story
+  story: packs
+  mode: group
+  part: left
+  n: 17
+  d: 5
+  seconds: 13
+  s1_en: Pack 17 pencils, 5 in each full pack.
+  s1_zh: 17枝铅笔，每个完整的包装放5枝。
+  s1_zh_hk: 17枝鉛筆，每個完整包裝放5枝。
+  s2_en: 3 full packs. Say full. 3 × 5 = 15.
+  s2_zh: 3个完整的包装。要说完整。3乘5等于15。
+  s2_zh_hk: 3個完整包裝。要講完整。3乘5等於15。
+  s3_en: 2 pencils are loose. They are not a fourth full pack.
+  s3_zh: 还有2枝没包。这不是第4个完整的包装。
+  s3_zh_hk: 仲有2枝未包。呢2枝唔係第4個完整包裝。
+
+- id: tables
+  visual: animated
+  scene: share_groups
+  read: seats
+  mode: group
+  part: left
+  n: 17
+  d: 5
+  seconds: 13
+  s1_en: 17 children all need a seat. Each table seats at most 5.
+  s1_zh: 17个小朋友都要有座位。每桌最多坐5人。
+  s1_zh_hk: 17個小朋友都要有位。每桌最多坐5人。
+  s2_en: 3 tables seat 15. 2 children are still standing. The division is still 3 remainder 2.
+  s2_zh: 3桌坐下15人。还有2人站着。除法还是3余2。
+  s2_zh_hk: 3桌坐到15人。仲有2人企住。除法都係3餘2。
+  s3_en: Those 2 need another table. We need 4 tables.
+  s3_zh: 这2人要再加一桌。我们需要4桌。
+  s3_zh_hk: 呢2人要再加一桌。我哋要4桌。
+
+- id: stories
+  visual: steps
+  layout: rows
+  seconds: 8
+  kicker_en: Three stories
+  kicker_zh: 三个故事
+  kicker_zh_hk: 三個故事
+  title_en: Same 17 ÷ 5
+  title_zh: 同样是17÷5
+  title_zh_hk: 同樣係17÷5
+  step1_en: Share the stickers
+  step1_zh: 分贴纸
+  step1_zh_hk: 分貼紙
+  step2_en: Pack the pencils
+  step2_zh: 包铅笔
+  step2_zh_hk: 包鉛筆
+  step3_en: Seat everyone
+  step3_zh: 人人有座位
+  step3_zh_hk: 人人有位
+  s1_en: Act out the stickers, the pencils, and the tables with 17 objects.
+  s1_zh: 用17件实物，演出贴纸、铅笔和座位。
+  s1_zh_hk: 用17件實物，演出貼紙、鉛筆同座位。
+  s2_en: Say what the quotient counts, and what the remainder counts.
+  s2_zh: 说说商在数什么，余数在数什么。
+  s2_zh_hk: 講商係數緊咩，餘數係數緊咩。
+  s3_en: Say why 3 full packs and 4 tables both fit their own story.
+  s3_zh: 说说为什么3个完整包装和4桌，在各自的故事里都合适。
+  s3_zh_hk: 講下點解3個完整包裝同4桌，喺各自嘅故事都啱。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: counters
+  seconds: 12
+  title_en: What do the leftovers mean?
+  title_zh: 余下的怎样处理？
+  title_zh_hk: 餘下的怎樣處理？
+  cues:
+  - kind: tiles
+    values: [17, 5, 3, 2]
+  - kind: tiles
+    values: [3, 5, 2]
+  - kind: tiles
+    values: [3, 2, 4]
+  s1_en: 17 stickers and 5 children. 3 each, and the teacher keeps 2.
+  s1_zh: 17张贴纸分给5个小朋友。每人3张，老师留2张。
+  s1_zh_hk: 17張貼紙分畀5個小朋友。每人3張，老師留2張。
+  s2_en: 17 pencils, 5 in a full pack. 3 full packs and 2 loose pencils.
+  s2_zh: 17枝铅笔，每个完整包装5枝。3个完整包装，2枝没包。
+  s2_zh_hk: 17枝鉛筆，每個完整包裝5枝。3個完整包裝，2枝未包。
+  s3_en: 17 children, at most 5 at a table. The division is 3 remainder 2, and we need 4 tables.
+  s3_zh: 17个小朋友，每桌最多5人。除法是3余2，我们需要4桌。
+  s3_zh_hk: 17個小朋友，每桌最多5人。除法係3餘2，我哋要4桌。

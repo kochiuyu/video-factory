@@ -8664,9 +8664,15 @@ def _scene_types() -> dict:
                 block.shift(DOWN * (float(title.get_top()[1]) - top))
 
     class ShareGroups(_Board):
-        """Equal trays, or groups of a fixed size, with a leftover set aside."""
+        """Equal trays, or groups of a fixed size, with a leftover set aside.
+
+        ``read`` is opt-in. With it omitted, this is the batch-9 drawing.
+        """
 
         def construct(self):
+            if str((self.vf_labels or {}).get("read") or "").strip():
+                self._construct_read()
+                return
             labels = self.vf_labels
             latin, cjk = self.vf_fonts
             mode = str(labels.get("mode") or "")
@@ -8902,8 +8908,12 @@ def _scene_types() -> dict:
             self.vf_rest = [(trays + index, mark) for index, mark in enumerate(rest_homes)]
             return picture
 
-        def _group_picture(self, total, groups, size, left, radius, portrait):
-            """A pile, then rings around full groups. Loose counters stay outside."""
+        def _group_picture(self, total, groups, size, left, radius, portrait, columns=None, loose_buff=None, cluster_buff=None):
+            """A pile, then rings around full groups. Loose counters stay outside.
+
+            The extra arguments are for an opt-in remainder picture. Omit them
+            and the groups, the gaps, and the leftover stay on the batch-9 path.
+            """
             homes = []
             clusters = []
             for _group in range(groups):
@@ -8916,11 +8926,16 @@ def _scene_types() -> dict:
                 clusters.append(VGroup(*marks))
                 homes.extend(marks)
             row = VGroup(*clusters)
-            cols = 2 if (portrait or groups >= 4) and groups >= 4 else groups
-            if cols >= groups:
-                row.arrange(RIGHT, buff=radius * 3.2)
+            if columns is None:
+                cols = 2 if (portrait or groups >= 4) and groups >= 4 else groups
             else:
-                row.arrange_in_grid(rows=(groups + cols - 1) // cols, cols=cols, buff=radius * 2.4)
+                cols = max(1, min(int(columns), max(1, groups)))
+            side = radius * (3.2 if cols >= groups else 2.4) if cluster_buff is None else float(cluster_buff)
+            below = 0.22 if loose_buff is None else float(loose_buff)
+            if cols >= groups:
+                row.arrange(RIGHT, buff=side)
+            else:
+                row.arrange_in_grid(rows=(groups + cols - 1) // cols, cols=cols, buff=side)
             rings = []
             for cluster in clusters:
                 ring = self._ring_at([mark.get_center() for mark in cluster], radius, GOLD)
@@ -8935,7 +8950,7 @@ def _scene_types() -> dict:
                     mark.move_to(spot)
                     marks.append(mark)
                 holder = VGroup(*marks)
-                holder.next_to(row, DOWN, buff=0.22)
+                holder.next_to(row, DOWN, buff=below)
                 homes.extend(marks)
             pile_marks = [self._anchor() for _ in range(total)]
             self._pile(pile_marks, radius, portrait)
@@ -8957,6 +8972,552 @@ def _scene_types() -> dict:
             self.vf_round = []
             self.vf_rest = list(enumerate(homes))
             return picture
+
+        def _construct_read(self):
+            """Opt-in division pictures. The batch-9 path does not call this."""
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            motion = str(labels.get("motion") or "")
+            portrait = int(getattr(config, "pixel_height", 0) or 0) > int(getattr(config, "pixel_width", 0) or 0)
+            radius = 0.11 if portrait else 0.14
+            total = int(labels.get("n") or 0)
+            each = int(labels.get("each") or 0)
+            groups = int(labels.get("groups") or 0)
+            left = int(labels.get("left") or 0)
+            left_lim, right_lim, _bot, _top = _safe_limits()
+            max_w = (right_lim - left_lim) * 0.96
+            title = self._read_block(str(labels.get("title") or " "), latin, cjk, max_w)
+            footer, reveals = self._read_footer(labels, latin, cjk, max_w)
+            if motion == "share":
+                picture = self._share_picture(total, groups, each, left, radius, portrait)
+            elif motion in ("group", "check"):
+                picture = self._read_groups(total, groups, each, left, radius, portrait)
+            elif motion == "empty":
+                picture = self._empty_share(int(labels.get("d") or 0), radius, portrait)
+            elif motion == "none":
+                picture = self._none_group(total, radius, portrait)
+            elif motion == "ones":
+                picture = self._ones_picture(total, radius, portrait)
+            elif motion == "open":
+                picture = self._open_picture(total, groups, each, left, radius, portrait)
+            elif motion == "array":
+                picture = self._array_picture(
+                    int(labels.get("rows") or groups),
+                    int(labels.get("cols") or each),
+                    radius,
+                    portrait,
+                )
+            elif motion == "pair":
+                picture = self._pair_picture(labels, radius, portrait)
+            elif motion == "seats":
+                picture = self._seats_picture(total, int(labels.get("d") or 1), radius, portrait)
+            else:
+                picture = self._group_picture(max(total, 1), max(groups, 1), max(each, 1), left, radius, portrait)
+            self._read_seat(title, picture, footer)
+            self.add(title, picture, footer)
+            self.vf_title = title
+            self.vf_picture = picture
+            self.vf_footer = footer
+            self.vf_read = str(labels.get("read") or "")
+            self.vf_motion = motion
+            self.vf_reveals = reveals
+            packs = self._read_motions(motion)
+            for index in range(3):
+                anims = list(packs[index])
+                anims.extend(mob.animate.set_opacity(1) for mob in reveals[index])
+                if anims:
+                    self.spend(index, *anims)
+                else:
+                    self.spend(index)
+
+        def _read_line(self, text, latin, cjk):
+            """One label at the floor height.
+
+            A Chinese line that also contains ÷, ×, or = keeps those signs in
+            the latin font, so they stay the same weight as a digit.
+            """
+            raw = str(text).strip() or " "
+            cjk_text = any("\u4e00" <= ch <= "\u9fff" for ch in raw)
+            if not cjk_text or not any(ch in "÷×=+−" for ch in raw):
+                return self._share_text(raw, latin, cjk)
+            runs = []
+            buf = []
+            op_run = None
+
+            def flush():
+                nonlocal buf, op_run
+                if not buf:
+                    return
+                piece = "".join(buf)
+                if op_run:
+                    glyph = Text(piece, font=latin, font_size=48, color=NAVY)
+                else:
+                    glyph = styled(piece, latin, cjk, 48)
+                runs.append(glyph)
+                buf = []
+
+            for ch in raw:
+                is_op = ch in "÷×=+−"
+                if op_run is None:
+                    op_run = is_op
+                elif is_op != op_run:
+                    flush()
+                    op_run = is_op
+                buf.append(ch)
+            flush()
+            row = VGroup(*runs)
+            row.arrange(RIGHT, buff=0.05)
+            target = _ordinal_label_height()
+            tall = max(float(glyph.height) for glyph in runs)
+            if tall > 0:
+                row.scale(target / tall)
+            return row
+
+        def _read_block(self, text, latin, cjk, max_w):
+            """One label at the floor height. A wide line wraps on spaces, still at that height."""
+            raw = str(text).strip() or " "
+            line = self._read_line(raw, latin, cjk)
+            if max_w <= 0 or float(line.width) <= max_w or " " not in raw:
+                return line
+            words = raw.split(" ")
+            best = None
+            mid = max(1, len(words) // 2)
+            for cut in range(1, len(words)):
+                top = self._read_line(" ".join(words[:cut]), latin, cjk)
+                bot = self._read_line(" ".join(words[cut:]), latin, cjk)
+                if float(top.width) <= max_w and float(bot.width) <= max_w:
+                    if best is None or abs(cut - mid) < abs(best[0] - mid):
+                        best = (cut, top, bot)
+            if best is None:
+                return line
+            block = VGroup(best[1], best[2])
+            block.arrange(DOWN, buff=0.04)
+            return block
+
+        def _read_footer(self, labels, latin, cjk, max_w):
+            steps = list(labels.get("steps") or [[], [], []])
+            while len(steps) < 3:
+                steps.append([])
+            reveals = []
+            lines = []
+            for step in steps[:3]:
+                mobs = []
+                for text in step:
+                    mob = self._read_block(text, latin, cjk, max_w)
+                    mobs.append(mob)
+                    lines.append(mob)
+                reveals.append(mobs)
+            if not lines:
+                lines = [self._share_text(" ", latin, cjk)]
+            footer = VGroup(*lines)
+            footer.arrange(DOWN, buff=0.05)
+            for mob in lines:
+                mob.set_opacity(0)
+            return footer, reveals
+
+        def _read_seat(self, title, picture, footer):
+            """Seat the picture between the title and the footer. Do not shrink the words."""
+            left, right, bot, top = _safe_limits()
+            cx = (left + right) / 2
+            max_w = (right - left) * 0.96
+            title.move_to([cx, top - float(title.height) / 2 - 0.02, 0])
+            footer.move_to([cx, bot + float(footer.height) / 2 + 0.02, 0])
+            room_top = float(title.get_bottom()[1]) - 0.08
+            room_bot = float(footer.get_top()[1]) + 0.08
+            room_h = max(0.35, room_top - room_bot)
+            if float(picture.height) > room_h > 0:
+                picture.scale(room_h / float(picture.height))
+            if float(picture.width) > max_w > 0:
+                picture.scale(max_w / float(picture.width))
+            picture.move_to([cx, (room_top + room_bot) / 2, 0])
+
+        def _read_motions(self, motion):
+            packs = [[], [], []]
+            if motion == "share":
+                packs[0] = [
+                    self.vf_dots[index].animate.move_to(mark.get_center())
+                    for index, mark in self.vf_round
+                ]
+                packs[1] = [
+                    self.vf_dots[index].animate.move_to(mark.get_center())
+                    for index, mark in self.vf_rest
+                ]
+                packs[1].extend(mob.animate.set_stroke(opacity=1) for mob in self.vf_late)
+            elif motion == "group":
+                packs[1] = [
+                    self.vf_dots[index].animate.move_to(mark.get_center())
+                    for index, mark in self.vf_rest
+                ]
+                packs[1].extend(mob.animate.set_stroke(opacity=1) for mob in self.vf_late)
+            elif motion == "check":
+                packs[0] = [
+                    self.vf_dots[index].animate.move_to(mark.get_center())
+                    for index, mark in self.vf_rest
+                ]
+                packs[0].extend(mob.animate.set_stroke(opacity=1) for mob in self.vf_late)
+            elif motion == "ones":
+                packs[0] = [
+                    dot.animate.move_to(mark.get_center())
+                    for dot, mark in zip(self.vf_dots, self.vf_ones_homes)
+                ]
+                packs[0].extend(ring.animate.set_stroke(opacity=1) for ring in self.vf_rings)
+            elif motion == "open":
+                size = int(self.vf_labels.get("each") or 0)
+                held = int(self.vf_labels.get("open_groups") or 0)
+                left = int(self.vf_labels.get("left") or 0)
+                homes = [mark for _index, mark in self.vf_rest]
+                early = held * size
+                packs[0] = [
+                    self.vf_dots[index].animate.move_to(homes[index].get_center())
+                    for index in range(early)
+                ]
+                packs[0].extend(
+                    self.vf_dots[early + index].animate.move_to(mark.get_center())
+                    for index, mark in enumerate(self.vf_open_marks)
+                )
+                packs[0].extend(ring.animate.set_stroke(opacity=1) for ring in self.vf_rings[:held])
+                packs[1] = [
+                    self.vf_dots[early + index].animate.move_to(homes[early + index].get_center())
+                    for index in range(size)
+                ]
+                packs[1].extend(
+                    self.vf_dots[early + size + index].animate.move_to(homes[early + size + index].get_center())
+                    for index in range(left)
+                )
+                if self.vf_rings:
+                    packs[1].append(self.vf_rings[-1].animate.set_stroke(opacity=1))
+            elif motion == "array":
+                packs[0] = [
+                    dot.animate.move_to(mark.get_center())
+                    for dot, mark in zip(self.vf_dots, self.vf_array_homes)
+                ]
+                packs[1] = [ring.animate.set_stroke(opacity=1) for ring in self.vf_row_rings]
+                packs[2] = [ring.animate.set_stroke(opacity=1) for ring in self.vf_col_rings]
+            elif motion == "pair":
+                packs[0] = [
+                    dot.animate.move_to(mark.get_center())
+                    for dot, mark in zip(self.vf_left_dots, self.vf_left_homes)
+                ]
+                packs[0].extend(ring.animate.set_stroke(opacity=1) for ring in self.vf_left_rings)
+                packs[1] = [
+                    dot.animate.move_to(mark.get_center())
+                    for dot, mark in zip(self.vf_right_dots, self.vf_right_homes)
+                ]
+                packs[1].extend(ring.animate.set_stroke(opacity=1) for ring in self.vf_right_rings)
+            elif motion == "seats":
+                seated = len(self.vf_seat_homes)
+                packs[0] = [
+                    self.vf_dots[index].animate.move_to(self.vf_seat_homes[index].get_center())
+                    for index in range(seated)
+                ]
+                packs[1] = [
+                    self.vf_dots[seated + index].animate.move_to(mark.get_center())
+                    for index, mark in enumerate(self.vf_stand)
+                ]
+                packs[2] = [self.vf_extra_box.animate.set_opacity(1)]
+                packs[2].extend(
+                    self.vf_dots[seated + index].animate.move_to(mark.get_center())
+                    for index, mark in enumerate(self.vf_extra_homes)
+                )
+            return packs
+
+        def _empty_share(self, trays, radius, portrait):
+            boxes = [self._tray_box(radius * 5.2, radius * 4.2) for _ in range(max(0, trays))]
+            row = VGroup(*boxes) if boxes else VGroup(self._anchor())
+            if portrait and trays >= 4:
+                row.arrange_in_grid(rows=(trays + 1) // 2, cols=2, buff=0.16)
+            elif boxes:
+                row.arrange(RIGHT, buff=0.16)
+            self.vf_dots = []
+            self.vf_trays = boxes
+            self.vf_rings = []
+            self.vf_loose = []
+            self.vf_late = []
+            self.vf_round = []
+            self.vf_rest = []
+            self.vf_loose_box = None
+            return row
+
+        def _none_group(self, total, radius, portrait):
+            dots = [self._dot(radius) for _ in range(max(0, total))]
+            if dots:
+                self._pile(dots, radius, portrait)
+            else:
+                dots = []
+            self.vf_dots = dots
+            self.vf_trays = []
+            self.vf_rings = []
+            self.vf_loose = list(dots)
+            self.vf_late = []
+            self.vf_round = []
+            self.vf_rest = []
+            self.vf_loose_box = None
+            return VGroup(*dots) if dots else VGroup(self._anchor())
+
+        def _ones_picture(self, count, radius, portrait):
+            cols = 3 if portrait else 4
+            cols = max(1, min(cols, max(1, count)))
+            rows = (count + cols - 1) // cols
+            gap = radius * 4.6
+            homes = []
+            for index in range(count):
+                row, col = divmod(index, cols)
+                mark = self._anchor()
+                mark.move_to([
+                    (col - (cols - 1) / 2.0) * gap,
+                    ((rows - 1) / 2.0 - row) * gap,
+                    0,
+                ])
+                homes.append(mark)
+            rings = []
+            for mark in homes:
+                ring = self._ring_at([mark.get_center()], radius, GOLD)
+                ring.set_stroke(opacity=0)
+                rings.append(ring)
+            pile_marks = [self._anchor() for _ in range(count)]
+            self._pile(pile_marks, radius, portrait)
+            pile = VGroup(*pile_marks)
+            grid = VGroup(*homes)
+            pile.next_to(grid, UP, buff=0.2)
+            dots = [self._dot(radius) for _ in range(count)]
+            for dot, mark in zip(dots, pile_marks):
+                dot.move_to(mark)
+            self.vf_dots = dots
+            self.vf_ones_homes = homes
+            self.vf_rings = rings
+            self.vf_trays = []
+            self.vf_loose = []
+            self.vf_late = []
+            self.vf_round = []
+            self.vf_rest = []
+            self.vf_loose_box = None
+            return VGroup(grid, pile, *rings, *dots)
+
+        def _read_groups(self, total, groups, size, left, radius, portrait):
+            """Named groups in one row on 16:9. The batch-9 picture is not this path."""
+            columns = groups if groups <= 4 or not portrait else 2
+            if portrait and groups >= 4:
+                columns = 2
+            return self._group_picture(
+                total, groups, size, left, radius, portrait,
+                columns=columns,
+                loose_buff=radius * 6.2,
+                cluster_buff=radius * 4.6,
+            )
+
+        def _open_picture(self, total, groups, size, left, radius, portrait):
+            picture = self._read_groups(total, groups, size, left, radius, portrait)
+            loose = left + size
+            spots, _width, _height = self._slots(loose, radius)
+            marks = []
+            for spot in spots:
+                mark = self._anchor()
+                mark.move_to(spot)
+                marks.append(mark)
+            cluster = VGroup(*marks)
+            cluster.next_to(picture, DOWN, buff=0.18)
+            picture.add(cluster)
+            self.vf_open_marks = marks
+            return picture
+
+        def _array_picture(self, rows, cols, radius, portrait):
+            rows = max(1, int(rows))
+            cols = max(1, int(cols))
+            gap = radius * 2.8
+            homes = []
+            for row in range(rows):
+                for col in range(cols):
+                    mark = self._anchor()
+                    mark.move_to([
+                        (col - (cols - 1) / 2.0) * gap,
+                        ((rows - 1) / 2.0 - row) * gap,
+                        0,
+                    ])
+                    homes.append(mark)
+            row_rings = []
+            for row in range(rows):
+                pts = homes[row * cols:(row + 1) * cols]
+                ring = self._ring_at([mark.get_center() for mark in pts], radius, GOLD)
+                ring.set_stroke(opacity=0)
+                row_rings.append(ring)
+            col_rings = []
+            for col in range(cols):
+                pts = [homes[row * cols + col] for row in range(rows)]
+                ring = self._ring_at([mark.get_center() for mark in pts], radius, NAVY)
+                ring.set_stroke(opacity=0)
+                col_rings.append(ring)
+            count = rows * cols
+            pile_marks = [self._anchor() for _ in range(count)]
+            self._pile(pile_marks, radius, portrait)
+            pile = VGroup(*pile_marks)
+            grid = VGroup(*homes)
+            pile.next_to(grid, UP, buff=0.2)
+            dots = [self._dot(radius) for _ in range(count)]
+            for dot, mark in zip(dots, pile_marks):
+                dot.move_to(mark)
+            self.vf_dots = dots
+            self.vf_array_homes = homes
+            self.vf_row_rings = row_rings
+            self.vf_col_rings = col_rings
+            self.vf_rings = list(row_rings) + list(col_rings)
+            self.vf_trays = []
+            self.vf_loose = []
+            self.vf_late = []
+            self.vf_round = []
+            self.vf_rest = []
+            self.vf_loose_box = None
+            return VGroup(grid, pile, *row_rings, *col_rings, *dots)
+
+        def _mini_groups(self, total, size, radius, portrait):
+            if total <= 0 or size <= 0:
+                mark = self._anchor()
+                return VGroup(mark), [], [], []
+            quotient, remainder = divmod(total, size)
+            homes = []
+            rings = []
+            row = None
+            if quotient:
+                clusters = []
+                for _group in range(quotient):
+                    spots, _width, _height = self._slots(size, radius)
+                    marks = []
+                    for spot in spots:
+                        mark = self._anchor()
+                        mark.move_to(spot)
+                        marks.append(mark)
+                    clusters.append(VGroup(*marks))
+                    homes.extend(marks)
+                row = VGroup(*clusters)
+                cols = quotient
+                if portrait and quotient >= 4:
+                    cols = 2
+                elif quotient >= 5:
+                    cols = 4
+                if cols >= quotient:
+                    row.arrange(RIGHT, buff=radius * 3.4)
+                else:
+                    row.arrange_in_grid(rows=(quotient + cols - 1) // cols, cols=cols, buff=radius * 3.2)
+                for cluster in clusters:
+                    ring = self._ring_at([mark.get_center() for mark in cluster], radius, GOLD)
+                    ring.set_stroke(opacity=0)
+                    rings.append(ring)
+            holder = None
+            if remainder:
+                spots, _width, _height = self._slots(remainder, radius)
+                marks = []
+                for spot in spots:
+                    mark = self._anchor()
+                    mark.move_to(spot)
+                    marks.append(mark)
+                holder = VGroup(*marks)
+                if row is not None:
+                    holder.next_to(row, DOWN, buff=0.16)
+                homes.extend(marks)
+            pile_marks = [self._anchor() for _ in range(total)]
+            self._pile(pile_marks, radius, True)
+            pile = VGroup(*pile_marks)
+            anchor = row if row is not None else holder
+            pile.next_to(anchor, UP, buff=0.16)
+            dots = [self._dot(radius) for _ in range(total)]
+            for dot, mark in zip(dots, pile_marks):
+                dot.move_to(mark)
+            pieces = []
+            if row is not None:
+                pieces.append(row)
+                pieces.extend(rings)
+            if holder is not None:
+                pieces.append(holder)
+            pieces.extend([pile, *dots])
+            return VGroup(*pieces), dots, homes, rings
+
+        def _pair_picture(self, labels, radius, portrait):
+            total = int(labels.get("n") or 0)
+            size = int(labels.get("d") or 1)
+            other = labels.get("also") or [0, 1]
+            left, ldots, lhomes, lrings = self._mini_groups(total, size, radius, portrait)
+            right, rdots, rhomes, rrings = self._mini_groups(int(other[0]), int(other[1]), radius, portrait)
+            if portrait:
+                right.next_to(left, DOWN, buff=0.62)
+            else:
+                right.next_to(left, RIGHT, buff=1.15)
+            self.vf_left_dots = ldots
+            self.vf_left_homes = lhomes
+            self.vf_left_rings = lrings
+            self.vf_right_dots = rdots
+            self.vf_right_homes = rhomes
+            self.vf_right_rings = rrings
+            self.vf_dots = list(ldots) + list(rdots)
+            self.vf_rings = list(lrings) + list(rrings)
+            self.vf_trays = []
+            self.vf_loose = []
+            self.vf_late = []
+            self.vf_round = []
+            self.vf_rest = []
+            self.vf_loose_box = None
+            return VGroup(left, right)
+
+        def _seats_picture(self, total, size, radius, portrait):
+            quotient, remainder = divmod(int(total), int(size))
+            tables = []
+            homes = []
+            boxes = []
+            for _table in range(quotient):
+                spots, width, height = self._slots(size, radius)
+                box = self._tray_box(width, height)
+                marks = []
+                for spot in spots:
+                    mark = self._anchor()
+                    mark.move_to(spot)
+                    marks.append(mark)
+                tables.append(VGroup(box, *marks))
+                boxes.append(box)
+                homes.extend(marks)
+            row = VGroup(*tables) if tables else VGroup(self._anchor())
+            if portrait and quotient >= 3:
+                row.arrange_in_grid(rows=2, cols=2, buff=0.14)
+            elif tables:
+                row.arrange(RIGHT, buff=0.16)
+            spots, width, height = self._slots(max(1, remainder), radius)
+            extra_box = self._tray_box(width, height)
+            extra_box.set_opacity(0)
+            extra_marks = []
+            stand = []
+            for spot in spots[:remainder]:
+                mark = self._anchor()
+                mark.move_to(spot)
+                extra_marks.append(mark)
+                aside = self._anchor()
+                aside.move_to(spot)
+                stand.append(aside)
+            extra = VGroup(extra_box, *extra_marks)
+            stand_g = VGroup(*stand) if stand else VGroup(self._anchor())
+            if stand:
+                stand_g.arrange(RIGHT, buff=radius * 2.4)
+            stand_g.next_to(row, DOWN, buff=0.28)
+            if portrait:
+                extra.next_to(stand_g, DOWN, buff=0.24)
+            else:
+                extra.next_to(row, RIGHT, buff=0.46)
+            pile_marks = [self._anchor() for _ in range(total)]
+            self._pile(pile_marks, radius, portrait)
+            pile = VGroup(*pile_marks)
+            pile.next_to(row, UP, buff=0.18)
+            dots = [self._dot(radius) for _ in range(total)]
+            for dot, mark in zip(dots, pile_marks):
+                dot.move_to(mark)
+            self.vf_dots = dots
+            self.vf_trays = boxes
+            self.vf_seat_homes = homes
+            self.vf_stand = stand
+            self.vf_extra_homes = extra_marks
+            self.vf_extra_box = extra_box
+            self.vf_rings = []
+            self.vf_loose = dots[quotient * size:]
+            self.vf_late = []
+            self.vf_round = []
+            self.vf_rest = []
+            self.vf_loose_box = None
+            return VGroup(row, extra, stand_g, pile, *dots)
 
     def equation_line(raw: str, latin: str):
         tokens = [piece for piece in str(raw).split(" ") if piece]

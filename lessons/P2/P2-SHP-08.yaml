@@ -1,0 +1,151 @@
+# P2-SHP-08. Mirrors MathQuiz path angles / lesson p2-rightangles.
+# A square paper corner is the right-angle check.
+# Both sides fit only when the opening is a right angle.
+# Turning the corner does not change that. A level side is not the test.
+# The picture of a mismatch can move. Checking real objects stays a short slide.
+# https://github.com/kochiuyu/mathquiz p2-angles-data.js (id p2-rightangles, branch master).
+# Speech is for P2: one short idea per sentence.
+id: P2-SHP-08
+title_en: Check a right angle
+title_zh: 检查直角
+title_zh_hk: 檢查直角
+duration_target_s: 75
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: angle
+  grade: P2
+  seconds: 7
+  title_en: Check a right angle
+  title_zh: 检查直角
+  title_zh_hk: 檢查直角
+  s1_en: Is this opening a right angle?
+  s1_zh: 这个张口是直角吗？
+  s1_zh_hk: 呢個張口係咪直角呀？
+
+- id: fit
+  visual: animated
+  scene: shape_angle
+  mode: one
+  a: 90
+  len: 100
+  reference: true
+  seconds: 14
+  title_en: Use a paper corner
+  title_zh: 用纸角来比
+  title_zh_hk: 用紙角嚟比
+  s1_en: A corner of square paper is a right angle.
+  s1_zh: 正方形纸的一个角，就是直角。
+  s1_zh_hk: 正方形紙嘅一個角，就係直角。
+  s2_en: Put that corner on the shared point. Line up one side.
+  s2_zh: 把纸角放在共同点上。对齐一条边。
+  s2_zh_hk: 將紙角放喺共同點。對齊一條邊。
+  s3_en: Both sides fit. This opening is a right angle.
+  s3_zh: 两条边都相合。这个张口是直角。
+  s3_zh_hk: 兩條邊都相合。呢個張口係直角。
+
+- id: tilt
+  visual: animated
+  scene: shape_angle
+  mode: one
+  a: 90
+  turn: 135
+  len: 90
+  reference: true
+  seconds: 14
+  title_en: Still a right angle
+  title_zh: 转了还是直角
+  title_zh_hk: 轉咗都係直角
+  s1_en: Turn the right angle.
+  s1_zh: 把直角转一转。
+  s1_zh_hk: 將直角轉一轉。
+  s2_en: Check a tilted corner in the same way.
+  s2_zh: 斜放的角，也用同样的方法来检查。
+  s2_zh_hk: 斜放嘅角，都用同樣嘅方法嚟檢查。
+  s3_en: Do not decide because a side looks level. It is still a right angle.
+  s3_zh: 不要因为有一条平的边，就下判断。它还是直角。
+  s3_zh_hk: 唔好因為有一條平嘅邊，就作判斷。佢都係直角。
+
+- id: miss
+  visual: animated
+  scene: shape_angle
+  mode: one
+  a: 120
+  turn: 20
+  len: 100
+  reference: true
+  seconds: 14
+  title_en: This one does not fit
+  title_zh: 这个不相合
+  title_zh_hk: 呢個唔相合
+  s1_en: Put the right-angle corner on this opening.
+  s1_zh: 把直角的纸角放在这个张口上。
+  s1_zh_hk: 將直角嘅紙角放喺呢個張口上面。
+  s2_en: The two sides do not both fit.
+  s2_zh: 两条边不能都相合。
+  s2_zh_hk: 兩條邊唔能夠都相合。
+  s3_en: On your own drawing, use a set square. Do not only guess.
+  s3_zh: 检查自己的图，要用三角尺。不要只凭眼睛猜。
+  s3_zh_hk: 檢查自己嘅圖，要用三角尺。唔好淨係用眼估。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: With a set square
+  kicker_zh: 用三角尺
+  kicker_zh_hk: 用三角尺
+  title_en: Check real corners
+  title_zh: 检查真正的角
+  title_zh_hk: 檢查真正嘅角
+  step1_en: A book corner
+  step1_zh: 书的一个角
+  step1_zh_hk: 書嘅一個角
+  step2_en: A folded paper corner
+  step2_zh: 折出的纸角
+  step2_zh_hk: 摺出嚟嘅紙角
+  step3_en: A tilted drawing
+  step3_zh: 斜放的图
+  step3_zh_hk: 斜放嘅圖
+  s1_en: Check a corner of a book with a set square.
+  s1_zh: 用三角尺检查书的一个角。
+  s1_zh_hk: 用三角尺檢查書嘅一個角。
+  s2_en: Check a corner you folded from paper.
+  s2_zh: 再检查一个折出来的纸角。
+  s2_zh_hk: 再檢查一個摺出嚟嘅紙角。
+  s3_en: Check a tilted drawing. Line up one side.
+  s3_zh: 再检查一幅斜放的图。对齐一条边。
+  s3_zh_hk: 再檢查一幅斜放嘅圖。對齊一條邊。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 14
+  title_en: Check a right angle
+  title_zh: 检查直角
+  title_zh_hk: 檢查直角
+  cues:
+  - kind: angle
+    a: 90
+    reference: true
+  - kind: angle
+    a: 90
+    turn: 135
+    reference: true
+  - kind: angle
+    a: 120
+    reference: true
+  s1_en: Only a right angle fits the paper corner on both sides.
+  s1_zh: 只有直角，纸角的两边才会都相合。
+  s1_zh_hk: 只有直角，紙角嘅兩邊先會都相合。
+  s2_en: Turn it. A right angle stays a right angle.
+  s2_zh: 转一转。直角还是直角。
+  s2_zh_hk: 轉一轉。直角都係直角。
+  s3_en: If it does not fit, it is not a right angle. Check with a set square.
+  s3_zh: 如果不相合，就不是直角。用三角尺再检查。
+  s3_zh_hk: 如果唔相合，就唔係直角。用三角尺再檢查。

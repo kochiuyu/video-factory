@@ -1668,7 +1668,7 @@ class SceneRegistryTest(unittest.TestCase):
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
                 "estimate_group", "row_match", "place_sum", "column_calc", "equal_groups",
                 "share_groups",
-                "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "object_place",
+                "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle", "object_place",
                 "measure_line", "coin_row", "money_change", "day_time",
                 "lesson_hook", "lesson_takeaway",
             ],
@@ -8192,6 +8192,256 @@ class ShareGroupsReadTest(unittest.TestCase):
             for mob in zh_ops:
                 self.assertGreater(float(mob.width), float(mob.height) * 0.35, (frame, mob.text))
                 self.assertLess(float(mob.height), zh_floor * 1.15, (frame, mob.text))
+
+
+class ShapeAngleTest(unittest.TestCase):
+    """Openings. shape_line stays on its own path when these fields are absent."""
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_parameters_and_rejected_openings(self):
+        hinge = self._spoken(scene="shape_angle", mode="hinge", a=60, len=95)
+        self.assertEqual(scene_problems(hinge), [])
+        pair = self._spoken(
+            scene="shape_angle", mode="pair", a=125, b=55, turn=30,
+            lengths=[70, 110], overlay=True,
+        )
+        self.assertEqual(scene_problems(pair), [])
+        self.assertEqual(labels_for(pair, "zh")["words"]["a"], "A")
+        self.assertEqual(labels_for(hinge, "zh_hk")["title"], "張口")
+        kinds = self._spoken(scene="shape_angle", mode="kinds", openings=[45, 90, 130])
+        self.assertEqual(labels_for(kinds, "zh")["kind_names"], ["锐角", "直角", "钝角"])
+        self.assertEqual(labels_for(kinds, "zh_hk")["kind_names"], ["銳角", "直角", "鈍角"])
+        self.assertTrue(scene_problems(self._spoken(scene="shape_angle", mode="one", a=180)))
+        self.assertTrue(scene_problems(self._spoken(scene="shape_angle", mode="pair", a=60)))
+        self.assertTrue(scene_problems(self._spoken(scene="shape_angle", mode="kinds", openings=[45, 90])))
+        self.assertTrue(scene_problems(self._spoken(scene="shape_angle", mode="one", a=60, overlay=True)))
+        line = self._spoken(scene="shape_line", part="marks", n=3)
+        self.assertEqual(REGISTRY["shape_line"].parameters(line), {"part": "marks", "n": 3})
+        self.assertNotIn("mode", REGISTRY["shape_line"].parameters(line))
+        self.assertNotIn("reference", REGISTRY["shape_line"].parameters(line))
+
+    def test_lessons_follow_the_official_angle_lessons(self):
+        titles = {
+            "P2-SHP-06": ("An angle is an opening", "角是两边的张口", "角是兩邊的張口"),
+            "P2-SHP-07": ("Compare openings, not side lengths", "比较张口，不比较边长", "比較張口，不比較邊長"),
+            "P2-SHP-08": ("Check a right angle", "检查直角", "檢查直角"),
+            "P2-SHP-09": ("Make acute, right and obtuse angles", "制作锐角、直角及钝角", "製作銳角、直角及鈍角"),
+        }
+        scenes = {
+            "P2-SHP-06": ["lesson_hook", "shape_angle", "shape_angle", "steps", "steps", "lesson_takeaway"],
+            "P2-SHP-07": ["lesson_hook", "shape_angle", "shape_angle", "shape_angle", "steps", "lesson_takeaway"],
+            "P2-SHP-08": ["lesson_hook", "shape_angle", "shape_angle", "shape_angle", "steps", "lesson_takeaway"],
+            "P2-SHP-09": ["lesson_hook", "shape_angle", "shape_angle", "shape_angle", "steps", "lesson_takeaway"],
+        }
+        cantonese_bits = set("嘅唔喺佢哋嚟咗")
+        from mux import caption_lines_for, caption_pages
+
+        for name, expected in scenes.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertNotIn("format", lesson, name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            spoken = "".join(
+                value
+                for beat in lesson["beats"]
+                for key, value in beat.items()
+                if isinstance(value, str) and key.endswith("zh_hk") and not key.startswith("title")
+            )
+            self.assertNotIn("是", spoken, name)
+            leaked = sorted({ch for ch in cantonese if ch in LEAK})
+            self.assertEqual(leaked, [], name)
+            putonghua = _beat_lines(lesson, "zh") + lesson["title_zh"]
+            self.assertEqual(sorted({ch for ch in putonghua if ch in cantonese_bits}), [], name)
+            blob = putonghua + cantonese + _beat_lines(lesson, "en")
+            for banned in ("degree", "degrees", "perpendicular", "垂直", "°"):
+                self.assertNotIn(banned, blob.lower() if banned.isascii() else blob, name)
+            from mux import _sentences
+
+            with caption_lines_for(lesson):
+                for beat in lesson["beats"]:
+                    for suffix in ("en", "zh", "zh_hk"):
+                        for key, value in beat.items():
+                            if not (str(key).startswith("s") and str(key).endswith("_" + suffix)):
+                                continue
+                            if not isinstance(value, str):
+                                continue
+                            for sentence in _sentences(value):
+                                self.assertEqual(
+                                    len(caption_pages(sentence)),
+                                    1,
+                                    (name, key, sentence),
+                                )
+
+    def test_drawings_keep_the_opening_and_the_labels(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from angle_draw import measure_opening, measure_radius, reference_headings, side_heading, side_length
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def boxes_overlap(left, right, pad=0.02):
+            return not (
+                float(left.get_right()[0]) < float(right.get_left()[0]) - pad
+                or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
+                or float(left.get_top()[1]) < float(right.get_bottom()[1]) - pad
+                or float(right.get_top()[1]) < float(left.get_bottom()[1]) - pad
+            )
+
+        def render(beat, w, h):
+            spec = {"scene": "shape_angle", "lang": "en", "labels": labels_for(beat, "en")}
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4, 0.5, 0.45])
+                scene.render(preview=False)
+                return scene
+
+        def near(value, expected, tol=8):
+            self.assertLess(abs(value - expected), tol, (value, expected))
+
+        def fits(group):
+            arms = reference_headings(group)
+            self.assertEqual(len(arms), 2)
+            rays = [side_heading(group, 0), side_heading(group, 1)]
+            matched = 0
+            for arm in arms:
+                gaps = [abs(math.degrees(math.atan2(math.sin(arm - ray), math.cos(arm - ray)))) for ray in rays]
+                if min(gaps) < 10:
+                    matched += 1
+            return matched
+
+        import math
+
+        hinge = render(self._spoken(scene="shape_angle", mode="hinge", a=60, len=95, title_en="Open"), 960, 540)
+        near(measure_opening(hinge.vf_angles[0]), 60)
+        same = self._spoken(
+            scene="shape_angle", mode="pair", a=60, b=60, turn=120, lengths=[65, 110], title_en="Same",
+        )
+        wide = render(same, 960, 540)
+        tall = render(same, 540, 960)
+        for scene in (wide, tall):
+            openings = [measure_opening(angle) for angle in scene.vf_angles]
+            near(openings[0], 60)
+            near(openings[1], 60)
+            radii = [measure_radius(angle) for angle in scene.vf_angles]
+            self.assertLess(abs(radii[0] - radii[1]) / max(radii), 0.08)
+            short = side_length(scene.vf_angles[0], 0)
+            long = side_length(scene.vf_angles[1], 0)
+            self.assertGreater(long, short * 1.35)
+        self.assertIsNotNone(tall.vf_divider)
+        divider_y = float(tall.vf_divider.get_center()[1])
+        self.assertGreater(float(tall.vf_angles[0].get_center()[1]), divider_y)
+        self.assertLess(float(tall.vf_angles[1].get_center()[1]), divider_y)
+        for label in tall.vf_labels:
+            self.assertFalse(boxes_overlap(label, tall.vf_divider))
+        for left, right in zip(tall.vf_labels, tall.vf_labels[1:]):
+            self.assertFalse(boxes_overlap(left, right))
+
+        over = render(self._spoken(
+            scene="shape_angle", mode="pair", a=125, b=55, turn=30,
+            lengths=[70, 110], overlay=True, title_en="Short",
+        ), 540, 960)
+        near(measure_opening(over.vf_angles[0]), 125)
+        near(measure_opening(over.vf_angles[1]), 55)
+        self.assertLess(side_length(over.vf_angles[0], 0), side_length(over.vf_angles[1], 0))
+        gap = over.vf_angles[0].vf_dot.get_center() - over.vf_angles[1].vf_dot.get_center()
+        self.assertLess(float(gap[0] ** 2 + gap[1] ** 2) ** 0.5, 0.35)
+        self.assertNotEqual(over.vf_angles[0].vf_color, over.vf_angles[1].vf_color)
+
+        equal = render(self._spoken(
+            scene="shape_angle", mode="pair", a=90, b=90, turn=135,
+            lengths=[70, 110], overlay=True, title_en="Equal",
+        ), 960, 540)
+        for index in (0, 1):
+            delta = side_heading(equal.vf_angles[0], index) - side_heading(equal.vf_angles[1], index)
+            near(abs(math.degrees(math.atan2(math.sin(delta), math.cos(delta)))), 0, tol=12)
+        self.assertGreater(
+            side_length(equal.vf_angles[1], 0),
+            side_length(equal.vf_angles[0], 0) * 1.2,
+        )
+
+        upright = render(self._spoken(
+            scene="shape_angle", mode="one", a=90, len=100, reference=True, title_en="Fit",
+        ), 960, 540)
+        near(measure_opening(upright.vf_angles[0]), 90)
+        self.assertEqual(fits(upright.vf_angles[0]), 2)
+
+        tilted = render(self._spoken(
+            scene="shape_angle", mode="one", a=90, turn=135, len=90, reference=True, title_en="Tilt",
+        ), 540, 960)
+        near(measure_opening(tilted.vf_angles[0]), 90)
+        self.assertEqual(fits(tilted.vf_angles[0]), 2)
+        for index in (0, 1):
+            heading = abs(math.degrees(side_heading(tilted.vf_angles[0], index))) % 180
+            level = min(heading, 180 - heading)
+            self.assertGreater(level, 20)
+
+        miss = render(self._spoken(
+            scene="shape_angle", mode="one", a=120, turn=20, len=100, reference=True, title_en="Miss",
+        ), 960, 540)
+        near(measure_opening(miss.vf_angles[0]), 120)
+        self.assertLess(fits(miss.vf_angles[0]), 2)
+
+        kinds = render(self._spoken(
+            scene="shape_angle", mode="kinds", openings=[45, 90, 130],
+            lengths=[80, 120, 70], title_en="Kinds",
+        ), 540, 960)
+        for angle, expected in zip(kinds.vf_angles, (45, 90, 130)):
+            near(measure_opening(angle), expected, tol=10)
+        self.assertEqual(fits(kinds.vf_angles[1]), 2)
+        self.assertIsNotNone(kinds.vf_divider)
+        for label in kinds.vf_labels:
+            for angle in kinds.vf_angles:
+                for parts in angle.vf_sides:
+                    for ray in parts:
+                        self.assertFalse(boxes_overlap(label, ray), "label on a side")
+            for other in kinds.vf_labels:
+                if other is not label:
+                    self.assertFalse(boxes_overlap(label, other))
+
+        marks = self._spoken(scene="shape_line", part="marks", n=3, title_en="Points")
+        spec = {"scene": "shape_line", "lang": "en", "labels": labels_for(marks, "en")}
+        cfg = {
+            "pixel_width": 960, "pixel_height": 540,
+            "frame_width": 8.0 * 960 / 540, "frame_height": 8.0,
+            "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+        }
+        with tempconfig(cfg):
+            line = _make_scene(spec, [0.4, 0.5, 0.45])
+            line.render(preview=False)
+        self.assertEqual(len(line.vf_dots), 3)
 
 
 if __name__ == "__main__":

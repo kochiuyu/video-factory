@@ -1,0 +1,135 @@
+# P2-NUM-24. Mirrors MathQuiz path thousands / lesson p2-thousand.
+# Official titles: "Ten hundreds make a thousand" / "十个百是一千" / "十個百是一千".
+# A hundred grid has ten rows of ten. Ten hundred grids make one thousand.
+# In 2034 the 2 is 2000 and the hundreds place is 0. In 3204 the 2 is 200.
+# https://github.com/kochiuyu/mathquiz p2-thousands-data.js (id p2-thousand, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-24
+title_en: Ten hundreds make a thousand
+title_zh: 十个百是一千
+title_zh_hk: 十個百是一千
+duration_target_s: 82
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 8
+  title_en: Ten hundreds make a thousand
+  title_zh: 十个百是一千
+  title_zh_hk: 十個百是一千
+  s1_en: How many hundreds make one thousand?
+  s1_zh: 多少个百是一千？
+  s1_zh_hk: 幾多個百先係一千呀？
+
+- id: exchange
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 1000
+  exchange: true
+  seconds: 16
+  s1_en: A hundred grid has ten rows of ten units.
+  s1_zh: 一个百格有十行，每行十个一。
+  s1_zh_hk: 一個百格有十行，每行十個一。
+  s2_en: Bring ten hundred grids together.
+  s2_zh: 把十个百格合在一起。
+  s2_zh_hk: 將十個百格合埋一齊。
+  s3_en: They make one thousand. Grouping does not change how many.
+  s3_zh: 合起来就是一千。分组不会改变数量。
+  s3_zh_hk: 合埋就係一千。分組唔會改變數量。
+
+- id: two-thousand-thirty-four
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 2034
+  focus: thousands
+  seconds: 16
+  s1_en: In 2034, the 2 is two thousands. That is 2000.
+  s1_zh: 2034的2是两个千，就是2000。
+  s1_zh_hk: 2034嘅2係兩個千，就係2000。
+  s2_en: No hundreds. The 0 keeps that place. Then three tens and four ones.
+  s2_zh: 没有百。0留在百位。接着是三个十和四个一。
+  s2_zh_hk: 冇百。0留喺百位。跟住係三個十同四個一。
+  s3_en: "2034."
+  s3_zh: 2034。
+  s3_zh_hk: 2034。
+
+- id: three-thousand-two-hundred-four
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 3204
+  focus: hundreds
+  seconds: 16
+  s1_en: Now look at 3204.
+  s1_zh: 再看3204。
+  s1_zh_hk: 再睇3204。
+  s2_en: The 2 is in the hundreds place. It means 200, not 2000.
+  s2_zh: 这个2在百位，表示200，不是2000。
+  s2_zh_hk: 呢個2喺百位，表示200，唔係2000。
+  s3_en: A digit’s place decides its value.
+  s3_zh: 数字的位置决定它的值。
+  s3_zh_hk: 數字嘅位置決定佢嘅值。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Use real hundred grids
+  title_zh: 用真正的百格
+  title_zh_hk: 用真嘅百格
+  step1_en: Match ten hundred grids
+  step1_zh: 十个百格配成一千
+  step1_zh_hk: 十個百格配一千
+  step2_en: Build 2034
+  step2_zh: 摆出2034
+  step2_zh_hk: 砌2034
+  step3_en: Build 3204
+  step3_zh: 摆出3204
+  step3_zh_hk: 砌3204
+  s1_en: Match ten real hundred grids to one thousand.
+  s1_zh: 用十个真正的百格，配成一千。
+  s1_zh_hk: 用十個真嘅百格，配成一千。
+  s2_en: Build 2034. Say what the 2 and the 0 mean.
+  s2_zh: 摆出2034。说说2和0的意思。
+  s2_zh_hk: 砌2034。講下2同0嘅意思。
+  s3_en: Build 3204. The 2 in the hundreds place is 200.
+  s3_zh: 再摆3204。百位的2是200。
+  s3_zh_hk: 再砌3204。百位嘅2係200。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Ten hundreds make a thousand
+  title_zh: 十个百是一千
+  title_zh_hk: 十個百是一千
+  cues:
+  - kind: tens
+    count: 1000
+  - kind: tens
+    count: 2034
+  - kind: tens
+    count: 3204
+  - kind: tiles
+    values: [200]
+  s1_en: Ten hundreds make one thousand. The amount stays the same.
+  s1_zh: 十个百是一千。数量没有变。
+  s1_zh_hk: 十個百係一千。數量冇變。
+  s2_en: In 2034, the 2 means 2000. The 0 keeps the hundreds place.
+  s2_zh: 2034的2是2000。0留在百位。
+  s2_zh_hk: 2034嘅2係2000。0留喺百位。
+  s3_en: In 3204, that 2 is in the hundreds place.
+  s3_zh: 3204的2在百位。
+  s3_zh_hk: 3204嘅2喺百位。
+  s4_en: It means 200.
+  s4_zh: 它表示200。
+  s4_zh_hk: 佢表示200。

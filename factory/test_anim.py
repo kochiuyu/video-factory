@@ -1893,7 +1893,27 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertIsNone(count_event(beat(mode="tens", count=100, rows=True)))
         self.assertEqual(labels_for(beat(mode="tens", count=100, rows=True), "en")["title"], "One hundred")
         self.assertTrue(scene_problems(beat(mode="tens", count=24, rows=True)))
-        self.assertTrue(scene_problems(beat(mode="tens", count=1000)))
+        self.assertEqual(scene_problems(beat(mode="tens", count=1000)), [])
+        self.assertEqual(count_event(beat(mode="tens", count=2034)), (0, 2))
+        self.assertIsNone(count_event(beat(mode="tens", count=1000, exchange=True)))
+        self.assertIsNone(count_event(beat(mode="tens", count=2034, focus="thousands")))
+        self.assertEqual(labels_for(beat(mode="tens", count=1000, exchange=True), "en")["title"], "Ten hundreds")
+        self.assertEqual(labels_for(beat(mode="tens", count=1000, exchange=True), "zh")["title"], "十个百")
+        self.assertEqual(labels_for(beat(mode="tens", count=1000, exchange=True), "zh_hk")["title"], "十個百")
+        self.assertEqual(labels_for(beat(mode="tens", count=2034, focus="thousands"), "en")["title"], "Thousands place")
+        self.assertEqual(labels_for(beat(mode="tens", count=3204, focus="hundreds"), "zh_hk")["title"], "百位")
+        self.assertEqual(labels_for(beat(mode="tens", count=2040, also=3006), "en")["also"], 3006)
+        self.assertEqual(labels_for(beat(mode="tens", count=2040, also=3006), "zh_hk")["zero_note"], "0留喺空位")
+        self.assertTrue(scene_problems(beat(mode="tens", count=10000)))
+        self.assertTrue(scene_problems(beat(mode="tens", count=999, exchange=True)))
+        self.assertTrue(scene_problems(beat(mode="tens", count=2034, focus="millions")))
+        self.assertTrue(scene_problems(beat(mode="tens", count=243, focus="hundreds")))
+        self.assertTrue(scene_problems(beat(mode="tens", count=243, also=3006)))
+        self.assertEqual(scene_problems(beat(mode="numeral", n=1008)), [])
+        self.assertEqual(scene_problems(beat(mode="numeral", n=9000, also=9999)), [])
+        self.assertEqual(labels_for(beat(mode="numeral", n=1008), "zh_hk")["title"], "讀出呢個數")
+        self.assertTrue(scene_problems(beat(mode="numeral", n=999)))
+        self.assertTrue(scene_problems(beat(mode="numeral", n=1008, also=1008)))
         wider = beat(mode="compare", a=305, b=350, symbol=True)
         self.assertEqual(scene_problems(wider), [])
         self.assertTrue(labels_for(wider, "en")["symbol"])
@@ -1907,6 +1927,18 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(labels_for(beat(mode="hop", start=302, end=299), "zh")["title"], "倒着数")
         self.assertEqual(labels_for(beat(mode="hop", start=302, end=299), "zh_hk")["title"], "倒轉數")
         self.assertTrue(scene_problems(beat(mode="hop", start=198, end=210)))
+        self.assertNotIn("step", labels_for(beat(mode="hop", start=198, end=201), "en"))
+        self.assertEqual(scene_problems(beat(mode="hop", start=998, end=1001)), [])
+        self.assertEqual(count_event(beat(mode="hop", start=998, end=1001)), (1, 4))
+        back_hundreds = beat(mode="hop", start=1240, end=540, step=100)
+        self.assertEqual(scene_problems(back_hundreds), [])
+        self.assertEqual(count_event(back_hundreds), (1, 8))
+        self.assertEqual(labels_for(back_hundreds, "en")["title"], "Count back")
+        self.assertEqual(labels_for(back_hundreds, "zh")["title"], "倒着数")
+        self.assertEqual(labels_for(back_hundreds, "zh_hk")["title"], "倒轉數")
+        self.assertEqual(labels_for(back_hundreds, "en")["step"], 100)
+        self.assertTrue(scene_problems(beat(mode="hop", start=1240, end=540, step=50)))
+        self.assertTrue(scene_problems(beat(mode="hop", start=1340, end=540, step=100)))
         self.assertEqual(scene_problems(beat(mode="groups", a=20, n=6)), [])
         self.assertEqual(count_event(beat(mode="groups", a=25, n=4)), (1, 4))
         self.assertTrue(scene_problems(beat(mode="groups", a=20, n=6, b=1)))
@@ -1918,7 +1950,23 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(takeaway_cue_picture({"kind": "compare", "a": 305, "b": 350}), ("compare", 305, 350, 350))
         self.assertEqual(takeaway_cue_picture({"kind": "compare", "a": 628, "b": 628}), ("compare", 628, 628, None))
         self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 20, "n": 6}), ("groups", 20, 6, 0))
-        self.assertIsNone(takeaway_cue_picture({"kind": "tiles", "values": [1000]}))
+        self.assertEqual(takeaway_cue_picture({"kind": "tens", "count": 2034}), ("four", 2, 0, 3, 4))
+        self.assertEqual(takeaway_cue_picture({"kind": "tens", "count": 1000}), ("four", 1, 0, 0, 0))
+        self.assertIsNone(takeaway_cue_picture({"kind": "tens", "count": 1000, "exchange": True}))
+        self.assertEqual(takeaway_cue_picture({"kind": "compare", "a": 1000, "b": 999}), ("compare", 1000, 999, 1000))
+        self.assertEqual(takeaway_cue_picture({"kind": "compare", "a": 4072, "b": 4090}), ("compare", 4072, 4090, 4090))
+        self.assertEqual(takeaway_cue_picture({"kind": "tiles", "values": [1000]}), ("tiles", (1000,)))
+        self.assertEqual(takeaway_cue_picture({"kind": "tiles", "values": [2040, 2400, 4002]}), ("tiles", (2040, 2400, 4002)))
+        self.assertIsNone(takeaway_cue_picture({"kind": "tiles", "values": [10000]}))
+        self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 250, "n": 3}), ("groups", 250, 3, 0))
+        self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 500, "n": 6}), ("groups", 500, 6, 0))
+        self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 1000, "n": 3}), ("groups", 1000, 3, 0))
+        self.assertEqual(scene_problems(beat(mode="groups", a=200, n=1)), [])
+        self.assertEqual(scene_problems(beat(mode="compare", a=1000, b=999, symbol=True)), [])
+        self.assertEqual(scene_problems(beat(mode="compare", a=4072, b=4090, symbol=True)), [])
+        self.assertEqual(scene_problems(beat(mode="order", a=2040, b=2400, n=4002)), [])
+        self.assertEqual(labels_for(beat(mode="groups", a=500, n=6), "zh_hk")["title"], "每組都數")
+        self.assertTrue(scene_problems(beat(mode="groups", a=200, n=1, b=1)))
         compared = beat(mode="compare", a=24, b=42)
         self.assertEqual(scene_problems(compared), [])
         self.assertIsNone(count_event(compared))
@@ -3010,6 +3058,242 @@ class SceneRegistryTest(unittest.TestCase):
             1920, 1080, lang="zh",
         )
         self.assertEqual(kept.vf_grade, "小一")
+
+    def test_four_digit_blocks_stay_in_frame(self):
+        """Thousand exchange, four places, wide hops, and large trays stay readable."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from scene_registry import scene_spec
+
+        prepare_fonts()
+
+        def spoken(**extra):
+            row = {
+                "visual": "animated",
+                "s1_en": "One.",
+                "s2_en": "Two.",
+                "s3_en": "Three.",
+                "s1_zh": "一。",
+                "s2_zh": "二。",
+                "s3_zh": "三。",
+                "s1_zh_hk": "一。",
+                "s2_zh_hk": "二。",
+                "s3_zh_hk": "三。",
+            }
+            row.update(extra)
+            return row
+
+        def render(beat, w, h, lang="en"):
+            spec = scene_spec(beat, lang)
+            scene = _make_scene(spec, [0.3] * step_count(beat))
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def inside(scene, w, h, label):
+            fw = 8.0 * w / h
+            fh = 8.0
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            for mob in scene.mobjects:
+                self.assertGreaterEqual(float(mob.get_left()[0]), -fw / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_right()[0]), fw / 2 + 0.05, label)
+                self.assertGreaterEqual(float(mob.get_bottom()[1]), -fh / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_top()[1]), fh / 2 + 0.05, label)
+            if getattr(scene, "vf_title", None) is not None:
+                self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1, label)
+            if getattr(scene, "vf_number", None) is not None:
+                self.assertGreaterEqual(float(scene.vf_number.height) * unit, floor - 1, label)
+
+        samples = [
+            ("exchange", spoken(scene="number_blocks", mode="tens", count=1000, exchange=True)),
+            ("2034", spoken(scene="number_blocks", mode="tens", count=2034, focus="thousands")),
+            ("3204", spoken(scene="number_blocks", mode="tens", count=3204, focus="hundreds")),
+            ("2040", spoken(scene="number_blocks", mode="tens", count=2040, also=3006)),
+            ("1008", spoken(scene="number_blocks", mode="numeral", n=1008)),
+            ("9999", spoken(scene="number_blocks", mode="numeral", n=9000, also=9999)),
+            ("ones", spoken(scene="number_blocks", mode="hop", start=998, end=1001)),
+            ("hundreds", spoken(scene="number_blocks", mode="hop", start=1240, end=540, step=100)),
+            ("250", spoken(scene="number_blocks", mode="groups", a=250, n=3)),
+            ("500", spoken(scene="number_blocks", mode="groups", a=500, n=6)),
+            ("1000", spoken(scene="number_blocks", mode="groups", a=1000, n=3)),
+            ("gt", spoken(scene="number_blocks", mode="compare", a=1000, b=999, symbol=True)),
+            ("lt", spoken(scene="number_blocks", mode="compare", a=4072, b=4090, symbol=True)),
+            ("order", spoken(scene="number_blocks", mode="order", a=2040, b=2400, n=4002)),
+            ("zero", spoken(scene="pair_counters", n=0)),
+        ]
+        for w, h in ((1920, 1080), (1080, 1920)):
+            for name, beat in samples:
+                scene = render(beat, w, h)
+                inside(scene, w, h, f"{name} {w}x{h}")
+                if name == "exchange":
+                    self.assertEqual(getattr(scene.vf_sign, "text", "").replace(" ", ""), "=")
+                if name == "3204":
+                    self.assertIsNotNone(scene.vf_focus)
+                    self.assertGreater(float(scene.vf_focus.get_stroke_opacity()), 0.9)
+                if name == "500":
+                    self.assertEqual(len(scene.vf_tags), 6)
+                if name == "lt":
+                    self.assertEqual(len(scene.vf_place_rings), 2)
+                    self.assertEqual(getattr(scene.vf_sign, "text", "").replace(" ", ""), "<")
+                if name == "gt":
+                    self.assertEqual(getattr(scene.vf_sign, "text", "").replace(" ", ""), ">")
+
+        def texts_under(mob, found):
+            written = getattr(mob, "text", None)
+            if written:
+                found.append(str(written))
+            for sub in getattr(mob, "submobjects", []) or []:
+                texts_under(sub, found)
+
+        def labelled_thousand(mob):
+            if getattr(mob, "vf_labelled_thousand", False):
+                return mob
+            children = list(getattr(mob, "mobjects", []) or []) + list(getattr(mob, "submobjects", []) or [])
+            for sub in children:
+                found = labelled_thousand(sub)
+                if found is not None:
+                    return found
+            return None
+
+        # Chinese tens headings stay at the label floor, so 十 is not a plus.
+        cjk_beats = [
+            ("2034", samples[1][1]),
+            ("3204", samples[2][1]),
+            ("2040", samples[3][1]),
+            ("lt", samples[12][1]),
+            ("gt", samples[11][1]),
+        ]
+        for lang in ("zh", "zh_hk"):
+            for w, h in ((1920, 1080), (1080, 1920)):
+                unit = h / 8.0
+                floor = 46 if w > h else 52
+                for name, beat in cjk_beats:
+                    scene = render(beat, w, h, lang)
+                    inside(scene, w, h, f"{name} {lang} {w}x{h}")
+                    tens = [
+                        head for head in (getattr(scene, "vf_place_heads", []) or [])
+                        if getattr(head, "text", "") == "十位"
+                    ]
+                    self.assertTrue(tens, f"{name} {lang} {w}x{h}")
+                    for head in tens:
+                        self.assertGreaterEqual(
+                            float(head.height) * unit, floor - 1, f"{name} {lang} {w}x{h}",
+                        )
+
+        takeaway = spoken(
+            scene="lesson_takeaway",
+            motif="ten_frame",
+            title_en="Ten hundreds",
+            title_zh="十个百",
+            title_zh_hk="十個百",
+            cues=[
+                {"kind": "tens", "count": 1000},
+                {"kind": "tiles", "values": [200]},
+                {"kind": "tens", "count": 2034},
+            ],
+            s1_en="Ten hundreds make one thousand.",
+            s2_en="It means 200.",
+            s3_en="In 2034, the 2 means 2000.",
+            s1_zh="十个百是一千。",
+            s2_zh="它表示200。",
+            s3_zh="2034的2是2000。",
+            s1_zh_hk="十個百係一千。",
+            s2_zh_hk="佢表示200。",
+            s3_zh_hk="2034嘅2係2000。",
+        )
+        for w, h in ((1920, 1080), (1080, 1920)):
+            scene = render(takeaway, w, h, "zh")
+            inside(scene, w, h, f"takeaway {w}x{h}")
+            cue = labelled_thousand(scene)
+            self.assertIsNotNone(cue, f"takeaway {w}x{h}")
+            written = []
+            texts_under(cue, written)
+            self.assertIn("1000", written, f"takeaway {w}x{h}")
+            self.assertNotIn("0", written, f"takeaway {w}x{h}")
+            tile = []
+            for mob in scene.mobjects:
+                texts_under(mob, tile)
+            self.assertIn("200", tile)
+
+    def test_thousands_lessons_keep_the_official_examples(self):
+        titles = {
+            "P2-NUM-24": ("Ten hundreds make a thousand", "十个百是一千", "十個百是一千"),
+            "P2-NUM-25": ("Read and write four-digit numbers", "读写四位数", "讀寫四位數"),
+            "P2-NUM-26": ("Cross 1000 and notice odd or even", "跨越1000及分辨单双数", "跨越1000及分辨單雙數"),
+            "P2-NUM-27": ("Count in larger groups", "以较大组别数数", "以較大組別數數"),
+            "P2-NUM-28": ("Compare and order four-digit numbers", "比较及排列四位数", "比較及排列四位數"),
+        }
+        for name, title in titles.items():
+            lesson = load_lesson(P2 / f"{name}.yaml")
+            self.assertEqual(validate(lesson, glyphs=False, source=P2 / f"{name}.yaml"), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(beat.get(key) or "")
+                for beat in lesson["beats"]
+                for key in beat
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        thousand = load_lesson(P2 / "P2-NUM-24.yaml")
+        self.assertEqual(
+            [(beat.get("mode"), beat.get("count"), beat.get("exchange"), beat.get("focus"))
+             for beat in thousand["beats"] if beat.get("scene") == "number_blocks"],
+            [("tens", 1000, True, None), ("tens", 2034, None, "thousands"), ("tens", 3204, None, "hundreds")],
+        )
+        read = load_lesson(P2 / "P2-NUM-25.yaml")
+        self.assertEqual(
+            [(beat.get("mode"), beat.get("n"), beat.get("count"), beat.get("also"))
+             for beat in read["beats"] if beat.get("scene") == "number_blocks"],
+            [("numeral", 1008, None, None), ("tens", None, 2040, 3006), ("numeral", 9000, None, 9999)],
+        )
+        cross = load_lesson(P2 / "P2-NUM-26.yaml")
+        hops = [beat for beat in cross["beats"] if beat.get("mode") == "hop"]
+        self.assertEqual(
+            [(beat["start"], beat["end"], beat.get("step")) for beat in hops],
+            [(998, 1001, None), (1001, 998, None), (1240, 540, 100)],
+        )
+        pairs = [beat["n"] for beat in cross["beats"] if beat.get("scene") == "pair_counters"]
+        self.assertEqual(pairs, [2, 5, 0])
+        groups = load_lesson(P2 / "P2-NUM-27.yaml")
+        self.assertEqual(
+            [(beat.get("a"), beat.get("n")) for beat in groups["beats"] if beat.get("mode") == "groups"],
+            [(250, 3), (500, 6), (1000, 3)],
+        )
+        compared = load_lesson(P2 / "P2-NUM-28.yaml")
+        self.assertEqual(
+            [(beat.get("a"), beat.get("b"), beat.get("symbol"))
+             for beat in compared["beats"] if beat.get("mode") == "compare"],
+            [(1000, 999, True), (4072, 4090, True)],
+        )
+        ordered = next(beat for beat in compared["beats"] if beat.get("mode") == "order")
+        self.assertEqual((ordered["a"], ordered["b"], ordered["n"]), (2040, 2400, 4002))
 
     def test_twenty_is_two_full_frames(self):
         beat = dict(THIRTEEN, count=20)

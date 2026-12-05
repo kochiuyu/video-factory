@@ -1,0 +1,129 @@
+# P2-NUM-25. Mirrors MathQuiz path thousands / lesson p2-readfour.
+# Official titles: "Read and write four-digit numbers" / "读写四位数" / "讀寫四位數".
+# 1008 is one thousand and eight. 2040 is two thousand and forty. 3006 is three thousand and six.
+# Read 9000 and 9999. Zeros keep the empty places.
+# https://github.com/kochiuyu/mathquiz p2-thousands-data.js (id p2-readfour, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-25
+title_en: Read and write four-digit numbers
+title_zh: 读写四位数
+title_zh_hk: 讀寫四位數
+duration_target_s: 78
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: track
+  grade: P2
+  seconds: 8
+  title_en: Read and write four-digit numbers
+  title_zh: 读写四位数
+  title_zh_hk: 讀寫四位數
+  s1_en: How do we read 1008?
+  s1_zh: 1008怎么读？
+  s1_zh_hk: 1008點讀呀？
+
+- id: one-thousand-eight
+  visual: animated
+  scene: number_blocks
+  mode: numeral
+  n: 1008
+  seconds: 14
+  s1_en: Use thousands, hundreds, tens, and ones. 1008 is one thousand and eight.
+  s1_zh: 用千、百、十、个来读。1008是一千零八。
+  s1_zh_hk: 用千、百、十、個嚟讀。1008係一千零八。
+  s2_en: No hundreds and no tens.
+  s2_zh: 没有百，也没有十。
+  s2_zh_hk: 冇百，亦冇十。
+  s3_en: Read it aloud, then write 1008.
+  s3_zh: 先读出来，再写出1008。
+  s3_zh_hk: 先讀出嚟，再寫出1008。
+
+- id: forty-and-six
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 2040
+  also: 3006
+  seconds: 16
+  s1_en: 2040 is two thousand and forty.
+  s1_zh: 2040是二千零四十。
+  s1_zh_hk: 2040係二千零四十。
+  s2_en: 3006 is three thousand and six.
+  s2_zh: 3006是三千零六。
+  s2_zh_hk: 3006係三千零六。
+  s3_en: Zeros keep the empty places. Drop a zero and the number changes.
+  s3_zh: 零留在空位。去掉一个零，数就变了。
+  s3_zh_hk: 零留喺空位。抽走一個零，個數就變咗。
+
+- id: nine-thousand
+  visual: animated
+  scene: number_blocks
+  mode: numeral
+  n: 9000
+  also: 9999
+  seconds: 14
+  s1_en: Read 9000 aloud. Nine thousand.
+  s1_zh: 读出9000。九千。
+  s1_zh_hk: 讀出9000。九千。
+  s2_en: Read 9999 aloud. Nine thousand nine hundred and ninety-nine.
+  s2_zh: 读出9999。九千九百九十九。
+  s2_zh_hk: 讀出9999。九千九百九十九。
+  s3_en: Read the number, then write the digits.
+  s3_zh: 先读这个数，再写成数字。
+  s3_zh_hk: 先讀呢個數，再寫成數字。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Read, then write
+  title_zh: 先读再写
+  title_zh_hk: 先讀再寫
+  step1_en: Read the numbers aloud
+  step1_zh: 把数读出来
+  step1_zh_hk: 將數讀出嚟
+  step2_en: Write the digits
+  step2_zh: 写成数字
+  step2_zh_hk: 寫成數字
+  step3_en: Ask an adult to dictate
+  step3_zh: 请成人听写
+  step3_zh_hk: 請大人聽寫
+  s1_en: Read the numbers aloud.
+  s1_zh: 把这些数读出来。
+  s1_zh_hk: 將呢啲數讀出嚟。
+  s2_en: Write each one in digits.
+  s2_zh: 把每个数写成数字。
+  s2_zh_hk: 將每個數寫成數字。
+  s3_en: Ask an adult for unseen dictation. Do not peek at the answer.
+  s3_zh: 请成人听写，不要先看答案。
+  s3_zh_hk: 請大人聽寫，唔好先睇答案。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: track
+  seconds: 16
+  title_en: Read and write four-digit numbers
+  title_zh: 读写四位数
+  title_zh_hk: 讀寫四位數
+  cues:
+  - kind: tens
+    count: 1008
+  - kind: tiles
+    values: [2040, 3006]
+  - kind: tiles
+    values: [9000, 9999]
+  s1_en: 1008 is one thousand and eight. The zeros keep the empty places.
+  s1_zh: 1008是一千零八。零留在空位。
+  s1_zh_hk: 1008係一千零八。零留喺空位。
+  s2_en: 2040 is two thousand and forty. 3006 is three thousand and six.
+  s2_zh: 2040是二千零四十。3006是三千零六。
+  s2_zh_hk: 2040係二千零四十。3006係三千零六。
+  s3_en: Read 9000 and 9999 aloud, then write the digits.
+  s3_zh: 读出9000和9999，再写成数字。
+  s3_zh_hk: 讀出9000同9999，再寫成數字。

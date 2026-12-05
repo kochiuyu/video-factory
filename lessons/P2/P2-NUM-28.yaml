@@ -1,0 +1,135 @@
+# P2-NUM-28. Mirrors MathQuiz path thousands / lesson p2-comparefour.
+# Official titles: "Compare and order four-digit numbers" / "比较及排列四位数" / "比較及排列四位數".
+# 1000 is greater than 999. 4072 is less than 4090. Order 2040, 2400, 4002.
+# Equal values use =. Compare the first place that differs.
+# https://github.com/kochiuyu/mathquiz p2-thousands-data.js (id p2-comparefour, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-28
+title_en: Compare and order four-digit numbers
+title_zh: 比较及排列四位数
+title_zh_hk: 比較及排列四位數
+duration_target_s: 78
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: track
+  grade: P2
+  seconds: 8
+  title_en: Compare and order four-digit numbers
+  title_zh: 比较及排列四位数
+  title_zh_hk: 比較及排列四位數
+  s1_en: Which is more, 1000 or 999?
+  s1_zh: 1000和999，哪个大？
+  s1_zh_hk: 1000同999，邊個大呀？
+
+- id: thousand-more
+  visual: animated
+  scene: number_blocks
+  mode: compare
+  a: 1000
+  b: 999
+  symbol: true
+  seconds: 14
+  s1_en: Say it. 1000 is greater than 999.
+  s1_zh: 先说。1000大于999。
+  s1_zh_hk: 先講。1000大過999。
+  s2_en: A thousand is more than nine hundreds, nine tens, and nine ones.
+  s2_zh: 一千比九个百、九个十和九个一多。
+  s2_zh_hk: 一千多過九個百、九個十同九個一。
+  s3_en: Write 1000 > 999.
+  s3_zh: 写成1000 > 999。
+  s3_zh_hk: 寫做1000 > 999。
+
+- id: tens-differ
+  visual: animated
+  scene: number_blocks
+  mode: compare
+  a: 4072
+  b: 4090
+  symbol: true
+  seconds: 16
+  s1_en: 4072 and 4090. The thousands match. The hundreds match.
+  s1_zh: 4072和4090。千位相同。百位相同。
+  s1_zh_hk: 4072同4090。千位相同。百位相同。
+  s2_en: The tens differ. Seven tens are less than nine tens.
+  s2_zh: 十位不同。七个十比九个十少。
+  s2_zh_hk: 十位唔同。七個十少過九個十。
+  s3_en: So 4072 < 4090.
+  s3_zh: 所以4072 < 4090。
+  s3_zh_hk: 所以4072 < 4090。
+
+- id: three-numbers
+  visual: animated
+  scene: number_blocks
+  mode: order
+  a: 2040
+  b: 2400
+  n: 4002
+  seconds: 16
+  s1_en: 2040, then 2400, then 4002. Compare them in pairs.
+  s1_zh: 2040，然后2400，然后4002。两个两个比。
+  s1_zh_hk: 2040，然後2400，然後4002。兩個兩個比。
+  s2_en: Look at the first place that differs.
+  s2_zh: 看第一个不同的数位。
+  s2_zh_hk: 睇第一個唔同嘅數位。
+  s3_en: Smallest to greatest is 2040, 2400, 4002. Equal numbers use an equals sign.
+  s3_zh: 由小到大是2040，2400，4002。相等就用等号。
+  s3_zh_hk: 由細到大係2040、2400、4002。相等就用等號。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Say it, then write the sign
+  title_zh: 先说再写符号
+  title_zh_hk: 先講再寫符號
+  step1_en: Say which is more
+  step1_zh: 先说出哪个大
+  step1_zh_hk: 先講出邊個大
+  step2_en: Write > , < , or =
+  step2_zh: 再写 > 、 < 或 =
+  step2_zh_hk: 再寫 > 、 < 或 =
+  step3_en: Order three numbers
+  step3_zh: 给三个数排次序
+  step3_zh_hk: 將三個數排次序
+  s1_en: Use number cards. Say which is more before you write a sign.
+  s1_zh: 用数字卡。先说出哪个大，再写符号。
+  s1_zh_hk: 用數字卡。先講出邊個大，再寫符號。
+  s2_en: Include equals, a zero inside the number, and 1000 with 999.
+  s2_zh: 要有相等、中间的零，还有1000和999。
+  s2_zh_hk: 要有相等、中間嘅零，仲有1000同999。
+  s3_en: Order three numbers. Say the first place that differs.
+  s3_zh: 给三个数排次序。说出第一个不同的数位。
+  s3_zh_hk: 將三個數排次序。講出第一個唔同嘅數位。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: track
+  seconds: 14
+  title_en: Compare and order four-digit numbers
+  title_zh: 比较及排列四位数
+  title_zh_hk: 比較及排列四位數
+  cues:
+  - kind: compare
+    a: 1000
+    b: 999
+  - kind: compare
+    a: 4072
+    b: 4090
+  - kind: tiles
+    values: [2040, 2400, 4002]
+  s1_en: 1000 is greater than 999. Write 1000 > 999.
+  s1_zh: 1000大于999。写成1000 > 999。
+  s1_zh_hk: 1000大過999。寫做1000 > 999。
+  s2_en: 4072 and 4090. The tens differ, so 4072 < 4090.
+  s2_zh: 4072和4090。十位不同，所以4072 < 4090。
+  s2_zh_hk: 4072同4090。十位唔同，所以4072 < 4090。
+  s3_en: 2040, 2400, 4002. Equal numbers use =.
+  s3_zh: 2040，2400，4002。相等就用=。
+  s3_zh_hk: 2040、2400、4002。相等就用=。

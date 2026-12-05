@@ -1,0 +1,183 @@
+# P2-NUM-26. Mirrors MathQuiz path thousands / lesson p2-crossfour.
+# Official titles: "Cross 1000 and notice odd or even" / "跨越1000及分辨单双数" / "跨越1000及分辨單雙數".
+# Count 998, 999, 1000, 1001, then back. Count back by hundreds from 1240 to 540.
+# 4072 is even. 3005 is odd. A ones digit of 0 is even. Pair the ones digit only.
+# https://github.com/kochiuyu/mathquiz p2-thousands-data.js (id p2-crossfour, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-26
+title_en: Cross 1000 and notice odd or even
+title_zh: 跨越1000及分辨单双数
+title_zh_hk: 跨越1000及分辨單雙數
+duration_target_s: 112
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: track
+  grade: P2
+  seconds: 8
+  title_en: Cross 1000 and notice odd or even
+  title_zh: 跨越1000及分辨单双数
+  title_zh_hk: 跨越1000及分辨單雙數
+  s1_en: What number comes after 999?
+  s1_zh: 999的后面是几？
+  s1_zh_hk: 999後面係咩數呀？
+
+- id: cross-forward
+  visual: animated
+  scene: number_blocks
+  mode: hop
+  start: 998
+  end: 1001
+  seconds: 14
+  s1_en: Count on by ones.
+  s1_zh: 一个一个往下数。
+  s1_zh_hk: 一個一個順住數。
+  s2_en: 998, 999, 1000, 1001.
+  s2_zh: 998，999，1000，1001。
+  s2_zh_hk: 998、999、1000、1001。
+  s3_en: At 1000, ten hundreds regroup as one thousand.
+  s3_zh: 到1000，十个百组成一千。
+  s3_zh_hk: 到1000，十個百組成一千。
+
+- id: cross-back
+  visual: animated
+  scene: number_blocks
+  mode: hop
+  start: 1001
+  end: 998
+  seconds: 12
+  s1_en: Count back by ones.
+  s1_zh: 一个一个倒着数。
+  s1_zh_hk: 一個一個倒轉數。
+  s2_en: 1001, 1000, 999, 998.
+  s2_zh: 1001，1000，999，998。
+  s2_zh_hk: 1001、1000、999、998。
+  s3_en: Same numbers. The other way.
+  s3_zh: 还是这些数。反过来数。
+  s3_zh_hk: 仲係呢啲數。掉轉數。
+
+- id: hundreds-back
+  visual: animated
+  scene: number_blocks
+  mode: hop
+  start: 1240
+  end: 540
+  step: 100
+  seconds: 18
+  s1_en: Count back by hundreds.
+  s1_zh: 一百一百倒着数。
+  s1_zh_hk: 一百一百倒轉數。
+  s2_en: 1240, 1140, 1040, 940, 840, 740, 640, 540.
+  s2_zh: 1240，1140，1040，940，840，740，640，540。
+  s2_zh_hk: 1240、1140、1040、940、840、740、640、540。
+  s3_en: The tens and the ones stay the same. The hundreds change.
+  s3_zh: 十和个不变。百在变。
+  s3_zh_hk: 十同個唔變。百就變。
+
+- id: even-two
+  visual: animated
+  scene: pair_counters
+  n: 2
+  seconds: 12
+  s1_en: Odd or even? Look at the ones.
+  s1_zh: 单数还是双数？看个位。
+  s1_zh_hk: 單數定雙數？睇個位。
+  s2_en: 2 makes one pair.
+  s2_zh: 2可以配成一对。
+  s2_zh_hk: 2可以配成一對。
+  s3_en: 4072 is even.
+  s3_zh: 4072是双数。
+  s3_zh_hk: 4072係雙數。
+
+- id: odd-five
+  visual: animated
+  scene: pair_counters
+  n: 5
+  seconds: 12
+  s1_en: 3005. Look at the ones digit, 5.
+  s1_zh: 3005。看个位的5。
+  s1_zh_hk: 3005。睇個位嘅5。
+  s2_en: 5 leaves one.
+  s2_zh: 5配完剩一个。
+  s2_zh_hk: 5配完剩一個。
+  s3_en: 3005 is odd.
+  s3_zh: 3005是单数。
+  s3_zh_hk: 3005係單數。
+
+- id: even-zero
+  visual: animated
+  scene: pair_counters
+  n: 0
+  seconds: 10
+  s1_en: A ones digit of 0.
+  s1_zh: 个位是0。
+  s1_zh_hk: 個位係0。
+  s2_en: Nothing is left over.
+  s2_zh: 没有剩下的。
+  s2_zh_hk: 冇剩低。
+  s3_en: A ones digit of zero is even.
+  s3_zh: 个位是零，就是双数。
+  s3_zh_hk: 個位係零，就係雙數。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Say it, then pair
+  title_zh: 先数再配对
+  title_zh_hk: 先數再配對
+  step1_en: Say 990 to 1000
+  step1_zh: 从990数到1000
+  step1_zh_hk: 由990數到1000
+  step2_en: Say 1240 down to 540
+  step2_zh: 从1240倒着数到540
+  step2_zh_hk: 由1240倒轉數到540
+  step3_en: Pair the ones digit
+  step3_zh: 配个位的圆片
+  step3_zh_hk: 配個位嘅圓片
+  s1_en: Say the whole count from 990 to 1000.
+  s1_zh: 把990到1000完整数一遍。
+  s1_zh_hk: 將990到1000完整數一次。
+  s2_en: Say 1240 down to 540 by hundreds.
+  s2_zh: 从1240起，一百一百倒着数到540。
+  s2_zh_hk: 由1240起，一百一百倒轉數到540。
+  s3_en: Pair counters for the ones digit. Say why. Do not only pick a label.
+  s3_zh: 用圆片配个位。说出原因。不要只选标签。
+  s3_zh_hk: 用圓片配個位。講出原因。唔好淨係揀標籤。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: pairs
+  n: 2
+  seconds: 16
+  title_en: Cross 1000 and notice odd or even
+  title_zh: 跨越1000及分辨单双数
+  title_zh_hk: 跨越1000及分辨單雙數
+  cues:
+  - kind: tens
+    count: 1000
+  - kind: tens
+    count: 1240
+  - kind: pairs
+    n: 1
+  - kind: pairs
+    n: 2
+    extra: 1
+  s1_en: 998, 999, 1000, 1001. Ten hundreds make a thousand.
+  s1_zh: 998，999，1000，1001。十个百是一千。
+  s1_zh_hk: 998、999、1000、1001。十個百係一千。
+  s2_en: Count back by hundreds from 1240 to 540. Tens and ones stay the same.
+  s2_zh: 从1240起，一百一百倒着数到540。十和个不变。
+  s2_zh_hk: 由1240起，一百一百倒轉數到540。十同個唔變。
+  s3_en: 4072 is even. The ones digit 2 makes a pair.
+  s3_zh: 4072是双数。个位2配成一对。
+  s3_zh_hk: 4072係雙數。個位2配成一對。
+  s4_en: 3005 is odd. 5 leaves one. A ones digit of 0 is even too.
+  s4_zh: 3005是单数。5剩一个。个位0也是双数。
+  s4_zh_hk: 3005係單數。5剩一個。個位0都係雙數。

@@ -1207,6 +1207,8 @@ def takeaway_cue_picture(spec) -> tuple | None:
             return None
         return ("cross", turn, bool(spec.get("reference")))
     if kind == "construct":
+        if spec.get("both"):
+            return ("constructs",)
         return ("construct", bool(spec.get("off")))
     if kind == "distance":
         foot = _as_int(spec.get("foot"))

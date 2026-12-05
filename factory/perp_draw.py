@@ -497,6 +497,73 @@ def _orbit(point, pivot, theta: float):
     return np.array(pivot) + turned
 
 
+def _cue_still(board):
+    """A takeaway picture is the finished drawing, with nothing left to slide in."""
+    for mob in list(getattr(board, "vf_later", []) or []):
+        mob.set_opacity(1)
+    board.vf_mid = []
+    board.vf_later = []
+    board.vf_slide = None
+    board.vf_pivots = []
+    board.vf_orbits = []
+    board.vf_spin = 0.0
+    board.vf_colors = []
+    return board
+
+
+def _compact_construct(off: bool, write, floor: float):
+    """One set-square drawing sized for half of a takeaway row.
+
+    The teaching picture is a full-frame ruler. Two of those side by side
+    shrink until the point off the line no longer reads, so this copy keeps
+    a short line and a set square large enough to see.
+    """
+    from manim import DashedLine, VGroup
+
+    board = _init(VGroup())
+    leg = 0.78
+    base = _line(_pt(-0.95, 0), _pt(0.95, 0), width=7)
+    ruler = _ruler()
+    ruler.scale(0.36)
+    ruler.move_to(_pt(0, -0.22))
+    tool = _setsquare(leg)
+    if off:
+        p_point = _pt(0, leg * 0.62)
+        drawn = DashedLine(_pt(0, 0), _pt(0, leg * 0.88), color=INK, stroke_width=5, dash_length=0.08)
+        label_at = _pt(-0.42, leg * 0.62)
+        nudge = (-1, 0)
+    else:
+        p_point = _pt(0, 0)
+        drawn = DashedLine(_pt(0, 0.05), _pt(0, leg * 0.95), color=INK, stroke_width=5, dash_length=0.08)
+        label_at = _pt(-0.46, 0.28)
+        nudge = (-1, 0.2)
+    point = _dot(p_point, 0.055)
+    label = _word(write, "P", min(floor, 0.16), NAVY)
+    label.move_to(label_at)
+    _seat_clear(label, [base, drawn], nudge, gap=0.06)
+    board.vf_labels = [label]
+    board.vf_points = [point]
+    board.vf_lines = [base, drawn]
+    board.vf_tool = tool
+    board.add(ruler, base, drawn, tool, point, label)
+    return board
+
+
+def construct_pair(write, floor: float):
+    """The on-line and off-line constructions, side by side on one row."""
+    from manim import RIGHT, VGroup
+
+    left = _compact_construct(False, write, floor)
+    right = _compact_construct(True, write, floor)
+    pair = VGroup(left, right)
+    pair.arrange(RIGHT, buff=0.18)
+    pair.vf_share = "construct"
+    pair.vf_labels = list(left.vf_labels) + list(right.vf_labels)
+    pair.vf_points = list(left.vf_points) + list(right.vf_points)
+    pair.vf_lines = list(left.vf_lines) + list(right.vf_lines)
+    return pair
+
+
 def cross_cue(turn: int, reference: bool):
     picture = cross_picture(float(turn), bool(reference), cue=True)
     picture.vf_share = "cross"

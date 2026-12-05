@@ -122,12 +122,13 @@ beats:
   title_zh_hk: 製作及畫垂直線
   cues:
   - kind: cross
+    turn: 0
+    reference: true
+  - kind: cross
     turn: 35
     reference: true
   - kind: construct
-    "off": false
-  - kind: construct
-    "off": true
+    both: true
   s1_en: Perpendicular lines meet at right angles.
   s1_zh: 互相垂直的直线，相交成直角。
   s1_zh_hk: 互相垂直嘅直線，相交成直角。

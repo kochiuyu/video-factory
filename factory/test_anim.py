@@ -8510,6 +8510,7 @@ class ShapeDirectionTest(unittest.TestCase):
             ("cross", 35, True),
         )
         self.assertEqual(takeaway_cue_picture({"kind": "construct", "off": True}), ("construct", True))
+        self.assertEqual(takeaway_cue_picture({"kind": "construct", "both": True}), ("constructs",))
         self.assertEqual(
             takeaway_cue_picture({"kind": "distance", "foot": 2, "turn": 90, "reference": True}),
             ("distance", 2, 90, True),
@@ -8568,6 +8569,20 @@ class ShapeDirectionTest(unittest.TestCase):
             for cue in lesson["beats"][-1].get("cues") or []:
                 self.assertIsNotNone(takeaway_cue_picture(cue), (name, cue))
                 self.assertTrue(all(isinstance(key, str) for key in cue), (name, list(cue)))
+            if name == "P2-SHP-10":
+                shown = [takeaway_cue_picture(cue) for cue in lesson["beats"][-1]["cues"]]
+                self.assertEqual(shown[0], ("cross", 0, True))
+                self.assertEqual(shown[1][0], "cross")
+                self.assertGreaterEqual(abs(shown[1][1]), 20)
+                self.assertTrue(shown[1][2])
+                self.assertEqual(shown[2], ("constructs",))
+            if name == "P2-SHP-11":
+                distance = [beat for beat in lesson["beats"] if beat.get("scene") == "shape_distance"]
+                self.assertEqual([beat.get("foot") for beat in distance], [1, 1, 1])
+                self.assertEqual([beat.get("turn") for beat in distance], [0, 0, 90])
+                shown = [takeaway_cue_picture(cue) for cue in lesson["beats"][-1]["cues"]]
+                self.assertEqual([cue[1] for cue in shown], [1, 1, 1])
+                self.assertEqual([cue[2] for cue in shown], [0, 0, 90])
             cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
             for banned in ("嗎", "吗", "这", "没有"):
                 self.assertNotIn(banned, cantonese, name)

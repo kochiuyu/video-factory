@@ -50,7 +50,7 @@ beats:
   visual: animated
   scene: shape_distance
   part: shortest
-  foot: 0
+  foot: 1
   turn: 0
   reference: true
   seconds: 11
@@ -71,7 +71,7 @@ beats:
   visual: animated
   scene: shape_distance
   part: spin
-  foot: 2
+  foot: 1
   turn: 90
   reference: true
   seconds: 11
@@ -130,11 +130,11 @@ beats:
     foot: 1
     turn: 0
   - kind: distance
-    foot: 0
+    foot: 1
     turn: 0
     reference: true
   - kind: distance
-    foot: 2
+    foot: 1
     turn: 90
     reference: true
   s1_en: The perpendicular line is the shortest.

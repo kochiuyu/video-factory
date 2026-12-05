@@ -3008,7 +3008,7 @@ def _scene_types() -> dict:
                 from angle_draw import angle_cue
 
                 return angle_cue(int(picture[1]), int(picture[2]), int(picture[3]), bool(picture[4]))
-            if kind in {"cross", "construct", "distance", "rose", "map"}:
+            if kind in {"cross", "construct", "constructs", "distance", "rose", "map"}:
                 lang = getattr(self, "vf_lang", "en")
 
                 def write(text, size=28, latin=latin, cjk=cjk):
@@ -9979,13 +9979,13 @@ def _direction_takeaway_cue(picture, write, lang: str):
 
         return cross_cue(int(picture[1]), bool(picture[2]))
     if kind == "construct":
-        from perp_draw import construct_picture
+        from perp_draw import _cue_still, construct_picture
 
-        drawn = construct_picture(bool(picture[1]), write, 0.22)
-        drawn.vf_mid = []
-        drawn.vf_later = []
-        drawn.vf_slide = None
-        return drawn
+        return _cue_still(construct_picture(bool(picture[1]), write, 0.22))
+    if kind == "constructs":
+        from perp_draw import construct_pair
+
+        return construct_pair(write, 0.22)
     if kind == "distance":
         from perp_draw import distance_cue
 

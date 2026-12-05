@@ -2674,19 +2674,31 @@ class PlaceSum(SceneKind):
         return {"op": str(beat.get("op") or "add").strip(), "values": _place_values(beat)}
 
 
-_COLUMN_OPS = ("add", "sub", "pair")
+_COLUMN_OPS = ("add", "sub", "pair", "chain")
 # Index by place: 0 ones, 1 tens, 2 hundreds. On screen they read left to right.
 _COLUMN_HEADERS = {
     "en": ("O", "T", "H"),
     "zh": ("个", "十", "百"),
     "zh_hk": ("個", "十", "百"),
 }
+# Opt-in. A lone 十 is a symmetric cross in Noto and reads as a plus.
+_COLUMN_PLACE_HEADERS = {
+    "en": ("O", "T", "H"),
+    "zh": ("个位", "十位", "百位"),
+    "zh_hk": ("個位", "十位", "百位"),
+}
 _COLUMN_TITLES = {
     "add": {"en": "Right to left", "zh": "从右往左", "zh_hk": "由右至左"},
     "sub": {"en": "Exchange first", "zh": "先退位", "zh_hk": "先退位"},
     "pair": {"en": "A helpful pair", "zh": "先配一对", "zh_hk": "先配一對"},
+    "chain": {"en": "Left to right", "zh": "由左至右", "zh_hk": "由左至右"},
 }
 _COLUMN_STILL = {"en": "still {n}", "zh": "还是{n}", "zh_hk": "仲係{n}"}
+_CHAIN_SIGNS = ("+-", "-+", "++", "--")
+_CHAIN_TAGS = {
+    "first": {"en": "First", "zh": "第一次", "zh_hk": "第一次"},
+    "final": {"en": "Final", "zh": "最后", "zh_hk": "最後"},
+}
 
 
 def _column_values(beat: dict) -> list[int]:
@@ -2697,6 +2709,99 @@ def _column_values(beat: dict) -> list[int]:
             break
         values.append(number)
     return values
+
+
+def _column_pace(beat: dict) -> str:
+    return str((beat or {}).get("pace") or "").strip()
+
+
+def _column_heads(beat: dict) -> str:
+    return str((beat or {}).get("heads") or "").strip()
+
+
+def _column_hold(beat: dict) -> str:
+    return str((beat or {}).get("hold") or "").strip()
+
+
+def _chain_signs(beat: dict) -> str:
+    raw = str((beat or {}).get("signs") or "").strip()
+    raw = raw.replace("−", "-").replace("–", "-").replace(" ", "")
+    return raw
+
+
+def _column_trio(beat: dict, stem: str) -> tuple[str, str, str]:
+    return (
+        str((beat or {}).get(f"{stem}_en") or "").strip(),
+        str((beat or {}).get(f"{stem}_zh") or "").strip(),
+        str((beat or {}).get(f"{stem}_zh_hk") or "").strip(),
+    )
+
+
+def chain_plan(values: list[int], signs: str) -> dict:
+    """Left-to-right two-step result. The first result starts the next step."""
+    first_sign, second_sign = signs[0], signs[1]
+    first = values[0] + values[1] if first_sign == "+" else values[0] - values[1]
+    final = first + values[2] if second_sign == "+" else first - values[2]
+    return {
+        "signs": signs,
+        "values": [int(v) for v in values],
+        "first": int(first),
+        "final": int(final),
+    }
+
+
+def column_hop_script(values: list[int]) -> list[dict]:
+    """Spoken steps when subtraction uses ``pace: hops``.
+
+    The first step only shows the columns. A borrow that skips a zero is
+    one hop per column: a hundred becomes 10 tens before one of those tens
+    becomes 10 ones. Each hop keeps the starting total. A borrow from the
+    next column stays on the step that writes that digit.
+    """
+    a, b = int(values[0]), int(values[1])
+    width = _column_width("sub", [a, b])
+    working = [(a // 10 ** place) % 10 for place in range(width)]
+    taken = [(b // 10 ** place) % 10 for place in range(width)]
+    steps: list[dict] = [{"kind": "show", "digits": list(working), "kept": a}]
+
+    def snapshot(kind: str, exchange: list[dict], place: int | None, write: int | None) -> dict:
+        kept = sum(working[index] * 10 ** index for index in range(width))
+        row = {"kind": kind, "exchange": exchange, "digits": list(working), "kept": kept}
+        if place is not None:
+            row["place"] = place
+        if write is not None:
+            row["write"] = write
+        return row
+
+    for place in range(width):
+        exchange: list[dict] = []
+        if working[place] < taken[place]:
+            source = place + 1
+            while source < width and working[source] == 0:
+                source += 1
+            if source >= width:
+                raise ValueError(f"column_calc cannot exchange {a} - {b}.")
+            if source > place + 1:
+                cursor = source
+                while cursor > place:
+                    below = cursor - 1
+                    hop = [
+                        {"place": cursor, "old": working[cursor], "new": working[cursor] - 1},
+                        {"place": below, "old": working[below], "new": working[below] + 10},
+                    ]
+                    working[cursor] -= 1
+                    working[below] += 10
+                    steps.append(snapshot("hop", hop, None, None))
+                    cursor -= 1
+            else:
+                exchange = [
+                    {"place": source, "old": working[source], "new": working[source] - 1},
+                    {"place": place, "old": working[place], "new": working[place] + 10},
+                ]
+                working[source] -= 1
+                working[place] += 10
+        steps.append(snapshot("write", exchange, place, working[place] - taken[place]))
+    return steps
 
 
 def _round_power(total: int) -> int:
@@ -2837,14 +2942,19 @@ def column_calc_plan(op: str, values: list[int]) -> dict:
 
 
 class ColumnCalc(SceneKind):
-    """Add, subtract, or regroup in place-value columns.
+    """Add, subtract, regroup, or take two left-to-right steps.
 
-    ``op`` is ``add``, ``sub``, or ``pair``. Addition takes two or three
-    numbers from 0 to 999 and keeps the total within 999. Subtraction takes
-    ``a`` and ``b`` with ``0 <= b <= a <= 999`` and can exchange across a
-    zero. ``pair`` takes three numbers and joins the friendly ten first.
-    Spoken lines are the setup, then one line per column from the ones.
-    A pair is three lines: the numbers, the friendly pair, then the total.
+    ``op`` is ``add``, ``sub``, ``pair``, or ``chain``. Addition takes two
+    or three numbers from 0 to 999 and keeps the total within 999.
+    Subtraction takes ``a`` and ``b`` with ``0 <= b <= a <= 999`` and can
+    exchange across a zero. ``pair`` takes three numbers and joins the
+    friendly ten first. ``chain`` takes three numbers and ``signs``
+    (``+-``, ``-+``, ``++``, or ``--``) and records the first result, then
+    the final result.     Spoken lines are the setup, then one line per column
+    from the ones. A pair or a chain is three lines. ``pace: hops`` splits
+    a cross-zero exchange into one line per hop. ``heads: places`` writes
+    个位 / 十位 / 百位. ``hold: rest`` adds one still line after the columns
+    are written. Omitting these keeps the earlier column drawing.
     """
 
     name = "column_calc"
@@ -2852,46 +2962,137 @@ class ColumnCalc(SceneKind):
 
     def step_count(self, beat: dict) -> int:
         op = str((beat or {}).get("op") or "").strip()
-        if op == "pair":
+        if op in {"pair", "chain"}:
             return 3
         values = _column_values(beat or {})
+        if (
+            op == "sub"
+            and _column_pace(beat) == "hops"
+            and len(values) == 2
+            and 0 <= values[1] <= values[0] <= 999
+        ):
+            return len(column_hop_script(values))
         if op == "sub":
             top = values[0] if values else 0
-            return 1 + (3 if top >= 100 else 2)
+            return 1 + (3 if top >= 100 else 2) + self._extra_hold(beat, op)
         if op == "add" and values:
-            return 1 + _column_width("add", values)
+            return 1 + _column_width("add", values) + self._extra_hold(beat, op)
         return 3
+
+    def _extra_hold(self, beat: dict, op: str) -> int:
+        """One still line after the columns. Absent unless the beat asks."""
+        if _column_hold(beat) != "rest" or op not in {"add", "sub"}:
+            return 0
+        if op == "sub" and _column_pace(beat) == "hops":
+            return 0
+        return 1
 
     def problems(self, beat: dict) -> list[str]:
         op = str(beat.get("op") or "").strip()
         values = _column_values(beat)
+        pace = _column_pace(beat)
+        heads = _column_heads(beat)
+        found: list[str] = []
+        if pace and pace != "hops":
+            found.append("column_calc pace must be hops.")
+        if heads and heads != "places":
+            found.append("column_calc heads must be places.")
+        hold = _column_hold(beat)
+        if hold and hold != "rest":
+            found.append("column_calc hold must be rest.")
+        elif hold == "rest" and (op not in {"add", "sub"} or pace == "hops"):
+            found.append("column_calc hold rest is an extra line after an addition or a subtraction.")
         if op not in _COLUMN_OPS:
-            return ["column_calc op must be add, sub, or pair."]
+            found.append("column_calc op must be add, sub, pair, or chain.")
+            return found
+        for stem, label in (("unit", "unit"), ("tag1", "tag1"), ("tag2", "tag2")):
+            trio = _column_trio(beat, stem)
+            if any(trio) and not all(trio):
+                found.append(f"column_calc {label} needs en, zh, and zh_hk together.")
+        if op == "chain":
+            if pace == "hops":
+                found.append("column_calc pace hops is for subtraction.")
+            if len(values) != 3 or any(not 0 <= value <= 999 for value in values):
+                found.append("column_calc chain needs three numbers from 0 to 999.")
+            signs = _chain_signs(beat)
+            if signs not in _CHAIN_SIGNS:
+                found.append("column_calc chain signs must be +-, -+, ++, or --.")
+            elif len(values) == 3 and all(0 <= value <= 999 for value in values):
+                plan = chain_plan(values, signs)
+                if not (0 <= plan["first"] <= 999 and 0 <= plan["final"] <= 999):
+                    found.append("column_calc chain keeps both results within 0 to 999.")
+            return found
+        if any(_column_trio(beat, stem)[0] for stem in ("unit", "tag1", "tag2")) or any(
+            _column_trio(beat, stem)[1] or _column_trio(beat, stem)[2]
+            for stem in ("unit", "tag1", "tag2")
+        ):
+            if op != "chain":
+                found.append("column_calc unit and tags are for a chain.")
+        if pace == "hops" and op != "sub":
+            found.append("column_calc pace hops is for subtraction.")
         if op == "add":
             if len(values) < 2 or any(not 0 <= value <= 999 for value in values):
-                return ["column_calc addition needs two or three numbers from 0 to 999."]
-            if sum(values) > 999:
-                return ["column_calc addition stays within 999."]
-            return []
+                found.append("column_calc addition needs two or three numbers from 0 to 999.")
+            elif sum(values) > 999:
+                found.append("column_calc addition stays within 999.")
+            return found
         if op == "sub":
             if len(values) != 2:
-                return ["column_calc subtraction uses two numbers."]
-            first, second = values
-            if not (0 <= second <= first <= 999):
-                return ["column_calc subtraction needs 0 <= b <= a <= 999."]
-            return []
+                found.append("column_calc subtraction uses two numbers.")
+            else:
+                first, second = values
+                if not (0 <= second <= first <= 999):
+                    found.append("column_calc subtraction needs 0 <= b <= a <= 999.")
+            return found
         if len(values) != 3 or any(not 0 <= value <= 999 for value in values):
-            return ["column_calc pair needs three numbers from 0 to 999."]
-        if sum(values) > 999:
-            return ["column_calc pair stays within 999."]
-        if _helpful_join(values) is None:
-            return ["column_calc pair needs two numbers that make a ten."]
-        return []
+            found.append("column_calc pair needs three numbers from 0 to 999.")
+        elif sum(values) > 999:
+            found.append("column_calc pair stays within 999.")
+        elif _helpful_join(values) is None:
+            found.append("column_calc pair needs two numbers that make a ten.")
+        return found
 
     def _ready_plan(self, beat: dict, op: str, values: list[int]) -> dict | None:
+        if op == "chain":
+            return None
         if self.problems(dict(beat, op=op)):
             return None
         return column_calc_plan(op, values)
+
+    def _chain_labels(self, beat: dict, code: str, values: list[int], signs: str) -> dict:
+        title = _COLUMN_TITLES["chain"].get(code, _COLUMN_TITLES["chain"]["en"])
+        out = {
+            "title": title,
+            "op": "chain",
+            "values": values,
+            "headers": [],
+            "width": 0,
+            "total": 0,
+            "places": [],
+            "join": [],
+            "signs": signs,
+        }
+        if len(values) == 3 and signs in _CHAIN_SIGNS:
+            plan = chain_plan(values, signs)
+            if 0 <= plan["first"] <= 999 and 0 <= plan["final"] <= 999:
+                out["first"] = plan["first"]
+                out["final"] = plan["final"]
+                out["total"] = plan["final"]
+        for stem, fallback in (("tag1", "first"), ("tag2", "final")):
+            trio = _column_trio(beat, stem)
+            if all(trio):
+                text = {"en": trio[0], "zh": trio[1], "zh_hk": trio[2]}.get(code, trio[0])
+            else:
+                text = _CHAIN_TAGS[fallback].get(code, _CHAIN_TAGS[fallback]["en"])
+            out[stem] = text
+        unit = _column_trio(beat, "unit")
+        if all(unit):
+            text = {"en": unit[0], "zh": unit[1], "zh_hk": unit[2]}.get(code, unit[0])
+            out["unit"] = text
+            # A Latin word needs its own gap. 本 / 張 already sit clear of the digits.
+            if text.isascii():
+                out["unit_gap"] = "word"
+        return out
 
     def labels(self, beat: dict, lang: str) -> dict:
         code = label_lang(lang)
@@ -2899,13 +3100,16 @@ class ColumnCalc(SceneKind):
         if op not in _COLUMN_OPS:
             op = "add"
         values = _column_values(beat)
+        if op == "chain":
+            return self._chain_labels(beat, code, values, _chain_signs(beat))
         title = _COLUMN_TITLES[op].get(code, _COLUMN_TITLES[op]["en"])
         out = {"title": title, "op": op, "values": values, "headers": [], "width": 0, "total": 0, "places": [], "join": []}
         plan = self._ready_plan(beat, op, values)
         if plan is None:
             return out
         width = int(plan.get("width") or 0)
-        names = _COLUMN_HEADERS.get(code, _COLUMN_HEADERS["en"])
+        table = _COLUMN_PLACE_HEADERS if _column_heads(beat) == "places" else _COLUMN_HEADERS
+        names = table.get(code, table["en"])
         out["headers"] = [names[place] for place in range(width - 1, -1, -1)]
         out["width"] = width
         out["total"] = int(plan.get("total") or 0)
@@ -2913,23 +3117,38 @@ class ColumnCalc(SceneKind):
         out["join"] = list(plan.get("join") or [])
         if op == "sub" and values:
             out["still"] = _COLUMN_STILL.get(code, _COLUMN_STILL["en"]).format(n=values[0])
+            if _column_pace(beat) == "hops" and len(values) == 2 and 0 <= values[1] <= values[0] <= 999:
+                out["pace"] = "hops"
+                out["script"] = column_hop_script(values)
         if op == "pair":
             out["pair"] = list(plan["pair"])
             out["pair_sum"] = int(plan["pair_sum"])
             out["rest"] = int(plan["rest"])
             out["rest_index"] = int(plan["rest_index"])
+        if _column_heads(beat) == "places":
+            out["heads"] = "places"
+        if self._extra_hold(beat, op):
+            out["hold"] = "rest"
         return out
 
     def parameters(self, beat: dict) -> dict:
         op = str(beat.get("op") or "").strip()
         values = _column_values(beat)
         params: dict = {"op": op, "values": values}
-        if op == "pair" and len(values) == 3:
+        if op == "chain":
+            params["signs"] = _chain_signs(beat)
+        elif op == "pair" and len(values) == 3:
             join = _helpful_join(values)
             if join is not None:
                 params["join"] = [join[0], join[1]]
         elif op in {"add", "sub"} and values and not self.problems(beat):
             params["width"] = column_calc_plan(op, values)["width"]
+        if _column_pace(beat) == "hops" and op == "sub":
+            params["pace"] = "hops"
+        if _column_heads(beat) == "places":
+            params["heads"] = "places"
+        if self._extra_hold(beat, op):
+            params["hold"] = "rest"
         return params
 
 

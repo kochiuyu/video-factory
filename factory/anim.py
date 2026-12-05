@@ -15,6 +15,7 @@ from pathlib import Path
 from cache import digest_obj, file_fingerprint
 from scene_registry import (
     column_calc_plan,
+    column_hop_script,
     label_lang,
     labels_for,
     messy_spots,
@@ -6136,6 +6137,12 @@ def _scene_types() -> dict:
             if op == "pair":
                 self._construct_pair(labels, values)
                 return
+            if op == "chain":
+                self._construct_chain(labels, values)
+                return
+            if str(labels.get("pace") or "") == "hops":
+                self._construct_hops(labels, values)
+                return
             self._construct_columns(labels, op, values)
 
         def _glyph(self, text, step, scale=1.0, color=NAVY):
@@ -6539,6 +6546,333 @@ def _scene_types() -> dict:
                     moves.append(fly)
                 self.spend_each(1 + place, moves)
                 prev = box
+            if labels.get("hold") == "rest":
+                # The sum stays on screen for one more spoken line.
+                self.spend(1 + width)
+
+        def _construct_hops(self, labels, values):
+            """Cross-zero exchange, one hop at a time, then the digits.
+
+            A skipped zero becomes 10 before it becomes 9. The starting
+            total stays on screen. Borrowing from the next column still
+            happens on the step that writes that digit.
+            """
+            step = _ordinal_label_height()
+            script = column_hop_script(values)
+            plan = column_calc_plan("sub", values)
+            width = int(plan["width"])
+            widest = step * 0.7
+            for text in ("12", "11", "10", "8", *(labels.get("headers") or [])):
+                widest = max(widest, float(self._glyph(text, step, 1.0).width))
+            col = widest + step * 0.8
+            pitch = step * 1.64
+
+            def x_of(place):
+                return ((width - 1) / 2.0 - place) * col
+
+            header_names = list(labels.get("headers") or [])
+            by_place = {}
+            for index, place in enumerate(range(width - 1, -1, -1)):
+                by_place[place] = header_names[index] if index < len(header_names) else " "
+
+            header_y = 0.0
+            rewrite_y = -pitch
+            addend_ys = [-(2 + index) * pitch for index in range(len(values))]
+            answer_y = addend_ys[-1] - pitch
+            headers = {}
+            for place in range(width):
+                mob = self._glyph(by_place[place], step, 1.0, self._HEADER)
+                mob.move_to([x_of(place), header_y, 0])
+                headers[place] = mob
+
+            operand = {}
+            for row, value in enumerate(values):
+                for place in range(width):
+                    digit = (int(value) // 10 ** place) % 10
+                    if row > 0 and place > 0 and int(value) < 10 ** place:
+                        continue
+                    mob = self._glyph(str(digit), step, 1.0)
+                    mob.move_to([x_of(place), addend_ys[row], 0])
+                    operand[(row, place)] = mob
+
+            answers = {}
+            for info in script:
+                if info.get("kind") != "write":
+                    continue
+                mob = self._glyph(str(info["write"]), step, 1.0)
+                mob.move_to([x_of(info["place"]), answer_y, 0])
+                answers[info["place"]] = mob
+
+            rewrite_lists = {place: [] for place in range(width)}
+            for info in script:
+                for change in info.get("exchange") or []:
+                    mob = self._glyph(str(change["new"]), step, 1.0, GREEN)
+                    mob.move_to([x_of(change["place"]), rewrite_y, 0])
+                    rewrite_lists[change["place"]].append(mob)
+            rewrites = [mob for group in rewrite_lists.values() for mob in group]
+
+            strikes = {}
+            for place, group in rewrite_lists.items():
+                digit = operand.get((0, place))
+                if not group or digit is None:
+                    continue
+                start = digit.get_corner(DOWN + LEFT)
+                end = digit.get_corner(UP + RIGHT)
+                strike = Line(
+                    start + RIGHT * step * 0.04 + UP * step * 0.06,
+                    end + LEFT * step * 0.04 + DOWN * step * 0.06,
+                    color=self._STRIKE,
+                    stroke_width=7,
+                )
+                strike.set_z_index(6)
+                strikes[place] = strike
+
+            plus = self._glyph("+", step, 1.0)
+            sign_x = x_of(width - 1) - widest / 2.0 - float(plus.width) / 2.0 - step * 0.5
+            sign = Line(
+                [-step * 0.34, 0, 0],
+                [step * 0.34, 0, 0],
+                color=NAVY,
+                stroke_width=7,
+            )
+            sign.move_to([sign_x, addend_ys[1], 0])
+            rule_y = (addend_ys[-1] + answer_y) / 2.0
+            rule = Line(
+                [sign_x - step * 0.46, rule_y, 0],
+                [x_of(0) + widest / 2.0 + step * 0.22, rule_y, 0],
+                color=NAVY,
+                stroke_width=5,
+            )
+            boxes = {}
+            for place in range(width):
+                members = [operand[(row, place)] for row in range(len(values)) if (row, place) in operand]
+                if place in answers:
+                    members.append(answers[place])
+                box = SurroundingRectangle(VGroup(*members), color=GOLD, buff=step * 0.07, stroke_width=6)
+                box.set_fill(opacity=0)
+                boxes[place] = box
+
+            import re
+
+            raw = str(labels.get("still") or "")
+            match = re.search(r"(\d+)$", raw)
+            if match and match.start():
+                parts = [
+                    self._glyph(raw[:match.start()].strip(), step, 0.84, GREEN),
+                    self._glyph(match.group(1), step, 0.84, GREEN),
+                ]
+                still = VGroup(*parts).arrange(RIGHT, buff=step * 0.9)
+                still.vf_parts = parts
+            else:
+                still = self._glyph(raw, step, 0.84, GREEN)
+                still.vf_parts = [still]
+            still.vf_source = raw
+            right_edge = x_of(0) + widest / 2.0
+            for mob in [operand.get((0, 0)), answers.get(0), *rewrite_lists.get(0, [])]:
+                if mob is not None:
+                    right_edge = max(right_edge, float(mob.get_right()[0]))
+            still.move_to([
+                right_edge + step * 0.46 + float(still.width) / 2.0,
+                addend_ys[0],
+                0,
+            ])
+
+            bits = (
+                list(headers.values())
+                + list(operand.values())
+                + list(answers.values())
+                + rewrites
+                + list(strikes.values())
+                + [sign, rule, still]
+                + list(boxes.values())
+            )
+            grid = VGroup(*bits)
+            title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+            title.next_to(grid, UP, buff=0.26)
+            group = VGroup(title, grid)
+            self._fit(group)
+
+            for mob in list(answers.values()) + rewrites:
+                mob.set_opacity(0)
+            still.set_opacity(0)
+            for strike in strikes.values():
+                strike.set_stroke(opacity=0)
+            for box in boxes.values():
+                box.set_stroke(opacity=0)
+            self.add(group)
+            self.vf_title = title
+            self.vf_grid = grid
+            self.vf_headers = headers
+            self.vf_digits = operand
+            self.vf_answers = answers
+            self.vf_rewrites = rewrite_lists
+            self.vf_strikes = strikes
+            self.vf_carries = {}
+            self.vf_boxes = boxes
+            self.vf_still = still
+            self.vf_signs = [sign]
+            self.vf_rule = rule
+            self.vf_op = "sub"
+            self.vf_pace = "hops"
+            self.vf_script = script
+            self.vf_total = int(plan["total"])
+            self.vf_width = width
+            self.spend(0)
+
+            prev = None
+            cursor = {place: 0 for place in range(width)}
+            still_shown = False
+            for index, info in enumerate(script[1:], start=1):
+                moves = []
+                focus = info.get("place")
+                if focus is None and info.get("exchange"):
+                    focus = info["exchange"][-1]["place"]
+                box = boxes.get(focus) if focus is not None else None
+                if box is not None:
+                    def highlight(box=box, prev=prev):
+                        anims = [box.animate.set_stroke(opacity=1)]
+                        if prev is not None and prev is not box:
+                            anims.append(prev.animate.set_stroke(opacity=0))
+                        return AnimationGroup(*anims)
+
+                    moves.append(highlight)
+                    prev = box
+                for change in info.get("exchange") or []:
+                    dest = change["place"]
+                    mob = rewrite_lists[dest][cursor[dest]]
+                    earlier = rewrite_lists[dest][cursor[dest] - 1] if cursor[dest] else None
+                    cursor[dest] += 1
+                    strike = strikes.get(dest)
+
+                    def apply(mob=mob, earlier=earlier, strike=strike):
+                        anims = [mob.animate.set_opacity(1)]
+                        if earlier is not None:
+                            anims.append(earlier.animate.set_opacity(0))
+                        if strike is not None:
+                            anims.append(strike.animate.set_stroke(opacity=1))
+                        return AnimationGroup(*anims)
+
+                    moves.append(apply)
+                if info.get("exchange") and not still_shown:
+                    still_shown = True
+
+                    def show_still(still=still):
+                        return still.animate.set_opacity(1)
+
+                    moves.append(show_still)
+                if info.get("kind") == "write":
+                    answer = answers[info["place"]]
+
+                    def write(answer=answer):
+                        return answer.animate.set_opacity(1)
+
+                    moves.append(write)
+                self.spend_each(index, moves)
+
+        def _construct_chain(self, labels, values):
+            """Two steps from the left. The right-hand pair is not grouped."""
+            step = _ordinal_label_height()
+            signs = str(labels.get("signs") or "+-")
+            first = labels.get("first")
+            final = labels.get("final")
+            if first is None or final is None or len(values) != 3 or len(signs) != 2:
+                title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+                self.add(title)
+                self.vf_title = title
+                self.vf_op = "chain"
+                self.vf_grid = title
+                self.spend(0)
+                self.spend(1)
+                self.spend(2)
+                return
+            latin, _cjk = self.vf_fonts
+
+            def signed(mark):
+                return "−" if mark == "-" else "+"
+
+            def line(tokens):
+                row = equation([str(token) for token in tokens], latin, 64)
+                digit = next(
+                    (mob for mob in row if str(getattr(mob, "text", ""))[:1].isdigit()),
+                    row[0],
+                )
+                if float(digit.height) > 0:
+                    row.scale(step / float(digit.height))
+                return row
+
+            def paint(row, indexes):
+                for index, mob in enumerate(row):
+                    if index in indexes:
+                        mob.set_color(GREEN)
+
+            a, b, c = values
+            expr = line([a, signed(signs[0]), b, signed(signs[1]), c])
+            # The gold box is only the left operation. 265 + 147 stays outside it.
+            left_box = SurroundingRectangle(
+                VGroup(expr[0], expr[1], expr[2]),
+                color=GOLD,
+                buff=step * 0.08,
+                stroke_width=6,
+            )
+            left_box.set_fill(opacity=0)
+            first_eq = line([a, signed(signs[0]), b, "=", first])
+            paint(first_eq, {4})
+            final_eq = line([first, signed(signs[1]), c, "=", final])
+            paint(final_eq, {0, 4})
+
+            def block(tag, eq):
+                label = self._glyph(str(tag or " "), step, 0.84, self._HEADER)
+                unit = str(labels.get("unit") or "").strip()
+                pieces = [eq]
+                unit_mob = None
+                if unit:
+                    unit_mob = self._glyph(unit, step, 0.84, GREEN)
+                    pieces.append(unit_mob)
+                # Latin words such as "books" need a real word space. 本 / 張
+                # already clear the digits at the smaller gap.
+                gap = step * (0.62 if labels.get("unit_gap") == "word" else 0.28)
+                math = VGroup(*pieces).arrange(RIGHT, buff=gap)
+                # The tag sits above the line so a long Chinese label does not
+                # squeeze the minus into the digits.
+                row = VGroup(label, math).arrange(DOWN, buff=step * 0.16)
+                row.vf_tag = label
+                row.vf_unit = unit_mob
+                row.vf_unit_anchor = eq[-1]
+                return row
+
+            first_row = block(labels.get("tag1"), first_eq)
+            final_row = block(labels.get("tag2"), final_eq)
+            # The box stays glued to the left operation. It is not its own row.
+            cluster = VGroup(expr, left_box)
+            body = VGroup(cluster, first_row, final_row)
+            body.arrange(DOWN, buff=step * 0.36)
+            title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+            title.next_to(body, UP, buff=0.22)
+            group = VGroup(title, body)
+            self._fit(group)
+            first_row.set_opacity(0)
+            final_row.set_opacity(0)
+            self.add(group)
+            self.vf_title = title
+            self.vf_grid = body
+            self.vf_op = "chain"
+            self.vf_expr = expr
+            self.vf_left_box = left_box
+            self.vf_third = expr[4]
+            self.vf_second_sign = expr[3]
+            self.vf_first_eq = first_eq
+            self.vf_final_eq = final_eq
+            self.vf_first_result = first_eq[-1]
+            self.vf_final_result = final_eq[-1]
+            self.vf_first_row = first_row
+            self.vf_final_row = final_row
+            self.vf_tag1 = first_row.vf_tag
+            self.vf_tag2 = final_row.vf_tag
+            self.vf_total = int(final)
+            self.vf_signs = signs
+            self.spend(0)
+            self.spend(1, first_row.animate.set_opacity(1))
+            self.spend(2, final_row.animate.set_opacity(1))
 
 
     def _shape_title(text, latin, cjk):

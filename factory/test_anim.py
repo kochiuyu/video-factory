@@ -35,6 +35,9 @@ from scene_registry import (
     step_count,
     takeaway_cue_picture,
     column_calc_plan,
+    column_hop_script,
+    chain_plan,
+    scene_spec,
     equal_groups_counts,
     equal_groups_moves,
     equal_groups_plan,
@@ -3929,7 +3932,7 @@ class SceneRegistryTest(unittest.TestCase):
             scene_problems(beat("pair", 1, 2, 4, n=3)),
         )
         self.assertIn(
-            "column_calc op must be add, sub, or pair.",
+            "column_calc op must be add, sub, pair, or chain.",
             scene_problems(beat("times", 2, 3, n=3)),
         )
         short = beat("add", 248, 176)
@@ -4149,6 +4152,351 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertGreaterEqual(float(friendly.vf_rest_ring.get_stroke_opacity()), 0.9)
         for mob in friendly.vf_numbers:
             self.assertGreaterEqual(float(mob.get_fill_opacity()), 0.9)
+
+    def test_column_calc_hops_and_chain_keep_the_old_columns(self):
+        """Cross-zero hops and left-to-right chains are opt-in.
+
+        A plain subtraction still collapses a skipped zero in one exchange
+        list, which is the drawing the earlier lessons use. hops shows 10
+        before 9. A chain marks only the left-hand operation.
+        """
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s4_en": "Four.", "s5_en": "Five.", "s6_en": "Six.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s4_zh": "四。", "s5_zh": "五。", "s6_zh": "六。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+            "s4_zh_hk": "四。", "s5_zh_hk": "五。", "s6_zh_hk": "六。",
+        }
+
+        def beat(**extra):
+            row = {"visual": "animated", "scene": "column_calc"}
+            row.update(extra)
+            n = step_count(row)
+            for key, value in spoken.items():
+                if int(key[1]) <= n:
+                    row[key] = value
+            return row
+
+        plain = column_calc_plan("sub", [500, 268])
+        self.assertEqual(
+            [(row["place"], row["new"]) for row in plain["places"][0]["exchange"]],
+            [(2, 4), (1, 9), (0, 10)],
+        )
+        self.assertEqual(plain["total"], 232)
+        again = column_calc_plan("sub", [432, 187])
+        self.assertEqual(
+            [(row["place"], row["new"]) for row in again["places"][0]["exchange"]],
+            [(1, 2), (0, 12)],
+        )
+        self.assertEqual(
+            [(row["place"], row["new"]) for row in again["places"][1]["exchange"]],
+            [(2, 3), (1, 12)],
+        )
+        self.assertEqual([row["write"] for row in again["places"]], [5, 4, 2])
+        self.assertEqual(again["total"], 245)
+        old = beat(op="sub", a=52, b=27)
+        self.assertNotIn("pace", old)
+        self.assertEqual(labels_for(old, "zh")["headers"], ["十", "个"])
+        self.assertNotIn("heads", labels_for(old, "zh"))
+        five = column_hop_script([500, 268])
+        self.assertEqual([row["kind"] for row in five], ["show", "hop", "hop", "write", "write", "write"])
+        self.assertEqual(five[1]["digits"], [0, 10, 4])
+        self.assertEqual(five[1]["kept"], 500)
+        self.assertEqual(five[2]["digits"], [10, 9, 4])
+        self.assertEqual(five[2]["kept"], 500)
+        six = column_hop_script([602, 178])
+        self.assertEqual(six[1]["digits"], [2, 10, 5])
+        self.assertEqual(six[1]["kept"], 602)
+        self.assertEqual(six[2]["digits"], [12, 9, 5])
+        ones = next(change for change in six[2]["exchange"] if change["place"] == 0)
+        self.assertEqual((ones["old"], ones["new"]), (2, 12))
+        self.assertEqual(step_count(beat(op="sub", a=500, b=268, pace="hops")), 6)
+        self.assertEqual(step_count(beat(op="sub", a=432, b=187)), 4)
+        plain_add = beat(op="add", a=245, b=187)
+        self.assertEqual(step_count(plain_add), 4)
+        self.assertNotIn("hold", labels_for(plain_add, "en"))
+        self.assertNotIn("hold", scene_spec(plain_add, "en"))
+        held = beat(op="add", a=245, b=187, heads="places", hold="rest")
+        self.assertEqual(step_count(held), 5)
+        self.assertEqual(labels_for(held, "en")["hold"], "rest")
+        self.assertEqual(scene_spec(held, "en")["hold"], "rest")
+        self.assertIn(
+            "column_calc hold rest is an extra line after an addition or a subtraction.",
+            scene_problems(beat(op="chain", a=20, b=10, c=5, signs="++", hold="rest")),
+        )
+        self.assertEqual(labels_for(beat(op="sub", a=432, b=187, heads="places"), "zh")["headers"], ["百位", "十位", "个位"])
+        self.assertEqual(labels_for(beat(op="sub", a=432, b=187, heads="places"), "zh_hk")["headers"], ["百位", "十位", "個位"])
+        self.assertEqual(labels_for(beat(op="sub", a=432, b=187, heads="places"), "en")["headers"], ["H", "T", "O"])
+        order = chain_plan([600, 265, 147], "-+")
+        self.assertEqual((order["first"], order["final"]), (335, 482))
+        self.assertEqual(chain_plan([256, 167, 196], "+-")["final"], 227)
+        self.assertEqual(chain_plan([800, 226, 185], "--")["first"], 574)
+        self.assertEqual(chain_plan([800, 226, 185], "--")["final"], 389)
+        self.assertEqual(chain_plan([120, 130, 110], "++")["first"], 250)
+        self.assertEqual(chain_plan([625, 178, 96], "-+")["final"], 543)
+        self.assertEqual(chain_plan([246, 185, 267], "+-")["final"], 164)
+        chained = beat(op="chain", a=600, b=265, c=147, signs="-+")
+        self.assertEqual(scene_problems(chained), [])
+        self.assertEqual(labels_for(chained, "zh")["tag1"], "第一次")
+        self.assertEqual(labels_for(chained, "zh_hk")["tag2"], "最後")
+        self.assertIn(
+            "column_calc chain keeps both results within 0 to 999.",
+            scene_problems(beat(op="chain", a=100, b=50, c=80, signs="--")),
+        )
+        self.assertIn(
+            "column_calc pace hops is for subtraction.",
+            scene_problems(beat(op="add", a=20, b=30, pace="hops")),
+        )
+        story = beat(
+            op="chain", a=625, b=178, c=96, signs="-+",
+            unit_en="books", unit_zh="本", unit_zh_hk="本",
+            tag1_en="Borrow", tag1_zh="借走", tag1_zh_hk="借走",
+            tag2_en="Return", tag2_zh="还回", tag2_zh_hk="還返",
+        )
+        self.assertEqual(labels_for(story, "zh")["tag1"], "借走")
+        self.assertEqual(labels_for(story, "zh")["unit"], "本")
+        self.assertEqual(labels_for(story, "en")["first"], 447)
+        self.assertEqual(labels_for(story, "en")["final"], 543)
+
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from mux import caption_safe_top
+
+        prepare_fonts()
+
+        def render(row, lang, w, h, durs):
+            spec = scene_spec(row, lang)
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene = _make_scene(spec, durs)
+                scene.render(preview=False)
+            return scene
+
+        def shown(mob):
+            try:
+                fill = float(mob.get_fill_opacity())
+            except Exception:
+                fill = 0.0
+            try:
+                stroke = float(mob.get_stroke_opacity())
+            except Exception:
+                stroke = 0.0
+            return fill >= 0.4 or stroke >= 0.4
+
+        def overlaps(a, b, slop=0.02):
+            return (
+                float(a.get_left()[0]) < float(b.get_right()[0]) - slop
+                and float(b.get_left()[0]) < float(a.get_right()[0]) - slop
+                and float(a.get_bottom()[1]) < float(b.get_top()[1]) - slop
+                and float(b.get_bottom()[1]) < float(a.get_top()[1]) - slop
+            )
+
+        def inside(scene, w, h):
+            fh = 8.0
+            fw = 8.0 * w / h
+            safe_px = caption_safe_top(h)
+            bottom = fh / 2 - (safe_px / float(h)) * fh + 0.08
+            top = fh / 2 - 0.2
+            group = scene.mobjects[0]
+            self.assertGreaterEqual(float(group.get_left()[0]), -fw / 2 + 0.2)
+            self.assertLessEqual(float(group.get_right()[0]), fw / 2 - 0.2)
+            self.assertGreaterEqual(float(group.get_bottom()[1]), bottom - 0.08)
+            self.assertLessEqual(float(group.get_top()[1]), top + 0.08)
+
+        wide = (1920, 1080)
+        tall = (1080, 1920)
+        borrow = beat(op="sub", a=432, b=187, heads="places")
+        first = render(borrow, "en", *wide, [0.35, 0.9, 0.0, 0.0])
+        self.assertEqual(first.vf_still.vf_source, "still 432")
+        self.assertGreaterEqual(float(first.vf_still.get_fill_opacity()), 0.9)
+        self.assertEqual(first.vf_rewrites[1][0].text, "2")
+        self.assertEqual(first.vf_rewrites[0][0].text, "12")
+        self.assertGreaterEqual(float(first.vf_rewrites[1][0].get_fill_opacity()), 0.9)
+        self.assertLess(float(first.vf_rewrites[1][-1].get_fill_opacity()), 0.1)
+        self.assertLess(float(first.vf_answers[1].get_fill_opacity()), 0.1)
+        self.assertEqual(first.vf_answers[0].text, "5")
+        done = render(borrow, "zh", *wide, [0.3, 0.45, 0.6, 0.4])
+        self.assertEqual([done.vf_headers[i].text for i in (2, 1, 0)], ["百位", "十位", "个位"])
+        self.assertGreater(float(done.vf_headers[1].width), float(done.vf_headers[1].height) * 1.2)
+        self.assertEqual(done.vf_rewrites[2][-1].text, "3")
+        self.assertEqual(done.vf_rewrites[1][-1].text, "12")
+        self.assertLess(float(done.vf_rewrites[1][0].get_fill_opacity()), 0.1)
+        self.assertEqual([done.vf_answers[i].text for i in range(3)], ["5", "4", "2"])
+        self.assertEqual(done.vf_total, 245)
+        hop = beat(op="sub", a=500, b=268, pace="hops", heads="places")
+        ten = render(hop, "en", *tall, [0.3, 0.85, 0.0, 0.0, 0.0, 0.0])
+        self.assertEqual(ten.vf_pace, "hops")
+        self.assertEqual(ten.vf_rewrites[2][-1].text, "4")
+        self.assertEqual(ten.vf_rewrites[1][0].text, "10")
+        self.assertGreaterEqual(float(ten.vf_rewrites[1][0].get_fill_opacity()), 0.9)
+        self.assertLess(float(ten.vf_rewrites[1][1].get_fill_opacity()), 0.1)
+        self.assertLess(float(ten.vf_rewrites[0][0].get_fill_opacity()), 0.1)
+        self.assertEqual(ten.vf_still.vf_source, "still 500")
+        self.assertGreaterEqual(float(ten.vf_still.get_fill_opacity()), 0.9)
+        nine = render(hop, "zh_hk", *wide, [0.25, 0.4, 0.85, 0.0, 0.0, 0.0])
+        self.assertEqual(nine.vf_headers[1].text, "十位")
+        self.assertEqual(nine.vf_rewrites[1][-1].text, "9")
+        self.assertGreaterEqual(float(nine.vf_rewrites[1][-1].get_fill_opacity()), 0.9)
+        self.assertLess(float(nine.vf_rewrites[1][0].get_fill_opacity()), 0.1)
+        self.assertEqual(nine.vf_rewrites[0][-1].text, "10")
+        self.assertGreaterEqual(float(nine.vf_rewrites[0][-1].get_fill_opacity()), 0.9)
+        self.assertEqual(nine.vf_still.vf_source, "仲係500")
+        ended = render(hop, "en", *wide, [0.2, 0.3, 0.3, 0.3, 0.3, 0.3])
+        self.assertEqual([ended.vf_answers[i].text for i in range(3)], ["2", "3", "2"])
+        self.assertGreaterEqual(float(ended.vf_answers[2].get_fill_opacity()), 0.9)
+        chain = beat(op="chain", a=600, b=265, c=147, signs="-+")
+        marked = render(chain, "en", *wide, [0.45, 0.0, 0.0])
+        self.assertGreaterEqual(float(marked.vf_left_box.get_stroke_opacity()), 0.9)
+        self.assertLess(float(marked.vf_first_result.get_fill_opacity()), 0.1)
+        self.assertLess(float(marked.vf_final_result.get_fill_opacity()), 0.1)
+        self.assertLess(float(marked.vf_left_box.get_right()[0]), float(marked.vf_second_sign.get_left()[0]) - 0.02)
+        self.assertFalse(overlaps(marked.vf_left_box, marked.vf_third))
+        mid = render(chain, "zh", *tall, [0.3, 0.6, 0.0])
+        self.assertEqual(mid.vf_first_result.text, "335")
+        self.assertGreaterEqual(float(mid.vf_first_result.get_fill_opacity()), 0.9)
+        self.assertLess(float(mid.vf_final_result.get_fill_opacity()), 0.1)
+        self.assertEqual(mid.vf_first_eq[0].text, "600")
+        self.assertNotEqual(mid.vf_first_eq[0].text, "265")
+        both = render(chain, "en", *wide, [0.25, 0.35, 0.55])
+        self.assertEqual(both.vf_final_eq[0].text, "335")
+        self.assertEqual(both.vf_final_result.text, "482")
+        self.assertGreaterEqual(float(both.vf_final_result.get_fill_opacity()), 0.9)
+        self.assertNotEqual(both.vf_final_eq[0].text, "265")
+        equals = next(mob for mob in both.vf_final_eq if getattr(mob, "text", "") == "=")
+        minus = next(mob for mob in both.vf_expr if getattr(mob, "text", "") == "−")
+        number = both.vf_expr[0]
+        self.assertLess(float(equals.height), float(number.height) * 0.7)
+        self.assertLess(float(minus.width), float(number.width) * 0.8)
+        told = render(story, "zh", *tall, [0.25, 0.35, 0.5])
+        self.assertEqual(told.vf_tag1.text, "借走")
+        self.assertEqual(told.vf_tag2.text, "还回")
+        self.assertEqual(told.vf_final_result.text, "543")
+        self.assertEqual(told.vf_first_row.vf_unit.text, "本")
+        def unit_gap(row):
+            gap = float(row.vf_unit.get_left()[0]) - float(row.vf_unit_anchor.get_right()[0])
+            return gap / float(row.vf_unit_anchor.height)
+
+        books = render(story, "en", *tall, [0.25, 0.35, 0.5])
+        books_wide = render(story, "en", *wide, [0.25, 0.35, 0.5])
+        self.assertEqual(books.vf_final_row.vf_unit.text, "books")
+        for row in (books.vf_first_row, books.vf_final_row, books_wide.vf_final_row):
+            self.assertGreater(unit_gap(row), 0.45)
+        self.assertLess(unit_gap(told.vf_final_row), unit_gap(books.vf_final_row))
+        rest = render(held, "en", *wide, [0.2, 0.25, 0.25, 0.3, 0.35])
+        self.assertEqual([rest.vf_answers[i].text for i in range(3)], ["2", "3", "4"])
+        self.assertGreaterEqual(float(rest.vf_answers[2].get_fill_opacity()), 0.9)
+        for scene, w, h in (
+            (done, *wide),
+            (nine, *wide),
+            (ten, *tall),
+            (both, *wide),
+            (told, *tall),
+            (books, *tall),
+            (mid, *tall),
+        ):
+            inside(scene, w, h)
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            heads = list(getattr(scene, "vf_headers", {}).values())
+            for head in heads:
+                if shown(head):
+                    self.assertGreaterEqual(float(head.height) * unit, floor - 1, head.text)
+            ink = [mob for mob in scene.mobjects[0].get_family() if getattr(mob, "text", "") and shown(mob)]
+            for i, a in enumerate(ink):
+                for b in ink[i + 1:]:
+                    self.assertFalse(overlaps(a, b), f"{a.text} overlaps {b.text}")
+
+    def test_p2_num_29_to_32_follow_the_change_lessons(self):
+        titles = {
+            "P2-NUM-29": ("Exchange hundreds, tens and ones", "百、十、个的交换", "百、十、個的交換"),
+            "P2-NUM-30": ("Exchange across a zero", "跨过零来交换", "跨過零來交換"),
+            "P2-NUM-31": ("Work from left to right", "由左至右运算", "由左至右運算"),
+            "P2-NUM-32": ("Explain two changes", "解释两次变化", "解釋兩次變化"),
+        }
+        scenes = {
+            "P2-NUM-29": ["lesson_hook", "column_calc", "column_calc", "steps", "lesson_takeaway"],
+            "P2-NUM-30": ["lesson_hook", "column_calc", "column_calc", "column_calc", "steps", "lesson_takeaway"],
+            "P2-NUM-31": [
+                "lesson_hook", "column_calc", "column_calc", "column_calc", "column_calc", "steps", "lesson_takeaway",
+            ],
+            "P2-NUM-32": ["lesson_hook", "column_calc", "column_calc", "steps", "steps", "lesson_takeaway"],
+        }
+        for name, expected in scenes.items():
+            lesson = load_lesson(P2 / f"{name}.yaml")
+            self.assertEqual(validate(lesson, glyphs=False, source=P2 / f"{name}.yaml"), [], name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            hook = lesson["beats"][0]
+            self.assertEqual(hook.get("grade"), "P2", name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "是", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+        borrow = load_lesson(P2 / "P2-NUM-29.yaml")
+        column = next(beat for beat in borrow["beats"] if beat["id"] == "four-three-two")
+        self.assertEqual((column["a"], column["b"], column.get("pace")), (432, 187, None))
+        self.assertEqual(column["heads"], "places")
+        self.assertEqual(labels_for(column, "en")["total"], 245)
+        self.assertEqual(labels_for(column, "zh")["headers"][1], "十位")
+        check = next(beat for beat in borrow["beats"] if beat["id"] == "check")
+        self.assertEqual(labels_for(check, "en")["total"], 432)
+        self.assertEqual(check.get("hold"), "rest")
+        self.assertEqual(step_count(check), 5)
+        self.assertIn("432", check["s4_en"])
+        self.assertIn("187", check["s5_en"])
+        self.assertTrue(check["s5_zh"].startswith("差加上187"))
+        self.assertIn("187", check["s5_zh_hk"])
+        zeros = load_lesson(P2 / "P2-NUM-30.yaml")
+        five = next(beat for beat in zeros["beats"] if beat["id"] == "five-hundred")
+        six = next(beat for beat in zeros["beats"] if beat["id"] == "six-hundred")
+        self.assertEqual(five["pace"], "hops")
+        self.assertEqual(column_hop_script([five["a"], five["b"]])[1]["digits"], [0, 10, 4])
+        self.assertEqual(column_hop_script([six["a"], six["b"]])[2]["digits"], [12, 9, 5])
+        self.assertEqual(labels_for(six, "en")["total"], 424)
+        back = next(beat for beat in zeros["beats"] if beat["id"] == "check")
+        self.assertEqual(labels_for(back, "en")["total"], 602)
+        mixed = load_lesson(P2 / "P2-NUM-31.yaml")
+        chains = [beat for beat in mixed["beats"] if beat.get("op") == "chain"]
+        self.assertEqual(
+            [(beat["signs"], beat["a"], beat["b"], beat["c"]) for beat in chains],
+            [("+-", 256, 167, 196), ("-+", 600, 265, 147), ("++", 120, 130, 110), ("--", 800, 226, 185)],
+        )
+        self.assertEqual(
+            [(labels_for(beat, "en")["first"], labels_for(beat, "en")["final"]) for beat in chains],
+            [(423, 227), (335, 482), (250, 360), (574, 389)],
+        )
+        stories = load_lesson(P2 / "P2-NUM-32.yaml")
+        told = [beat for beat in stories["beats"] if beat.get("op") == "chain"]
+        self.assertEqual(labels_for(told[0], "zh")["tag1"], "借走")
+        self.assertEqual(labels_for(told[0], "zh_hk")["tag2"], "還返")
+        self.assertEqual(labels_for(told[0], "en")["final"], 543)
+        self.assertEqual(labels_for(told[1], "zh_hk")["unit"], "張")
+        self.assertEqual((labels_for(told[1], "en")["first"], labels_for(told[1], "en")["final"]), (431, 164))
+        earlier = load_lesson(P2 / "P2-NUM-06.yaml")
+        added = next(beat for beat in earlier["beats"] if beat.get("scene") == "column_calc")
+        self.assertNotIn("heads", added)
+        self.assertEqual(labels_for(added, "zh")["headers"], ["百", "十", "个"])
 
     def test_shape_scenes_draw_points_flats_joins_and_solids(self):
         """New shape scenes stay readable, and a circle has no straight sides."""

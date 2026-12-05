@@ -140,7 +140,7 @@ beats:
   - kind: angle
     a: 120
     reference: true
-  s1_en: Both sides fit the paper corner only when the opening is a right angle.
+  s1_en: Only a right angle fits the paper corner on both sides.
   s1_zh: 只有直角，纸角的两边才会都相合。
   s1_zh_hk: 只有直角，紙角嘅兩邊先會都相合。
   s2_en: Turn it. A right angle stays a right angle.

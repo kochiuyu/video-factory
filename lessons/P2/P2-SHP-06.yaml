@@ -138,9 +138,10 @@ beats:
   cues:
   - kind: angle
     a: 60
+    len: 75
   - kind: angle
     a: 60
-    len: 130
+    len: 160
   - kind: angle
     a: 120
   s1_en: An angle is the opening between two sides.

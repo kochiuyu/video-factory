@@ -1,0 +1,162 @@
+# P2-NUM-37. Mirrors MathQuiz path division / lesson p2-remainders.
+# Official titles: "Name the quotient and remainder" / "认识商与余数" / "認識商與餘數".
+# 14 ÷ 3 = 4 remainder 2. 14 is the dividend, ÷ the division sign, 3 the divisor, 4 the quotient, 2 the remainder.
+# A record of 3 remainder 5 is unfinished. Five leftovers make one more group of 3. The remainder is 2, smaller than 3.
+# 3 ÷ 5 is quotient 0, remainder 3. 24 ÷ 6 uses 6 × 4 = 24: quotient 4, remainder 0.
+# A remainder may be 0, but it must be smaller than the divisor.
+# https://github.com/kochiuyu/mathquiz p2-division-data.js (id p2-remainders, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-37
+title_en: Name the quotient and remainder
+title_zh: 认识商与余数
+title_zh_hk: 認識商與餘數
+duration_target_s: 77
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: counters
+  grade: P2
+  seconds: 7
+  title_en: Name the quotient and remainder
+  title_zh: 认识商与余数
+  title_zh_hk: 認識商與餘數
+  s1_en: 14 ÷ 3. What is the quotient, and what is the remainder?
+  s1_zh: 14÷3。商是多少，余数是多少？
+  s1_zh_hk: 14÷3。商係幾多，餘數係幾多呀？
+
+- id: fourteen
+  visual: animated
+  scene: share_groups
+  read: names
+  mode: group
+  part: left
+  n: 14
+  d: 3
+  seconds: 13
+  s1_en: 14 counters. Put 3 in each group. 14 is the dividend. That is the total.
+  s1_zh: 14个圆片，每组放3个。14是被除数，就是总数。
+  s1_zh_hk: 14個圓片，每組放3個。14係被除數，就係總數。
+  s2_en: ÷ is the division sign. 3 is the divisor. We made 4 groups. 4 is the quotient.
+  s2_zh: ÷是除号。3是除数。分成4组。4是商。
+  s2_zh_hk: ÷係除號。3係除數。分成4組。4係商。
+  s3_en: 2 counters are left. 2 is the remainder. 14 ÷ 3 = 4 remainder 2.
+  s3_zh: 剩下2个。2是余数。14÷3=4余2。
+  s3_zh_hk: 剩低2個。2係餘數。14÷3=4餘2。
+
+- id: unfinished
+  visual: animated
+  scene: share_groups
+  read: open
+  mode: group
+  part: left
+  n: 14
+  d: 3
+  seconds: 13
+  s1_en: Someone wrote 14 ÷ 3 = 3 remainder 5. That record is not finished.
+  s1_zh: 有人把14÷3写成商3余5。这样还没分完。
+  s1_zh_hk: 有人把14÷3寫成商3餘5。咁樣未分完。
+  s2_en: 5 leftovers can make one more group of 3.
+  s2_zh: 剩下的5个，还可以再分一组3个。
+  s2_zh_hk: 剩低嘅5個，仲可以再分一組3個。
+  s3_en: Now there are 4 groups. The remainder is 2, and 2 is smaller than 3.
+  s3_zh: 现在有4组。余数是2，2比3小。
+  s3_zh_hk: 而家有4組。餘數係2，2比3細。
+
+- id: three-five
+  visual: animated
+  scene: share_groups
+  read: names
+  mode: group
+  part: left
+  n: 3
+  d: 5
+  seconds: 11
+  s1_en: Now 3 counters. Can we make a full group of 5?
+  s1_zh: 现在有3个圆片。能不能分成完整的一组5个？
+  s1_zh_hk: 而家有3個圓片。可唔可以分成完整嘅一組5個？
+  s2_en: No. There is no full group of 5. The quotient is 0.
+  s2_zh: 不能。没有完整的一组。商是0。
+  s2_zh_hk: 唔可以。冇完整嘅一組。商係0。
+  s3_en: All 3 are the remainder. 3 ÷ 5 = 0 remainder 3.
+  s3_zh: 3个都是余数。3÷5=0余3。
+  s3_zh_hk: 3個都係餘數。3÷5=0餘3。
+
+- id: twenty-four
+  visual: animated
+  scene: share_groups
+  read: names
+  mode: group
+  part: fair
+  n: 24
+  d: 6
+  seconds: 12
+  s1_en: 24 counters. Put 6 in each group.
+  s1_zh: 24个圆片，每组放6个。
+  s1_zh_hk: 24個圓片，每組放6個。
+  s2_en: 6 × 4 = 24. That makes 4 groups.
+  s2_zh: 6乘4等于24。分成4组。
+  s2_zh_hk: 6乘4等於24。分成4組。
+  s3_en: Nothing is left. The quotient is 4, and the remainder is 0. A remainder can be 0, and it must be smaller than the divisor.
+  s3_zh: 没有剩下的。商是4，余数是0。余数可以是0，但一定要比除数小。
+  s3_zh_hk: 冇剩低。商係4，餘數係0。餘數可以係0，但一定要比除數細。
+
+- id: labels
+  visual: steps
+  layout: rows
+  seconds: 8
+  kicker_en: Your counters
+  kicker_zh: 你的圆片
+  kicker_zh_hk: 你嘅圓片
+  title_en: Finish the groups
+  title_zh: 把组分完
+  title_zh_hk: 將組分完
+  step1_en: Build 3 groups and 5 left
+  step1_zh: 摆成3组，再加5个
+  step1_zh_hk: 擺成3組，再加5個
+  step2_en: Make one more group
+  step2_zh: 再分一组
+  step2_zh_hk: 再分一組
+  step3_en: Write the four names
+  step3_zh: 写下四个名称
+  step3_zh_hk: 寫低四個名稱
+  s1_en: Build 14 ÷ 3 as 3 groups and 5 leftovers.
+  s1_zh: 把14÷3摆成3组，再加5个剩下的。
+  s1_zh_hk: 把14÷3擺成3組，再加5個剩低嘅。
+  s2_en: Make one more group of 3. Say why the first record was not finished.
+  s2_zh: 再分一组3个。说说为什么刚才还没分完。
+  s2_zh_hk: 再分一組3個。講下點解頭先未分完。
+  s3_en: On your drawing, label the dividend, the divisor, the quotient, and the remainder.
+  s3_zh: 在你的图上，标出被除数、除数、商和余数。
+  s3_zh_hk: 喺你幅圖上面，標出被除數、除數、商同餘數。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: counters
+  seconds: 13
+  title_en: Name the quotient and remainder
+  title_zh: 认识商与余数
+  title_zh_hk: 認識商與餘數
+  cues:
+  - kind: tiles
+    values: [14, 4, 2]
+  - kind: tiles
+    values: [3, 5, 2]
+  - kind: tiles
+    values: [3, 0, 3]
+  - kind: tiles
+    values: [24, 4, 0]
+  s1_en: 14 ÷ 3 = 4 remainder 2. 14 is the dividend, 3 the divisor, 4 the quotient, 2 the remainder.
+  s1_zh: 14÷3=4余2。14是被除数，3是除数，4是商，2是余数。
+  s1_zh_hk: 14÷3=4餘2。14係被除數，3係除數，4係商，2係餘數。
+  s2_en: 3 remainder 5 is not finished. The remainder is 2, smaller than 3.
+  s2_zh: 商3余5还没分完。余数是2，比3小。
+  s2_zh_hk: 商3餘5未分完。餘數係2，比3細。
+  s3_en: 3 ÷ 5 = 0 remainder 3.
+  s3_zh: 3÷5=0余3。
+  s3_zh_hk: 3÷5=0餘3。
+  s4_en: 24 ÷ 6 = 4 remainder 0. A remainder can be 0.
+  s4_zh: 24÷6=4余0。余数可以是0。
+  s4_zh_hk: 24÷6=4餘0。餘數可以係0。

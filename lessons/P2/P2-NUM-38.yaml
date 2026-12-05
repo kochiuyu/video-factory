@@ -1,0 +1,137 @@
+# P2-NUM-38. Mirrors MathQuiz path division / lesson p2-divcheck.
+# Official titles: "Use multiplication to check" / "用乘法验算" / "用乘法驗算".
+# Three groups of 4 make 12, so 12 ÷ 3 = 4 and 12 ÷ 4 = 3.
+# 17 ÷ 5: 5 × 3 = 15, then 15 + 2 = 17. Either factor order, and do not forget the remainder.
+# 8 ÷ 2 is 4 remainder 0. 2 ÷ 8 is 0 remainder 2. Division does not swap like multiplication.
+# https://github.com/kochiuyu/mathquiz p2-division-data.js (id p2-divcheck, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-38
+title_en: Use multiplication to check
+title_zh: 用乘法验算
+title_zh_hk: 用乘法驗算
+duration_target_s: 66
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: counters
+  grade: P2
+  seconds: 7
+  title_en: Use multiplication to check
+  title_zh: 用乘法验算
+  title_zh_hk: 用乘法驗算
+  s1_en: Three groups of 4. Which two division facts can we write?
+  s1_zh: 3组，每组4个。可以写哪两条除法？
+  s1_zh_hk: 3組，每組4個。可以寫邊兩條除法呀？
+
+- id: array
+  visual: animated
+  scene: share_groups
+  read: array
+  mode: group
+  part: fair
+  n: 12
+  d: 4
+  seconds: 13
+  s1_en: Three groups of 4 make 12. Use the same counters for both facts.
+  s1_zh: 3组，每组4个，一共12个。同一批圆片，写出两条除法。
+  s1_zh_hk: 3組，每組4個，一共12個。同一批圓片，寫出兩條除法。
+  s2_en: 12 ÷ 3 = 4. Here 3 counts the groups.
+  s2_zh: 12÷3=4。这里的3是组的个数。
+  s2_zh_hk: 12÷3=4。呢度嘅3係組嘅數目。
+  s3_en: 12 ÷ 4 = 3. Here 4 counts how many are in each group.
+  s3_zh: 12÷4=3。这里的4是每组的个数。
+  s3_zh_hk: 12÷4=3。呢度嘅4係每組嘅個數。
+
+- id: check
+  visual: animated
+  scene: share_groups
+  read: check
+  mode: group
+  part: left
+  n: 17
+  d: 5
+  seconds: 13
+  s1_en: 17 ÷ 5. 3 full groups use 5 × 3 = 15 counters.
+  s1_zh: 17÷5。3个完整的组用了5乘3，等于15个。
+  s1_zh_hk: 17÷5。3個完整嘅組用咗5乘3，等於15個。
+  s2_en: 3 × 5 is also 15. The two orders give the same product.
+  s2_zh: 3乘5也是15。两个数交换位置，积一样。
+  s2_zh_hk: 3乘5都係15。兩個數掉轉，積一樣。
+  s3_en: Add the 2 left. 15 + 2 = 17. Do not forget the remainder.
+  s3_zh: 再加上剩下的2个。15+2=17。不要漏掉余数。
+  s3_zh_hk: 再加返剩低嘅2個。15+2=17。唔好漏咗餘數。
+
+- id: swap
+  visual: animated
+  scene: share_groups
+  read: pair
+  mode: group
+  n: 8
+  d: 2
+  also: [2, 8]
+  seconds: 13
+  s1_en: 8 ÷ 2. 4 groups of 2 use every counter. 4 remainder 0.
+  s1_zh: 8÷2。4组，每组2个，全部用完。商4，余0。
+  s1_zh_hk: 8÷2。4組，每組2個，全部用晒。商4，餘0。
+  s2_en: 2 ÷ 8. 2 counters cannot make a group of 8. 0 remainder 2.
+  s2_zh: 2÷8。2个圆片不能分成一组8个。商0，余2。
+  s2_zh_hk: 2÷8。2個圓片唔可以分成一組8個。商0，餘2。
+  s3_en: The results are not the same. Division does not swap like multiplication.
+  s3_zh: 两个结果不一样。除法不能像乘法那样交换。
+  s3_zh_hk: 兩個結果唔同。除法唔可以好似乘法咁掉轉。
+
+- id: build
+  visual: steps
+  layout: rows
+  seconds: 8
+  kicker_en: Same counters
+  kicker_zh: 同一批圆片
+  kicker_zh_hk: 同一批圓片
+  title_en: Check with the counters
+  title_zh: 用圆片验算
+  title_zh_hk: 用圓片驗算
+  step1_en: Build the rectangle
+  step1_zh: 摆成长方形
+  step1_zh_hk: 擺成長方形
+  step2_en: Put all 17 back
+  step2_zh: 把17个都摆回
+  step2_zh_hk: 把17個都擺返
+  step3_en: Compare 8 ÷ 2 and 2 ÷ 8
+  step3_zh: 比较8÷2和2÷8
+  step3_zh_hk: 比較8÷2同2÷8
+  s1_en: Build a rectangle. Write the multiplication and both division facts.
+  s1_zh: 摆一个长方形。写下乘法和两条除法。
+  s1_zh_hk: 擺一個長方形。寫低乘法，同兩條除法。
+  s2_en: Check 17 ÷ 5. Put all 17 counters back, including the leftovers.
+  s2_zh: 验算17÷5。把17个圆片都摆回去，包括剩下的。
+  s2_zh_hk: 驗算17÷5。把17個圓片都擺返，包括剩低嘅。
+  s3_en: Then show why 8 ÷ 2 and 2 ÷ 8 are different.
+  s3_zh: 再演示为什么8÷2和2÷8不同。
+  s3_zh_hk: 再演示8÷2同2÷8點解唔同。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: counters
+  seconds: 12
+  title_en: Use multiplication to check
+  title_zh: 用乘法验算
+  title_zh_hk: 用乘法驗算
+  cues:
+  - kind: tiles
+    values: [3, 4, 12]
+  - kind: tiles
+    values: [5, 3, 2, 17]
+  - kind: tiles
+    values: [8, 2, 4, 0]
+  s1_en: 3 groups of 4 make 12. 12 ÷ 3 = 4 and 12 ÷ 4 = 3.
+  s1_zh: 3组，每组4个，共12个。12÷3=4，12÷4=3。
+  s1_zh_hk: 3組，每組4個，共12個。12÷3=4，12÷4=3。
+  s2_en: 17 ÷ 5. 5 × 3 + 2 = 17.
+  s2_zh: 17÷5。5乘3加2等于17。
+  s2_zh_hk: 17÷5。5乘3加2等於17。
+  s3_en: 8 ÷ 2 = 4 remainder 0. 2 ÷ 8 = 0 remainder 2.
+  s3_zh: 8÷2=4余0。2÷8=0余2。
+  s3_zh_hk: 8÷2=4餘0。2÷8=0餘2。

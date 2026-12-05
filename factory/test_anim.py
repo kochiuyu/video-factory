@@ -1667,14 +1667,17 @@ class SceneRegistryTest(unittest.TestCase):
                 "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
                 "estimate_group", "row_match", "place_sum", "column_calc", "equal_groups",
+                "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "object_place",
-                "measure_line", "coin_row", "day_time",
+                "measure_line", "coin_row", "money_change", "day_time",
                 "lesson_hook", "lesson_takeaway",
             ],
         )
         self.assertEqual(REGISTRY["one_ten"].steps, 4)
         self.assertEqual(REGISTRY["count_objects"].steps, 3)
         self.assertEqual(REGISTRY["number_track"].steps, 3)
+        self.assertEqual(REGISTRY["share_groups"].steps, 3)
+        self.assertEqual(REGISTRY["money_change"].steps, 3)
         self.assertEqual(scene_problems({"visual": "title_card", "scene": "nope"}), [])
 
     def _spoken(self, **extra):
@@ -4419,6 +4422,274 @@ class SceneRegistryTest(unittest.TestCase):
             for i, a in enumerate(ink):
                 for b in ink[i + 1:]:
                     self.assertFalse(overlaps(a, b), f"{a.text} overlaps {b.text}")
+
+    def test_money_change_and_share_groups_keep_the_official_numbers(self):
+        change = self._spoken(
+            scene="money_change", part="change",
+            paid=[10, 0], price=[3, 80], regroup=[9, 100], left=[6, 20],
+        )
+        self.assertEqual(scene_problems(change), [])
+        rows = labels_for(change, "en")["rows"]
+        self.assertEqual(rows[2]["lines"][0]["dollars"], 6)
+        self.assertEqual(rows[2]["lines"][0]["cents"], 20)
+        self.assertTrue(rows[1]["lines"][0]["gold"])
+        self.assertEqual(rows[1]["lines"][0]["note"], "1 dollar = 100 cents")
+        self.assertEqual(labels_for(change, "zh_hk")["rows"][1]["lines"][0]["note"], "1元 = 100分")
+        self.assertTrue(scene_problems(self._spoken(
+            scene="money_change", part="change",
+            paid=[10, 0], price=[3, 80], regroup=[8, 200], left=[6, 20],
+        )))
+        count = self._spoken(
+            scene="money_change", part="count",
+            price=[3, 80], hops=[[0, 20], [6, 0]], paid=[10, 0],
+        )
+        self.assertEqual(scene_problems(count), [])
+        paid = labels_for(count, "zh")["rows"][2]["lines"][0]
+        self.assertEqual((paid["dollars"], paid["cents"]), (10, 0))
+        self.assertIn("6", paid["sign"])
+        spend = self._spoken(
+            scene="money_change", part="spend",
+            start=[20, 0], first=[6, 70], after=[13, 30],
+            regroup=[12, 130], second=[4, 50], left=[8, 80],
+        )
+        self.assertEqual(scene_problems(spend), [])
+        left = labels_for(spend, "en")["rows"][2]["lines"][1]
+        self.assertEqual((left["dollars"], left["cents"]), (8, 80))
+        self.assertTrue(labels_for(spend, "zh_hk")["rows"][1]["lines"][0]["gold"])
+        self.assertTrue(scene_problems(self._spoken(
+            scene="money_change", part="spend",
+            start=[20, 0], first=[6, 70], after=[13, 30],
+            regroup=[12, 130], second=[4, 50], left=[8, 70],
+        )))
+        fair = self._spoken(scene="share_groups", mode="share", part="fair", n=12, d=3)
+        self.assertEqual(scene_problems(fair), [])
+        shared = labels_for(fair, "en")
+        self.assertEqual((shared["each"], shared["groups"], shared["left"]), (4, 3, 0))
+        self.assertEqual(shared["equation"], "12 ÷ 3 = 4")
+        left_share = self._spoken(scene="share_groups", mode="share", part="left", n=14, d=3)
+        self.assertEqual(scene_problems(left_share), [])
+        aside = labels_for(left_share, "zh_hk")
+        self.assertEqual((aside["each"], aside["left"]), (4, 2))
+        self.assertEqual(aside["equation"], "")
+        self.assertEqual(aside["aside"], "唔夠再分")
+        grouped = self._spoken(scene="share_groups", mode="group", part="fair", n=12, d=3)
+        self.assertEqual(labels_for(grouped, "zh")["equation"], "12 ÷ 3 = 4")
+        self.assertEqual(labels_for(grouped, "en")["groups"], 4)
+        loose = self._spoken(scene="share_groups", mode="group", part="left", n=14, d=3)
+        self.assertEqual(scene_problems(loose), [])
+        self.assertEqual(labels_for(loose, "en")["aside"], "Not a full group")
+        self.assertEqual(labels_for(loose, "zh_hk")["line_b"], "剩2個")
+        self.assertTrue(scene_problems(self._spoken(
+            scene="share_groups", mode="share", part="fair", n=14, d=3,
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="share_groups", mode="group", part="left", n=12, d=3,
+        )))
+        self.assertEqual(scene_problems(self._spoken(
+            scene="coin_row", part="show", coins=[10, 20, 50], focus=0,
+        )), [])
+
+    def test_p2_num_33_to_36_change_and_share_lessons(self):
+        titles = {
+            "P2-NUM-33": ("Give change in dollars and cents", "用元和分找赎", "用元和分找贖"),
+            "P2-NUM-34": ("Estimate, calculate and compare", "估算、计算及比较", "估算、計算及比較"),
+            "P2-NUM-35": ("Share equally: how many in each?", "平均分配：每份多少？", "平均分配：每份多少？"),
+            "P2-NUM-36": ("Make groups: how many groups?", "按每组数分组：有多少组？", "按每組數分組：有多少組？"),
+        }
+        scenes = {
+            "P2-NUM-33": ["lesson_hook", "money_change", "money_change", "money_change", "steps", "lesson_takeaway"],
+            "P2-NUM-34": [
+                "lesson_hook", "steps", "column_calc", "steps", "column_calc", "steps", "steps", "lesson_takeaway",
+            ],
+            "P2-NUM-35": ["lesson_hook", "share_groups", "share_groups", "steps", "lesson_takeaway"],
+            "P2-NUM-36": ["lesson_hook", "share_groups", "share_groups", "steps", "lesson_takeaway"],
+        }
+        for name, expected in scenes.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertNotIn("format", lesson, name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "是", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            leaked = sorted({ch for ch in cantonese if ch in LEAK})
+            self.assertEqual(leaked, [], name)
+        money = load_lesson(P2 / "P2-NUM-33.yaml")
+        ruler = next(beat for beat in money["beats"] if beat["id"] == "ruler")
+        self.assertEqual(labels_for(ruler, "en")["rows"][2]["lines"][0]["cents"], 20)
+        buys = next(beat for beat in money["beats"] if beat["id"] == "two-buys")
+        self.assertEqual(labels_for(buys, "en")["rows"][2]["lines"][1]["dollars"], 8)
+        self.assertTrue(labels_for(buys, "zh")["rows"][1]["lines"][0]["gold"])
+        estimate = load_lesson(P2 / "P2-NUM-34.yaml")
+        exact = next(beat for beat in estimate["beats"] if beat["id"] == "exact")
+        self.assertNotIn("heads", exact)
+        self.assertNotIn("pace", exact)
+        self.assertEqual(labels_for(exact, "en")["total"], 502)
+        mixed = next(beat for beat in estimate["beats"] if beat["id"] == "mixed")
+        self.assertEqual((labels_for(mixed, "en")["first"], labels_for(mixed, "en")["final"]), (404, 501))
+        order = next(beat for beat in estimate["beats"] if beat["id"] == "same-order")
+        self.assertIn("198", order["s3_en"])
+        self.assertIn("97", order["s3_zh_hk"])
+        share = load_lesson(P2 / "P2-NUM-35.yaml")
+        twelve = next(beat for beat in share["beats"] if beat["id"] == "twelve")
+        fourteen = next(beat for beat in share["beats"] if beat["id"] == "fourteen")
+        self.assertEqual(labels_for(twelve, "en")["each"], 4)
+        self.assertEqual(labels_for(fourteen, "en")["left"], 2)
+        self.assertNotIn("remainder", _beat_lines(share, "en").lower())
+        self.assertNotIn("餘數", _beat_lines(share, "zh_hk"))
+        group = load_lesson(P2 / "P2-NUM-36.yaml")
+        made = next(beat for beat in group["beats"] if beat["id"] == "twelve")
+        loose = next(beat for beat in group["beats"] if beat["id"] == "fourteen")
+        self.assertEqual(labels_for(made, "en")["groups"], 4)
+        self.assertEqual(labels_for(loose, "zh_hk")["aside"], "唔夠一組")
+        self.assertNotIn("餘數", _beat_lines(group, "zh_hk"))
+
+    def test_money_change_and_share_groups_draw_in_both_frames(self):
+        """Dollars stay readable, trays fill evenly, and a leftover stays outside."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def beat(**extra):
+            row = {
+                "visual": "animated",
+                "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+                "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+                "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+            }
+            row.update(extra)
+            return row
+
+        def limits():
+            from manim import config
+            from mux import caption_safe_top
+
+            ph = int(config.pixel_height)
+            pw = int(config.pixel_width)
+            portrait = ph > pw
+            floor = ((56.0 if portrait else 48.0) * (ph / (1920.0 if portrait else 1080.0))) / (
+                ph / float(config.frame_height)
+            )
+            fh = float(config.frame_height)
+            fw = float(config.frame_width)
+            safe_px = caption_safe_top(ph)
+            bottom = fh / 2 - (safe_px / float(ph)) * fh + 0.12
+            top = fh / 2 - 0.28
+            return floor, (-fw / 2 + 0.4, fw / 2 - 0.4, bottom, top)
+
+        def render(spec, w, h, durs):
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 8,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                floor, box = limits()
+                scene = _make_scene({"scene": spec["scene"], "lang": "en", "labels": labels_for(spec, "en")}, durs)
+                scene.render(preview=False)
+            return scene, floor, box
+
+        def inside(mob, box):
+            left, right, bot, top = box
+            return (
+                float(mob.get_left()[0]) >= left - 0.08
+                and float(mob.get_right()[0]) <= right + 0.08
+                and float(mob.get_bottom()[1]) >= bot - 0.08
+                and float(mob.get_top()[1]) <= top + 0.08
+            )
+
+        def in_box(dot, tray):
+            return (
+                float(tray.get_left()[0]) - 0.02 <= float(dot.get_center()[0]) <= float(tray.get_right()[0]) + 0.02
+                and float(tray.get_bottom()[1]) - 0.02 <= float(dot.get_center()[1]) <= float(tray.get_top()[1]) + 0.02
+            )
+
+        change = beat(
+            scene="money_change", part="change",
+            paid=[10, 0], price=[3, 80], regroup=[9, 100], left=[6, 20],
+        )
+        spend = beat(
+            scene="money_change", part="spend",
+            start=[20, 0], first=[6, 70], after=[13, 30],
+            regroup=[12, 130], second=[4, 50], left=[8, 80],
+        )
+        shared = beat(scene="share_groups", mode="share", part="left", n=14, d=3)
+        grouped = beat(scene="share_groups", mode="group", part="left", n=14, d=3)
+        for frame in ((1920, 1080), (1080, 1920)):
+            opened, _floor, _box = render(change, *frame, [0.4, 0, 0])
+            self.assertEqual(
+                [round(float(next(m for m in row.get_family() if hasattr(m, "text")).fill_opacity), 2) for row in opened.vf_rows],
+                [1.0, 0.0, 0.0],
+                frame,
+            )
+            scene, floor, box = render(spend, *frame, [0.4, 0.4, 0.4])
+            texts = [m for row in scene.vf_rows for m in row.get_family() if hasattr(m, "text")]
+            self.assertGreaterEqual(min(float(m.height) for m in texts), floor - 0.01, frame)
+            self.assertGreaterEqual(float(scene.vf_title.height), floor - 0.01, frame)
+            self.assertTrue(inside(scene.vf_picture, box), frame)
+            self.assertTrue(inside(scene.vf_title, box), frame)
+            golds = [
+                (line.vf_cents.text, line.vf_gold)
+                for row in scene.vf_rows
+                for line in row.vf_lines
+            ]
+            renamed = [
+                (line.vf_cents.text, line.vf_gold)
+                for row in opened.vf_rows
+                for line in row.vf_lines
+            ]
+            self.assertIn(("100", True), renamed, frame)
+            self.assertIn(("130", True), golds, frame)
+            self.assertIn(("80", False), golds, frame)
+            share_scene, share_floor, share_box = render(shared, *frame, [0.4, 0.4, 0.4])
+            counts = [sum(in_box(dot, tray) for dot in share_scene.vf_dots) for tray in share_scene.vf_trays]
+            self.assertEqual(counts, [4, 4, 4], frame)
+            self.assertEqual(len(share_scene.vf_loose), 2, frame)
+            self.assertTrue(all(not any(in_box(dot, tray) for tray in share_scene.vf_trays) for dot in share_scene.vf_loose))
+            self.assertGreaterEqual(float(share_scene.vf_line_a.height), share_floor - 0.01, frame)
+            self.assertTrue(inside(share_scene.vf_picture, share_box), frame)
+            self.assertTrue(inside(share_scene.vf_footer, share_box), frame)
+            group_scene, _gfloor, _gbox = render(grouped, *frame, [0.4, 0.4, 0.4])
+            per_ring = [
+                sum(
+                    float(ring.get_left()[0]) <= float(dot.get_center()[0]) <= float(ring.get_right()[0])
+                    and float(ring.get_bottom()[1]) <= float(dot.get_center()[1]) <= float(ring.get_top()[1])
+                    for dot in group_scene.vf_dots
+                )
+                for ring in group_scene.vf_rings
+            ]
+            self.assertEqual(per_ring, [3, 3, 3, 3], frame)
+            self.assertTrue(all(
+                not any(
+                    float(ring.get_left()[0]) <= float(dot.get_center()[0]) <= float(ring.get_right()[0])
+                    and float(ring.get_bottom()[1]) <= float(dot.get_center()[1]) <= float(ring.get_top()[1])
+                    for ring in group_scene.vf_rings
+                )
+                for dot in group_scene.vf_loose
+            ))
+            hidden, _, _ = render(grouped, *frame, [0.4, 0, 0])
+            self.assertEqual([round(float(ring.get_stroke_opacity()), 2) for ring in hidden.vf_rings], [0.0, 0.0, 0.0, 0.0])
 
     def test_p2_num_29_to_32_follow_the_change_lessons(self):
         titles = {

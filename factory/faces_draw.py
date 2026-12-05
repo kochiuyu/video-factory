@@ -423,8 +423,8 @@ def _shift_clear(mob, blocker, portrait: bool):
     from manim import DOWN, RIGHT
 
     direction = DOWN if portrait else RIGHT
-    for _ in range(12):
-        if not _overlap(mob, blocker, 0.08):
+    for _ in range(24):
+        if not _overlap(mob, blocker, 0.18):
             break
         mob.shift(direction * 0.08)
 
@@ -489,9 +489,15 @@ def face_card(spec: dict, write, floor: float, portrait: bool, labels_now: bool 
     if spec.get("outline"):
         outline = _flat_trace(family, count)
         outline.next_to(shown, DOWN if portrait else RIGHT, buff=0.36)
-        _shift_clear(outline, shown, portrait)
+        # A base label can sit on the same side as a stacked trace. Push the
+        # paper past the label so B or B′ stays on the solid.
+        blockers = [shown]
         if upright is not None:
-            _shift_clear(outline, upright, portrait)
+            blockers.append(upright)
+        if not stick:
+            blockers.extend(extras)
+        for blocker in blockers:
+            _shift_clear(outline, blocker, portrait)
         if spec.get("view"):
             caption = write(str(spec.get("view_word") or "View"), 36)
             _fit_floor(caption, floor)

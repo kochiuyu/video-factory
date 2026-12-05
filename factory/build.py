@@ -59,6 +59,7 @@ from langs import (  # noqa: E402
 from mux import (  # noqa: E402
     CAP_TIME_WEIGHT,
     CAP_TIME_WORDS,
+    caption_lines_for,
     caption_pages,
     concat_clips,
     holds_for_pages,
@@ -656,6 +657,41 @@ def build(
         caption_preview=caption_preview, wanted_cells=wanted_cells, match_titles=match_titles,
         theme_name=theme_name, report=report,
     )
+    with caption_lines_for(lesson):
+        return _assemble_lesson(
+            lesson_path, lesson, out_dir, cells, theme, tracks, out_root,
+            label_lang=label_lang, match_titles=match_titles,
+            tts=tts, force_tts=force_tts, slides_only=slides_only,
+            caption_preview=caption_preview, progress_bar=progress_bar,
+            stage_cards=stage_cards, experiment_pack=experiment_pack,
+            pack_speeds=pack_speeds, pack_nocap=pack_nocap,
+            write_pdfs=write_pdfs, report=report,
+        )
+
+
+def _assemble_lesson(
+    lesson_path: Path,
+    lesson: dict,
+    out_dir: Path,
+    cells: dict,
+    theme,
+    tracks,
+    out_root: Path,
+    *,
+    label_lang: str,
+    match_titles: bool,
+    tts: bool,
+    force_tts: bool,
+    slides_only: bool,
+    caption_preview: bool,
+    progress_bar: bool,
+    stage_cards: bool,
+    experiment_pack: bool,
+    pack_speeds: list[float] | None,
+    pack_nocap: bool,
+    write_pdfs: bool,
+    report: BuildReport | None,
+) -> list[Path]:
     langs = list(dict.fromkeys(voice for voice, _, _ in cells.values()))
     audio_root = out_dir / "audio"
     _attach_log(out_dir, lesson.get("id", lesson_path.stem), out_root)

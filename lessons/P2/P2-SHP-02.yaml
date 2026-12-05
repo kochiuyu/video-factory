@@ -13,6 +13,7 @@ title_zh: 找出柱体的底与侧面
 title_zh_hk: 找出柱體的底與側面
 duration_target_s: 75
 clock: own
+caption_lines: 2
 beats:
 - id: hook
   visual: animated

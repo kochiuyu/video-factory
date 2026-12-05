@@ -7569,6 +7569,11 @@ class SolidFacesTest(unittest.TestCase):
                     self.assertFalse(boxes_overlap(left, right), beat.get("family"))
                 for outline in scene.vf_outlines:
                     self.assertFalse(boxes_overlap(outline, solid, pad=0.08))
+                    for tag in scene.vf_tags:
+                        self.assertFalse(
+                            boxes_overlap(tag, outline, pad=0.02),
+                            (beat.get("family"), size),
+                        )
                     trace = outline.vf_trace
                     self.assertGreater(len(list(trace)), 2)
                     for piece in trace:
@@ -7595,6 +7600,28 @@ class SolidFacesTest(unittest.TestCase):
             self.assertGreater(float(tag.get_bottom()[1]), divider_y)
         for tag in tall.vf_cards[1].vf_tags:
             self.assertLess(float(tag.get_top()[1]), divider_y)
+        for card in tall.vf_cards:
+            if card.vf_outline is None:
+                continue
+            for tag in card.vf_tags:
+                self.assertFalse(boxes_overlap(tag, card.vf_outline, pad=0.02))
+
+        rounds = self._spoken(scene="solid_faces", items=[
+            {"family": "cylinder"},
+            {"family": "cone"},
+        ])
+        cans = render(rounds, 540, 960)
+        self.assertEqual(len(cans.vf_solids), 2)
+        for card, solid in zip(cans.vf_cards, cans.vf_solids):
+            texts = " ".join(str(getattr(tag, "text", "") or "") for tag in card.vf_tags)
+            self.assertIn("B", texts)
+            self.assertIn("C", texts)
+            for tag in card.vf_tags:
+                self.assertFalse(boxes_overlap(tag, solid))
+        cylinder_text = " ".join(str(getattr(tag, "text", "") or "") for tag in cans.vf_cards[0].vf_tags)
+        cone_text = " ".join(str(getattr(tag, "text", "") or "") for tag in cans.vf_cards[1].vf_tags)
+        self.assertIn("B′", cylinder_text)
+        self.assertNotIn("B′", cone_text)
 
     def test_p2_shp_01_to_05_follow_the_official_face_lessons(self):
         titles = {
@@ -7605,7 +7632,7 @@ class SolidFacesTest(unittest.TestCase):
             "P2-SHP-05": ("Turn, compare and explain", "转动、比较与解释", "轉動、比較與解釋"),
         }
         scenes = {
-            "P2-SHP-01": ["lesson_hook", "solid_faces", "steps", "steps", "steps", "lesson_takeaway"],
+            "P2-SHP-01": ["lesson_hook", "solid_faces", "solid_faces", "solid_faces", "steps", "lesson_takeaway"],
             "P2-SHP-02": ["lesson_hook", "solid_faces", "solid_faces", "solid_faces", "steps", "lesson_takeaway"],
             "P2-SHP-03": ["lesson_hook", "solid_faces", "solid_faces", "solid_faces", "steps", "lesson_takeaway"],
             "P2-SHP-04": ["lesson_hook", "solid_faces", "solid_faces", "solid_faces", "steps", "lesson_takeaway"],
@@ -7628,6 +7655,7 @@ class SolidFacesTest(unittest.TestCase):
                 name,
             )
             self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
             cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
             for banned in ("嗎", "吗", "是", "这", "没有"):
                 self.assertNotIn(banned, cantonese, name)
@@ -7652,8 +7680,30 @@ class SolidFacesTest(unittest.TestCase):
         surfaces = load_lesson(P2 / "P2-SHP-01.yaml")
         self.assertEqual(
             [beat["id"] for beat in surfaces["beats"] if beat.get("scene") == "solid_faces"],
-            ["trace"],
+            ["trace", "round", "ball"],
         )
+        touch = next(beat for beat in surfaces["beats"] if beat["id"] == "touch")
+        self.assertEqual(touch.get("visual"), "steps")
+        ball = next(beat for beat in surfaces["beats"] if beat["id"] == "ball")
+        self.assertEqual(ball.get("family"), "sphere")
+        self.assertTrue(ball.get("outline"))
+        from mux import caption_lines_for, caption_pages
+
+        sentence = "The flat trace and the whole solid are different things."
+        self.assertEqual(
+            caption_pages(sentence),
+            ["The flat trace and the whole", "solid are different things."],
+        )
+        with caption_lines_for(surfaces):
+            page = caption_pages(sentence)
+            self.assertEqual(len(page), 1)
+            self.assertIn("The flat trace and the whole", page[0])
+            self.assertIn("solid are different things.", page[0])
+            names = caption_pages(
+                "A five-sided base has two names. A pentagonal prism, or a pentagonal pyramid."
+            )
+            self.assertFalse(any("pentagonal\nprism" in page.lower() for page in names))
+        self.assertIsNone(os.environ.get("VF_CAPTION_LINES"))
 
 
 class ShareGroupsReadTest(unittest.TestCase):

@@ -14,6 +14,7 @@ title_zh: 转动、比较与解释
 title_zh_hk: 轉動、比較與解釋
 duration_target_s: 63
 clock: own
+caption_lines: 2
 beats:
 - id: hook
   visual: animated

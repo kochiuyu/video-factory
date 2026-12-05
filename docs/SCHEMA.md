@@ -98,7 +98,7 @@ A lesson uses these cards only by setting the beat `visual` to a `whatis_*` name
 
 An optional beat `kicker_*` replaces the small role label (Definition, Example, Takeaway). Contrast headings stay What it is / What it is not (它是什么 / 它不是什么, 佢係咩 / 佢唔係咩). A bilingual cell (`en+zh`, `en+hk`) keeps the English line at that size and paints the matching Chinese underneath it. `validate.py` does not require `whatis_*` fields on any other visual, and does not require `source_*`.
 
-Every lesson times each language on its own speech, then holds the card for a 0.4 s breath. It does not pad a shorter language up to the longest one, and it does not hold the card for the YAML `seconds` after the line has finished. Mixed cells follow the English speech. `clock: shared` opts into the old shared clock (pad each beat to the longest language; `VF_PAD_CAP` / `--pad-cap` can cap that pad). `clock: own` is an explicit alias for the default. A `whatis_*` lesson uses this same default and can still opt out with `clock: shared`.
+Every lesson times each language on its own speech, then holds the card for a 0.4 s breath. It does not pad a shorter language up to the longest one, and it does not hold the card for the YAML `seconds` after the line has finished. Mixed cells follow the English speech. `clock: shared` opts into the old shared clock (pad each beat to the longest language; `VF_PAD_CAP` / `--pad-cap` can cap that pad). `clock: own` is an explicit alias for the default. Optional `caption_lines` (2 or 3) lets one lesson wrap a spoken sentence inside a single caption card. Omit it and the card stays one line. A `whatis_*` lesson uses this same default and can still opt out with `clock: shared`.
 
 ## Stage speech
 

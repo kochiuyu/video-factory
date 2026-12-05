@@ -14,6 +14,7 @@ title_zh: 按底的形状命名
 title_zh_hk: 按底的形狀命名
 duration_target_s: 73
 clock: own
+caption_lines: 2
 beats:
 - id: hook
   visual: animated
@@ -71,7 +72,7 @@ beats:
     n: 5
     outline: true
     named: true
-  s1_en: A five-sided base gives a pentagonal prism or a pentagonal pyramid.
+  s1_en: A five-sided base has two names. A pentagonal prism, or a pentagonal pyramid.
   s1_zh: 五条边的底，可以是五角柱体，也可以是五角锥体。
   s1_zh_hk: 五條邊嘅底，可以係五角柱體，亦可以係五角錐體。
   s2_en: The base outline alone does not tell you which family.

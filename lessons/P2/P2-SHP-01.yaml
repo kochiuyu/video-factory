@@ -14,6 +14,7 @@ title_zh: 触摸平面与曲面
 title_zh_hk: 觸摸平面與曲面
 duration_target_s: 71
 clock: own
+caption_lines: 2
 beats:
 - id: hook
   visual: animated
@@ -50,24 +51,15 @@ beats:
   s3_zh_hk: 物件都係立體。圖畫只係嗰個平面嘅輪廓。
 
 - id: round
-  visual: steps
-  layout: rows
+  visual: animated
+  scene: solid_faces
   seconds: 12
-  kicker_en: Turn and touch
-  kicker_zh: 转动再摸
-  kicker_zh_hk: 轉吓再摸
   title_en: A can and a cone
   title_zh: 圆柱体和圆锥体
   title_zh_hk: 圓柱體同圓錐體
-  step1_en: Cylinder. Bases B and B′
-  step1_zh: 圆柱体。底B和底B′
-  step1_zh_hk: 圓柱體。底B同底B′
-  step2_en: Cone. One flat base B
-  step2_zh: 圆锥体。一个平底B
-  step2_zh_hk: 圓錐體。一個平底B
-  step3_en: Both have a curved face C
-  step3_zh: 两者都有曲面C
-  step3_zh_hk: 兩個都有曲面C
+  items:
+  - family: cylinder
+  - family: cone
   s1_en: A cylinder has two circular flat bases, B and B′. Turn the model and touch both.
   s1_zh: 圆柱体有两个圆形平面，B和B′。转动模型，两面都摸一摸。
   s1_zh_hk: 圓柱體有兩個圓形平面，B同B′。轉吓模型，兩面都摸吓。
@@ -79,33 +71,23 @@ beats:
   s3_zh_hk: 曲面都要摸。曲面唔係平面。
 
 - id: ball
-  visual: steps
-  layout: rows
+  visual: animated
+  scene: solid_faces
+  family: sphere
+  outline: true
   seconds: 12
-  kicker_en: A sphere
-  kicker_zh: 球体
-  kicker_zh_hk: 球體
   title_en: A curved ball
   title_zh: 一个曲面的球
   title_zh_hk: 一個曲面嘅波
-  step1_en: A sphere has a curved surface
-  step1_zh: 球体有曲面
-  step1_zh_hk: 球體有曲面
-  step2_en: A sphere has no flat base
-  step2_zh: 球体没有平底
-  step2_zh_hk: 球體冇平底
-  step3_en: A drawn circle is not a face
-  step3_zh: 画出的圆不是球上的面
-  step3_zh_hk: 畫出嚟嘅圓唔係波上面
   s1_en: A sphere has a curved surface and no flat base.
   s1_zh: 球体有曲面，没有平底。
   s1_zh_hk: 球體有曲面，冇平底。
-  s2_en: A circle drawn to show a ball is not a flat face on the ball.
-  s2_zh: 用来表示球的圆，不是球上的平面。
-  s2_zh_hk: 用嚟表示波嘅圓，唔係波上面嘅平面。
-  s3_en: Rolling a ball does not name every surface. Touch the ball.
-  s3_zh: 只让球滚动，认不出每一个面。要用手摸。
-  s3_zh_hk: 淨係碌個波，認唔到每一個面。要用手摸。
+  s2_en: The letter C marks that curved surface.
+  s2_zh: 字母C标出那个曲面。
+  s2_zh_hk: 字母C標出嗰個曲面。
+  s3_en: A circle drawn to show a ball is not a flat face on the ball. Rolling does not name every surface.
+  s3_zh: 用来表示球的圆，不是球上的平面。只让球滚动，认不出每一个面。
+  s3_zh_hk: 用嚟表示波嘅圓，唔係波上面嘅平面。淨係碌個波，認唔到每一個面。
 
 - id: touch
   visual: steps

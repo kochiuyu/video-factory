@@ -141,7 +141,7 @@ Authoring, the scenes, caption timing, and the cache live in [docs/ANIMATED_SCEN
 
 `share_groups` takes `mode` (`share` or `group`) and `part` (`fair` or `left`). `n` is 1 to 24 counters. `d` is 2 to 6 trays, or the size of one group. A leftover is set aside and is not named a remainder. Three spoken lines. `equal_groups` and `number_blocks` are unchanged. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
-`column_calc` takes `op` (`add`, `sub`, `pair`, or `chain`). Addition takes two or three numbers from 0 to 999 and stays within 999. Subtraction takes `a` and `b` with `0 <= b <= a <= 999`. A pair takes three numbers and joins the friendly ten first. A chain takes `a`, `b`, `c`, and `signs` (`+-`, `-+`, `++`, or `--`) and keeps both results within 0 to 999. Spoken lines are the setup plus one line per column, three lines for a pair or a chain, or one line per hop when `pace: hops`. `heads: places` is the opt-in heading 十位. `hold: rest` adds one still line after an addition or a subtraction. Omitting `pace`, `heads`, and `hold` keeps the earlier column drawing. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
+`column_calc` takes `op` (`add`, `sub`, `pair`, or `chain`). Addition takes two or three numbers from 0 to 999 and stays within 999. Subtraction takes `a` and `b` with `0 <= b <= a <= 999`. A pair takes three numbers and joins the friendly ten first. A chain takes `a`, `b`, `c`, and `signs` (`+-`, `-+`, `++`, or `--`) and keeps both results within 0 to 999. Spoken lines are the setup plus one line per column, three lines for a pair or a chain, or one line per hop when `pace: hops`. `heads: places` is the opt-in heading 十位. `hold: rest` adds one still line after an addition or a subtraction. `lead: columns` is a subtraction that does not exchange: the heading is Write the columns / 写成竖式 / 寫成直式 instead of Exchange first. Omitting `pace`, `heads`, `hold`, and `lead` keeps the earlier column drawing. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
 `shape_line` takes `part` (`marks`, `lines`, or `routes`). `marks` counts `n` places. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
@@ -157,7 +157,7 @@ Authoring, the scenes, caption timing, and the cache live in [docs/ANIMATED_SCEN
 
 `coin_row` takes `part` (`show`, `pair`, `price`, `total`, `swap`, or `cent`). Coin values are 10, 20, 50, 100, 200, 500, or 1000 cents. A price is whole cents. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
-`money_change` takes `part` (`change`, `count`, or `spend`). Amounts are `[dollars, cents]`. A renamed dollar is 100 cents, so 10 dollars 0 cents becomes 9 dollars 100 cents. Three spoken lines. `coin_row` is unchanged. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
+`money_change` takes `part` (`change`, `count`, or `spend`). Amounts are `[dollars, cents]`. A renamed dollar is 100 cents, so 10 dollars 0 cents becomes 9 dollars 100 cents. English amount lines keep a word space (`Paid 10 dollars 0 cents`). Minus and equals stay the same weight as a column sign. Three spoken lines. `coin_row` is unchanged. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 
 `day_time` takes `mode` (`clock`, `hops`, `week`, `months`, or `calendar`). A clock is an hour from 1 to 12 and minute 0 or 30. A calendar needs a real `year`, `month`, and `day`. Three spoken lines. See [docs/ANIMATED_SCENES.md](ANIMATED_SCENES.md).
 

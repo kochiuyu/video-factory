@@ -8545,8 +8545,31 @@ def _scene_types() -> dict:
                 glyph.scale(target / float(glyph.height))
             return glyph
 
+        def _money_gap(self, line) -> float:
+            """English words take a real space. Chinese units stay close to the digits."""
+            step = _ordinal_label_height()
+            if str(line.get("unit_gap") or "") == "word":
+                return step * 0.62
+            return 0.08
+
+        def _money_operator(self, sign, latin):
+            """A minus or equals at the digit size. Do not stretch a thin bar up to the cap height."""
+            step = _ordinal_label_height()
+            mark = "−" if sign in {"-", "−", "–"} else sign
+            glyph = Text(mark, font=latin, font_size=64, color=NAVY)
+            digit = Text("0", font=latin, font_size=64, color=NAVY)
+            equals = Text("=", font=latin, font_size=64, color=NAVY)
+            if float(digit.height) > 0:
+                scale = step / float(digit.height)
+                glyph.scale(scale)
+                equals.scale(scale)
+            if mark == "−" and float(equals.width) > 0 and float(glyph.width) > 0:
+                glyph.scale_to_fit_width(float(equals.width))
+            return glyph
+
         def _money_amount(self, line, latin, cjk):
             """One line when it fits. Otherwise dollars, then cents, so the floor holds."""
+            gap = self._money_gap(line)
             sign = str(line.get("sign") or "").strip()
             role = str(line.get("role") or "").strip()
             dollars = self._money_text(str(line.get("dollars") if line.get("dollars") is not None else ""), latin, cjk)
@@ -8554,40 +8577,47 @@ def _scene_types() -> dict:
             unit_d = self._money_text(str(line.get("unit_d") or ""), latin, cjk)
             unit_c = self._money_text(str(line.get("unit_c") or ""), latin, cjk)
             cent_box = self._money_chip(cents, gold=bool(line.get("gold")))
+            operator = sign in {"-", "−", "–", "=", "+"}
+
+            def sign_mob():
+                if operator:
+                    return self._money_operator(sign, latin)
+                return self._money_text(sign, latin, cjk)
+
             bits = []
+            sign_piece = None
             if sign:
-                bits.append(self._money_text(sign, latin, cjk))
+                sign_piece = sign_mob()
+                bits.append(sign_piece)
             if role:
                 bits.append(self._money_text(role, latin, cjk))
             bits.extend([dollars, unit_d, cent_box, unit_c])
             wide = VGroup(*bits)
-            wide.arrange(RIGHT, buff=0.08)
+            wide.arrange(RIGHT, buff=gap)
             left, right, _bot, _top = _safe_limits()
             max_w = (right - left) * 0.96
             if float(wide.width) <= max_w:
                 row = wide
                 row.vf_role = bits[0] if role or sign else None
             else:
-                # A hop such as "+ 20 cents" is its own line. A bare − or = stays with the dollars.
-                long_sign = any(ch.isalpha() or ord(ch) > 127 for ch in sign)
+                # A hop such as "+ 20 cents." is its own line. A bare − or = stays with the dollars.
+                long_sign = bool(sign) and not operator
+                index = 1 if sign else 0
                 top_bits = []
                 if sign and not long_sign:
-                    top_bits.append(self._money_text(sign, latin, cjk))
+                    top_bits.append(bits[0])
                 if role:
-                    top_bits.append(self._money_text(role, latin, cjk))
-                dollars = self._money_text(str(line.get("dollars") if line.get("dollars") is not None else ""), latin, cjk)
-                cents = self._money_text(str(line.get("cents") if line.get("cents") is not None else ""), latin, cjk)
-                unit_d = self._money_text(str(line.get("unit_d") or ""), latin, cjk)
-                unit_c = self._money_text(str(line.get("unit_c") or ""), latin, cjk)
-                cent_box = self._money_chip(cents, gold=bool(line.get("gold")))
-                top_bits.extend([dollars, unit_d])
+                    top_bits.append(bits[index])
+                    index += 1
+                top_bits.extend(bits[index:index + 2])
+                bottom_bits = bits[index + 2:]
                 top = VGroup(*top_bits)
-                top.arrange(RIGHT, buff=0.08)
-                bottom = VGroup(cent_box, unit_c)
-                bottom.arrange(RIGHT, buff=0.08)
+                top.arrange(RIGHT, buff=gap)
+                bottom = VGroup(*bottom_bits)
+                bottom.arrange(RIGHT, buff=gap)
                 parts = []
                 if long_sign:
-                    parts.append(self._money_text(sign, latin, cjk))
+                    parts.append(bits[0])
                 parts.extend([top, bottom])
                 row = VGroup(*parts)
                 row.arrange(DOWN, buff=0.04, aligned_edge=LEFT)
@@ -8595,6 +8625,8 @@ def _scene_types() -> dict:
             row.vf_dollars = dollars
             row.vf_cents = cents
             row.vf_gold = bool(line.get("gold"))
+            row.vf_gap = gap
+            row.vf_sign = sign_piece if operator else None
             return row
 
         def _money_chip(self, glyph, gold: bool):

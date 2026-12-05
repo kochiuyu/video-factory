@@ -58,6 +58,7 @@ beats:
   visual: animated
   scene: column_calc
   op: sub
+  lead: columns
   a: 798
   b: 296
   seconds: 14

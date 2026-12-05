@@ -4435,6 +4435,10 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertTrue(rows[1]["lines"][0]["gold"])
         self.assertEqual(rows[1]["lines"][0]["note"], "1 dollar = 100 cents")
         self.assertEqual(labels_for(change, "zh_hk")["rows"][1]["lines"][0]["note"], "1元 = 100分")
+        for row in rows:
+            for line in row["lines"]:
+                self.assertEqual(line["unit_gap"], "word", line)
+        self.assertNotIn("unit_gap", labels_for(change, "zh")["rows"][0]["lines"][0])
         self.assertTrue(scene_problems(self._spoken(
             scene="money_change", part="change",
             paid=[10, 0], price=[3, 80], regroup=[8, 200], left=[6, 20],
@@ -4446,7 +4450,11 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(scene_problems(count), [])
         paid = labels_for(count, "zh")["rows"][2]["lines"][0]
         self.assertEqual((paid["dollars"], paid["cents"]), (10, 0))
-        self.assertIn("6", paid["sign"])
+        self.assertEqual(paid["sign"], "+ 6元")
+        hop = labels_for(count, "en")["rows"][1]["lines"][0]
+        self.assertEqual(hop["sign"], "+ 20 cents.")
+        self.assertEqual(hop["unit_gap"], "word")
+        self.assertEqual(labels_for(count, "en")["rows"][2]["lines"][0]["sign"], "+ 6 dollars.")
         spend = self._spoken(
             scene="money_change", part="spend",
             start=[20, 0], first=[6, 70], after=[13, 30],
@@ -4535,7 +4543,21 @@ class SceneRegistryTest(unittest.TestCase):
         exact = next(beat for beat in estimate["beats"] if beat["id"] == "exact")
         self.assertNotIn("heads", exact)
         self.assertNotIn("pace", exact)
+        self.assertEqual(exact.get("lead"), "columns")
         self.assertEqual(labels_for(exact, "en")["total"], 502)
+        self.assertEqual(labels_for(exact, "en")["title"], "Write the columns")
+        self.assertEqual(labels_for(exact, "zh")["title"], "写成竖式")
+        self.assertEqual(labels_for(exact, "zh_hk")["title"], "寫成直式")
+        self.assertNotIn("Exchange", labels_for(exact, "en")["title"])
+        plain = self._spoken(scene="column_calc", op="sub", a=798, b=296)
+        self.assertEqual(labels_for(plain, "en")["title"], "Exchange first")
+        self.assertEqual(labels_for(plain, "zh")["title"], "先退位")
+        borrowed = self._spoken(scene="column_calc", op="sub", a=52, b=27, lead="columns")
+        self.assertTrue(scene_problems(borrowed))
+        self.assertEqual(
+            labels_for(self._spoken(scene="column_calc", op="sub", a=52, b=27), "en")["title"],
+            "Exchange first",
+        )
         mixed = next(beat for beat in estimate["beats"] if beat["id"] == "mixed")
         self.assertEqual((labels_for(mixed, "en")["first"], labels_for(mixed, "en")["final"]), (404, 501))
         order = next(beat for beat in estimate["beats"] if beat["id"] == "same-order")
@@ -4594,7 +4616,7 @@ class SceneRegistryTest(unittest.TestCase):
             top = fh / 2 - 0.28
             return floor, (-fw / 2 + 0.4, fw / 2 - 0.4, bottom, top)
 
-        def render(spec, w, h, durs):
+        def render(spec, w, h, durs, lang="en"):
             with tempconfig({
                 "pixel_width": w,
                 "pixel_height": h,
@@ -4606,7 +4628,7 @@ class SceneRegistryTest(unittest.TestCase):
                 "write_to_movie": False,
             }):
                 floor, box = limits()
-                scene = _make_scene({"scene": spec["scene"], "lang": "en", "labels": labels_for(spec, "en")}, durs)
+                scene = _make_scene({"scene": spec["scene"], "lang": lang, "labels": labels_for(spec, lang)}, durs)
                 scene.render(preview=False)
             return scene, floor, box
 
@@ -4634,6 +4656,10 @@ class SceneRegistryTest(unittest.TestCase):
             start=[20, 0], first=[6, 70], after=[13, 30],
             regroup=[12, 130], second=[4, 50], left=[8, 80],
         )
+        counted = beat(
+            scene="money_change", part="count",
+            price=[3, 80], hops=[[0, 20], [6, 0]], paid=[10, 0],
+        )
         shared = beat(scene="share_groups", mode="share", part="left", n=14, d=3)
         grouped = beat(scene="share_groups", mode="group", part="left", n=14, d=3)
         for frame in ((1920, 1080), (1080, 1920)):
@@ -4644,7 +4670,10 @@ class SceneRegistryTest(unittest.TestCase):
                 frame,
             )
             scene, floor, box = render(spend, *frame, [0.4, 0.4, 0.4])
-            texts = [m for row in scene.vf_rows for m in row.get_family() if hasattr(m, "text")]
+            texts = [
+                m for row in scene.vf_rows for m in row.get_family()
+                if hasattr(m, "text") and str(m.text) not in {"−", "=", "+", "-"}
+            ]
             self.assertGreaterEqual(min(float(m.height) for m in texts), floor - 0.01, frame)
             self.assertGreaterEqual(float(scene.vf_title.height), floor - 0.01, frame)
             self.assertTrue(inside(scene.vf_picture, box), frame)
@@ -4662,6 +4691,67 @@ class SceneRegistryTest(unittest.TestCase):
             self.assertIn(("100", True), renamed, frame)
             self.assertIn(("130", True), golds, frame)
             self.assertIn(("80", False), golds, frame)
+
+            def horizontal_gaps(mob):
+                kids = [child for child in mob.submobjects if float(child.width) > 0.001]
+                if len(kids) < 2:
+                    return []
+                ys = [float(child.get_center()[1]) for child in kids]
+                if max(ys) - min(ys) > float(kids[0].height) * 0.45:
+                    found = []
+                    for child in kids:
+                        found.extend(horizontal_gaps(child))
+                    return found
+                ordered = sorted(kids, key=lambda child: float(child.get_left()[0]))
+                return [
+                    float(ordered[index + 1].get_left()[0]) - float(ordered[index].get_right()[0])
+                    for index in range(len(ordered) - 1)
+                ]
+
+            def gap_ratios(drawn):
+                ratios = []
+                for row in drawn.vf_rows:
+                    for line in row.vf_lines:
+                        height = float(line.vf_dollars.height) or 1.0
+                        ratios.extend(gap / height for gap in horizontal_gaps(line))
+                return ratios
+
+            count_scene, count_floor, count_box = render(counted, *frame, [0.4, 0.4, 0.4])
+            zh_spend, _, _ = render(spend, *frame, [0.4, 0.4, 0.4], "zh")
+            for drawn in (opened, scene, count_scene):
+                ratios = gap_ratios(drawn)
+                self.assertTrue(ratios, frame)
+                self.assertGreater(min(ratios), 0.45, frame)
+                self.assertGreaterEqual(min(float(m.height) for m in (
+                    item for row in drawn.vf_rows for item in row.get_family()
+                    if hasattr(item, "text") and str(item.text) not in {"−", "=", "+", "-"}
+                )), count_floor - 0.01, frame)
+                self.assertTrue(inside(drawn.vf_picture, count_box), frame)
+            self.assertLess(max(gap_ratios(zh_spend)), 0.45, frame)
+            hop_text = " ".join(
+                getattr(mob, "original_text", "") or str(getattr(mob, "text", ""))
+                for row in count_scene.vf_rows
+                for mob in row.get_family()
+                if getattr(mob, "original_text", "") or getattr(mob, "text", "")
+            )
+            self.assertIn("+ 20 cents.", hop_text)
+            self.assertIn("Now", hop_text)
+            self.assertIn("Paid", hop_text)
+            signs = [
+                line.vf_sign
+                for row in scene.vf_rows
+                for line in row.vf_lines
+                if getattr(line, "vf_sign", None) is not None
+            ]
+            self.assertGreaterEqual(len(signs), 4, frame)
+            digit = scene.vf_rows[0].vf_lines[0].vf_dollars
+            for sign in signs:
+                self.assertLess(float(sign.height), float(digit.height) * 0.75, (frame, sign.text))
+                if sign.text == "−":
+                    self.assertGreater(float(sign.width), float(sign.height) * 2.5, frame)
+            equals = next(sign for sign in signs if sign.text == "=")
+            self.assertLess(float(equals.height), float(digit.height) * 0.7, frame)
+            self.assertGreater(float(equals.height), float(next(sign for sign in signs if sign.text == "−").height))
             share_scene, share_floor, share_box = render(shared, *frame, [0.4, 0.4, 0.4])
             counts = [sum(in_box(dot, tray) for dot in share_scene.vf_dots) for tray in share_scene.vf_trays]
             self.assertEqual(counts, [4, 4, 4], frame)

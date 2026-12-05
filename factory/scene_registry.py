@@ -2693,6 +2693,10 @@ _COLUMN_TITLES = {
     "pair": {"en": "A helpful pair", "zh": "先配一对", "zh_hk": "先配一對"},
     "chain": {"en": "Left to right", "zh": "由左至右", "zh_hk": "由左至右"},
 }
+# Opt-in. A subtraction with no exchange should not say "Exchange first".
+_COLUMN_LEADS = {
+    "columns": {"en": "Write the columns", "zh": "写成竖式", "zh_hk": "寫成直式"},
+}
 _COLUMN_STILL = {"en": "still {n}", "zh": "还是{n}", "zh_hk": "仲係{n}"}
 _CHAIN_SIGNS = ("+-", "-+", "++", "--")
 _CHAIN_TAGS = {
@@ -2721,6 +2725,10 @@ def _column_heads(beat: dict) -> str:
 
 def _column_hold(beat: dict) -> str:
     return str((beat or {}).get("hold") or "").strip()
+
+
+def _column_lead(beat: dict) -> str:
+    return str((beat or {}).get("lead") or "").strip()
 
 
 def _chain_signs(beat: dict) -> str:
@@ -2954,7 +2962,9 @@ class ColumnCalc(SceneKind):
     from the ones. A pair or a chain is three lines. ``pace: hops`` splits
     a cross-zero exchange into one line per hop. ``heads: places`` writes
     个位 / 十位 / 百位. ``hold: rest`` adds one still line after the columns
-    are written. Omitting these keeps the earlier column drawing.
+    are written. ``lead: columns`` replaces the exchange heading on a
+    subtraction that does not borrow. Omitting these keeps the earlier
+    column drawing.
     """
 
     name = "column_calc"
@@ -2998,10 +3008,24 @@ class ColumnCalc(SceneKind):
         if heads and heads != "places":
             found.append("column_calc heads must be places.")
         hold = _column_hold(beat)
+        lead = _column_lead(beat)
         if hold and hold != "rest":
             found.append("column_calc hold must be rest.")
         elif hold == "rest" and (op not in {"add", "sub"} or pace == "hops"):
             found.append("column_calc hold rest is an extra line after an addition or a subtraction.")
+        if lead and lead != "columns":
+            found.append("column_calc lead must be columns.")
+        elif lead == "columns" and op != "sub":
+            found.append("column_calc lead columns is for a subtraction.")
+        elif (
+            lead == "columns"
+            and op == "sub"
+            and len(values) == 2
+            and 0 <= values[1] <= values[0] <= 999
+        ):
+            plan = column_calc_plan("sub", values)
+            if any(place.get("exchange") for place in plan["places"]):
+                found.append("column_calc lead columns is for a subtraction that does not exchange.")
         if op not in _COLUMN_OPS:
             found.append("column_calc op must be add, sub, pair, or chain.")
             return found
@@ -3103,6 +3127,9 @@ class ColumnCalc(SceneKind):
         if op == "chain":
             return self._chain_labels(beat, code, values, _chain_signs(beat))
         title = _COLUMN_TITLES[op].get(code, _COLUMN_TITLES[op]["en"])
+        if op == "sub" and _column_lead(beat) == "columns":
+            titled = _COLUMN_LEADS["columns"]
+            title = titled.get(code, titled["en"])
         out = {"title": title, "op": op, "values": values, "headers": [], "width": 0, "total": 0, "places": [], "join": []}
         plan = self._ready_plan(beat, op, values)
         if plan is None:
@@ -3149,6 +3176,8 @@ class ColumnCalc(SceneKind):
             params["heads"] = "places"
         if self._extra_hold(beat, op):
             params["hold"] = "rest"
+        if _column_lead(beat) == "columns" and op == "sub":
+            params["lead"] = "columns"
         return params
 
 
@@ -3675,10 +3704,12 @@ def _money_hop_tag(hop: tuple[int, int], code: str) -> str:
     unit_d, unit_c = _MONEY_UNIT[code]
     if code == "en":
         if dollars and cents:
-            return f"+ {dollars} {unit_d} {cents} {unit_c}"
-        if dollars:
-            return f"+ {dollars} {unit_d}"
-        return f"+ {cents} {unit_c}"
+            phrase = f"+ {dollars} {unit_d} {cents} {unit_c}"
+        elif dollars:
+            phrase = f"+ {dollars} {unit_d}"
+        else:
+            phrase = f"+ {cents} {unit_c}"
+        return phrase + "."
     if dollars and cents:
         return f"+ {dollars}{unit_d}{cents}{unit_c}"
     if dollars:
@@ -3687,7 +3718,7 @@ def _money_hop_tag(hop: tuple[int, int], code: str) -> str:
 
 
 def _money_line(role: str, pair: tuple[int, int], code: str, *, sign: str = "", note: str = "") -> dict:
-    return {
+    line = {
         "role": _MONEY_ROLE[role][code],
         "sign": sign,
         "dollars": pair[0],
@@ -3697,6 +3728,10 @@ def _money_line(role: str, pair: tuple[int, int], code: str, *, sign: str = "", 
         "gold": pair[1] >= 100,
         "note": note,
     }
+    # Latin words need a real gap. 元 and 分 already sit against the digits.
+    if code == "en":
+        line["unit_gap"] = "word"
+    return line
 
 
 class MoneyChange(SceneKind):

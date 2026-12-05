@@ -6546,6 +6546,9 @@ def _scene_types() -> dict:
                     moves.append(fly)
                 self.spend_each(1 + place, moves)
                 prev = box
+            if labels.get("hold") == "rest":
+                # The sum stays on screen for one more spoken line.
+                self.spend(1 + width)
 
         def _construct_hops(self, labels, values):
             """Cross-zero exchange, one hop at a time, then the digits.
@@ -6825,12 +6828,16 @@ def _scene_types() -> dict:
                 if unit:
                     unit_mob = self._glyph(unit, step, 0.84, GREEN)
                     pieces.append(unit_mob)
-                math = VGroup(*pieces).arrange(RIGHT, buff=step * 0.28)
+                # Latin words such as "books" need a real word space. 本 / 張
+                # already clear the digits at the smaller gap.
+                gap = step * (0.62 if labels.get("unit_gap") == "word" else 0.28)
+                math = VGroup(*pieces).arrange(RIGHT, buff=gap)
                 # The tag sits above the line so a long Chinese label does not
                 # squeeze the minus into the digits.
                 row = VGroup(label, math).arrange(DOWN, buff=step * 0.16)
                 row.vf_tag = label
                 row.vf_unit = unit_mob
+                row.vf_unit_anchor = eq[-1]
                 return row
 
             first_row = block(labels.get("tag1"), first_eq)

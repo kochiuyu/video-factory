@@ -37,6 +37,7 @@ from scene_registry import (
     column_calc_plan,
     column_hop_script,
     chain_plan,
+    scene_spec,
     equal_groups_counts,
     equal_groups_moves,
     equal_groups_plan,
@@ -4212,6 +4213,18 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual((ones["old"], ones["new"]), (2, 12))
         self.assertEqual(step_count(beat(op="sub", a=500, b=268, pace="hops")), 6)
         self.assertEqual(step_count(beat(op="sub", a=432, b=187)), 4)
+        plain_add = beat(op="add", a=245, b=187)
+        self.assertEqual(step_count(plain_add), 4)
+        self.assertNotIn("hold", labels_for(plain_add, "en"))
+        self.assertNotIn("hold", scene_spec(plain_add, "en"))
+        held = beat(op="add", a=245, b=187, heads="places", hold="rest")
+        self.assertEqual(step_count(held), 5)
+        self.assertEqual(labels_for(held, "en")["hold"], "rest")
+        self.assertEqual(scene_spec(held, "en")["hold"], "rest")
+        self.assertIn(
+            "column_calc hold rest is an extra line after an addition or a subtraction.",
+            scene_problems(beat(op="chain", a=20, b=10, c=5, signs="++", hold="rest")),
+        )
         self.assertEqual(labels_for(beat(op="sub", a=432, b=187, heads="places"), "zh")["headers"], ["百位", "十位", "个位"])
         self.assertEqual(labels_for(beat(op="sub", a=432, b=187, heads="places"), "zh_hk")["headers"], ["百位", "十位", "個位"])
         self.assertEqual(labels_for(beat(op="sub", a=432, b=187, heads="places"), "en")["headers"], ["H", "T", "O"])
@@ -4254,7 +4267,6 @@ class SceneRegistryTest(unittest.TestCase):
 
         from anim import _make_scene, prepare_fonts
         from mux import caption_safe_top
-        from scene_registry import scene_spec
 
         prepare_fonts()
 
@@ -4374,12 +4386,26 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(told.vf_tag2.text, "还回")
         self.assertEqual(told.vf_final_result.text, "543")
         self.assertEqual(told.vf_first_row.vf_unit.text, "本")
+        def unit_gap(row):
+            gap = float(row.vf_unit.get_left()[0]) - float(row.vf_unit_anchor.get_right()[0])
+            return gap / float(row.vf_unit_anchor.height)
+
+        books = render(story, "en", *tall, [0.25, 0.35, 0.5])
+        books_wide = render(story, "en", *wide, [0.25, 0.35, 0.5])
+        self.assertEqual(books.vf_final_row.vf_unit.text, "books")
+        for row in (books.vf_first_row, books.vf_final_row, books_wide.vf_final_row):
+            self.assertGreater(unit_gap(row), 0.45)
+        self.assertLess(unit_gap(told.vf_final_row), unit_gap(books.vf_final_row))
+        rest = render(held, "en", *wide, [0.2, 0.25, 0.25, 0.3, 0.35])
+        self.assertEqual([rest.vf_answers[i].text for i in range(3)], ["2", "3", "4"])
+        self.assertGreaterEqual(float(rest.vf_answers[2].get_fill_opacity()), 0.9)
         for scene, w, h in (
             (done, *wide),
             (nine, *wide),
             (ten, *tall),
             (both, *wide),
             (told, *tall),
+            (books, *tall),
             (mid, *tall),
         ):
             inside(scene, w, h)
@@ -4435,6 +4461,12 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(labels_for(column, "zh")["headers"][1], "十位")
         check = next(beat for beat in borrow["beats"] if beat["id"] == "check")
         self.assertEqual(labels_for(check, "en")["total"], 432)
+        self.assertEqual(check.get("hold"), "rest")
+        self.assertEqual(step_count(check), 5)
+        self.assertIn("432", check["s4_en"])
+        self.assertIn("187", check["s5_en"])
+        self.assertTrue(check["s5_zh"].startswith("差加上187"))
+        self.assertIn("187", check["s5_zh_hk"])
         zeros = load_lesson(P2 / "P2-NUM-30.yaml")
         five = next(beat for beat in zeros["beats"] if beat["id"] == "five-hundred")
         six = next(beat for beat in zeros["beats"] if beat["id"] == "six-hundred")

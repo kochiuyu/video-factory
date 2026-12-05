@@ -2719,6 +2719,10 @@ def _column_heads(beat: dict) -> str:
     return str((beat or {}).get("heads") or "").strip()
 
 
+def _column_hold(beat: dict) -> str:
+    return str((beat or {}).get("hold") or "").strip()
+
+
 def _chain_signs(beat: dict) -> str:
     raw = str((beat or {}).get("signs") or "").strip()
     raw = raw.replace("−", "-").replace("–", "-").replace(" ", "")
@@ -2946,10 +2950,11 @@ class ColumnCalc(SceneKind):
     exchange across a zero. ``pair`` takes three numbers and joins the
     friendly ten first. ``chain`` takes three numbers and ``signs``
     (``+-``, ``-+``, ``++``, or ``--``) and records the first result, then
-    the final result. Spoken lines are the setup, then one line per column
+    the final result.     Spoken lines are the setup, then one line per column
     from the ones. A pair or a chain is three lines. ``pace: hops`` splits
     a cross-zero exchange into one line per hop. ``heads: places`` writes
-    个位 / 十位 / 百位. Omitting both keeps the earlier column drawing.
+    个位 / 十位 / 百位. ``hold: rest`` adds one still line after the columns
+    are written. Omitting these keeps the earlier column drawing.
     """
 
     name = "column_calc"
@@ -2969,10 +2974,18 @@ class ColumnCalc(SceneKind):
             return len(column_hop_script(values))
         if op == "sub":
             top = values[0] if values else 0
-            return 1 + (3 if top >= 100 else 2)
+            return 1 + (3 if top >= 100 else 2) + self._extra_hold(beat, op)
         if op == "add" and values:
-            return 1 + _column_width("add", values)
+            return 1 + _column_width("add", values) + self._extra_hold(beat, op)
         return 3
+
+    def _extra_hold(self, beat: dict, op: str) -> int:
+        """One still line after the columns. Absent unless the beat asks."""
+        if _column_hold(beat) != "rest" or op not in {"add", "sub"}:
+            return 0
+        if op == "sub" and _column_pace(beat) == "hops":
+            return 0
+        return 1
 
     def problems(self, beat: dict) -> list[str]:
         op = str(beat.get("op") or "").strip()
@@ -2984,6 +2997,11 @@ class ColumnCalc(SceneKind):
             found.append("column_calc pace must be hops.")
         if heads and heads != "places":
             found.append("column_calc heads must be places.")
+        hold = _column_hold(beat)
+        if hold and hold != "rest":
+            found.append("column_calc hold must be rest.")
+        elif hold == "rest" and (op not in {"add", "sub"} or pace == "hops"):
+            found.append("column_calc hold rest is an extra line after an addition or a subtraction.")
         if op not in _COLUMN_OPS:
             found.append("column_calc op must be add, sub, pair, or chain.")
             return found
@@ -3069,7 +3087,11 @@ class ColumnCalc(SceneKind):
             out[stem] = text
         unit = _column_trio(beat, "unit")
         if all(unit):
-            out["unit"] = {"en": unit[0], "zh": unit[1], "zh_hk": unit[2]}.get(code, unit[0])
+            text = {"en": unit[0], "zh": unit[1], "zh_hk": unit[2]}.get(code, unit[0])
+            out["unit"] = text
+            # A Latin word needs its own gap. 本 / 張 already sit clear of the digits.
+            if text.isascii():
+                out["unit_gap"] = "word"
         return out
 
     def labels(self, beat: dict, lang: str) -> dict:
@@ -3105,6 +3127,8 @@ class ColumnCalc(SceneKind):
             out["rest_index"] = int(plan["rest_index"])
         if _column_heads(beat) == "places":
             out["heads"] = "places"
+        if self._extra_hold(beat, op):
+            out["hold"] = "rest"
         return out
 
     def parameters(self, beat: dict) -> dict:
@@ -3123,6 +3147,8 @@ class ColumnCalc(SceneKind):
             params["pace"] = "hops"
         if _column_heads(beat) == "places":
             params["heads"] = "places"
+        if self._extra_hold(beat, op):
+            params["hold"] = "rest"
         return params
 
 

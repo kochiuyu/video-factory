@@ -53,6 +53,7 @@ beats:
   scene: column_calc
   op: add
   heads: places
+  hold: rest
   a: 245
   b: 187
   seconds: 14
@@ -65,9 +66,12 @@ beats:
   s3_en: 4 + 8 + 1 = 13. Write 3. Carry 1 hundred.
   s3_zh: 4加8加1是13。写3，进1个百。
   s3_zh_hk: 4加8加1係13。寫3，進1個百。
-  s4_en: 2 + 1 + 1 = 4. Sum 432. The difference and the amount taken away make the start again.
-  s4_zh: 2加1加1是4。和是432。差加上拿走的数，回到原来的数。
-  s4_zh_hk: 2加1加1係4。和係432。差加返拿走嘅數，就返到開始嗰個數。
+  s4_en: 2 + 1 + 1 = 4. The sum is 432.
+  s4_zh: 2加1加1是4。和是432。
+  s4_zh_hk: 2加1加1係4。和係432。
+  s5_en: The difference and 187 make the start again.
+  s5_zh: 差加上187，回到原来的数。
+  s5_zh_hk: 差加返187，就返到開始嗰個數。
 
 - id: try-blocks
   visual: steps

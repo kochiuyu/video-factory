@@ -145,7 +145,7 @@ beats:
   - kind: tiles
     values: [500, 268, 232]
   - kind: tiles
-    values: [4, 10, 9]
+    values: [10, 9, 10]
   - kind: tiles
     values: [602, 178, 424]
   - kind: tiles

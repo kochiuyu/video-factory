@@ -1,0 +1,164 @@
+# P2-NUM-31. Mirrors MathQuiz path change / lesson p2-mixedsteps.
+# Official titles: "Work from left to right" / "由左至右运算" / "由左至右運算".
+# 256 + 167 − 196. First 256 + 167 = 423, then 423 − 196 = 227.
+# 600 − 265 + 147. The minus is on the left: 335, then 482.
+# Do not add 265 and 147 first.
+# Two plus signs and two minus signs use the same order.
+# 120 + 130 + 110 is 250, then 360.
+# 800 − 226 − 185 is 574, then 389. Record both results.
+# https://github.com/kochiuyu/mathquiz p2-change-data.js (id p2-mixedsteps, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-31
+title_en: Work from left to right
+title_zh: 由左至右运算
+title_zh_hk: 由左至右運算
+duration_target_s: 76
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Work from left to right
+  title_zh: 由左至右运算
+  title_zh_hk: 由左至右運算
+  s1_en: 256 + 167, then take away 196. Which part first?
+  s1_zh: 256加167，再减196。先算哪一段？
+  s1_zh_hk: 256加167，再減196。邊段先計呀？
+
+- id: plus-minus
+  visual: animated
+  scene: column_calc
+  op: chain
+  signs: '+-'
+  a: 256
+  b: 167
+  c: 196
+  seconds: 12
+  s1_en: 256 + 167, then take away 196. Start on the left.
+  s1_zh: 256加167，再减196。从左边开始。
+  s1_zh_hk: 256加167，再減196。由左邊開始。
+  s2_en: 256 + 167 = 423. This result starts the next step.
+  s2_zh: 256加167等于423。这个结果是下一步的开始。
+  s2_zh_hk: 256加167等於423。呢個結果就係下一步嘅開始。
+  s3_en: 423 take away 196 is 227.
+  s3_zh: 423减196等于227。
+  s3_zh_hk: 423減196等於227。
+
+- id: minus-plus
+  visual: animated
+  scene: column_calc
+  op: chain
+  signs: '-+'
+  a: 600
+  b: 265
+  c: 147
+  seconds: 13
+  s1_en: 600 take away 265, then add 147. The minus is on the left.
+  s1_zh: 600减265，再加147。减号在左边。
+  s1_zh_hk: 600減265，再加147。減號喺左邊。
+  s2_en: 600 take away 265 is 335. Do not add 265 and 147 first.
+  s2_zh: 600减265等于335。不要先把265和147加起来。
+  s2_zh_hk: 600減265等於335。唔好先加265同147。
+  s3_en: 335 + 147 = 482.
+  s3_zh: 335加147等于482。
+  s3_zh_hk: 335加147等於482。
+
+- id: two-plus
+  visual: animated
+  scene: column_calc
+  op: chain
+  signs: '++'
+  a: 120
+  b: 130
+  c: 110
+  seconds: 11
+  s1_en: Two plus signs. Same order. 120 + 130 + 110.
+  s1_zh: 两个加号，也从左往右。120加130加110。
+  s1_zh_hk: 兩個加號，都係由左至右。120加130加110。
+  s2_en: 120 + 130 = 250. Record this result too.
+  s2_zh: 120加130等于250。这个结果也要记下来。
+  s2_zh_hk: 120加130等於250。呢個結果都要記低。
+  s3_en: 250 + 110 = 360.
+  s3_zh: 250加110等于360。
+  s3_zh_hk: 250加110等於360。
+
+- id: two-minus
+  visual: animated
+  scene: column_calc
+  op: chain
+  signs: '--'
+  a: 800
+  b: 226
+  c: 185
+  seconds: 12
+  s1_en: Two minuses. 800 take away 226, then 185.
+  s1_zh: 两个减号。800减226，再减185。
+  s1_zh_hk: 兩個減號。800減226，再減185。
+  s2_en: 800 take away 226 is 574. Record this result too.
+  s2_zh: 800减226等于574。第一次的结果也要记下。
+  s2_zh_hk: 800減226等於574。第一次嘅結果都要記低。
+  s3_en: 574 take away 185 is 389.
+  s3_zh: 574减185等于389。
+  s3_zh_hk: 574減185等於389。
+
+- id: try-four
+  visual: steps
+  layout: rows
+  seconds: 9
+  kicker_en: Your turn
+  kicker_zh: 你来写
+  kicker_zh_hk: 你嚟寫
+  title_en: Four kinds
+  title_zh: 四种都写
+  title_zh_hk: 四種都寫
+  step1_en: Write one of each kind
+  step1_zh: 四种各写一题
+  step1_zh_hk: 四種各寫一題
+  step2_en: Left sign first
+  step2_zh: 先算左边的符号
+  step2_zh_hk: 先計左邊嗰個符號
+  step3_en: Keep numbers within 999
+  step3_zh: 每个数不超过999
+  step3_zh_hk: 每個數唔超過999
+  s1_en: Write one problem for each kind. Plus then minus, minus then plus, two plus, two minus.
+  s1_zh: 加了再减、减了再加、两个加、两个减，每种写一题。
+  s1_zh_hk: 加完再減、減完再加、兩個加、兩個減，每種寫一題。
+  s2_en: The sign on the left comes first. Say why.
+  s2_zh: 先算左边的符号。说一说为什么。
+  s2_zh_hk: 先計左邊嘅符號。講下點解。
+  s3_en: Every number, and each result along the way, stays within 999.
+  s3_zh: 每个数，还有中间的结果，都不超过999。
+  s3_zh_hk: 每個數，同埋中間嘅結果，都唔超過999。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 13
+  title_en: Work from left to right
+  title_zh: 由左至右运算
+  title_zh_hk: 由左至右運算
+  cues:
+  - kind: tiles
+    values: [256, 167, 423, 227]
+  - kind: tiles
+    values: [600, 265, 335, 482]
+  - kind: tiles
+    values: [120, 130, 250, 360]
+  - kind: tiles
+    values: [800, 226, 574, 389]
+  s1_en: 256 + 167 = 423, then 227.
+  s1_zh: 256加167等于423，再得227。
+  s1_zh_hk: 256加167等於423，再得227。
+  s2_en: 600 take away 265 is 335, then 482. Not 265 + 147 first.
+  s2_zh: 600减265等于335，再得482。不要先加265和147。
+  s2_zh_hk: 600減265等於335，再得482。唔好先加265同147。
+  s3_en: 120 + 130 = 250, then 360.
+  s3_zh: 120加130等于250，再得360。
+  s3_zh_hk: 120加130等於250，再得360。
+  s4_en: 800 take away 226 is 574, then 389.
+  s4_zh: 800减226等于574，再得389。
+  s4_zh_hk: 800減226等於574，再得389。

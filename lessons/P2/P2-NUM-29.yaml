@@ -1,0 +1,129 @@
+# P2-NUM-29. Mirrors MathQuiz path change / lesson p2-subhundreds.
+# Official titles: "Exchange hundreds, tens and ones" / "百、十、个的交换" / "百、十、個的交換".
+# 432 − 187. 2 ones cannot take 7. Exchange one ten:
+# 4 hundreds, 2 tens, and 12 ones still make 432.
+# 2 tens cannot take 8. Exchange one hundred:
+# 3 hundreds, 12 tens, and 12 ones. Difference 245.
+# Check: 245 + 187 = 432.
+# https://github.com/kochiuyu/mathquiz p2-change-data.js (id p2-subhundreds, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-29
+title_en: Exchange hundreds, tens and ones
+title_zh: 百、十、个的交换
+title_zh_hk: 百、十、個的交換
+duration_target_s: 61
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Exchange hundreds, tens and ones
+  title_zh: 百、十、个的交换
+  title_zh_hk: 百、十、個的交換
+  s1_en: What is 432 take away 187?
+  s1_zh: 432减187，得多少？
+  s1_zh_hk: 432減187，係幾多呀？
+
+- id: four-three-two
+  visual: animated
+  scene: column_calc
+  op: sub
+  heads: places
+  a: 432
+  b: 187
+  seconds: 18
+  s1_en: Line up the hundreds, the tens, and the ones.
+  s1_zh: 百位、十位、个位对齐。
+  s1_zh_hk: 百位、十位、個位對齊。
+  s2_en: 2 ones cannot take 7. Exchange one ten. 4 hundreds, 2 tens, and 12 ones. Still 432. 12 take away 7 is 5.
+  s2_zh: 2个一不够减7个一。把1个十换成10个一。4个百、2个十、12个一，还是432。12减7是5。
+  s2_zh_hk: 2個一唔夠減7個一。將1個十換做10個一。4個百、2個十、12個一，仲係432。12減7係5。
+  s3_en: 2 tens cannot take 8. Exchange one hundred. 3 hundreds, 12 tens, and 12 ones. 12 take away 8 is 4.
+  s3_zh: 2个十不够减8个十。把1个百换成10个十。3个百、12个十、12个一。12减8是4。
+  s3_zh_hk: 2個十唔夠減8個十。將1個百換做10個十。3個百、12個十、12個一。12減8係4。
+  s4_en: 3 take away 1 is 2. The difference is 245.
+  s4_zh: 3减1是2。差是245。
+  s4_zh_hk: 3減1係2。差係245。
+
+- id: check
+  visual: animated
+  scene: column_calc
+  op: add
+  heads: places
+  a: 245
+  b: 187
+  seconds: 14
+  s1_en: Check by adding. 245 + 187.
+  s1_zh: 用加法验算。245加187。
+  s1_zh_hk: 用加法驗算。245加187。
+  s2_en: 5 + 7 = 12. Write 2. Carry 1 ten.
+  s2_zh: 5加7是12。写2，进1个十。
+  s2_zh_hk: 5加7係12。寫2，進1個十。
+  s3_en: 4 + 8 + 1 = 13. Write 3. Carry 1 hundred.
+  s3_zh: 4加8加1是13。写3，进1个百。
+  s3_zh_hk: 4加8加1係13。寫3，進1個百。
+  s4_en: 2 + 1 + 1 = 4. Sum 432. The difference and the amount taken away make the start again.
+  s4_zh: 2加1加1是4。和是432。差加上拿走的数，回到原来的数。
+  s4_zh_hk: 2加1加1係4。和係432。差加返拿走嘅數，就返到開始嗰個數。
+
+- id: try-blocks
+  visual: steps
+  layout: rows
+  seconds: 9
+  kicker_en: Blocks
+  kicker_zh: 积木
+  kicker_zh_hk: 積木
+  title_en: Build it yourself
+  title_zh: 自己摆一摆
+  title_zh_hk: 自己擺一擺
+  step1_en: Build 432
+  step1_zh: 摆出432
+  step1_zh_hk: 擺出432
+  step2_en: Exchange, take 187
+  step2_zh: 交换后拿走187
+  step2_zh_hk: 交換後拿走187
+  step3_en: Write columns, add to check
+  step3_zh: 写直式，加法验算
+  step3_zh_hk: 寫直式，加法驗算
+  s1_en: Build 432 with place-value blocks.
+  s1_zh: 用数位积木摆出432。
+  s1_zh_hk: 用數位積木擺出432。
+  s2_en: Exchange, then take away 187.
+  s2_zh: 交换之后，拿走187。
+  s2_zh_hk: 交換之後，拿走187。
+  s3_en: Write your own columns and check by adding.
+  s3_zh: 自己写直式，再用加法验算。
+  s3_zh_hk: 自己寫直式，再用加法驗算。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Exchange hundreds, tens and ones
+  title_zh: 百、十、个的交换
+  title_zh_hk: 百、十、個的交換
+  cues:
+  - kind: tiles
+    values: [432, 187]
+  - kind: tiles
+    values: [245]
+  - kind: tiles
+    values: [245, 187, 432]
+  - kind: tiles
+    values: [432]
+  s1_en: 432 take away 187 is 245. Each exchange is still 432.
+  s1_zh: 432减187等于245。每次交换都还是432。
+  s1_zh_hk: 432減187等於245。每次交換都仲係432。
+  s2_en: First 4 hundreds, 2 tens, 12 ones. Then 3 hundreds, 12 tens, 12 ones.
+  s2_zh: 先是4个百、2个十、12个一。再是3个百、12个十、12个一。
+  s2_zh_hk: 先係4個百、2個十、12個一。再係3個百、12個十、12個一。
+  s3_en: 245 + 187 = 432.
+  s3_zh: 245加187等于432。
+  s3_zh_hk: 245加187等於432。
+  s4_en: Build 432, write the columns, and add to check.
+  s4_zh: 摆出432，写直式，再用加法验算。
+  s4_zh_hk: 擺出432，寫直式，再用加法驗算。

@@ -1,0 +1,164 @@
+# P2-NUM-30. Mirrors MathQuiz path change / lesson p2-subzeros.
+# Official titles: "Exchange across a zero" / "跨过零来交换" / "跨過零來交換".
+# 500 − 268. No tens yet. Exchange one hundred: 4 hundreds and 10 tens.
+# Then one of those tens: 4 hundreds, 9 tens, and 10 ones. Still 500.
+# Remove 268. 232 remain.
+# 602 − 178 uses 5 hundreds, 9 tens, and 12 ones. The 12 includes the original 2.
+# Difference 424. Check: 424 + 178 = 602.
+# https://github.com/kochiuyu/mathquiz p2-change-data.js (id p2-subzeros, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-30
+title_en: Exchange across a zero
+title_zh: 跨过零来交换
+title_zh_hk: 跨過零來交換
+duration_target_s: 81
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Exchange across a zero
+  title_zh: 跨过零来交换
+  title_zh_hk: 跨過零來交換
+  s1_en: 500 take away 268. There are no tens yet.
+  s1_zh: 500减268。十位还没有十。
+  s1_zh_hk: 500減268。十位仲未有十。
+
+- id: five-hundred
+  visual: animated
+  scene: column_calc
+  op: sub
+  pace: hops
+  heads: places
+  a: 500
+  b: 268
+  seconds: 20
+  s1_en: 500 take away 268. Line up the places. No tens to exchange yet.
+  s1_zh: 500减268。数位对齐。十位还没有可以换的十。
+  s1_zh_hk: 500減268。數位對齊。十位仲未有十可以換。
+  s2_en: Exchange one hundred. 4 hundreds and 10 tens. Still 500.
+  s2_zh: 先把1个百换成10个十。4个百和10个十。还是500。
+  s2_zh_hk: 先將1個百換做10個十。4個百同10個十。仲係500。
+  s3_en: Exchange one of those tens. 4 hundreds, 9 tens, and 10 ones. Still 500.
+  s3_zh: 再把其中1个十换成10个一。4个百、9个十、10个一。还是500。
+  s3_zh_hk: 再將其中1個十換做10個一。4個百、9個十、10個一。仲係500。
+  s4_en: 10 take away 8 is 2.
+  s4_zh: 10减8是2。
+  s4_zh_hk: 10減8係2。
+  s5_en: 9 take away 6 is 3.
+  s5_zh: 9减6是3。
+  s5_zh_hk: 9減6係3。
+  s6_en: 4 take away 2 is 2. 232 remain.
+  s6_zh: 4减2是2。剩下232。
+  s6_zh_hk: 4減2係2。剩低232。
+
+- id: six-hundred
+  visual: animated
+  scene: column_calc
+  op: sub
+  pace: hops
+  heads: places
+  a: 602
+  b: 178
+  seconds: 20
+  s1_en: 602 take away 178.
+  s1_zh: 再看602减178。
+  s1_zh_hk: 再睇602減178。
+  s2_en: Exchange one hundred. 5 hundreds and 10 tens. The ones are still 2. Still 602.
+  s2_zh: 先换1个百。5个百和10个十。个位还是原来的2。还是602。
+  s2_zh_hk: 先換1個百。5個百同10個十。個位仲係原來嗰2。仲係602。
+  s3_en: Exchange one ten. 5 hundreds, 9 tens, and 12 ones. The 12 includes the 2 we had. Still 602.
+  s3_zh: 再换1个十。5个百、9个十、12个一。这12个一里有原来的2个。还是602。
+  s3_zh_hk: 再換1個十。5個百、9個十、12個一。呢12個一入面有原來嗰2個。仲係602。
+  s4_en: 12 take away 8 is 4.
+  s4_zh: 12减8是4。
+  s4_zh_hk: 12減8係4。
+  s5_en: 9 take away 7 is 2.
+  s5_zh: 9减7是2。
+  s5_zh_hk: 9減7係2。
+  s6_en: 5 take away 1 is 4. The difference is 424.
+  s6_zh: 5减1是4。差是424。
+  s6_zh_hk: 5減1係4。差係424。
+
+- id: check
+  visual: animated
+  scene: column_calc
+  op: add
+  heads: places
+  a: 424
+  b: 178
+  seconds: 12
+  s1_en: Check. 424 + 178.
+  s1_zh: 用加法验算。424加178。
+  s1_zh_hk: 用加法驗算。424加178。
+  s2_en: 4 + 8 = 12. Write 2, carry 1.
+  s2_zh: 4加8是12。写2，进1。
+  s2_zh_hk: 4加8係12。寫2，進1。
+  s3_en: 2 + 7 + 1 = 10. Write 0, carry 1.
+  s3_zh: 2加7加1是10。写0，进1。
+  s3_zh_hk: 2加7加1係10。寫0，進1。
+  s4_en: 4 + 1 + 1 = 6. Sum 602.
+  s4_zh: 4加1加1是6。和是602。
+  s4_zh_hk: 4加1加1係6。和係602。
+
+- id: try-blocks
+  visual: steps
+  layout: rows
+  seconds: 9
+  kicker_en: Blocks
+  kicker_zh: 积木
+  kicker_zh_hk: 積木
+  title_en: Show where they came from
+  title_zh: 看出它们从哪来
+  title_zh_hk: 睇下佢哋由邊度嚟
+  step1_en: Model 500 take away 268
+  step1_zh: 摆一摆500减268
+  step1_zh_hk: 擺一擺500減268
+  step2_en: Model 602 take away 178
+  step2_zh: 再摆602减178
+  step2_zh_hk: 再擺602減178
+  step3_en: Say where each ten and one came from
+  step3_zh: 说出每个十和一从哪来
+  step3_zh_hk: 講出每個十同一個由邊度嚟
+  s1_en: Build 500 take away 268 with blocks.
+  s1_zh: 用积木摆500减268。
+  s1_zh_hk: 用積木擺500減268。
+  s2_en: Build 602 take away 178 too.
+  s2_zh: 再摆602减178。
+  s2_zh_hk: 再擺602減178。
+  s3_en: Point to where each ten and each one came from. The total stays the same.
+  s3_zh: 指出每个十和每个一是从哪里来的。交换前后，总数一样。
+  s3_zh_hk: 指出每個十同每個一係由邊度嚟。交換前後，總數一樣。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Exchange across a zero
+  title_zh: 跨过零来交换
+  title_zh_hk: 跨過零來交換
+  cues:
+  - kind: tiles
+    values: [500, 268, 232]
+  - kind: tiles
+    values: [4, 10, 9]
+  - kind: tiles
+    values: [602, 178, 424]
+  - kind: tiles
+    values: [424, 178, 602]
+  s1_en: 500 take away 268 is 232. Still 500.
+  s1_zh: 500减268等于232。还是500。
+  s1_zh_hk: 500減268等於232。仲係500。
+  s2_en: First 10 tens. Then 9 tens and 10 ones.
+  s2_zh: 先是10个十。再是9个十和10个一。
+  s2_zh_hk: 先係10個十。再係9個十同10個一。
+  s3_en: 602 take away 178 is 424. The 12 ones include the 2.
+  s3_zh: 602减178等于424。12个一里有原来的2个。
+  s3_zh_hk: 602減178等於424。12個一入面有原來嗰2個。
+  s4_en: 424 + 178 = 602.
+  s4_zh: 424加178等于602。
+  s4_zh_hk: 424加178等於602。

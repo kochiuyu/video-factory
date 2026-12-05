@@ -1,0 +1,172 @@
+# P2-NUM-32. Mirrors MathQuiz path change / lesson p2-eventstories.
+# Official titles: "Explain two changes" / "解释两次变化" / "解釋兩次變化".
+# A library has 625 books. Borrow 178: 447 remain. Return 96: now 543.
+# Borrowing subtracts. Returning adds.
+# A club has 246 stickers, receives 185, then uses 267.
+# First 431 stickers. Finally 164 remain. The first total has a meaning.
+# Using makes the amount smaller. Receiving makes it larger.
+# https://github.com/kochiuyu/mathquiz p2-change-data.js (id p2-eventstories, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-32
+title_en: Explain two changes
+title_zh: 解释两次变化
+title_zh_hk: 解釋兩次變化
+duration_target_s: 66
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 7
+  title_en: Explain two changes
+  title_zh: 解释两次变化
+  title_zh_hk: 解釋兩次變化
+  s1_en: A library has 625 books. What is left after two changes?
+  s1_zh: 图书馆有625本书。两次变化之后，还有多少本？
+  s1_zh_hk: 圖書館有625本書。兩次變化之後，仲有幾多本呀？
+
+- id: books
+  visual: animated
+  scene: column_calc
+  op: chain
+  signs: '-+'
+  a: 625
+  b: 178
+  c: 96
+  unit_en: books
+  unit_zh: 本
+  unit_zh_hk: 本
+  tag1_en: Borrow
+  tag1_zh: 借走
+  tag1_zh_hk: 借走
+  tag2_en: Return
+  tag2_zh: 还回
+  tag2_zh_hk: 還返
+  seconds: 14
+  s1_en: 625 books. Borrow 178, then return 96.
+  s1_zh: 有625本书。借走178本，再还回96本。
+  s1_zh_hk: 有625本書。借走178本，再還返96本。
+  s2_en: Borrowing takes books away. 625 take away 178 is 447 books left.
+  s2_zh: 借走是减去。625减178，还剩447本。
+  s2_zh_hk: 借走就係減。625減178，仲剩447本。
+  s3_en: Returning brings books back. 447 + 96 = 543 books now.
+  s3_zh: 还回是加上。447加96，现在有543本。
+  s3_zh_hk: 還返就係加。447加96，而家有543本。
+
+- id: stickers
+  visual: animated
+  scene: column_calc
+  op: chain
+  signs: '+-'
+  a: 246
+  b: 185
+  c: 267
+  unit_en: stickers
+  unit_zh: 张
+  unit_zh_hk: 張
+  tag1_en: Receive
+  tag1_zh: 收到
+  tag1_zh_hk: 收到
+  tag2_en: Use
+  tag2_zh: 用了
+  tag2_zh_hk: 用咗
+  seconds: 14
+  s1_en: A club has 246 stickers. It receives 185, then uses 267.
+  s1_zh: 小组有246张贴纸。先收到185张，再用了267张。
+  s1_zh_hk: 小組有246張貼紙。先收到185張，再用咗267張。
+  s2_en: Receiving adds. 246 + 185 = 431 stickers. That number is how many they had then.
+  s2_zh: 收到是加上。246加185等于431张。这个数是当时有的贴纸。
+  s2_zh_hk: 收到就係加。246加185等於431張。呢個數係嗰陣有嘅貼紙。
+  s3_en: Using takes away. 431 take away 267 is 164 stickers left.
+  s3_zh: 用了是减去。431减267，还剩164张。
+  s3_zh_hk: 用咗就係減。431減267，仲剩164張。
+
+- id: meaning
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Words
+  kicker_zh: 说法
+  kicker_zh_hk: 講法
+  title_en: Say what it means
+  title_zh: 说出意思
+  title_zh_hk: 講出意思
+  step1_en: Say what each number means
+  step1_zh: 说出每个数的意思
+  step1_zh_hk: 講出每個數嘅意思
+  step2_en: End with a sentence and a unit
+  step2_zh: 用一句话和单位作结
+  step2_zh_hk: 用一句話同單位收尾
+  step3_en: Use makes less, receive makes more
+  step3_zh: 用了变少，收到变多
+  step3_zh_hk: 用咗就少，收到就多
+  s1_en: Tell what each number and each sign means.
+  s1_zh: 说说每个数、每个符号是什么意思。
+  s1_zh_hk: 講下每個數、每個符號係咩意思。
+  s2_en: Finish with a full sentence and a unit.
+  s2_zh: 最后用完整的一句话，带上单位。
+  s2_zh_hk: 最後用完整嘅一句，帶埋單位。
+  s3_en: Using objects makes the amount smaller. Receiving objects makes it larger.
+  s3_zh: 用了东西，数量变少。收到东西，数量变多。
+  s3_zh_hk: 用咗嘢，數量就少。收到嘢，數量就多。
+
+- id: try-story
+  visual: steps
+  layout: rows
+  seconds: 9
+  kicker_en: Your story
+  kicker_zh: 你的故事
+  kicker_zh_hk: 你嘅故事
+  title_en: Two events
+  title_zh: 两件事
+  title_zh_hk: 兩件事
+  step1_en: Invent two events
+  step1_zh: 编一个两件事的故事
+  step1_zh_hk: 編一個兩件事嘅故事
+  step2_en: Write both results
+  step2_zh: 两个结果都写下来
+  step2_zh_hk: 兩個結果都寫低
+  step3_en: Say what each result means
+  step3_zh: 说说每个结果的意思
+  step3_zh_hk: 講下每個結果嘅意思
+  s1_en: Invent a story with two events. Something is received, and something is used.
+  s1_zh: 编一个故事，有两件先后发生的事。一件是收到，一件是用了。
+  s1_zh_hk: 編一個故事，有兩件先後發生嘅事。一件係收到，一件係用咗。
+  s2_en: Write both results.
+  s2_zh: 两个结果都写下来。
+  s2_zh_hk: 兩個結果都寫低。
+  s3_en: Say what each result means, with the unit.
+  s3_zh: 说说每个结果是什么意思，带上单位。
+  s3_zh_hk: 講下每個結果係咩意思，帶埋單位。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 12
+  title_en: Explain two changes
+  title_zh: 解释两次变化
+  title_zh_hk: 解釋兩次變化
+  cues:
+  - kind: tiles
+    values: [625, 178, 447]
+  - kind: tiles
+    values: [447, 96, 543]
+  - kind: tiles
+    values: [246, 185, 431]
+  - kind: tiles
+    values: [431, 267, 164]
+  s1_en: Borrow 178 from 625 books. 447 remain.
+  s1_zh: 625本书借走178本，还剩447本。
+  s1_zh_hk: 625本書借走178本，仲剩447本。
+  s2_en: Return 96. Now 543 books.
+  s2_zh: 还回96本。现在有543本。
+  s2_zh_hk: 還返96本。而家有543本。
+  s3_en: 246 stickers receive 185, so 431. That total is how many they had then.
+  s3_zh: 246张贴纸收到185张，先有431张。这个数是当时的张数。
+  s3_zh_hk: 246張貼紙收到185張，先有431張。呢個數係嗰陣嘅張數。
+  s4_en: Use 267. 164 stickers remain.
+  s4_zh: 用了267张，还剩164张。
+  s4_zh_hk: 用咗267張，仲剩164張。

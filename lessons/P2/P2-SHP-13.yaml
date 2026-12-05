@@ -1,0 +1,147 @@
+# P2-SHP-13. Mirrors MathQuiz path directions / lesson p2-northarrow.
+# The arrow marked N tells north on this map. Read it before the places.
+# Turning the page moves the arrow. P can still be north of O.
+# Page-up and north are different. Drawing O, north, and the other ways stays on a short slide.
+# https://github.com/kochiuyu/mathquiz p2-directions-data.js (id p2-northarrow, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-13
+title_en: Find north before reading a map
+title_zh: 先找北，再看图
+title_zh_hk: 先找北，再看圖
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: rose
+  grade: P2
+  seconds: 6
+  title_en: Find north before reading a map
+  title_zh: 先找北，再看图
+  title_zh_hk: 先找北，再看圖
+  s1_en: Before you read the map, where is north?
+  s1_zh: 看图之前，哪里是北？
+  s1_zh_hk: 睇圖之前，邊度係北呀？
+
+- id: look
+  visual: animated
+  scene: shape_compass
+  mode: map
+  part: look
+  direction: 0
+  turn: 0
+  seconds: 11
+  title_en: Start with N
+  title_zh: 先看N
+  title_zh_hk: 先睇N
+  s1_en: The arrow marked N shows north on this map.
+  s1_zh: 标着N的箭头，告诉我们图上的北。
+  s1_zh_hk: 標住N嘅箭嘴，話我哋知圖上面嘅北。
+  s2_en: Start at O. Look toward P.
+  s2_zh: 从O看向P。
+  s2_zh_hk: 由O睇向P。
+  s3_en: Here, P is north of O. North is at the top only in this picture.
+  s3_zh: 这里P在O的北面。只是这幅图，北在上面。
+  s3_zh_hk: 呢度P喺O嘅北面。只係呢幅圖，北喺上面。
+
+- id: turned
+  visual: animated
+  scene: shape_compass
+  mode: map
+  part: turn
+  direction: 0
+  turn: 1
+  seconds: 11
+  title_en: The map has turned
+  title_zh: 这幅图转了
+  title_zh_hk: 呢幅圖轉咗
+  s1_en: This map has turned. The N arrow points to the right of the page.
+  s1_zh: 这幅图转了。N的箭头指向纸的右边。
+  s1_zh_hk: 呢幅圖轉咗。N嘅箭嘴指向紙嘅右邊。
+  s2_en: P is still north of O.
+  s2_zh: P还是在O的北面。
+  s2_zh_hk: P都係喺O嘅北面。
+  s3_en: The top of the page and north on the map are different.
+  s3_zh: 纸的上方，和图上的北，不是一回事。
+  s3_zh_hk: 紙嘅上方，同圖上面嘅北，唔係同一回事。
+
+- id: east
+  visual: animated
+  scene: shape_compass
+  mode: map
+  part: model
+  direction: 1
+  turn: 1
+  seconds: 11
+  title_en: Find east from N
+  title_zh: 用N找东
+  title_zh_hk: 用N搵東
+  s1_en: Use the N arrow to find the other directions.
+  s1_zh: 用N的箭头，找出其他方位。
+  s1_zh_hk: 用N嘅箭嘴，搵出其他方位。
+  s2_en: On this turned map, P is east of O.
+  s2_zh: 在这幅转过的图上，P在O的东面。
+  s2_zh_hk: 喺呢幅轉過嘅圖上面，P喺O嘅東面。
+  s3_en: Check the whole compass. Then try a map that shows only N.
+  s3_zh: 先看完整的方位。再试一幅只有N的图。
+  s3_zh_hk: 先睇完整嘅方位。再試一幅得N嘅圖。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On paper
+  kicker_zh: 在纸上
+  kicker_zh_hk: 喺紙上
+  title_en: Draw, then turn
+  title_zh: 画好，再转纸
+  title_zh_hk: 畫好，再轉紙
+  step1_en: Draw O and north
+  step1_zh: 画O和北
+  step1_zh_hk: 畫O同北
+  step2_en: Turn four ways
+  step2_zh: 转四个方向
+  step2_zh_hk: 轉四個方向
+  step3_en: East, south, west
+  step3_zh: 再画东、南、西
+  step3_zh_hk: 再畫東、南、西
+  s1_en: Draw O, a point north of O, and an N arrow.
+  s1_zh: 画出O，O北面的一点，和N的箭头。
+  s1_zh_hk: 畫出O，O北面嘅一點，同N嘅箭嘴。
+  s2_en: Turn the paper four ways. The same sentence stays true.
+  s2_zh: 把纸转四个方向。同一句话还是对的。
+  s2_zh_hk: 將紙轉四個方向。同一句說話都係啱嘅。
+  s3_en: Then draw a point to the east, the south, and the west.
+  s3_zh: 再画东面、南面和西面的点。
+  s3_zh_hk: 再畫東面、南面同西面嘅點。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Find north before reading a map
+  title_zh: 先找北，再看图
+  title_zh_hk: 先找北，再看圖
+  cues:
+  - kind: map
+    direction: 0
+    turn: 0
+  - kind: map
+    direction: 0
+    turn: 1
+  - kind: map
+    direction: 1
+    turn: 1
+  s1_en: Read the N arrow before you read the map.
+  s1_zh: 先看N的箭头，再看图。
+  s1_zh_hk: 先睇N嘅箭嘴，再睇圖。
+  s2_en: Turn the page. P can still be north of O.
+  s2_zh: 把纸转一转。P还可以在O的北面。
+  s2_zh_hk: 將紙轉一轉。P都可以喺O嘅北面。
+  s3_en: Use N to find east. The top of the page is not always north.
+  s3_zh: 用N找东。纸的上方不一定是北。
+  s3_zh_hk: 用N搵東。紙嘅上方唔一定係北。

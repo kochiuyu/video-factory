@@ -1668,7 +1668,8 @@ class SceneRegistryTest(unittest.TestCase):
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
                 "estimate_group", "row_match", "place_sum", "column_calc", "equal_groups",
                 "share_groups",
-                "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle", "object_place",
+                "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
+                "shape_perp", "shape_distance", "shape_compass", "object_place",
                 "measure_line", "coin_row", "money_change", "day_time",
                 "lesson_hook", "lesson_takeaway",
             ],
@@ -8442,6 +8443,402 @@ class ShapeAngleTest(unittest.TestCase):
             line = _make_scene(spec, [0.4, 0.5, 0.45])
             line.render(preview=False)
         self.assertEqual(len(line.vf_dots), 3)
+
+
+class ShapeDirectionTest(unittest.TestCase):
+    """Perpendicular lines, the shortest connection, and the compass.
+
+    New fields are opt-in. shape_line and shape_angle keep their own parameters
+    when those fields are absent, and they ignore them when they are present.
+    """
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_parameters_stay_on_their_own_scenes(self):
+        cross = self._spoken(scene="shape_perp", mode="cross", turn=35, reference=True)
+        self.assertEqual(scene_problems(cross), [])
+        self.assertEqual(
+            REGISTRY["shape_perp"].parameters(cross),
+            {"mode": "cross", "turn": 35, "reference": True},
+        )
+        self.assertEqual(scene_problems(self._spoken(scene="shape_perp", mode="on")), [])
+        self.assertEqual(scene_problems(self._spoken(scene="shape_perp", mode="off")), [])
+        self.assertTrue(scene_problems(self._spoken(scene="shape_perp", mode="on", turn=20)))
+        self.assertTrue(scene_problems(self._spoken(scene="shape_perp", mode="off", reference=True)))
+        self.assertTrue(scene_problems(self._spoken(scene="shape_perp", mode="cross", turn=200)))
+        compare = self._spoken(scene="shape_distance", part="compare", foot=1, turn=0)
+        self.assertEqual(scene_problems(compare), [])
+        shortest = self._spoken(scene="shape_distance", part="shortest", foot=0, reference=True)
+        self.assertEqual(scene_problems(shortest), [])
+        spin = self._spoken(scene="shape_distance", part="spin", foot=2, turn=90, reference=True)
+        self.assertEqual(scene_problems(spin), [])
+        self.assertTrue(scene_problems(self._spoken(scene="shape_distance", part="spin", foot=2, turn=0)))
+        self.assertTrue(scene_problems(self._spoken(scene="shape_distance", foot=3)))
+        rose = self._spoken(scene="shape_compass", mode="rose", part="names", turn=0)
+        self.assertEqual(scene_problems(rose), [])
+        self.assertEqual(labels_for(rose, "zh")["names"], ["北", "东", "南", "西"])
+        self.assertEqual(labels_for(rose, "zh_hk")["names"], ["北", "東", "南", "西"])
+        self.assertEqual(labels_for(rose, "en")["letters"], ["N", "E", "S", "W"])
+        self.assertTrue(scene_problems(self._spoken(
+            scene="shape_compass", mode="rose", part="turn", turn=0,
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="shape_compass", mode="rose", part="names", direction=1,
+        )))
+        turned = self._spoken(scene="shape_compass", mode="rose", part="turn", turn=1)
+        self.assertEqual(scene_problems(turned), [])
+        looking = self._spoken(scene="shape_compass", mode="map", part="look", direction=0, turn=0)
+        self.assertEqual(scene_problems(looking), [])
+        mapped = self._spoken(scene="shape_compass", mode="map", part="model", direction=1, turn=1)
+        self.assertEqual(
+            REGISTRY["shape_compass"].parameters(mapped),
+            {"mode": "map", "part": "model", "turn": 1, "direction": 1},
+        )
+        self.assertTrue(scene_problems(self._spoken(
+            scene="shape_compass", mode="map", part="turn", direction=0, turn=0,
+        )))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "cross", "turn": 35, "reference": True}),
+            ("cross", 35, True),
+        )
+        self.assertEqual(takeaway_cue_picture({"kind": "construct", "off": True}), ("construct", True))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "distance", "foot": 2, "turn": 90, "reference": True}),
+            ("distance", 2, 90, True),
+        )
+        self.assertEqual(takeaway_cue_picture({"kind": "rose", "turn": 1}), ("rose", 1))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "map", "direction": 1, "turn": 1}),
+            ("map", 1, 1),
+        )
+        self.assertIsNone(takeaway_cue_picture({"kind": "rose", "turn": 4}))
+        angle = self._spoken(scene="shape_angle", mode="one", a=90, foot=1, direction=1, off=True)
+        angle_params = REGISTRY["shape_angle"].parameters(angle)
+        self.assertEqual(angle_params["mode"], "one")
+        self.assertEqual(angle_params["a"], 90)
+        self.assertNotIn("foot", angle_params)
+        self.assertNotIn("direction", angle_params)
+        self.assertNotIn("off", angle_params)
+        line = self._spoken(scene="shape_line", part="marks", n=3, foot=2, mode="cross", turn=35)
+        self.assertEqual(REGISTRY["shape_line"].parameters(line), {"part": "marks", "n": 3})
+        self.assertNotIn("foot", REGISTRY["shape_line"].parameters(line))
+
+    def test_lessons_follow_the_official_direction_batch(self):
+        titles = {
+            "P2-SHP-10": ("Make and draw perpendicular lines", "制作及画垂直线", "製作及畫垂直線"),
+            "P2-SHP-11": ("The shortest connection to a line", "到直线的最短连线", "到直線的最短連線"),
+            "P2-SHP-12": ("Four directions and their short forms", "四个方位与简写", "四個方位與簡寫"),
+            "P2-SHP-13": ("Find north before reading a map", "先找北，再看图", "先找北，再看圖"),
+        }
+        scenes = {
+            "P2-SHP-10": ["lesson_hook", "shape_perp", "shape_perp", "shape_perp", "steps", "lesson_takeaway"],
+            "P2-SHP-11": ["lesson_hook", "shape_distance", "shape_distance", "shape_distance", "steps", "lesson_takeaway"],
+            "P2-SHP-12": ["lesson_hook", "shape_compass", "shape_compass", "shape_compass", "steps", "lesson_takeaway"],
+            "P2-SHP-13": ["lesson_hook", "shape_compass", "shape_compass", "shape_compass", "steps", "lesson_takeaway"],
+        }
+        cantonese_bits = set("嘅唔喺佢哋嚟咗")
+        from mux import caption_lines_for, caption_pages, _sentences
+
+        for name, expected in scenes.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertNotIn("format", lesson, name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
+            self.assertEqual(lesson["beats"][0].get("kind") in {"angle", "line", "rose"}, True, name)
+            for cue in lesson["beats"][-1].get("cues") or []:
+                self.assertIsNotNone(takeaway_cue_picture(cue), (name, cue))
+                self.assertTrue(all(isinstance(key, str) for key in cue), (name, list(cue)))
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            spoken = "".join(
+                value
+                for beat in lesson["beats"]
+                for key, value in beat.items()
+                if isinstance(value, str) and key.endswith("zh_hk") and not key.startswith("title")
+            )
+            self.assertNotIn("是", spoken, name)
+            leaked = sorted({ch for ch in cantonese if ch in LEAK})
+            self.assertEqual(leaked, [], name)
+            putonghua = _beat_lines(lesson, "zh") + lesson["title_zh"]
+            self.assertEqual(sorted({ch for ch in putonghua if ch in cantonese_bits}), [], name)
+            blob = putonghua + cantonese + _beat_lines(lesson, "en")
+            for banned in ("degree", "degrees", "°"):
+                self.assertNotIn(banned, blob.lower() if banned.isascii() else blob, name)
+            self.assertFalse(any(ch.isdigit() for ch in blob), name)
+            with caption_lines_for(lesson):
+                for beat in lesson["beats"]:
+                    for suffix in ("en", "zh", "zh_hk"):
+                        for key, value in beat.items():
+                            if not (str(key).startswith("s") and str(key).endswith("_" + suffix)):
+                                continue
+                            if not isinstance(value, str):
+                                continue
+                            for sentence in _sentences(value):
+                                self.assertEqual(
+                                    len(caption_pages(sentence)),
+                                    1,
+                                    (name, key, sentence, caption_pages(sentence)),
+                                )
+
+    def test_drawings_keep_the_right_angle_and_the_names(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        import math
+
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def boxes_overlap(left, right, pad=0.02):
+            return not (
+                float(left.get_right()[0]) < float(right.get_left()[0]) - pad
+                or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
+                or float(left.get_top()[1]) < float(right.get_bottom()[1]) - pad
+                or float(right.get_top()[1]) < float(left.get_bottom()[1]) - pad
+            )
+
+        def length(line):
+            dx = float(line.get_end()[0] - line.get_start()[0])
+            dy = float(line.get_end()[1] - line.get_start()[1])
+            return math.hypot(dx, dy)
+
+        def heading(line):
+            dx = float(line.get_end()[0] - line.get_start()[0])
+            dy = float(line.get_end()[1] - line.get_start()[1])
+            return math.atan2(dy, dx)
+
+        def undirected_gap(left, right):
+            delta = abs(heading(left) - heading(right)) % math.pi
+            return min(delta, math.pi - delta)
+
+        def near_deg(value, expected, tol=8):
+            gap = abs(math.degrees(math.atan2(math.sin(value - expected), math.cos(value - expected))))
+            self.assertLess(gap, tol, (math.degrees(value), expected))
+
+        def render(scene_name, beat, w, h, lang="en"):
+            spec = {"scene": scene_name, "lang": lang, "labels": labels_for(beat, lang)}
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4, 0.5, 0.45])
+                scene.render(preview=False)
+                return scene
+
+        def label_text(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text)
+            return "".join(found)
+
+        def misses(label, line, pad=0.02):
+            return not _segment_hits_box(
+                float(line.get_start()[0]), float(line.get_start()[1]),
+                float(line.get_end()[0]), float(line.get_end()[1]),
+                float(label.get_left()[0]) - pad, float(label.get_right()[0]) + pad,
+                float(label.get_bottom()[1]) - pad, float(label.get_top()[1]) + pad,
+            )
+
+        def assert_floor(scene, w, h):
+            portrait = h > w
+            # The floor is 48px at 1080p and 56px on a 1920-tall 9:16 frame.
+            floor = 56.0 * (h / 1920.0) if portrait else 48.0 * (h / 1080.0)
+            unit = h / 8.0
+            for label in scene.vf_labels:
+                pixels = float(label.height) * unit
+                self.assertGreaterEqual(pixels, floor * 0.90, (label_text(label), pixels, floor))
+
+        def assert_no_measure(scene):
+            blob = "".join(label_text(label) for label in scene.vf_labels)
+            self.assertNotIn("°", blob)
+            self.assertFalse(any(ch.isdigit() for ch in blob), blob)
+
+        # 540p keeps a full-size caption chip, so the picture is squeezed
+        # below the type floor. 720p still fits the same drawings.
+        for w, h in ((1280, 720), (720, 1280)):
+            cross = render("shape_perp", self._spoken(
+                scene="shape_perp", mode="cross", turn=35, reference=True, title_en="Cross",
+            ), w, h)
+            self.assertAlmostEqual(math.degrees(undirected_gap(cross.vf_lines[0], cross.vf_lines[1])), 90, delta=6)
+            for line in cross.vf_lines:
+                raw = abs(heading(line)) % math.pi
+                level = min(raw, abs(raw - math.pi / 2), math.pi - raw)
+                self.assertGreater(math.degrees(level), 18)
+            arms = cross.vf_reference.vf_arms
+            matched = 0
+            for arm in arms:
+                if any(math.degrees(undirected_gap(arm, line)) < 12 for line in cross.vf_lines):
+                    matched += 1
+            self.assertEqual(matched, 2)
+            self.assertLess(length(arms[0]), length(cross.vf_lines[0]) * 0.45)
+            fills = []
+            for piece in cross.vf_reference.get_family():
+                try:
+                    fills.append(float(piece.get_fill_opacity()))
+                except Exception:
+                    continue
+            self.assertGreater(max(fills or [0.0]), 0.5)
+
+            built = render("shape_perp", self._spoken(
+                scene="shape_perp", mode="off", title_en="Off",
+            ), w, h)
+            corner = built.vf_tool.vf_corner_dot.get_center()
+            base = built.vf_lines[0]
+            self.assertLess(abs(float(corner[1]) - float(base.get_center()[1])), 0.12)
+            edge = built.vf_tool.vf_edge
+            point = built.vf_points[0].get_center()
+            self.assertLess(abs(float(point[0]) - float(edge.get_center()[0])), 0.12)
+            self.assertGreater(float(point[1]), float(corner[1]) + 0.2)
+            self.assertLess(float(point[1]), float(edge.get_end()[1]) + 0.05)
+            for label in built.vf_labels:
+                for line in built.vf_lines:
+                    self.assertTrue(misses(label, line), label_text(label))
+            assert_floor(built, w, h)
+            assert_no_measure(built)
+
+            far = render("shape_distance", self._spoken(
+                scene="shape_distance", part="compare", foot=1, turn=0, title_en="Compare",
+            ), w, h)
+            perp_len = length(far.vf_perp)
+            self.assertGreater(min(length(slope) for slope in far.vf_slopes), perp_len * 1.4)
+            self.assertAlmostEqual(math.degrees(undirected_gap(far.vf_perp, far.vf_lines[0])), 90, delta=6)
+            for label in far.vf_labels:
+                for line in far.vf_lines:
+                    self.assertTrue(misses(label, line), label_text(label))
+            assert_floor(far, w, h)
+            assert_no_measure(far)
+
+            spun = render("shape_distance", self._spoken(
+                scene="shape_distance", part="spin", foot=2, turn=90, reference=True, title_en="Spin",
+            ), w, h)
+            self.assertAlmostEqual(math.degrees(undirected_gap(spun.vf_perp, spun.vf_lines[0])), 90, delta=6)
+            self.assertGreater(min(length(slope) for slope in spun.vf_slopes), length(spun.vf_perp) * 1.4)
+            mark = length(spun.vf_reference.vf_arms[0])
+            self.assertLess(mark, length(spun.vf_perp) * 0.45)
+            for label in spun.vf_labels:
+                for line in spun.vf_lines:
+                    self.assertTrue(misses(label, line), label_text(label))
+            figure_top = max(float(mob.get_top()[1]) for mob in list(spun.vf_labels) + list(spun.vf_lines))
+            self.assertLess(figure_top, float(spun.vf_title.get_bottom()[1]) - 0.04)
+            for left, right in zip(spun.vf_labels, spun.vf_labels[1:]):
+                self.assertFalse(boxes_overlap(left, right, pad=0.04), (label_text(left), label_text(right)))
+            assert_floor(spun, w, h)
+
+            rose = render("shape_compass", self._spoken(
+                scene="shape_compass", mode="rose", part="turn", turn=1, title_en="Rose",
+            ), w, h, lang="en")
+            hub = rose.vf_hub.get_center()
+            expect = (0.0, -math.pi / 2, math.pi, math.pi / 2)
+            for (letter, name), aim in zip(rose.vf_pairs, expect):
+                delta = letter.get_center() - hub
+                near_deg(math.atan2(float(delta[1]), float(delta[0])), aim, tol=12)
+                letter_d = math.hypot(float(delta[0]), float(delta[1]))
+                name_d = math.hypot(*(float(v) for v in (name.get_center() - hub)[:2]))
+                self.assertGreater(name_d, letter_d + 0.05)
+                own = math.hypot(*(float(v) for v in (name.get_center() - letter.get_center())[:2]))
+                for other, _other_name in rose.vf_pairs:
+                    if other is letter:
+                        continue
+                    away = math.hypot(*(float(v) for v in (name.get_center() - other.get_center())[:2]))
+                    self.assertLess(own, away)
+                self.assertTrue(misses(letter, rose.vf_north.vf_shaft))
+                self.assertTrue(misses(name, rose.vf_north.vf_shaft))
+            north = rose.vf_north.vf_shaft
+            near_deg(heading(north), 0.0, tol=12)
+            self.assertGreater(length(north), 0.4)
+            assert_floor(rose, w, h)
+            assert_no_measure(rose)
+            for letter, name in rose.vf_pairs:
+                self.assertFalse(boxes_overlap(letter, name, pad=0.05))
+            for label in rose.vf_labels:
+                for line in rose.vf_lines:
+                    self.assertTrue(misses(label, line), label_text(label))
+            for left, right in zip(rose.vf_labels, rose.vf_labels[1:]):
+                self.assertFalse(boxes_overlap(left, right))
+
+            zh = render("shape_compass", self._spoken(
+                scene="shape_compass", mode="rose", part="names", turn=0, title_en="Names",
+            ), w, h, lang="zh")
+            texts = [label_text(label) for label in zh.vf_labels]
+            for word in ("N", "E", "S", "W", "北", "东", "南", "西"):
+                self.assertIn(word, texts)
+            up = zh.vf_pairs[0][0].get_center() - zh.vf_hub.get_center()
+            near_deg(math.atan2(float(up[1]), float(up[0])), math.pi / 2, tol=12)
+            assert_floor(zh, w, h)
+
+            page = render("shape_compass", self._spoken(
+                scene="shape_compass", mode="map", part="turn", direction=0, turn=1, title_en="Map",
+            ), w, h)
+            top = page.vf_page_top
+            self.assertLess(abs(float(top.get_end()[1] - top.get_start()[1])), 0.08)
+            self.assertGreater(float(top.get_center()[1]), float(page.vf_o.get_center()[1]))
+            near_deg(heading(page.vf_north.vf_shaft), 0.0, tol=12)
+            step = page.vf_p.get_center() - page.vf_o.get_center()
+            near_deg(math.atan2(float(step[1]), float(step[0])), heading(page.vf_north.vf_shaft), tol=12)
+            self.assertGreater(float(step[0]), 0.25)
+            for label in page.vf_labels:
+                self.assertTrue(misses(label, page.vf_north.vf_shaft), label_text(label))
+                self.assertTrue(misses(label, page.vf_lines[1]), label_text(label))
+            # The gold edge is the top of the page. N stays under it.
+            self.assertLess(
+                float(page.vf_north_label.get_top()[1]),
+                float(top.get_center()[1]) - 0.04,
+            )
+            letters = [label for label in page.vf_labels if label_text(label) in {"O", "P", "N"}]
+            for left, right in zip(letters, letters[1:]):
+                self.assertFalse(boxes_overlap(left, right, pad=0.04), (label_text(left), label_text(right)))
+            assert_floor(page, w, h)
+            assert_no_measure(page)
+
+            east = render("shape_compass", self._spoken(
+                scene="shape_compass", mode="map", part="model", direction=1, turn=1, title_en="East",
+            ), w, h)
+            near_deg(heading(east.vf_north.vf_shaft), 0.0, tol=12)
+            step = east.vf_p.get_center() - east.vf_o.get_center()
+            gap = heading(east.vf_north.vf_shaft) - math.atan2(float(step[1]), float(step[0]))
+            near_deg(gap, math.pi / 2, tol=14)
+            self.assertLess(float(step[1]), -0.25)
+            self.assertLess(
+                float(east.vf_north_label.get_top()[1]),
+                float(east.vf_page_top.get_center()[1]) - 0.04,
+            )
+            kept = [label for label in east.vf_labels if label_text(label) in {"O", "P", "N"}]
+            for left, right in zip(kept, kept[1:]):
+                self.assertFalse(boxes_overlap(left, right, pad=0.04), (label_text(left), label_text(right)))
+            faded = [label for label in east.vf_labels if label_text(label) in {"E", "S", "W"}]
+            self.assertGreaterEqual(len(faded), 3)
+            for label in faded:
+                self.assertLess(float(label.get_fill_opacity()), 0.15)
+            assert_floor(east, w, h)
 
 
 if __name__ == "__main__":

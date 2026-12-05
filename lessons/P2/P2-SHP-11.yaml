@@ -1,0 +1,148 @@
+# P2-SHP-11. Mirrors MathQuiz path angles / lesson p2-linedistance.
+# Several connections run from P to a straight line. The perpendicular one is shortest.
+# Its length is the distance from the point to the line. Turning the drawing does not change that.
+# Comparing real lengths, and the note that this try is not a proof, stay on a short slide.
+# https://github.com/kochiuyu/mathquiz p2-angles-data.js (id p2-linedistance, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers and no centimetre answers.
+id: P2-SHP-11
+title_en: The shortest connection to a line
+title_zh: 到直线的最短连线
+title_zh_hk: 到直線的最短連線
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: line
+  grade: P2
+  seconds: 6
+  title_en: The shortest connection to a line
+  title_zh: 到直线的最短连线
+  title_zh_hk: 到直線的最短連線
+  s1_en: P is off the line. Which connection is shortest?
+  s1_zh: P在直线外。哪条连线最短？
+  s1_zh_hk: P喺直線外面。邊條連線最短呀？
+
+- id: compare
+  visual: animated
+  scene: shape_distance
+  part: compare
+  foot: 1
+  turn: 0
+  seconds: 11
+  title_en: Several connections
+  title_zh: 几条连线
+  title_zh_hk: 幾條連線
+  s1_en: P is off the straight line.
+  s1_zh: P在直线外面。
+  s1_zh_hk: P喺直線外面。
+  s2_en: Draw lines from P to points on the line. Include one perpendicular line.
+  s2_zh: 从P画几条线，连到直线上的点。其中一条是垂直的。
+  s2_zh_hk: 由P畫幾條線，連到直線上嘅點。其中一條係垂直嘅。
+  s3_en: Compare the lengths on paper.
+  s3_zh: 在纸上比较这些长短。
+  s3_zh_hk: 喺紙上比較呢啲長短。
+
+- id: shortest
+  visual: animated
+  scene: shape_distance
+  part: shortest
+  foot: 0
+  turn: 0
+  reference: true
+  seconds: 11
+  title_en: The shortest one
+  title_zh: 最短的一条
+  title_zh_hk: 最短嘅一條
+  s1_en: The perpendicular line is the shortest.
+  s1_zh: 垂直的那条线最短。
+  s1_zh_hk: 垂直嗰條線最短。
+  s2_en: Its length is the distance from the point to the line.
+  s2_zh: 这段长度，就是点到直线的距离。
+  s2_zh_hk: 呢段長度，就係點到直線嘅距離。
+  s3_en: A sloping line reaches another point. It is longer.
+  s3_zh: 斜线连到另一个点。它更长。
+  s3_zh_hk: 斜線連到另一個點。佢更長。
+
+- id: spin
+  visual: animated
+  scene: shape_distance
+  part: spin
+  foot: 2
+  turn: 90
+  reference: true
+  seconds: 11
+  title_en: Turn and check
+  title_zh: 转一转再检查
+  title_zh_hk: 轉一轉再檢查
+  s1_en: Turn the whole drawing.
+  s1_zh: 把整幅图转一转。
+  s1_zh_hk: 將成幅圖轉一轉。
+  s2_en: Look at the shortest line again.
+  s2_zh: 再看那条最短的线。
+  s2_zh_hk: 再睇嗰條最短嘅線。
+  s3_en: It still meets the line at a right angle.
+  s3_zh: 它和直线还是成直角。
+  s3_zh_hk: 佢同直線都係成直角。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On your paper
+  kicker_zh: 在纸上
+  kicker_zh_hk: 喺紙上
+  title_en: Compare real lengths
+  title_zh: 比较真正的长短
+  title_zh_hk: 比較真正嘅長短
+  step1_en: Draw both kinds
+  step1_zh: 画垂直和斜线
+  step1_zh_hk: 畫垂直同斜線
+  step2_en: Compare lengths
+  step2_zh: 比较长短
+  step2_zh_hk: 比較長短
+  step3_en: Keep the work
+  step3_zh: 把图留着
+  step3_zh_hk: 將圖留低
+  s1_en: From a point off the line, draw a perpendicular and some sloping lines to both sides.
+  s1_zh: 从线外一点，画一条垂直线和几条斜线，两边都要有。
+  s1_zh_hk: 由線外一點，畫一條垂直線同幾條斜線，兩邊都要有。
+  s2_en: Compare the real lengths with a ruler, or with strips of paper.
+  s2_zh: 用尺子或者纸条，比较真正的长短。
+  s2_zh_hk: 用間尺或者紙條，比較真正嘅長短。
+  s3_en: Say which length is the distance. Keep the drawing. This try is not a proof.
+  s3_zh: 说出哪段是距离。把图留着。这次试做，不是证明。
+  s3_zh_hk: 講出邊段係距離。將圖留低。呢次試做，唔係證明。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: The shortest connection to a line
+  title_zh: 到直线的最短连线
+  title_zh_hk: 到直線的最短連線
+  cues:
+  - kind: distance
+    foot: 1
+    turn: 0
+  - kind: distance
+    foot: 0
+    turn: 0
+    reference: true
+  - kind: distance
+    foot: 2
+    turn: 90
+    reference: true
+  s1_en: The perpendicular line is the shortest.
+  s1_zh: 垂直的那条线最短。
+  s1_zh_hk: 垂直嗰條線最短。
+  s2_en: That length is the distance from the point to the line.
+  s2_zh: 这段长度，就是点到直线的距离。
+  s2_zh_hk: 呢段長度，就係點到直線嘅距離。
+  s3_en: Turn the drawing. The shortest line still meets at a right angle.
+  s3_zh: 把图转一转。最短的线还是成直角。
+  s3_zh_hk: 將圖轉一轉。最短嘅線都係成直角。

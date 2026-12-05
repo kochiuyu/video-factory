@@ -1201,6 +1201,30 @@ def takeaway_cue_picture(spec) -> tuple | None:
         if not 40 <= length <= 160:
             return None
         return ("angle", opening, turn, length, bool(spec.get("reference")))
+    if kind == "cross":
+        turn = _as_int(spec.get("turn")) or 0
+        if not -180 <= turn <= 180:
+            return None
+        return ("cross", turn, bool(spec.get("reference")))
+    if kind == "construct":
+        return ("construct", bool(spec.get("off")))
+    if kind == "distance":
+        foot = _as_int(spec.get("foot"))
+        turn = _as_int(spec.get("turn")) or 0
+        if foot is None or foot not in {0, 1, 2} or not -180 <= turn <= 180:
+            return None
+        return ("distance", foot, turn, bool(spec.get("reference")))
+    if kind == "rose":
+        turn = _as_int(spec.get("turn")) or 0
+        if turn not in {0, 1, 2, 3}:
+            return None
+        return ("rose", turn)
+    if kind == "map":
+        direction = _as_int(spec.get("direction"))
+        turn = _as_int(spec.get("turn")) or 0
+        if direction is None or direction not in {0, 1, 2, 3} or turn not in {0, 1, 2, 3}:
+            return None
+        return ("map", direction, turn)
     return None
 
 
@@ -5253,12 +5277,204 @@ class ShapeAngle(SceneKind):
         return kept
 
 
+_ROSE_NAMES = {
+    "en": ["North", "East", "South", "West"],
+    "zh": ["北", "东", "南", "西"],
+    "zh_hk": ["北", "東", "南", "西"],
+}
+_ROSE_LETTERS = ["N", "E", "S", "W"]
+
+
+def _quarter(beat: dict, key: str = "turn", default: int = 0) -> int | None:
+    if key not in beat or beat.get(key) in (None, ""):
+        number = default
+    else:
+        number = _as_int(beat.get(key))
+    if number is None or number not in {0, 1, 2, 3}:
+        return None
+    return number
+
+
+class ShapePerp(SceneKind):
+    """Perpendicular lines, or a set square through a point on or off the line.
+
+    ``turn`` is a drawing rotation, the same kind of number ``shape_angle``
+    uses. It is not spoken and it is not written on the picture. ``shape_angle``
+    and ``shape_line`` do not read these fields.
+    """
+
+    name = "shape_perp"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        if mode not in {"cross", "on", "off"}:
+            return ["shape_perp mode must be cross, on, or off."]
+        if mode != "cross":
+            if beat.get("turn") not in (None, "", 0):
+                return ["shape_perp turn is only for a cross."]
+            if beat.get("reference"):
+                return ["shape_perp reference is only for a cross."]
+            return []
+        turn = _angle_int(beat, "turn", 0)
+        if turn is None or not -180 <= turn <= 180:
+            return ["shape_perp turn must be a whole number from -180 to 180."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        titles = {
+            "cross": {"en": "Perpendicular lines", "zh": "互相垂直", "zh_hk": "互相垂直"},
+            "on": {"en": "Point on the line", "zh": "点在线上", "zh_hk": "點喺線上"},
+            "off": {"en": "Point off the line", "zh": "点在线外", "zh_hk": "點喺線外"},
+        }
+        return {
+            "title": _shape_heading(beat, lang, titles.get(mode) or titles["cross"]),
+            "mode": mode,
+            "turn": _angle_int(beat, "turn", 0) or 0,
+            "reference": bool(beat.get("reference")),
+        }
+
+    def parameters(self, beat: dict) -> dict:
+        face = self.labels(beat, "en")
+        kept = {"mode": face["mode"], "reference": face["reference"]}
+        if face["mode"] == "cross":
+            kept["turn"] = face["turn"]
+        return kept
+
+
+class ShapeDistance(SceneKind):
+    """The perpendicular connection from a point to a line, and two longer ones.
+
+    ``foot`` picks which endpoint the perpendicular meets. ``turn`` rotates the
+    whole drawing. ``part`` is ``compare``, ``shortest``, or ``spin``. Leaving
+    the scene off leaves ``shape_angle`` unchanged.
+    """
+
+    name = "shape_distance"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        foot = _as_int(beat.get("foot"))
+        if foot not in {0, 1, 2}:
+            return ["shape_distance foot must be 0, 1, or 2."]
+        turn = _angle_int(beat, "turn", 0)
+        if turn is None or not -180 <= turn <= 180:
+            return ["shape_distance turn must be a whole number from -180 to 180."]
+        part = str(beat.get("part") or "compare").strip()
+        if part not in {"compare", "shortest", "spin"}:
+            return ["shape_distance part must be compare, shortest, or spin."]
+        if part == "spin" and turn == 0:
+            return ["shape_distance spin needs a turn."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        part = str(beat.get("part") or "compare").strip()
+        titles = {
+            "compare": {"en": "Compare the lines", "zh": "比较连线", "zh_hk": "比較連線"},
+            "shortest": {"en": "The shortest line", "zh": "最短的连线", "zh_hk": "最短嘅連線"},
+            "spin": {"en": "Turn and check", "zh": "转一转再检查", "zh_hk": "轉一轉再檢查"},
+        }
+        return {
+            "title": _shape_heading(beat, lang, titles.get(part) or titles["compare"]),
+            "part": part,
+            "foot": _as_int(beat.get("foot")) or 0,
+            "turn": _angle_int(beat, "turn", 0) or 0,
+            "reference": bool(beat.get("reference")),
+        }
+
+    def parameters(self, beat: dict) -> dict:
+        face = self.labels(beat, "en")
+        return {
+            "part": face["part"],
+            "foot": face["foot"],
+            "turn": face["turn"],
+            "reference": face["reference"],
+        }
+
+
+class ShapeCompass(SceneKind):
+    """A compass rose or a map with an N arrow.
+
+    ``turn`` is a quarter-turn of the model: 0 keeps north at the top of the
+    page, 1 points the north arrow to the right. It is not a degree measure.
+    ``direction`` on a map is 0 north, 1 east, 2 south, 3 west, counted
+    clockwise from the N arrow.
+    """
+
+    name = "shape_compass"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        if mode not in {"rose", "map"}:
+            return ["shape_compass mode must be rose or map."]
+        if _quarter(beat) is None:
+            return ["shape_compass turn must be a whole number from 0 to 3."]
+        if mode == "rose":
+            part = str(beat.get("part") or "names").strip()
+            if part not in {"names", "order", "turn"}:
+                return ["shape_compass rose part must be names, order, or turn."]
+            if part == "turn" and (_quarter(beat) or 0) == 0:
+                return ["shape_compass rose turn needs a quarter-turn."]
+            if beat.get("direction") not in (None, ""):
+                return ["shape_compass direction is only for a map."]
+            return []
+        part = str(beat.get("part") or "look").strip()
+        if part not in {"look", "turn", "model"}:
+            return ["shape_compass map part must be look, turn, or model."]
+        if _quarter(beat, "direction", 0) is None:
+            return ["shape_compass direction must be a whole number from 0 to 3."]
+        if part == "turn" and (_quarter(beat) or 0) == 0:
+            return ["shape_compass map turn needs a quarter-turn."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        code = label_lang(lang)
+        if mode == "rose":
+            part = str(beat.get("part") or "names").strip()
+            titles = {
+                "names": {"en": "Four directions", "zh": "四个方位", "zh_hk": "四個方位"},
+                "order": {"en": "Around the rose", "zh": "沿方位转", "zh_hk": "沿方位轉"},
+                "turn": {"en": "Turn the paper", "zh": "转动纸张", "zh_hk": "轉用紙張"},
+            }
+        else:
+            part = str(beat.get("part") or "look").strip()
+            titles = {
+                "look": {"en": "Find the N arrow", "zh": "先看N箭", "zh_hk": "先睇N箭"},
+                "turn": {"en": "The map is turned", "zh": "图转了", "zh_hk": "圖轉咗"},
+                "model": {"en": "Use the N arrow", "zh": "用N找方位", "zh_hk": "用N搵方位"},
+            }
+        out = {
+            "title": _shape_heading(beat, lang, titles.get(part) or titles[next(iter(titles))]),
+            "mode": mode,
+            "part": part,
+            "turn": _quarter(beat) or 0,
+            "letters": list(_ROSE_LETTERS),
+            "names": list(_ROSE_NAMES[code]),
+        }
+        if mode == "map":
+            out["direction"] = _quarter(beat, "direction", 0) or 0
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        face = self.labels(beat, "en")
+        kept = {"mode": face["mode"], "part": face["part"], "turn": face["turn"]}
+        if face["mode"] == "map":
+            kept["direction"] = face["direction"]
+        return kept
+
+
 register(ShapeLine())
 register(FlatShape())
 register(ShapeJoin())
 register(SolidShape())
 register(SolidFaces())
 register(ShapeAngle())
+register(ShapePerp())
+register(ShapeDistance())
+register(ShapeCompass())
 register(ObjectPlace())
 register(MeasureLine())
 register(CoinRow())

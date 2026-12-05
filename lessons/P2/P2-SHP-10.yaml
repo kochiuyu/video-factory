@@ -1,0 +1,140 @@
+# P2-SHP-10. Mirrors MathQuiz path angles / lesson p2-perpendicular.
+# Perpendicular straight lines meet at right angles, even when the drawing is tilted.
+# A set square through a point on the line, or off it, is a hands-on method.
+# Folding, real drawing, and the warning that a diagram cannot certify construction
+# stay on a short slide.
+# https://github.com/kochiuyu/mathquiz p2-angles-data.js (id p2-perpendicular, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-10
+title_en: Make and draw perpendicular lines
+title_zh: 制作及画垂直线
+title_zh_hk: 製作及畫垂直線
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: angle
+  grade: P2
+  seconds: 6
+  title_en: Make and draw perpendicular lines
+  title_zh: 制作及画垂直线
+  title_zh_hk: 製作及畫垂直線
+  s1_en: Two straight lines cross. What kind of corner is that?
+  s1_zh: 两条直线相交。这是什么样的角？
+  s1_zh_hk: 兩條直線相交。呢個係咩角呀？
+
+- id: cross
+  visual: animated
+  scene: shape_perp
+  mode: cross
+  turn: 35
+  reference: true
+  seconds: 11
+  title_en: A right angle at the cross
+  title_zh: 相交成直角
+  title_zh_hk: 相交成直角
+  s1_en: Perpendicular lines meet at right angles.
+  s1_zh: 互相垂直的直线，相交成直角。
+  s1_zh_hk: 互相垂直嘅直線，相交成直角。
+  s2_en: Check the corner with a set square.
+  s2_zh: 用三角尺检查这个交点。
+  s2_zh_hk: 用三角尺檢查呢個交點。
+  s3_en: Tilt the lines. They still meet at right angles.
+  s3_zh: 把线斜着放。还是相交成直角。
+  s3_zh_hk: 將線斜住放。都係相交成直角。
+
+- id: "on"
+  visual: animated
+  scene: shape_perp
+  mode: "on"
+  seconds: 11
+  title_en: P is on the line
+  title_zh: 点在线上
+  title_zh_hk: 點喺線上
+  s1_en: P is on the straight line.
+  s1_zh: P在这条直线上。
+  s1_zh_hk: P喺呢條直線上面。
+  s2_en: Put one short edge along the line. The right-angle corner sits on P.
+  s2_zh: 一条短边贴着直线。直角的角放在P。
+  s2_zh_hk: 一條短邊貼住直線。直角嘅角放喺P。
+  s3_en: Draw along the other short edge, through P.
+  s3_zh: 沿着另一条短边，画过P。
+  s3_zh_hk: 沿住另一條短邊，畫過P。
+
+- id: "off"
+  visual: animated
+  scene: shape_perp
+  mode: "off"
+  seconds: 11
+  title_en: P is off the line
+  title_zh: 点在线外
+  title_zh_hk: 點喺線外
+  s1_en: P is off the line. Keep one short edge on the line.
+  s1_zh: P在直线外。一条短边保持贴着线。
+  s1_zh_hk: P喺直線外面。一條短邊保持貼住條線。
+  s2_en: Slide along the ruler until the other edge passes through P.
+  s2_zh: 沿着尺子滑动，直到另一条边通过P。
+  s2_zh_hk: 沿住間尺滑，直到另一條邊通過P。
+  s3_en: Draw that edge from P to the line. Then check the corner.
+  s3_zh: 沿着这条边，从P画到直线。再检查这个角。
+  s3_zh_hk: 沿住呢條邊，由P畫到直線。再檢查呢個角。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: With an adult
+  kicker_zh: 和大人一起
+  kicker_zh_hk: 同大人一齊
+  title_en: Fold, then draw
+  title_zh: 先折，再画
+  title_zh_hk: 先摺，再畫
+  step1_en: Fold the points
+  step1_zh: 把两点叠上
+  step1_zh_hk: 將兩點疊上
+  step2_en: Check the creases
+  step2_zh: 检查两条折痕
+  step2_zh_hk: 檢查兩條摺痕
+  step3_en: Draw with tools
+  step3_zh: 用工具来画
+  step3_zh_hk: 用工具嚟畫
+  s1_en: Fold a sheet. Mark two points on the crease. Fold one point onto the other.
+  s1_zh: 折一张纸。在折痕上标两个点。把一个点折到另一个点上。
+  s1_zh_hk: 摺一張紙。喺摺痕上面標兩個點。將一個點摺到另一個點上面。
+  s2_en: Open the sheet. The two creases meet at right angles.
+  s2_zh: 打开纸。两条折痕相交成直角。
+  s2_zh_hk: 打開張紙。兩條摺痕相交成直角。
+  s3_en: Draw with a ruler and a set square. An adult watches. A picture cannot show that you can draw it.
+  s3_zh: 用尺子和三角尺来画。大人在旁边看。选一幅图，不能说明你会画。
+  s3_zh_hk: 用間尺同三角尺嚟畫。大人喺旁邊睇。揀一幅圖，唔能夠說明你識畫。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Make and draw perpendicular lines
+  title_zh: 制作及画垂直线
+  title_zh_hk: 製作及畫垂直線
+  cues:
+  - kind: cross
+    turn: 0
+    reference: true
+  - kind: cross
+    turn: 35
+    reference: true
+  - kind: construct
+    both: true
+  s1_en: Perpendicular lines meet at right angles.
+  s1_zh: 互相垂直的直线，相交成直角。
+  s1_zh_hk: 互相垂直嘅直線，相交成直角。
+  s2_en: Tilt them. The set square still fits.
+  s2_zh: 斜着放。三角尺还是贴得上。
+  s2_zh_hk: 斜住放。三角尺都貼得到。
+  s3_en: Draw through a point on the line, or a point off it.
+  s3_zh: 可以过线上的点画，也可以过线外的点画。
+  s3_zh_hk: 可以過線上嘅點畫，亦都可以過線外嘅點畫。

@@ -2654,6 +2654,13 @@ def _scene_types() -> dict:
                     from angle_draw import angle_icon
 
                     return angle_icon()
+                if kind == "rose":
+                    from compass_draw import rose_icon
+
+                    def write(text, size=36, latin=latin, cjk=cjk):
+                        return styled(str(text), latin, cjk, size)
+
+                    return rose_icon(write)
                 return flat_picture("triangle")
             dots = VGroup(*[counter(GREEN, 0.26) for _ in range(5)])
             dots.arrange(RIGHT, buff=0.18)
@@ -3001,6 +3008,13 @@ def _scene_types() -> dict:
                 from angle_draw import angle_cue
 
                 return angle_cue(int(picture[1]), int(picture[2]), int(picture[3]), bool(picture[4]))
+            if kind in {"cross", "construct", "constructs", "distance", "rose", "map"}:
+                lang = getattr(self, "vf_lang", "en")
+
+                def write(text, size=28, latin=latin, cjk=cjk):
+                    return styled(str(text), latin, cjk, size)
+
+                return _direction_takeaway_cue(picture, write, lang)
             if kind in {"measure", "coin", "time"}:
                 from everyday_draw import everyday_icon
 
@@ -6986,6 +7000,96 @@ def _scene_types() -> dict:
         board.vf_title = title
         return title, body
 
+    def _orbit_point(point, pivot, theta: float):
+        import math
+
+        import numpy as np
+
+        rel = np.array(point, dtype=float) - np.array(pivot, dtype=float)
+        c, s = math.cos(theta), math.sin(theta)
+        turned = np.array([rel[0] * c - rel[1] * s, rel[0] * s + rel[1] * c, 0.0])
+        return np.array(pivot, dtype=float) + turned
+
+    def _spin_anims(picture):
+        theta = float(getattr(picture, "vf_spin", 0) or 0)
+        anims = []
+        if abs(theta) < 1e-6:
+            return anims
+        for group, pivot in list(getattr(picture, "vf_pivots", []) or []):
+            anims.append(group.animate.rotate(theta, about_point=pivot.get_center()))
+        for mob, pivot in list(getattr(picture, "vf_orbits", []) or []):
+            anims.append(mob.animate.move_to(_orbit_point(mob.get_center(), pivot.get_center(), theta)))
+        for mob, target in list(getattr(picture, "vf_moves", []) or []):
+            anims.append(mob.animate.move_to(target.get_center()))
+        return anims
+
+    def _play_geometry(board, title, picture):
+        """Three spoken lines. Hidden parts, a slide, a turn, then the last mark."""
+        _place_shape(board, title, picture, grow=True)
+        if picture.vf_slide is not None and picture.vf_slide_frac and picture.vf_line is not None:
+            mob = picture.vf_slide
+            mob.vf_home = mob.get_center()
+            span = float(picture.vf_line.get_length())
+            mob.shift(RIGHT * span * float(picture.vf_slide_frac))
+        for mob in list(picture.vf_mid) + list(picture.vf_later):
+            mob.set_opacity(0)
+        opening = _spin_anims(picture) if int(getattr(picture, "vf_spin_step", 2)) == 0 else []
+        if opening:
+            board.spend(0, *opening)
+        else:
+            board.spend(0)
+        step1 = [mob.animate.set_opacity(1) for mob in picture.vf_mid]
+        if picture.vf_slide is not None and getattr(picture.vf_slide, "vf_home", None) is not None:
+            step1.append(picture.vf_slide.animate.move_to(picture.vf_slide.vf_home))
+        if int(getattr(picture, "vf_color_step", 1)) == 1:
+            for mob, color in picture.vf_colors:
+                step1.append(mob.animate.set_color(color))
+        if int(getattr(picture, "vf_spin_step", 2)) == 1:
+            step1.extend(_spin_anims(picture))
+        if step1:
+            board.spend(1, *step1)
+        else:
+            board.spend(1)
+        if picture.vf_walk is not None:
+            walker, marks = picture.vf_walk
+            hub = picture.vf_hub
+
+            def _to(point, show: bool):
+                def build(point=point, show=show):
+                    anim = walker.animate.set_opacity(1 if show else 0)
+                    return anim.move_to(point)
+
+                return build
+
+            moves = [_to(mark.get_center(), True) for mark in marks]
+            centre = hub.get_center() if hub is not None else walker.get_center()
+            moves.append(_to(centre, False))
+            board.spend_each(2, moves)
+            return
+        step2 = [mob.animate.set_opacity(1) for mob in picture.vf_later]
+        step2 += [mob.animate.set_opacity(0) for mob in picture.vf_fade]
+        if int(getattr(picture, "vf_color_step", 1)) == 2:
+            for mob, color in picture.vf_colors:
+                step2.append(mob.animate.set_color(color))
+        if int(getattr(picture, "vf_spin_step", 2)) == 2:
+            step2.extend(_spin_anims(picture))
+        if picture.vf_mark is not None:
+            step2.append(picture.vf_mark.animate.set_stroke(color=GREEN, width=10))
+        if step2:
+            board.spend(2, *step2)
+        else:
+            board.spend(2)
+
+    def _keep_geometry(board, picture):
+        """Leave the finished picture where tests can measure it."""
+        for name in (
+            "vf_lines", "vf_labels", "vf_reference", "vf_perp", "vf_slopes",
+            "vf_points", "vf_hub", "vf_tool", "vf_page", "vf_page_top",
+            "vf_north", "vf_north_label", "vf_o", "vf_p", "vf_pairs",
+        ):
+            if hasattr(picture, name):
+                setattr(board, name, getattr(picture, name))
+
     def _reveal_everyday(board, title, picture):
         """First line holds. Second line fades in the new part, or moves it."""
         for mob in picture.vf_later:
@@ -9768,6 +9872,65 @@ def _scene_types() -> dict:
             else:
                 self.spend(2)
 
+    class ShapePerp(_Board):
+        """Perpendicular lines, or the set square through a point. Three spoken lines."""
+
+        def construct(self):
+            from perp_draw import construct_picture, cross_picture
+
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            title = _shape_title(labels.get("title") or "", latin, cjk)
+            mode = str(labels.get("mode") or "cross")
+
+            def write(text, size=48, latin=latin, cjk=cjk):
+                return styled(str(text), latin, cjk, size)
+
+            if mode == "cross":
+                picture = cross_picture(float(labels.get("turn") or 0), bool(labels.get("reference")))
+            else:
+                picture = construct_picture(mode == "off", write, _ordinal_label_height())
+            _play_geometry(self, title, picture)
+            _keep_geometry(self, picture)
+
+    class ShapeDistance(_Board):
+        """Connections from a point to a line. Three spoken lines."""
+
+        def construct(self):
+            from perp_draw import distance_picture
+
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            title = _shape_title(labels.get("title") or "", latin, cjk)
+
+            def write(text, size=48, latin=latin, cjk=cjk):
+                return styled(str(text), latin, cjk, size)
+
+            picture = distance_picture(labels, write, _ordinal_label_height())
+            _play_geometry(self, title, picture)
+            _keep_geometry(self, picture)
+
+    class ShapeCompass(_Board):
+        """A four-direction rose, or a map with an N arrow. Three spoken lines."""
+
+        def construct(self):
+            from compass_draw import map_picture, rose_picture
+
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            title = _shape_title(labels.get("title") or "", latin, cjk)
+
+            def write(text, size=48, latin=latin, cjk=cjk):
+                return styled(str(text), latin, cjk, size)
+
+            floor = _ordinal_label_height()
+            if str(labels.get("mode") or "rose") == "map":
+                picture = map_picture(labels, write, floor)
+            else:
+                picture = rose_picture(labels, write, floor)
+            _play_geometry(self, title, picture)
+            _keep_geometry(self, picture)
+
     def equation_line(raw: str, latin: str):
         tokens = [piece for piece in str(raw).split(" ") if piece]
         return equation(tokens, latin, 48)
@@ -9799,10 +9962,47 @@ def _scene_types() -> dict:
         "coin_row": CoinRow,
         "money_change": MoneyChange,
         "day_time": DayTime,
+        "shape_perp": ShapePerp,
+        "shape_distance": ShapeDistance,
+        "shape_compass": ShapeCompass,
         "lesson_hook": LessonHook,
         "lesson_takeaway": LessonTakeaway,
     }
     return _scene_types._cache
+
+
+def _direction_takeaway_cue(picture, write, lang: str):
+    """A small perpendicular, distance, rose, or map cue. Unknown kinds error."""
+    kind = picture[0]
+    if kind == "cross":
+        from perp_draw import cross_cue
+
+        return cross_cue(int(picture[1]), bool(picture[2]))
+    if kind == "construct":
+        from perp_draw import _cue_still, construct_picture
+
+        return _cue_still(construct_picture(bool(picture[1]), write, 0.22))
+    if kind == "constructs":
+        from perp_draw import construct_pair
+
+        return construct_pair(write, 0.22)
+    if kind == "distance":
+        from perp_draw import distance_cue
+
+        return distance_cue(int(picture[1]), int(picture[2]), bool(picture[3]), write, 0.2)
+    if kind == "rose":
+        from compass_draw import rose_cue
+
+        names = {
+            "zh": ["北", "东", "南", "西"],
+            "zh_hk": ["北", "東", "南", "西"],
+        }.get(lang, ["North", "East", "South", "West"])
+        return rose_cue(int(picture[1]), write, 0.2, names)
+    if kind == "map":
+        from compass_draw import map_cue
+
+        return map_cue(int(picture[1]), int(picture[2]), write, 0.2)
+    raise ValueError(f"takeaway cue fell back to the default: {picture!r}")
 
 
 

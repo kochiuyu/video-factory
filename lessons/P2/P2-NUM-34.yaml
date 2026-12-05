@@ -1,0 +1,212 @@
+# P2-NUM-34. Mirrors MathQuiz path change / lesson p2-estimatechanges.
+# Official titles: "Estimate, calculate and compare" / "估算、计算及比较" / "估算、計算及比較".
+# 798 − 296 is near 800 − 300 = 500. The exact result is 502.
+# 602 − 198 + 97 is near 600 − 200 + 100, about 500.
+# Exact steps: 404, then 501. Keep that order. Do not add 198 and 97 first.
+# https://github.com/kochiuyu/mathquiz p2-change-data.js (id p2-estimatechanges, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-34
+title_en: Estimate, calculate and compare
+title_zh: 估算、计算及比较
+title_zh_hk: 估算、計算及比較
+duration_target_s: 86
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P2
+  seconds: 6
+  title_en: Estimate, calculate and compare
+  title_zh: 估算、计算及比较
+  title_zh_hk: 估算、計算及比較
+  s1_en: How big is 798 take away 296? Guess with nearby numbers first.
+  s1_zh: 798减296，大概是多少？先用附近的数估一估。
+  s1_zh_hk: 798減296，大概係幾多呀？先用附近嘅數估一估。
+
+- id: nearby
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Estimate
+  kicker_zh: 估算
+  kicker_zh_hk: 估算
+  title_en: 800 − 300 = 500
+  title_zh: 800减300等于500
+  title_zh_hk: 800減300等於500
+  step1_en: 798 is near 800
+  step1_zh: 798靠近800
+  step1_zh_hk: 798近800
+  step2_en: 296 is near 300
+  step2_zh: 296靠近300
+  step2_zh_hk: 296近300
+  step3_en: 800 − 300 = 500
+  step3_zh: 800减300等于500
+  step3_zh_hk: 800減300等於500
+  s1_en: 798 is near 800.
+  s1_zh: 798靠近800。
+  s1_zh_hk: 798近800。
+  s2_en: 296 is near 300.
+  s2_zh: 296靠近300。
+  s2_zh_hk: 296近300。
+  s3_en: So 800 take away 300 is 500. Use 500 to check the size.
+  s3_zh: 所以800减300等于500。用500来看大小。
+  s3_zh_hk: 所以800減300等於500。用500睇下大定細。
+
+- id: exact
+  visual: animated
+  scene: column_calc
+  op: sub
+  lead: columns
+  a: 798
+  b: 296
+  seconds: 14
+  s1_en: Now calculate 798 take away 296. Write the columns.
+  s1_zh: 现在计算798减296。写成竖式。
+  s1_zh_hk: 而家計798減296。寫成直式。
+  s2_en: Ones. 8 take away 6 is 2.
+  s2_zh: 个位。8减6等于2。
+  s2_zh_hk: 個位。8減6等於2。
+  s3_en: Tens. 9 take away 9 is 0.
+  s3_zh: 十位。9减9等于0。
+  s3_zh_hk: 十位。9減9等於0。
+  s4_en: Hundreds. 7 take away 2 is 5. The result is 502, close to 500.
+  s4_zh: 百位。7减2等于5。得数是502，和500差不多。
+  s4_zh_hk: 百位。7減2等於5。答案係502，同500差唔多。
+
+- id: same-order
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Same order
+  kicker_zh: 同样的次序
+  kicker_zh_hk: 同樣嘅次序
+  title_en: 600 − 200 + 100
+  title_zh: 600减200加100
+  title_zh_hk: 600減200加100
+  step1_en: 600, then 200, then 100
+  step1_zh: 先600，再200，再100
+  step1_zh_hk: 先600，再200，再100
+  step2_en: About 500
+  step2_zh: 大约500
+  step2_zh_hk: 大約500
+  step3_en: Do not add 198 and 97 first
+  step3_zh: 不要先把198和97相加
+  step3_zh_hk: 唔好先加198同97
+  s1_en: For 602 take away 198, then add 97, think 600 take away 200, then add 100.
+  s1_zh: 602减198再加97，想成600减200再加100。
+  s1_zh_hk: 602減198再加97，想成600減200再加100。
+  s2_en: That is about 500.
+  s2_zh: 大约是500。
+  s2_zh_hk: 大約係500。
+  s3_en: Keep this order. Do not add 198 and 97 first.
+  s3_zh: 次序不要换。不要先把198和97相加。
+  s3_zh_hk: 次序唔好掉轉。唔好先加198同97。
+
+- id: mixed
+  visual: animated
+  scene: column_calc
+  op: chain
+  signs: '-+'
+  a: 602
+  b: 198
+  c: 97
+  seconds: 12
+  s1_en: 602 take away 198, then add 97. Work from left to right.
+  s1_zh: 602减198，再加97。由左到右算。
+  s1_zh_hk: 602減198，再加97。由左至右計。
+  s2_en: 602 take away 198 is 404.
+  s2_zh: 602减198等于404。
+  s2_zh_hk: 602減198等於404。
+  s3_en: 404 add 97 is 501. That is close to about 500.
+  s3_zh: 404加97等于501。和大约500差不多。
+  s3_zh_hk: 404加97等於501。同大約500差唔多。
+
+- id: reason
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Before
+  kicker_zh: 先写
+  kicker_zh_hk: 先寫
+  title_en: Estimate, then compare
+  title_zh: 先估算，再比较
+  title_zh_hk: 先估算，再比較
+  step1_en: Write the estimate first
+  step1_zh: 先写下估算
+  step1_zh_hk: 先寫低估算
+  step2_en: Say why you chose it
+  step2_zh: 说出理由
+  step2_zh_hk: 講出理由
+  step3_en: Then compare
+  step3_zh: 然后再比较
+  step3_zh_hk: 跟住再比較
+  s1_en: Write an estimate, and your reason, before you see the exact result.
+  s1_zh: 看到准确结果之前，先写下估算和理由。
+  s1_zh_hk: 見到準確答案之前，先寫低估算同理由。
+  s2_en: A sensible estimate need not be exact, and it need not use one rounding rule.
+  s2_zh: 合理的估算不必刚刚好，也不必用同一种四舍五入。
+  s2_zh_hk: 合理嘅估算唔使啱到剛剛好，亦唔使用同一種四捨五入。
+  s3_en: Compare after. If the gap is large, say why.
+  s3_zh: 之后再比较。如果差很多，就说说为什么。
+  s3_zh_hk: 之後再比較。如果差好遠，就講下點解。
+
+- id: ask
+  visual: steps
+  layout: rows
+  seconds: 8
+  kicker_en: Try one
+  kicker_zh: 试一题
+  kicker_zh_hk: 試一題
+  title_en: A new calculation
+  title_zh: 一道新的计算
+  title_zh_hk: 一題新嘅計算
+  step1_en: Ask an adult for a new sum
+  step1_zh: 请大人出一道新题
+  step1_zh_hk: 請大人出一題新題
+  step2_en: Predict with nearby numbers
+  step2_zh: 先用附近的数来估
+  step2_zh_hk: 先用附近嘅數來估
+  step3_en: Calculate, then compare
+  step3_zh: 计算，再比较
+  step3_zh_hk: 計完，再比較
+  s1_en: Ask an adult for a new three-digit calculation, or a mixed one.
+  s1_zh: 请一位大人出一道新的三位数计算，或者一道混合计算。
+  s1_zh_hk: 請一位大人出一題新嘅三位數計算，或者一題混合計算。
+  s2_en: Predict with nearby numbers first.
+  s2_zh: 先用附近的数估一估。
+  s2_zh_hk: 先用附近嘅數估一估。
+  s3_en: Then calculate, and compare.
+  s3_zh: 然后计算，再比较。
+  s3_zh_hk: 跟住計算，再比較。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 14
+  title_en: Estimate, calculate and compare
+  title_zh: 估算、计算及比较
+  title_zh_hk: 估算、計算及比較
+  cues:
+  - kind: tiles
+    values: [800, 300, 500]
+  - kind: tiles
+    values: [798, 296, 502]
+  - kind: tiles
+    values: [600, 200, 100]
+  - kind: tiles
+    values: [404, 501]
+  s1_en: 798 take away 296 is near 800 take away 300. About 500.
+  s1_zh: 798减296，靠近800减300，大约500。
+  s1_zh_hk: 798減296，近800減300，大約500。
+  s2_en: The exact result is 502. 500 checks the size.
+  s2_zh: 准确得数是502。用500来看大小。
+  s2_zh_hk: 準確答案係502。用500睇下大定細。
+  s3_en: 602 take away 198, then add 97, is near 600 take away 200, then add 100. About 500.
+  s3_zh: 602减198再加97，靠近600减200再加100，大约500。
+  s3_zh_hk: 602減198再加97，近600減200再加100，大約500。
+  s4_en: The exact steps give 404, then 501. Keep that order.
+  s4_zh: 准确计算先得404，再得501。次序不要换。
+  s4_zh_hk: 準確計算先得404，再得501。次序唔好掉轉。

@@ -8491,6 +8491,477 @@ def _scene_types() -> dict:
                 last.extend(self._on(mob) for mob in (*methods, marks))
             self.spend(2, AnimationGroup(*last) if last else self._on(title))
 
+    class MoneyChange(_Board):
+        """Dollars and cents, with one dollar renamed as 100 cents."""
+
+        def construct(self):
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            self.vf_part = str(labels.get("part") or "")
+            self.vf_rows = []
+            title = self._money_text(labels.get("title") or "", latin, cjk)
+            rows = []
+            for spec in labels.get("rows") or []:
+                lines = []
+                notes = []
+                for line in spec.get("lines") or []:
+                    built = self._money_amount(line, latin, cjk)
+                    lines.append(built)
+                    note = str(line.get("note") or "").strip()
+                    if note:
+                        notes.append(self._money_text(note, latin, cjk))
+                block = VGroup(*lines, *notes)
+                block.arrange(DOWN, buff=0.08, aligned_edge=LEFT)
+                block.vf_lines = lines
+                block.vf_notes = notes
+                rows.append(block)
+            if not rows:
+                rows = [VGroup(self._money_text(" ", latin, cjk))]
+            picture = VGroup(*rows)
+            picture.arrange(DOWN, buff=0.16, aligned_edge=LEFT)
+            self._money_seat(title, picture)
+            self.add(title, picture)
+            self.vf_title = title
+            self.vf_picture = picture
+            self.vf_rows = rows
+            hidden = []
+            for row in rows[1:]:
+                row.set_opacity(0)
+                hidden.append(row)
+            self.spend(0, title.animate.set_opacity(1), rows[0].animate.set_opacity(1))
+            if len(rows) > 1:
+                self.spend(1, rows[1].animate.set_opacity(1))
+            else:
+                self.spend(1)
+            if len(rows) > 2:
+                self.spend(2, rows[2].animate.set_opacity(1))
+            else:
+                self.spend(2)
+
+        def _money_text(self, text, latin, cjk):
+            glyph = styled(str(text) if str(text).strip() else " ", latin, cjk, 48)
+            target = _ordinal_label_height()
+            if float(glyph.height) > 0:
+                glyph.scale(target / float(glyph.height))
+            return glyph
+
+        def _money_gap(self, line) -> float:
+            """English words take a real space. Chinese units stay close to the digits."""
+            step = _ordinal_label_height()
+            if str(line.get("unit_gap") or "") == "word":
+                return step * 0.62
+            return 0.08
+
+        def _money_operator(self, sign, latin):
+            """A minus or equals at the digit size. Do not stretch a thin bar up to the cap height."""
+            step = _ordinal_label_height()
+            mark = "−" if sign in {"-", "−", "–"} else sign
+            glyph = Text(mark, font=latin, font_size=64, color=NAVY)
+            digit = Text("0", font=latin, font_size=64, color=NAVY)
+            equals = Text("=", font=latin, font_size=64, color=NAVY)
+            if float(digit.height) > 0:
+                scale = step / float(digit.height)
+                glyph.scale(scale)
+                equals.scale(scale)
+            if mark == "−" and float(equals.width) > 0 and float(glyph.width) > 0:
+                glyph.scale_to_fit_width(float(equals.width))
+            return glyph
+
+        def _money_amount(self, line, latin, cjk):
+            """One line when it fits. Otherwise dollars, then cents, so the floor holds."""
+            gap = self._money_gap(line)
+            sign = str(line.get("sign") or "").strip()
+            role = str(line.get("role") or "").strip()
+            dollars = self._money_text(str(line.get("dollars") if line.get("dollars") is not None else ""), latin, cjk)
+            cents = self._money_text(str(line.get("cents") if line.get("cents") is not None else ""), latin, cjk)
+            unit_d = self._money_text(str(line.get("unit_d") or ""), latin, cjk)
+            unit_c = self._money_text(str(line.get("unit_c") or ""), latin, cjk)
+            cent_box = self._money_chip(cents, gold=bool(line.get("gold")))
+            operator = sign in {"-", "−", "–", "=", "+"}
+
+            def sign_mob():
+                if operator:
+                    return self._money_operator(sign, latin)
+                return self._money_text(sign, latin, cjk)
+
+            bits = []
+            sign_piece = None
+            if sign:
+                sign_piece = sign_mob()
+                bits.append(sign_piece)
+            if role:
+                bits.append(self._money_text(role, latin, cjk))
+            bits.extend([dollars, unit_d, cent_box, unit_c])
+            wide = VGroup(*bits)
+            wide.arrange(RIGHT, buff=gap)
+            left, right, _bot, _top = _safe_limits()
+            max_w = (right - left) * 0.96
+            if float(wide.width) <= max_w:
+                row = wide
+                row.vf_role = bits[0] if role or sign else None
+            else:
+                # A hop such as "+ 20 cents." is its own line. A bare − or = stays with the dollars.
+                long_sign = bool(sign) and not operator
+                index = 1 if sign else 0
+                top_bits = []
+                if sign and not long_sign:
+                    top_bits.append(bits[0])
+                if role:
+                    top_bits.append(bits[index])
+                    index += 1
+                top_bits.extend(bits[index:index + 2])
+                bottom_bits = bits[index + 2:]
+                top = VGroup(*top_bits)
+                top.arrange(RIGHT, buff=gap)
+                bottom = VGroup(*bottom_bits)
+                bottom.arrange(RIGHT, buff=gap)
+                parts = []
+                if long_sign:
+                    parts.append(bits[0])
+                parts.extend([top, bottom])
+                row = VGroup(*parts)
+                row.arrange(DOWN, buff=0.04, aligned_edge=LEFT)
+                row.vf_role = top_bits[0] if role or (sign and not long_sign) else None
+            row.vf_dollars = dollars
+            row.vf_cents = cents
+            row.vf_gold = bool(line.get("gold"))
+            row.vf_gap = gap
+            row.vf_sign = sign_piece if operator else None
+            return row
+
+        def _money_chip(self, glyph, gold: bool):
+            if not gold:
+                return glyph
+            pad = RoundedRectangle(
+                width=max(float(glyph.width) + 0.16, float(glyph.height) + 0.12),
+                height=float(glyph.height) + 0.12,
+                corner_radius=0.06,
+                stroke_color=NAVY,
+                stroke_width=2,
+                fill_color=GOLD,
+                fill_opacity=1,
+            )
+            glyph.move_to(pad)
+            chip = VGroup(pad, glyph)
+            chip.vf_cents = glyph
+            return chip
+
+        def _money_seat(self, title, picture):
+            left, right, bot, top = _safe_limits()
+            max_w = (right - left) * 0.96
+            max_h = (top - bot) * 0.96
+            title.move_to([(left + right) / 2, top - float(title.height) / 2, 0])
+            picture.next_to(title, DOWN, buff=0.16)
+            block = VGroup(title, picture)
+            if float(block.width) > max_w > 0:
+                block.scale(max_w / float(block.width))
+            room = top - bot
+            if float(block.height) > room > 0:
+                block.scale(room / float(block.height))
+            block.move_to([(left + right) / 2, (top + bot) / 2, 0])
+            # The title leads. Keep it under the top edge after the fit.
+            if float(title.get_top()[1]) > top:
+                block.shift(DOWN * (float(title.get_top()[1]) - top))
+
+    class ShareGroups(_Board):
+        """Equal trays, or groups of a fixed size, with a leftover set aside."""
+
+        def construct(self):
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            mode = str(labels.get("mode") or "")
+            part = str(labels.get("part") or "")
+            self.vf_mode = mode
+            self.vf_part = part
+            total = int(labels.get("n") or 0)
+            each = int(labels.get("each") or 0)
+            groups = int(labels.get("groups") or 0)
+            left = int(labels.get("left") or 0)
+            portrait = int(getattr(config, "pixel_height", 0) or 0) > int(getattr(config, "pixel_width", 0) or 0)
+            title = self._share_text(labels.get("title") or "", latin, cjk)
+            radius = 0.11 if portrait else 0.14
+            if mode == "share":
+                picture = self._share_picture(total, groups, each, left, radius, portrait)
+            else:
+                picture = self._group_picture(total, groups, each, left, radius, portrait)
+            footer_bits = []
+            line_a = self._share_text(labels.get("line_a") or " ", latin, cjk)
+            line_b = self._share_text(labels.get("line_b") or " ", latin, cjk)
+            footer_bits.extend([line_a, line_b])
+            aside_text = str(labels.get("aside") or "").strip()
+            aside = None
+            if aside_text:
+                aside = self._share_text(aside_text, latin, cjk)
+                footer_bits.append(aside)
+            equation = None
+            raw_eq = str(labels.get("equation") or "").strip()
+            if raw_eq:
+                equation = equation_line(raw_eq, latin)
+                target = _ordinal_label_height()
+                digit = next((glyph for glyph in equation if str(getattr(glyph, "text", "")).isdigit()), None)
+                if digit is not None and float(digit.height) > 0:
+                    equation.scale(target / float(digit.height))
+                footer_bits.append(equation)
+            footer = VGroup(*footer_bits)
+            footer.arrange(DOWN, buff=0.06)
+            self._share_seat(title, picture, footer)
+            self.add(title, picture, footer)
+            self.vf_title = title
+            self.vf_picture = picture
+            self.vf_footer = footer
+            self.vf_equation = equation
+            self.vf_aside = aside
+            self.vf_line_a = line_a
+            self.vf_line_b = line_b
+            for mob in (line_a, line_b, aside, equation):
+                if mob is not None:
+                    mob.set_opacity(0)
+            # Anchors were scaled with the picture. Read them after the seat.
+            first = [
+                self.vf_dots[index].animate.move_to(anchor.get_center())
+                for index, anchor in self.vf_round
+            ]
+            second = [
+                self.vf_dots[index].animate.move_to(anchor.get_center())
+                for index, anchor in self.vf_rest
+            ]
+            second.extend(mob.animate.set_stroke(opacity=1) for mob in self.vf_late)
+            if first:
+                self.spend(0, *first)
+            else:
+                self.spend(0)
+            if second:
+                self.spend(1, *second)
+            else:
+                self.spend(1)
+            reveal = [line_a.animate.set_opacity(1), line_b.animate.set_opacity(1)]
+            if aside is not None:
+                reveal.append(aside.animate.set_opacity(1))
+            if equation is not None:
+                reveal.append(equation.animate.set_opacity(1))
+            self.spend(2, *reveal)
+
+        def _share_text(self, text, latin, cjk):
+            glyph = styled(str(text) if str(text).strip() else " ", latin, cjk, 48)
+            target = _ordinal_label_height()
+            if float(glyph.height) > 0:
+                glyph.scale(target / float(glyph.height))
+            return glyph
+
+        def _share_seat(self, title, picture, footer):
+            left, right, bot, top = _safe_limits()
+            cx = (left + right) / 2
+            max_w = (right - left) * 0.96
+            for mob in (title, footer):
+                if float(mob.width) > max_w > 0:
+                    mob.scale(max_w / float(mob.width))
+            title.move_to([cx, top - float(title.height) / 2 - 0.02, 0])
+            footer.move_to([cx, bot + float(footer.height) / 2 + 0.02, 0])
+            room_top = float(title.get_bottom()[1]) - 0.1
+            room_bot = float(footer.get_top()[1]) + 0.1
+            room_h = max(0.4, room_top - room_bot)
+            if float(picture.height) > room_h > 0:
+                picture.scale(room_h / float(picture.height))
+            if float(picture.width) > max_w > 0:
+                picture.scale(max_w / float(picture.width))
+            picture.move_to([cx, (room_top + room_bot) / 2, 0])
+
+        def _dot(self, radius):
+            return counter(GREEN, radius)
+
+        def _tray_box(self, width, height):
+            box = RoundedRectangle(
+                width=width,
+                height=height,
+                corner_radius=0.08,
+                stroke_color=NAVY,
+                stroke_width=3,
+                fill_color=WHITE,
+                fill_opacity=1,
+            )
+            box.set_z_index(1)
+            return box
+
+        def _ring_at(self, points, radius, color=GOLD):
+            xs = [point[0] for point in points]
+            ys = [point[1] for point in points]
+            pad = radius * 0.9
+            rect = RoundedRectangle(
+                width=max(xs) - min(xs) + radius * 2 + pad,
+                height=max(ys) - min(ys) + radius * 2 + pad,
+                corner_radius=0.08,
+                stroke_color=color,
+                stroke_width=4,
+                fill_opacity=0,
+            )
+            rect.move_to([(min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 0])
+            rect.set_z_index(4)
+            return rect
+
+        def _slots(self, count, radius):
+            cols = 2 if count >= 4 else count
+            if count == 3:
+                cols = 3
+            rows = (count + cols - 1) // cols
+            gap = radius * 2.5
+            spots = []
+            for index in range(count):
+                row, col = divmod(index, cols)
+                spots.append([
+                    (col - (cols - 1) / 2) * gap,
+                    ((rows - 1) / 2 - row) * gap,
+                    0,
+                ])
+            width = (cols - 1) * gap + radius * 2 + radius * 1.4
+            height = (rows - 1) * gap + radius * 2 + radius * 1.4
+            return spots, width, height
+
+        def _pile(self, dots, radius, portrait):
+            cols = 4 if portrait else 6
+            if len(dots) < cols:
+                cols = max(1, len(dots))
+            rows = (len(dots) + cols - 1) // cols
+            gap = radius * 2.6
+            for index, dot in enumerate(dots):
+                row, col = divmod(index, cols)
+                dot.move_to([
+                    (col - (cols - 1) / 2) * gap,
+                    ((rows - 1) / 2 - row) * gap,
+                    0,
+                ])
+
+        def _shift_pair(self, upper, lower, portrait):
+            if portrait:
+                lower.next_to(upper, DOWN, buff=0.2)
+            else:
+                lower.next_to(upper, RIGHT, buff=0.28)
+            return VGroup(upper, lower)
+
+        def _anchor(self):
+            mark = Circle(radius=0.001, stroke_width=0, stroke_opacity=0, fill_opacity=0)
+            return mark
+
+        def _share_picture(self, total, trays, each, left, radius, portrait):
+            """Empty trays, a pile, and anchors the counters move onto."""
+            boxes = []
+            homes = []
+            inners = []
+            for _tray in range(trays):
+                spots, width, height = self._slots(each, radius)
+                box = self._tray_box(width, height)
+                marks = []
+                for spot in spots:
+                    mark = self._anchor()
+                    mark.move_to(spot)
+                    marks.append(mark)
+                inners.append(VGroup(box, *marks))
+                boxes.append(box)
+                homes.extend(marks)
+            tray_row = VGroup(*inners)
+            if portrait and trays >= 4:
+                tray_row.arrange_in_grid(rows=(trays + 1) // 2, cols=2, buff=0.14)
+            else:
+                tray_row.arrange(RIGHT, buff=0.16)
+            loose_ring = None
+            holder = None
+            if left:
+                spots, _, _ = self._slots(left, radius)
+                marks = []
+                for spot in spots:
+                    mark = self._anchor()
+                    mark.move_to(spot)
+                    marks.append(mark)
+                holder = VGroup(*marks)
+                holder.next_to(tray_row, DOWN if portrait else RIGHT, buff=0.22)
+                loose_ring = self._ring_at([mark.get_center() for mark in marks], radius, GOLD)
+                loose_ring.set_stroke(opacity=0)
+                homes.extend(marks)
+            pile_marks = [self._anchor() for _ in range(total)]
+            self._pile(pile_marks, radius, portrait)
+            pile = VGroup(*pile_marks)
+            pile.next_to(tray_row, UP if portrait else LEFT, buff=0.24)
+            dots = [self._dot(radius) for _ in range(total)]
+            for dot, mark in zip(dots, pile_marks):
+                dot.move_to(mark)
+            pieces = [tray_row, pile, *dots]
+            if holder is not None:
+                pieces.append(holder)
+            if loose_ring is not None:
+                pieces.append(loose_ring)
+            picture = VGroup(*pieces)
+            round_homes = [homes[index * each] for index in range(trays)]
+            used = {id(mark) for mark in round_homes}
+            rest_homes = [mark for mark in homes if id(mark) not in used]
+            self.vf_dots = dots
+            self.vf_trays = boxes
+            self.vf_loose = dots[trays * each:]
+            self.vf_rings = []
+            self.vf_loose_box = loose_ring
+            self.vf_late = [loose_ring] if loose_ring is not None else []
+            self.vf_round = list(enumerate(round_homes))
+            self.vf_rest = [(trays + index, mark) for index, mark in enumerate(rest_homes)]
+            return picture
+
+        def _group_picture(self, total, groups, size, left, radius, portrait):
+            """A pile, then rings around full groups. Loose counters stay outside."""
+            homes = []
+            clusters = []
+            for _group in range(groups):
+                spots, _, _ = self._slots(size, radius)
+                marks = []
+                for spot in spots:
+                    mark = self._anchor()
+                    mark.move_to(spot)
+                    marks.append(mark)
+                clusters.append(VGroup(*marks))
+                homes.extend(marks)
+            row = VGroup(*clusters)
+            cols = 2 if (portrait or groups >= 4) and groups >= 4 else groups
+            if cols >= groups:
+                row.arrange(RIGHT, buff=radius * 3.2)
+            else:
+                row.arrange_in_grid(rows=(groups + cols - 1) // cols, cols=cols, buff=radius * 2.4)
+            rings = []
+            for cluster in clusters:
+                ring = self._ring_at([mark.get_center() for mark in cluster], radius, GOLD)
+                ring.set_stroke(opacity=0)
+                rings.append(ring)
+            holder = None
+            if left:
+                spots, _, _ = self._slots(left, radius)
+                marks = []
+                for spot in spots:
+                    mark = self._anchor()
+                    mark.move_to(spot)
+                    marks.append(mark)
+                holder = VGroup(*marks)
+                holder.next_to(row, DOWN, buff=0.22)
+                homes.extend(marks)
+            pile_marks = [self._anchor() for _ in range(total)]
+            self._pile(pile_marks, radius, portrait)
+            pile = VGroup(*pile_marks)
+            pile.next_to(row, UP, buff=0.22)
+            dots = [self._dot(radius) for _ in range(total)]
+            for dot, mark in zip(dots, pile_marks):
+                dot.move_to(mark)
+            pieces = [row, pile, *rings, *dots]
+            if holder is not None:
+                pieces.append(holder)
+            picture = VGroup(*pieces)
+            self.vf_dots = dots
+            self.vf_trays = []
+            self.vf_loose = dots[groups * size:]
+            self.vf_rings = rings
+            self.vf_loose_box = None
+            self.vf_late = list(rings)
+            self.vf_round = []
+            self.vf_rest = list(enumerate(homes))
+            return picture
+
+    def equation_line(raw: str, latin: str):
+        tokens = [piece for piece in str(raw).split(" ") if piece]
+        return equation(tokens, latin, 48)
+
     _scene_types._cache = {
         "one_ten": OneTen,
         "ten_and_ones": TenAndOnes,
@@ -8506,6 +8977,7 @@ def _scene_types() -> dict:
         "place_sum": PlaceSum,
         "column_calc": ColumnCalc,
         "equal_groups": EqualGroups,
+        "share_groups": ShareGroups,
         "shape_line": ShapeLine,
         "flat_shape": FlatShape,
         "shape_join": ShapeJoin,
@@ -8513,6 +8985,7 @@ def _scene_types() -> dict:
         "object_place": ObjectPlace,
         "measure_line": MeasureLine,
         "coin_row": CoinRow,
+        "money_change": MoneyChange,
         "day_time": DayTime,
         "lesson_hook": LessonHook,
         "lesson_takeaway": LessonTakeaway,

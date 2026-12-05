@@ -2693,6 +2693,10 @@ _COLUMN_TITLES = {
     "pair": {"en": "A helpful pair", "zh": "先配一对", "zh_hk": "先配一對"},
     "chain": {"en": "Left to right", "zh": "由左至右", "zh_hk": "由左至右"},
 }
+# Opt-in. A subtraction with no exchange should not say "Exchange first".
+_COLUMN_LEADS = {
+    "columns": {"en": "Write the columns", "zh": "写成竖式", "zh_hk": "寫成直式"},
+}
 _COLUMN_STILL = {"en": "still {n}", "zh": "还是{n}", "zh_hk": "仲係{n}"}
 _CHAIN_SIGNS = ("+-", "-+", "++", "--")
 _CHAIN_TAGS = {
@@ -2721,6 +2725,10 @@ def _column_heads(beat: dict) -> str:
 
 def _column_hold(beat: dict) -> str:
     return str((beat or {}).get("hold") or "").strip()
+
+
+def _column_lead(beat: dict) -> str:
+    return str((beat or {}).get("lead") or "").strip()
 
 
 def _chain_signs(beat: dict) -> str:
@@ -2954,7 +2962,9 @@ class ColumnCalc(SceneKind):
     from the ones. A pair or a chain is three lines. ``pace: hops`` splits
     a cross-zero exchange into one line per hop. ``heads: places`` writes
     个位 / 十位 / 百位. ``hold: rest`` adds one still line after the columns
-    are written. Omitting these keeps the earlier column drawing.
+    are written. ``lead: columns`` replaces the exchange heading on a
+    subtraction that does not borrow. Omitting these keeps the earlier
+    column drawing.
     """
 
     name = "column_calc"
@@ -2998,10 +3008,24 @@ class ColumnCalc(SceneKind):
         if heads and heads != "places":
             found.append("column_calc heads must be places.")
         hold = _column_hold(beat)
+        lead = _column_lead(beat)
         if hold and hold != "rest":
             found.append("column_calc hold must be rest.")
         elif hold == "rest" and (op not in {"add", "sub"} or pace == "hops"):
             found.append("column_calc hold rest is an extra line after an addition or a subtraction.")
+        if lead and lead != "columns":
+            found.append("column_calc lead must be columns.")
+        elif lead == "columns" and op != "sub":
+            found.append("column_calc lead columns is for a subtraction.")
+        elif (
+            lead == "columns"
+            and op == "sub"
+            and len(values) == 2
+            and 0 <= values[1] <= values[0] <= 999
+        ):
+            plan = column_calc_plan("sub", values)
+            if any(place.get("exchange") for place in plan["places"]):
+                found.append("column_calc lead columns is for a subtraction that does not exchange.")
         if op not in _COLUMN_OPS:
             found.append("column_calc op must be add, sub, pair, or chain.")
             return found
@@ -3103,6 +3127,9 @@ class ColumnCalc(SceneKind):
         if op == "chain":
             return self._chain_labels(beat, code, values, _chain_signs(beat))
         title = _COLUMN_TITLES[op].get(code, _COLUMN_TITLES[op]["en"])
+        if op == "sub" and _column_lead(beat) == "columns":
+            titled = _COLUMN_LEADS["columns"]
+            title = titled.get(code, titled["en"])
         out = {"title": title, "op": op, "values": values, "headers": [], "width": 0, "total": 0, "places": [], "join": []}
         plan = self._ready_plan(beat, op, values)
         if plan is None:
@@ -3149,6 +3176,8 @@ class ColumnCalc(SceneKind):
             params["heads"] = "places"
         if self._extra_hold(beat, op):
             params["hold"] = "rest"
+        if _column_lead(beat) == "columns" and op == "sub":
+            params["lead"] = "columns"
         return params
 
 
@@ -3572,11 +3601,405 @@ class EqualGroups(SceneKind):
         return {key: plan[key] for key in kept if key in plan}
 
 
+def _money_pair(raw, cents_max: int) -> tuple[int, int] | None:
+    """Dollars and cents. Cents may pass 99 only when one dollar was renamed."""
+    if isinstance(raw, bool) or not isinstance(raw, (list, tuple)) or len(raw) != 2:
+        return None
+    dollars, cents = _as_int(raw[0]), _as_int(raw[1])
+    if dollars is None or cents is None:
+        return None
+    if not 0 <= dollars <= 999 or not 0 <= cents <= cents_max:
+        return None
+    return dollars, cents
+
+
+def _money_value(pair: tuple[int, int]) -> int:
+    return pair[0] * 100 + pair[1]
+
+
+def _money_add(left: tuple[int, int], right: tuple[int, int]) -> tuple[int, int]:
+    total = _money_value(left) + _money_value(right)
+    return total // 100, total % 100
+
+
+def _one_dollar_rename(before: tuple[int, int], after: tuple[int, int]) -> bool:
+    """1 dollar becomes 100 cents. The amount of money stays the same."""
+    return after[0] == before[0] - 1 and after[1] == before[1] + 100
+
+
+def money_change_plan(beat: dict) -> dict:
+    """Numbers ``money_change`` draws. The beat must already be valid."""
+    part = str(beat.get("part") or "").strip()
+    if part == "change":
+        paid = _money_pair(beat.get("paid"), 99)
+        price = _money_pair(beat.get("price"), 99)
+        regroup = _money_pair(beat.get("regroup"), 199)
+        left = _money_pair(beat.get("left"), 99)
+        assert paid and price and regroup and left
+        return {"part": part, "paid": paid, "price": price, "regroup": regroup, "left": left}
+    if part == "count":
+        price = _money_pair(beat.get("price"), 99)
+        paid = _money_pair(beat.get("paid"), 99)
+        hops_raw = beat.get("hops") or []
+        hops = [_money_pair(item, 99) for item in hops_raw]
+        assert price and paid and len(hops) == 2 and all(hops)
+        first = _money_add(price, hops[0])
+        change = _money_add(hops[0], hops[1])
+        return {
+            "part": part,
+            "price": price,
+            "hops": hops,
+            "paid": paid,
+            "reach": [first, paid],
+            "change": change,
+        }
+    start = _money_pair(beat.get("start"), 99)
+    first = _money_pair(beat.get("first"), 99)
+    after = _money_pair(beat.get("after"), 99)
+    regroup = _money_pair(beat.get("regroup"), 199)
+    second = _money_pair(beat.get("second"), 99)
+    left = _money_pair(beat.get("left"), 99)
+    assert start and first and after and regroup and second and left
+    return {
+        "part": "spend",
+        "start": start,
+        "first": first,
+        "after": after,
+        "regroup": regroup,
+        "second": second,
+        "left": left,
+    }
+
+
+_MONEY_PARTS = ("change", "count", "spend")
+_MONEY_UNIT = {
+    "en": ("dollars", "cents"),
+    "zh": ("元", "分"),
+    "zh_hk": ("元", "分"),
+}
+_MONEY_ROLE = {
+    "paid": {"en": "Paid", "zh": "付款", "zh_hk": "付款"},
+    "price": {"en": "Price", "zh": "价钱", "zh_hk": "價錢"},
+    "same": {"en": "Same", "zh": "同值", "zh_hk": "同值"},
+    "change": {"en": "Change", "zh": "找赎", "zh_hk": "找贖"},
+    "left": {"en": "Left", "zh": "余下", "zh_hk": "餘低"},
+    "start": {"en": "Start", "zh": "原有", "zh_hk": "原有"},
+    "spent": {"en": "Spend", "zh": "花去", "zh_hk": "花咗"},
+    "now": {"en": "Now", "zh": "现在", "zh_hk": "而家"},
+}
+_MONEY_EXCHANGE = {
+    "en": "1 dollar = 100 cents",
+    "zh": "1元 = 100分",
+    "zh_hk": "1元 = 100分",
+}
+_MONEY_TITLES = {
+    "change": {"en": "Give change", "zh": "找赎", "zh_hk": "找贖"},
+    "count": {"en": "Count on", "zh": "数上去", "zh_hk": "數上去"},
+    "spend": {"en": "Two spends", "zh": "买两件", "zh_hk": "買兩件"},
+}
+
+
+def _money_hop_tag(hop: tuple[int, int], code: str) -> str:
+    dollars, cents = hop
+    unit_d, unit_c = _MONEY_UNIT[code]
+    if code == "en":
+        if dollars and cents:
+            phrase = f"+ {dollars} {unit_d} {cents} {unit_c}"
+        elif dollars:
+            phrase = f"+ {dollars} {unit_d}"
+        else:
+            phrase = f"+ {cents} {unit_c}"
+        return phrase + "."
+    if dollars and cents:
+        return f"+ {dollars}{unit_d}{cents}{unit_c}"
+    if dollars:
+        return f"+ {dollars}{unit_d}"
+    return f"+ {cents}{unit_c}"
+
+
+def _money_line(role: str, pair: tuple[int, int], code: str, *, sign: str = "", note: str = "") -> dict:
+    line = {
+        "role": _MONEY_ROLE[role][code],
+        "sign": sign,
+        "dollars": pair[0],
+        "cents": pair[1],
+        "unit_d": _MONEY_UNIT[code][0],
+        "unit_c": _MONEY_UNIT[code][1],
+        "gold": pair[1] >= 100,
+        "note": note,
+    }
+    # Latin words need a real gap. 元 and 分 already sit against the digits.
+    if code == "en":
+        line["unit_gap"] = "word"
+    return line
+
+
+class MoneyChange(SceneKind):
+    """Dollars and cents, one renamed dollar, and the change.
+
+    ``part`` is ``change``, ``count``, or ``spend``. Amounts are
+    ``[dollars, cents]``. A renamed dollar is written as 100 cents, so
+    10 dollars 0 cents becomes 9 dollars 100 cents. Three spoken lines.
+    ``coin_row`` is unchanged: this scene is opt-in.
+    """
+
+    name = "money_change"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        part = str(beat.get("part") or "").strip()
+        if part not in _MONEY_PARTS:
+            return ["money_change part must be change, count, or spend."]
+        if part == "change":
+            paid = _money_pair(beat.get("paid"), 99)
+            price = _money_pair(beat.get("price"), 99)
+            regroup = _money_pair(beat.get("regroup"), 199)
+            left = _money_pair(beat.get("left"), 99)
+            if paid is None or price is None or left is None:
+                return ["money_change change needs paid, price, and left as dollars and cents, cents 0 to 99."]
+            if regroup is None or not _one_dollar_rename(paid, regroup):
+                return ["money_change regroup renames 1 dollar as 100 cents, and the money stays the same."]
+            if _money_value(price) > _money_value(paid):
+                return ["money_change price cannot be more than the payment."]
+            if _money_value(paid) - _money_value(price) != _money_value(left):
+                return ["money_change left must be the payment take away the price."]
+            return []
+        if part == "count":
+            price = _money_pair(beat.get("price"), 99)
+            paid = _money_pair(beat.get("paid"), 99)
+            hops_raw = beat.get("hops")
+            if not isinstance(hops_raw, list) or len(hops_raw) != 2:
+                return ["money_change count needs two hops."]
+            hops = [_money_pair(item, 99) for item in hops_raw]
+            if price is None or paid is None or any(hop is None or _money_value(hop) <= 0 for hop in hops):
+                return ["money_change count needs a price, a payment, and two hops of dollars and cents."]
+            if _money_add(_money_add(price, hops[0]), hops[1]) != paid:
+                return ["money_change count must reach the payment."]
+            return []
+        start = _money_pair(beat.get("start"), 99)
+        first = _money_pair(beat.get("first"), 99)
+        after = _money_pair(beat.get("after"), 99)
+        regroup = _money_pair(beat.get("regroup"), 199)
+        second = _money_pair(beat.get("second"), 99)
+        left = _money_pair(beat.get("left"), 99)
+        if any(item is None for item in (start, first, after, second, left)):
+            return ["money_change spend needs start, first, after, second, and left as dollars and cents."]
+        if _money_value(start) - _money_value(first) != _money_value(after):
+            return ["money_change after must be the start take away the first spend."]
+        if regroup is None or not _one_dollar_rename(after, regroup):
+            return ["money_change regroup renames 1 dollar as 100 cents, and the money stays the same."]
+        if _money_value(regroup) - _money_value(second) != _money_value(left):
+            return ["money_change left must be the regrouped money take away the second spend."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        part = str(beat.get("part") or "").strip()
+        title = _MONEY_TITLES.get(part, _MONEY_TITLES["change"])
+        out = {
+            "title": title.get(code, title["en"]),
+            "part": part,
+            "lang": code,
+            "rows": [],
+        }
+        if self.problems(beat):
+            return out
+        plan = money_change_plan(beat)
+        note = _MONEY_EXCHANGE.get(code, _MONEY_EXCHANGE["en"])
+        if part == "change":
+            out["rows"] = [
+                {"lines": [
+                    _money_line("paid", plan["paid"], code),
+                    _money_line("price", plan["price"], code),
+                ]},
+                {"lines": [_money_line("same", plan["regroup"], code, note=note)]},
+                {"lines": [_money_line("change", plan["left"], code)]},
+            ]
+        elif part == "count":
+            out["rows"] = [
+                {"lines": [_money_line("price", plan["price"], code)]},
+                {"lines": [_money_line("now", plan["reach"][0], code, sign=_money_hop_tag(plan["hops"][0], code))]},
+                {"lines": [
+                    _money_line("paid", plan["paid"], code, sign=_money_hop_tag(plan["hops"][1], code)),
+                    _money_line("change", plan["change"], code),
+                ]},
+            ]
+        else:
+            out["rows"] = [
+                {"lines": [
+                    _money_line("start", plan["start"], code),
+                    _money_line("spent", plan["first"], code, sign="−"),
+                    _money_line("left", plan["after"], code, sign="="),
+                ]},
+                {"lines": [_money_line("same", plan["regroup"], code, sign="=", note=note)]},
+                {"lines": [
+                    _money_line("spent", plan["second"], code, sign="−"),
+                    _money_line("left", plan["left"], code, sign="="),
+                ]},
+            ]
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        part = str(beat.get("part") or "").strip()
+        if self.problems(beat):
+            return {"part": part}
+        plan = money_change_plan(beat)
+        params = {"part": part}
+        for key, value in plan.items():
+            if key == "part":
+                continue
+            if isinstance(value, tuple):
+                params[key] = [value[0], value[1]]
+            elif isinstance(value, list) and value and isinstance(value[0], tuple):
+                params[key] = [[item[0], item[1]] for item in value]
+            else:
+                params[key] = value
+        return params
+
+
+def share_groups_plan(beat: dict) -> dict:
+    """Counters, trays or groups, and any leftover. The beat must already be valid."""
+    mode = str(beat.get("mode") or "").strip()
+    part = str(beat.get("part") or "").strip()
+    total = int(beat.get("n"))
+    size = int(beat.get("d"))
+    full, left = divmod(total, size)
+    if mode == "share":
+        return {"mode": mode, "part": part, "n": total, "d": size, "each": full, "groups": size, "left": left}
+    return {"mode": mode, "part": part, "n": total, "d": size, "each": size, "groups": full, "left": left}
+
+
+_SHARE_MODES = ("share", "group")
+_SHARE_PARTS = ("fair", "left")
+_SHARE_TITLES = {
+    "share": {"en": "Share equally", "zh": "平均分", "zh_hk": "平均分"},
+    "group": {"en": "Make groups", "zh": "分组", "zh_hk": "分組"},
+}
+
+
+def _share_count_label(n: int, kind: str, code: str) -> str:
+    """Short on-screen words. ``kind`` is trays, each, groups, size, or left."""
+    if code == "en":
+        if kind == "trays":
+            return "1 tray" if n == 1 else f"{n} trays"
+        if kind == "each":
+            return f"{n} in each"
+        if kind == "groups":
+            return "1 group" if n == 1 else f"{n} groups"
+        if kind == "size":
+            return f"{n} in a group"
+        return f"{n} left"
+    if code == "zh":
+        if kind == "trays":
+            return f"{n}盘"
+        if kind == "each":
+            return f"每盘{n}个"
+        if kind == "groups":
+            return f"{n}组"
+        if kind == "size":
+            return f"每组{n}个"
+        return f"剩{n}个"
+    if kind == "trays":
+        return f"{n}盤"
+    if kind == "each":
+        return f"每盤{n}個"
+    if kind == "groups":
+        return f"{n}組"
+    if kind == "size":
+        return f"每組{n}個"
+    return f"剩{n}個"
+
+
+_SHARE_ASIDE = {
+    "share": {"en": "Not one more", "zh": "不够再分", "zh_hk": "唔夠再分"},
+    "group": {"en": "Not a full group", "zh": "不够一组", "zh_hk": "唔夠一組"},
+}
+
+
+class ShareGroups(SceneKind):
+    """Share counters into equal trays, or make groups of a fixed size.
+
+    ``mode`` is ``share`` or ``group``. ``part`` is ``fair`` or ``left``.
+    ``n`` is the counters and ``d`` is the trays, or the size of one group.
+    A leftover is shown aside. It is not named as a remainder. Three spoken
+    lines. ``equal_groups`` and ``number_blocks`` are unchanged.
+    """
+
+    name = "share_groups"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        part = str(beat.get("part") or "").strip()
+        if mode not in _SHARE_MODES:
+            return ["share_groups mode must be share or group."]
+        if part not in _SHARE_PARTS:
+            return ["share_groups part must be fair or left."]
+        total, size = _span(beat.get("n"), 1, 24), _span(beat.get("d"), 2, 6)
+        if total is None or size is None:
+            return ["share_groups needs n from 1 to 24 and d from 2 to 6."]
+        full, left = divmod(total, size)
+        if full < 1 or full > 8:
+            return ["share_groups makes 1 to 8 full shares or full groups."]
+        if mode == "share" and full > 8:
+            return ["share_groups keeps at most 8 counters in a tray."]
+        if part == "fair" and left != 0:
+            return ["share_groups fair uses every counter."]
+        if part == "left" and not 0 < left < size:
+            return ["share_groups left keeps a leftover smaller than one more share or group."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        mode = str(beat.get("mode") or "").strip()
+        part = str(beat.get("part") or "").strip()
+        title = _SHARE_TITLES.get(mode, _SHARE_TITLES["share"])
+        out = {
+            "title": title.get(code, title["en"]),
+            "mode": mode,
+            "part": part,
+            "lang": code,
+            "n": 0,
+            "d": 0,
+            "each": 0,
+            "groups": 0,
+            "left": 0,
+            "line_a": "",
+            "line_b": "",
+            "aside": "",
+            "equation": "",
+        }
+        if self.problems(beat):
+            return out
+        plan = share_groups_plan(beat)
+        out.update({key: plan[key] for key in ("n", "d", "each", "groups", "left")})
+        if mode == "share":
+            out["line_a"] = _share_count_label(plan["groups"], "trays", code)
+            out["line_b"] = _share_count_label(plan["each"], "each", code)
+        else:
+            out["line_a"] = _share_count_label(plan["each"], "size", code)
+            out["line_b"] = _share_count_label(plan["groups"], "groups", code)
+        if part == "left":
+            out["line_b"] = _share_count_label(plan["left"], "left", code)
+            out["aside"] = _SHARE_ASIDE[mode].get(code, _SHARE_ASIDE[mode]["en"])
+        else:
+            out["equation"] = f"{plan['n']} ÷ {plan['d']} = {plan['groups'] if mode == 'group' else plan['each']}"
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        part = str(beat.get("part") or "").strip()
+        if self.problems(beat):
+            return {"mode": mode, "part": part}
+        return share_groups_plan(beat)
+
+
 register(EstimateGroup())
 register(RowMatch())
 register(PlaceSum())
 register(ColumnCalc())
 register(EqualGroups())
+register(ShareGroups())
 
 
 _FLAT_KINDS = ("triangle", "quad", "pentagon", "hexagon", "circle")
@@ -4172,6 +4595,7 @@ register(SolidShape())
 register(ObjectPlace())
 register(MeasureLine())
 register(CoinRow())
+register(MoneyChange())
 register(DayTime())
 register(LessonHook())
 register(LessonTakeaway())

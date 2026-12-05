@@ -1,0 +1,117 @@
+# P2-NUM-35. Mirrors MathQuiz path division / lesson p2-share.
+# Official titles: "Share equally: how many in each?" / "平均分配：每份多少？" / "平均分配：每份多少？".
+# 12 counters, 3 trays. One counter to every tray, one round at a time.
+# Four rounds use all 12. Each tray has 4. 12 ÷ 3 = 4.
+# Here 3 counts trays and 4 counts counters in each.
+# 14 counters and 3 trays: each still has 4, and 2 are left aside.
+# https://github.com/kochiuyu/mathquiz p2-division-data.js (id p2-share, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-35
+title_en: "Share equally: how many in each?"
+title_zh: 平均分配：每份多少？
+title_zh_hk: 平均分配：每份多少？
+duration_target_s: 56
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: counters
+  grade: P2
+  seconds: 7
+  title_en: "Share equally: how many in each?"
+  title_zh: 平均分配：每份多少？
+  title_zh_hk: 平均分配：每份多少？
+  s1_en: 12 counters and 3 trays. How many in each tray?
+  s1_zh: 12个圆片，3个盘。每盘有多少个？
+  s1_zh_hk: 12個圓片，3個盤。每個盤有幾多個呀？
+
+- id: twelve
+  visual: animated
+  scene: share_groups
+  mode: share
+  part: fair
+  n: 12
+  d: 3
+  seconds: 14
+  s1_en: Start with 12 counters and 3 trays. Deal one counter to every tray.
+  s1_zh: 12个圆片，3个盘。每一轮，每个盘分一个。
+  s1_zh_hk: 12個圓片，3個盤。每一輪，每個盤分一個。
+  s2_en: Four equal rounds use all 12. Each tray has 4. Keep the trays equal.
+  s2_zh: 平均分四轮，12个都分完。每个盘有4个。每个盘一样多。
+  s2_zh_hk: 平均分四輪，12個都分晒。每個盤有4個。每個盤一樣多。
+  s3_en: Say it, then write 12 ÷ 3 = 4. Here 3 counts trays, and 4 counts counters in each.
+  s3_zh: 先说结果，再写12÷3=4。这里的3是盘的个数，4是每盘的圆片。
+  s3_zh_hk: 先講結果，再寫12÷3=4。呢度嘅3係盤嘅數目，4係每盤嘅圓片。
+
+- id: fourteen
+  visual: animated
+  scene: share_groups
+  mode: share
+  part: left
+  n: 14
+  d: 3
+  seconds: 14
+  s1_en: Now 14 counters and the same 3 trays. Deal one to every tray.
+  s1_zh: 现在有14个圆片，还是3个盘。每一轮，每个盘分一个。
+  s1_zh_hk: 而家有14個圓片，都係3個盤。每一輪，每個盤分一個。
+  s2_en: Each tray still has 4. 2 counters are left.
+  s2_zh: 每个盘还是4个。剩下2个。
+  s2_zh_hk: 每個盤都係4個。剩低2個。
+  s3_en: 2 counters cannot give every tray one more. Keep them whole and leave them aside.
+  s3_zh: 2个不够每个盘再分一个。圆片不切开，把剩下的放在旁边。
+  s3_zh_hk: 2個唔夠每個盤再分一個。圓片唔好切開，剩低嘅放埋一邊。
+
+- id: trays
+  visual: steps
+  layout: rows
+  seconds: 9
+  kicker_en: Your trays
+  kicker_zh: 你的盘子
+  kicker_zh_hk: 你嘅盤
+  title_en: Share 12, then 14
+  title_zh: 先分12个，再分14个
+  title_zh_hk: 先分12個，再分14個
+  step1_en: Share 12 into 3 trays
+  step1_zh: 12个分到3个盘
+  step1_zh_hk: 12個分去3個盤
+  step2_en: Then share 14
+  step2_zh: 再分14个
+  step2_zh_hk: 再分14個
+  step3_en: Say, draw, write, then symbols
+  step3_zh: 说、画、写句子，再写符号
+  step3_zh_hk: 講、畫、寫句子，再寫符號
+  s1_en: Use real counters and three trays. Share 12.
+  s1_zh: 用真的圆片和三个盘。先分12个。
+  s1_zh_hk: 用真嘅圓片同三個盤。先分12個。
+  s2_en: Then share 14 the same way.
+  s2_zh: 再用同样的方法分14个。
+  s2_zh_hk: 再用同樣嘅方法分14個。
+  s3_en: Say it, draw it, write a sentence, then write the symbols.
+  s3_zh: 先说，再画，写一句，然后写符号。
+  s3_zh_hk: 先講，再畫，寫一句，跟住寫符號。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: counters
+  seconds: 12
+  title_en: "Share equally: how many in each?"
+  title_zh: 平均分配：每份多少？
+  title_zh_hk: 平均分配：每份多少？
+  cues:
+  - kind: tiles
+    values: [12, 3, 4]
+  - kind: tiles
+    values: [12, 3, 4]
+  - kind: tiles
+    values: [14, 4, 2]
+  s1_en: 12 counters and 3 trays. Each tray has 4.
+  s1_zh: 12个圆片，3个盘。每个盘有4个。
+  s1_zh_hk: 12個圓片，3個盤。每個盤有4個。
+  s2_en: 12 ÷ 3 = 4. Here 3 counts trays, and 4 counts counters in each.
+  s2_zh: 12÷3=4。这里的3是盘的个数，4是每盘的圆片。
+  s2_zh_hk: 12÷3=4。呢度嘅3係盤嘅數目，4係每盤嘅圓片。
+  s3_en: 14 counters and 3 trays. Each tray still has 4, and 2 are left aside.
+  s3_zh: 14个圆片，3个盘。每个盘还是4个，剩下2个放在旁边。
+  s3_zh_hk: 14個圓片，3個盤。每個盤都係4個，剩低2個放埋一邊。

@@ -1,0 +1,116 @@
+# P2-NUM-36. Mirrors MathQuiz path division / lesson p2-group.
+# Official titles: "Make groups: how many groups?" / "按每组数分组：有多少组？" / "按每組數分組：有多少組？".
+# 12 counters. Put exactly 3 in each group. 3 is the size of a group, not how many trays.
+# Four groups of 3 use all 12. 12 ÷ 3 = 4, and now 4 counts full groups.
+# 14 counters: 4 full groups of 3, and 2 loose counters. Those 2 are not a full group.
+# https://github.com/kochiuyu/mathquiz p2-division-data.js (id p2-group, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-36
+title_en: "Make groups: how many groups?"
+title_zh: 按每组数分组：有多少组？
+title_zh_hk: 按每組數分組：有多少組？
+duration_target_s: 54
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: counters
+  grade: P2
+  seconds: 7
+  title_en: "Make groups: how many groups?"
+  title_zh: 按每组数分组：有多少组？
+  title_zh_hk: 按每組數分組：有多少組？
+  s1_en: 12 counters. Put 3 in each group. How many groups?
+  s1_zh: 12个圆片，每组放3个。有多少组？
+  s1_zh_hk: 12個圓片，每組放3個。有幾多組呀？
+
+- id: twelve
+  visual: animated
+  scene: share_groups
+  mode: group
+  part: fair
+  n: 12
+  d: 3
+  seconds: 14
+  s1_en: Start with 12 counters. Put exactly 3 in each group. This 3 is the size of a group, not the number of trays.
+  s1_zh: 12个圆片。每组正好放3个。这个3是每组的个数，不是盘的个数。
+  s1_zh_hk: 12個圓片。每組啱啱放3個。呢個3係每組嘅個數，唔係盤嘅個數。
+  s2_en: Four groups of 3 use all 12.
+  s2_zh: 4组，每组3个，12个都用完。
+  s2_zh_hk: 4組，每組3個，12個都用晒。
+  s3_en: Write 12 ÷ 3 = 4 again. Now 4 counts full groups. The same division can answer a different question.
+  s3_zh: 还是写12÷3=4。现在的4是完整的组数。同一个除法可以回答另一个问题。
+  s3_zh_hk: 都係寫12÷3=4。而家嘅4係完整嘅組數。同一個除法可以答另一條問題。
+
+- id: fourteen
+  visual: animated
+  scene: share_groups
+  mode: group
+  part: left
+  n: 14
+  d: 3
+  seconds: 12
+  s1_en: From 14 counters, still put 3 in each group.
+  s1_zh: 14个圆片，还是每组放3个。
+  s1_zh_hk: 14個圓片，都係每組放3個。
+  s2_en: We can make 4 full groups of 3.
+  s2_zh: 可以分成4个完整的组，每组3个。
+  s2_zh_hk: 可以分成4個完整嘅組，每組3個。
+  s3_en: 2 counters are loose. We cannot call them a full group of 3.
+  s3_zh: 还有2个散开的。这2个不是完整的一组。
+  s3_zh_hk: 仲有2個散開。呢2個唔係完整嘅一組。
+
+- id: groups
+  visual: steps
+  layout: rows
+  seconds: 9
+  kicker_en: Same counters
+  kicker_zh: 同样的圆片
+  kicker_zh_hk: 同樣嘅圓片
+  title_en: Groups of 3
+  title_zh: 每组3个
+  title_zh_hk: 每組3個
+  step1_en: Make groups of 3 with 12
+  step1_zh: 用12个，每组3个
+  step1_zh_hk: 用12個，每組3個
+  step2_en: Then use 14
+  step2_zh: 再用14个
+  step2_zh_hk: 再用14個
+  step3_en: Compare with 3 trays
+  step3_zh: 再和3个盘比一比
+  step3_zh_hk: 再同3個盤比一比
+  s1_en: Use the same 12 counters. Make groups of 3.
+  s1_zh: 用同样的12个圆片，每3个分成一组。
+  s1_zh_hk: 用同樣嘅12個圓片，每3個分成一組。
+  s2_en: Then use the 14 counters.
+  s2_zh: 再用这14个圆片。
+  s2_zh_hk: 再用呢14個圓片。
+  s3_en: Then compare with sharing among 3 trays.
+  s3_zh: 再和分到3个盘比一比。
+  s3_zh_hk: 再同分去3個盤比一比。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: counters
+  seconds: 12
+  title_en: "Make groups: how many groups?"
+  title_zh: 按每组数分组：有多少组？
+  title_zh_hk: 按每組數分組：有多少組？
+  cues:
+  - kind: tiles
+    values: [12, 3, 4]
+  - kind: tiles
+    values: [3, 4]
+  - kind: tiles
+    values: [14, 4, 2]
+  s1_en: 12 counters, 3 in each group. That makes 4 groups.
+  s1_zh: 12个圆片，每组3个，分成4组。
+  s1_zh_hk: 12個圓片，每組3個，分成4組。
+  s2_en: 12 ÷ 3 = 4 again. Now 4 counts full groups.
+  s2_zh: 还是12÷3=4。现在的4是完整的组数。
+  s2_zh_hk: 都係12÷3=4。而家嘅4係完整嘅組數。
+  s3_en: 14 counters make 4 full groups of 3, with 2 loose counters.
+  s3_zh: 14个圆片可以分成4个完整的组，每组3个，还散着2个。
+  s3_zh_hk: 14個圓片可以分成4個完整嘅組，每組3個，仲散住2個。

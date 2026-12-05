@@ -1,0 +1,147 @@
+# P2-NUM-33. Mirrors MathQuiz path change / lesson p2-moneychange.
+# Official titles: "Give change in dollars and cents" / "用元和分找赎" / "用元和分找贖".
+# Pay 10 dollars for a ruler of 3 dollars 80 cents.
+# 10 dollars 0 cents is the same as 9 dollars 100 cents.
+# Take away 3 dollars 80 cents: the change is 6 dollars 20 cents.
+# Count on: 20 cents to 4 dollars, then 6 dollars to 10 dollars.
+# Start with 20 dollars. Spend 6 dollars 70 cents: 13 dollars 30 cents.
+# Rename as 12 dollars 130 cents. Spend 4 dollars 50 cents: 8 dollars 80 cents.
+# https://github.com/kochiuyu/mathquiz p2-change-data.js (id p2-moneychange, branch master).
+# Speech is for P2: one short idea per sentence. The question is answered on screen.
+id: P2-NUM-33
+title_en: Give change in dollars and cents
+title_zh: 用元和分找赎
+title_zh_hk: 用元和分找贖
+duration_target_s: 77
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: money
+  kind: price
+  grade: P2
+  seconds: 8
+  title_en: Give change in dollars and cents
+  title_zh: 用元和分找赎
+  title_zh_hk: 用元和分找贖
+  s1_en: A ruler costs 3 dollars 80 cents. You pay 10 dollars. What is the change?
+  s1_zh: 一把尺要3元80分。你付10元。找赎是多少？
+  s1_zh_hk: 一把尺要3元80分。你畀10元。找贖係幾多呀？
+
+- id: ruler
+  visual: animated
+  scene: money_change
+  part: change
+  paid: [10, 0]
+  price: [3, 80]
+  regroup: [9, 100]
+  left: [6, 20]
+  seconds: 16
+  s1_en: You pay 10 dollars 0 cents. The ruler costs 3 dollars 80 cents.
+  s1_zh: 你付10元0分。尺子要3元80分。
+  s1_zh_hk: 你畀10元0分。把尺要3元80分。
+  s2_en: Rename 10 dollars 0 cents as 9 dollars 100 cents. 1 dollar is 100 cents.
+  s2_zh: 10元0分改写成9元100分。1元等于100分。
+  s2_zh_hk: 10元0分改寫做9元100分。1元就係100分。
+  s3_en: Take away 3 dollars 80 cents. The change is 6 dollars 20 cents.
+  s3_zh: 减去3元80分。找赎是6元20分。
+  s3_zh_hk: 減去3元80分。找贖係6元20分。
+
+- id: count-on
+  visual: animated
+  scene: money_change
+  part: count
+  price: [3, 80]
+  hops: [[0, 20], [6, 0]]
+  paid: [10, 0]
+  seconds: 14
+  s1_en: Or start at the price. 3 dollars 80 cents.
+  s1_zh: 也可以从价钱数上去。价钱是3元80分。
+  s1_zh_hk: 也可以由價錢數上去。價錢係3元80分。
+  s2_en: Add 20 cents. Now you are at 4 dollars.
+  s2_zh: 加20分，就到4元。
+  s2_zh_hk: 加20分，就到4元。
+  s3_en: Add 6 dollars to reach 10 dollars. The change is still 6 dollars 20 cents. Price plus change equals the payment.
+  s3_zh: 再加6元，就到10元。找赎还是6元20分。价钱加找赎等于付款。
+  s3_zh_hk: 再加6元，就到10元。找贖都係6元20分。價錢加找贖等於付款。
+
+- id: two-buys
+  visual: animated
+  scene: money_change
+  part: spend
+  start: [20, 0]
+  first: [6, 70]
+  after: [13, 30]
+  regroup: [12, 130]
+  second: [4, 50]
+  left: [8, 80]
+  seconds: 16
+  s1_en: Start with 20 dollars. Spend 6 dollars 70 cents. 13 dollars 30 cents are left.
+  s1_zh: 原有20元。先花6元70分，余下13元30分。
+  s1_zh_hk: 原有20元。先花6元70分，仲剩13元30分。
+  s2_en: Rename 13 dollars 30 cents as 12 dollars 130 cents. 1 dollar is 100 cents.
+  s2_zh: 13元30分改写成12元130分。1元等于100分。
+  s2_zh_hk: 13元30分改寫做12元130分。1元就係100分。
+  s3_en: Spend 4 dollars 50 cents. 8 dollars 80 cents remain. Keep the units in every step.
+  s3_zh: 再花4元50分，余下8元80分。每一步都写上元和分。
+  s3_zh_hk: 再花4元50分，仲剩8元80分。每一步都寫埋元同分。
+
+- id: pretend
+  visual: steps
+  layout: rows
+  seconds: 9
+  kicker_en: Pretend shop
+  kicker_zh: 模拟商店
+  kicker_zh_hk: 扮商店
+  title_en: Cards, not a real shop
+  title_zh: 用卡片，不是真买
+  title_zh_hk: 用卡，唔係真買
+  step1_en: Pay, then give change
+  step1_zh: 付款，再找赎
+  step1_zh_hk: 付款，再找贖
+  step2_en: Check by counting on
+  step2_zh: 数上去验一验
+  step2_zh_hk: 數上去驗一驗
+  step3_en: Then buy two items
+  step3_zh: 再依次买两件
+  step3_zh_hk: 再逐件買兩件
+  s1_en: Use cards labelled in dollars and cents. Pay, then give the change. This is not a real purchase.
+  s1_zh: 用写好元和分的卡片。付款，再找赎。这不是真的买东西。
+  s1_zh_hk: 用寫好元同分嘅卡。付款，再找贖。呢個唔係真係買嘢。
+  s2_en: Check by counting on, or by adding the change back.
+  s2_zh: 数上去验一验，或者把找赎加回去。
+  s2_zh_hk: 數上去驗一驗，或者將找贖加返去。
+  s3_en: Then buy two items, one after the other.
+  s3_zh: 然后一件一件买两样东西。
+  s3_zh_hk: 跟住一件一件買兩樣嘢。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: money
+  seconds: 14
+  title_en: Give change in dollars and cents
+  title_zh: 用元和分找赎
+  title_zh_hk: 用元和分找贖
+  cues:
+  - kind: tiles
+    values: [9, 100, 6, 20]
+  - kind: tiles
+    values: [20, 6, 20]
+  - kind: tiles
+    values: [13, 30]
+  - kind: tiles
+    values: [12, 130, 8, 80]
+  s1_en: 10 dollars 0 cents is the same as 9 dollars 100 cents. The change is 6 dollars 20 cents.
+  s1_zh: 10元0分等于9元100分。找赎是6元20分。
+  s1_zh_hk: 10元0分等於9元100分。找贖係6元20分。
+  s2_en: Count on 20 cents, then 6 dollars. The change is the same.
+  s2_zh: 先加20分，再加6元。找赎一样。
+  s2_zh_hk: 先加20分，再加6元。找贖一樣。
+  s3_en: From 20 dollars, spend 6 dollars 70 cents. 13 dollars 30 cents are left.
+  s3_zh: 20元花去6元70分，余下13元30分。
+  s3_zh_hk: 20元花咗6元70分，仲剩13元30分。
+  s4_en: Rename that as 12 dollars 130 cents. After 4 dollars 50 cents, 8 dollars 80 cents remain.
+  s4_zh: 改写成12元130分。再花4元50分，余下8元80分。
+  s4_zh_hk: 改寫做12元130分。再花4元50分，仲剩8元80分。

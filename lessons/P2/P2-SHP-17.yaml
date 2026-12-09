@@ -137,12 +137,12 @@ beats:
   - kind: links
     straight: 2
     turn: 90
-  s1_en: The straight connection is a line segment.
+  s1_en: The straight path is a segment.
   s1_zh: 直的连线就是线段。
   s1_zh_hk: 直嘅連線就係線段。
-  s2_en: It is the shortest path between the two points.
-  s2_zh: 它是这两点之间最短的路。
-  s2_zh_hk: 佢係呢兩點之間最短嘅路。
-  s3_en: A tilt does not stop it being a segment.
+  s2_en: It is the shortest path.
+  s2_zh: 它是最短的那条路。
+  s2_zh_hk: 佢係最短嘅嗰條路。
+  s3_en: A tilt is still a segment.
   s3_zh: 斜放或直放，它还是线段。
   s3_zh_hk: 斜放或直放，佢都係線段。

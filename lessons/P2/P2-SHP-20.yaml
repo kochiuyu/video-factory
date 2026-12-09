@@ -158,6 +158,6 @@ beats:
   s2_en: Both pairs of opposite sides match.
   s2_zh: 两组对边各自一样长。
   s2_zh_hk: 兩組對邊各自一樣長。
-  s3_en: Opposite sides alone are not enough.
+  s3_en: Opposite sides are not enough.
   s3_zh: 只有对边相等，还不够。
   s3_zh_hk: 淨係對邊相等，都唔夠。

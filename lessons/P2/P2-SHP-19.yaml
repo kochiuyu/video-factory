@@ -152,10 +152,10 @@ beats:
     h: 110
     a: 60
     model: true
-  s1_en: A square needs equal sides and right angles.
+  s1_en: Equal sides and right angles.
   s1_zh: 正方形要等边，也要直角。
   s1_zh_hk: 正方形要等邊，亦要直角。
-  s2_en: Turning it, or making it larger, keeps the name.
+  s2_en: A turn keeps the name.
   s2_zh: 转一转，或做得更大，名称不变。
   s2_zh_hk: 轉一轉，或者做得更大，名稱不變。
   s3_en: Equal sides alone are not enough.

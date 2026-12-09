@@ -214,7 +214,9 @@ def link_scale(floor: float) -> float:
     if wide:
         cap *= 0.62
     else:
-        room *= 0.58
+        # A tall frame has larger letters. Give the three paths more of the
+        # room so a letter can sit between the straight path and the bend.
+        room *= 0.78
     usable_w = max(0.8, cap * 0.92 - 2.8 * floor)
     usable_h = max(0.8, room * 0.90 - 2.6 * floor)
     return min(usable_w / max(width, 1.0), usable_h / max(height, 1.0))
@@ -302,8 +304,7 @@ def _hits(mob, ax, ay, bx, by, pad=0.02) -> bool:
 
     if inside(ax, ay) or inside(bx, by):
         return True
-    den = (ax - bx) * (bottom - top) - (ay - by) * (left - right)
-    # Edges of the label box.
+    # Edges of the label box. t runs along the stroke, u along the edge.
     edges = (
         (left, bottom, right, bottom),
         (right, bottom, right, top),
@@ -311,11 +312,11 @@ def _hits(mob, ax, ay, bx, by, pad=0.02) -> bool:
         (left, top, left, bottom),
     )
     for x3, y3, x4, y4 in edges:
-        den = (ax - bx) * (y3 - y4) - (ay - by) * (x3 - x4)
+        den = (bx - ax) * (y4 - y3) - (by - ay) * (x4 - x3)
         if abs(den) < 1e-9:
             continue
-        t = ((ax - x3) * (y3 - y4) - (ay - y3) * (x3 - x4)) / den
-        u = ((ax - x3) * (ay - by) - (ay - y3) * (ax - bx)) / den
+        t = ((x3 - ax) * (y4 - y3) - (y3 - ay) * (x4 - x3)) / den
+        u = ((x3 - ax) * (by - ay) - (y3 - ay) * (bx - ax)) / den
         if 0 <= t <= 1 and 0 <= u <= 1:
             return True
     return False
@@ -323,7 +324,7 @@ def _hits(mob, ax, ay, bx, by, pad=0.02) -> bool:
 
 def _clear(mob, blockers, others) -> bool:
     for ax, ay, bx, by in blockers:
-        if _hits(mob, ax, ay, bx, by, 0.12):
+        if _hits(mob, ax, ay, bx, by, 0.06):
             return False
     for other in others:
         if other is mob:
@@ -340,12 +341,15 @@ def _clear(mob, blockers, others) -> bool:
 
 def _seat(mob, origin, direction, blockers, others) -> None:
     ux, uy = direction
-    reach = max(float(mob.width), float(mob.height)) * 0.55 + 0.18
-    for _ in range(10):
-        mob.move_to(_pt(origin[0] + ux * reach, origin[1] + uy * reach))
-        if _clear(mob, blockers, others):
-            return
-        reach += 0.1
+    reach0 = max(float(mob.width), float(mob.height)) * 0.55 + 0.18
+    # Prefer the requested side. If that side stays crowded, use the other.
+    for sign in (1, -1):
+        reach = reach0
+        for _ in range(14):
+            mob.move_to(_pt(origin[0] + ux * reach * sign, origin[1] + uy * reach * sign))
+            if _clear(mob, blockers, others):
+                return
+            reach += 0.12
 
 
 def _polyline_segments(points) -> list[tuple[float, float, float, float]]:
@@ -391,20 +395,7 @@ def links_picture(labels: dict, write, floor: float):
     for pts in polylines:
         blockers.extend(_polyline_segments(pts))
     placed = []
-    for index, letter in enumerate("ABC"):
-        route = letter_route(index, which)
-        pts = polylines[route]
-        mid = pts[len(pts) // 2]
-        # Sit the letter off the path, on the side that letter already uses
-        # before the turn: A-side of the straight path is toward the bend.
-        direction = _rot(0, 1 if route != 2 else -1, turn)
-        if route == 1:
-            direction = _rot(0, 1, turn)
-        mob = _fit_word(write, letter, floor)
-        _seat(mob, mid, direction, blockers, placed)
-        letters[letter] = mob
-        placed.append(mob)
-        board.add(mob)
+    # P and Q go on first, so a path letter cannot sit on either point.
     for name, point, direction in (
         ("P", p, _rot(-1, 0, turn)),
         ("Q", q, _rot(1, 0, turn)),
@@ -412,6 +403,20 @@ def links_picture(labels: dict, write, floor: float):
         mob = _fit_word(write, name, floor)
         _seat(mob, point, direction, blockers, placed)
         letters[name] = mob
+        placed.append(mob)
+        board.add(mob)
+    for index, letter in enumerate("ABC"):
+        route = letter_route(index, which)
+        pts = polylines[route]
+        if len(pts) == 2:
+            mid = ((pts[0][0] + pts[1][0]) / 2.0, (pts[0][1] + pts[1][1]) / 2.0)
+        else:
+            mid = pts[len(pts) // 2]
+        # Sit the letter off the path. The bend's letter stays on the bend side.
+        direction = _rot(0, 1 if route != 2 else -1, turn)
+        mob = _fit_word(write, letter, floor)
+        _seat(mob, mid, direction, blockers, placed)
+        letters[letter] = mob
         placed.append(mob)
         board.add(mob)
     dots = VGroup(_dot(p), _dot(q))
@@ -881,7 +886,7 @@ def _links_cue(straight: int, turn: float, short: bool, write, floor: float):
             )
             rows.append(VGroup(_fit_word(write, letter, floor * 0.7), bar).arrange(RIGHT, buff=0.06))
         bars = VGroup(*rows).arrange(DOWN, buff=0.05, aligned_edge=LEFT)
-        body = VGroup(body, bars).arrange(DOWN, buff=0.12)
+        body = VGroup(body, bars).arrange(RIGHT, buff=0.42)
     body.vf_share = "links"
     return body
 
@@ -931,7 +936,7 @@ def _quad_cue(picture, write, floor: float):
         for index, letter in enumerate("ABCD"):
             mob = _fit_word(write, letter, floor * 0.75)
             direction = _norm(pts[index][0] - centroid[0], pts[index][1] - centroid[1])
-            reach = 0.16
+            reach = max(float(mob.width), float(mob.height)) * 0.65 + 0.08
             mob.move_to(_pt(pts[index][0] + direction[0] * reach, pts[index][1] + direction[1] * reach))
             letters.append(mob)
     body = VGroup(*edges, *marks, *extras, *letters)

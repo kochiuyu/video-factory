@@ -153,6 +153,6 @@ beats:
   s2_en: Adjacent sides share a corner.
   s2_zh: 邻边共用一个角。
   s2_zh_hk: 鄰邊共用一個角。
-  s3_en: Opposite sides do not share a corner.
+  s3_en: Opposite sides share no corner.
   s3_zh: 对边没有共用的角。
   s3_zh_hk: 對邊冇共用嘅角。

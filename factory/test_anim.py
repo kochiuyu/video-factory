@@ -9419,10 +9419,22 @@ class ShapeQuadTest(unittest.TestCase):
                 bent = sum(others)
                 self.assertLess(straight, bent - 0.05, (which, w, h))
                 self.assertLess(straight, curve - 0.05, (which, w, h))
-                for label in scene.vf_labels:
-                    if label_text(label) in {"A", "B", "C", "P", "Q"}:
-                        for line in lines_of(scene.vf_paths[0]) + lines_of(scene.vf_paths[1]) + lines_of(scene.vf_paths[2]):
-                            self.assertTrue(misses(label, line), (label_text(label), which, w, h))
+                named = [
+                    label for label in scene.vf_labels
+                    if label_text(label) in {"A", "B", "C", "P", "Q"}
+                ]
+                for label in named:
+                    for line in lines_of(scene.vf_paths[0]) + lines_of(scene.vf_paths[1]) + lines_of(scene.vf_paths[2]):
+                        self.assertTrue(misses(label, line), (label_text(label), which, w, h))
+                for left_i, left in enumerate(named):
+                    for right in named[left_i + 1:]:
+                        self.assertFalse(
+                            float(left.get_right()[0]) > float(right.get_left()[0]) - 0.02
+                            and float(right.get_right()[0]) > float(left.get_left()[0]) - 0.02
+                            and float(left.get_top()[1]) > float(right.get_bottom()[1]) - 0.02
+                            and float(right.get_top()[1]) > float(left.get_bottom()[1]) - 0.02,
+                            (label_text(left), label_text(right), which, w, h),
+                        )
             self.assertAlmostEqual(line_length(join.vf_straight), line_length(short.vf_straight), delta=0.08)
             self.assertAlmostEqual(line_length(join.vf_straight), line_length(tilt.vf_straight), delta=0.08)
             self.assertIsNotNone(short.vf_bars)
@@ -9456,6 +9468,16 @@ class ShapeQuadTest(unittest.TestCase):
                     for check in scene.vf_checks:
                         for edge in lines_of(check):
                             self.assertTrue(misses(label, edge, 0.0), (label_text(label), w, h))
+                placed = list(letters.values())
+                for left_i, left in enumerate(placed):
+                    for right in placed[left_i + 1:]:
+                        self.assertFalse(
+                            float(left.get_right()[0]) > float(right.get_left()[0]) - 0.02
+                            and float(right.get_right()[0]) > float(left.get_left()[0]) - 0.02
+                            and float(left.get_top()[1]) > float(right.get_bottom()[1]) - 0.02
+                            and float(right.get_top()[1]) > float(left.get_bottom()[1]) - 0.02,
+                            (label_text(left), label_text(right), w, h),
+                        )
 
             rect = render(self._spoken(
                 scene="flat_shape", part="check", w=150, h=75, a=90, labels=True, checks=True,

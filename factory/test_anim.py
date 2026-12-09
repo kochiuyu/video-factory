@@ -10200,6 +10200,9 @@ class ShapeQuadTest(unittest.TestCase):
         self.assertEqual(face["minute"], 0)
         self.assertIn("not a timer", seven["beats"][1]["s3_en"])
         self.assertIn("real minute", seven["beats"][1]["s3_en"])
+        self.assertEqual(seven["beats"][1]["step3_en"], "Not a timer")
+        self.assertEqual(seven["beats"][1]["step3_zh"], "不是计时器")
+        self.assertEqual(seven["beats"][1]["step3_zh_hk"], "唔係計時器")
         eight = load_lesson(P2 / "P2-EVY-08.yaml")
         times = [
             (beat["hour"], beat["minute"])
@@ -10279,6 +10282,115 @@ class ShapeQuadTest(unittest.TestCase):
             self.assertIsNotNone(fives.vf_picture.vf_span, size)
             self.assertIsNotNone(fives.vf_picture.vf_sixty, size)
             self.assertTrue(_ticks_miss_the_numerals(fives.vf_picture), size)
+
+    def test_portrait_takeaway_cues_stay_readable(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render_beat(beat, lang, w, h):
+            spec = scene_spec(beat, lang)
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4] * step_count(beat))
+                scene.render(preview=False)
+                return scene
+
+        def clocks(scene):
+            found = []
+
+            def walk(mob):
+                ticks = getattr(mob, "vf_ticks", None)
+                if ticks is not None and len(ticks) == 60:
+                    found.append(mob)
+                    return
+                for sub in getattr(mob, "submobjects", []) or []:
+                    walk(sub)
+
+            for mob in scene.mobjects:
+                walk(mob)
+            return found
+
+        def label_px(card, unit):
+            heights = [
+                float(piece.height) for piece in card.get_family()
+                if isinstance(getattr(piece, "text", None), str) and piece.text.strip()
+            ]
+            return max(heights) * unit if heights else 0.0
+
+        # 1080x1920 matches the stills. A half-size frame changes the 36px title inset.
+        w, h = 1080, 1920
+        unit = h / 8.0
+        five = load_lesson(P2 / "P2-EVY-05.yaml")
+        for lang in ("en", "zh", "zh_hk"):
+            scene = render_beat(five["beats"][-1], lang, w, h)
+            cards = scene.vf_takeaway_rows[0][0].vf_cards
+            self.assertEqual(len(cards), 3, lang)
+            ys = [float(card.get_center()[1]) for card in cards]
+            xs = [float(card.get_center()[0]) for card in cards]
+            self.assertLess(max(ys) - min(ys), 0.04, lang)
+            self.assertLess(xs[0], xs[1], lang)
+            self.assertLess(xs[1], xs[2], lang)
+            gap = float(cards[1].get_left()[0] - cards[0].get_right()[0]) * unit
+            self.assertGreater(gap, 8.0, lang)
+            self.assertGreater(label_px(cards[0], unit), 40.0, lang)
+
+        stacked = render_beat(five["beats"][1], "en", w, h)
+        teaching = stacked.vf_picture.vf_cards
+        self.assertEqual(len(teaching), 3)
+        teach_y = [float(card.get_center()[1]) for card in teaching]
+        teach_x = [float(card.get_center()[0]) for card in teaching]
+        self.assertGreater(max(teach_y) - min(teach_y), 0.8)
+        self.assertLess(max(teach_x) - min(teach_x), 0.4)
+
+        six = load_lesson(P2 / "P2-EVY-06.yaml")
+        for lang in ("en", "zh", "zh_hk"):
+            scene = render_beat(six["beats"][-1], lang, w, h)
+            heading = scene.vf_takeaway_heading
+            bar = scene.vf_takeaway_rows[0][0].vf_bars[0]
+            gap = (float(heading.get_bottom()[1]) - float(bar.get_top()[1])) * unit
+            self.assertGreater(gap, 28.0, lang)
+            word = scene.vf_takeaway_rows[0][1]
+            cue = scene.vf_takeaway_rows[0][0]
+            self.assertGreater(float(cue.get_bottom()[1]), float(word.get_top()[1]), lang)
+            bars = scene.vf_takeaway_rows[1][0].vf_bars
+            self.assertEqual(len(bars), 4, lang)
+            bar_y = [float(piece.get_center()[1]) for piece in bars]
+            bar_x = [float(piece.get_center()[0]) for piece in bars]
+            self.assertLess(max(bar_y) - min(bar_y), 0.03, lang)
+            self.assertEqual(bar_x, sorted(bar_x), lang)
+
+        copies = render_beat(six["beats"][2], "en", w, h)
+        copy_bars = copies.vf_picture.vf_bars
+        self.assertEqual(len(copy_bars), 4)
+        copy_y = [float(piece.get_center()[1]) for piece in copy_bars]
+        copy_x = [float(piece.get_center()[0]) for piece in copy_bars]
+        self.assertLess(max(copy_y) - min(copy_y), 0.05)
+        self.assertEqual(copy_x, sorted(copy_x))
+
+        for name in ("P2-EVY-07.yaml", "P2-EVY-08.yaml"):
+            lesson = load_lesson(P2 / name)
+            scene = render_beat(lesson["beats"][-1], "en", w, h)
+            faces = clocks(scene)
+            self.assertGreaterEqual(len(faces), 4, name)
+            for face in faces:
+                self.assertEqual(len(face.vf_ticks), 60, name)
+                short = min(face.vf_ticks, key=lambda tick: float(tick.get_length()))
+                long = max(face.vf_ticks, key=lambda tick: float(tick.get_length()))
+                self.assertGreater(float(short.get_length()) * unit, 6.0, name)
+                self.assertGreater(float(long.get_length()), float(short.get_length()) * 1.4, name)
+                self.assertLess(float(face.vf_minute.stroke_width), float(face.vf_hour.stroke_width), name)
+                self.assertLess(float(face.vf_hour.stroke_width), 5.0, name)
 
     def test_construction_and_push_keep_the_corners(self):
         try:

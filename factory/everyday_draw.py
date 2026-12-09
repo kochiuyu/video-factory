@@ -962,27 +962,63 @@ def _named_card(icon, name, write):
     return card
 
 
-def _body_choices(labels, write):
-    """Arm span, arm length, or a pace. The last line says it is not 1 m."""
+def _cue_choice_card(icon, name, write):
+    """A short takeaway card. Strokes stay thin, because a cue scale does not shrink them."""
+    from manim import RoundedRectangle, VGroup
+
+    label = write(name, 36)
+    body = VGroup(icon, label).arrange(DOWN, buff=0.05)
+    box = RoundedRectangle(
+        width=float(body.width) + 0.2,
+        height=float(body.height) + 0.14,
+        corner_radius=0.08,
+        color=NAVY,
+        stroke_width=1.6,
+        fill_color=CREAM,
+        fill_opacity=1,
+    )
+    _round_outline(box)
+    body.move_to(box)
+    card = VGroup(box, body)
+    card.vf_box = box
+    return card
+
+
+def _body_choices(labels, write, cue: bool = False):
+    """Arm span, arm length, or a pace. The last line says it is not 1 m.
+
+    A portrait teaching beat stacks the three cards. A portrait takeaway cue
+    keeps them in one row, so the small slot does not crush the labels.
+    """
     from manim import Line, VGroup
 
     words = _metre_words(labels)
-    span = _bar(1.7, 0.2)
-    arm = _bar(1.05, 0.2)
-    gap = Line([-0.32, 0, 0], [0.32, 0, 0], color=GREEN, stroke_width=6)
+    portrait_cue = bool(cue and _portrait())
+    span = _bar(0.72 if portrait_cue else 1.7, 0.1 if portrait_cue else 0.2)
+    arm = _bar(0.42 if portrait_cue else 1.05, 0.1 if portrait_cue else 0.2)
+    pace_w = 0.28 if portrait_cue else 0.32
+    gap = Line([-pace_w, 0, 0], [pace_w, 0, 0], color=GREEN, stroke_width=3 if portrait_cue else 6)
     _round_outline(gap)
-    left, right = _pip(NAVY, 0.09), _pip(NAVY, 0.09)
+    left, right = _pip(NAVY, 0.05 if portrait_cue else 0.09), _pip(NAVY, 0.05 if portrait_cue else 0.09)
     left.move_to(gap.get_start())
     right.move_to(gap.get_end())
     pace = VGroup(gap, left, right)
-    cards = [
-        _named_card(span, words["span"], write),
-        _named_card(arm, words["arm"], write),
-        _named_card(pace, words["pace"], write),
-    ]
-    row = VGroup(*cards).arrange(DOWN if _portrait() else RIGHT, buff=0.18)
-    note = write(words["not_metre"], 36)
-    note.next_to(row, DOWN, buff=0.18)
+    if portrait_cue:
+        cards = [
+            _cue_choice_card(span, words["span"], write),
+            _cue_choice_card(arm, words["arm"], write),
+            _cue_choice_card(pace, words["pace"], write),
+        ]
+        row = VGroup(*cards).arrange(RIGHT, buff=0.12)
+    else:
+        cards = [
+            _named_card(span, words["span"], write),
+            _named_card(arm, words["arm"], write),
+            _named_card(pace, words["pace"], write),
+        ]
+        row = VGroup(*cards).arrange(DOWN if _portrait() else RIGHT, buff=0.18)
+    note = write(words["not_metre"], 28 if portrait_cue else 36)
+    note.next_to(row, DOWN, buff=0.08 if portrait_cue else 0.18)
     group = VGroup(row, note)
     board = _fresh(group)
     board.vf_strokes.extend(card.vf_box for card in cards)
@@ -1035,11 +1071,18 @@ def _body_copies(labels, write):
     unit = int(labels.get("cm") or 50)
     count = int(labels.get("n") or 4)
     about = bool(labels.get("about"))
-    bars = [_bar(1.05, 0.32) for _ in range(count)]
-    if _portrait() and count > 3:
-        row = VGroup(*bars).arrange_in_grid(cols=2, buff=0.14)
-    else:
-        row = VGroup(*bars).arrange(RIGHT, buff=0.12)
+    # One row in both frames, so the copies read end to end. A portrait row
+    # is narrowed to the safe width; the takeaway then scales that same row.
+    bar_w = 1.05
+    if _portrait() and count > 1:
+        from manim import config
+
+        side = 0.4
+        room = float(config.frame_width) - 2 * side
+        gaps = 0.1 * (count - 1)
+        bar_w = min(1.05, max(0.42, (room - gaps) / count))
+    bars = [_bar(bar_w, 0.28 if _portrait() else 0.32) for _ in range(count)]
+    row = VGroup(*bars).arrange(RIGHT, buff=0.1 if _portrait() else 0.12)
     caption = write(_cm_phrase(unit, words, about), 32)
     caption.next_to(row, DOWN, buff=0.14)
     result = write(_cm_phrase(unit * count, words, about), 40)
@@ -1259,29 +1302,55 @@ def coin_board(labels, write):
     return board
 
 
-def _minute_face(hour: int, minute: int, write, radius: float, fives: bool):
+def _minute_face(hour: int, minute: int, write, radius: float, fives: bool, compact: bool = False):
     """Sixty minute ticks. The twelve-tick face never calls this.
 
     ``fives`` marks the five ticks between 12 and 1, then writes 60.
+    ``compact`` is a portrait takeaway cue. Its strokes stay thin, because
+    scaling the cue does not shrink a stroke, and the minute ticks are long
+    enough to count after that scale. A teaching clock leaves ``compact`` unset.
     """
     from manim import Arc, Circle, Line, VGroup
 
     face = Circle(
         radius=radius,
         color=NAVY,
-        stroke_width=6,
+        stroke_width=2.2 if compact else 6,
         fill_color=CREAM,
         fill_opacity=1,
     )
     _round_outline(face)
-    tick_outer = radius * 0.96
-    long_inner = radius * 0.84
-    short_inner = radius * 0.905
+    if compact:
+        tick_outer = radius * 0.97
+        long_inner = radius * 0.74
+        short_inner = radius * 0.86
+        tick_gap = 0.07
+        minute_len = radius * 0.58
+        hour_len = radius * 0.36
+        minute_stroke = 1.7
+        hour_stroke = 3.2
+        long_stroke = 1.7
+        short_stroke = 1.0
+        number_size = 18
+        centre_r = 0.035
+        hand_gap = minute_len + 0.05
+    else:
+        tick_outer = radius * 0.96
+        long_inner = radius * 0.84
+        short_inner = radius * 0.905
+        # Wide enough that a smaller face (the 60 under the clock) still clears
+        # every digit after the picture is fitted to the frame.
+        tick_gap = 0.16
+        minute_len = radius * 0.52
+        hour_len = radius * 0.36
+        minute_stroke = 5
+        hour_stroke = 8
+        long_stroke = 3.2
+        short_stroke = 1.6
+        number_size = 22
+        centre_r = 0.07
+        hand_gap = radius * 0.52 + 0.06
     tick_inner = long_inner
-    # Wide enough that a smaller face (the 60 under the clock) still clears
-    # every digit after the picture is fitted to the frame.
-    tick_gap = 0.16
-    hand_gap = radius * 0.52 + 0.06
     ticks = []
     for index in range(60):
         angle = math.pi / 2 - index * (2 * math.pi / 60)
@@ -1292,14 +1361,14 @@ def _minute_face(hour: int, minute: int, write, radius: float, fives: bool):
             [inner * ux, inner * uy, 0],
             [tick_outer * ux, tick_outer * uy, 0],
             color=NAVY,
-            stroke_width=3.2 if long else 1.6,
+            stroke_width=long_stroke if long else short_stroke,
         )
         ticks.append(_round_outline(tick))
     numbers = []
     for number in range(1, 13):
         angle = math.pi / 2 - number * (2 * math.pi / 12)
         ux, uy = math.cos(angle), math.sin(angle)
-        label = write(str(number), 22)
+        label = write(str(number), number_size)
         reach = (float(label.width) * abs(ux) + float(label.height) * abs(uy)) / 2.0
         outer_room = tick_inner - tick_gap
         if reach > 0 and outer_room - reach < hand_gap + reach:
@@ -1312,9 +1381,9 @@ def _minute_face(hour: int, minute: int, write, radius: float, fives: bool):
         numbers.append(label)
     minute_deg = minute / 60.0 * 360.0
     hour_deg = (hour % 12) * 30.0 + minute * 0.5
-    minute_hand = _hand(radius * 0.52, minute_deg, 5)
-    hour_hand = _hand(radius * 0.36, hour_deg, 8)
-    centre = _pip(NAVY, 0.07)
+    minute_hand = _hand(minute_len, minute_deg, minute_stroke)
+    hour_hand = _hand(hour_len, hour_deg, hour_stroke)
+    centre = _pip(NAVY, centre_r)
     span = None
     sixty = None
     pieces = [face, *ticks, *numbers, minute_hand, hour_hand, centre]
@@ -1345,9 +1414,9 @@ def _minute_face(hour: int, minute: int, write, radius: float, fives: bool):
     return group
 
 
-def _clock(hour: int, minute: int, write, radius: float = 1.7, every: bool = False, fives: bool = False):
+def _clock(hour: int, minute: int, write, radius: float = 1.7, every: bool = False, fives: bool = False, compact: bool = False):
     if every:
-        return _minute_face(hour, minute, write, radius, fives)
+        return _minute_face(hour, minute, write, radius, fives, compact=compact)
     from manim import Circle, Line, VGroup
 
     face = Circle(
@@ -1571,7 +1640,7 @@ def everyday_icon(picture, write, lang: str = "en"):
         if mode == "metretools":
             return _metre_tool_cue({"action": "tools", "lang": lang}, write)
         if mode == "choices":
-            return _body_choices({"action": "choices", "lang": lang}, write)
+            return _body_choices({"action": "choices", "lang": lang}, write, cue=True)
         if mode == "readings":
             return _body_readings({
                 "action": "readings", "a": int(picture[2]), "b": int(picture[3]), "lang": lang,
@@ -1585,7 +1654,12 @@ def everyday_icon(picture, write, lang: str = "en"):
                 "lang": lang,
             }, write)
         if mode == "targets":
-            return _body_targets({"action": "targets", "lang": lang}, write)
+            board = _body_targets({"action": "targets", "lang": lang}, write)
+            # Opt-in. A portrait takeaway title can sit on this bar. Landscape
+            # cues and the teaching picture leave the flag unset.
+            if _portrait():
+                board.vf_title_clearance = True
+            return board
         ruler = _ruler(int(picture[2]), write, numbered=True)
         if len(picture) > 3 and picture[3]:
             unit = write("cm" if lang == "en" else "厘米", 32)
@@ -1605,7 +1679,11 @@ def everyday_icon(picture, write, lang: str = "en"):
         return _coin(int(picture[1]), write)
     if picture[1] == "clock":
         every = len(picture) > 4 and bool(picture[4])
-        return _clock(int(picture[2]), int(picture[3]), write, radius=1.15, every=every)
+        # Portrait cue only. Landscape cues and clocks without ticks stay as drawn.
+        return _clock(
+            int(picture[2]), int(picture[3]), write, radius=1.15, every=every,
+            compact=bool(every and _portrait()),
+        )
     if picture[1] == "hops":
         minute = int(picture[4]) if len(picture) > 4 else 0
         hours = _hour_list(int(picture[2]), int(picture[3]))

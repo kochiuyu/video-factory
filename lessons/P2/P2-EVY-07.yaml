@@ -42,9 +42,9 @@ beats:
   step2_en: Real timer
   step2_zh: 真正计时
   step2_zh_hk: 真正計時
-  step3_en: Not this film
-  step3_zh: 不是影片
-  step3_zh_hk: 唔係影片
+  step3_en: Not a timer
+  step3_zh: 不是计时器
+  step3_zh_hk: 唔係計時器
   s1_en: A minute is a unit of time.
   s1_zh: 分钟是一个时间单位。
   s1_zh_hk: 分鐘係一個時間單位。

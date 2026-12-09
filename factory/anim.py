@@ -3004,7 +3004,7 @@ def _scene_types() -> dict:
                 return self._cue_dots(int(picture[1]))
             if kind in {"line", "flat", "solid", "join", "place"}:
                 return _shape_takeaway_cue(picture)
-            if kind in {"links", "outline", "quad"}:
+            if kind in {"links", "outline", "quad", "grid"}:
                 from quad_draw import quad_takeaway
 
                 def write(text, size=28, latin=latin, cjk=cjk):
@@ -7154,6 +7154,8 @@ def _scene_types() -> dict:
             "vf_a", "vf_b", "vf_checks", "vf_letters", "vf_paths", "vf_bars",
             "vf_straight", "vf_corners", "vf_ticks", "vf_highlight", "vf_misfit",
             "vf_polylines", "vf_lengths", "vf_angles", "vf_which",
+            "vf_dots", "vf_tool", "vf_ab", "vf_bc", "vf_cd", "vf_da", "vf_stage",
+            "vf_push",
         ):
             if hasattr(picture, name):
                 setattr(board, name, getattr(picture, name))
@@ -7394,7 +7396,7 @@ def _scene_types() -> dict:
             latin, cjk = self.vf_fonts
             part = str(labels.get("part") or "one")
             title = _shape_title(labels.get("title") or "", latin, cjk)
-            if part in {"outline", "sides", "check", "model"}:
+            if part in {"outline", "sides", "check", "model", "build"}:
                 self._quad(title, labels, latin, cjk, part)
                 return
             if part == "row":
@@ -7459,9 +7461,13 @@ def _scene_types() -> dict:
         def _quad(self, title, labels, latin, cjk, part: str) -> None:
             """Opt-in quadrilateral. Earlier flat shapes never take this path."""
             from quad_draw import (
+                GOLD,
                 check_picture,
+                construct_picture,
                 model_picture,
+                model_turn_animation,
                 outline_picture,
+                push_animation,
                 repair_animation,
                 sides_picture,
             )
@@ -7470,6 +7476,43 @@ def _scene_types() -> dict:
                 return styled(str(text), latin, cjk, size)
 
             floor = _ordinal_label_height()
+            if part == "build":
+                picture = construct_picture(labels, write, floor)
+                _place_shape(self, title, picture, grow=False)
+                self.vf_title = title
+                _keep_geometry(self, picture)
+                stage = int(picture.vf_stage)
+                if stage == 1:
+                    self.spend(0)
+                    self.spend(
+                        1,
+                        picture.vf_ab.animate.set_opacity(1),
+                        picture.vf_letters["A"].animate.set_opacity(1),
+                        picture.vf_letters["B"].animate.set_opacity(1),
+                    )
+                    self.spend(2, picture.vf_ab.animate.set_color(GOLD))
+                elif stage == 2:
+                    self.spend(0, picture.vf_tool.animate.set_opacity(1))
+                    self.spend(
+                        1,
+                        picture.vf_da.animate.set_opacity(1),
+                        picture.vf_bc.animate.set_opacity(1),
+                        picture.vf_letters["D"].animate.set_opacity(1),
+                        picture.vf_letters["C"].animate.set_opacity(1),
+                    )
+                    self.spend(2, picture.vf_checks[1].animate.set_opacity(1))
+                else:
+                    self.spend(0, picture.vf_cd.animate.set_opacity(1))
+                    self.spend(
+                        1,
+                        picture.vf_tool.animate.set_opacity(0),
+                        picture.vf_checks[0].animate.set_opacity(1),
+                        picture.vf_checks[2].animate.set_opacity(1),
+                        picture.vf_checks[3].animate.set_opacity(1),
+                        *[group.animate.set_opacity(1) for group in picture.vf_ticks],
+                    )
+                    self.spend(2)
+                return
             if part == "model":
                 picture = model_picture(labels, write, floor)
                 _place_shape(self, title, picture, grow=False)
@@ -7483,6 +7526,10 @@ def _scene_types() -> dict:
                     float(joint[1]) - float(origin[1]),
                 )
                 self.spend(0)
+                if picture.vf_push:
+                    self.spend(1, push_animation(picture))
+                    self.spend(2, model_turn_animation(picture))
+                    return
                 self.spend(1, picture.vf_misfit.animate.set_opacity(1))
                 if picture.vf_repair:
                     from manim import AnimationGroup, Succession

@@ -1,0 +1,161 @@
+# P2-SHP-22. Mirrors MathQuiz path quads / lesson p2-makequads.
+# Four equal strips make a square. Pushing the joints keeps the lengths
+# and can lose the right angles. Turning the whole model does not fix that.
+# A set square puts the right angles back. The slanted model is not a rectangle.
+# https://github.com/kochiuyu/mathquiz p2-quads-data.js (id p2-makequads, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-22
+title_en: Make, test and repair shapes
+title_zh: 制作、检查及修正图形
+title_zh_hk: 製作、檢查及修正圖形
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: quad
+  grade: P2
+  seconds: 6
+  title_en: Make, test and repair shapes
+  title_zh: 制作、检查及修正图形
+  title_zh_hk: 製作、檢查及修正圖形
+  s1_en: What happens if you push the corners?
+  s1_zh: 把角推一推，会怎样？
+  s1_zh_hk: 推一推啲角，會點呀？
+
+- id: strips
+  visual: animated
+  scene: flat_shape
+  part: model
+  w: 110
+  h: 110
+  a: 90
+  repair: false
+  seconds: 11
+  title_en: Choose the strips
+  title_zh: 选纸条
+  title_zh_hk: 揀紙條
+  s1_en: A square needs four strips of the same length.
+  s1_zh: 正方形要四条一样长的纸条。
+  s1_zh_hk: 正方形要四條一樣長嘅紙條。
+  s2_en: Check each corner with a set square.
+  s2_zh: 用三角尺检查每个角。
+  s2_zh_hk: 用三角尺檢查每個角。
+  s3_en: A rectangle needs two long strips and two short strips.
+  s3_zh: 长方形要两条长纸条和两条短纸条。
+  s3_zh_hk: 長方形要兩條長紙條同兩條短紙條。
+
+- id: push
+  visual: animated
+  scene: flat_shape
+  part: model
+  w: 150
+  h: 75
+  a: 90
+  push: true
+  repair: false
+  seconds: 11
+  title_en: Push the joints
+  title_zh: 推动关节
+  title_zh_hk: 推一推關節
+  s1_en: Push the joints of this rectangle. Do not change the strips.
+  s1_zh: 推动这个长方形的关节，纸条不要换。
+  s1_zh_hk: 推呢個長方形嘅關節，紙條唔好換。
+  s2_en: The sides stay the same, but the right angles are gone.
+  s2_zh: 边还是一样长，可是直角没有了。
+  s2_zh_hk: 邊都係一樣長，但係直角冇咗。
+  s3_en: Turning the whole model does not fix the corners.
+  s3_zh: 只把整个模型转一转，不能改好这些角。
+  s3_zh_hk: 淨係將成個模型轉一轉，唔能夠改好呢啲角。
+
+- id: restore
+  visual: animated
+  scene: flat_shape
+  part: check
+  w: 145
+  h: 80
+  a: 90
+  turn: 30
+  labels: true
+  checks: true
+  seconds: 11
+  title_en: Right angles again
+  title_zh: 直角改回来
+  title_zh_hk: 直角改返嚟
+  s1_en: Use a set square and put every right angle back.
+  s1_zh: 用三角尺，把每个直角改回来。
+  s1_zh_hk: 用三角尺，將每個直角改返嚟。
+  s2_en: Turn it, and it is still a rectangle.
+  s2_zh: 转一转，它还是长方形。
+  s2_zh_hk: 轉一轉，佢都係長方形。
+  s3_en: Check every corner, and make one more size.
+  s3_zh: 每个角再检查，每种图形再做一个。
+  s3_zh_hk: 每個角再檢查，每種圖形再做一個。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: With strips
+  kicker_zh: 用纸条
+  kicker_zh_hk: 用紙條
+  title_en: Make and fix
+  title_zh: 做好再改
+  title_zh_hk: 做好再改
+  step1_en: Equal strips
+  step1_zh: 一样长
+  step1_zh_hk: 一樣長
+  step2_en: Push
+  step2_zh: 推一推
+  step2_zh_hk: 推一推
+  step3_en: Fix corners
+  step3_zh: 改好四角
+  step3_zh_hk: 改好四角
+  s1_en: Pick four equal strips, or two long and two short.
+  s1_zh: 选四条一样长的，或两条长的和两条短的。
+  s1_zh_hk: 揀四條一樣長嘅，或者兩條長嘅同兩條短嘅。
+  s2_en: Push the joints, and the right angles can go.
+  s2_zh: 推动关节，直角就可能没有了。
+  s2_zh_hk: 推一推關節，直角就可能冇咗。
+  s3_en: Put the right angles back, and say what you kept.
+  s3_zh: 把直角改回来，再说说你留住了什么。
+  s3_zh_hk: 將直角改返嚟，再講講你留低咗咩。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Make, test and repair shapes
+  title_zh: 制作、检查及修正图形
+  title_zh_hk: 製作、檢查及修正圖形
+  cues:
+  - kind: quad
+    w: 110
+    h: 110
+    a: 90
+    checks: true
+  - kind: quad
+    w: 150
+    h: 75
+    a: 60
+    model: true
+  - kind: quad
+    w: 145
+    h: 80
+    a: 90
+    turn: 30
+    checks: true
+    labels: true
+  s1_en: A square uses four equal strips.
+  s1_zh: 正方形用四条一样长的纸条。
+  s1_zh_hk: 正方形用四條一樣長嘅紙條。
+  s2_en: The sides can stay while the right angles go.
+  s2_zh: 边可以不变，直角却可以没有。
+  s2_zh_hk: 邊可以唔變，直角卻可以冇咗。
+  s3_en: Fix the corners, then try another size.
+  s3_zh: 改好四个角，再试一个大小。
+  s3_zh_hk: 改好四個角，再試一個大細。

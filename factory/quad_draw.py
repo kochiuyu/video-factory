@@ -800,11 +800,11 @@ def model_picture(labels: dict, write, floor: float):
     for mob in lines + joints + ticks:
         board.add(mob)
 
-    def apply(theta: float) -> list[tuple[float, float]]:
+    def apply(theta: float, turn: float = 0.0) -> list[tuple[float, float]]:
         shift = getattr(board, "vf_place", (0.0, 0.0))
         pts = [
             (x * scale + shift[0], y * scale + shift[1])
-            for x, y in parallelogram(w, h, theta, 0)
+            for x, y in parallelogram(w, h, theta, turn)
         ]
         for i, line in enumerate(lines):
             line.put_start_and_end_on(_pt(*pts[i]), _pt(*pts[(i + 1) % 4]))
@@ -848,8 +848,20 @@ def model_picture(labels: dict, write, floor: float):
     board.vf_corners = start
     board.vf_lengths = side_lengths(start)
     board.vf_angles = corner_degrees(start)
-    board.vf_repair = bool(labels.get("repair", True))
+    # A push starts on the right angle and slants away. Repair stays the old path.
+    board.vf_push = bool(labels.get("push"))
+    board.vf_push_to = 60.0
+    board.vf_push_turn = 28.0
+    board.vf_repair = bool(labels.get("repair", True)) and not board.vf_push
+    if board.vf_push:
+        misfit.set_opacity(1)
     return board
+
+
+def _remember(figure, points) -> None:
+    figure.vf_corners[:] = points
+    figure.vf_lengths[:] = side_lengths(points)
+    figure.vf_angles[:] = corner_degrees(points)
 
 
 def repair_animation(figure):
@@ -864,12 +876,193 @@ def repair_animation(figure):
         def interpolate_mobject(self, alpha: float) -> None:
             start = float(self.figure.vf_angle0)
             theta = start + (90.0 - start) * alpha
-            points = self.figure.vf_apply(theta)
-            self.figure.vf_corners[:] = points
-            self.figure.vf_lengths[:] = side_lengths(points)
-            self.figure.vf_angles[:] = corner_degrees(points)
+            _remember(self.figure, self.figure.vf_apply(theta))
 
     return _Repair(figure)
+
+
+def push_animation(figure):
+    """Slant a right-angled model. Side lengths stay w and h."""
+    from manim import Animation
+
+    class _Push(Animation):
+        def __init__(self, mob):
+            super().__init__(mob)
+            self.figure = mob
+
+        def interpolate_mobject(self, alpha: float) -> None:
+            start = float(self.figure.vf_angle0)
+            target = float(self.figure.vf_push_to)
+            theta = start + (target - start) * alpha
+            _remember(self.figure, self.figure.vf_apply(theta, 0.0))
+
+    return _Push(figure)
+
+
+def _set_square(mark, corners) -> None:
+    poly = mark[0]
+    pts = [_pt(*corner) for corner in corners]
+    poly.set_points_as_corners([*pts, pts[0]])
+
+
+def model_turn_animation(figure):
+    """Turn the slanted model. The corner stays wrong."""
+    from manim import Animation
+
+    class _Turn(Animation):
+        def __init__(self, mob):
+            super().__init__(mob)
+            self.figure = mob
+
+        def begin(self):
+            poly = self.figure.vf_misfit[0]
+            self.rest = [(float(v[0]), float(v[1])) for v in poly.get_vertices()]
+            place = self.figure.vf_place
+            self.center = (float(place[0]), float(place[1]))
+            super().begin()
+
+        def interpolate_mobject(self, alpha: float) -> None:
+            turn = float(self.figure.vf_push_turn) * alpha
+            theta = float(self.figure.vf_push_to)
+            _remember(self.figure, self.figure.vf_apply(theta, turn))
+            cx, cy = self.center
+            spun = []
+            for x, y in self.rest:
+                rx, ry = _rot(x - cx, y - cy, turn)
+                spun.append((cx + rx, cy + ry))
+            _set_square(self.figure.vf_misfit, spun)
+
+    return _Turn(figure)
+
+
+# Official quadconstruct. y is up. A is the origin before the grid is centred.
+# AB is 6 steps, AD and BC are 3 steps, and the set square's legs are 2.5 steps.
+_GRID_STEP = 30.0
+
+
+def construct_layout() -> dict:
+    """The 6-by-3 dot-grid drawing, centred, before it is scaled to the frame."""
+    step = _GRID_STEP
+    dots = [(i * step, j * step) for i in range(-1, 8) for j in range(-1, 6)]
+    corners = (
+        (0.0, 0.0),
+        (6.0 * step, 0.0),
+        (6.0 * step, 3.0 * step),
+        (0.0, 3.0 * step),
+    )
+    tool = (corners[0], (0.0, 2.5 * step), (2.5 * step, 0.0))
+    xs = [p[0] for p in dots]
+    ys = [p[1] for p in dots]
+    cx = (min(xs) + max(xs)) / 2.0
+    cy = (min(ys) + max(ys)) / 2.0
+
+    def shift(point):
+        return (point[0] - cx, point[1] - cy)
+
+    return {
+        "dots": [shift(p) for p in dots],
+        "corners": [shift(p) for p in corners],
+        "tool": [shift(p) for p in tool],
+        "span": (max(xs) - min(xs), max(ys) - min(ys)),
+        "ab": 6.0 * step,
+        "ad": 3.0 * step,
+        "tool_leg": 2.5 * step,
+    }
+
+
+def construct_scale(floor: float) -> float:
+    """One scale for every construction stage, so the grid does not jump."""
+    cap, room = _room()
+    span = construct_layout()["span"]
+    pad = 2.8 * floor
+    usable_w = max(1.0, cap * 0.90 - pad)
+    usable_h = max(1.0, room * 0.86 - pad)
+    return min(usable_w / span[0], usable_h / span[1])
+
+
+def _scaled(points, scale: float):
+    return [(x * scale, y * scale) for x, y in points]
+
+
+def construct_picture(labels: dict, write, floor: float):
+    """Dot grid, then AB, then the right-angled sides, then CD.
+
+    ``stage`` is 1, 2, or 3. The hidden parts stay in the picture so every
+    stage uses the same box. The set square is the diagram's tool, not a
+    ruler in a child's hand.
+    """
+    from manim import Polygon, VGroup
+
+    stage = int(labels.get("stage") or 1)
+    layout = construct_layout()
+    scale = construct_scale(floor)
+    corners = _scaled(layout["corners"], scale)
+    board = _blank()
+    dots = VGroup(*[
+        _dot(point, max(0.028, scale * _GRID_STEP * 0.09), NAVY) for point in _scaled(layout["dots"], scale)
+    ])
+    for dot in dots:
+        dot.set_fill(NAVY, opacity=0.42)
+        dot.set_stroke(width=0)
+        dot.set_z_index(1)
+    ab = _line(corners[0], corners[1])
+    bc = _line(corners[1], corners[2])
+    cd = _line(corners[2], corners[3])
+    da = _line(corners[3], corners[0])
+    sides = [ab, bc, cd, da]
+    tool_pts = _scaled(layout["tool"], scale)
+    tool = Polygon(
+        *[_pt(*p) for p in tool_pts],
+        color=GOLD,
+        stroke_width=4,
+        fill_color=CREAM,
+        fill_opacity=0.96,
+    )
+    tool.set_z_index(4)
+    checks = []
+    for index in range(4):
+        u, v = _unit_pair(corners, index)
+        mark = _corner_square(corners[index], u, v, 0.15)
+        checks.append(mark)
+    ticks = []
+    for index in range(4):
+        count = 1 if index % 2 == 0 else 2
+        group = _ticks_on(corners[index], corners[(index + 1) % 4], count)
+        ticks.append(group)
+    board.add(dots, *sides, tool, *checks, *ticks)
+    blockers = _polyline_segments(corners + [corners[0]])
+    blockers.extend(_polyline_segments(tool_pts + [tool_pts[0]]))
+    blockers.extend(_tick_segments(ticks))
+    blockers.extend(_check_segments(checks))
+    for point in _scaled(layout["dots"], scale):
+        blockers.append((point[0] - 0.02, point[1], point[0] + 0.02, point[1]))
+    _seat_letters(board, write, floor, corners, blockers)
+    # Start of this stage. Later lines reveal the rest.
+    hidden = [bc, cd, da, tool, *checks, *ticks, board.vf_letters["C"], board.vf_letters["D"]]
+    if stage == 1:
+        hidden.extend([ab, board.vf_letters["A"], board.vf_letters["B"]])
+    elif stage >= 3:
+        # The set square stays at A until the check line fades it.
+        hidden = [cd, checks[0], checks[2], checks[3], *ticks]
+    for mob in hidden:
+        mob.set_opacity(0)
+    if stage >= 3:
+        checks[1].set_opacity(1)
+    board.vf_dots = dots
+    board.vf_lines = sides
+    board.vf_ab = ab
+    board.vf_bc = bc
+    board.vf_cd = cd
+    board.vf_da = da
+    board.vf_tool = tool
+    board.vf_checks = checks
+    board.vf_ticks = ticks
+    board.vf_corners = corners
+    board.vf_lengths = side_lengths(corners)
+    board.vf_angles = corner_degrees(corners)
+    board.vf_polylines = [corners + [corners[0]]]
+    board.vf_stage = stage
+    return board
 
 
 def quad_takeaway(picture, write, floor: float = 0.28):
@@ -881,6 +1074,8 @@ def quad_takeaway(picture, write, floor: float = 0.28):
         return _outline_cue(floor)
     if kind == "quad":
         return _quad_cue(picture, write, floor)
+    if kind == "grid":
+        return _grid_cue(int(picture[1]), write, floor)
     raise ValueError(f"takeaway cue fell back to the default: {picture!r}")
 
 
@@ -974,5 +1169,58 @@ def _quad_cue(picture, write, floor: float):
             mob.move_to(_pt(pts[index][0] + direction[0] * reach, pts[index][1] + direction[1] * reach))
             letters.append(mob)
     body = VGroup(*edges, *marks, *extras, *letters)
+    body.vf_share = "quad"
+    return body
+
+
+def _grid_cue(stage: int, write, floor: float):
+    """The construction stage the lesson just showed, at cue size."""
+    from manim import Polygon, VGroup
+
+    layout = construct_layout()
+    scale = 0.0042
+    corners = _scaled(layout["corners"], scale)
+    dots = [
+        _dot(point, 0.012, NAVY) for point in _scaled(layout["dots"], scale)
+    ]
+    for dot in dots:
+        dot.set_fill(NAVY, opacity=0.45)
+        dot.set_stroke(width=0)
+    ab = _line(corners[0], corners[1], GOLD if stage == 1 else NAVY, 4)
+    pieces = [*dots, ab]
+    if stage >= 2:
+        pieces.append(_line(corners[1], corners[2], NAVY, 4))
+        pieces.append(_line(corners[3], corners[0], NAVY, 4))
+        tool_pts = _scaled(layout["tool"], scale)
+        tool = Polygon(
+            *[_pt(*p) for p in tool_pts],
+            color=GOLD,
+            stroke_width=2,
+            fill_color=CREAM,
+            fill_opacity=0.96,
+        )
+        pieces.append(tool)
+    if stage >= 3:
+        pieces.append(_line(corners[2], corners[3], GOLD, 4))
+    letters = []
+    shown = "AB" if stage == 1 else "ABCD"
+    centroid = (
+        sum(p[0] for p in corners) / 4.0,
+        sum(p[1] for p in corners) / 4.0,
+    )
+    for index, letter in enumerate("ABCD"):
+        if letter not in shown:
+            continue
+        mob = _fit_word(write, letter, floor * 0.62)
+        direction = _norm(corners[index][0] - centroid[0], corners[index][1] - centroid[1])
+        reach = max(float(mob.width), float(mob.height)) * 0.7 + 0.05
+        mob.move_to(_pt(
+            corners[index][0] + direction[0] * reach,
+            corners[index][1] + direction[1] * reach,
+        ))
+        letters.append(mob)
+    body = VGroup(*pieces, *letters)
+    # Same share as the other quadrilateral cues, so the three stages
+    # keep one grid size.
     body.vf_share = "quad"
     return body

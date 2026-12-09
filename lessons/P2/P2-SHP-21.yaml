@@ -1,0 +1,138 @@
+# P2-SHP-21. Mirrors MathQuiz path quads / lesson p2-drawquads.
+# Draw side AB on a dot grid, raise equal right-angled sides with a set
+# square, then join CD. The picture is a diagram. It is not a child using
+# a ruler on screen. The paper task stays a short slide.
+# https://github.com/kochiuyu/mathquiz p2-quads-data.js (id p2-drawquads, branch master).
+# Speech is for P2: one short idea per sentence. Grid steps are 6 and 3.
+id: P2-SHP-21
+title_en: Draw with a ruler and set square
+title_zh: 用间尺及三角尺作图
+title_zh_hk: 用間尺及三角尺作圖
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: quad
+  grade: P2
+  seconds: 6
+  title_en: Draw with a ruler and set square
+  title_zh: 用间尺及三角尺作图
+  title_zh_hk: 用間尺及三角尺作圖
+  s1_en: How do you draw a rectangle?
+  s1_zh: 怎样画出一个长方形？
+  s1_zh_hk: 點樣畫一個長方形呀？
+
+- id: base
+  visual: animated
+  scene: flat_shape
+  part: build
+  stage: 1
+  seconds: 11
+  title_en: Draw side AB
+  title_zh: 先画边AB
+  title_zh_hk: 先畫邊AB
+  s1_en: Choose a square or a rectangle.
+  s1_zh: 选一个正方形，或一个长方形。
+  s1_zh_hk: 揀一個正方形，或者一個長方形。
+  s2_en: Draw side AB on the grid or with a ruler.
+  s2_zh: 在点格上画边AB，在纸上就用尺子。
+  s2_zh_hk: 喺點格上畫邊AB，喺紙上就用間尺。
+  s3_en: This rectangle is 6 steps by 3 steps.
+  s3_zh: 这个长方形是6格乘3格。
+  s3_zh_hk: 呢個長方形係6格乘3格。
+
+- id: sides
+  visual: animated
+  scene: flat_shape
+  part: build
+  stage: 2
+  seconds: 11
+  title_en: Right angles
+  title_zh: 画出直角
+  title_zh_hk: 畫出直角
+  s1_en: Put a set square at A and at B.
+  s1_zh: 把三角尺放在A和B。
+  s1_zh_hk: 將三角尺放喺A同B。
+  s2_en: Draw both next sides on the same side of AB.
+  s2_zh: 在AB的同一侧画出两条邻边。
+  s2_zh_hk: 喺AB嘅同一側畫出兩條鄰邊。
+  s3_en: A square matches AB, and this height is 3 steps.
+  s3_zh: 正方形的高等于AB，这里的高是3格。
+  s3_zh_hk: 正方形嘅高等於AB，呢度嘅高係3格。
+
+- id: close
+  visual: animated
+  scene: flat_shape
+  part: build
+  stage: 3
+  seconds: 11
+  title_en: Close the shape
+  title_zh: 连上最后一边
+  title_zh_hk: 連埋最後一邊
+  s1_en: Join C and D.
+  s1_zh: 把C和D连起来。
+  s1_zh_hk: 將C同D連埋。
+  s2_en: Check the four corners and the matching sides.
+  s2_zh: 检查四个角，和要对上的边。
+  s2_zh_hk: 檢查四個角，同要對上嘅邊。
+  s3_en: Draw two sizes of each shape, including a tilted one.
+  s3_zh: 每种图形画两个大小，包括一个斜放的。
+  s3_zh_hk: 每種圖形畫兩個大細，包括一個斜放嘅。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On paper
+  kicker_zh: 在纸上
+  kicker_zh_hk: 喺紙上
+  title_en: Draw and check
+  title_zh: 画好再检查
+  title_zh_hk: 畫好再檢查
+  step1_en: Side AB
+  step1_zh: 边AB
+  step1_zh_hk: 邊AB
+  step2_en: Set square
+  step2_zh: 三角尺
+  step2_zh_hk: 三角尺
+  step3_en: Join and check
+  step3_zh: 连好再查
+  step3_zh_hk: 連好再查
+  s1_en: Draw side AB on a grid, or with a ruler.
+  s1_zh: 在点格上画边AB，或用尺子。
+  s1_zh_hk: 喺點格上畫邊AB，或者用間尺。
+  s2_en: Use a set square at both ends.
+  s2_zh: 在两端用三角尺。
+  s2_zh_hk: 喺兩端用三角尺。
+  s3_en: Join the last side, then check.
+  s3_zh: 连上最后一条边，再检查。
+  s3_zh_hk: 連埋最後一條邊，再檢查。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Draw with a ruler and set square
+  title_zh: 用间尺及三角尺作图
+  title_zh_hk: 用間尺及三角尺作圖
+  cues:
+  - kind: grid
+    stage: 1
+  - kind: grid
+    stage: 2
+  - kind: grid
+    stage: 3
+  s1_en: Draw side AB first.
+  s1_zh: 先画出边AB。
+  s1_zh_hk: 先畫出邊AB。
+  s2_en: The next sides are right angles.
+  s2_zh: 旁边两条边都是直角。
+  s2_zh_hk: 隔離兩條邊都係直角。
+  s3_en: Join the last side and check.
+  s3_zh: 连上最后一条边，再检查。
+  s3_zh_hk: 連埋最後一條邊，再檢查。

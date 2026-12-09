@@ -9195,11 +9195,60 @@ class ShapeQuadTest(unittest.TestCase):
         )
         self.assertIsNone(takeaway_cue_picture({"kind": "links", "straight": 4, "turn": 0}))
         self.assertIsNone(takeaway_cue_picture({"kind": "quad", "w": 10, "h": 110, "a": 90}))
+        plain_model = self._spoken(
+            scene="flat_shape", part="model", w=110, h=110, a=60, repair=True,
+        )
+        tagged = self._spoken(
+            scene="flat_shape", part="model", w=110, h=110, a=60, repair=True,
+            push=False, stage=1,
+        )
+        self.assertEqual(
+            REGISTRY["flat_shape"].parameters(plain_model),
+            REGISTRY["flat_shape"].parameters(tagged),
+        )
+        self.assertNotIn("push", REGISTRY["flat_shape"].parameters(plain_model))
+        self.assertNotIn("stage", REGISTRY["flat_shape"].parameters(plain_model))
+        self.assertNotIn("push", REGISTRY["flat_shape"].labels(plain_model, "en"))
+        self.assertEqual(scene_spec(plain_model, "en"), scene_spec(tagged, "en"))
+        build = self._spoken(scene="flat_shape", part="build", stage=2)
+        self.assertEqual(scene_problems(build), [])
+        self.assertEqual(
+            REGISTRY["flat_shape"].parameters(build),
+            {"part": "build", "stage": 2},
+        )
+        self.assertTrue(scene_problems(self._spoken(scene="flat_shape", part="build", stage=4)))
+        pushed = self._spoken(
+            scene="flat_shape", part="model", w=150, h=75, a=90, push=True, repair=False,
+        )
+        self.assertEqual(scene_problems(pushed), [])
+        self.assertEqual(
+            REGISTRY["flat_shape"].parameters(pushed),
+            {"part": "model", "w": 150, "h": 75, "a": 90, "turn": 0, "push": True},
+        )
+        self.assertNotIn("repair", REGISTRY["flat_shape"].parameters(pushed))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="flat_shape", part="model", w=150, h=75, a=90, push=True, repair=True,
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="flat_shape", part="model", w=150, h=75, a=60, push=True, repair=False,
+        )))
+        checked = self._spoken(
+            scene="flat_shape", part="check", w=145, h=80, a=90, turn=30,
+            labels=True, checks=True, push=True, stage=3,
+        )
+        self.assertNotIn("push", REGISTRY["flat_shape"].parameters(checked))
+        self.assertNotIn("stage", REGISTRY["flat_shape"].parameters(checked))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "grid", "stage": 2}),
+            ("grid", 2),
+        )
+        self.assertIsNone(takeaway_cue_picture({"kind": "grid", "stage": 4}))
 
     def test_geometry_matches_the_official_drawings(self):
         import math
 
         from quad_draw import (
+            construct_layout,
             corner_degrees,
             letter_route,
             link_routes,
@@ -9265,6 +9314,16 @@ class ShapeQuadTest(unittest.TestCase):
         self.assertTrue(any(abs(a - 90) > 20 for a in corner_degrees(rhomb)))
         self.assertAlmostEqual(rhomb_sides[0], side_lengths(rect)[0], delta=0.01)
         self.assertAlmostEqual(rhomb_sides[1], side_lengths(rect)[1], delta=0.01)
+        grid = construct_layout()
+        self.assertEqual(len(grid["dots"]), 63)
+        self.assertAlmostEqual(grid["ab"] / grid["ad"], 2.0, delta=0.01)
+        self.assertAlmostEqual(grid["tool_leg"] / grid["ad"], 2.5 / 3.0, delta=0.01)
+        built = grid["corners"]
+        angles_near(built, 90)
+        self.assertAlmostEqual(built[0][1], built[1][1], delta=0.01)
+        self.assertAlmostEqual(built[0][0], built[3][0], delta=0.01)
+        self.assertGreater(built[1][0], built[0][0])
+        self.assertGreater(built[3][1], built[0][1])
 
     def test_lessons_follow_the_official_quad_batch(self):
         titles = {
@@ -9555,6 +9614,199 @@ class ShapeQuadTest(unittest.TestCase):
             self.assertGreater(abs(wide_lengths[0] - wide_lengths[1]), 0.2)
             for angle in wide.vf_angles:
                 self.assertAlmostEqual(angle, 90, delta=4)
+
+    def test_draw_and_repair_lessons_follow_the_official_batch(self):
+        titles = {
+            "P2-SHP-21": ("Draw with a ruler and set square", "用间尺及三角尺作图", "用間尺及三角尺作圖"),
+            "P2-SHP-22": ("Make, test and repair shapes", "制作、检查及修正图形", "製作、檢查及修正圖形"),
+        }
+        scenes = {
+            "P2-SHP-21": ["lesson_hook", "flat_shape", "flat_shape", "flat_shape", "steps", "lesson_takeaway"],
+            "P2-SHP-22": ["lesson_hook", "flat_shape", "flat_shape", "flat_shape", "steps", "lesson_takeaway"],
+        }
+        cantonese_bits = set("嘅唔喺佢哋嚟咗")
+        from mux import caption_lines_for, caption_pages, _sentences
+
+        for name, expected in scenes.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertNotIn("format", lesson, name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson["beats"][0].get("motif"), "shapes", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
+            for cue in lesson["beats"][-1].get("cues") or []:
+                self.assertIsNotNone(takeaway_cue_picture(cue), (name, cue))
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            spoken = "".join(
+                value
+                for beat in lesson["beats"]
+                for key, value in beat.items()
+                if isinstance(value, str) and key.endswith("zh_hk") and not key.startswith("title")
+            )
+            self.assertNotIn("是", spoken, name)
+            leaked = sorted({ch for ch in cantonese if ch in LEAK})
+            self.assertEqual(leaked, [], name)
+            putonghua = _beat_lines(lesson, "zh") + lesson["title_zh"]
+            self.assertEqual(sorted({ch for ch in putonghua if ch in cantonese_bits}), [], name)
+            blob = putonghua + cantonese + _beat_lines(lesson, "en")
+            for banned in ("degree", "degrees", "°"):
+                self.assertNotIn(banned, blob.lower() if banned.isascii() else blob, name)
+            digits = {ch for ch in blob if ch.isdigit()}
+            if name == "P2-SHP-21":
+                self.assertEqual(digits, {"3", "6"}, name)
+                self.assertIn("尺子", spoken_zh(lesson))
+                self.assertNotIn("间尺", spoken_zh(lesson))
+                self.assertIn("間尺", spoken)
+            else:
+                self.assertEqual(digits, set(), name)
+            with caption_lines_for(lesson):
+                for beat in lesson["beats"]:
+                    for suffix in ("en", "zh", "zh_hk"):
+                        for key, value in beat.items():
+                            if not (str(key).startswith("s") and str(key).endswith("_" + suffix)):
+                                continue
+                            if not isinstance(value, str):
+                                continue
+                            for sentence in _sentences(value):
+                                pages = caption_pages(sentence)
+                                self.assertEqual(len(pages), 1, (name, key, sentence, pages))
+                                for page in pages:
+                                    flat = page.replace("\n", "")
+                                    for token in ("AB", "BC", "CD", "DA"):
+                                        if token in flat:
+                                            self.assertTrue(
+                                                any(token in line for line in page.split("\n")),
+                                                (name, key, page),
+                                            )
+
+    def test_construction_and_push_keep_the_corners(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        import math
+
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render(beat, w, h, lang="en"):
+            spec = {"scene": beat["scene"], "lang": lang, "labels": labels_for(beat, lang)}
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.45, 0.5, 0.55])
+                scene.render(preview=False)
+                return scene
+
+        def label_text(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text)
+            return "".join(found)
+
+        def opacity(mob):
+            return float(mob.get_stroke_opacity())
+
+        def line_length(line):
+            return math.dist(line.get_start(), line.get_end())
+
+        def misses(label, line, pad=0.02):
+            return not _segment_hits_box(
+                float(line.get_start()[0]), float(line.get_start()[1]),
+                float(line.get_end()[0]), float(line.get_end()[1]),
+                float(label.get_left()[0]) - pad, float(label.get_right()[0]) + pad,
+                float(label.get_bottom()[1]) - pad, float(label.get_top()[1]) + pad,
+            )
+
+        for w, h in ((1280, 720), (720, 1280)):
+            base = render(self._spoken(
+                scene="flat_shape", part="build", stage=1, title_en="Base",
+            ), w, h)
+            self.assertGreater(opacity(base.vf_ab), 0.8)
+            self.assertLess(opacity(base.vf_bc), 0.15)
+            self.assertLess(opacity(base.vf_cd), 0.15)
+            self.assertAlmostEqual(line_length(base.vf_ab) / max(line_length(base.vf_da), 0.01), 2.0, delta=0.08)
+            raised = render(self._spoken(
+                scene="flat_shape", part="build", stage=2, title_en="Raise",
+            ), w, h)
+            self.assertGreater(opacity(raised.vf_da), 0.8)
+            self.assertGreater(opacity(raised.vf_bc), 0.8)
+            self.assertLess(opacity(raised.vf_cd), 0.15)
+            self.assertGreater(float(raised.vf_tool.get_fill_opacity()), 0.5)
+            closed = render(self._spoken(
+                scene="flat_shape", part="build", stage=3, title_en="Close",
+            ), w, h)
+            self.assertGreater(opacity(closed.vf_cd), 0.8)
+            self.assertLess(float(closed.vf_tool.get_fill_opacity()), 0.15)
+            lengths = [line_length(line) for line in closed.vf_lines]
+            self.assertAlmostEqual(lengths[0], lengths[2], delta=0.08)
+            self.assertAlmostEqual(lengths[1], lengths[3], delta=0.08)
+            self.assertAlmostEqual(lengths[0] / lengths[1], 2.0, delta=0.08)
+            for angle in closed.vf_angles:
+                self.assertAlmostEqual(angle, 90, delta=4)
+            names = {label_text(label): label for label in closed.vf_labels}
+            for word in "ABCD":
+                self.assertIn(word, names)
+            corners = [line.get_start() for line in closed.vf_lines]
+            for index, word in enumerate("ABCD"):
+                dists = [math.dist(names[word].get_center(), corner) for corner in corners]
+                self.assertEqual(dists.index(min(dists)), index, (word, w, h))
+                self.assertLess(_letter_tilt(names[word]), 0.2, (word, w, h))
+            for label in names.values():
+                for line in closed.vf_lines:
+                    self.assertTrue(misses(label, line), (label_text(label), w, h))
+            pushed = render(self._spoken(
+                scene="flat_shape", part="model", w=150, h=75, a=90, push=True, repair=False,
+                title_en="Push",
+            ), w, h)
+            wide = [line_length(line) for line in pushed.vf_lines]
+            self.assertAlmostEqual(wide[0], wide[2], delta=0.08)
+            self.assertAlmostEqual(wide[1], wide[3], delta=0.08)
+            self.assertGreater(abs(wide[0] - wide[1]), 0.2)
+            self.assertTrue(any(abs(angle - 90) > 20 for angle in pushed.vf_angles))
+            turned = render(self._spoken(
+                scene="flat_shape", part="check", w=145, h=80, a=90, turn=30,
+                labels=True, checks=True, title_en="Turned",
+            ), w, h)
+            letters = {label_text(label): label for label in turned.vf_labels}
+            turned_corners = [line.get_start() for line in turned.vf_lines]
+            for index, word in enumerate("ABCD"):
+                dists = [math.dist(letters[word].get_center(), corner) for corner in turned_corners]
+                self.assertEqual(dists.index(min(dists)), index, (word, w, h))
+                self.assertLess(_letter_tilt(letters[word]), 0.2, (word, w, h))
+            for label in letters.values():
+                for line in turned.vf_lines:
+                    self.assertTrue(misses(label, line), (label_text(label), w, h))
+
+
+def spoken_zh(lesson) -> str:
+    return "".join(
+        value
+        for beat in lesson["beats"]
+        for key, value in beat.items()
+        if isinstance(value, str) and key.endswith("_zh") and not key.startswith("title")
+    )
 
 
 def _stroke_rgb(mob):

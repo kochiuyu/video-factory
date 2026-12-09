@@ -1269,6 +1269,11 @@ def takeaway_cue_picture(spec) -> tuple | None:
             tuple(highlight or []), tuple(pair or []),
             spec.get("checks") is True, spec.get("model") is True, spec.get("labels") is True,
         )
+    if kind == "grid":
+        stage = _as_int(spec.get("stage"))
+        if stage not in {1, 2, 3}:
+            return None
+        return ("grid", stage)
     return None
 
 
@@ -4414,7 +4419,7 @@ register(ShareGroups())
 _FLAT_KINDS = ("triangle", "quad", "pentagon", "hexagon", "circle")
 _SOLID_KINDS = ("prism", "cylinder", "pyramid", "cone", "sphere")
 _LINE_PARTS = ("marks", "lines", "routes", "links")
-_FLAT_PARTS = ("one", "row", "turn", "outline", "sides", "check", "model")
+_FLAT_PARTS = ("one", "row", "turn", "outline", "sides", "check", "model", "build")
 _LINK_STORIES = ("join", "short", "tilt")
 _JOIN_RESULTS = ("quad", "triangle", "pentagon", "hexagon")
 _FLAT_NAMES = {
@@ -4550,6 +4555,11 @@ def _flat_quad_problems(beat: dict, part: str) -> list[str]:
     """Opt-in quadrilateral pictures. ``one``, ``row``, and ``turn`` never call this."""
     if part == "outline":
         return []
+    if part == "build":
+        stage = _as_int(beat.get("stage"))
+        if stage not in {1, 2, 3}:
+            return ["flat_shape build stage must be 1, 2, or 3."]
+        return []
     width = _quad_number(beat, "w", 40, 220)
     height = _quad_number(beat, "h", 40, 220)
     angle = _quad_number(beat, "a", 20, 160)
@@ -4561,6 +4571,14 @@ def _flat_quad_problems(beat: dict, part: str) -> list[str]:
     if part == "model":
         if beat.get("repair") not in (None, True, False):
             return ["flat_shape repair must be true or false."]
+        if beat.get("push") not in (None, True, False):
+            return ["flat_shape push must be true or false."]
+        if beat.get("push") is True:
+            if beat.get("repair") is True:
+                return ["flat_shape push does not repair in the same picture."]
+            if angle != 90:
+                return ["flat_shape push starts from a right angle."]
+            return []
         if angle == 90 and beat.get("repair") is True:
             return ["flat_shape model repair starts from a corner that is not a right angle."]
         return []
@@ -4601,7 +4619,8 @@ def _flat_quad_face(beat: dict, part: str) -> dict:
         face["labels"] = beat.get("labels") is not False
         face["checks"] = beat.get("checks") is not False
     elif part == "model":
-        face["repair"] = beat.get("repair") is not False
+        face["push"] = beat.get("push") is True
+        face["repair"] = beat.get("repair") is not False and not face["push"]
     return face
 
 
@@ -4615,7 +4634,9 @@ class FlatShape(SceneKind):
     Opt-in parts, ignored by every earlier lesson: ``outline`` is the indented
     four-side close; ``sides`` is labelled ABCD with ``highlight`` and optional
     ``also``; ``check`` marks equal sides and right angles; ``model`` is a
-    strip frame that can repair its corners. ``w``, ``h``, ``a``, and ``turn``
+    strip frame that can repair its corners. ``build`` is the dot-grid
+    construction (``stage`` 1, 2, or 3). ``push: true`` on ``model`` slants a
+    right angle and then turns the model. ``w``, ``h``, ``a``, and ``turn``
     are drawing sizes, not spoken degrees.
     """
 
@@ -4624,7 +4645,7 @@ class FlatShape(SceneKind):
 
     def problems(self, beat: dict) -> list[str]:
         part = str(beat.get("part") or "one").strip()
-        if part in {"outline", "sides", "check", "model"}:
+        if part in {"outline", "sides", "check", "model", "build"}:
             return _flat_quad_problems(beat, part)
         if part not in _FLAT_PARTS:
             return ["flat_shape part must be one, row, or turn."]
@@ -4646,18 +4667,25 @@ class FlatShape(SceneKind):
 
     def labels(self, beat: dict, lang: str) -> dict:
         part = str(beat.get("part") or "one").strip()
-        if part in {"outline", "sides", "check", "model"}:
+        if part in {"outline", "sides", "check", "model", "build"}:
             titles = {
                 "outline": {"en": "Four sides", "zh": "四条边", "zh_hk": "四條邊"},
                 "sides": {"en": "Adjacent and opposite", "zh": "邻边和对边", "zh_hk": "鄰邊同對邊"},
                 "check": {"en": "Check the shape", "zh": "检查图形", "zh_hk": "檢查圖形"},
                 "model": {"en": "Fix the corners", "zh": "改好四角", "zh_hk": "改好四角"},
+                "build": {"en": "Draw the shape", "zh": "画出图形", "zh_hk": "畫出圖形"},
             }
             face = {"title": _shape_heading(beat, lang, titles[part])}
             if part == "outline":
                 face["part"] = "outline"
                 return face
+            if part == "build":
+                face["part"] = "build"
+                face["stage"] = _as_int(beat.get("stage")) or 0
+                return face
             face.update(_flat_quad_face(beat, part))
+            if not face.get("push"):
+                face.pop("push", None)
             return face
         kind = str(beat.get("kind") or "").strip()
         items = [str(item) for item in (beat.get("items") or [])]
@@ -4679,6 +4707,8 @@ class FlatShape(SceneKind):
         part = str(beat.get("part") or "one").strip()
         if part == "outline":
             return {"part": "outline"}
+        if part == "build":
+            return {"part": "build", "stage": _as_int(beat.get("stage")) or 0}
         if part in {"sides", "check", "model"}:
             face = _flat_quad_face(beat, part)
             kept = {
@@ -4699,6 +4729,8 @@ class FlatShape(SceneKind):
                     kept["labels"] = True
                 if face.get("checks"):
                     kept["checks"] = True
+            elif face.get("push"):
+                kept["push"] = True
             elif face.get("repair"):
                 kept["repair"] = True
             return kept

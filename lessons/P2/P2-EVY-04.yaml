@@ -1,0 +1,157 @@
+# P2-EVY-04. Mirrors MathQuiz path metres / lesson p2-metrescm.
+# 1 m 10 cm is 110 cm. 2 m 5 cm is 205 cm, not 25 cm.
+# 3 m is 300 cm. This lesson only changes metres and centimetres into centimetres.
+# https://github.com/kochiuyu/mathquiz p2-metres-data.js (id p2-metrescm).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-04
+title_en: Record metres and centimetres
+title_zh: 记录米与厘米
+title_zh_hk: 記錄米與厘米
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ruler
+  grade: P2
+  seconds: 6
+  title_en: Record metres and centimetres
+  title_zh: 记录米与厘米
+  title_zh_hk: 記錄米與厘米
+  s1_en: How many centimetres is 1 m 10 cm?
+  s1_zh: 1米10厘米是多少厘米？
+  s1_zh_hk: 1米10厘米係幾多厘米呀？
+
+- id: one
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: parts
+  m: 1
+  cm: 10
+  seconds: 11
+  title_en: 1 m 10 cm
+  title_zh: 1米10厘米
+  title_zh_hk: 1米10厘米
+  s1_en: This length is written 1 m 10 cm.
+  s1_zh: 这个长度写成1米10厘米。
+  s1_zh_hk: 呢個長度寫成1米10厘米。
+  s2_en: One metre is 100 cm, so add 100 and 10.
+  s2_zh: 1米是100厘米，所以100加10。
+  s2_zh_hk: 1米係100厘米，所以100加10。
+  s3_en: Both records are the same length, 110 cm.
+  s3_zh: 两个记录一样长，是110厘米。
+  s3_zh_hk: 兩個記錄一樣長，係110厘米。
+
+- id: two
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: parts
+  m: 2
+  cm: 5
+  seconds: 11
+  title_en: Do not write 25 cm
+  title_zh: 不要写成25厘米
+  title_zh_hk: 唔好寫成25厘米
+  s1_en: 2 m 5 cm is two metres and 5 cm.
+  s1_zh: 2米5厘米是两米，再加5厘米。
+  s1_zh_hk: 2米5厘米係兩米，再加5厘米。
+  s2_en: Add 100 + 100 + 5.
+  s2_zh: 100加100，再加5。
+  s2_zh_hk: 100加100，再加5。
+  s3_en: That is 205 cm, not 25 cm.
+  s3_zh: 是205厘米，不是25厘米。
+  s3_zh_hk: 係205厘米，唔係25厘米。
+
+- id: three
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: parts
+  m: 3
+  cm: 0
+  seconds: 11
+  title_en: 3 m is 300 cm
+  title_zh: 3米是300厘米
+  title_zh_hk: 3米係300厘米
+  s1_en: 3 m has no leftover centimetres.
+  s1_zh: 3米没有剩下的厘米。
+  s1_zh_hk: 3米冇餘下嘅厘米。
+  s2_en: Add 100 three times.
+  s2_zh: 把100加三次。
+  s2_zh_hk: 將100加三次。
+  s3_en: 3 m is 300 cm.
+  s3_zh: 3米就是300厘米。
+  s3_zh_hk: 3米就係300厘米。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your own record
+  kicker_zh: 用你量到的
+  kicker_zh_hk: 用你量到嘅
+  title_en: Write the centimetres
+  title_zh: 写成厘米
+  title_zh_hk: 寫成厘米
+  step1_en: 100 cm each
+  step1_zh: 每米100
+  step1_zh_hk: 每米100
+  step2_en: Add the rest
+  step2_zh: 加上厘米
+  step2_zh_hk: 加上厘米
+  step3_en: Centimetres only
+  step3_zh: 只写厘米
+  step3_zh_hk: 只寫厘米
+  s1_en: Choose one length you really measured.
+  s1_zh: 选一个你真正量到的长度。
+  s1_zh_hk: 揀一個你真正量到嘅長度。
+  s2_en: Count 100 cm for each metre, then add the rest.
+  s2_zh: 每米算100厘米，再加上余下的。
+  s2_zh_hk: 每米當100厘米，再加餘下嘅。
+  s3_en: Write centimetres only. Decimals come later.
+  s3_zh: 只写成厘米。小数以后再学。
+  s3_zh_hk: 只寫成厘米。小數以後再學。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 12
+  title_en: Record metres and centimetres
+  title_zh: 记录米与厘米
+  title_zh_hk: 記錄米與厘米
+  s1_en: 1 m 10 cm is the same as 110 cm.
+  s1_zh: 1米10厘米等于110厘米。
+  s1_zh_hk: 1米10厘米等於110厘米。
+  s2_en: 2 m 5 cm is 205 cm, not 25 cm.
+  s2_zh: 2米5厘米是205厘米，不是25厘米。
+  s2_zh_hk: 2米5厘米係205厘米，唔係25厘米。
+  s3_en: 3 m is 300 cm.
+  s3_zh: 3米是300厘米。
+  s3_zh_hk: 3米係300厘米。
+  s4_en: This lesson writes the length in centimetres.
+  s4_zh: 这一课把长度写成厘米。
+  s4_zh_hk: 呢課將長度寫成厘米。
+  cues:
+  - kind: measure
+    mode: parts
+    m: 1
+    cm: 10
+  - kind: measure
+    mode: parts
+    m: 2
+    cm: 5
+  - kind: measure
+    mode: parts
+    m: 3
+    cm: 0
+  - kind: measure
+    mode: parts
+    m: 1
+    cm: 10

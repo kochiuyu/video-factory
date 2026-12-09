@@ -453,6 +453,469 @@ def _tools_board(labels, write):
     return board
 
 
+def _metre_copy(lang: str) -> dict:
+    """On-screen words for the opt-in metre pictures. Centimetre lessons never call this."""
+    code = str(lang or "en")
+    if code == "zh":
+        return {
+            "m": "米",
+            "cm": "厘米",
+            "each": "每段10厘米",
+            "equation": "1米 = 100厘米",
+            "start": "起点",
+            "end": "终点",
+            "not_size": "并非实际大小",
+            "walk": "绕路",
+            "tools": ("米尺", "卷尺", "测距轮"),
+        }
+    if code == "zh_hk":
+        return {
+            "m": "米",
+            "cm": "厘米",
+            "each": "每段10厘米",
+            "equation": "1米 = 100厘米",
+            "start": "起點",
+            "end": "終點",
+            "not_size": "並非實際大小",
+            "walk": "繞路",
+            "tools": ("米尺", "捲尺", "測距輪"),
+        }
+    return {
+        "m": "m",
+        "cm": "cm",
+        "each": "Each 10 cm",
+        "equation": "1 m = 100 cm",
+        "start": "Start",
+        "end": "End",
+        "not_size": "Not actual size",
+        "walk": "walk",
+        "tools": ("Metre ruler", "Tape", "Trundle wheel"),
+    }
+
+
+def _metre_words(labels) -> dict:
+    return _metre_copy(str(labels.get("lang") or "en"))
+
+
+def _portrait() -> bool:
+    from manim import config
+
+    return float(config.frame_width) < float(config.frame_height)
+
+
+def _mixed_record(metres: int, centimetres: int, words: dict) -> str:
+    if words["m"] == "m":
+        if centimetres:
+            return f"{metres} m {centimetres} cm"
+        return f"{metres} m"
+    if centimetres:
+        return f"{metres}{words['m']}{centimetres}{words['cm']}"
+    return f"{metres}{words['m']}"
+
+
+def _join_sum(parts: list[str], words: dict) -> str:
+    if words["cm"] == "cm":
+        return " + ".join(parts)
+    return "＋".join(parts)
+
+
+def _metre_strips(labels, write):
+    """Ten touching 10 cm strips, then the 1 m = 100 cm record.
+
+    The strips are equal parts of the diagram. Their width is not a real centimetre.
+    """
+    from manim import Rectangle, VGroup
+
+    words = _metre_words(labels)
+    count = int(labels.get("n") or 10)
+    strips = []
+    for index in range(count):
+        fill = GOLD if index % 2 == 0 else "#C6DDCE"
+        piece = Rectangle(
+            width=0.32,
+            height=0.5,
+            color=NAVY,
+            stroke_width=3,
+            fill_color=fill,
+            fill_opacity=1,
+        )
+        strips.append(_round_outline(piece))
+    row = VGroup(*strips).arrange(RIGHT, buff=0)
+    each = write(words["each"], 36)
+    each.next_to(row, DOWN, buff=0.16)
+    equation = write(words["equation"], 40)
+    equation.next_to(each, DOWN, buff=0.2)
+    group = VGroup(row, each, equation)
+    board = _fresh(group)
+    board.vf_bars = strips
+    board.vf_later.append(each)
+    board.vf_last = [equation]
+    board.vf_equation = equation
+    return board
+
+
+def _metre_joins(labels, write):
+    """Two metre placements share one endpoint. The next zero sits on that point."""
+    from manim import Line, VGroup
+
+    words = _metre_words(labels)
+    span = 1.45
+    first = _bar(span, 0.42)
+    second = _bar(span, 0.42)
+    second.set_fill("#C6DDCE", opacity=1)
+    pair = VGroup(first, second).arrange(RIGHT, buff=0)
+    join_x = float(first.get_right()[0])
+    left_x = float(first.get_left()[0])
+    right_x = float(second.get_right()[0])
+    y = float(first.get_center()[1])
+
+    def tick(x):
+        mark = Line([x, y - 0.34, 0], [x, y + 0.34, 0], color=NAVY, stroke_width=4)
+        return _round_outline(mark)
+
+    tick_0, tick_1, tick_2 = tick(left_x), tick(join_x), tick(right_x)
+    zero = write("0", 36)
+    one = write(_mixed_record(1, 0, words), 36)
+    two = write(_mixed_record(2, 0, words), 36)
+    next_zero = write("0", 40)
+    next_zero.set_color(GREEN)
+    zero.next_to(tick_0, DOWN, buff=0.1)
+    one.move_to([join_x, zero.get_center()[1], 0])
+    two.next_to(tick_2, DOWN, buff=0.1)
+    two.set_y(zero.get_center()[1])
+    next_zero.next_to(tick_1, UP, buff=0.1)
+    group = VGroup(pair, tick_0, tick_1, tick_2, zero, one, two, next_zero)
+    board = _fresh(group)
+    board.vf_bars = [first, second]
+    board.vf_later.extend([second, tick_2, two, next_zero])
+    board.vf_zero = next_zero
+    board.vf_last = []
+    return board
+
+
+def _metre_scale(labels, write):
+    """A labelled metre line. ``context`` is a ribbon or the straight distance A to B.
+
+    ``route`` draws a longer walk on the last line. The scale is not actual size.
+    """
+    from manim import Line, VGroup
+
+    words = _metre_words(labels)
+    metres = int(labels.get("m") or 1)
+    context = str(labels.get("context") or "object")
+    last = max(5, metres + 1)
+    step = 0.56
+    left = -last * step / 2
+    base_y = -0.35
+    spine = Line([left, base_y, 0], [left + last * step, base_y, 0], color=NAVY, stroke_width=4)
+    _round_outline(spine)
+    ticks = []
+    numbers = []
+    for index in range(last + 1):
+        x = left + index * step
+        mark = Line([x, base_y - 0.16, 0], [x, base_y + 0.2, 0], color=NAVY, stroke_width=3)
+        ticks.append(_round_outline(mark))
+        number = write(str(index), 36)
+        number.next_to(mark, DOWN, buff=0.06)
+        numbers.append(number)
+    note = write(words["not_size"], 36)
+    note.next_to(VGroup(*numbers), DOWN, buff=0.12)
+    end_x = left + metres * step
+    # The measured part lies on the scale, so its end meets that metre mark.
+    ribbon = _bar(max(0.36, end_x - left), 0.22)
+    ribbon.move_to([(left + end_x) / 2, base_y, 0])
+    reading = write(_mixed_record(metres, 0, words), 40)
+    if context == "distance":
+        start = write("A", 44)
+        end = write("B", 44)
+        reading.next_to(ribbon, UP, buff=0.1)
+        reading.set_x((left + end_x) / 2)
+        start.next_to(reading, UP, buff=0.06)
+        end.next_to(reading, UP, buff=0.06)
+        start.set_x(left)
+        end.set_x(end_x)
+        later = [ribbon, start, end, reading]
+        pieces = [spine, ribbon, *ticks, *numbers, note, start, end, reading]
+    else:
+        start = end = None
+        reading.next_to(ribbon, UP, buff=0.16)
+        later = [ribbon, reading]
+        pieces = [spine, ribbon, *ticks, *numbers, note, reading]
+    last_bits = []
+    if labels.get("route") and start is not None:
+        # The walk sits above the names. It is not a right-angle mark.
+        lift = 0.42
+        above = max(float(start.get_top()[1]), float(end.get_top()[1])) + 0.12
+        walk = VGroup(
+            Line([left, above, 0], [left, above + lift, 0], color="#8A5A12", stroke_width=6),
+            Line([left, above + lift, 0], [end_x, above + lift, 0], color="#8A5A12", stroke_width=6),
+            Line([end_x, above + lift, 0], [end_x, above, 0], color="#8A5A12", stroke_width=6),
+        )
+        walk_name = write(words["walk"], 36)
+        walk_name.next_to(walk, UP, buff=0.06)
+        pieces.extend([walk, walk_name])
+        last_bits.extend([walk, walk_name])
+    group = VGroup(*pieces)
+    board = _fresh(group)
+    board.vf_later.extend(later)
+    board.vf_last = last_bits
+    board.vf_bars = [spine, ribbon]
+    board.vf_route = bool(labels.get("route"))
+    return board
+
+
+def _metre_parts(labels, write):
+    """Equal boxes name the metres and any leftover centimetres. Width is not length."""
+    from manim import RoundedRectangle, VGroup
+
+    words = _metre_words(labels)
+    metres = int(labels.get("m") or 1)
+    centimetres = int(labels.get("cm") or 0)
+    metre_word = _mixed_record(1, 0, words)
+    cm_word = ""
+    if centimetres:
+        cm_word = f"{centimetres} cm" if words["cm"] == "cm" else f"{centimetres}{words['cm']}"
+    probe_m = write(metre_word, 32)
+    probe_c = write(cm_word, 32) if cm_word else None
+    box_w = max(
+        1.15,
+        float(probe_m.width) + 0.36,
+        float(probe_c.width) + 0.36 if probe_c is not None else 0,
+    )
+    box_h = max(
+        0.86,
+        float(probe_m.height) + 0.36,
+        float(probe_c.height) + 0.36 if probe_c is not None else 0,
+    )
+    boxes = []
+    for _ in range(metres):
+        title = write(metre_word, 32)
+        box = RoundedRectangle(
+            width=box_w,
+            height=box_h,
+            corner_radius=0.08,
+            color=NAVY,
+            stroke_width=4,
+            fill_color=GOLD,
+            fill_opacity=1,
+        )
+        _round_outline(box)
+        title.move_to(box)
+        boxes.append(VGroup(box, title))
+    if cm_word:
+        extra = write(cm_word, 32)
+        box = RoundedRectangle(
+            width=box_w,
+            height=box_h,
+            corner_radius=0.08,
+            color=NAVY,
+            stroke_width=4,
+            fill_color="#C6DDCE",
+            fill_opacity=1,
+        )
+        _round_outline(box)
+        extra.move_to(box)
+        boxes.append(VGroup(box, extra))
+    row = VGroup(*boxes).arrange(RIGHT, buff=0.16)
+    # One metre and no leftover centimetres is 1 m = 100 cm. A lone "100"
+    # under the box reads as a second length.
+    if metres == 1 and not centimetres:
+        if words["cm"] == "cm":
+            result = write("1 m = 100 cm", 40)
+        else:
+            result = write(f"1{words['m']} = 100{words['cm']}", 40)
+        result.next_to(row, DOWN, buff=0.2)
+        group = VGroup(row, result)
+        board = _fresh(group)
+        board.vf_bars = boxes
+        board.vf_last = [result]
+        board.vf_result = result
+        return board
+    parts = ["100"] * metres
+    if centimetres:
+        parts.append(str(centimetres))
+    add = write(_join_sum(parts, words), 36)
+    add.next_to(row, DOWN, buff=0.22)
+    total = metres * 100 + centimetres
+    result = write(
+        f"= {total} cm" if words["cm"] == "cm" else f"＝{total}{words['cm']}",
+        40,
+    )
+    result.next_to(add, DOWN, buff=0.14)
+    group = VGroup(row, add, result)
+    board = _fresh(group)
+    board.vf_bars = boxes
+    board.vf_later.append(add)
+    board.vf_last = [result]
+    board.vf_result = result
+    return board
+
+
+def _metre_records(labels, write):
+    """Two mixed records. The last line rings the longer one."""
+    from manim import Line, RoundedRectangle, VGroup
+
+    words = _metre_words(labels)
+    am, ac = int(labels.get("am") or 0), int(labels.get("ac") or 0)
+    bm, bc = int(labels.get("bm") or 0), int(labels.get("bc") or 0)
+
+    def card(letter, metres, centimetres):
+        head = write(f"{letter}:", 36)
+        whole = write(_mixed_record(metres, 0, words), 36)
+        rest = write(
+            f"{centimetres} cm" if words["cm"] == "cm" else f"{centimetres}{words['cm']}",
+            36,
+        )
+        line = VGroup(head, whole, rest).arrange(RIGHT, buff=0.16)
+        box = RoundedRectangle(
+            width=float(line.width) + 0.36,
+            height=float(line.height) + 0.36,
+            corner_radius=0.08,
+            color=NAVY,
+            stroke_width=4,
+            fill_color=CREAM,
+            fill_opacity=1,
+        )
+        _round_outline(box)
+        line.move_to(box.get_center() + UP * 0.04)
+        under = Line(rest.get_left(), rest.get_right(), color=GREEN, stroke_width=6)
+        under.next_to(rest, DOWN, buff=0.05)
+        group = VGroup(box, line, under)
+        group.vf_under = under
+        group.vf_box = box
+        return group
+
+    top, bottom = card("A", am, ac), card("B", bm, bc)
+    stack = VGroup(top, bottom).arrange(DOWN, buff=0.28)
+    left = top.get_left()[0]
+    bottom.shift(RIGHT * (left - bottom.get_left()[0]))
+    longer = am * 100 + ac - (bm * 100 + bc)
+    chosen = top if longer > 0 else bottom if longer < 0 else None
+    ring = None
+    if chosen is not None:
+        ring = RoundedRectangle(
+            width=float(chosen.vf_box.width) + 0.16,
+            height=float(chosen.vf_box.height) + 0.16,
+            corner_radius=0.1,
+            color=GREEN,
+            stroke_width=6,
+        )
+        ring.set_fill(opacity=0)
+        ring.move_to(chosen)
+        ring.vf_stroke_only = True
+    group = VGroup(stack, *([ring] if ring is not None else []))
+    board = _fresh(group)
+    board.vf_later.extend([top.vf_under, bottom.vf_under])
+    board.vf_last = [ring] if ring is not None else []
+    board.vf_ring = ring
+    board.vf_cards = [top, bottom]
+    return board
+
+
+def _metre_tools(labels, write):
+    """A metre ruler, a tape, and a trundle wheel. Several of them can work."""
+    from manim import Circle, RoundedRectangle, VGroup
+
+    words = _metre_words(labels)
+    ruler = _bar(1.7, 0.28)
+    case = RoundedRectangle(
+        width=0.55,
+        height=0.55,
+        corner_radius=0.08,
+        color=NAVY,
+        stroke_width=4,
+        fill_color=GOLD,
+        fill_opacity=1,
+    )
+    _round_outline(case)
+    tongue = _bar(1.15, 0.16)
+    tongue.next_to(case, RIGHT, buff=0.06)
+    tape = VGroup(case, tongue)
+    wheel = Circle(radius=0.38, color=NAVY, stroke_width=5, fill_color=GOLD, fill_opacity=1)
+    _round_outline(wheel)
+    hub = Circle(radius=0.08, color=NAVY, stroke_width=3, fill_color=NAVY, fill_opacity=1)
+    hub.move_to(wheel)
+    wheel_icon = VGroup(wheel, hub)
+    icons = (ruler, tape, wheel_icon)
+    cards = []
+    for icon, name in zip(icons, words["tools"]):
+        label = write(name, 32)
+        body = VGroup(icon, label).arrange(DOWN, buff=0.12)
+        box = RoundedRectangle(
+            width=max(2.15, float(body.width) + 0.32),
+            height=float(body.height) + 0.28,
+            corner_radius=0.1,
+            color=NAVY,
+            stroke_width=4,
+            fill_color=CREAM,
+            fill_opacity=1,
+        )
+        _round_outline(box)
+        body.move_to(box)
+        card = VGroup(box, body)
+        card.vf_box = box
+        cards.append(card)
+    group = VGroup(*cards).arrange(DOWN if _portrait() else RIGHT, buff=0.22)
+    board = _fresh(group)
+    board.vf_strokes.extend(card.vf_box for card in cards)
+    board.vf_bars = [ruler, tape, wheel_icon]
+    board.vf_cards = cards
+    board.vf_last = []
+    return board
+
+
+def _metre_tool_cue(labels, write):
+    """The takeaway picture. Landscape keeps the teaching cards.
+
+    Portrait stacks those cards into a cell that is shorter than it is wide,
+    so the names shrink. A short row keeps the names readable there.
+    """
+    if not _portrait():
+        return _metre_tools(labels, write)
+    from manim import Circle, RoundedRectangle, VGroup
+
+    words = _metre_words(labels)
+    ruler = _bar(0.95, 0.16)
+    case = RoundedRectangle(
+        width=0.32, height=0.32, corner_radius=0.06,
+        color=NAVY, stroke_width=3, fill_color=GOLD, fill_opacity=1,
+    )
+    _round_outline(case)
+    tongue = _bar(0.62, 0.1)
+    tongue.next_to(case, RIGHT, buff=0.04)
+    tape = VGroup(case, tongue)
+    wheel = Circle(radius=0.2, color=NAVY, stroke_width=4, fill_color=GOLD, fill_opacity=1)
+    _round_outline(wheel)
+    hub = Circle(radius=0.05, color=NAVY, stroke_width=2, fill_color=NAVY, fill_opacity=1)
+    hub.move_to(wheel)
+    icons = (ruler, tape, VGroup(wheel, hub))
+    cards = []
+    for icon, name in zip(icons, words["tools"]):
+        parts = str(name).split()
+        if len(parts) > 1:
+            label = VGroup(*[write(part, 32) for part in parts]).arrange(DOWN, buff=0.02)
+        else:
+            label = write(name, 36)
+        body = VGroup(icon, label).arrange(DOWN, buff=0.08)
+        cards.append(body)
+    return VGroup(*cards).arrange(RIGHT, buff=0.28)
+
+
+def _metre_board(labels, write):
+    action = str(labels.get("action") or "")
+    if action == "strips":
+        return _metre_strips(labels, write)
+    if action == "joins":
+        return _metre_joins(labels, write)
+    if action == "scale":
+        return _metre_scale(labels, write)
+    if action == "parts":
+        return _metre_parts(labels, write)
+    if action == "records":
+        return _metre_records(labels, write)
+    return _metre_tools(labels, write)
+
+
 def measure_board(labels, write):
     """The teaching picture. Step-1 pieces sit on ``vf_later`` and ``vf_strokes``."""
     _bind_directions()
@@ -467,6 +930,8 @@ def measure_board(labels, write):
         return _scale_board(labels, write)
     if mode == "reference":
         return _reference_board(labels, write)
+    if mode == "metre":
+        return _metre_board(labels, write)
     return _tools_board(labels, write)
 
 
@@ -796,7 +1261,36 @@ def everyday_icon(picture, write, lang: str = "en"):
             return _distance_board({"a": picture[2], "b": picture[3], "action": "straight", "units": False}, write)
         if mode == "units":
             return _tile_row(min(int(picture[2]), 6), "small")
+        if mode == "strips":
+            return _metre_strips({"action": "strips", "n": int(picture[2]), "lang": lang}, write)
+        if mode == "joins":
+            return _metre_joins({"action": "joins", "lang": lang}, write)
+        if mode == "metres":
+            scale_labels = {
+                "action": "scale", "m": int(picture[2]), "context": picture[3], "lang": lang,
+            }
+            if len(picture) > 4 and picture[4]:
+                scale_labels["route"] = True
+            return _metre_scale(scale_labels, write)
+        if mode == "parts":
+            return _metre_parts({
+                "action": "parts", "m": int(picture[2]), "cm": int(picture[3]), "lang": lang,
+            }, write)
+        if mode == "records":
+            return _metre_records({
+                "action": "records",
+                "am": int(picture[2]), "ac": int(picture[3]),
+                "bm": int(picture[4]), "bc": int(picture[5]),
+                "lang": lang,
+            }, write)
+        if mode == "metretools":
+            return _metre_tool_cue({"action": "tools", "lang": lang}, write)
         ruler = _ruler(int(picture[2]), write, numbered=True)
+        if len(picture) > 3 and picture[3]:
+            unit = write("cm" if lang == "en" else "厘米", 32)
+            unit.next_to(ruler, RIGHT, buff=0.16)
+            unit.align_to(ruler, DOWN)
+            return VGroup(ruler, unit)
         return ruler
     if kind == "coin":
         if picture[1] == "price":

@@ -2688,6 +2688,8 @@ def _scene_types() -> dict:
                     title, cues, [str(line) for line in lines], latin, cjk, fit_heading=True,
                 )
                 title = getattr(self, "_placed_heading", title)
+                self.vf_takeaway_rows = rows
+                self.vf_takeaway_heading = title
                 self._open_takeaway(title, rows[0], labels)
                 for index in range(1, len(rows)):
                     self.spend(index, FadeIn(rows[index]))
@@ -3446,7 +3448,38 @@ def _scene_types() -> dict:
                     delta += float(grid["rows_bottom"]) - bot
                 if abs(delta) > 1e-4:
                     block.shift(UP * delta)
+                self._drop_rows_below_title(getattr(self, "_placed_heading", None), rows, grid)
             return rows
+
+        def _drop_rows_below_title(self, heading, rows, grid) -> None:
+            """Portrait only, and only a cue that opts in with ``vf_title_clearance``.
+
+            A two-line title can sit on that picture. The cue moves down until a
+            clear gap shows, and it stops short of its own sentence. Every other
+            picture, including earlier lessons, stays where the row layout put it.
+            """
+            if heading is None or not rows:
+                return
+            cue = rows[0][0]
+            if not getattr(cue, "vf_title_clearance", False):
+                return
+            ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+            unit = ph / float(grid["fh"])
+            wanted = 36.0 / unit
+            mark = cue
+            bars = getattr(cue, "vf_bars", None)
+            if bars:
+                mark = bars[0]
+            short = float(mark.get_top()[1]) - (float(heading.get_bottom()[1]) - wanted)
+            if short <= 0.01:
+                return
+            word = rows[0][1] if len(rows[0]) > 1 else None
+            room = short
+            if word is not None:
+                room = float(cue.get_bottom()[1]) - float(word.get_top()[1]) - (18.0 / unit)
+            move = min(short, max(0.0, room))
+            if move > 0.005:
+                cue.shift(DOWN * move)
 
         def _balanced_pieces(self, text: str, latin: str, cjk: str, size: int, width: float) -> list[str]:
             """Fewest lines that fit, with the most even split. Pieces stay whole."""

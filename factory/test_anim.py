@@ -22,6 +22,7 @@ from anim import (
 )
 from scene_registry import (
     REGISTRY,
+    DayTime,
     MeasureLine,
     DEFAULT_TRACK_CUES,
     count_event,
@@ -1710,6 +1711,71 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(scene_problems(self._spoken(scene="day_time", mode="clock", hour=3, minute=0)), [])
         self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="clock", hour=3, minute=15)))
         self.assertEqual(scene_problems(self._spoken(
+            scene="day_time", mode="clock", hour=3, minute=7, ticks=True, hand="minute",
+        )), [])
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="clock", hour=3, minute=60, ticks=True,
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="hops", start=3, steps=1, minute=7, ticks=True,
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="clock", hour=3, minute=0, fives=True,
+        )))
+        plain_clock = self._spoken(scene="day_time", mode="clock", hour=3, minute=0)
+        self.assertEqual(
+            DayTime().parameters(plain_clock),
+            {"mode": "clock", "hour": 3, "minute": 0, "hand": "hour"},
+        )
+        self.assertNotIn("ticks", DayTime().labels(plain_clock, "en"))
+        ticked = self._spoken(
+            scene="day_time", mode="clock", hour=11, minute=58, ticks=True, fives=True, hand="hour",
+        )
+        self.assertEqual(
+            DayTime().parameters(ticked),
+            {"mode": "clock", "hour": 11, "minute": 58, "hand": "hour", "ticks": True, "fives": True},
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "time", "mode": "clock", "hour": 3, "minute": 0}),
+            ("time", "clock", 3, 0),
+        )
+        self.assertIsNone(takeaway_cue_picture({"kind": "time", "mode": "clock", "hour": 3, "minute": 7}))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "time", "mode": "clock", "hour": 3, "minute": 7, "ticks": True}),
+            ("time", "clock", 3, 7, True),
+        )
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="choices",
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="readings", a=58, b=60,
+        )), [])
+        self.assertTrue(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="readings", a=58, b=58,
+        )))
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="copies", cm=50, n=4, about=True,
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="targets",
+        )), [])
+        self.assertEqual(
+            MeasureLine().parameters(self._spoken(
+                scene="measure_line", mode="metre", action="strips", n=10,
+            )),
+            {"mode": "metre", "action": "strips", "n": 10},
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "readings", "a": 58, "b": 60}),
+            ("measure", "readings", 58, 60),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "copies", "cm": 50, "n": 4, "about": True}),
+            ("measure", "copies", 50, 4, True),
+        )
+        self.assertEqual(takeaway_cue_picture({"kind": "measure", "mode": "choices"}), ("measure", "choices"))
+        self.assertEqual(takeaway_cue_picture({"kind": "measure", "mode": "targets"}), ("measure", "targets"))
+        self.assertEqual(scene_problems(self._spoken(
             scene="day_time", mode="calendar", year=2026, month=11, day=18,
         )), [])
         self.assertTrue(scene_problems(self._spoken(
@@ -1883,6 +1949,7 @@ class SceneRegistryTest(unittest.TestCase):
             self.assertGreater(noon.vf_hour.get_end()[0], centre[0] + 0.05)
             for clock in (three, half, noon):
                 self.assertTrue(_ticks_miss_the_numerals(clock.vf_picture))
+                self.assertEqual(len(clock.vf_picture.vf_ticks), 12)
             from manim import Text
 
             from everyday_draw import _clock
@@ -10043,6 +10110,287 @@ class ShapeQuadTest(unittest.TestCase):
         self.assertIn("205", fourth["s2_en"])
         self.assertIn("not 25", fourth["s2_en"])
         self.assertIn("300", fourth["s3_en"])
+
+    def test_reference_and_minute_lessons_follow_the_official_batch(self):
+        titles = {
+            "P2-EVY-05": ("Measure a personal reference", "量度个人参考长度", "量度個人參考長度"),
+            "P2-EVY-06": ("Estimate first, then measure", "先估计，再量度", "先估計，再量度"),
+            "P2-EVY-07": ("Experience a minute", "体验1分钟", "體驗1分鐘"),
+            "P2-EVY-08": ("Read every minute on a clock", "读钟面每一分钟", "讀鐘面每一分鐘"),
+        }
+        scenes = {
+            "P2-EVY-05": ["lesson_hook", "measure_line", "measure_line", "steps", "lesson_takeaway"],
+            "P2-EVY-06": ["lesson_hook", "measure_line", "measure_line", "steps", "lesson_takeaway"],
+            "P2-EVY-07": ["lesson_hook", "steps", "day_time", "steps", "lesson_takeaway"],
+            "P2-EVY-08": ["lesson_hook", "day_time", "day_time", "day_time", "steps", "lesson_takeaway"],
+        }
+        cantonese_bits = set("嘅唔喺佢哋嚟咗")
+        from mux import caption_lines_for, caption_pages, _sentences
+
+        for name, expected in scenes.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertNotIn("format", lesson, name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            self.assertEqual(sum(int(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"], name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
+            takeaway = lesson["beats"][-1]
+            self.assertTrue(takeaway.get("shown"), name)
+            self.assertLessEqual(len(takeaway.get("cues") or []), 4, name)
+            for cue in takeaway.get("cues") or []:
+                self.assertIsNotNone(takeaway_cue_picture(cue), (name, cue))
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            spoken = "".join(
+                value
+                for beat in lesson["beats"]
+                for key, value in beat.items()
+                if isinstance(value, str) and key.endswith("zh_hk") and not key.startswith("title")
+            )
+            self.assertNotIn("是", spoken, name)
+            leaked = sorted({ch for ch in cantonese if ch in LEAK})
+            self.assertEqual(leaked, [], name)
+            putonghua = _beat_lines(lesson, "zh") + lesson["title_zh"]
+            self.assertEqual(sorted({ch for ch in putonghua if ch in cantonese_bits}), [], name)
+            texts = [lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]]
+            for beat in lesson["beats"]:
+                texts.extend(value for value in beat.values() if isinstance(value, str))
+            for text in texts:
+                self.assertIsNone(__import__("re").search(r"\d+\.\d+", text), (name, text))
+            blob = putonghua + cantonese + _beat_lines(lesson, "en")
+            self.assertNotIn("digital", blob.lower(), name)
+            with caption_lines_for(lesson):
+                for beat in lesson["beats"]:
+                    for suffix in ("en", "zh", "zh_hk"):
+                        for key, value in beat.items():
+                            if not (str(key).startswith("s") and str(key).endswith("_" + suffix)):
+                                continue
+                            if not isinstance(value, str):
+                                continue
+                            for sentence in _sentences(value):
+                                pages = caption_pages(sentence)
+                                self.assertEqual(len(pages), 1, (name, key, sentence, pages))
+        five = load_lesson(P2 / "P2-EVY-05.yaml")
+        readings = next(beat for beat in five["beats"] if beat["id"] == "readings")
+        self.assertEqual((readings["a"], readings["b"]), (58, 60))
+        self.assertIn("example pupil", readings["s3_en"])
+        self.assertIn("not you", readings["s3_en"])
+        six = load_lesson(P2 / "P2-EVY-06.yaml")
+        copies = next(beat for beat in six["beats"] if beat["id"] == "copies")
+        self.assertEqual((copies["cm"], copies["n"]), (50, 4))
+        self.assertTrue(copies.get("about"))
+        self.assertIn("about 200 cm", copies["s3_en"])
+        self.assertIn("invent", six["beats"][-1]["s4_en"])
+        seven = load_lesson(P2 / "P2-EVY-07.yaml")
+        face = next(beat for beat in seven["beats"] if beat["id"] == "ticks")
+        self.assertTrue(face.get("ticks"))
+        self.assertTrue(face.get("fives"))
+        self.assertEqual(face["minute"], 0)
+        self.assertIn("not a timer", seven["beats"][1]["s3_en"])
+        self.assertIn("real minute", seven["beats"][1]["s3_en"])
+        self.assertEqual(seven["beats"][1]["step3_en"], "Not a timer")
+        self.assertEqual(seven["beats"][1]["step3_zh"], "不是计时器")
+        self.assertEqual(seven["beats"][1]["step3_zh_hk"], "唔係計時器")
+        eight = load_lesson(P2 / "P2-EVY-08.yaml")
+        times = [
+            (beat["hour"], beat["minute"])
+            for beat in eight["beats"]
+            if beat.get("scene") == "day_time"
+        ]
+        self.assertEqual(times, [(3, 7), (8, 42), (11, 58)])
+        for beat in eight["beats"]:
+            if beat.get("scene") == "day_time":
+                self.assertTrue(beat.get("ticks"), beat["id"])
+                self.assertNotIn("fives", beat)
+        kept = load_lesson(P1 / "P1-EVY-10.yaml")
+        old = next(beat for beat in kept["beats"] if beat.get("minute") == 30)
+        self.assertNotIn("ticks", DayTime().parameters(old))
+        self.assertEqual(DayTime().parameters(old)["minute"], 30)
+
+    def test_minute_ticks_are_opt_in_and_miss_the_numerals(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        import math
+
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render(beat, w, h):
+            spec = scene_spec(beat, "en")
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4, 0.45, 0.4])
+                scene.render(preview=False)
+                return scene
+
+        def clockwise(hand, centre):
+            dx = float(hand.get_end()[0] - centre[0])
+            dy = float(hand.get_end()[1] - centre[1])
+            return (math.degrees(math.atan2(dx, dy)) + 360.0) % 360.0
+
+        def near(got, want):
+            return abs((got - want + 180.0) % 360.0 - 180.0) < 4.0
+
+        old = render(self._spoken(
+            scene="day_time", mode="clock", hour=3, minute=0, hand="hour", title_en="Three",
+        ), 960, 540)
+        self.assertEqual(len(old.vf_picture.vf_ticks), 12)
+        self.assertIsNone(getattr(old.vf_picture, "vf_span", None))
+        cases = {
+            (3, 7): (42.0, 93.5),
+            (8, 42): (252.0, 261.0),
+            (11, 58): (348.0, 359.0),
+            (12, 1): (6.0, 0.5),
+        }
+        for (hour, minute), (minute_deg, hour_deg) in cases.items():
+            for size in ((960, 540), (540, 960)):
+                scene = render(self._spoken(
+                    scene="day_time", mode="clock", hour=hour, minute=minute,
+                    ticks=True, hand="minute", title_en=f"{hour}:{minute:02d}",
+                ), *size)
+                picture = scene.vf_picture
+                self.assertEqual(len(picture.vf_ticks), 60, (hour, minute, size))
+                self.assertTrue(_ticks_miss_the_numerals(picture), (hour, minute, size))
+                centre = picture.vf_face.get_center()
+                self.assertTrue(near(clockwise(picture.vf_minute, centre), minute_deg), (hour, minute, size))
+                self.assertTrue(near(clockwise(picture.vf_hour, centre), hour_deg), (hour, minute, size))
+        for size in ((960, 540), (540, 960)):
+            fives = render(self._spoken(
+                scene="day_time", mode="clock", hour=3, minute=0, ticks=True, fives=True, title_en="Ticks",
+            ), *size)
+            self.assertIsNotNone(fives.vf_picture.vf_span, size)
+            self.assertIsNotNone(fives.vf_picture.vf_sixty, size)
+            self.assertTrue(_ticks_miss_the_numerals(fives.vf_picture), size)
+
+    def test_portrait_takeaway_cues_stay_readable(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render_beat(beat, lang, w, h):
+            spec = scene_spec(beat, lang)
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4] * step_count(beat))
+                scene.render(preview=False)
+                return scene
+
+        def clocks(scene):
+            found = []
+
+            def walk(mob):
+                ticks = getattr(mob, "vf_ticks", None)
+                if ticks is not None and len(ticks) == 60:
+                    found.append(mob)
+                    return
+                for sub in getattr(mob, "submobjects", []) or []:
+                    walk(sub)
+
+            for mob in scene.mobjects:
+                walk(mob)
+            return found
+
+        def label_px(card, unit):
+            heights = [
+                float(piece.height) for piece in card.get_family()
+                if isinstance(getattr(piece, "text", None), str) and piece.text.strip()
+            ]
+            return max(heights) * unit if heights else 0.0
+
+        # 1080x1920 matches the stills. A half-size frame changes the 36px title inset.
+        w, h = 1080, 1920
+        unit = h / 8.0
+        five = load_lesson(P2 / "P2-EVY-05.yaml")
+        for lang in ("en", "zh", "zh_hk"):
+            scene = render_beat(five["beats"][-1], lang, w, h)
+            cards = scene.vf_takeaway_rows[0][0].vf_cards
+            self.assertEqual(len(cards), 3, lang)
+            ys = [float(card.get_center()[1]) for card in cards]
+            xs = [float(card.get_center()[0]) for card in cards]
+            self.assertLess(max(ys) - min(ys), 0.04, lang)
+            self.assertLess(xs[0], xs[1], lang)
+            self.assertLess(xs[1], xs[2], lang)
+            gap = float(cards[1].get_left()[0] - cards[0].get_right()[0]) * unit
+            self.assertGreater(gap, 8.0, lang)
+            self.assertGreater(label_px(cards[0], unit), 40.0, lang)
+
+        stacked = render_beat(five["beats"][1], "en", w, h)
+        teaching = stacked.vf_picture.vf_cards
+        self.assertEqual(len(teaching), 3)
+        teach_y = [float(card.get_center()[1]) for card in teaching]
+        teach_x = [float(card.get_center()[0]) for card in teaching]
+        self.assertGreater(max(teach_y) - min(teach_y), 0.8)
+        self.assertLess(max(teach_x) - min(teach_x), 0.4)
+
+        six = load_lesson(P2 / "P2-EVY-06.yaml")
+        for lang in ("en", "zh", "zh_hk"):
+            scene = render_beat(six["beats"][-1], lang, w, h)
+            heading = scene.vf_takeaway_heading
+            bar = scene.vf_takeaway_rows[0][0].vf_bars[0]
+            gap = (float(heading.get_bottom()[1]) - float(bar.get_top()[1])) * unit
+            self.assertGreater(gap, 28.0, lang)
+            word = scene.vf_takeaway_rows[0][1]
+            cue = scene.vf_takeaway_rows[0][0]
+            self.assertGreater(float(cue.get_bottom()[1]), float(word.get_top()[1]), lang)
+            bars = scene.vf_takeaway_rows[1][0].vf_bars
+            self.assertEqual(len(bars), 4, lang)
+            bar_y = [float(piece.get_center()[1]) for piece in bars]
+            bar_x = [float(piece.get_center()[0]) for piece in bars]
+            self.assertLess(max(bar_y) - min(bar_y), 0.03, lang)
+            self.assertEqual(bar_x, sorted(bar_x), lang)
+
+        copies = render_beat(six["beats"][2], "en", w, h)
+        copy_bars = copies.vf_picture.vf_bars
+        self.assertEqual(len(copy_bars), 4)
+        copy_y = [float(piece.get_center()[1]) for piece in copy_bars]
+        copy_x = [float(piece.get_center()[0]) for piece in copy_bars]
+        self.assertLess(max(copy_y) - min(copy_y), 0.05)
+        self.assertEqual(copy_x, sorted(copy_x))
+
+        for name in ("P2-EVY-07.yaml", "P2-EVY-08.yaml"):
+            lesson = load_lesson(P2 / name)
+            scene = render_beat(lesson["beats"][-1], "en", w, h)
+            faces = clocks(scene)
+            self.assertGreaterEqual(len(faces), 4, name)
+            for face in faces:
+                self.assertEqual(len(face.vf_ticks), 60, name)
+                short = min(face.vf_ticks, key=lambda tick: float(tick.get_length()))
+                long = max(face.vf_ticks, key=lambda tick: float(tick.get_length()))
+                self.assertGreater(float(short.get_length()) * unit, 6.0, name)
+                self.assertGreater(float(long.get_length()), float(short.get_length()) * 1.4, name)
+                self.assertLess(float(face.vf_minute.stroke_width), float(face.vf_hour.stroke_width), name)
+                self.assertLess(float(face.vf_hour.stroke_width), 5.0, name)
 
     def test_construction_and_push_keep_the_corners(self):
         try:

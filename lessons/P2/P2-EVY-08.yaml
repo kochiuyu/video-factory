@@ -1,0 +1,165 @@
+# P2-EVY-08. Mirrors MathQuiz path minutes / lesson p2-readminutes.
+# Read the short hour hand first, then count minute ticks by fives.
+# 3:07, 8:42, and 11:58. At 11:58 the hour is still 11.
+# Two more minutes make 12:00. At 12:01 the short hand has just passed 12.
+# https://github.com/kochiuyu/mathquiz p2-minutes-data.js (id p2-readminutes).
+# Speech is for P2: one short idea per sentence. No digital clock.
+id: P2-EVY-08
+title_en: Read every minute on a clock
+title_zh: 读钟面每一分钟
+title_zh_hk: 讀鐘面每一分鐘
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P2
+  seconds: 6
+  title_en: Read every minute on a clock
+  title_zh: 读钟面每一分钟
+  title_zh_hk: 讀鐘面每一分鐘
+  s1_en: What minute is this?
+  s1_zh: 现在是几点几分？
+  s1_zh_hk: 而家係幾點幾分呀？
+
+- id: three
+  visual: animated
+  scene: day_time
+  mode: clock
+  hour: 3
+  minute: 7
+  ticks: true
+  hand: minute
+  seconds: 11
+  title_en: "3:07"
+  title_zh: 三时07分
+  title_zh_hk: 三時07分
+  s1_en: The short hand has passed 3.
+  s1_zh: 短针已经过了3。
+  s1_zh_hk: 短針已經過咗3。
+  s2_en: Count five at the 1, then two more ticks.
+  s2_zh: 在1那里数五分，再数两小格。
+  s2_zh_hk: 喺1嗰度數五分，再數兩小格。
+  s3_en: It is 3:07.
+  s3_zh: 现在是3时07分。
+  s3_zh_hk: 而家係3時07分。
+
+- id: eight
+  visual: animated
+  scene: day_time
+  mode: clock
+  hour: 8
+  minute: 42
+  ticks: true
+  hand: hour
+  seconds: 11
+  title_en: "8:42"
+  title_zh: 八时42分
+  title_zh_hk: 八時42分
+  s1_en: The short hand is between 8 and 9.
+  s1_zh: 短针在8和9中间。
+  s1_zh_hk: 短針喺8同9中間。
+  s2_en: It has not reached 9.
+  s2_zh: 短针还没有到9。
+  s2_zh_hk: 短針仲未到9。
+  s3_en: Count eight groups of five, then two more ticks.
+  s3_zh: 数八组五分，再加两小格。
+  s3_zh_hk: 數八組五分，再加兩小格。
+
+- id: eleven
+  visual: animated
+  scene: day_time
+  mode: clock
+  hour: 11
+  minute: 58
+  ticks: true
+  hand: hour
+  seconds: 11
+  title_en: Still 11
+  title_zh: 仍然是11时
+  title_zh_hk: 仍然係11時
+  s1_en: At 11:58 the short hand is nearly at 12.
+  s1_zh: 11时58分，短针快到12了。
+  s1_zh_hk: 11時58分，短針就到12。
+  s2_en: The hour is still 11. It has not reached 12.
+  s2_zh: 时针还是11，还没有到12。
+  s2_zh_hk: 時針仍然係11，仲未到12。
+  s3_en: Two more minutes make 12:00. At 12:01 it has just passed 12.
+  s3_zh: 再过两分钟是12时。12时01分刚过了12。
+  s3_zh_hk: 再過兩分鐘係12時。12時01分啱啱過咗12。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: A real clock
+  kicker_zh: 用真正的钟
+  kicker_zh_hk: 用真正嘅鐘
+  title_en: Read a real clock
+  title_zh: 读真正的钟
+  title_zh_hk: 讀真正嘅鐘
+  step1_en: Short hand
+  step1_zh: 先看短针
+  step1_zh_hk: 先睇短針
+  step2_en: Count ticks
+  step2_zh: 数小格
+  step2_zh_hk: 數小格
+  step3_en: Real clock
+  step3_zh: 真正的钟
+  step3_zh_hk: 真正嘅鐘
+  s1_en: Read the short hand first on a real clock.
+  s1_zh: 读真正的钟，先看短针。
+  s1_zh_hk: 讀真正嘅鐘，先睇短針。
+  s2_en: Then count the minute ticks in fives.
+  s2_zh: 再按五分一组数小格。
+  s2_zh_hk: 再按五分一組數小格。
+  s3_en: The screen clock is a model, not your clock.
+  s3_zh: 屏幕上的钟是模型，不是你的钟。
+  s3_zh_hk: 畫面上嘅鐘係模型，唔係你嘅鐘。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Read every minute on a clock
+  title_zh: 读钟面每一分钟
+  title_zh_hk: 讀鐘面每一分鐘
+  s1_en: The short hand has passed 3, so it is 3:07.
+  s1_zh: 短针过了3，所以是3时07分。
+  s1_zh_hk: 短針過咗3，所以係3時07分。
+  s2_en: At 8:42 the short hand is between 8 and 9.
+  s2_zh: 8时42分，短针在8和9中间。
+  s2_zh_hk: 8時42分，短針喺8同9中間。
+  s3_en: At 11:58 the short hand is near 12, but the hour is 11.
+  s3_zh: 11时58分，短针靠近12，时针仍是11。
+  s3_zh_hk: 11時58分，短針靠近12，時針仍然係11。
+  s4_en: At 12:01 the short hand has just passed 12.
+  s4_zh: 12时01分，短针刚过了12。
+  s4_zh_hk: 12時01分，短針啱啱過咗12。
+  cues:
+  - kind: time
+    mode: clock
+    hour: 3
+    minute: 7
+    ticks: true
+  - kind: time
+    mode: clock
+    hour: 8
+    minute: 42
+    ticks: true
+  - kind: time
+    mode: clock
+    hour: 11
+    minute: 58
+    ticks: true
+  - kind: time
+    mode: clock
+    hour: 12
+    minute: 1
+    ticks: true

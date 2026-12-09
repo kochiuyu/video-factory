@@ -3004,6 +3004,13 @@ def _scene_types() -> dict:
                 return self._cue_dots(int(picture[1]))
             if kind in {"line", "flat", "solid", "join", "place"}:
                 return _shape_takeaway_cue(picture)
+            if kind in {"links", "outline", "quad"}:
+                from quad_draw import quad_takeaway
+
+                def write(text, size=28, latin=latin, cjk=cjk):
+                    return styled(str(text), latin, cjk, size)
+
+                return quad_takeaway(picture, write, _ordinal_label_height() * 0.72)
             if kind == "angle":
                 from angle_draw import angle_cue
 
@@ -3388,7 +3395,7 @@ def _scene_types() -> dict:
             # scale too, so a longer side stays longer than a shorter side.
             # Other cues still fill their own cell.
             shared_scale = None
-            if cues and all(getattr(cue, "vf_share", None) in {"tens", "angle"} for cue in cues):
+            if cues and all(getattr(cue, "vf_share", None) in {"tens", "angle", "quad", "links"} for cue in cues):
                 kind = getattr(cues[0], "vf_share", None)
                 if all(getattr(cue, "vf_share", None) == kind for cue in cues):
                     fits = []
@@ -6989,12 +6996,17 @@ def _scene_types() -> dict:
         title.move_to([(left + right) / 2.0, top - float(title.height) / 2.0 - 0.04, 0])
         room_top = float(title.get_bottom()[1]) - 0.28
         room_h = room_top - bot
-        if grow:
+        # A locked picture already shares one scale with the other beats.
+        # Growing or shrinking it here would make a turn, or a larger square,
+        # change the side lengths.
+        locked = bool(getattr(body, "vf_scale_lock", False))
+        if grow and not locked:
             _grow_everyday(body, cap, room_h)
-        if float(body.width) > cap > 0:
-            body.scale(cap / float(body.width))
-        if float(body.height) > room_h > 0:
-            body.scale(room_h / float(body.height))
+        if not locked:
+            if float(body.width) > cap > 0:
+                body.scale(cap / float(body.width))
+            if float(body.height) > room_h > 0:
+                body.scale(room_h / float(body.height))
         body.move_to([(left + right) / 2.0, (bot + room_top) / 2.0, 0])
         board.add(title, body)
         board.vf_title = title
@@ -7010,6 +7022,24 @@ def _scene_types() -> dict:
         turned = np.array([rel[0] * c - rel[1] * s, rel[0] * s + rel[1] * c, 0.0])
         return np.array(pivot, dtype=float) + turned
 
+    def _upright_orbit(mob, pivot_mob, theta):
+        """Move a letter around the turn and leave it upright."""
+        from manim import Animation
+
+        import numpy as np
+
+        class _Upright(Animation):
+            def begin(self):
+                self.start = np.array(self.mobject.get_center(), dtype=float)
+                self.pivot = np.array(pivot_mob.get_center(), dtype=float)
+                super().begin()
+
+            def interpolate_mobject(self, alpha):
+                self.mobject.become(self.starting_mobject)
+                self.mobject.move_to(_orbit_point(self.start, self.pivot, theta * alpha))
+
+        return _Upright(mob)
+
     def _spin_anims(picture):
         theta = float(getattr(picture, "vf_spin", 0) or 0)
         anims = []
@@ -7019,6 +7049,8 @@ def _scene_types() -> dict:
             anims.append(group.animate.rotate(theta, about_point=pivot.get_center()))
         for mob, pivot in list(getattr(picture, "vf_orbits", []) or []):
             anims.append(mob.animate.move_to(_orbit_point(mob.get_center(), pivot.get_center(), theta)))
+        for mob, pivot in list(getattr(picture, "vf_upright", []) or []):
+            anims.append(_upright_orbit(mob, pivot, theta))
         for mob, target in list(getattr(picture, "vf_moves", []) or []):
             anims.append(mob.animate.move_to(target.get_center()))
         return anims
@@ -7044,9 +7076,13 @@ def _scene_types() -> dict:
             anims.append(mob.animate.set_stroke(opacity=1))
         return anims
 
-    def _play_geometry(board, title, picture):
-        """Three spoken lines. Hidden parts, a slide, a turn, then the last mark."""
-        _place_shape(board, title, picture, grow=True)
+    def _play_geometry(board, title, picture, grow=True):
+        """Three spoken lines. Hidden parts, a slide, a turn, then the last mark.
+
+        ``grow`` stays on for every earlier picture. A locked quadrilateral
+        passes False so a turn does not change its size.
+        """
+        _place_shape(board, title, picture, grow=grow)
         if picture.vf_slide is not None and picture.vf_slide_frac and picture.vf_line is not None:
             mob = picture.vf_slide
             mob.vf_home = mob.get_center()
@@ -7115,7 +7151,9 @@ def _scene_types() -> dict:
             "vf_points", "vf_hub", "vf_tool", "vf_page", "vf_page_top",
             "vf_north", "vf_north_label", "vf_o", "vf_p", "vf_pairs",
             "vf_facing", "vf_ring", "vf_finger", "vf_return", "vf_outbound",
-            "vf_a", "vf_b",
+            "vf_a", "vf_b", "vf_checks", "vf_letters", "vf_paths", "vf_bars",
+            "vf_straight", "vf_corners", "vf_ticks", "vf_highlight", "vf_misfit",
+            "vf_polylines", "vf_lengths", "vf_angles", "vf_which",
         ):
             if hasattr(picture, name):
                 setattr(board, name, getattr(picture, name))
@@ -7278,6 +7316,16 @@ def _scene_types() -> dict:
             latin, cjk = self.vf_fonts
             part = str(labels.get("part") or "marks")
             title = _shape_title(labels.get("title") or "", latin, cjk)
+            if part == "links":
+                from quad_draw import links_picture
+
+                def write(text, size=48, latin=latin, cjk=cjk):
+                    return styled(str(text), latin, cjk, size)
+
+                picture = links_picture(labels, write, _ordinal_label_height())
+                _play_geometry(self, title, picture, grow=False)
+                _keep_geometry(self, picture)
+                return
             if part == "marks":
                 count = int(labels.get("n") or 3)
                 dots = VGroup(*[
@@ -7346,6 +7394,9 @@ def _scene_types() -> dict:
             latin, cjk = self.vf_fonts
             part = str(labels.get("part") or "one")
             title = _shape_title(labels.get("title") or "", latin, cjk)
+            if part in {"outline", "sides", "check", "model"}:
+                self._quad(title, labels, latin, cjk, part)
+                return
             if part == "row":
                 cards = []
                 for kind, name in zip(labels.get("items") or [], labels.get("names") or []):
@@ -7404,6 +7455,57 @@ def _scene_types() -> dict:
             else:
                 self.spend(1)
             self.spend(2, name.animate.set_opacity(1))
+
+        def _quad(self, title, labels, latin, cjk, part: str) -> None:
+            """Opt-in quadrilateral. Earlier flat shapes never take this path."""
+            from quad_draw import (
+                check_picture,
+                model_picture,
+                outline_picture,
+                repair_animation,
+                sides_picture,
+            )
+
+            def write(text, size=48, latin=latin, cjk=cjk):
+                return styled(str(text), latin, cjk, size)
+
+            floor = _ordinal_label_height()
+            if part == "model":
+                picture = model_picture(labels, write, floor)
+                _place_shape(self, title, picture, grow=False)
+                self.vf_title = title
+                _keep_geometry(self, picture)
+                # The repair redraws from the origin. Keep the centred picture.
+                joint = picture.vf_joints[0].get_center()
+                origin = picture.vf_corners[0]
+                picture.vf_place = (
+                    float(joint[0]) - float(origin[0]),
+                    float(joint[1]) - float(origin[1]),
+                )
+                self.spend(0)
+                self.spend(1, picture.vf_misfit.animate.set_opacity(1))
+                if picture.vf_repair:
+                    from manim import AnimationGroup, Succession
+
+                    self.spend_each(2, [
+                        Succession(
+                            picture.vf_misfit.animate.set_opacity(0),
+                            repair_animation(picture),
+                        ),
+                        AnimationGroup(*[
+                            mark.animate.set_opacity(1) for mark in picture.vf_checks
+                        ]),
+                    ])
+                else:
+                    self.spend(2)
+                return
+            picture = {
+                "outline": outline_picture,
+                "sides": sides_picture,
+                "check": check_picture,
+            }[part](labels, write, floor)
+            _play_geometry(self, title, picture, grow=False)
+            _keep_geometry(self, picture)
 
     class ShapeJoin(_Board):
         """Two pieces slide together. The last line traces only the outside."""

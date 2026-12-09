@@ -1,0 +1,163 @@
+# P2-SHP-20. Mirrors MathQuiz path quads / lesson p2-rectangle.
+# A rectangle has four right angles, and both pairs of opposite sides match.
+# The long sides need not be level. Equal opposite sides alone are not enough
+# when the corners are not right angles.
+# https://github.com/kochiuyu/mathquiz p2-quads-data.js (id p2-rectangle, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-20
+title_en: Check rectangle properties
+title_zh: 检查长方形性质
+title_zh_hk: 檢查長方形性質
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: quad
+  grade: P2
+  seconds: 6
+  title_en: Check rectangle properties
+  title_zh: 检查长方形性质
+  title_zh_hk: 檢查長方形性質
+  s1_en: What makes a shape a rectangle?
+  s1_zh: 怎样的图形才是长方形？
+  s1_zh_hk: 點樣嘅圖形先係長方形呀？
+
+- id: rectangle
+  visual: animated
+  scene: flat_shape
+  part: check
+  w: 150
+  h: 75
+  a: 90
+  turn: 0
+  labels: true
+  checks: true
+  seconds: 11
+  title_en: Opposite sides match
+  title_zh: 对边一样长
+  title_zh_hk: 對邊一樣長
+  s1_en: Check this rectangle.
+  s1_zh: 检查这个长方形。
+  s1_zh_hk: 檢查呢個長方形。
+  s2_en: AB matches CD. BC matches DA.
+  s2_zh: AB和CD一样长。BC和DA一样长。
+  s2_zh_hk: AB同CD一樣長。BC同DA一樣長。
+  s3_en: All four corners are right angles.
+  s3_zh: 四个角都是直角。
+  s3_zh_hk: 四個角都係直角。
+
+- id: turned
+  visual: animated
+  scene: flat_shape
+  part: check
+  w: 150
+  h: 75
+  a: 90
+  turn: 110
+  labels: true
+  checks: true
+  seconds: 11
+  title_en: Still a rectangle
+  title_zh: 还是长方形
+  title_zh_hk: 都係長方形
+  s1_en: Look at this rectangle. The long sides are level.
+  s1_zh: 看这个长方形。长边是横着的。
+  s1_zh_hk: 睇呢個長方形。長邊係橫嘅。
+  s2_en: Turn it. The long sides need not stay level.
+  s2_zh: 转一转。长边不必一直横着。
+  s2_zh_hk: 轉一轉。長邊唔使一直打橫。
+  s3_en: The opposite sides still match. It is still a rectangle.
+  s3_zh: 对边还是一样长。它还是长方形。
+  s3_zh_hk: 對邊都係一樣長。佢都係長方形。
+
+- id: pushed
+  visual: animated
+  scene: flat_shape
+  part: model
+  w: 150
+  h: 75
+  a: 60
+  repair: true
+  seconds: 11
+  title_en: Not enough yet
+  title_zh: 这样还不够
+  title_zh_hk: 咁樣都未夠
+  s1_en: The opposite sides stay equal.
+  s1_zh: 对边还是一样长。
+  s1_zh_hk: 對邊都係一樣長。
+  s2_en: The corners are not right angles.
+  s2_zh: 角不是直角。
+  s2_zh_hk: 角唔係直角。
+  s3_en: Equal opposite sides are not enough. Adjust every corner.
+  s3_zh: 只有对边相等不够。每个角都要改。
+  s3_zh_hk: 淨係對邊相等唔夠。每個角都要改。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: With a set square
+  kicker_zh: 用三角尺
+  kicker_zh_hk: 用三角尺
+  title_en: Check a rectangle
+  title_zh: 检查长方形
+  title_zh_hk: 檢查長方形
+  step1_en: Right angles
+  step1_zh: 四个直角
+  step1_zh_hk: 四個直角
+  step2_en: Opposite sides
+  step2_zh: 对边
+  step2_zh_hk: 對邊
+  step3_en: Fix corners
+  step3_zh: 改好四角
+  step3_zh_hk: 改好四角
+  s1_en: Check all four corners.
+  s1_zh: 检查四个角。
+  s1_zh_hk: 檢查四個角。
+  s2_en: Check both pairs of opposite sides.
+  s2_zh: 检查两组对边。
+  s2_zh_hk: 檢查兩組對邊。
+  s3_en: If a corner is not a right angle, fix it.
+  s3_zh: 如果一个角不是直角，就改好它。
+  s3_zh_hk: 如果一個角唔係直角，就改好佢。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Check rectangle properties
+  title_zh: 检查长方形性质
+  title_zh_hk: 檢查長方形性質
+  cues:
+  - kind: quad
+    w: 150
+    h: 75
+    a: 90
+    checks: true
+    labels: true
+  - kind: quad
+    w: 150
+    h: 75
+    a: 90
+    turn: 110
+    checks: true
+    labels: true
+  - kind: quad
+    w: 150
+    h: 75
+    a: 60
+    model: true
+  s1_en: A rectangle has four right angles.
+  s1_zh: 长方形有四个直角。
+  s1_zh_hk: 長方形有四個直角。
+  s2_en: Both pairs of opposite sides match.
+  s2_zh: 两组对边各自一样长。
+  s2_zh_hk: 兩組對邊各自一樣長。
+  s3_en: Opposite sides are not enough.
+  s3_zh: 只有对边相等，还不够。
+  s3_zh_hk: 淨係對邊相等，都唔夠。

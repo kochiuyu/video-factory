@@ -1,0 +1,141 @@
+# P2-SHP-12. Mirrors MathQuiz path directions / lesson p2-cardinal.
+# North, east, south, and west. Short forms N, E, S, and W.
+# Opposite pairs stay opposite, and the clockwise order stays, when the paper turns.
+# Name cards around a paper compass stay on a short slide. The picture is not the room.
+# https://github.com/kochiuyu/mathquiz p2-directions-data.js (id p2-cardinal, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-12
+title_en: Four directions and their short forms
+title_zh: 四个方位与简写
+title_zh_hk: 四個方位與簡寫
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: rose
+  grade: P2
+  seconds: 6
+  title_en: Four directions and their short forms
+  title_zh: 四个方位与简写
+  title_zh_hk: 四個方位與簡寫
+  s1_en: North, east, south, and west. Where are they?
+  s1_zh: 北、东、南、西。它们在哪里？
+  s1_zh_hk: 北、東、南、西。佢哋喺邊度呀？
+
+- id: names
+  visual: animated
+  scene: shape_compass
+  mode: rose
+  part: names
+  turn: 0
+  seconds: 11
+  title_en: Four directions
+  title_zh: 四个方位
+  title_zh_hk: 四個方位
+  s1_en: North, east, south, and west are four directions.
+  s1_zh: 北、东、南、西，是四个方位。
+  s1_zh_hk: 北、東、南、西，係四個方位。
+  s2_en: Their short forms are N, E, S, and W.
+  s2_zh: 简写是N、E、S、W。
+  s2_zh_hk: 簡寫係N、E、S、W。
+  s3_en: Read each name, and point to its letter.
+  s3_zh: 读出每个名字，再指出它的字母。
+  s3_zh_hk: 讀出每個名，再指出佢嘅字母。
+
+- id: order
+  visual: animated
+  scene: shape_compass
+  mode: rose
+  part: order
+  turn: 0
+  seconds: 11
+  title_en: Opposite, then around
+  title_zh: 相反，再绕一圈
+  title_zh_hk: 相反，再行一圈
+  s1_en: North and south are opposite. East and west are opposite.
+  s1_zh: 北和南相反。东和西相反。
+  s1_zh_hk: 北同南相反。東同西相反。
+  s2_en: Clockwise from north, the order is N, E, S, W.
+  s2_zh: 从北开始，顺时针是N、E、S、W。
+  s2_zh_hk: 由北開始，順時針係N、E、S、W。
+  s3_en: Walk your finger around the model.
+  s3_zh: 用手指沿着模型走一圈。
+  s3_zh_hk: 用手指沿住個模型行一圈。
+
+- id: turn
+  visual: animated
+  scene: shape_compass
+  mode: rose
+  part: turn
+  turn: 1
+  seconds: 11
+  title_en: Turn the paper
+  title_zh: 把纸转一转
+  title_zh_hk: 將紙轉一轉
+  s1_en: Turn the paper. The north arrow points to a new part of the page.
+  s1_zh: 把纸转一转。北的箭头指向纸的另一边。
+  s1_zh_hk: 將紙轉一轉。北嘅箭嘴指向紙嘅另一邊。
+  s2_en: The order stays N, E, S, W. The opposite pairs stay too.
+  s2_zh: 顺序还是N、E、S、W。相反的一对也还在。
+  s2_zh_hk: 次序都係N、E、S、W。相反嘅一對都仲喺度。
+  s3_en: This picture does not measure your room.
+  s3_zh: 这幅图不能量出你的房间。
+  s3_zh_hk: 呢幅圖唔能夠量到你間房。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On paper
+  kicker_zh: 在纸上
+  kicker_zh_hk: 喺紙上
+  title_en: Cards around a compass
+  title_zh: 卡片围着指南针
+  title_zh_hk: 卡片圍住指南針
+  step1_en: Four cards
+  step1_zh: 四张卡片
+  step1_zh_hk: 四張卡
+  step2_en: Read the names
+  step2_zh: 读出名字
+  step2_zh_hk: 讀出個名
+  step3_en: Turn the paper
+  step3_zh: 把纸转一转
+  step3_zh_hk: 將紙轉一轉
+  s1_en: Make four cards. Each card has a name and its letter.
+  s1_zh: 做四张卡片。每张写上名字和字母。
+  s1_zh_hk: 做四張卡。每張寫上名同字母。
+  s2_en: Put opposite pairs around a paper compass. Read all four names.
+  s2_zh: 把相反的两对，放在纸指南针四周。读出四个名字。
+  s2_zh_hk: 將相反嘅兩對，放喺紙指南針四圍。讀出四個名。
+  s3_en: Turn the paper and read them again. The paper is not your room.
+  s3_zh: 把纸转一转，再读一次。这张纸不是你的房间。
+  s3_zh_hk: 將紙轉一轉，再讀一次。呢張紙唔係你間房。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Four directions and their short forms
+  title_zh: 四个方位与简写
+  title_zh_hk: 四個方位與簡寫
+  cues:
+  - kind: rose
+    turn: 0
+  - kind: rose
+    turn: 0
+  - kind: rose
+    turn: 1
+  s1_en: N, E, S, and W stand for the four directions.
+  s1_zh: N、E、S、W是四个方位的简写。
+  s1_zh_hk: N、E、S、W係四個方位嘅簡寫。
+  s2_en: North is opposite south. East is opposite west.
+  s2_zh: 北和南相反。东和西相反。
+  s2_zh_hk: 北同南相反。東同西相反。
+  s3_en: Turn the paper. The order stays the same.
+  s3_zh: 把纸转一转。顺序不变。
+  s3_zh_hk: 將紙轉一轉。次序唔變。

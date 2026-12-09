@@ -1264,11 +1264,19 @@ def takeaway_cue_picture(spec) -> tuple | None:
         pair, message = _quad_sides(spec.get("pair"), "pair")
         if message:
             return None
-        return (
+        mark = spec.get("mark", None)
+        if mark not in (None, True, False):
+            return None
+        picture = (
             "quad", width, height, angle, turn,
             tuple(highlight or []), tuple(pair or []),
             spec.get("checks") is True, spec.get("model") is True, spec.get("labels") is True,
         )
+        # False is the only value that changes the picture. Omitting mark, or
+        # setting it true, keeps the old ten-item cue and the old cache key.
+        if mark is False:
+            picture = picture + (False,)
+        return picture
     if kind == "grid":
         stage = _as_int(spec.get("stage"))
         if stage not in {1, 2, 3}:
@@ -1375,6 +1383,8 @@ class LessonTakeaway(SceneKind):
         cues = takeaway_cue_list(beat)
         if cues:
             out["cues"] = cues
+        if beat.get("shown"):
+            out["shown"] = True
         return out
 
     def parameters(self, beat: dict) -> dict:
@@ -1403,6 +1413,8 @@ class LessonTakeaway(SceneKind):
         cues = takeaway_cue_list(beat)
         if cues:
             params["cues"] = [list(picture) for picture in cues]
+        if beat.get("shown"):
+            params["shown"] = True
         return params
 
 

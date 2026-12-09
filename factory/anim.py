@@ -2687,7 +2687,7 @@ def _scene_types() -> dict:
                     title, cues, [str(line) for line in lines], latin, cjk, fit_heading=True,
                 )
                 title = getattr(self, "_placed_heading", title)
-                self.spend(0, FadeIn(title), FadeIn(rows[0]))
+                self._open_takeaway(title, rows[0], labels)
                 for index in range(1, len(rows)):
                     self.spend(index, FadeIn(rows[index]))
                 return
@@ -2708,9 +2708,17 @@ def _scene_types() -> dict:
                 return
             cues = [_takeaway_cue(motif, i, latin) for i in range(len(lines))]
             rows = self._layout_takeaway(title, cues, [str(line) for line in lines], latin, cjk)
-            self.spend(0, FadeIn(title), FadeIn(rows[0]))
+            self._open_takeaway(title, rows[0], labels)
             for index in range(1, len(rows)):
                 self.spend(index, FadeIn(rows[index]))
+
+        def _open_takeaway(self, title, row, labels):
+            """Fade the first row, unless this takeaway asks to be there at once."""
+            if labels.get("shown"):
+                self.add(title, row)
+                self.spend(0)
+                return
+            self.spend(0, FadeIn(title), FadeIn(row))
 
         def _body_font(self, latin: str, grid: dict) -> int:
             """One face size for every row and every language.

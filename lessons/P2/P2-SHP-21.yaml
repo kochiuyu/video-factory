@@ -116,6 +116,7 @@ beats:
   visual: animated
   scene: lesson_takeaway
   motif: shapes
+  shown: true
   seconds: 11
   title_en: Draw with a ruler and set square
   title_zh: 用间尺及三角尺作图
@@ -130,9 +131,9 @@ beats:
   s1_en: Draw side AB first.
   s1_zh: 先画出边AB。
   s1_zh_hk: 先畫出邊AB。
-  s2_en: The next sides are right angles.
-  s2_zh: 旁边两条边都是直角。
-  s2_zh_hk: 隔離兩條邊都係直角。
+  s2_en: Draw the next sides at right angles to AB.
+  s2_zh: 旁边两条边要和AB成直角。
+  s2_zh_hk: 隔離兩條邊要同AB成直角。
   s3_en: Join the last side and check.
   s3_zh: 连上最后一条边，再检查。
   s3_zh_hk: 連埋最後一條邊，再檢查。

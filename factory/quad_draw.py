@@ -890,7 +890,14 @@ def push_animation(figure):
             super().__init__(mob)
             self.figure = mob
 
+        def begin(self):
+            # The set square belongs on the right angle. The slant moves that
+            # corner away, so the mark is gone for the whole push.
+            self.figure.vf_misfit.set_opacity(0)
+            super().begin()
+
         def interpolate_mobject(self, alpha: float) -> None:
+            self.figure.vf_misfit.set_opacity(0)
             start = float(self.figure.vf_angle0)
             target = float(self.figure.vf_push_to)
             theta = start + (target - start) * alpha
@@ -922,6 +929,7 @@ def model_turn_animation(figure):
             super().begin()
 
         def interpolate_mobject(self, alpha: float) -> None:
+            self.figure.vf_misfit.set_opacity(0)
             turn = float(self.figure.vf_push_turn) * alpha
             theta = float(self.figure.vf_push_to)
             _remember(self.figure, self.figure.vf_apply(theta, turn))
@@ -931,6 +939,7 @@ def model_turn_animation(figure):
                 rx, ry = _rot(x - cx, y - cy, turn)
                 spun.append((cx + rx, cy + ry))
             _set_square(self.figure.vf_misfit, spun)
+            self.figure.vf_misfit.set_opacity(0)
 
     return _Turn(figure)
 
@@ -1140,6 +1149,8 @@ def _quad_cue(picture, write, floor: float):
     checks = bool(picture[7])
     model = bool(picture[8])
     show_labels = bool(picture[9])
+    # Older cues stop at the labels flag and still draw the set square.
+    show_mark = True if len(picture) < 11 else bool(picture[10])
     scale = 0.011
     pts = [(x * scale, y * scale) for x, y in parallelogram(w, h, angle, turn)]
     width = 10 if model else 6
@@ -1156,7 +1167,7 @@ def _quad_cue(picture, write, floor: float):
         for i in range(4):
             u, v = _unit_pair(pts, i)
             extras.append(_corner_square(pts[i], u, v, 0.1))
-    elif model and abs(angle - 90) > 2:
+    elif model and abs(angle - 90) > 2 and show_mark:
         u, _v = _unit_pair(pts, 0)
         extras.append(_corner_square(pts[0], u, (-u[1], u[0]), 0.12))
     letters = []

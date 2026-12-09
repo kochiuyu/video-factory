@@ -9193,6 +9193,34 @@ class ShapeQuadTest(unittest.TestCase):
             }),
             ("quad", 110, 110, 90, 0, (), (), True, False, True),
         )
+        self.assertEqual(
+            takeaway_cue_picture({
+                "kind": "quad", "w": 150, "h": 75, "a": 60, "model": True, "mark": True,
+            }),
+            ("quad", 150, 75, 60, 0, (), (), False, True, False),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({
+                "kind": "quad", "w": 150, "h": 75, "a": 60, "model": True, "mark": False,
+            }),
+            ("quad", 150, 75, 60, 0, (), (), False, True, False, False),
+        )
+        self.assertIsNone(takeaway_cue_picture({
+            "kind": "quad", "w": 150, "h": 75, "a": 60, "model": True, "mark": "no",
+        }))
+        quiet = self._spoken(
+            scene="lesson_takeaway", motif="shapes",
+            s1_en="One.", s2_en="Two.", s3_en="Three.",
+        )
+        shown = self._spoken(
+            scene="lesson_takeaway", motif="shapes", shown=True,
+            s1_en="One.", s2_en="Two.", s3_en="Three.",
+        )
+        self.assertNotIn("shown", REGISTRY["lesson_takeaway"].parameters(quiet))
+        self.assertNotIn("shown", REGISTRY["lesson_takeaway"].labels(quiet, "en"))
+        self.assertEqual(REGISTRY["lesson_takeaway"].parameters(shown)["shown"], True)
+        self.assertEqual(REGISTRY["lesson_takeaway"].labels(shown, "en")["shown"], True)
+        self.assertNotEqual(scene_spec(quiet, "en"), scene_spec(shown, "en"))
         self.assertIsNone(takeaway_cue_picture({"kind": "links", "straight": 4, "turn": 0}))
         self.assertIsNone(takeaway_cue_picture({"kind": "quad", "w": 10, "h": 110, "a": 90}))
         plain_model = self._spoken(
@@ -9645,8 +9673,16 @@ class ShapeQuadTest(unittest.TestCase):
             self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
             self.assertEqual(lesson["beats"][0].get("motif"), "shapes", name)
             self.assertEqual(lesson.get("caption_lines"), 2, name)
-            for cue in lesson["beats"][-1].get("cues") or []:
+            takeaway = lesson["beats"][-1]
+            self.assertTrue(takeaway.get("shown"), name)
+            for cue in takeaway.get("cues") or []:
                 self.assertIsNotNone(takeaway_cue_picture(cue), (name, cue))
+            if name == "P2-SHP-21":
+                self.assertEqual(takeaway["s2_en"], "Draw the next sides at right angles to AB.")
+                self.assertEqual(takeaway["s2_zh"], "旁边两条边要和AB成直角。")
+                self.assertEqual(takeaway["s2_zh_hk"], "隔離兩條邊要同AB成直角。")
+            else:
+                self.assertIs(takeaway["cues"][1].get("mark"), False)
             cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
             for banned in ("嗎", "吗", "这", "没有"):
                 self.assertNotIn(banned, cantonese, name)
@@ -9785,6 +9821,8 @@ class ShapeQuadTest(unittest.TestCase):
             self.assertAlmostEqual(wide[1], wide[3], delta=0.08)
             self.assertGreater(abs(wide[0] - wide[1]), 0.2)
             self.assertTrue(any(abs(angle - 90) > 20 for angle in pushed.vf_angles))
+            self.assertLess(float(pushed.vf_misfit[0].get_fill_opacity()), 0.15)
+            self.assertLess(float(pushed.vf_misfit[0].get_stroke_opacity()), 0.15)
             turned = render(self._spoken(
                 scene="flat_shape", part="check", w=145, h=80, a=90, turn=30,
                 labels=True, checks=True, title_en="Turned",
@@ -9798,6 +9836,55 @@ class ShapeQuadTest(unittest.TestCase):
             for label in letters.values():
                 for line in turned.vf_lines:
                     self.assertTrue(misses(label, line), (label_text(label), w, h))
+
+        square = render(self._spoken(
+            scene="flat_shape", part="model", w=110, h=110, a=90, repair=False,
+            title_en="Square",
+        ), 1280, 720)
+        self.assertGreater(float(square.vf_misfit[0].get_fill_opacity()), 0.5)
+
+        from quad_draw import _quad_cue
+
+        def write(text, size=28):
+            from manim import Text
+            return Text(str(text), font_size=size)
+
+        slanted = ("quad", 150, 75, 60, 0, (), (), False, True, False)
+        with tempconfig({"pixel_width": 640, "pixel_height": 360, "preview": False}):
+            marked = _quad_cue(slanted, write, 0.4)
+            quiet = _quad_cue(slanted + (False,), write, 0.4)
+        self.assertEqual(len(marked), 5)
+        self.assertEqual(len(quiet), 4)
+
+        def opening(shown):
+            beat = self._spoken(
+                scene="lesson_takeaway", motif="shapes",
+                cues=[
+                    {"kind": "quad", "w": 110, "h": 110, "a": 90, "checks": True},
+                    {"kind": "quad", "w": 150, "h": 75, "a": 60, "model": True, "mark": False},
+                    {"kind": "quad", "w": 145, "h": 80, "a": 90, "turn": 30, "checks": True},
+                ],
+            )
+            if shown:
+                beat["shown"] = True
+            spec = {"scene": "lesson_takeaway", "lang": "en", "labels": labels_for(beat, "en")}
+            cfg = {
+                "pixel_width": 640, "pixel_height": 360,
+                "frame_width": 8.0 * 640 / 360, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False,
+                "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [1.2, 1.0, 1.0])
+                order = []
+                scene.add = lambda *args, **kwargs: order.append("add")
+                scene.play = lambda *args, **kwargs: order.append("play")
+                scene.wait = lambda *args, **kwargs: order.append("wait")
+                scene.construct()
+                return order
+
+        self.assertEqual(opening(True)[0], "add")
+        self.assertEqual(opening(False)[0], "play")
 
 
 def spoken_zh(lesson) -> str:

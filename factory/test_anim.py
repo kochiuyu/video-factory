@@ -9524,6 +9524,20 @@ class ShapeQuadTest(unittest.TestCase):
                 for label in scene.vf_labels:
                     for line in scene.vf_lines:
                         self.assertTrue(misses(label, line), (label_text(label), w, h))
+            # AB stays the named side. BC and DA, its two neighbours, match.
+            self.assertEqual(_stroke_rgb(adjacent.vf_highlight[0]), _stroke_rgb_of("gold"))
+            self.assertEqual(_stroke_rgb(adjacent.vf_highlight[1]), _stroke_rgb_of("green"))
+            self.assertEqual(_stroke_rgb(adjacent.vf_highlight[2]), _stroke_rgb_of("green"))
+            # Opposite pairs keep their two colours through the turn.
+            self.assertEqual(_stroke_rgb(opposite.vf_highlight[0]), _stroke_rgb_of("gold"))
+            self.assertEqual(_stroke_rgb(opposite.vf_highlight[1]), _stroke_rgb_of("gold"))
+            self.assertEqual(_stroke_rgb(opposite.vf_highlight[2]), _stroke_rgb_of("green"))
+            for scene in (opposite, bigger, rect_turn):
+                for label in scene.vf_labels:
+                    self.assertLess(
+                        _letter_tilt(label), 0.15,
+                        (label_text(label), w, h),
+                    )
 
             pushed = render(self._spoken(
                 scene="flat_shape", part="model", w=110, h=110, a=60, repair=True, title_en="Repair",
@@ -9541,6 +9555,46 @@ class ShapeQuadTest(unittest.TestCase):
             self.assertGreater(abs(wide_lengths[0] - wide_lengths[1]), 0.2)
             for angle in wide.vf_angles:
                 self.assertAlmostEqual(angle, 90, delta=4)
+
+
+def _stroke_rgb(mob):
+    color = mob.get_color()
+    rgb = color.to_rgb() if hasattr(color, "to_rgb") else color
+    return tuple(round(float(channel), 2) for channel in rgb)
+
+
+def _stroke_rgb_of(name: str):
+    from quad_draw import GOLD, GREEN
+
+    from manim import VMobject
+
+    probe = VMobject()
+    probe.set_color({"gold": GOLD, "green": GREEN}[name])
+    return _stroke_rgb(probe)
+
+
+def _letter_tilt(mob) -> float:
+    """How far a corner letter has turned from an upright copy of the same glyph."""
+    import math
+
+    from manim import Text
+
+    piece = None
+    for part in mob.get_family():
+        points = getattr(part, "points", None)
+        if getattr(part, "font", None) and points is not None and len(points) >= 2:
+            piece = part
+            break
+    if piece is None:
+        return 0.0
+
+    def angle(target):
+        delta = target.points[1] - target.points[0]
+        return math.atan2(float(delta[1]), float(delta[0]))
+
+    sample = Text(str(piece.text)[:1] or "A", font=piece.font, font_size=48)
+    turned = angle(piece) - angle(sample)
+    return abs((turned + math.pi) % (2 * math.pi) - math.pi)
 
 
 def _quad_edges_cross(points) -> bool:

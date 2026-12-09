@@ -7022,6 +7022,24 @@ def _scene_types() -> dict:
         turned = np.array([rel[0] * c - rel[1] * s, rel[0] * s + rel[1] * c, 0.0])
         return np.array(pivot, dtype=float) + turned
 
+    def _upright_orbit(mob, pivot_mob, theta):
+        """Move a letter around the turn and leave it upright."""
+        from manim import Animation
+
+        import numpy as np
+
+        class _Upright(Animation):
+            def begin(self):
+                self.start = np.array(self.mobject.get_center(), dtype=float)
+                self.pivot = np.array(pivot_mob.get_center(), dtype=float)
+                super().begin()
+
+            def interpolate_mobject(self, alpha):
+                self.mobject.become(self.starting_mobject)
+                self.mobject.move_to(_orbit_point(self.start, self.pivot, theta * alpha))
+
+        return _Upright(mob)
+
     def _spin_anims(picture):
         theta = float(getattr(picture, "vf_spin", 0) or 0)
         anims = []
@@ -7031,6 +7049,8 @@ def _scene_types() -> dict:
             anims.append(group.animate.rotate(theta, about_point=pivot.get_center()))
         for mob, pivot in list(getattr(picture, "vf_orbits", []) or []):
             anims.append(mob.animate.move_to(_orbit_point(mob.get_center(), pivot.get_center(), theta)))
+        for mob, pivot in list(getattr(picture, "vf_upright", []) or []):
+            anims.append(_upright_orbit(mob, pivot, theta))
         for mob, target in list(getattr(picture, "vf_moves", []) or []):
             anims.append(mob.animate.move_to(target.get_center()))
         return anims

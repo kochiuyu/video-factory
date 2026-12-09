@@ -242,6 +242,7 @@ def _blank():
     board.vf_lines = []
     board.vf_pivots = []
     board.vf_orbits = []
+    board.vf_upright = []
     board.vf_spin = 0.0
     board.vf_spin_step = 2
     board.vf_slide = None
@@ -618,6 +619,22 @@ def _shared_dots(points, left, right, color):
     return dots
 
 
+def _neighbour_recolor(highlight, also) -> list[int]:
+    """Highlighted sides that join the neighbour colour on the last line.
+
+    A highlighted side that shares a corner with an ``also`` side is the side
+    being named. The other highlighted sides are its neighbours, so they take
+    the same colour as ``also``. Opposite pairs have no such split.
+    """
+    if not also:
+        return []
+    subjects = [side for side in highlight if any(shares_vertex(side, extra) for extra in also)]
+    others = [side for side in highlight if side not in subjects]
+    if not subjects or not others:
+        return []
+    return others
+
+
 def _side_copies(points, indexes, color, width=12):
     copies = []
     for index in indexes:
@@ -675,12 +692,22 @@ def sides_picture(labels: dict, write, floor: float):
     else:
         board.vf_mid = gold + shared
         board.vf_later = green + later_dots
+    # The named side stays gold. Its two neighbours end on the same colour.
+    recolor = _neighbour_recolor(highlight, also)
+    gold_by_index = dict(zip(highlight, gold))
+    board.vf_colors = [(gold_by_index[index], GREEN) for index in recolor]
     if abs(turn) > 0.1:
+        from manim import VGroup
+
         hub = Dot(_pt(0, 0), radius=0.01)
         hub.set_opacity(0)
         board.add(hub)
+        # Letters stay out of the turning group so they remain upright.
+        drawing = VGroup(*edges, *gold, *green, *shared, *later_dots, hub)
+        board.add(drawing)
         board.vf_hub = hub
-        board.vf_pivots = [(board, hub)]
+        board.vf_pivots = [(drawing, hub)]
+        board.vf_upright = [(mob, hub) for mob in board.vf_letters.values()]
         board.vf_spin = math.radians(turn)
         board.vf_spin_step = 2
     return board
@@ -732,11 +759,16 @@ def check_picture(labels: dict, write, floor: float):
         # Ticks are already there, so the turn carries the equal lengths.
         for group in ticks:
             group.set_opacity(1)
+        from manim import VGroup
+
         hub = Dot(_pt(0, 0), radius=0.01)
         hub.set_opacity(0)
         board.add(hub)
+        drawing = VGroup(*edges, *ticks, *checks, hub)
+        board.add(drawing)
         board.vf_hub = hub
-        board.vf_pivots = [(board, hub)]
+        board.vf_pivots = [(drawing, hub)]
+        board.vf_upright = [(mob, hub) for mob in board.vf_letters.values()]
         board.vf_spin = math.radians(turn)
         board.vf_spin_step = 1
         board.vf_later = checks
@@ -917,9 +949,11 @@ def _quad_cue(picture, write, floor: float):
     pts = [(x * scale, y * scale) for x, y in parallelogram(w, h, angle, turn)]
     width = 10 if model else 6
     edges = [_line(pts[i], pts[(i + 1) % 4], NAVY, width) for i in range(4)]
+    recolor = set(_neighbour_recolor(highlight, also))
     marks = []
     for index in highlight:
-        marks.append(_line(pts[index], pts[(index + 1) % 4], GOLD, width + 2))
+        color = GREEN if index in recolor else GOLD
+        marks.append(_line(pts[index], pts[(index + 1) % 4], color, width + 2))
     for index in also:
         marks.append(_line(pts[index], pts[(index + 1) % 4], GREEN, width + 1))
     extras = []

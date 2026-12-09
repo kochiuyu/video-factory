@@ -1,0 +1,134 @@
+# P2-EVY-06. Mirrors MathQuiz path metres / lesson p2-metreestimate.
+# Estimate a new object and a new straight distance before the tool comes out.
+# Example only: about 50 cm, four times, is about 200 cm. Keep that estimate.
+# Then measure the same target. Do not invent a measured length.
+# https://github.com/kochiuyu/mathquiz p2-metres-data.js (id p2-metreestimate).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-06
+title_en: Estimate first, then measure
+title_zh: 先估计，再量度
+title_zh_hk: 先估計，再量度
+duration_target_s: 50
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ruler
+  grade: P2
+  seconds: 6
+  title_en: Estimate first, then measure
+  title_zh: 先估计，再量度
+  title_zh_hk: 先估計，再量度
+  s1_en: How long is it, before you measure?
+  s1_zh: 还没量，你估计多长？
+  s1_zh_hk: 未量之前，你估計幾長呀？
+
+- id: targets
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: targets
+  seconds: 11
+  title_en: Estimate first
+  title_zh: 先估计
+  title_zh_hk: 先估計
+  s1_en: Choose a new long object.
+  s1_zh: 选一件新的长物件。
+  s1_zh_hk: 揀一件新嘅長物件。
+  s2_en: Choose a new straight distance too.
+  s2_zh: 再选一段新的直线距离。
+  s2_zh_hk: 再揀一段新嘅直線距離。
+  s3_en: Estimate with your reference, and write the unit, before the tool.
+  s3_zh: 先用参考来估计，写上单位，再拿量具。
+  s3_zh_hk: 先用參考嚟估計，寫上單位，再攞量具。
+
+- id: copies
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: copies
+  cm: 50
+  n: 4
+  about: true
+  seconds: 11
+  title_en: About four times
+  title_zh: 大约四次
+  title_zh_hk: 大約四次
+  s1_en: This is an example only.
+  s1_zh: 这只是一个例子。
+  s1_zh_hk: 呢個只係一個例子。
+  s2_en: About 50 cm looks as if it fits four times.
+  s2_zh: 大约50厘米，看来可以放四次。
+  s2_zh_hk: 大約50厘米，睇落可以放四次。
+  s3_en: That suggests about 200 cm. It is approximate.
+  s3_zh: 估计大约200厘米。这是近似的。
+  s3_zh_hk: 估計大約200厘米。呢個係近似嘅。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Then measure
+  kicker_zh: 然后才量
+  kicker_zh_hk: 然後先量
+  title_en: Keep the estimate
+  title_zh: 留下估计
+  title_zh_hk: 留低估計
+  step1_en: Keep it
+  step1_zh: 留下
+  step1_zh_hk: 留低
+  step2_en: Real tool
+  step2_zh: 真正量具
+  step2_zh_hk: 真正量具
+  step3_en: Explain
+  step3_zh: 解释一下
+  step3_zh_hk: 解釋一下
+  s1_en: Keep the first estimate on the page.
+  s1_zh: 第一次的估计要留在纸上。
+  s1_zh_hk: 第一次嘅估計要留喺紙上。
+  s2_en: Measure the same target with a suitable real tool.
+  s2_zh: 用合适的量具，量同一个目标。
+  s2_zh_hk: 用合適嘅量具，量同一個目標。
+  s3_en: Explain a difference. Do not invent a measured length.
+  s3_zh: 解释相差多少。不要编一个量度结果。
+  s3_zh_hk: 解釋相差幾多。唔好作一個量度結果。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 12
+  title_en: Estimate first, then measure
+  title_zh: 先估计，再量度
+  title_zh_hk: 先估計，再量度
+  s1_en: Estimate with your reference before the tool comes out.
+  s1_zh: 量具拿出来之前，先用参考来估计。
+  s1_zh_hk: 量具攞出嚟之前，先用參考嚟估計。
+  s2_en: About 50 cm, four times, is about 200 cm.
+  s2_zh: 大约50厘米放四次，大约是200厘米。
+  s2_zh_hk: 大約50厘米放四次，大約係200厘米。
+  s3_en: That example is approximate.
+  s3_zh: 这个例子是近似的。
+  s3_zh_hk: 呢個例子係近似嘅。
+  s4_en: Keep the estimate, then measure. Do not invent a result.
+  s4_zh: 留下估计，再量。不要编结果。
+  s4_zh_hk: 留低估計，再量。唔好作結果。
+  cues:
+  - kind: measure
+    mode: targets
+  - kind: measure
+    mode: copies
+    cm: 50
+    n: 4
+    about: true
+  - kind: measure
+    mode: copies
+    cm: 50
+    n: 4
+    about: true
+  - kind: measure
+    mode: metretools

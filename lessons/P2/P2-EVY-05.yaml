@@ -1,0 +1,129 @@
+# P2-EVY-05. Mirrors MathQuiz path metres / lesson p2-bodyruler.
+# After real tools, choose an arm span, an arm length, or a normal pace.
+# Bodies differ, so the reference is not one metre. Measure it twice.
+# 58 cm and 60 cm are an example pupil. The screen does not measure anyone.
+# https://github.com/kochiuyu/mathquiz p2-metres-data.js (id p2-bodyruler).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-05
+title_en: Measure a personal reference
+title_zh: 量度个人参考长度
+title_zh_hk: 量度個人參考長度
+duration_target_s: 50
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ruler
+  grade: P2
+  seconds: 6
+  title_en: Measure a personal reference
+  title_zh: 量度个人参考长度
+  title_zh_hk: 量度個人參考長度
+  s1_en: How long is a handy reference?
+  s1_zh: 方便的参考有多长？
+  s1_zh_hk: 方便嘅參考有幾長呀？
+
+- id: choices
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: choices
+  seconds: 11
+  title_en: Choose one reference
+  title_zh: 选一个参考
+  title_zh_hk: 揀一個參考
+  s1_en: Choose an arm span, an arm length, or a normal pace.
+  s1_zh: 可以选臂展、臂长或正常步幅。
+  s1_zh_hk: 可以揀臂展、臂長或者正常步幅。
+  s2_en: People's bodies are different.
+  s2_zh: 每个人的身体都不一样。
+  s2_zh_hk: 每個人嘅身體都唔同。
+  s3_en: Do not assume that reference is one metre.
+  s3_zh: 不要把这个参考当成一米。
+  s3_zh_hk: 唔好將呢個參考當成一米。
+
+- id: readings
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: readings
+  a: 58
+  b: 60
+  seconds: 11
+  title_en: Measure twice
+  title_zh: 量两次
+  title_zh_hk: 量兩次
+  s1_en: Keep the same posture, or the same pace.
+  s1_zh: 姿势要一样，步幅也要一样。
+  s1_zh_hk: 姿勢要一樣，步幅都要一樣。
+  s2_en: Measure twice, and write both readings in centimetres.
+  s2_zh: 量两次，两次都写成厘米。
+  s2_zh_hk: 量兩次，兩次都寫成厘米。
+  s3_en: 58 cm and 60 cm are an example pupil, not you.
+  s3_zh: 58厘米和60厘米是一位例子学生，不是你。
+  s3_zh_hk: 58厘米同60厘米係一位例子學生，唔係你。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: With a real tool
+  kicker_zh: 用真正的量具
+  kicker_zh_hk: 用真正嘅量具
+  title_en: Measure your own
+  title_zh: 量你自己的
+  title_zh_hk: 量你自己嘅
+  step1_en: Twice
+  step1_zh: 两次
+  step1_zh_hk: 兩次
+  step2_en: Same posture
+  step2_zh: 姿势一样
+  step2_zh_hk: 姿勢一樣
+  step3_en: Your readings
+  step3_zh: 你的读数
+  step3_zh_hk: 你嘅讀數
+  s1_en: Use a real tool to measure your reference twice.
+  s1_zh: 用真正的量具，把你的参考量两次。
+  s1_zh_hk: 用真正嘅量具，將你嘅參考量兩次。
+  s2_en: Keep the posture or the pace the same.
+  s2_zh: 姿势或步幅要保持一样。
+  s2_zh_hk: 姿勢或者步幅要保持一樣。
+  s3_en: The screen does not measure you. Write your own two readings.
+  s3_zh: 屏幕没有量到你。写下你自己的两个读数。
+  s3_zh_hk: 畫面冇量到你。寫低你自己嘅兩個讀數。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 12
+  title_en: Measure a personal reference
+  title_zh: 量度个人参考长度
+  title_zh_hk: 量度個人參考長度
+  s1_en: Choose an arm span, an arm length, or a pace.
+  s1_zh: 可选臂展、臂长或步幅。
+  s1_zh_hk: 可揀臂展、臂長或者步幅。
+  s2_en: Do not assume that reference is one metre.
+  s2_zh: 不要把这个参考当成一米。
+  s2_zh_hk: 唔好將呢個參考當成一米。
+  s3_en: An example pupil got 58 cm and 60 cm.
+  s3_zh: 一位例子学生量得58厘米和60厘米。
+  s3_zh_hk: 一位例子學生量得58厘米同60厘米。
+  s4_en: Measure your own reference twice with a real tool.
+  s4_zh: 用真正的量具，把你自己的参考量两次。
+  s4_zh_hk: 用真正嘅量具，將你自己嘅參考量兩次。
+  cues:
+  - kind: measure
+    mode: choices
+  - kind: measure
+    mode: choices
+  - kind: measure
+    mode: readings
+    a: 58
+    b: 60
+  - kind: measure
+    mode: metretools

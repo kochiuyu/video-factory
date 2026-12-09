@@ -995,6 +995,22 @@ def _measure_cue(spec: dict) -> tuple | None:
         return ("measure", "records", *values)
     if mode == "metretools":
         return ("measure", "metretools",)
+    if mode == "choices":
+        return ("measure", "choices")
+    if mode == "readings":
+        left, right = _span(spec.get("a"), 1, 200), _span(spec.get("b"), 1, 200)
+        if left is None or right is None or left == right:
+            return None
+        return ("measure", "readings", left, right)
+    if mode == "copies":
+        unit, repeats = _span(spec.get("cm"), 10, 100), _span(spec.get("n"), 2, 6)
+        if unit is None or repeats is None or unit * repeats > 600:
+            return None
+        if spec.get("about"):
+            return ("measure", "copies", unit, repeats, True)
+        return ("measure", "copies", unit, repeats)
+    if mode == "targets":
+        return ("measure", "targets")
     return None
 
 
@@ -1024,6 +1040,12 @@ def _time_cue(spec: dict) -> tuple | None:
     mode = str(spec.get("mode") or "").strip()
     if mode == "clock":
         hour, minute = _span(spec.get("hour"), 1, 12), _as_int(spec.get("minute"))
+        # Opt-in. A cue without ticks stays on minute 0 or 30, so earlier
+        # clocks keep the same picture and the same cache tuple.
+        if spec.get("ticks"):
+            if hour is None or minute is None or not 0 <= minute <= 59:
+                return None
+            return ("time", "clock", hour, minute, True)
         if hour is None or minute not in {0, 30}:
             return None
         return ("time", "clock", hour, minute)
@@ -5155,8 +5177,8 @@ def _copy_ints(beat: dict, params: dict, keys: tuple[str, ...]) -> None:
 
 def _metre_problems(beat: dict, action: str) -> list[str]:
     """Opt-in metre pictures. Other measure modes never reach this."""
-    if action not in {"strips", "joins", "scale", "parts", "records", "tools"}:
-        return ["measure_line metre action must be strips, joins, scale, parts, records, or tools."]
+    if action not in {"strips", "joins", "scale", "parts", "records", "tools", "choices", "readings", "copies", "targets"}:
+        return ["measure_line metre action must be strips, joins, scale, parts, records, tools, choices, readings, copies, or targets."]
     if beat.get("route") and action != "scale":
         return ["measure_line route is only for a metre scale."]
     if action == "strips" and _span(beat.get("n"), 1, 10) is None:
@@ -5174,6 +5196,14 @@ def _metre_problems(beat: dict, action: str) -> list[str]:
         bounds = (("am", 0, 9), ("ac", 0, 99), ("bm", 0, 9), ("bc", 0, 99))
         if any(_span(beat.get(key), low, high) is None for key, low, high in bounds):
             return ["measure_line records need am and bm from 0 to 9, and ac and bc from 0 to 99."]
+    if action == "readings":
+        left, right = _span(beat.get("a"), 1, 200), _span(beat.get("b"), 1, 200)
+        if left is None or right is None or left == right:
+            return ["measure_line readings need two different centimetre values from 1 to 200."]
+    if action == "copies":
+        unit, repeats = _span(beat.get("cm"), 10, 100), _span(beat.get("n"), 2, 6)
+        if unit is None or repeats is None or unit * repeats > 600:
+            return ["measure_line copies need cm from 10 to 100, repeated 2 to 6 times, totalling at most 600."]
     return []
 
 
@@ -5183,7 +5213,9 @@ class MeasureLine(SceneKind):
     Counters and shapes do not show a longer strip, a gap, or a scale.
     ``mode`` is ``length``, ``distance``, ``units``, ``scale``, ``reference``,
     ``tools``, or the opt-in ``metre``. Three spoken lines. ``metre`` is
-    omitted from the cache key unless a lesson sets it.
+    omitted from the cache key unless a lesson sets it. Further metre actions
+    ``choices``, ``readings``, ``copies``, and ``targets`` are opt-in body
+    references. Omitting them leaves the other metre pictures unchanged.
     """
 
     name = "measure_line"
@@ -5274,6 +5306,10 @@ class MeasureLine(SceneKind):
                 out["context"] = context
             if beat.get("route"):
                 out["route"] = True
+            if out["action"] == "readings":
+                out["example"] = True
+            if out["action"] == "copies" and beat.get("about"):
+                out["about"] = True
         return out
 
     def parameters(self, beat: dict) -> dict:
@@ -5296,6 +5332,10 @@ class MeasureLine(SceneKind):
                 params["context"] = context
             if beat.get("route"):
                 params["route"] = True
+            if params["action"] == "readings":
+                params["example"] = True
+            if params["action"] == "copies" and beat.get("about"):
+                params["about"] = True
         return params
 
 
@@ -5387,7 +5427,8 @@ class DayTime(SceneKind):
     """A clock, hour hops, a week, the twelve months, or one calendar month.
 
     The number track does not draw hands, and it does not continue from 12
-    back to 1. Three spoken lines.
+    back to 1. Three spoken lines. ``ticks: true`` on a clock allows minute
+    0 to 59 and draws sixty ticks. Omitting it keeps minute 0 or 30.
     """
 
     name = "day_time"
@@ -5395,8 +5436,17 @@ class DayTime(SceneKind):
 
     def problems(self, beat: dict) -> list[str]:
         mode = str(beat.get("mode") or "").strip()
+        # Opt-in every-minute face. Hops stay on minute 0 or 30.
+        if beat.get("ticks") and mode != "clock":
+            return ["day_time ticks is only for a clock."]
+        if beat.get("fives") and not beat.get("ticks"):
+            return ["day_time fives is only for a ticks clock."]
         if mode == "clock":
-            if _span(beat.get("hour"), 1, 12) is None or _as_int(beat.get("minute")) not in {0, 30}:
+            minute = _as_int(beat.get("minute"))
+            if beat.get("ticks"):
+                if _span(beat.get("hour"), 1, 12) is None or minute is None or not 0 <= minute <= 59:
+                    return ["day_time ticks clock needs an hour from 1 to 12 and a minute from 0 to 59."]
+            elif _span(beat.get("hour"), 1, 12) is None or minute not in {0, 30}:
                 return ["day_time clock needs an hour from 1 to 12 and minute 0 or 30."]
             hand = str(beat.get("hand") or "hour").strip()
             if hand not in {"hour", "minute"}:
@@ -5442,6 +5492,10 @@ class DayTime(SceneKind):
         hand = str(beat.get("hand") or "").strip()
         if hand:
             out["hand"] = hand
+        if mode == "clock" and beat.get("ticks"):
+            out["ticks"] = True
+        if mode == "clock" and beat.get("fives"):
+            out["fives"] = True
         if mode == "calendar":
             year = int(out.get("year") or 0)
             month = int(out.get("month") or 0)
@@ -5462,6 +5516,10 @@ class DayTime(SceneKind):
             params["minute"] = 0
         if mode == "clock" and "hand" not in params:
             params["hand"] = "hour"
+        if mode == "clock" and beat.get("ticks"):
+            params["ticks"] = True
+        if mode == "clock" and beat.get("fives"):
+            params["fives"] = True
         return params
 
 

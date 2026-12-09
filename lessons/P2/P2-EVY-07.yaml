@@ -1,0 +1,150 @@
+# P2-EVY-07. Mirrors MathQuiz path minutes / lesson p2-oneminute.
+# A minute is a unit of time. A real clock or stopwatch times one minute.
+# This model is not a timer, and the video does not wait a real minute.
+# Five ticks sit between hour numbers. Sixty ticks make one hour.
+# https://github.com/kochiuyu/mathquiz p2-minutes-data.js (id p2-oneminute).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-07
+title_en: Experience a minute
+title_zh: 体验1分钟
+title_zh_hk: 體驗1分鐘
+duration_target_s: 49
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P2
+  seconds: 6
+  title_en: Experience a minute
+  title_zh: 体验1分钟
+  title_zh_hk: 體驗1分鐘
+  s1_en: How long is one minute?
+  s1_zh: 一分钟有多长？
+  s1_zh_hk: 一分鐘有幾長呀？
+
+- id: unit
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: A real clock
+  kicker_zh: 用真正的钟
+  kicker_zh_hk: 用真正嘅鐘
+  title_en: One minute
+  title_zh: 一分钟
+  title_zh_hk: 一分鐘
+  step1_en: A unit
+  step1_zh: 时间单位
+  step1_zh_hk: 時間單位
+  step2_en: Real timer
+  step2_zh: 真正计时
+  step2_zh_hk: 真正計時
+  step3_en: Not this film
+  step3_zh: 不是影片
+  step3_zh_hk: 唔係影片
+  s1_en: A minute is a unit of time.
+  s1_zh: 分钟是一个时间单位。
+  s1_zh_hk: 分鐘係一個時間單位。
+  s2_en: A real clock or a stopwatch times one minute.
+  s2_zh: 真正的时钟或秒表，才用来计一分钟。
+  s2_zh_hk: 真正嘅時鐘或者秒錶，先用來計一分鐘。
+  s3_en: This model is not a timer. The video does not wait a real minute.
+  s3_zh: 这个模型不是计时器。影片没有等满一分钟。
+  s3_zh_hk: 呢個模型唔係計時器。影片冇等滿一分鐘。
+
+- id: ticks
+  visual: animated
+  scene: day_time
+  mode: clock
+  hour: 3
+  minute: 0
+  ticks: true
+  fives: true
+  seconds: 11
+  title_en: Sixty small ticks
+  title_zh: 六十小格
+  title_zh_hk: 六十小格
+  s1_en: Each small tick is one minute.
+  s1_zh: 每一小格是一分钟。
+  s1_zh_hk: 每一小格係一分鐘。
+  s2_en: Neighbouring hour numbers have five ticks between them.
+  s2_zh: 旁边两个时数中间，有五小格。
+  s2_zh_hk: 旁邊兩個時數中間，有五小格。
+  s3_en: Sixty ticks go around the face. 60 minutes make 1 hour.
+  s3_zh: 钟面一圈有六十小格。60分钟等于1小时。
+  s3_zh_hk: 鐘面一圈有六十小格。60分鐘等於1小時。
+
+- id: half
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On the model
+  kicker_zh: 看模型
+  kicker_zh_hk: 睇模型
+  title_en: One hour, and half
+  title_zh: 一小时和半小时
+  title_zh_hk: 一小時同半小時
+  step1_en: One round
+  step1_zh: 走一圈
+  step1_zh_hk: 走一圈
+  step2_en: Next hour
+  step2_zh: 下一小时
+  step2_zh_hk: 下一小時
+  step3_en: 30 minutes
+  step3_zh: 30分钟
+  step3_zh_hk: 30分鐘
+  s1_en: The minute hand goes all the way round in one hour.
+  s1_zh: 分针走一圈，就是一小时。
+  s1_zh_hk: 分針走一圈，就係一小時。
+  s2_en: The hour hand moves to the next hour.
+  s2_zh: 时针走到下一个钟点。
+  s2_zh_hk: 時針行到下一個鐘點。
+  s3_en: Half an hour is 30 minutes.
+  s3_zh: 半小时是30分钟。
+  s3_zh_hk: 半小時係30分鐘。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Experience a minute
+  title_zh: 体验1分钟
+  title_zh_hk: 體驗1分鐘
+  s1_en: A minute is a unit of time. A real clock times it.
+  s1_zh: 分钟是时间单位。要用真正的钟来计。
+  s1_zh_hk: 分鐘係時間單位。要用真正嘅鐘嚟計。
+  s2_en: Five ticks sit between the numbers. Sixty ticks make one hour.
+  s2_zh: 时数中间有五小格。六十小格是一小时。
+  s2_zh_hk: 時數中間有五小格。六十小格係一小時。
+  s3_en: The minute hand goes round once, and the hour hand moves on.
+  s3_zh: 分针走一圈，时针走到下一点。
+  s3_zh_hk: 分針走一圈，時針行到下一點。
+  s4_en: Half an hour is 30 minutes. This film is not a timer.
+  s4_zh: 半小时是30分钟。这段影片不是计时器。
+  s4_zh_hk: 半小時係30分鐘。呢段影片唔係計時器。
+  cues:
+  - kind: time
+    mode: clock
+    hour: 12
+    minute: 0
+    ticks: true
+  - kind: time
+    mode: clock
+    hour: 12
+    minute: 5
+    ticks: true
+  - kind: time
+    mode: clock
+    hour: 1
+    minute: 0
+    ticks: true
+  - kind: time
+    mode: clock
+    hour: 12
+    minute: 30
+    ticks: true

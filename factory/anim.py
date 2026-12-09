@@ -3008,7 +3008,7 @@ def _scene_types() -> dict:
                 from angle_draw import angle_cue
 
                 return angle_cue(int(picture[1]), int(picture[2]), int(picture[3]), bool(picture[4]))
-            if kind in {"cross", "construct", "constructs", "distance", "rose", "map"}:
+            if kind in {"cross", "construct", "constructs", "distance", "rose", "map", "face", "route"}:
                 lang = getattr(self, "vf_lang", "en")
 
                 def write(text, size=28, latin=latin, cjk=cjk):
@@ -7023,6 +7023,27 @@ def _scene_types() -> dict:
             anims.append(mob.animate.move_to(target.get_center()))
         return anims
 
+    def _shift_anims(picture, step: int):
+        """Slides that are not a turn. Empty unless a lesson opts in."""
+        anims = []
+        for item in list(getattr(picture, "vf_shift", []) or []):
+            when, mob, target = item
+            if int(when) != int(step):
+                continue
+            # Fade and move together. A second animation on this dot is dropped.
+            anims.append(mob.animate.set_opacity(1).move_to(target.get_center()))
+        return anims
+
+    def _stroke_anims(picture, step: int):
+        """Show a stroke without turning its fill on. Empty unless opted in."""
+        anims = []
+        for item in list(getattr(picture, "vf_stroke_in", []) or []):
+            when, mob = item
+            if int(when) != int(step):
+                continue
+            anims.append(mob.animate.set_stroke(opacity=1))
+        return anims
+
     def _play_geometry(board, title, picture):
         """Three spoken lines. Hidden parts, a slide, a turn, then the last mark."""
         _place_shape(board, title, picture, grow=True)
@@ -7034,6 +7055,9 @@ def _scene_types() -> dict:
         for mob in list(picture.vf_mid) + list(picture.vf_later):
             mob.set_opacity(0)
         opening = _spin_anims(picture) if int(getattr(picture, "vf_spin_step", 2)) == 0 else []
+        opening = list(opening)
+        opening.extend(_shift_anims(picture, 0))
+        opening.extend(_stroke_anims(picture, 0))
         if opening:
             board.spend(0, *opening)
         else:
@@ -7046,6 +7070,8 @@ def _scene_types() -> dict:
                 step1.append(mob.animate.set_color(color))
         if int(getattr(picture, "vf_spin_step", 2)) == 1:
             step1.extend(_spin_anims(picture))
+        step1.extend(_shift_anims(picture, 1))
+        step1.extend(_stroke_anims(picture, 1))
         if step1:
             board.spend(1, *step1)
         else:
@@ -7075,6 +7101,8 @@ def _scene_types() -> dict:
             step2.extend(_spin_anims(picture))
         if picture.vf_mark is not None:
             step2.append(picture.vf_mark.animate.set_stroke(color=GREEN, width=10))
+        step2.extend(_shift_anims(picture, 2))
+        step2.extend(_stroke_anims(picture, 2))
         if step2:
             board.spend(2, *step2)
         else:
@@ -7086,6 +7114,8 @@ def _scene_types() -> dict:
             "vf_lines", "vf_labels", "vf_reference", "vf_perp", "vf_slopes",
             "vf_points", "vf_hub", "vf_tool", "vf_page", "vf_page_top",
             "vf_north", "vf_north_label", "vf_o", "vf_p", "vf_pairs",
+            "vf_facing", "vf_ring", "vf_finger", "vf_return", "vf_outbound",
+            "vf_a", "vf_b",
         ):
             if hasattr(picture, name):
                 setattr(board, name, getattr(picture, name))
@@ -9910,11 +9940,66 @@ def _scene_types() -> dict:
             _play_geometry(self, title, picture)
             _keep_geometry(self, picture)
 
+    def _play_face(board, title, picture):
+        """The facing arrow quarter-turns. Compass labels stay where they are."""
+        import math
+
+        _place_shape(board, title, picture, grow=True)
+        arrow = picture.vf_facing
+        hub = picture.vf_hub
+
+        def about():
+            return hub.get_center()
+
+        board.spend(0, arrow.animate.rotate(-math.pi / 2, about_point=about()))
+
+        def hide():
+            return arrow.animate.set_opacity(0)
+
+        def show_south():
+            # The second example starts facing south, not one more step on
+            # from east. Hide the arrow, sit it on south, then show it.
+            current = (int(picture.vf_face_dir) + 1) % 4
+            south = (2 + int(picture.vf_rose_turn)) % 4
+            delta = (south - current) % 4
+            if delta:
+                arrow.rotate(-math.pi / 2 * delta, about_point=about())
+            return arrow.animate.set_opacity(1)
+
+        def to_west():
+            return arrow.animate.rotate(-math.pi / 2, about_point=about())
+
+        board.spend_each(1, [hide, show_south, to_west])
+        board.spend(2)
+
+    def _play_route(board, title, picture):
+        """Reveal each leg on its own spoken line. North on the page stays up."""
+        steps = list(getattr(picture, "vf_route_steps", None) or [[], [], []])
+        while len(steps) < 3:
+            steps.append([])
+        for group in steps:
+            for mob in group:
+                mob.set_opacity(0)
+        _place_shape(board, title, picture, grow=True)
+        gold = getattr(picture, "vf_route_gold", None)
+        for index, group in enumerate(steps):
+            anims = [mob.animate.set_opacity(1) for mob in group]
+            if gold is not None and int(gold[0]) == index:
+                anims.append(gold[1].animate.set_color(GOLD))
+            if anims:
+                board.spend(index, *anims)
+            else:
+                board.spend(index)
+
     class ShapeCompass(_Board):
-        """A four-direction rose, or a map with an N arrow. Three spoken lines."""
+        """A four-direction rose, a map with an N arrow, or a short route.
+
+        Facing, the start ring, and the route are opt-in. Leaving those
+        fields off keeps the earlier rose and map.
+        """
 
         def construct(self):
-            from compass_draw import map_picture, rose_picture
+            from compass_draw import face_picture, map_picture, rose_picture, route_picture
 
             labels = self.vf_labels
             latin, cjk = self.vf_fonts
@@ -9924,11 +10009,20 @@ def _scene_types() -> dict:
                 return styled(str(text), latin, cjk, size)
 
             floor = _ordinal_label_height()
-            if str(labels.get("mode") or "rose") == "map":
+            mode = str(labels.get("mode") or "rose")
+            part = str(labels.get("part") or "")
+            if mode == "map":
                 picture = map_picture(labels, write, floor)
+                _play_geometry(self, title, picture)
+            elif mode == "route":
+                picture = route_picture(labels, write, floor)
+                _play_route(self, title, picture)
+            elif part == "face":
+                picture = face_picture(labels, write, floor)
+                _play_face(self, title, picture)
             else:
                 picture = rose_picture(labels, write, floor)
-            _play_geometry(self, title, picture)
+                _play_geometry(self, title, picture)
             _keep_geometry(self, picture)
 
     def equation_line(raw: str, latin: str):
@@ -10001,7 +10095,21 @@ def _direction_takeaway_cue(picture, write, lang: str):
     if kind == "map":
         from compass_draw import map_cue
 
-        return map_cue(int(picture[1]), int(picture[2]), write, 0.2)
+        reverse = bool(picture[3]) if len(picture) > 3 else False
+        start = len(picture) > 4 and picture[4] == "start"
+        return map_cue(int(picture[1]), int(picture[2]), write, 0.2, reverse, start)
+    if kind == "face":
+        from compass_draw import face_cue
+
+        names = {
+            "zh": ["北", "东", "南", "西"],
+            "zh_hk": ["北", "東", "南", "西"],
+        }.get(lang, ["North", "East", "South", "West"])
+        return face_cue(int(picture[1]), int(picture[2]), write, 0.2, names)
+    if kind == "route":
+        from compass_draw import route_cue
+
+        return route_cue(str(picture[1]), write, 0.2)
     raise ValueError(f"takeaway cue fell back to the default: {picture!r}")
 
 

@@ -1226,7 +1226,23 @@ def takeaway_cue_picture(spec) -> tuple | None:
         turn = _as_int(spec.get("turn")) or 0
         if direction is None or direction not in {0, 1, 2, 3} or turn not in {0, 1, 2, 3}:
             return None
+        reverse = spec.get("reverse") is True
+        if spec.get("start") is True:
+            return ("map", direction, turn, reverse, "start")
+        if reverse:
+            return ("map", direction, turn, True)
         return ("map", direction, turn)
+    if kind == "face":
+        facing = _as_int(spec.get("facing"))
+        turn = _as_int(spec.get("turn")) or 0
+        if facing is None or facing not in {0, 1, 2, 3} or turn not in {0, 1, 2, 3}:
+            return None
+        return ("face", facing, turn)
+    if kind == "route":
+        part = str(spec.get("part") or "").strip()
+        if part not in {"out", "back"}:
+            return None
+        return ("route", part)
     return None
 
 
@@ -5395,13 +5411,23 @@ class ShapeDistance(SceneKind):
         }
 
 
+def _opt_flag(beat: dict, key: str) -> bool:
+    """True only for a real yes. A missing field stays off."""
+    return (beat or {}).get(key) is True
+
+
 class ShapeCompass(SceneKind):
-    """A compass rose or a map with an N arrow.
+    """A compass rose, a map with an N arrow, or a short route.
 
     ``turn`` is a quarter-turn of the model: 0 keeps north at the top of the
     page, 1 points the north arrow to the right. It is not a degree measure.
     ``direction`` on a map is 0 north, 1 east, 2 south, 3 west, counted
     clockwise from the N arrow.
+
+    Opt-in, and ignored by every other scene: ``part: start`` rings the
+    object you start from, ``reverse`` rings P instead of O, ``part: face``
+    adds a facing arrow, and ``mode: route`` draws O, A, and B. Leaving
+    those fields off keeps the earlier rose and map.
     """
 
     name = "shape_compass"
@@ -5409,26 +5435,51 @@ class ShapeCompass(SceneKind):
 
     def problems(self, beat: dict) -> list[str]:
         mode = str(beat.get("mode") or "").strip()
-        if mode not in {"rose", "map"}:
-            return ["shape_compass mode must be rose or map."]
+        if mode not in {"rose", "map", "route"}:
+            return ["shape_compass mode must be rose, map, or route."]
+        if "reverse" in beat and beat.get("reverse") not in (True, False):
+            return ["shape_compass reverse must be true or false."]
+        if mode == "route":
+            part = str(beat.get("part") or "").strip()
+            if part not in {"out", "back"}:
+                return ["shape_compass route part must be out or back."]
+            if beat.get("direction") not in (None, ""):
+                return ["shape_compass direction is only for a map."]
+            if beat.get("facing") not in (None, ""):
+                return ["shape_compass facing is only for a rose face."]
+            if "reverse" in beat:
+                return ["shape_compass reverse is only for a map start."]
+            if "turn" in beat and beat.get("turn") not in (None, "", 0):
+                return ["shape_compass route keeps north at the top of the page."]
+            return []
         if _quarter(beat) is None:
             return ["shape_compass turn must be a whole number from 0 to 3."]
         if mode == "rose":
             part = str(beat.get("part") or "names").strip()
-            if part not in {"names", "order", "turn"}:
-                return ["shape_compass rose part must be names, order, or turn."]
+            if part not in {"names", "order", "turn", "face"}:
+                return ["shape_compass rose part must be names, order, turn, or face."]
             if part == "turn" and (_quarter(beat) or 0) == 0:
                 return ["shape_compass rose turn needs a quarter-turn."]
             if beat.get("direction") not in (None, ""):
                 return ["shape_compass direction is only for a map."]
+            if "facing" in beat and part != "face":
+                return ["shape_compass facing is only for a rose face."]
+            if part == "face" and _quarter(beat, "facing", 0) is None:
+                return ["shape_compass facing must be a whole number from 0 to 3."]
+            if "reverse" in beat:
+                return ["shape_compass reverse is only for a map start."]
             return []
         part = str(beat.get("part") or "look").strip()
-        if part not in {"look", "turn", "model"}:
-            return ["shape_compass map part must be look, turn, or model."]
+        if part not in {"look", "turn", "model", "start"}:
+            return ["shape_compass map part must be look, turn, model, or start."]
         if _quarter(beat, "direction", 0) is None:
             return ["shape_compass direction must be a whole number from 0 to 3."]
         if part == "turn" and (_quarter(beat) or 0) == 0:
             return ["shape_compass map turn needs a quarter-turn."]
+        if "reverse" in beat and part != "start":
+            return ["shape_compass reverse is only for a map start."]
+        if beat.get("facing") not in (None, ""):
+            return ["shape_compass facing is only for a rose face."]
         return []
 
     def labels(self, beat: dict, lang: str) -> dict:
@@ -5440,6 +5491,13 @@ class ShapeCompass(SceneKind):
                 "names": {"en": "Four directions", "zh": "四个方位", "zh_hk": "四個方位"},
                 "order": {"en": "Around the rose", "zh": "沿方位转", "zh_hk": "沿方位轉"},
                 "turn": {"en": "Turn the paper", "zh": "转动纸张", "zh_hk": "轉用紙張"},
+                "face": {"en": "Quarter-turn right", "zh": "向右转一转", "zh_hk": "向右轉一轉"},
+            }
+        elif mode == "route":
+            part = str(beat.get("part") or "out").strip()
+            titles = {
+                "out": {"en": "North, then east", "zh": "先北，再东", "zh_hk": "先北，再東"},
+                "back": {"en": "The way back", "zh": "沿原路回来", "zh_hk": "沿原路返嚟"},
             }
         else:
             part = str(beat.get("part") or "look").strip()
@@ -5447,24 +5505,35 @@ class ShapeCompass(SceneKind):
                 "look": {"en": "Find the N arrow", "zh": "先看N箭", "zh_hk": "先睇N箭"},
                 "turn": {"en": "The map is turned", "zh": "图转了", "zh_hk": "圖轉咗"},
                 "model": {"en": "Use the N arrow", "zh": "用N找方位", "zh_hk": "用N搵方位"},
+                "start": {"en": "Where you start", "zh": "从哪里看起", "zh_hk": "由邊度睇起"},
             }
         out = {
             "title": _shape_heading(beat, lang, titles.get(part) or titles[next(iter(titles))]),
             "mode": mode,
             "part": part,
-            "turn": _quarter(beat) or 0,
+            "turn": 0 if mode == "route" else (_quarter(beat) or 0),
             "letters": list(_ROSE_LETTERS),
             "names": list(_ROSE_NAMES[code]),
         }
         if mode == "map":
             out["direction"] = _quarter(beat, "direction", 0) or 0
+            if part == "start":
+                out["reverse"] = _opt_flag(beat, "reverse")
+        if mode == "rose" and part == "face":
+            out["facing"] = _quarter(beat, "facing", 0) or 0
         return out
 
     def parameters(self, beat: dict) -> dict:
         face = self.labels(beat, "en")
+        if face["mode"] == "route":
+            return {"mode": "route", "part": face["part"]}
         kept = {"mode": face["mode"], "part": face["part"], "turn": face["turn"]}
         if face["mode"] == "map":
             kept["direction"] = face["direction"]
+            if face["part"] == "start":
+                kept["reverse"] = bool(face.get("reverse"))
+        if face["mode"] == "rose" and face["part"] == "face":
+            kept["facing"] = face["facing"]
         return kept
 
 

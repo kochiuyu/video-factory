@@ -8520,6 +8520,63 @@ class ShapeDirectionTest(unittest.TestCase):
             takeaway_cue_picture({"kind": "map", "direction": 1, "turn": 1}),
             ("map", 1, 1),
         )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "map", "direction": 1, "turn": 3, "reverse": True}),
+            ("map", 1, 3, True),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "map", "direction": 1, "turn": 0, "start": True}),
+            ("map", 1, 0, False, "start"),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "face", "facing": 1, "turn": 0}),
+            ("face", 1, 0),
+        )
+        self.assertEqual(takeaway_cue_picture({"kind": "route", "part": "back"}), ("route", "back"))
+        self.assertIsNone(takeaway_cue_picture({"kind": "route", "part": "diagonal"}))
+        started = self._spoken(
+            scene="shape_compass", mode="map", part="start", direction=1, turn=0,
+        )
+        self.assertEqual(scene_problems(started), [])
+        self.assertEqual(
+            REGISTRY["shape_compass"].parameters(started),
+            {"mode": "map", "part": "start", "turn": 0, "direction": 1, "reverse": False},
+        )
+        swapped = self._spoken(
+            scene="shape_compass", mode="map", part="start", direction=1, turn=0, reverse=True,
+        )
+        self.assertEqual(REGISTRY["shape_compass"].parameters(swapped)["reverse"], True)
+        self.assertTrue(scene_problems(self._spoken(
+            scene="shape_compass", mode="map", part="look", direction=1, reverse=True,
+        )))
+        facing = self._spoken(
+            scene="shape_compass", mode="rose", part="face", facing=0, turn=0,
+        )
+        self.assertEqual(scene_problems(facing), [])
+        self.assertEqual(
+            REGISTRY["shape_compass"].parameters(facing),
+            {"mode": "rose", "part": "face", "turn": 0, "facing": 0},
+        )
+        self.assertNotIn("facing", REGISTRY["shape_compass"].parameters(rose))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="shape_compass", mode="rose", part="names", facing=1,
+        )))
+        outward = self._spoken(scene="shape_compass", mode="route", part="out")
+        self.assertEqual(scene_problems(outward), [])
+        self.assertEqual(
+            REGISTRY["shape_compass"].parameters(outward),
+            {"mode": "route", "part": "out"},
+        )
+        self.assertTrue(scene_problems(self._spoken(
+            scene="shape_compass", mode="route", part="out", direction=1,
+        )))
+        untouched = self._spoken(
+            scene="shape_angle", mode="one", a=90, facing=1, reverse=True, part="out",
+        )
+        angle_params = REGISTRY["shape_angle"].parameters(untouched)
+        self.assertEqual(angle_params["mode"], "one")
+        self.assertNotIn("facing", angle_params)
+        self.assertNotIn("reverse", angle_params)
         self.assertIsNone(takeaway_cue_picture({"kind": "rose", "turn": 4}))
         angle = self._spoken(scene="shape_angle", mode="one", a=90, foot=1, direction=1, off=True)
         angle_params = REGISTRY["shape_angle"].parameters(angle)
@@ -8538,12 +8595,18 @@ class ShapeDirectionTest(unittest.TestCase):
             "P2-SHP-11": ("The shortest connection to a line", "到直线的最短连线", "到直線的最短連線"),
             "P2-SHP-12": ("Four directions and their short forms", "四个方位与简写", "四個方位與簡寫"),
             "P2-SHP-13": ("Find north before reading a map", "先找北，再看图", "先找北，再看圖"),
+            "P2-SHP-14": ("Say where one object is from another", "说出两物件的相对方位", "說出兩物件的相對方位"),
+            "P2-SHP-15": ("Measure with a real compass", "用真指南针量方位", "用真指南針量方位"),
+            "P2-SHP-16": ("Turn, check and follow a direction", "转身、确认及沿方位走", "轉身、確認及沿方位走"),
         }
         scenes = {
             "P2-SHP-10": ["lesson_hook", "shape_perp", "shape_perp", "shape_perp", "steps", "lesson_takeaway"],
             "P2-SHP-11": ["lesson_hook", "shape_distance", "shape_distance", "shape_distance", "steps", "lesson_takeaway"],
             "P2-SHP-12": ["lesson_hook", "shape_compass", "shape_compass", "shape_compass", "steps", "lesson_takeaway"],
             "P2-SHP-13": ["lesson_hook", "shape_compass", "shape_compass", "shape_compass", "steps", "lesson_takeaway"],
+            "P2-SHP-14": ["lesson_hook", "shape_compass", "shape_compass", "shape_compass", "steps", "lesson_takeaway"],
+            "P2-SHP-15": ["lesson_hook", "steps", "shape_compass", "steps", "steps", "lesson_takeaway"],
+            "P2-SHP-16": ["lesson_hook", "shape_compass", "shape_compass", "shape_compass", "steps", "lesson_takeaway"],
         }
         cantonese_bits = set("嘅唔喺佢哋嚟咗")
         from mux import caption_lines_for, caption_pages, _sentences
@@ -8854,6 +8917,189 @@ class ShapeDirectionTest(unittest.TestCase):
             for label in faded:
                 self.assertLess(float(label.get_fill_opacity()), 0.15)
             assert_floor(east, w, h)
+
+    def test_opt_in_direction_pictures_keep_the_old_ones_still(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        import math
+
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render(beat, w, h, lang="en"):
+            spec = {"scene": beat["scene"], "lang": lang, "labels": labels_for(beat, lang)}
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4, 0.5, 0.45])
+                scene.render(preview=False)
+                return scene
+
+        def label_text(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text)
+            return "".join(found)
+
+        def heading(line):
+            dx = float(line.get_end()[0] - line.get_start()[0])
+            dy = float(line.get_end()[1] - line.get_start()[1])
+            return math.atan2(dy, dx)
+
+        def near_deg(value, expected, tol=12):
+            gap = abs(math.degrees(math.atan2(math.sin(value - expected), math.cos(value - expected))))
+            self.assertLess(gap, tol, (math.degrees(value), expected))
+
+        def centre(mob):
+            point = mob.get_center()
+            return (float(point[0]), float(point[1]))
+
+        def misses(label, line, pad=0.02):
+            return not _segment_hits_box(
+                float(line.get_start()[0]), float(line.get_start()[1]),
+                float(line.get_end()[0]), float(line.get_end()[1]),
+                float(label.get_left()[0]) - pad, float(label.get_right()[0]) + pad,
+                float(label.get_bottom()[1]) - pad, float(label.get_top()[1]) + pad,
+            )
+
+        def boxes_overlap(left, right, pad=0.02):
+            return not (
+                float(left.get_right()[0]) < float(right.get_left()[0]) - pad
+                or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
+                or float(left.get_top()[1]) < float(right.get_bottom()[1]) - pad
+                or float(right.get_top()[1]) < float(left.get_bottom()[1]) - pad
+            )
+
+        for w, h in ((1280, 720), (720, 1280)):
+            plain = render(self._spoken(
+                scene="shape_compass", mode="map", part="start", direction=1, turn=0,
+                title_en="East",
+            ), w, h)
+            swapped = render(self._spoken(
+                scene="shape_compass", mode="map", part="start", direction=1, turn=0,
+                reverse=True, title_en="West",
+            ), w, h)
+            near_deg(heading(plain.vf_north.vf_shaft), math.pi / 2, tol=12)
+            step = plain.vf_p.get_center() - plain.vf_o.get_center()
+            self.assertGreater(float(step[0]), 0.35)
+            self.assertLess(abs(float(step[1])), 0.2)
+            same = swapped.vf_p.get_center() - swapped.vf_o.get_center()
+            self.assertAlmostEqual(float(step[0]), float(same[0]), delta=0.05)
+            self.assertAlmostEqual(float(step[1]), float(same[1]), delta=0.05)
+            self.assertLess(math.dist(centre(plain.vf_ring), centre(plain.vf_o)), 0.12)
+            self.assertLess(math.dist(centre(swapped.vf_ring), centre(swapped.vf_p)), 0.12)
+            self.assertLess(float(plain.vf_ring.get_fill_opacity()), 0.05)
+            self.assertGreater(float(plain.vf_ring.get_stroke_opacity()), 0.8)
+            self.assertGreater(math.dist(centre(plain.vf_finger), centre(plain.vf_o)), 0.2)
+            self.assertGreater(math.dist(centre(swapped.vf_finger), centre(swapped.vf_p)), 0.2)
+            self.assertGreater(float(plain.vf_finger.get_fill_opacity()), 0.8)
+            self.assertGreater(float(swapped.vf_finger.get_fill_opacity()), 0.8)
+            for scene in (plain, swapped):
+                self.assertLess(
+                    float(scene.vf_north_label.get_top()[1]),
+                    float(scene.vf_page_top.get_center()[1]) - 0.04,
+                )
+                for label in scene.vf_labels:
+                    self.assertTrue(misses(label, scene.vf_north.vf_shaft), label_text(label))
+                    self.assertTrue(misses(label, scene.vf_lines[1]), label_text(label))
+                letters = [label for label in scene.vf_labels if label_text(label) in {"O", "P", "N"}]
+                for left, right in zip(letters, letters[1:]):
+                    self.assertFalse(boxes_overlap(left, right, 0.03))
+
+            turned = render(self._spoken(
+                scene="shape_compass", mode="map", part="start", direction=1, turn=3,
+                reverse=True, title_en="Turned",
+            ), w, h)
+            near_deg(heading(turned.vf_north.vf_shaft), math.pi, tol=14)
+            risen = turned.vf_p.get_center() - turned.vf_o.get_center()
+            self.assertGreater(float(risen[1]), 0.35)
+            self.assertLess(abs(float(risen[0])), 0.25)
+            self.assertLess(math.dist(centre(turned.vf_ring), centre(turned.vf_p)), 0.15)
+            self.assertLess(
+                float(turned.vf_north_label.get_top()[1]),
+                float(turned.vf_page_top.get_center()[1]) - 0.02,
+            )
+            for label in turned.vf_labels:
+                self.assertTrue(misses(label, turned.vf_north.vf_shaft), label_text(label))
+
+            faced = render(self._spoken(
+                scene="shape_compass", mode="rose", part="face", facing=0, turn=0,
+                title_en="Face",
+            ), w, h)
+            near_deg(heading(faced.vf_north.vf_shaft), math.pi / 2, tol=12)
+            near_deg(heading(faced.vf_facing.vf_shaft), math.pi, tol=14)
+            self.assertLess(
+                math.hypot(
+                    float(faced.vf_facing.vf_shaft.get_end()[0] - faced.vf_facing.vf_shaft.get_start()[0]),
+                    float(faced.vf_facing.vf_shaft.get_end()[1] - faced.vf_facing.vf_shaft.get_start()[1]),
+                ),
+                math.hypot(
+                    float(faced.vf_north.vf_shaft.get_end()[0] - faced.vf_north.vf_shaft.get_start()[0]),
+                    float(faced.vf_north.vf_shaft.get_end()[1] - faced.vf_north.vf_shaft.get_start()[1]),
+                ) * 0.85,
+            )
+            texts = [label_text(label) for label in faced.vf_labels]
+            for word in ("N", "E", "S", "W", "North", "East", "South", "West"):
+                self.assertIn(word, texts)
+            for label in faced.vf_labels:
+                self.assertTrue(misses(label, faced.vf_facing.vf_shaft), label_text(label))
+                self.assertTrue(misses(label, faced.vf_north.vf_shaft), label_text(label))
+
+            outward = render(self._spoken(
+                scene="shape_compass", mode="route", part="out", title_en="Out",
+            ), w, h)
+            back = render(self._spoken(
+                scene="shape_compass", mode="route", part="back", title_en="Back",
+            ), w, h)
+            near_deg(heading(outward.vf_north.vf_shaft), math.pi / 2, tol=12)
+            self.assertGreater(float(outward.vf_a.get_center()[1] - outward.vf_o.get_center()[1]), 0.4)
+            self.assertLess(abs(float(outward.vf_a.get_center()[0] - outward.vf_o.get_center()[0])), 0.15)
+            self.assertGreater(float(outward.vf_b.get_center()[0] - outward.vf_a.get_center()[0]), 0.4)
+            self.assertLess(abs(float(outward.vf_b.get_center()[1] - outward.vf_a.get_center()[1])), 0.15)
+            for name in ("vf_o", "vf_a", "vf_b"):
+                self.assertLess(
+                    math.dist(centre(getattr(outward, name)), centre(getattr(back, name))),
+                    0.08,
+                )
+            near_deg(heading(outward.vf_outbound[0].vf_shaft), math.pi / 2, tol=12)
+            near_deg(heading(outward.vf_outbound[1].vf_shaft), 0.0, tol=12)
+            near_deg(heading(back.vf_return[0].vf_shaft), math.pi, tol=12)
+            near_deg(heading(back.vf_return[1].vf_shaft), -math.pi / 2, tol=12)
+            for mob in outward.vf_return:
+                self.assertLess(float(mob.get_fill_opacity()) + float(getattr(mob.vf_shaft, "get_stroke_opacity", lambda: 1)()), 0.2)
+            self.assertGreater(float(back.vf_return[0].vf_shaft.get_stroke_opacity()), 0.8)
+            names = [label_text(label) for label in outward.vf_labels]
+            for word in ("O", "A", "B", "N"):
+                self.assertIn(word, names)
+            for scene in (outward, back):
+                self.assertLess(
+                    float(scene.vf_north_label.get_top()[1]),
+                    float(scene.vf_page_top.get_center()[1]) - 0.02,
+                )
+                for label in scene.vf_labels:
+                    for line in (scene.vf_outbound[0].vf_shaft, scene.vf_outbound[1].vf_shaft):
+                        self.assertTrue(misses(label, line), label_text(label))
+                letters = [label for label in scene.vf_labels if label_text(label) in {"O", "A", "B", "N"}]
+                for index, left in enumerate(letters):
+                    self.assertTrue(misses(left, scene.vf_north.vf_shaft), label_text(left))
+                    for right in letters[index + 1:]:
+                        self.assertFalse(
+                            boxes_overlap(left, right, 0.08),
+                            (label_text(left), label_text(right), w, h),
+                        )
+                for label in scene.vf_labels:
+                    for line in (scene.vf_return[0].vf_shaft, scene.vf_return[1].vf_shaft):
+                        self.assertTrue(misses(label, line), label_text(label))
 
 
 if __name__ == "__main__":

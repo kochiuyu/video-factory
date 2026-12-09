@@ -1,0 +1,154 @@
+# P2-SHP-14. Mirrors MathQuiz path directions / lesson p2-relativecompass.
+# Say the whole sentence. O is the reference, then P. Swap the start and the
+# direction reverses. The objects do not move. A turned page still uses the N arrow.
+# Two labelled objects stay on a short slide.
+# https://github.com/kochiuyu/mathquiz p2-directions-data.js (id p2-relativecompass, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-14
+title_en: Say where one object is from another
+title_zh: 说出两物件的相对方位
+title_zh_hk: 說出兩物件的相對方位
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: rose
+  grade: P2
+  seconds: 6
+  title_en: Say where one object is from another
+  title_zh: 说出两物件的相对方位
+  title_zh_hk: 說出兩物件的相對方位
+  s1_en: Where is one object from the other?
+  s1_zh: 一件物件在另一件的哪一面？
+  s1_zh_hk: 一件物件喺另一件嘅邊一面呀？
+
+- id: east
+  visual: animated
+  scene: shape_compass
+  mode: map
+  part: start
+  direction: 1
+  turn: 0
+  seconds: 11
+  title_en: P is east of O
+  title_zh: P在O的东面
+  title_zh_hk: P喺O嘅東面
+  s1_en: Say the whole sentence. P is east of O.
+  s1_zh: 说完整的一句。P在O的东面。
+  s1_zh_hk: 講完整嘅一句。P喺O嘅東面。
+  s2_en: O is the reference object.
+  s2_zh: O是参照物。
+  s2_zh_hk: O係參照物。
+  s3_en: Put your finger on O first. Then look towards P.
+  s3_zh: 先把手指放在O。再看向P。
+  s3_zh_hk: 先將手指放喺O。再睇向P。
+
+- id: swap
+  visual: animated
+  scene: shape_compass
+  mode: map
+  part: start
+  direction: 1
+  turn: 0
+  reverse: true
+  seconds: 11
+  title_en: O is west of P
+  title_zh: O在P的西面
+  title_zh_hk: O喺P嘅西面
+  s1_en: Swap the reference and the target. O is west of P.
+  s1_zh: 交换参照物和目标。O在P的西面。
+  s1_zh_hk: 交換參照物同目標。O喺P嘅西面。
+  s2_en: The objects have not moved.
+  s2_zh: 物件没有移动。
+  s2_zh_hk: 物件冇郁到。
+  s3_en: Changing where you start reverses the direction.
+  s3_zh: 换了起点，方向就反了。
+  s3_zh_hk: 換咗起點，方向就反轉。
+
+- id: turned
+  visual: animated
+  scene: shape_compass
+  mode: map
+  part: start
+  direction: 1
+  turn: 3
+  reverse: true
+  seconds: 11
+  title_en: Read the N arrow
+  title_zh: 看N的箭头
+  title_zh_hk: 睇N嘅箭嘴
+  s1_en: Turn the diagram. Say both sentences again.
+  s1_zh: 把图转一转。两句再说一次。
+  s1_zh_hk: 將圖轉一轉。兩句再講一次。
+  s2_en: Read the N arrow. Do not use your own left or right.
+  s2_zh: 看N的箭头。不要用自己的左边或右边。
+  s2_zh_hk: 睇N嘅箭嘴。唔好用自己嘅左邊定右邊。
+  s3_en: Say which object you started from.
+  s3_zh: 说明从哪个物件看起。
+  s3_zh_hk: 講明你由邊件物件睇起。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On the floor
+  kicker_zh: 在地上
+  kicker_zh_hk: 喺地上
+  title_en: Say both sentences
+  title_zh: 两句都说
+  title_zh_hk: 兩句都講
+  step1_en: Two objects
+  step1_zh: 两个物件
+  step1_zh_hk: 兩件物件
+  step2_en: Both sentences
+  step2_zh: 两句都说
+  step2_zh_hk: 兩句都講
+  step3_en: Turn and say
+  step3_zh: 转身再说
+  step3_zh_hk: 轉身再講
+  s1_en: Put two objects with labels along one direction.
+  s1_zh: 把两个有标记的物件，放在一个方位上。
+  s1_zh_hk: 將兩件有標記嘅物件，放喺一個方位上。
+  s2_en: Say both sentences. Start each one from a different object.
+  s2_zh: 两句都说。每句从不同的物件看起。
+  s2_zh_hk: 兩句都講。每句由唔同嘅物件睇起。
+  s3_en: Turn your body and say them again.
+  s3_zh: 转个身，再说一次。
+  s3_zh_hk: 轉個身，再講一次。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Say where one object is from another
+  title_zh: 说出两物件的相对方位
+  title_zh_hk: 說出兩物件的相對方位
+  cues:
+  - kind: map
+    direction: 1
+    turn: 0
+    start: true
+  - kind: map
+    direction: 1
+    turn: 0
+    reverse: true
+    start: true
+  - kind: map
+    direction: 1
+    turn: 3
+    reverse: true
+    start: true
+  s1_en: Say the whole sentence. P is east of O. Start at O.
+  s1_zh: 说完整句。P在O的东面。从O看起。
+  s1_zh_hk: 講完整句。P喺O嘅東面。由O睇起。
+  s2_en: O is west of P. The objects have not moved.
+  s2_zh: O在P的西面。物件没有移动。
+  s2_zh_hk: O喺P嘅西面。物件冇郁到。
+  s3_en: Turn the page and read N. P is still east of O.
+  s3_zh: 把图转一转，看N。P还在O的东面。
+  s3_zh_hk: 將圖轉一轉，睇N。P都係喺O嘅東面。

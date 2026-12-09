@@ -1,0 +1,164 @@
+# P2-EVY-03. Mirrors MathQuiz path metres / lesson p2-lengthdistance.
+# Read the labels. A ribbon from 0 to 3 m is three metre spaces.
+# A to B in a straight line is 4 m. A walk around can be longer.
+# 2 m 30 cm is longer than 2 m 5 cm. The screen is not actual size.
+# https://github.com/kochiuyu/mathquiz p2-metres-data.js (id p2-lengthdistance).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-03
+title_en: Read and compare lengths and distances
+title_zh: 读取及比较长度与距离
+title_zh_hk: 讀取及比較長度與距離
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: distance
+  grade: P2
+  seconds: 6
+  title_en: Read and compare lengths and distances
+  title_zh: 读取及比较长度与距离
+  title_zh_hk: 讀取及比較長度與距離
+  s1_en: How long is this ribbon?
+  s1_zh: 这条丝带有多长？
+  s1_zh_hk: 呢條絲帶有幾長呀？
+
+- id: ribbon
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: scale
+  context: object
+  m: 3
+  seconds: 11
+  title_en: Read the ribbon
+  title_zh: 读丝带的长度
+  title_zh_hk: 讀絲帶嘅長度
+  s1_en: This scale starts at 0 m.
+  s1_zh: 这把尺从0米开始。
+  s1_zh_hk: 呢把尺由0米開始。
+  s2_en: The ribbon ends at 3 m, three metre spaces.
+  s2_zh: 丝带的终点在3米，有三段1米。
+  s2_zh_hk: 絲帶嘅終點喺3米，有三段1米。
+  s3_en: Read the labels. The screen is not the real width.
+  s3_zh: 读标示。不要用屏幕的宽度。
+  s3_zh_hk: 讀標示。唔好用畫面嘅闊度。
+
+- id: apart
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: scale
+  context: distance
+  m: 4
+  route: true
+  seconds: 11
+  title_en: Which distance?
+  title_zh: 量的是哪一段
+  title_zh_hk: 量嘅係邊一段
+  s1_en: This scale shows metres.
+  s1_zh: 这把尺标的是米。
+  s1_zh_hk: 呢把尺標嘅係米。
+  s2_en: The straight distance from A to B is 4 m.
+  s2_zh: A到B的直线距离是4米。
+  s2_zh_hk: A到B嘅直線距離係4米。
+  s3_en: A walk around can be longer. Say which distance you mean.
+  s3_zh: 绕路可以更长。要说清量的是哪一段。
+  s3_zh_hk: 繞路可以長啲。要講明量嘅係邊一段。
+
+- id: compare
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: records
+  am: 2
+  ac: 30
+  bm: 2
+  bc: 5
+  seconds: 11
+  title_en: Compare the records
+  title_zh: 比较两个记录
+  title_zh_hk: 比較兩個記錄
+  s1_en: Keep the unit with every record.
+  s1_zh: 每个记录都要写上单位。
+  s1_zh_hk: 每個記錄都要寫低單位。
+  s2_en: Both are 2 m, so compare 30 cm and 5 cm.
+  s2_zh: 都是2米，就比较30厘米和5厘米。
+  s2_zh_hk: 都係2米，就比較30厘米同5厘米。
+  s3_en: 2 m 30 cm is longer than 2 m 5 cm.
+  s3_zh: 2米30厘米比2米5厘米长。
+  s3_zh_hk: 2米30厘米長過2米5厘米。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On your record
+  kicker_zh: 写在记录上
+  kicker_zh_hk: 寫喺記錄上
+  title_en: Read, name, compare
+  title_zh: 读数、说清、比较
+  title_zh_hk: 讀數、講明、比較
+  step1_en: Read labels
+  step1_zh: 读标示
+  step1_zh_hk: 讀標示
+  step2_en: Name it
+  step2_zh: 说清哪一段
+  step2_zh_hk: 講明邊一段
+  step3_en: Compare units
+  step3_zh: 先比米
+  step3_zh_hk: 先比米
+  s1_en: Read the metre labels, not the screen.
+  s1_zh: 读米的标示，不量屏幕。
+  s1_zh_hk: 讀米嘅標示，唔好量畫面。
+  s2_en: Say whether you mean the straight distance.
+  s2_zh: 说清你量的是不是直线距离。
+  s2_zh_hk: 講明你量嘅係咪直線距離。
+  s3_en: Compare the metres first, then the centimetres.
+  s3_zh: 先比较米，再比较厘米。
+  s3_zh_hk: 先比較米，再比較厘米。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 12
+  title_en: Read and compare lengths and distances
+  title_zh: 读取及比较长度与距离
+  title_zh_hk: 讀取及比較長度與距離
+  s1_en: Read the labels. The ribbon is 3 m.
+  s1_zh: 读标示。这条丝带是3米。
+  s1_zh_hk: 讀標示。呢條絲帶係3米。
+  s2_en: The straight distance from A to B is 4 m.
+  s2_zh: A到B的直线距离是4米。
+  s2_zh_hk: A到B嘅直線距離係4米。
+  s3_en: A walk around can be longer than the straight 4 m.
+  s3_zh: 绕路可以比直线的4米更长。
+  s3_zh_hk: 繞路可以比直線嘅4米長。
+  s4_en: 2 m 30 cm is longer than 2 m 5 cm.
+  s4_zh: 2米30厘米比2米5厘米长。
+  s4_zh_hk: 2米30厘米長過2米5厘米。
+  cues:
+  - kind: measure
+    mode: metres
+    m: 3
+    context: object
+  - kind: measure
+    mode: metres
+    m: 4
+    context: distance
+  - kind: measure
+    mode: metres
+    m: 4
+    context: distance
+    route: true
+  - kind: measure
+    mode: records
+    am: 2
+    ac: 30
+    bm: 2
+    bc: 5

@@ -1,0 +1,129 @@
+# P2-EVY-01. Mirrors MathQuiz path metres / lesson p2-onemetre.
+# A centimetre is for small lengths. One metre is 100 cm, ten strips of 10 cm.
+# The next zero sits on the first endpoint. The screen is not a real ruler.
+# https://github.com/kochiuyu/mathquiz p2-metres-data.js (id p2-onemetre).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-01
+title_en: Build and recognise one metre
+title_zh: 制作及认识一米
+title_zh_hk: 製作及認識一米
+duration_target_s: 50
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ruler
+  grade: P2
+  seconds: 6
+  title_en: Build and recognise one metre
+  title_zh: 制作及认识一米
+  title_zh_hk: 製作及認識一米
+  s1_en: How long is one metre?
+  s1_zh: 一米有多长？
+  s1_zh_hk: 一米有幾長呀？
+
+- id: strips
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: strips
+  n: 10
+  seconds: 11
+  title_en: Ten strips of 10 cm
+  title_zh: 十段10厘米
+  title_zh_hk: 十段10厘米
+  s1_en: A centimetre is for a small length.
+  s1_zh: 厘米用来量短的长度。
+  s1_zh_hk: 厘米用來量短嘅長度。
+  s2_en: A metre is bigger, and each strip is 10 cm.
+  s2_zh: 米更大，每段纸条是10厘米。
+  s2_zh_hk: 米大啲，每段紙帶係10厘米。
+  s3_en: Ten strips make 1 m, and 1 m = 100 cm.
+  s3_zh: 十段就是1米，1米等于100厘米。
+  s3_zh_hk: 十段就係1米，1米等於100厘米。
+
+- id: joins
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: joins
+  seconds: 11
+  title_en: Join the ends
+  title_zh: 首尾相接
+  title_zh_hk: 首尾相接
+  s1_en: The first metre runs from 0 to 1 m.
+  s1_zh: 第一米从0量到1米。
+  s1_zh_hk: 第一米由0量到1米。
+  s2_en: Put the next 0 exactly on that end.
+  s2_zh: 下一次的0，要放在这个终点上。
+  s2_zh_hk: 下一次個0，要放喺呢個終點。
+  s3_en: Leave no gap, and make no overlap.
+  s3_zh: 不要留空，也不要重叠。
+  s3_zh_hk: 唔好留空，亦唔好疊住。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: With a real tool
+  kicker_zh: 用真正的尺
+  kicker_zh_hk: 用真正嘅尺
+  title_en: Look around the room
+  title_zh: 在房间里找一找
+  title_zh_hk: 喺房間度搵一搵
+  step1_en: Shorter
+  step1_zh: 短过一米
+  step1_zh_hk: 短過一米
+  step2_en: About one metre
+  step2_zh: 大约一米
+  step2_zh_hk: 大約一米
+  step3_en: Longer
+  step3_zh: 长过一米
+  step3_zh_hk: 長過一米
+  s1_en: Find something shorter than one metre.
+  s1_zh: 找一件比一米短的东西。
+  s1_zh_hk: 搵一件短過一米嘅物件。
+  s2_en: Find something about one metre, and something longer.
+  s2_zh: 再找大约一米的，和比一米长的。
+  s2_zh_hk: 再搵大約一米嘅，同長過一米嘅。
+  s3_en: A long room is easier in metres. This screen is not real size.
+  s3_zh: 长房间用米更方便。屏幕不是实际大小。
+  s3_zh_hk: 長房間用米方便啲。畫面唔係實際大小。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 12
+  title_en: Build and recognise one metre
+  title_zh: 制作及认识一米
+  title_zh_hk: 製作及認識一米
+  s1_en: A centimetre is for a small length.
+  s1_zh: 厘米用来量短的长度。
+  s1_zh_hk: 厘米用來量短嘅長度。
+  s2_en: Ten strips of 10 cm make one metre.
+  s2_zh: 十段10厘米接成一米。
+  s2_zh_hk: 十段10厘米接成一米。
+  s3_en: 1 m = 100 cm.
+  s3_zh: 1米等于100厘米。
+  s3_zh_hk: 1米等於100厘米。
+  s4_en: Put the next zero on that endpoint.
+  s4_zh: 下一个0要放在那个终点上。
+  s4_zh_hk: 下一個0要放喺嗰個終點。
+  cues:
+  - kind: measure
+    mode: ruler
+    cm: 1
+  - kind: measure
+    mode: strips
+    n: 10
+  - kind: measure
+    mode: parts
+    m: 1
+    cm: 0
+  - kind: measure
+    mode: joins

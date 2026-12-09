@@ -1,0 +1,148 @@
+# P2-EVY-02. Mirrors MathQuiz path metres / lesson p2-measuretools.
+# A metre ruler, a tape, or a trundle wheel can measure a long length.
+# Keep the tool straight. The next zero sits on the marked endpoint.
+# A to B in a straight line is 4 m. The screen is not the measurement.
+# https://github.com/kochiuyu/mathquiz p2-metres-data.js (id p2-measuretools).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-02
+title_en: Choose tools and measure carefully
+title_zh: 选量具及小心量度
+title_zh_hk: 選量具及小心量度
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ruler
+  grade: P2
+  seconds: 6
+  title_en: Choose tools and measure carefully
+  title_zh: 选量具及小心量度
+  title_zh_hk: 選量具及小心量度
+  s1_en: How do we measure a long ribbon?
+  s1_zh: 长丝带要怎样量？
+  s1_zh_hk: 長絲帶要點量呀？
+
+- id: tools
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: tools
+  seconds: 11
+  title_en: Choose a long tool
+  title_zh: 选一件长量具
+  title_zh_hk: 揀一件長量具
+  s1_en: Choose a metre ruler, a tape, or a trundle wheel.
+  s1_zh: 可以选米尺、卷尺或测距轮。
+  s1_zh_hk: 可以揀米尺、捲尺或者測距輪。
+  s2_en: More than one of these can work.
+  s2_zh: 这几样都可以用。
+  s2_zh_hk: 呢幾樣都可以用。
+  s3_en: Pick one that fits the object or the ground.
+  s3_zh: 选一件适合物件或地面的。
+  s3_zh_hk: 揀一件啱嗰件物件或者地面。
+
+- id: ribbon
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: joins
+  seconds: 11
+  title_en: Keep the tool straight
+  title_zh: 把量具拉直
+  title_zh_hk: 將量具拉直
+  s1_en: Put one end on 0, and keep the tool straight.
+  s1_zh: 一端对准0，量具要拉直。
+  s1_zh_hk: 一端對準0，量具要拉直。
+  s2_en: If the tool is short, put the next 0 on that end.
+  s2_zh: 尺太短，就把下一个0放在终点。
+  s2_zh_hk: 尺太短，就將下一個0放喺終點。
+  s3_en: Leave no gap, and make no overlap.
+  s3_zh: 不要留空，也不要重叠。
+  s3_zh_hk: 唔好留空，亦唔好疊住。
+
+- id: apart
+  visual: animated
+  scene: measure_line
+  mode: metre
+  action: scale
+  context: distance
+  m: 4
+  seconds: 11
+  title_en: A straight 4 m
+  title_zh: 直线4米
+  title_zh_hk: 直線4米
+  s1_en: This scale is marked in metres.
+  s1_zh: 这把尺用米来标示。
+  s1_zh_hk: 呢把尺用米嚟標示。
+  s2_en: The straight distance from A to B is 4 m.
+  s2_zh: A到B的直线距离是4米。
+  s2_zh_hk: A到B嘅直線距離係4米。
+  s3_en: Measure along that straight line.
+  s3_zh: 沿着这条直线来量。
+  s3_zh_hk: 沿住呢條直線嚟量。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: With a real tool
+  kicker_zh: 用真正的量具
+  kicker_zh_hk: 用真正嘅量具
+  title_en: Measure for real
+  title_zh: 真正量一量
+  title_zh_hk: 真正量一量
+  step1_en: Long ribbon
+  step1_zh: 长丝带
+  step1_zh_hk: 長絲帶
+  step2_en: Zero, straight
+  step2_zh: 对准0
+  step2_zh_hk: 對準0
+  step3_en: Floor distance
+  step3_zh: 地面距离
+  step3_zh_hk: 地面距離
+  s1_en: Measure a long ribbon with a real tool.
+  s1_zh: 用真正的量具量一条长丝带。
+  s1_zh_hk: 用真正嘅量具量一條長絲帶。
+  s2_en: Start at zero and keep the tool straight.
+  s2_zh: 从0开始，量具保持笔直。
+  s2_zh_hk: 由0開始，量具保持筆直。
+  s3_en: Then measure a straight distance on the floor.
+  s3_zh: 再在地面上量一段直线距离。
+  s3_zh_hk: 再喺地面量一段直線距離。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 12
+  title_en: Choose tools and measure carefully
+  title_zh: 选量具及小心量度
+  title_zh_hk: 選量具及小心量度
+  s1_en: A metre ruler, a tape, or a wheel can work.
+  s1_zh: 米尺、卷尺或测距轮都可以。
+  s1_zh_hk: 米尺、捲尺或者測距輪都可以。
+  s2_en: Start at zero and keep the tool straight.
+  s2_zh: 从0开始，量具要拉直。
+  s2_zh_hk: 由0開始，量具要拉直。
+  s3_en: Put the next zero on that endpoint.
+  s3_zh: 下一个0要放在那个终点上。
+  s3_zh_hk: 下一個0要放喺嗰個終點。
+  s4_en: A straight distance follows a straight line.
+  s4_zh: 直线距离要沿直线来量。
+  s4_zh_hk: 直線距離要沿直線嚟量。
+  cues:
+  - kind: measure
+    mode: metretools
+  - kind: measure
+    mode: joins
+  - kind: measure
+    mode: joins
+  - kind: measure
+    mode: metres
+    m: 4
+    context: distance

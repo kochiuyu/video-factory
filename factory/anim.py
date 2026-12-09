@@ -7175,6 +7175,15 @@ def _scene_types() -> dict:
                 mob.set_stroke(opacity=0)
             else:
                 mob.set_opacity(0)
+        # Opt-in third step. Pictures that never set vf_last keep the old hold.
+        last = list(getattr(picture, "vf_last", None) or [])
+        for mob in last:
+            if mob is None:
+                continue
+            if getattr(mob, "vf_stroke_only", False):
+                mob.set_stroke(opacity=0)
+            else:
+                mob.set_opacity(0)
         _place_shape(board, title, picture, grow=True)
         board.vf_title = title
         board.vf_picture = picture
@@ -7196,7 +7205,18 @@ def _scene_types() -> dict:
             board.spend(1, *anims)
         else:
             board.spend(1)
-        board.spend(2)
+        last_anims = []
+        for mob in last:
+            if mob is None:
+                continue
+            if getattr(mob, "vf_stroke_only", False):
+                last_anims.append(mob.animate.set_stroke(opacity=1))
+            else:
+                last_anims.append(mob.animate.set_opacity(1))
+        if last_anims:
+            board.spend(2, *last_anims)
+        else:
+            board.spend(2)
 
     def _shape_takeaway_cue(picture):
         from shape_draw import curved_line, flat_picture, join_picture, solid_picture, straight_line

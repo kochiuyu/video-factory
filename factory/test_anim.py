@@ -22,6 +22,7 @@ from anim import (
 )
 from scene_registry import (
     REGISTRY,
+    MeasureLine,
     DEFAULT_TRACK_CUES,
     count_event,
     count_marks,
@@ -1715,6 +1716,67 @@ class SceneRegistryTest(unittest.TestCase):
             scene="day_time", mode="calendar", year=2026, month=11, day=31,
         )))
         self.assertEqual(takeaway_cue_picture({"kind": "measure", "mode": "length", "a": 4, "b": 8}), ("measure", "length", 4, 8))
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="strips", n=10,
+        )), [])
+        self.assertTrue(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="strips", n=11,
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="joins", route=True,
+        )))
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="scale", m=4, context="distance", route=True,
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="parts", m=2, cm=5,
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="metre", action="records", am=2, ac=30, bm=2, bc=5,
+        )), [])
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "strips", "n": 10}),
+            ("measure", "strips", 10),
+        )
+        self.assertEqual(takeaway_cue_picture({"kind": "measure", "mode": "joins"}), ("measure", "joins"))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "metres", "m": 4, "context": "distance"}),
+            ("measure", "metres", 4, "distance"),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({
+                "kind": "measure", "mode": "metres", "m": 4, "context": "distance", "route": True,
+            }),
+            ("measure", "metres", 4, "distance", True),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "parts", "m": 2, "cm": 5}),
+            ("measure", "parts", 2, 5),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({
+                "kind": "measure", "mode": "records", "am": 2, "ac": 30, "bm": 2, "bc": 5,
+            }),
+            ("measure", "records", 2, 30, 2, 5),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "metretools"}),
+            ("measure", "metretools"),
+        )
+        plain = self._spoken(scene="measure_line", mode="length", action="align", a=4, b=8)
+        self.assertEqual(
+            MeasureLine().parameters(plain),
+            {"mode": "length", "action": "align", "a": 4, "b": 8},
+        )
+        plain_labels = MeasureLine().labels(plain, "en")
+        for extra in ("n", "m", "context", "route", "am", "ac", "bm", "bc"):
+            self.assertNotIn(extra, plain_labels)
+        kept = load_lesson(P1 / "P1-EVY-01.yaml")
+        kept_beat = next(beat for beat in kept["beats"] if beat.get("action") == "align")
+        self.assertEqual(
+            MeasureLine().parameters(kept_beat),
+            {"mode": "length", "action": "align", "a": 4, "b": 8},
+        )
         self.assertEqual(takeaway_cue_picture({"kind": "coin", "coin": 100}), ("coin", 100))
         self.assertEqual(
             takeaway_cue_picture({"kind": "time", "mode": "hops", "start": 11, "steps": 2}),
@@ -6408,6 +6470,89 @@ class SceneRegistryTest(unittest.TestCase):
         gap = merged[1][0] - merged[0][1] - 1
         self.assertGreaterEqual(gap, 12, merged)
 
+    def test_metre_pictures_stay_out_of_the_centimetre_scene(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render(beat, w, h):
+            spec = scene_spec(beat, "en")
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False,
+                "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4, 0.45, 0.5])
+                scene.render(preview=False)
+                return scene
+
+        def texts(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text.replace(" ", ""))
+            return "".join(found)
+
+        def low_labels(scene, floor):
+            unit = scene.camera.pixel_height / 8
+            lows = []
+            for piece in scene.vf_picture.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    px = float(piece.height) * unit
+                    if px < floor - 1:
+                        lows.append((round(px), text))
+            return lows
+
+        aligned = render(self._spoken(
+            scene="measure_line", mode="length", action="align", a=4, b=8,
+            title_en="Line up the ends",
+        ), 1280, 720)
+        self.assertFalse(list(getattr(aligned.vf_picture, "vf_last", None) or []))
+        strips = render(self._spoken(
+            scene="measure_line", mode="metre", action="strips", n=10,
+            title_en="Ten strips",
+        ), 1280, 720)
+        self.assertEqual(len(strips.vf_picture.vf_bars), 10)
+        self.assertIn("100", texts(strips.vf_picture.vf_equation))
+        self.assertGreater(float(strips.vf_picture.vf_equation.get_fill_opacity()), 0.8)
+        parts = render(self._spoken(
+            scene="measure_line", mode="metre", action="parts", m=2, cm=5,
+            title_en="Do not write 25 cm",
+        ), 1280, 720)
+        flat = texts(parts.vf_picture.vf_result)
+        self.assertIn("205", flat)
+        self.assertNotIn("25cm", flat)
+        whole = render(self._spoken(
+            scene="measure_line", mode="metre", action="parts", m=3, cm=0,
+            title_en="3 m is 300 cm",
+        ), 1280, 720)
+        self.assertEqual(len(whole.vf_picture.vf_bars), 3)
+        self.assertIn("300", texts(whole.vf_picture.vf_result))
+        straight = render(self._spoken(
+            scene="measure_line", mode="metre", action="scale", m=4, context="distance",
+            title_en="Straight",
+        ), 1280, 720)
+        self.assertFalse(straight.vf_picture.vf_route)
+        self.assertFalse(list(straight.vf_picture.vf_last or []))
+        for w, h, floor in ((1920, 1080, 48), (1080, 1920, 56)):
+            walked = render(self._spoken(
+                scene="measure_line", mode="metre", action="scale", m=4,
+                context="distance", route=True, title_en="Which distance?",
+            ), w, h)
+            self.assertTrue(walked.vf_picture.vf_route)
+            self.assertTrue(list(walked.vf_picture.vf_last or []))
+            self.assertEqual(low_labels(walked, floor), [], (w, h))
+
 
 class PairCountersTest(unittest.TestCase):
     def _beat(self, n: int) -> dict:
@@ -9727,6 +9872,88 @@ class ShapeQuadTest(unittest.TestCase):
                                                 any(token in line for line in page.split("\n")),
                                                 (name, key, page),
                                             )
+
+    def test_metre_lessons_follow_the_official_batch(self):
+        titles = {
+            "P2-EVY-01": ("Build and recognise one metre", "制作及认识一米", "製作及認識一米"),
+            "P2-EVY-02": ("Choose tools and measure carefully", "选量具及小心量度", "選量具及小心量度"),
+            "P2-EVY-03": ("Read and compare lengths and distances", "读取及比较长度与距离", "讀取及比較長度與距離"),
+            "P2-EVY-04": ("Record metres and centimetres", "记录米与厘米", "記錄米與厘米"),
+        }
+        scenes = {
+            "P2-EVY-01": ["lesson_hook", "measure_line", "measure_line", "steps", "lesson_takeaway"],
+            "P2-EVY-02": ["lesson_hook", "measure_line", "measure_line", "measure_line", "steps", "lesson_takeaway"],
+            "P2-EVY-03": ["lesson_hook", "measure_line", "measure_line", "measure_line", "steps", "lesson_takeaway"],
+            "P2-EVY-04": ["lesson_hook", "measure_line", "measure_line", "measure_line", "steps", "lesson_takeaway"],
+        }
+        cantonese_bits = set("嘅唔喺佢哋嚟咗")
+        from mux import caption_lines_for, caption_pages, _sentences
+
+        for name, expected in scenes.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertNotIn("format", lesson, name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            self.assertEqual(sum(int(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"], name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson["beats"][0].get("motif"), "measure", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
+            takeaway = lesson["beats"][-1]
+            self.assertTrue(takeaway.get("shown"), name)
+            self.assertLessEqual(len(takeaway.get("cues") or []), 4, name)
+            for cue in takeaway.get("cues") or []:
+                self.assertIsNotNone(takeaway_cue_picture(cue), (name, cue))
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            spoken = "".join(
+                value
+                for beat in lesson["beats"]
+                for key, value in beat.items()
+                if isinstance(value, str) and key.endswith("zh_hk") and not key.startswith("title")
+            )
+            self.assertNotIn("是", spoken, name)
+            leaked = sorted({ch for ch in cantonese if ch in LEAK})
+            self.assertEqual(leaked, [], name)
+            putonghua = _beat_lines(lesson, "zh") + lesson["title_zh"]
+            self.assertEqual(sorted({ch for ch in putonghua if ch in cantonese_bits}), [], name)
+            blob = putonghua + cantonese + _beat_lines(lesson, "en") + lesson["title_en"]
+            self.assertIsNone(__import__("re").search(r"\d+\.\d+", blob), name)
+            with caption_lines_for(lesson):
+                for beat in lesson["beats"]:
+                    for suffix in ("en", "zh", "zh_hk"):
+                        for key, value in beat.items():
+                            if not (str(key).startswith("s") and str(key).endswith("_" + suffix)):
+                                continue
+                            if not isinstance(value, str):
+                                continue
+                            for sentence in _sentences(value):
+                                pages = caption_pages(sentence)
+                                self.assertEqual(len(pages), 1, (name, key, sentence, pages))
+        first = load_lesson(P2 / "P2-EVY-01.yaml")["beats"][-1]
+        self.assertEqual(first["s3_en"], "1 m = 100 cm.")
+        self.assertEqual(
+            [cue.get("mode") for cue in first["cues"]],
+            ["ruler", "strips", "parts", "joins"],
+        )
+        third = load_lesson(P2 / "P2-EVY-03.yaml")["beats"][-1]
+        self.assertIn("walk around", third["s3_en"])
+        self.assertTrue(third["cues"][2].get("route"))
+        self.assertNotIn("route", third["cues"][1])
+        fourth = load_lesson(P2 / "P2-EVY-04.yaml")["beats"][-1]
+        self.assertIn("205", fourth["s2_en"])
+        self.assertIn("not 25", fourth["s2_en"])
+        self.assertIn("300", fourth["s3_en"])
 
     def test_construction_and_push_keep_the_corners(self):
         try:

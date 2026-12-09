@@ -959,6 +959,38 @@ def _measure_cue(spec: dict) -> tuple | None:
         if cm is None:
             return None
         return ("measure", "ruler", cm)
+    if mode == "strips":
+        count = _span(spec.get("n"), 1, 10)
+        if count is None:
+            return None
+        return ("measure", "strips", count)
+    if mode == "joins":
+        return ("measure", "joins",)
+    if mode == "metres":
+        metres = _span(spec.get("m"), 1, 8)
+        context = str(spec.get("context") or "object").strip()
+        if metres is None or context not in {"object", "distance"}:
+            return None
+        if spec.get("route"):
+            return ("measure", "metres", metres, context, True)
+        return ("measure", "metres", metres, context)
+    if mode == "parts":
+        metres, centimetres = _span(spec.get("m"), 1, 9), _span(spec.get("cm"), 0, 99)
+        if metres is None or centimetres is None:
+            return None
+        return ("measure", "parts", metres, centimetres)
+    if mode == "records":
+        values = [
+            _span(spec.get("am"), 0, 9),
+            _span(spec.get("ac"), 0, 99),
+            _span(spec.get("bm"), 0, 9),
+            _span(spec.get("bc"), 0, 99),
+        ]
+        if any(value is None for value in values):
+            return None
+        return ("measure", "records", *values)
+    if mode == "metretools":
+        return ("measure", "metretools",)
     return None
 
 
@@ -5117,12 +5149,37 @@ def _copy_ints(beat: dict, params: dict, keys: tuple[str, ...]) -> None:
             params[key] = value
 
 
+def _metre_problems(beat: dict, action: str) -> list[str]:
+    """Opt-in metre pictures. Other measure modes never reach this."""
+    if action not in {"strips", "joins", "scale", "parts", "records", "tools"}:
+        return ["measure_line metre action must be strips, joins, scale, parts, records, or tools."]
+    if beat.get("route") and action != "scale":
+        return ["measure_line route is only for a metre scale."]
+    if action == "strips" and _span(beat.get("n"), 1, 10) is None:
+        return ["measure_line strips n must be an integer from 1 to 10."]
+    if action == "scale":
+        if _span(beat.get("m"), 1, 8) is None:
+            return ["measure_line metre scale m must be an integer from 1 to 8."]
+        context = str(beat.get("context") or "object").strip()
+        if context not in {"object", "distance"}:
+            return ["measure_line metre scale context must be object or distance."]
+    if action == "parts":
+        if _span(beat.get("m"), 1, 9) is None or _span(beat.get("cm"), 0, 99) is None:
+            return ["measure_line parts need m from 1 to 9 and cm from 0 to 99."]
+    if action == "records":
+        bounds = (("am", 0, 9), ("ac", 0, 99), ("bm", 0, 9), ("bc", 0, 99))
+        if any(_span(beat.get(key), low, high) is None for key, low, high in bounds):
+            return ["measure_line records need am and bm from 0 to 9, and ac and bc from 0 to 99."]
+    return []
+
+
 class MeasureLine(SceneKind):
     """Lengths, straight distances, equal units, and a centimetre scale.
 
     Counters and shapes do not show a longer strip, a gap, or a scale.
     ``mode`` is ``length``, ``distance``, ``units``, ``scale``, ``reference``,
-    or ``tools``. Three spoken lines.
+    ``tools``, or the opt-in ``metre``. Three spoken lines. ``metre`` is
+    omitted from the cache key unless a lesson sets it.
     """
 
     name = "measure_line"
@@ -5183,7 +5240,9 @@ class MeasureLine(SceneKind):
             return []
         if mode == "tools":
             return []
-        return ["measure_line mode must be length, distance, units, scale, reference, or tools."]
+        if mode == "metre":
+            return _metre_problems(beat, action)
+        return ["measure_line mode must be length, distance, units, scale, reference, tools, or metre."]
 
     def labels(self, beat: dict, lang: str) -> dict:
         out = {
@@ -5202,6 +5261,15 @@ class MeasureLine(SceneKind):
         size = str(beat.get("size") or "").strip()
         if size:
             out["size"] = size
+        if out["mode"] == "metre":
+            _copy_ints(beat, out, ("n", "m", "am", "ac", "bm", "bc"))
+            context = str(beat.get("context") or "").strip()
+            if out["action"] == "scale":
+                out["context"] = context or "object"
+            elif context:
+                out["context"] = context
+            if beat.get("route"):
+                out["route"] = True
         return out
 
     def parameters(self, beat: dict) -> dict:
@@ -5215,6 +5283,15 @@ class MeasureLine(SceneKind):
             params["size"] = size
         if beat.get("units"):
             params["units"] = True
+        if params["mode"] == "metre":
+            _copy_ints(beat, params, ("n", "m", "am", "ac", "bm", "bc"))
+            context = str(beat.get("context") or "").strip()
+            if params["action"] == "scale":
+                params["context"] = context or "object"
+            elif context:
+                params["context"] = context
+            if beat.get("route"):
+                params["route"] = True
         return params
 
 

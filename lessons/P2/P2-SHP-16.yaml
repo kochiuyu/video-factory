@@ -1,0 +1,141 @@
+# P2-SHP-16. Mirrors MathQuiz path directions / lesson p2-turnwalk.
+# A quarter-turn to the right changes your facing. The compass directions stay put.
+# The route is two legs, north then east, and the way back is west then south.
+# An adult checks the real walk. That stays on a short slide.
+# https://github.com/kochiuyu/mathquiz p2-directions-data.js (id p2-turnwalk, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-16
+title_en: Turn, check and follow a direction
+title_zh: 转身、确认及沿方位走
+title_zh_hk: 轉身、確認及沿方位走
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: rose
+  grade: P2
+  seconds: 6
+  title_en: Turn, check and follow a direction
+  title_zh: 转身、确认及沿方位走
+  title_zh_hk: 轉身、確認及沿方位走
+  s1_en: Which way will you face, then walk?
+  s1_zh: 你面向哪一方，再怎样走？
+  s1_zh_hk: 你面向邊一方，再點樣行呀？
+
+- id: face
+  visual: animated
+  scene: shape_compass
+  mode: rose
+  part: face
+  facing: 0
+  turn: 0
+  seconds: 11
+  title_en: Quarter-turn right
+  title_zh: 向右转一转
+  title_zh_hk: 向右轉一轉
+  s1_en: Try a quarter-turn to the right. North becomes east.
+  s1_zh: 试着向右转四分之一圈。面向北，就变成面向东。
+  s1_zh_hk: 試下向右轉四分之一圈。面向北，就變成面向東。
+  s2_en: South becomes west.
+  s2_zh: 面向南，就变成面向西。
+  s2_zh_hk: 面向南，就變成面向西。
+  s3_en: Your facing changes. The compass directions stay fixed. This model gives no marks.
+  s3_zh: 你的面向变了。方位没有变。这个模型不计分。
+  s3_zh_hk: 你嘅面向變咗。方位冇變。呢個模型唔計分。
+
+- id: out
+  visual: animated
+  scene: shape_compass
+  mode: route
+  part: out
+  seconds: 11
+  title_en: North, then east
+  title_zh: 先北，再东
+  title_zh_hk: 先北，再東
+  s1_en: From O, go two small steps north to A.
+  s1_zh: 从O向北走两小步，到A。
+  s1_zh_hk: 由O向北行兩小步，到A。
+  s2_en: Stop. Turn and check east.
+  s2_zh: 停下。转身，用指南针确认东。
+  s2_zh_hk: 停低。轉身，用指南針確認東。
+  s3_en: Then go two small steps east to B. Say each leg on its own.
+  s3_zh: 再向东走两小步，到B。一段一段地说。
+  s3_zh_hk: 再向東行兩小步，到B。一段一段講。
+
+- id: back
+  visual: animated
+  scene: shape_compass
+  mode: route
+  part: back
+  seconds: 11
+  title_en: The way back
+  title_zh: 沿原路回来
+  title_zh_hk: 沿原路返嚟
+  s1_en: Trace the way back on the map.
+  s1_zh: 在图上看看回来的路。
+  s1_zh_hk: 喺圖上面睇下返嚟嘅路。
+  s2_en: Go west from B to A.
+  s2_zh: 由B向西走到A。
+  s2_zh_hk: 由B向西行到A。
+  s3_en: Then go south from A to O.
+  s3_zh: 再由A向南走到O。
+  s3_zh_hk: 再由A向南行到O。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: With an adult
+  kicker_zh: 和成人一起
+  kicker_zh_hk: 同成人一齊
+  title_en: Walk, then stop
+  title_zh: 走走停停
+  title_zh_hk: 行行停停
+  step1_en: Adult checks
+  step1_zh: 成人先看路
+  step1_zh_hk: 成人先睇路
+  step2_en: Stop, then look
+  step2_zh: 先停再看
+  step2_zh_hk: 先停再睇
+  step3_en: Name each leg
+  step3_zh: 一段一段说
+  step3_zh_hk: 一段一段講
+  s1_en: An adult checks a short safe route first.
+  s1_zh: 成人先看一条短的安全路线。
+  s1_zh_hk: 成人先睇一條短嘅安全路線。
+  s2_en: Stop before you look down at the compass.
+  s2_zh: 先停下，再低头看指南针。
+  s2_zh_hk: 先停低，再低頭睇指南針。
+  s3_en: Walk north, then east. Then say the way back.
+  s3_zh: 先向北走，再向东走。再说回来的路。
+  s3_zh_hk: 先向北行，再向東行。再講返嚟嘅路。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Turn, check and follow a direction
+  title_zh: 转身、确认及沿方位走
+  title_zh_hk: 轉身、確認及沿方位走
+  cues:
+  - kind: face
+    facing: 1
+    turn: 0
+  - kind: route
+    part: out
+  - kind: route
+    part: back
+  s1_en: A quarter-turn to the right takes north to east.
+  s1_zh: 向右转四分之一圈。北就变成东。
+  s1_zh_hk: 向右轉四分之一圈。北就變成東。
+  s2_en: From O go north to A. Then go east to B.
+  s2_zh: 从O向北到A。再向东到B。
+  s2_zh_hk: 由O向北到A。再向東到B。
+  s3_en: Come back west from B to A. Then go south to O.
+  s3_zh: 由B向西回到A。再由A向南回到O。
+  s3_zh_hk: 由B向西返到A。再由A向南返到O。

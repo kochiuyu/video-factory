@@ -3,6 +3,14 @@
 ``turn`` on these pictures is a quarter-turn of the model, not a degree measure.
 Zero keeps north at the top of the page. One quarter turns the north arrow to
 the right. Letters stay upright. Manim is imported only when a picture is built.
+
+Opt-in pictures, used only when a lesson asks for them:
+
+- A map ``part`` of ``start`` rings the object you start from. ``reverse``
+  rings P instead of O. The points themselves stay put.
+- A rose ``part`` of ``face`` adds a facing arrow. The compass labels do not
+  turn with it.
+- ``mode`` ``route`` draws O, A, and B. North stays at the top of the page.
 """
 
 from __future__ import annotations
@@ -45,6 +53,14 @@ def _init(board):
     board.vf_o = None
     board.vf_p = None
     board.vf_pairs = []
+    board.vf_shift = []
+    board.vf_ring = None
+    board.vf_finger = None
+    board.vf_facing = None
+    board.vf_return = []
+    board.vf_outbound = []
+    board.vf_a = None
+    board.vf_b = None
     return board
 
 
@@ -106,7 +122,7 @@ def _vec(index: int) -> tuple[float, float]:
     return _DIRS[index % 4]
 
 
-def _arrow(start, end, color=NAVY, width=8):
+def _arrow(start, end, color=NAVY, width=8, head_size=None):
     """A shaft plus a head. The shaft is the measurable direction."""
     from manim import Line, Polygon, VGroup
 
@@ -116,7 +132,7 @@ def _arrow(start, end, color=NAVY, width=8):
     length = math.hypot(dx, dy) or 1.0
     ux, uy = dx / length, dy / length
     px, py = -uy, ux
-    head = min(0.22, length * 0.38)
+    head = min(0.22, length * 0.38) if head_size is None else head_size
     wide = head * 0.55
     base = _pt(ex - ux * head, ey - uy * head)
     shaft = Line(start, base, color=color, stroke_width=width)
@@ -444,6 +460,51 @@ def _page(half_w: float, half_h: float):
     return group
 
 
+def _arm_map_turn(board, north, link, p_vis, p_label, o_label, o_vis, n_label, tail, turn, half_w, half_h):
+    """Quarter-turns of the N arrow and of P. The page edge stays put.
+
+    The same moves the existing map ``turn`` part already uses. A start
+    picture calls this only when it also turns.
+    """
+    from manim import VGroup
+
+    theta = -math.radians(90 * turn)
+    tail_dot = _hub(_pt(*tail))
+    board.add(tail_dot)
+    board.vf_pivots = [(VGroup(north), tail_dot), (VGroup(link, p_vis), o_vis)]
+    board.vf_orbits = [(p_label, o_vis), (o_label, o_vis)]
+    end = _n_center(n_label, tail, turn, half_w, half_h)
+    end_mark = _hub(_pt(*end))
+    end_mark.set_opacity(0)
+    board.add(end_mark)
+    board.vf_moves = [(n_label, end_mark)]
+    board.vf_spin = theta
+    board.vf_spin_step = 0
+    return theta
+
+
+def _clear_of(label, at, radius: float, half_w: float, half_h: float) -> None:
+    """Push a letter off a ring, and keep it on the page."""
+    cx = float(label.get_center()[0])
+    cy = float(label.get_center()[1])
+    vx, vy = cx - float(at[0]), cy - float(at[1])
+    dist = math.hypot(vx, vy) or 1.0
+    need = radius + max(float(label.width), float(label.height)) / 2 + 0.14
+    if dist < need:
+        label.move_to(_pt(float(at[0]) + vx / dist * need, float(at[1]) + vy / dist * need))
+    if _box_inside(label, half_w, half_h, 0.05):
+        return
+    # The far side of the point, still outside the ring.
+    label.move_to(_pt(float(at[0]) - vx / dist * need, float(at[1]) - vy / dist * need))
+
+
+def _approach(start, end, frac: float = 0.58):
+    """A point along the segment, short of the far dot and its letter."""
+    sx, sy = float(start[0]), float(start[1])
+    ex, ey = float(end[0]), float(end[1])
+    return _pt(sx + (ex - sx) * frac, sy + (ey - sy) * frac)
+
+
 def map_picture(labels: dict, write, floor: float, *, cue: bool = False):
     """A page, an N arrow, and points O and P.
 
@@ -472,7 +533,7 @@ def map_picture(labels: dict, write, floor: float, *, cue: bool = False):
     tail = (half_w - inset, half_h - inset)
     arrow_len = 0.52 if cue else min(0.64 * fit, inset * 0.75)
     arrow_len = max(arrow_len, 0.34)
-    show_quarter = 0 if (not cue and part == "turn") else turn
+    show_quarter = 0 if (not cue and turn and part in {"turn", "start"}) else turn
     north_vec = _vec(show_quarter)
     north = _arrow(
         _pt(*tail),
@@ -545,30 +606,83 @@ def map_picture(labels: dict, write, floor: float, *, cue: bool = False):
     board.vf_o = o_vis
     board.vf_p = p_vis
     board.vf_hub = o_vis
-    if part == "look" or cue:
+    if part == "look" or (cue and part != "start"):
         if not cue:
             board.vf_mid.extend((o_vis, o_label))
             board.vf_later.extend((p_vis, p_label, link))
     elif part == "turn" and turn:
-        theta = -math.radians(90 * turn)
-        arrow_group = VGroup(north)
-        p_group = VGroup(link, p_vis)
-        tail_dot = _hub(_pt(*tail))
-        board.add(tail_dot)
-        board.vf_pivots = [(arrow_group, tail_dot), (p_group, o_vis)]
         # O and P turn with the ray. N slides to a seat that stays inside
         # the page; orbiting it would park the letter on the gold edge.
-        board.vf_orbits = [(p_label, o_vis), (o_label, o_vis)]
-        end = _n_center(n_label, tail, turn, half_w, half_h)
-        end_mark = _hub(_pt(*end))
-        end_mark.set_opacity(0)
-        board.add(end_mark)
-        board.vf_moves = [(n_label, end_mark)]
-        board.vf_spin = theta
         # The first line turns the page's arrow. The picture then holds.
-        board.vf_spin_step = 0
+        _arm_map_turn(
+            board, north, link, p_vis, p_label, o_label, o_vis, n_label,
+            tail, turn, half_w, half_h,
+        )
     elif part == "model":
         board.vf_mid.extend((o_vis, o_label, p_vis, p_label, link))
+    elif part == "start":
+        # Same O and P either way. The ring marks where you start. A finger
+        # then travels toward the other object. Neither point is moved.
+        reverse = bool(labels.get("reverse"))
+        if cue:
+            # The page is already turned. A second spin would point N the wrong way.
+            ring_at = p_vis.get_center() if reverse else o_vis.get_center()
+            ring = Circle(radius=0.16, stroke_color=GREEN, stroke_width=7, fill_opacity=0)
+            ring.move_to(ring_at)
+            ring.set_z_index(4)
+            if turn:
+                north.set_color(GOLD)
+                n_label.set_color(GOLD)
+            _park(p_label, [n_label, o_label, o_vis, p_vis, ring], half_w, half_h)
+            _park(o_label, [n_label, p_label, o_vis, p_vis, ring], half_w, half_h)
+            board.vf_ring = ring
+            extras = [ring]
+            board.add(page, north, n_label, link, o_vis, p_vis, o_label, p_label, *extras)
+            board.vf_share = "map"
+            return board
+        theta = 0.0
+        if turn:
+            theta = _arm_map_turn(
+                board, north, link, p_vis, p_label, o_label, o_vis, n_label,
+                tail, turn, half_w, half_h,
+            )
+            board.vf_colors.append((VGroup(north, n_label), GOLD))
+            board.vf_color_step = 1
+        end_p = _orbit(p_at, o_at, theta) if turn else p_at
+        for at in (o_at, p_at, end_p):
+            pad = Circle(radius=0.22, stroke_width=0, fill_opacity=0)
+            pad.move_to(at)
+            pad.set_opacity(0)
+            board.add(pad)
+        ring_at = end_p if reverse else o_at
+        # Stroke only. set_opacity would fill the ring and hide the point.
+        ring = Circle(radius=0.16, stroke_color=GREEN, stroke_width=7, fill_opacity=0)
+        ring.set_stroke(opacity=0)
+        ring.move_to(ring_at)
+        ring.set_z_index(4)
+        board.vf_ring = ring
+        board.vf_reference = ring
+        for label, at in ((o_label, o_at), (p_label, p_at)):
+            _clear_of(label, at, 0.16, half_w, half_h)
+        board.vf_stroke_in = [(2 if turn else 1, ring)]
+        extras = [*extras, ring]
+        if not turn:
+            origin = end_p if reverse else o_at
+            goal = o_at if reverse else end_p
+            finger = Circle(radius=0.075, stroke_width=0, fill_color=GREEN, fill_opacity=1)
+            finger.move_to(origin)
+            finger.set_opacity(0)
+            finger.set_z_index(6)
+            # Sit just above the line so the stroke does not hide the fingertip.
+            along = _approach(origin, goal, 0.48)
+            dest = _hub(_pt(along[0], along[1] + 0.16))
+            dest.set_opacity(0)
+            board.add(dest)
+            board.vf_finger = finger
+            # One animation fades and moves it. A second animation on the
+            # same dot would drop the fade.
+            board.vf_shift.append((2, finger, dest))
+            extras = [*extras, finger]
     board.add(page, north, n_label, link, o_vis, p_vis, o_label, p_label, *extras)
     if cue:
         board.vf_mid = []
@@ -607,12 +721,283 @@ def rose_cue(turn: int, write, floor: float, names: list[str]):
     return picture
 
 
-def map_cue(direction: int, turn: int, write, floor: float):
+def _park(label, avoid, half_w: float, half_h: float) -> None:
+    """Slide a letter off a neighbour. Leave it when it is already clear."""
+    home = label.get_center()
+    blocked = [mob for mob in avoid if mob is not None]
+
+    def clear() -> bool:
+        if not _box_inside(label, half_w, half_h, 0.04):
+            return False
+        return not any(_boxes_overlap(label, mob, 0.12) for mob in blocked)
+
+    if clear():
+        return
+    for dist in (0.16, 0.28, 0.42, 0.58):
+        for step in range(8):
+            ang = step * math.pi / 4
+            label.move_to(_pt(float(home[0]) + math.cos(ang) * dist, float(home[1]) + math.sin(ang) * dist))
+            if clear():
+                return
+    label.move_to(home)
+
+
+def map_cue(direction: int, turn: int, write, floor: float, reverse: bool = False, start: bool = False):
+    if start:
+        picture = map_picture(
+            {"direction": direction, "turn": turn, "part": "start", "reverse": reverse},
+            write,
+            floor,
+            cue=True,
+        )
+        picture.vf_share = "map"
+        return picture
     picture = map_picture(
         {"direction": direction, "turn": turn, "part": "look"},
         write,
         floor,
         cue=True,
     )
+    if reverse:
+        from manim import Circle
+
+        ring = Circle(radius=0.14, stroke_color=GREEN, stroke_width=6, fill_opacity=0)
+        ring.move_to(picture.vf_p.get_center())
+        ring.set_z_index(4)
+        picture.add(ring)
+        picture.vf_ring = ring
     picture.vf_share = "map"
+    return picture
+
+
+def _rose_ready(labels: dict, write, floor: float, *, cue: bool):
+    """A rose with every letter already showing. No walk and no paper turn."""
+    shown = dict(labels)
+    shown["part"] = "names"
+    picture = rose_picture(shown, write, floor, cue=cue)
+    for mob in picture.vf_labels:
+        mob.set_opacity(1)
+    picture.vf_mid = []
+    picture.vf_later = []
+    picture.vf_walk = None
+    picture.vf_spin = 0.0
+    picture.vf_pivots = []
+    picture.vf_moves = []
+    return picture
+
+
+def _facing_arrow(screen: int, tip: float, *, cue: bool = False):
+    """Green facing arrow, distinct from the gold north arm.
+
+    The teaching arrow stays shorter than the north arm. A takeaway rose is
+    small, and that short arrow disappears inside the hub, so the cue arrow
+    starts outside the ring and runs past the compass arm.
+    """
+    from manim import Circle, VGroup
+
+    dx, dy = _vec(screen)
+    if cue:
+        # Past the compass point, short of the letter on that arm.
+        length = tip * 1.08
+        start = tip * 0.62
+        width = 6
+        person_r = 0.045
+        head_size = tip * 0.48
+    else:
+        length = max(0.28, tip * 0.58)
+        start = 0.0
+        width = 12
+        person_r = 0.11
+        head_size = None
+    arrow = _arrow(
+        _pt(dx * start, dy * start),
+        _pt(dx * length, dy * length),
+        GREEN,
+        width,
+        head_size,
+    )
+    person = Circle(radius=person_r, stroke_color=NAVY, stroke_width=3, fill_color=GREEN, fill_opacity=1)
+    person.move_to(_pt(0, 0))
+    person.set_z_index(6)
+    for piece in arrow.get_family():
+        piece.set_z_index(9)
+    arrow.set_z_index(9)
+    group = VGroup(arrow, person)
+    group.vf_shaft = arrow.vf_shaft
+    return group
+
+
+def face_picture(labels: dict, write, floor: float, *, cue: bool = False):
+    """Compass labels stay fixed. The facing arrow is a separate green mark."""
+    turn = int(labels.get("turn") or 0) % 4
+    facing = int(labels.get("facing") or 0) % 4
+    picture = _rose_ready(labels, write, floor, cue=cue)
+    north_len = 0.62
+    shaft = picture.vf_north.vf_shaft
+    north_len = math.hypot(
+        float(shaft.get_end()[0] - shaft.get_start()[0]),
+        float(shaft.get_end()[1] - shaft.get_start()[1]),
+    ) or north_len
+    reach = north_len
+    head = getattr(picture.vf_north, "vf_head", None)
+    if head is not None:
+        reach = math.hypot(float(head[0]), float(head[1])) or north_len
+    screen = (facing + turn) % 4
+    # The teaching arrow is sized from the north shaft, so it stays shorter
+    # than that arm. The cue is sized from the arrowhead, so it clears it.
+    arrow = _facing_arrow(screen, reach if cue else north_len, cue=cue)
+    picture.vf_facing = arrow
+    picture.vf_face_dir = screen
+    picture.vf_rose_turn = turn
+    picture.vf_lines = list(picture.vf_lines) + [arrow.vf_shaft]
+    picture.add(arrow)
+    picture.vf_share = "face"
+    return picture
+
+
+def face_cue(facing: int, turn: int, write, floor: float, names: list[str]):
+    picture = face_picture(
+        {
+            "part": "face",
+            "turn": int(turn) % 4,
+            "facing": int(facing) % 4,
+            "names": names,
+            "letters": ["N", "E", "S", "W"],
+        },
+        write,
+        floor,
+        cue=True,
+    )
+    return picture
+
+
+def _leg(start, end, color, width=8):
+    """An arrow that stops short of both dots, so the letters stay clear."""
+    sx, sy = float(start[0]), float(start[1])
+    ex, ey = float(end[0]), float(end[1])
+    dx, dy = ex - sx, ey - sy
+    length = math.hypot(dx, dy) or 1.0
+    ux, uy = dx / length, dy / length
+    gap = min(0.16, length * 0.18)
+    return _arrow(
+        _pt(sx + ux * gap, sy + uy * gap),
+        _pt(ex - ux * gap, ey - uy * gap),
+        color,
+        width,
+    )
+
+
+def route_picture(labels: dict, write, floor: float, *, cue: bool = False):
+    """O to A north, then A to B east. The return sits beside those legs.
+
+    North stays at the top of the page. There is no line from O to B, so
+    the route is not one diagonal.
+    """
+    from manim import Circle, VGroup
+
+    part = str(labels.get("part") or "out")
+    board = _init(VGroup())
+    half_w, half_h = (1.55, 1.25) if cue else (2.35, 1.72)
+    if not cue:
+        cap, room = _room_box()
+        fit = min(1.0, cap / (half_w * 2.2), room / (half_h * 2.2))
+        half_w *= fit
+        half_h *= fit
+    page = _page(half_w, half_h)
+    board.vf_page = page
+    board.vf_page_top = page.vf_top
+    inset = min(0.85 if cue else 1.05, half_w * 0.42, half_h * 0.38)
+    tail = (half_w - inset, half_h - inset * 0.85)
+    arrow_len = max(0.34, min(0.5, inset * 0.7))
+    north = _arrow(_pt(*tail), _pt(tail[0], tail[1] + arrow_len), NAVY, 12)
+    n_label = _word(write, "N", floor, NAVY)
+    _seat_n(n_label, tail, 0, half_w, half_h)
+    # O, A, B stay in this order on every route beat. A is north of O.
+    # B is east of A, and stops short of the compass so B and N stay apart.
+    # The return is offset so both strokes stay visible.
+    span_n = min(half_h * 0.62, 1.2)
+    ox = min(-0.15, tail[0] - 1.7)
+    oy = min(-0.15, tail[1] - span_n - 0.35)
+    o_at = _pt(ox, oy)
+    a_at = _pt(ox, oy + span_n)
+    b_x = min(ox + min(half_w * 0.5, 1.15), tail[0] - 0.95)
+    if b_x < ox + 0.55:
+        b_x = ox + 0.55
+    b_at = _pt(b_x, a_at[1])
+    offset = 0.22
+
+    def dot(at, fill):
+        mark = Circle(radius=0.08, stroke_color=NAVY, stroke_width=3, fill_color=fill, fill_opacity=1)
+        mark.move_to(at)
+        mark.set_z_index(5)
+        return mark
+
+    o_vis = dot(o_at, GREEN)
+    a_vis = dot(a_at, GOLD)
+    b_vis = dot(b_at, GOLD)
+    o_label = _word(write, "O", floor, NAVY)
+    a_label = _word(write, "A", floor, NAVY)
+    b_label = _word(write, "B", floor, NAVY)
+    o_label.move_to(_pt(ox - 0.34, oy))
+    a_label.move_to(_pt(ox - 0.38, a_at[1]))
+    # B sits above the east leg, clear of the return stroke underneath it.
+    b_label.move_to(_pt(b_x, a_at[1] + 0.4))
+    # N sits on the left of its arrow, clear of B and under the gold edge.
+    n_label.move_to(_pt(tail[0] - 0.34, tail[1] + arrow_len * 0.35))
+    if not _box_inside(n_label, half_w, half_h, 0.08) or _boxes_overlap(n_label, b_label, 0.08):
+        _seat_n(n_label, tail, 0, half_w, half_h)
+    for label, mark in ((o_label, o_vis), (a_label, a_vis), (b_label, b_vis)):
+        if _boxes_overlap(label, mark, 0.04):
+            label.shift((0, -0.24, 0))
+    north_leg = _leg(o_at, a_at, NAVY, 8)
+    east_leg = _leg(a_at, b_at, NAVY, 8)
+    # Return sits east of the north leg and south of the east leg.
+    west_leg = _leg(_pt(b_at[0], b_at[1] - offset), _pt(a_at[0] + offset, a_at[1] - offset), GREEN, 8)
+    south_leg = _leg(_pt(a_at[0] + offset, a_at[1] - offset), _pt(o_at[0] + offset, o_at[1]), GREEN, 8)
+    board.vf_north = north
+    board.vf_north_label = n_label
+    board.vf_o = o_vis
+    board.vf_a = a_vis
+    board.vf_b = b_vis
+    board.vf_hub = o_vis
+    board.vf_outbound = [north_leg, east_leg]
+    board.vf_return = [west_leg, south_leg]
+    board.vf_lines = [north.vf_shaft, north_leg.vf_shaft, east_leg.vf_shaft, west_leg.vf_shaft, south_leg.vf_shaft, page.vf_top]
+    board.vf_labels = [n_label, o_label, a_label, b_label]
+    # Both pictures include the return strokes, so scaling does not move
+    # O, A, or B between the outward beat and the way back.
+    for mob in board.vf_return:
+        mob.set_opacity(0)
+    show_return = cue and part == "back"
+    if show_return:
+        for mob in board.vf_return:
+            mob.set_opacity(1)
+    # Three spoken lines. Out: the north leg, the compass check, then east.
+    # Back: hold the route, then west, then south.
+    board.vf_route_steps = [[], [], []]
+    board.vf_route_gold = None
+    if not cue and part == "out":
+        for mob in (north_leg, a_vis, a_label):
+            mob.set_opacity(0)
+        for mob in (east_leg, b_vis, b_label):
+            mob.set_opacity(0)
+        board.vf_route_steps = [
+            [north_leg, a_vis, a_label],
+            [],
+            [east_leg, b_vis, b_label],
+        ]
+        board.vf_route_gold = (1, VGroup(north, n_label))
+    elif not cue and part == "back":
+        board.vf_route_steps = [[], [west_leg], [south_leg]]
+    board.add(
+        page, north, n_label,
+        north_leg, east_leg, west_leg, south_leg,
+        o_vis, a_vis, b_vis, o_label, a_label, b_label,
+    )
+    board.vf_share = "route"
+    return board
+
+
+def route_cue(part: str, write, floor: float):
+    picture = route_picture({"part": part}, write, floor, cue=True)
     return picture

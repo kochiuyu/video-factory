@@ -1,0 +1,153 @@
+# P2-SHP-15. Mirrors MathQuiz path directions / lesson p2-realcompass.
+# A screen cannot measure a real compass. The first and third beats are slides.
+# The rose only names the four directions for the cards. It is not a reading.
+# Do not say that a colour marks the north end.
+# https://github.com/kochiuyu/mathquiz p2-directions-data.js (id p2-realcompass, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-15
+title_en: Measure with a real compass
+title_zh: 用真指南针量方位
+title_zh_hk: 用真指南針量方位
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: rose
+  grade: P2
+  seconds: 6
+  title_en: Measure with a real compass
+  title_zh: 用真指南针量方位
+  title_zh_hk: 用真指南針量方位
+  s1_en: How do you find north with a real compass?
+  s1_zh: 真指南针怎样找出北方？
+  s1_zh_hk: 真指南針點樣搵出北方呀？
+
+- id: needle
+  visual: steps
+  layout: rows
+  seconds: 11
+  kicker_en: A real compass
+  kicker_zh: 真指南针
+  kicker_zh_hk: 真指南針
+  title_en: Find the north end
+  title_zh: 找出指北一端
+  title_zh_hk: 搵出指北一端
+  step1_en: North end
+  step1_zh: 指北一端
+  step1_zh_hk: 指北一端
+  step2_en: Hold it flat
+  step2_zh: 拿平
+  step2_zh_hk: 攞平
+  s1_en: Find the end of the needle that points north.
+  s1_zh: 找出指针指向北方的那一端。
+  s1_zh_hk: 搵出指針指向北方嗰一端。
+  s2_en: A compass works best when you hold it flat.
+  s2_zh: 指南针拿平，最好用。
+  s2_zh_hk: 指南針攞平，最好用。
+
+- id: cards
+  visual: animated
+  scene: shape_compass
+  mode: rose
+  part: names
+  turn: 0
+  seconds: 11
+  title_en: North, then the others
+  title_zh: 先找北，再找三方
+  title_zh_hk: 先搵北，再搵三方
+  s1_en: Find north. Then find east, south, and west.
+  s1_zh: 先找北。再找东、南、西。
+  s1_zh_hk: 先搵北。再搵東、南、西。
+  s2_en: Put N, E, S, and W cards in the directions you measured.
+  s2_zh: 把N、E、S、W卡片，放在量出的方位上。
+  s2_zh_hk: 將N、E、S、W卡，放喺量出嘅方位上。
+  s3_en: Turn your body and check again. North in the room stays put.
+  s3_zh: 转个身，再查一次。房间的北没有变。
+  s3_zh_hk: 轉個身，再查一次。房入面嘅北冇變。
+
+- id: settle
+  visual: steps
+  layout: rows
+  seconds: 11
+  kicker_en: A real compass
+  kicker_zh: 真指南针
+  kicker_zh_hk: 真指南針
+  title_en: Wait for the needle
+  title_zh: 等指针停下
+  title_zh_hk: 等指針停低
+  step1_en: Let it stop
+  step1_zh: 等它停下
+  step1_zh_hk: 等佢停低
+  step2_en: Away from metal
+  step2_zh: 离开金属
+  step2_zh_hk: 離開金屬
+  step3_en: Look again
+  step3_zh: 再看一次
+  step3_zh_hk: 再睇一次
+  s1_en: If the needle keeps moving, wait until it stops.
+  s1_zh: 如果指针还在动，等它停下来。
+  s1_zh_hk: 如果指針仲喺度郁，等佢停低。
+  s2_en: Metal nearby can change what the needle shows.
+  s2_zh: 附近的金属，会改变指针的方向。
+  s2_zh_hk: 附近嘅金屬，會改變指針嘅方向。
+  s3_en: Move away from the metal, then look again.
+  s3_zh: 离开金属，再看一次。
+  s3_zh_hk: 離開金屬，再睇一次。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: With an adult
+  kicker_zh: 和成人一起
+  kicker_zh_hk: 同成人一齊
+  title_en: Measure, then check
+  title_zh: 量完再查
+  title_zh_hk: 量完再查
+  step1_en: Real compass
+  step1_zh: 真指南针
+  step1_zh_hk: 真指南針
+  step2_en: Four cards
+  step2_zh: 四张方位卡
+  step2_zh_hk: 四張方位卡
+  step3_en: Turn and check
+  step3_zh: 转身再查
+  step3_zh_hk: 轉身再查
+  s1_en: With an adult, use a real compass to find north.
+  s1_zh: 和成人一起，用真指南针找出北方。
+  s1_zh_hk: 同成人一齊，用真指南針搵出北方。
+  s2_en: Place cards for north, east, south, and west.
+  s2_zh: 把北、东、南、西的卡片放好。
+  s2_zh_hk: 將北、東、南、西嘅卡放好。
+  s3_en: Turn your body and check again. The room's north stays put.
+  s3_zh: 转个身，再查一次。房间的北还在原处。
+  s3_zh_hk: 轉個身，再查一次。房入面嘅北仲喺原處。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Measure with a real compass
+  title_zh: 用真指南针量方位
+  title_zh_hk: 用真指南針量方位
+  cues:
+  - kind: rose
+    turn: 0
+  - kind: rose
+    turn: 0
+  - kind: rose
+    turn: 0
+  s1_en: Find the end that points north. Hold the compass flat.
+  s1_zh: 找出指向北方的一端。把指南针拿平。
+  s1_zh_hk: 搵出指向北方嗰一端。將指南針攞平。
+  s2_en: Find north, then east, south, and west.
+  s2_zh: 先找北，再找东、南、西。
+  s2_zh_hk: 先搵北，再搵東、南、西。
+  s3_en: Wait for the needle to stop. Metal nearby can change it.
+  s3_zh: 等指针停下。附近的金属会改变它。
+  s3_zh_hk: 等指針停低。附近嘅金屬會改變佢。

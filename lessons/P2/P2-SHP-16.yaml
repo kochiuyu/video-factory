@@ -136,6 +136,6 @@ beats:
   s2_en: From O go north to A. Then go east to B.
   s2_zh: 从O向北到A。再向东到B。
   s2_zh_hk: 由O向北到A。再向東到B。
-  s3_en: Come back west to A. Then go south to O.
+  s3_en: Come back west from B to A. Then go south to O.
   s3_zh: 由B向西回到A。再由A向南回到O。
   s3_zh_hk: 由B向西返到A。再由A向南返到O。

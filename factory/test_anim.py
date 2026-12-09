@@ -8639,6 +8639,16 @@ class ShapeDirectionTest(unittest.TestCase):
                 self.assertGreaterEqual(abs(shown[1][1]), 20)
                 self.assertTrue(shown[1][2])
                 self.assertEqual(shown[2], ("constructs",))
+            if name == "P2-SHP-14":
+                shown = [takeaway_cue_picture(cue) for cue in lesson["beats"][-1]["cues"]]
+                self.assertEqual(shown[2], ("map", 1, 3, False, "start"))
+                self.assertTrue(lesson["beats"][3].get("reverse"))
+            if name == "P2-SHP-16":
+                self.assertEqual(
+                    lesson["beats"][-1]["s3_en"],
+                    "Come back west from B to A. Then go south to O.",
+                )
+                self.assertNotIn("from B", lesson["beats"][-1]["s3_zh"])
             if name == "P2-SHP-11":
                 distance = [beat for beat in lesson["beats"] if beat.get("scene") == "shape_distance"]
                 self.assertEqual([beat.get("foot") for beat in distance], [1, 1, 1])

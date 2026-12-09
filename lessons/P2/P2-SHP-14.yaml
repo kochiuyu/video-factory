@@ -141,7 +141,7 @@ beats:
   - kind: map
     direction: 1
     turn: 3
-    reverse: true
+    reverse: false
     start: true
   s1_en: Say the whole sentence. P is east of O. Start at O.
   s1_zh: 说完整句。P在O的东面。从O看起。

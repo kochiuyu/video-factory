@@ -122,7 +122,7 @@ def _vec(index: int) -> tuple[float, float]:
     return _DIRS[index % 4]
 
 
-def _arrow(start, end, color=NAVY, width=8):
+def _arrow(start, end, color=NAVY, width=8, head_size=None):
     """A shaft plus a head. The shaft is the measurable direction."""
     from manim import Line, Polygon, VGroup
 
@@ -132,7 +132,7 @@ def _arrow(start, end, color=NAVY, width=8):
     length = math.hypot(dx, dy) or 1.0
     ux, uy = dx / length, dy / length
     px, py = -uy, ux
-    head = min(0.22, length * 0.38)
+    head = min(0.22, length * 0.38) if head_size is None else head_size
     wide = head * 0.55
     base = _pt(ex - ux * head, ey - uy * head)
     shaft = Line(start, base, color=color, stroke_width=width)
@@ -786,17 +786,42 @@ def _rose_ready(labels: dict, write, floor: float, *, cue: bool):
     return picture
 
 
-def _facing_arrow(screen: int, tip: float):
-    """Green facing arrow, shorter than the gold north arm, with a person dot."""
+def _facing_arrow(screen: int, tip: float, *, cue: bool = False):
+    """Green facing arrow, distinct from the gold north arm.
+
+    The teaching arrow stays shorter than the north arm. A takeaway rose is
+    small, and that short arrow disappears inside the hub, so the cue arrow
+    starts outside the ring and runs past the compass arm.
+    """
     from manim import Circle, VGroup
 
     dx, dy = _vec(screen)
-    length = max(0.28, tip * 0.58)
-    arrow = _arrow(_pt(0, 0), _pt(dx * length, dy * length), GREEN, 12)
-    person = Circle(radius=0.11, stroke_color=NAVY, stroke_width=3, fill_color=GREEN, fill_opacity=1)
+    if cue:
+        # Past the compass point, short of the letter on that arm.
+        length = tip * 1.08
+        start = tip * 0.62
+        width = 6
+        person_r = 0.045
+        head_size = tip * 0.48
+    else:
+        length = max(0.28, tip * 0.58)
+        start = 0.0
+        width = 12
+        person_r = 0.11
+        head_size = None
+    arrow = _arrow(
+        _pt(dx * start, dy * start),
+        _pt(dx * length, dy * length),
+        GREEN,
+        width,
+        head_size,
+    )
+    person = Circle(radius=person_r, stroke_color=NAVY, stroke_width=3, fill_color=GREEN, fill_opacity=1)
     person.move_to(_pt(0, 0))
-    person.set_z_index(8)
-    arrow.set_z_index(7)
+    person.set_z_index(6)
+    for piece in arrow.get_family():
+        piece.set_z_index(9)
+    arrow.set_z_index(9)
     group = VGroup(arrow, person)
     group.vf_shaft = arrow.vf_shaft
     return group
@@ -807,15 +832,20 @@ def face_picture(labels: dict, write, floor: float, *, cue: bool = False):
     turn = int(labels.get("turn") or 0) % 4
     facing = int(labels.get("facing") or 0) % 4
     picture = _rose_ready(labels, write, floor, cue=cue)
-    # The north arm's length is the rose tip. The facing arrow stays inside it.
     north_len = 0.62
     shaft = picture.vf_north.vf_shaft
     north_len = math.hypot(
         float(shaft.get_end()[0] - shaft.get_start()[0]),
         float(shaft.get_end()[1] - shaft.get_start()[1]),
     ) or north_len
+    reach = north_len
+    head = getattr(picture.vf_north, "vf_head", None)
+    if head is not None:
+        reach = math.hypot(float(head[0]), float(head[1])) or north_len
     screen = (facing + turn) % 4
-    arrow = _facing_arrow(screen, north_len)
+    # The teaching arrow is sized from the north shaft, so it stays shorter
+    # than that arm. The cue is sized from the arrowhead, so it clears it.
+    arrow = _facing_arrow(screen, reach if cue else north_len, cue=cue)
     picture.vf_facing = arrow
     picture.vf_face_dir = screen
     picture.vf_rose_turn = turn

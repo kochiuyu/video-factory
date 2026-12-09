@@ -1,0 +1,158 @@
+# P2-SHP-18. Mirrors MathQuiz path quads / lesson p2-quadsides.
+# Four segments close a shape. Adjacent sides share a corner.
+# Opposite sides do not. A turn is the same labelled ABCD.
+# https://github.com/kochiuyu/mathquiz p2-quads-data.js (id p2-quadsides, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-18
+title_en: "Four sides: adjacent and opposite"
+title_zh: 四条边：邻边与对边
+title_zh_hk: 四條邊：鄰邊與對邊
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: quad
+  grade: P2
+  seconds: 6
+  title_en: "Four sides: adjacent and opposite"
+  title_zh: 四条边：邻边与对边
+  title_zh_hk: 四條邊：鄰邊與對邊
+  s1_en: Which sides share a corner?
+  s1_zh: 哪些边共用一个角？
+  s1_zh_hk: 邊啲邊共用一個角呀？
+
+- id: close
+  visual: animated
+  scene: flat_shape
+  part: outline
+  seconds: 11
+  title_en: Close the shape
+  title_zh: 围成图形
+  title_zh_hk: 圍成圖形
+  s1_en: Join four line segments end to end.
+  s1_zh: 把四条线段首尾相接。
+  s1_zh_hk: 將四條線段首尾相接。
+  s2_en: Close the shape. Leave no gap.
+  s2_zh: 围成图形。不要留空隙。
+  s2_zh_hk: 圍成圖形。唔好留空隙。
+  s3_en: Do not cross the sides. They need not match.
+  s3_zh: 边不要交叉。各边不必一样长。
+  s3_zh_hk: 邊唔好交叉。各邊唔使一樣長。
+
+- id: adjacent
+  visual: animated
+  scene: flat_shape
+  part: sides
+  w: 140
+  h: 90
+  a: 65
+  turn: 0
+  labels: true
+  highlight: [0, 1]
+  also: [3]
+  seconds: 11
+  title_en: Neighbours of AB
+  title_zh: AB的邻边
+  title_zh_hk: AB嘅鄰邊
+  s1_en: In ABCD, look at side AB.
+  s1_zh: 在ABCD里，看边AB。
+  s1_zh_hk: 喺ABCD入面，睇邊AB。
+  s2_en: AB and BC share corner B. They are adjacent.
+  s2_zh: AB和BC共用角B。它们是邻边。
+  s2_zh_hk: AB同BC共用角B。佢哋係鄰邊。
+  s3_en: AB and DA share corner A. Point to both neighbours.
+  s3_zh: AB和DA共用角A。指出两条邻边。
+  s3_zh_hk: AB同DA共用角A。指出兩條鄰邊。
+
+- id: opposite
+  visual: animated
+  scene: flat_shape
+  part: sides
+  w: 140
+  h: 90
+  a: 65
+  turn: 70
+  labels: true
+  highlight: [0, 2]
+  also: [1, 3]
+  seconds: 11
+  title_en: Opposite sides
+  title_zh: 对边
+  title_zh_hk: 對邊
+  s1_en: AB and CD do not share a corner.
+  s1_zh: AB和CD没有共用的角。
+  s1_zh_hk: AB同CD冇共用嘅角。
+  s2_en: They are opposite. BC and DA are the other pair.
+  s2_zh: 它们是对边。BC和DA是另一组。
+  s2_zh_hk: 佢哋係對邊。BC同DA係另一組。
+  s3_en: Turn the diagram and find the pairs again.
+  s3_zh: 把图转一转，再找这两组。
+  s3_zh_hk: 將圖轉一轉，再搵呢兩組。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On the desk
+  kicker_zh: 在桌上
+  kicker_zh_hk: 喺枱上
+  title_en: Name the sides
+  title_zh: 说出各边
+  title_zh_hk: 講出各邊
+  step1_en: Close it
+  step1_zh: 围起来
+  step1_zh_hk: 圍埋
+  step2_en: Neighbours
+  step2_zh: 邻边
+  step2_zh_hk: 鄰邊
+  step3_en: Opposite
+  step3_zh: 对边
+  step3_zh_hk: 對邊
+  s1_en: Close four strips. Do not cross them.
+  s1_zh: 用四条纸条围起来。不要交叉。
+  s1_zh_hk: 用四條紙條圍埋。唔好交叉。
+  s2_en: Point to both neighbours of one side.
+  s2_zh: 指出一条边的两条邻边。
+  s2_zh_hk: 指出一條邊嘅兩條鄰邊。
+  s3_en: Point to the opposite side, then turn it.
+  s3_zh: 再指出对边，然后转一转。
+  s3_zh_hk: 再指出對邊，然後轉一轉。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: "Four sides: adjacent and opposite"
+  title_zh: 四条边：邻边与对边
+  title_zh_hk: 四條邊：鄰邊與對邊
+  cues:
+  - kind: outline
+  - kind: quad
+    w: 140
+    h: 90
+    a: 65
+    highlight: [0, 1]
+    pair: [3]
+    labels: true
+  - kind: quad
+    w: 140
+    h: 90
+    a: 65
+    turn: 70
+    highlight: [0, 2]
+    pair: [1, 3]
+    labels: true
+  s1_en: Four segments can close a shape.
+  s1_zh: 四条线段可以围成一个图形。
+  s1_zh_hk: 四條線段可以圍成一個圖形。
+  s2_en: Adjacent sides share a corner.
+  s2_zh: 邻边共用一个角。
+  s2_zh_hk: 鄰邊共用一個角。
+  s3_en: Opposite sides do not share a corner.
+  s3_zh: 对边没有共用的角。
+  s3_zh_hk: 對邊冇共用嘅角。

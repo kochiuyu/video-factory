@@ -1,0 +1,148 @@
+# P2-SHP-17. Mirrors MathQuiz path quads / lesson p2-segments.
+# Three paths join the same P and Q. The straight one is the line segment,
+# and it is the shortest. A turn does not change that. The bars compare the
+# paths. They are not a string on the screen.
+# https://github.com/kochiuyu/mathquiz p2-quads-data.js (id p2-segments, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-17
+title_en: Line segments join two points
+title_zh: 线段连接两点
+title_zh_hk: 線段連接兩點
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: line
+  grade: P2
+  seconds: 6
+  title_en: Line segments join two points
+  title_zh: 线段连接两点
+  title_zh_hk: 線段連接兩點
+  s1_en: Which line between two points is a segment?
+  s1_zh: 两点之间，哪条线是线段？
+  s1_zh_hk: 兩點之間，邊條線係線段呀？
+
+- id: straight
+  visual: animated
+  scene: shape_line
+  part: links
+  straight: 0
+  turn: 0
+  story: join
+  seconds: 11
+  title_en: The straight path
+  title_zh: 直的连线
+  title_zh_hk: 直嘅連線
+  s1_en: Mark P and Q.
+  s1_zh: 标出P和Q。
+  s1_zh_hk: 標出P同Q。
+  s2_en: Join them with a straight line, a bent line, and a curve.
+  s2_zh: 用直线、折线和曲线，把两点连起来。
+  s2_zh_hk: 用直線、折線同曲線，將兩點連埋。
+  s3_en: The straight connection is a line segment.
+  s3_zh: 直的连线就是线段。
+  s3_zh_hk: 直嘅連線就係線段。
+
+- id: short
+  visual: animated
+  scene: shape_line
+  part: links
+  straight: 1
+  turn: 45
+  story: short
+  seconds: 11
+  title_en: The shortest path
+  title_zh: 最短的连线
+  title_zh_hk: 最短嘅連線
+  s1_en: These three paths join the same two points.
+  s1_zh: 这三条路，连接同样的两点。
+  s1_zh_hk: 呢三條路，連接同樣嘅兩點。
+  s2_en: Compare the three paths side by side.
+  s2_zh: 把三条路并排比一比。
+  s2_zh_hk: 將三條路並排比一比。
+  s3_en: The line segment is the shortest.
+  s3_zh: 线段是最短的那条。
+  s3_zh_hk: 線段係最短嗰條。
+
+- id: tilt
+  visual: animated
+  scene: shape_line
+  part: links
+  straight: 2
+  turn: 90
+  story: tilt
+  seconds: 11
+  title_en: Any direction
+  title_zh: 斜放也是线段
+  title_zh_hk: 斜放都係線段
+  s1_en: A segment may be tilted or upright.
+  s1_zh: 线段可以斜放，也可以直放。
+  s1_zh_hk: 線段可以斜放，亦可以直放。
+  s2_en: Draw two points somewhere else.
+  s2_zh: 在别处再画两个点。
+  s2_zh_hk: 喺第度再畫兩個點。
+  s3_en: Join them with a ruler. It is still a segment.
+  s3_zh: 用直尺连起来。它还是线段。
+  s3_zh_hk: 用間尺連埋。佢都係線段。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On paper
+  kicker_zh: 在纸上
+  kicker_zh_hk: 喺紙上
+  title_en: Compare three paths
+  title_zh: 比较三条路
+  title_zh_hk: 比較三條路
+  step1_en: Two points
+  step1_zh: 两个点
+  step1_zh_hk: 兩個點
+  step2_en: Three paths
+  step2_zh: 三条路
+  step2_zh_hk: 三條路
+  step3_en: Shortest
+  step3_zh: 最短
+  step3_zh_hk: 最短
+  s1_en: Mark two points on paper.
+  s1_zh: 在纸上标两个点。
+  s1_zh_hk: 喺紙上標兩個點。
+  s2_en: Draw a straight path and two longer paths.
+  s2_zh: 画一条直路，和两条更长的路。
+  s2_zh_hk: 畫一條直路，同兩條更長嘅路。
+  s3_en: The straight path is the shortest.
+  s3_zh: 直的那条路最短。
+  s3_zh_hk: 直嗰條路最短。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Line segments join two points
+  title_zh: 线段连接两点
+  title_zh_hk: 線段連接兩點
+  cues:
+  - kind: links
+    straight: 0
+    turn: 0
+  - kind: links
+    straight: 1
+    turn: 45
+    short: true
+  - kind: links
+    straight: 2
+    turn: 90
+  s1_en: The straight connection is a line segment.
+  s1_zh: 直的连线就是线段。
+  s1_zh_hk: 直嘅連線就係線段。
+  s2_en: It is the shortest path between the two points.
+  s2_zh: 它是这两点之间最短的路。
+  s2_zh_hk: 佢係呢兩點之間最短嘅路。
+  s3_en: A tilt does not stop it being a segment.
+  s3_zh: 斜放或直放，它还是线段。
+  s3_zh_hk: 斜放或直放，佢都係線段。

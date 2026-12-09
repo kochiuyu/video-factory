@@ -1,0 +1,163 @@
+# P2-SHP-19. Mirrors MathQuiz path quads / lesson p2-square.
+# A square has four equal sides and four right angles. Turning it, or
+# making it larger, does not change the name. Equal strips with pushed
+# corners are not a square until the corners are right angles again.
+# https://github.com/kochiuyu/mathquiz p2-quads-data.js (id p2-square, branch master).
+# Speech is for P2: one short idea per sentence. No degree numbers.
+id: P2-SHP-19
+title_en: Check square properties
+title_zh: 检查正方形性质
+title_zh_hk: 檢查正方形性質
+duration_target_s: 60
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: quad
+  grade: P2
+  seconds: 6
+  title_en: Check square properties
+  title_zh: 检查正方形性质
+  title_zh_hk: 檢查正方形性質
+  s1_en: What makes a shape a square?
+  s1_zh: 怎样的图形才是正方形？
+  s1_zh_hk: 點樣嘅圖形先係正方形呀？
+
+- id: square
+  visual: animated
+  scene: flat_shape
+  part: check
+  w: 110
+  h: 110
+  a: 90
+  turn: 0
+  labels: true
+  checks: true
+  seconds: 11
+  title_en: Equal sides, right angles
+  title_zh: 等边和直角
+  title_zh_hk: 等邊同直角
+  s1_en: A square has four equal sides and four right angles.
+  s1_zh: 正方形有四条等边，和四个直角。
+  s1_zh_hk: 正方形有四條等邊，同四個直角。
+  s2_en: Check every side. The lengths match.
+  s2_zh: 检查每条边。四条边一样长。
+  s2_zh_hk: 檢查每條邊。四條邊一樣長。
+  s3_en: Check every corner. Each one is a right angle.
+  s3_zh: 检查每个角。每个都是直角。
+  s3_zh_hk: 檢查每個角。每個都係直角。
+
+- id: turned
+  visual: animated
+  scene: flat_shape
+  part: check
+  w: 130
+  h: 130
+  a: 90
+  turn: 45
+  labels: true
+  checks: true
+  seconds: 11
+  title_en: Still a square
+  title_zh: 还是正方形
+  title_zh_hk: 都係正方形
+  s1_en: Here is a larger square. The sides match.
+  s1_zh: 这是一个更大的正方形。四边一样长。
+  s1_zh_hk: 呢個係更大嘅正方形。四邊一樣長。
+  s2_en: Turn it. It is still a square.
+  s2_zh: 转一转。它还是正方形。
+  s2_zh_hk: 轉一轉。佢都係正方形。
+  s3_en: The corners stay right angles. Size and colour do not rename it.
+  s3_zh: 四个角还是直角。大小和颜色不改名称。
+  s3_zh_hk: 四個角都係直角。大細同顏色唔改名稱。
+
+- id: pushed
+  visual: animated
+  scene: flat_shape
+  part: model
+  w: 110
+  h: 110
+  a: 60
+  repair: true
+  seconds: 11
+  title_en: Not a square yet
+  title_zh: 这还不是正方形
+  title_zh_hk: 呢個未係正方形
+  s1_en: These four strips are equal.
+  s1_zh: 这四条纸条一样长。
+  s1_zh_hk: 呢四條紙條一樣長。
+  s2_en: The corners are not right angles. It is not a square.
+  s2_zh: 角不是直角。它不是正方形。
+  s2_zh_hk: 角唔係直角。佢唔係正方形。
+  s3_en: Move the joints. Check every corner again.
+  s3_zh: 推动关节。每个角再检查一次。
+  s3_zh_hk: 推一推關節。每個角再檢查一次。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: With a set square
+  kicker_zh: 用三角尺
+  kicker_zh_hk: 用三角尺
+  title_en: Check a square
+  title_zh: 检查正方形
+  title_zh_hk: 檢查正方形
+  step1_en: Equal sides
+  step1_zh: 等边
+  step1_zh_hk: 等邊
+  step2_en: Right angles
+  step2_zh: 直角
+  step2_zh_hk: 直角
+  step3_en: Fix corners
+  step3_zh: 改好四角
+  step3_zh_hk: 改好四角
+  s1_en: Check the four sides. They must match.
+  s1_zh: 检查四条边。它们要一样长。
+  s1_zh_hk: 檢查四條邊。佢哋要一樣長。
+  s2_en: Check the four corners. Each is a right angle.
+  s2_zh: 检查四个角。每个都是直角。
+  s2_zh_hk: 檢查四個角。每個都係直角。
+  s3_en: Push the corners, then fix them.
+  s3_zh: 把角推斜，再改好。
+  s3_zh_hk: 將角推斜，再改好。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  seconds: 11
+  title_en: Check square properties
+  title_zh: 检查正方形性质
+  title_zh_hk: 檢查正方形性質
+  cues:
+  - kind: quad
+    w: 110
+    h: 110
+    a: 90
+    checks: true
+    labels: true
+  - kind: quad
+    w: 130
+    h: 130
+    a: 90
+    turn: 45
+    checks: true
+    labels: true
+  - kind: quad
+    w: 110
+    h: 110
+    a: 60
+    model: true
+  s1_en: A square needs equal sides and right angles.
+  s1_zh: 正方形要等边，也要直角。
+  s1_zh_hk: 正方形要等邊，亦要直角。
+  s2_en: Turning it, or making it larger, keeps the name.
+  s2_zh: 转一转，或做得更大，名称不变。
+  s2_zh_hk: 轉一轉，或者做得更大，名稱不變。
+  s3_en: Equal sides alone are not enough.
+  s3_zh: 只有等边，还不够。
+  s3_zh_hk: 淨係等邊，都唔夠。

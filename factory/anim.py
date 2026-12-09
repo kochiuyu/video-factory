@@ -2602,6 +2602,7 @@ def _scene_types() -> dict:
                 icons = {
                     ("measure", "length"): ("measure", "length", 4, 8),
                     ("measure", "distance"): ("measure", "distance", 8, 5),
+                    ("measure", "ribbon"): ("measure", "metres", 3, "object"),
                     ("measure", "units"): ("measure", "units", 6),
                     ("measure", "ruler"): ("measure", "ruler", 4),
                     ("money", "coin"): ("coin", 100),

@@ -16,7 +16,7 @@ beats:
   visual: animated
   scene: lesson_hook
   motif: measure
-  kind: distance
+  kind: ribbon
   grade: P2
   seconds: 6
   title_en: Read and compare lengths and distances

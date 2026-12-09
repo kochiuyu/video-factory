@@ -118,6 +118,7 @@ beats:
   - kind: measure
     mode: ruler
     cm: 1
+    unit: true
   - kind: measure
     mode: strips
     n: 10

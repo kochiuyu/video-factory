@@ -671,12 +671,28 @@ def _metre_parts(labels, write):
     words = _metre_words(labels)
     metres = int(labels.get("m") or 1)
     centimetres = int(labels.get("cm") or 0)
+    metre_word = _mixed_record(1, 0, words)
+    cm_word = ""
+    if centimetres:
+        cm_word = f"{centimetres} cm" if words["cm"] == "cm" else f"{centimetres}{words['cm']}"
+    probe_m = write(metre_word, 32)
+    probe_c = write(cm_word, 32) if cm_word else None
+    box_w = max(
+        1.15,
+        float(probe_m.width) + 0.36,
+        float(probe_c.width) + 0.36 if probe_c is not None else 0,
+    )
+    box_h = max(
+        0.86,
+        float(probe_m.height) + 0.36,
+        float(probe_c.height) + 0.36 if probe_c is not None else 0,
+    )
     boxes = []
     for _ in range(metres):
-        title = write(_mixed_record(1, 0, words), 32)
+        title = write(metre_word, 32)
         box = RoundedRectangle(
-            width=max(1.05, float(title.width) + 0.28),
-            height=max(0.78, float(title.height) + 0.28),
+            width=box_w,
+            height=box_h,
             corner_radius=0.08,
             color=NAVY,
             stroke_width=4,
@@ -685,16 +701,12 @@ def _metre_parts(labels, write):
         )
         _round_outline(box)
         title.move_to(box)
-        card = VGroup(box, title)
-        boxes.append(card)
-    if centimetres:
-        extra = write(
-            f"{centimetres} cm" if words["cm"] == "cm" else f"{centimetres}{words['cm']}",
-            32,
-        )
+        boxes.append(VGroup(box, title))
+    if cm_word:
+        extra = write(cm_word, 32)
         box = RoundedRectangle(
-            width=max(float(boxes[0].width), float(extra.width) + 0.28),
-            height=float(boxes[0].height),
+            width=box_w,
+            height=box_h,
             corner_radius=0.08,
             color=NAVY,
             stroke_width=4,
@@ -705,6 +717,20 @@ def _metre_parts(labels, write):
         extra.move_to(box)
         boxes.append(VGroup(box, extra))
     row = VGroup(*boxes).arrange(RIGHT, buff=0.16)
+    # One metre and no leftover centimetres is 1 m = 100 cm. A lone "100"
+    # under the box reads as a second length.
+    if metres == 1 and not centimetres:
+        if words["cm"] == "cm":
+            result = write("1 m = 100 cm", 40)
+        else:
+            result = write(f"1{words['m']} = 100{words['cm']}", 40)
+        result.next_to(row, DOWN, buff=0.2)
+        group = VGroup(row, result)
+        board = _fresh(group)
+        board.vf_bars = boxes
+        board.vf_last = [result]
+        board.vf_result = result
+        return board
     parts = ["100"] * metres
     if centimetres:
         parts.append(str(centimetres))
@@ -836,6 +862,43 @@ def _metre_tools(labels, write):
     board.vf_cards = cards
     board.vf_last = []
     return board
+
+
+def _metre_tool_cue(labels, write):
+    """The takeaway picture. Landscape keeps the teaching cards.
+
+    Portrait stacks those cards into a cell that is shorter than it is wide,
+    so the names shrink. A short row keeps the names readable there.
+    """
+    if not _portrait():
+        return _metre_tools(labels, write)
+    from manim import Circle, RoundedRectangle, VGroup
+
+    words = _metre_words(labels)
+    ruler = _bar(0.95, 0.16)
+    case = RoundedRectangle(
+        width=0.32, height=0.32, corner_radius=0.06,
+        color=NAVY, stroke_width=3, fill_color=GOLD, fill_opacity=1,
+    )
+    _round_outline(case)
+    tongue = _bar(0.62, 0.1)
+    tongue.next_to(case, RIGHT, buff=0.04)
+    tape = VGroup(case, tongue)
+    wheel = Circle(radius=0.2, color=NAVY, stroke_width=4, fill_color=GOLD, fill_opacity=1)
+    _round_outline(wheel)
+    hub = Circle(radius=0.05, color=NAVY, stroke_width=2, fill_color=NAVY, fill_opacity=1)
+    hub.move_to(wheel)
+    icons = (ruler, tape, VGroup(wheel, hub))
+    cards = []
+    for icon, name in zip(icons, words["tools"]):
+        parts = str(name).split()
+        if len(parts) > 1:
+            label = VGroup(*[write(part, 32) for part in parts]).arrange(DOWN, buff=0.02)
+        else:
+            label = write(name, 36)
+        body = VGroup(icon, label).arrange(DOWN, buff=0.08)
+        cards.append(body)
+    return VGroup(*cards).arrange(RIGHT, buff=0.28)
 
 
 def _metre_board(labels, write):
@@ -1221,8 +1284,13 @@ def everyday_icon(picture, write, lang: str = "en"):
                 "lang": lang,
             }, write)
         if mode == "metretools":
-            return _metre_tools({"action": "tools", "lang": lang}, write)
+            return _metre_tool_cue({"action": "tools", "lang": lang}, write)
         ruler = _ruler(int(picture[2]), write, numbered=True)
+        if len(picture) > 3 and picture[3]:
+            unit = write("cm" if lang == "en" else "厘米", 32)
+            unit.next_to(ruler, RIGHT, buff=0.16)
+            unit.align_to(ruler, DOWN)
+            return VGroup(ruler, unit)
         return ruler
     if kind == "coin":
         if picture[1] == "price":

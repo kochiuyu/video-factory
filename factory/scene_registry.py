@@ -714,7 +714,7 @@ _MOTIFS = {
     "measure", "money", "time",
 }
 _HOOK_KINDS = {
-    "measure": {"length", "distance", "units", "ruler"},
+    "measure": {"length", "distance", "units", "ruler", "ribbon"},
     "money": {"coin", "price", "swap"},
     "time": {"clock", "hops", "week"},
 }
@@ -958,6 +958,10 @@ def _measure_cue(spec: dict) -> tuple | None:
         cm = _span(spec.get("cm"), 1, 10)
         if cm is None:
             return None
+        # Opt-in. A bare 0–1 ruler can be read as one metre, so a lesson may
+        # ask for the centimetre unit. Omitting it keeps the old cue.
+        if spec.get("unit"):
+            return ("measure", "ruler", cm, True)
         return ("measure", "ruler", cm)
     if mode == "strips":
         count = _span(spec.get("n"), 1, 10)

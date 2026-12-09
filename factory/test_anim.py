@@ -1763,6 +1763,19 @@ class SceneRegistryTest(unittest.TestCase):
             takeaway_cue_picture({"kind": "measure", "mode": "metretools"}),
             ("measure", "metretools"),
         )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "ruler", "cm": 1}),
+            ("measure", "ruler", 1),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "ruler", "cm": 1, "unit": True}),
+            ("measure", "ruler", 1, True),
+        )
+        self.assertEqual(scene_problems(self._spoken(
+            scene="lesson_hook", motif="measure", kind="ribbon", grade="P2",
+            title_en="Ribbon", title_zh="丝带", title_zh_hk="絲帶",
+            s1_en="How long?", s1_zh="多长？", s1_zh_hk="幾長呀？",
+        )), [])
         plain = self._spoken(scene="measure_line", mode="length", action="align", a=4, b=8)
         self.assertEqual(
             MeasureLine().parameters(plain),
@@ -6538,6 +6551,23 @@ class SceneRegistryTest(unittest.TestCase):
         ), 1280, 720)
         self.assertEqual(len(whole.vf_picture.vf_bars), 3)
         self.assertIn("300", texts(whole.vf_picture.vf_result))
+        one = render(self._spoken(
+            scene="measure_line", mode="metre", action="parts", m=1, cm=0,
+            title_en="1 m = 100 cm",
+        ), 1280, 720)
+        one_bits = []
+        for piece in one.vf_picture.get_family():
+            text = getattr(piece, "text", None)
+            if isinstance(text, str) and text.strip():
+                one_bits.append(text.replace(" ", ""))
+        self.assertIn("1m=100cm", "".join(one_bits))
+        self.assertNotIn("100", one_bits)
+        mixed = render(self._spoken(
+            scene="measure_line", mode="metre", action="parts", m=1, cm=10,
+            title_en="1 m 10 cm",
+        ), 1280, 720)
+        widths = [round(float(box.width), 3) for box in mixed.vf_picture.vf_bars]
+        self.assertEqual(len(set(widths)), 1, widths)
         straight = render(self._spoken(
             scene="measure_line", mode="metre", action="scale", m=4, context="distance",
             title_en="Straight",
@@ -6552,6 +6582,62 @@ class SceneRegistryTest(unittest.TestCase):
             self.assertTrue(walked.vf_picture.vf_route)
             self.assertTrue(list(walked.vf_picture.vf_last or []))
             self.assertEqual(low_labels(walked, floor), [], (w, h))
+
+        def bits(scene):
+            found = []
+            for piece in scene.mobjects:
+                for item in piece.get_family():
+                    text = getattr(item, "text", None)
+                    if isinstance(text, str) and text.strip():
+                        found.append(text.replace(" ", ""))
+            return found
+
+        ribbon = render(self._spoken(
+            scene="lesson_hook", motif="measure", kind="ribbon", grade="P2",
+            title_en="How long is this ribbon?", title_zh="丝带", title_zh_hk="絲帶",
+            s1_en="How long?", s1_zh="多长？", s1_zh_hk="幾長呀？",
+        ), 1280, 720)
+        ribbon_bits = bits(ribbon)
+        self.assertNotIn("S", ribbon_bits)
+        self.assertTrue(any("3" in text for text in ribbon_bits), ribbon_bits)
+        kept = render(self._spoken(
+            scene="lesson_hook", motif="measure", kind="distance",
+            title_en="Which is nearer?", title_zh="哪条近？", title_zh_hk="邊條近呀？",
+            s1_en="Which?", s1_zh="哪条？", s1_zh_hk="邊條呀？",
+        ), 1280, 720)
+        self.assertIn("S", bits(kept))
+        recap = load_lesson(P2 / "P2-EVY-02.yaml")["beats"][-1]
+        spec = scene_spec(recap, "en")
+        cfg = {
+            "pixel_width": 1080, "pixel_height": 1920,
+            "frame_width": 8.0 * 1080 / 1920, "frame_height": 8.0,
+            "frame_rate": 8, "disable_caching": True, "preview": False,
+            "write_to_movie": False,
+        }
+        with tempconfig(cfg):
+            scene = _make_scene(spec, [0.35, 0.35, 0.35, 0.4])
+            scene.render(preview=False)
+        unit = 1920 / 8
+        names = []
+        for piece in scene.mobjects:
+            for item in piece.get_family():
+                text = getattr(item, "text", None)
+                if isinstance(text, str) and text.replace(" ", "") in {
+                    "Metre", "ruler", "Tape", "Trundle", "wheel",
+                }:
+                    names.append((text, float(item.height) * unit))
+        self.assertEqual({name for name, _px in names}, {"Metre", "ruler", "Tape", "Trundle", "wheel"})
+        self.assertGreaterEqual(min(px for _name, px in names), 40, names)
+        # Neighbouring tool names keep a gap. A stacked portrait card does not.
+        placed = []
+        for piece in scene.mobjects:
+            for item in piece.get_family():
+                text = getattr(item, "text", None)
+                if isinstance(text, str) and text.replace(" ", "") in {"ruler", "Tape", "wheel"}:
+                    placed.append((float(item.get_left()[0]), float(item.get_right()[0]), text))
+        placed.sort()
+        for left, right in zip(placed, placed[1:]):
+            self.assertGreater(right[0] - left[1], 0.04, placed)
 
 
 class PairCountersTest(unittest.TestCase):
@@ -9907,6 +9993,8 @@ class ShapeQuadTest(unittest.TestCase):
             self.assertEqual(sum(int(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"], name)
             self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
             self.assertEqual(lesson["beats"][0].get("motif"), "measure", name)
+        if name == "P2-EVY-03":
+            self.assertEqual(lesson["beats"][0].get("kind"), "ribbon", name)
             self.assertEqual(lesson.get("caption_lines"), 2, name)
             takeaway = lesson["beats"][-1]
             self.assertTrue(takeaway.get("shown"), name)
@@ -9946,6 +10034,7 @@ class ShapeQuadTest(unittest.TestCase):
             [cue.get("mode") for cue in first["cues"]],
             ["ruler", "strips", "parts", "joins"],
         )
+        self.assertTrue(first["cues"][0].get("unit"))
         third = load_lesson(P2 / "P2-EVY-03.yaml")["beats"][-1]
         self.assertIn("walk around", third["s3_en"])
         self.assertTrue(third["cues"][2].get("route"))

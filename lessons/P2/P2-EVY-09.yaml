@@ -1,0 +1,173 @@
+# P2-EVY-09. Mirrors MathQuiz path minutes / lesson p2-digitaltime.
+# On a digital clock, the hour is before the colon and the minute is after it.
+# 09:06 is nine oh six. In the same morning, 9:06 is earlier than 9:16.
+# 9:11 lies between them. 9:45 is earlier than 10:05. Compare the hour first.
+# https://github.com/kochiuyu/mathquiz p2-minutes-data.js (id p2-digitaltime).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-09
+title_en: Digital clocks, earlier and later
+title_zh: 电子钟、较早与较迟
+title_zh_hk: 電子鐘、較早與較遲
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P2
+  seconds: 6
+  title_en: Digital clocks, earlier and later
+  title_zh: 电子钟、较早与较迟
+  title_zh_hk: 電子鐘、較早與較遲
+  s1_en: How do you read a digital clock?
+  s1_zh: 电子钟怎样读？
+  s1_zh_hk: 電子鐘點讀呀？
+
+- id: read
+  visual: animated
+  scene: day_time
+  mode: digital
+  hour: 9
+  minute: 6
+  pad: true
+  seconds: 11
+  title_en: "09:06"
+  title_zh: 九时零六分
+  title_zh_hk: 九時零六分
+  s1_en: The hour is before the colon.
+  s1_zh: 冒号前面是时。
+  s1_zh_hk: 冒號前面係時。
+  s2_en: The minute is after the colon.
+  s2_zh: 冒号后面是分。
+  s2_zh_hk: 冒號後面係分。
+  s3_en: 09:06 is nine oh six. The zero keeps two minute digits.
+  s3_zh: 09:06是九时零六分。零用来留住两位分。
+  s3_zh_hk: 09:06係九時零六分。個零留住兩位分。
+
+- id: minutes
+  visual: animated
+  scene: day_time
+  mode: order
+  part: minutes
+  a_hour: 9
+  a_minute: 6
+  b_hour: 9
+  b_minute: 16
+  mid_hour: 9
+  mid_minute: 11
+  seconds: 11
+  title_en: Same hour
+  title_zh: 时数相同
+  title_zh_hk: 時數一樣
+  s1_en: In the same morning, 9:06 is earlier than 9:16.
+  s1_zh: 同一早上，9时06分比9时16分早。
+  s1_zh_hk: 同一朝早，9時06分早過9時16分。
+  s2_en: The hours match, so compare the minutes.
+  s2_zh: 时数相同，就比较分。
+  s2_zh_hk: 時數一樣，就比較分。
+  s3_en: 9:11 lies between them.
+  s3_zh: 9时11分在两者之间。
+  s3_zh_hk: 9時11分喺中間。
+
+- id: hours
+  visual: animated
+  scene: day_time
+  mode: order
+  part: hours
+  a_hour: 9
+  a_minute: 45
+  b_hour: 10
+  b_minute: 5
+  seconds: 11
+  title_en: "9:45 and 10:05"
+  title_zh: 9时45分和10时05分
+  title_zh_hk: 9時45分同10時05分
+  s1_en: In the same morning, 9:45 is earlier than 10:05.
+  s1_zh: 同一早上，9时45分比10时05分早。
+  s1_zh_hk: 同一朝早，9時45分早過10時05分。
+  s2_en: Compare the hour first.
+  s2_zh: 先比较时。
+  s2_zh_hk: 先比較時。
+  s3_en: 45 is larger than 5. That does not make 9:45 later.
+  s3_zh: 45比5大。这不会令9时45分较迟。
+  s3_zh_hk: 45大過5。咁都唔會令9時45分較遲。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: A real clock
+  kicker_zh: 用真正的钟
+  kicker_zh_hk: 用真正嘅鐘
+  title_en: Try a real clock
+  title_zh: 试试真正的钟
+  title_zh_hk: 試下真正嘅鐘
+  step1_en: Read
+  step1_zh: 读出来
+  step1_zh_hk: 讀出嚟
+  step2_en: Order
+  step2_zh: 排一排
+  step2_zh_hk: 排一排
+  step3_en: Match
+  step3_zh: 配对
+  step3_zh_hk: 配對
+  s1_en: Read a real digital clock.
+  s1_zh: 读一个真正的电子钟。
+  s1_zh_hk: 讀一個真正嘅電子鐘。
+  s2_en: Put the morning times in order.
+  s2_zh: 把同一早上的时刻排好。
+  s2_zh_hk: 將同一朝早嘅時間排好。
+  s3_en: Match one time to a clock with hands.
+  s3_zh: 把一个时刻配对手钟。
+  s3_zh_hk: 將一個時間配對指針鐘。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Digital clocks, earlier and later
+  title_zh: 电子钟、较早与较迟
+  title_zh_hk: 電子鐘、較早與較遲
+  s1_en: 09:06 is hour 9 and minute 6. The zero keeps two digits.
+  s1_zh: 09:06是9时6分。零留住两位分。
+  s1_zh_hk: 09:06係9時6分。個零留住兩位分。
+  s2_en: 9:06 is earlier than 9:16. 9:11 is between them.
+  s2_zh: 9时06分比9时16分早。9时11分在中间。
+  s2_zh_hk: 9時06分早過9時16分。9時11分喺中間。
+  s3_en: 9:45 is earlier than 10:05. Compare the hour first.
+  s3_zh: 9时45分比10时05分早。先比较时。
+  s3_zh_hk: 9時45分早過10時05分。先比較時。
+  s4_en: A bigger minute does not make an earlier hour later.
+  s4_zh: 分数较大，也不会令较早的时变成较迟。
+  s4_zh_hk: 分數大啲，都唔會令較早嗰個時變遲。
+  cues:
+  - kind: time
+    mode: digital
+    hour: 9
+    minute: 6
+    pad: true
+  - kind: time
+    mode: order
+    part: minutes
+    a_hour: 9
+    a_minute: 6
+    b_hour: 9
+    b_minute: 16
+    mid_hour: 9
+    mid_minute: 11
+  - kind: time
+    mode: order
+    part: hours
+    a_hour: 9
+    a_minute: 45
+    b_hour: 10
+    b_minute: 5
+  - kind: time
+    mode: digital
+    hour: 9
+    minute: 45

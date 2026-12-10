@@ -1,0 +1,137 @@
+# P2-EVY-10. Mirrors MathQuiz path minutes / lesson p2-measureminutes.
+# Use a real clock or stopwatch. The screen does not measure an activity.
+# Example records only: A took 2 min and B took 3 min, so B took longer.
+# Equal measured minutes mean equal durations. Do not invent a result.
+# https://github.com/kochiuyu/mathquiz p2-minutes-data.js (id p2-measureminutes).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-10
+title_en: Measure and compare minutes
+title_zh: 量度及比较分钟
+title_zh_hk: 量度及比較分鐘
+duration_target_s: 51
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P2
+  seconds: 6
+  title_en: Measure and compare minutes
+  title_zh: 量度及比较分钟
+  title_zh_hk: 量度及比較分鐘
+  s1_en: Which activity took longer?
+  s1_zh: 哪项活动用得较久？
+  s1_zh_hk: 邊項活動耐啲呀？
+
+- id: real
+  visual: steps
+  layout: rows
+  seconds: 11
+  kicker_en: A real clock
+  kicker_zh: 用真正的钟
+  kicker_zh_hk: 用真正嘅鐘
+  title_en: Start and stop
+  title_zh: 开始和停止
+  title_zh_hk: 開始同停止
+  step1_en: Start
+  step1_zh: 开始
+  step1_zh_hk: 開始
+  step2_en: Stop
+  step2_zh: 停止
+  step2_zh_hk: 停止
+  step3_en: Not a timer
+  step3_zh: 不是计时器
+  step3_zh_hk: 唔係計時器
+  s1_en: Use a real clock or a stopwatch.
+  s1_zh: 用真正的时钟或秒表。
+  s1_zh_hk: 用真正嘅時鐘或者秒錶。
+  s2_en: Start at the adult's signal. Read the minutes at the stop.
+  s2_zh: 成人一说开始，你就开始。停止时读出分钟。
+  s2_zh_hk: 大人話開始，你先開始。一停止就讀分鐘。
+  s3_en: This screen is not a timer. It did not measure a real activity.
+  s3_zh: 这个画面不是计时器。它没有量度过活动。
+  s3_zh_hk: 呢個畫面唔係計時器。佢冇量度過活動。
+
+- id: example
+  visual: animated
+  scene: day_time
+  mode: records
+  a: 2
+  b: 3
+  seconds: 11
+  title_en: Example records
+  title_zh: 例子纪录
+  title_zh_hk: 例子紀錄
+  s1_en: These are example records, not your measurement.
+  s1_zh: 这些是例子，不是你量到的。
+  s1_zh_hk: 呢啲係例子，唔係你量到嘅。
+  s2_en: A took 2 minutes. B took 3 minutes.
+  s2_zh: A用了2分钟。B用了3分钟。
+  s2_zh_hk: A用咗2分鐘。B用咗3分鐘。
+  s3_en: B took longer.
+  s3_zh: B比较久。
+  s3_zh_hk: B耐啲。
+
+- id: equal
+  visual: animated
+  scene: day_time
+  mode: records
+  a: 4
+  b: 4
+  seconds: 11
+  title_en: Same minutes
+  title_zh: 分钟相同
+  title_zh_hk: 分鐘一樣
+  s1_en: Compare both records in minutes.
+  s1_zh: 两个纪录都用分钟来比。
+  s1_zh_hk: 兩個紀錄都用分鐘嚟比。
+  s2_en: Equal minutes mean equal durations.
+  s2_zh: 分钟相同，时间就一样长。
+  s2_zh_hk: 分鐘一樣，時間就一樣長。
+  s3_en: If you miss the signal, repeat. Do not invent a result.
+  s3_zh: 错过信号就重做。不要编一个结果。
+  s3_zh_hk: 錯過訊號就再做。唔好作一個結果。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Measure and compare minutes
+  title_zh: 量度及比较分钟
+  title_zh_hk: 量度及比較分鐘
+  s1_en: A real clock or stopwatch measures the minutes.
+  s1_zh: 真正的时钟或秒表才能量分钟。
+  s1_zh_hk: 真正嘅時鐘或者秒錶先能量分鐘。
+  s2_en: "Example: A took 2 minutes and B took 3, so B was longer."
+  s2_zh: 例子：A用2分钟，B用3分钟，所以B较久。
+  s2_zh_hk: 例子：A用2分鐘，B用3分鐘，所以B耐啲。
+  s3_en: Equal minutes mean the durations are equal.
+  s3_zh: 分钟相同，时间就一样。
+  s3_zh_hk: 分鐘一樣，時間就一樣。
+  s4_en: Miss the signal? Repeat. Do not invent a number.
+  s4_zh: 错过信号就重做。不要编一个数。
+  s4_zh_hk: 錯過訊號就再做。唔好作一個數。
+  cues:
+  - kind: time
+    mode: clock
+    hour: 12
+    minute: 0
+    ticks: true
+    clear: true
+  - kind: time
+    mode: records
+    a: 2
+    b: 3
+  - kind: time
+    mode: records
+    a: 4
+    b: 4
+  - kind: time
+    mode: records
+    a: 2
+    b: 3

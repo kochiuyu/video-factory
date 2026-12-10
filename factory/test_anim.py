@@ -10911,8 +10911,17 @@ class ShapeQuadTest(unittest.TestCase):
                     self.assertLess(float(note.get_center()[1]), float(blank.get_top()[1]) + 0.25, label)
                 self.assertTrue(portrait.vf_picture.vf_sheets[0].vf_ellipsis)
                 mark = portrait.vf_picture.vf_sheets[0].vf_ellipsis[0]
+                from manim import Circle
+
+                dots = [piece for piece in mark.get_family() if isinstance(piece, Circle)]
+                self.assertEqual(len(dots), 3, "portrait ellipsis")
                 self.assertGreater(float(mark.height) * (1920 / 8.0), 18, "portrait ellipsis")
-                rgb = [float(channel) for channel in mark.get_color().to_rgb()]
+                self.assertLess(
+                    abs(float(dots[0].width) - float(dots[0].height)),
+                    float(dots[0].height) * 0.15,
+                    "portrait ellipsis",
+                )
+                rgb = [float(channel) for channel in dots[0].get_fill_color().to_rgb()]
                 self.assertGreater(min(rgb), 0.75, "portrait ellipsis")
                 weeks = portrait.vf_picture.vf_sheets[0].vf_weeks
                 above = min(

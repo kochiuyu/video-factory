@@ -2484,10 +2484,18 @@ def _event_sheet(year: int, month: int, labels, write, marked: set[int], compact
     for index, row in enumerate(rows):
         parts.append(row)
         if index < len(gaps) and gaps[index]:
-            # Navy on black disappears. A large cream mark stays visible
-            # after the portrait card is scaled.
-            gap = write("…", 88)
-            gap.set_color("#F7F4EE")
+            # The ellipsis character draws as three squares. Circles stay
+            # round, and cream stays visible on the black portrait field.
+            from manim import Circle
+
+            radius = 0.08
+            dots = []
+            for _ in range(3):
+                dot = Circle(radius=radius, stroke_width=0, fill_opacity=1)
+                dot.set_fill("#F7F4EE", opacity=1)
+                dot.set_stroke(width=0)
+                dots.append(dot)
+            gap = VGroup(*dots).arrange(RIGHT, buff=radius)
             parts.append(gap)
             ellipses.append(gap)
     grid = VGroup(*parts).arrange(DOWN, buff=0.04)

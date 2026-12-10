@@ -337,6 +337,40 @@ class AnimatedTimingTest(unittest.TestCase):
             takeaway_pieces("Ten and three more make thirteen."),
             ["Ten", "and", "three", "more", "make", "thirteen."],
         )
+        self.assertEqual(
+            takeaway_pieces("January 10 to January 12 is three days."),
+            ["January 10", "to", "January 12", "is", "three", "days."],
+        )
+        self.assertEqual(
+            takeaway_pieces("January 30 to February 2 is four days."),
+            ["January 30", "to", "February 2", "is", "four", "days."],
+        )
+        self.assertEqual(
+            takeaway_pieces("January 2027 ends on 31."),
+            ["January", "2027", "ends", "on", "31."],
+        )
+        from anim import takeaway_sentences
+
+        self.assertEqual(
+            takeaway_sentences("$23.50 is twenty-three dollars and fifty cents."),
+            ["$23.50 is twenty-three dollars and fifty cents."],
+        )
+        self.assertEqual(
+            takeaway_sentences("$205.00 is two hundred and five dollars, and no cents."),
+            ["$205.00 is two hundred and five dollars, and no cents."],
+        )
+        self.assertEqual(
+            takeaway_sentences("$1000.00 is one thousand dollars."),
+            ["$1000.00 is one thousand dollars."],
+        )
+        self.assertEqual(
+            takeaway_sentences("Say 8:05 a.m. Then stop."),
+            ["Say 8:05 a.m.", "Then stop."],
+        )
+        self.assertEqual(
+            takeaway_sentences("$23.50是二十三元五十分。"),
+            ["$23.50是二十三元五十分。"],
+        )
 
     def test_takeaway_grid_is_equal_cells(self):
         from anim import (
@@ -10705,6 +10739,10 @@ class ShapeQuadTest(unittest.TestCase):
         self.assertEqual(len(across["marks"]), 4)
         self.assertTrue(across.get("blanks"))
         self.assertIn("did not save", next(beat for beat in seventeen["beats"] if beat["id"] == "try")["s3_en"])
+        third = next(beat for beat in seventeen["beats"] if beat["id"] == "takeaway")["cues"][2]
+        self.assertTrue(third.get("blanks"))
+        self.assertNotIn("marks", third)
+        self.assertNotIn("answer", third)
 
         eighteen = load_lesson(P2 / "P2-EVY-18.yaml")
         last = next(beat for beat in eighteen["beats"] if beat["id"] == "last")
@@ -10781,7 +10819,9 @@ class ShapeQuadTest(unittest.TestCase):
                 return lows
             for piece in picture.get_family():
                 text = getattr(piece, "text", None)
-                if isinstance(text, str) and text.strip() and text.strip() not in {".", "·"}:
+                if isinstance(text, str) and text.strip() and text.strip() not in {
+                    ".", "·", "…", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun",
+                } and not getattr(piece, "vf_blank_note", False):
                     px = float(piece.height) * unit
                     if px < floor - 1:
                         lows.append((round(px), text.replace(" ", "")))
@@ -10808,6 +10848,24 @@ class ShapeQuadTest(unittest.TestCase):
             joined = "".join(texts(scene))
             self.assertNotIn("31 days", joined, beat_id)
             for sheet in picture.vf_sheets:
+                heads = []
+                for cell in sheet.vf_header:
+                    label = next(
+                        piece for piece in cell.get_family()
+                        if isinstance(getattr(piece, "text", None), str) and piece.text.strip()
+                    )
+                    heads.append(label)
+                self.assertEqual(
+                    [label.text for label in heads],
+                    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+                    beat_id,
+                )
+                for left, right in zip(heads, heads[1:]):
+                    self.assertLess(
+                        float(left.get_right()[0]) + 0.02,
+                        float(right.get_left()[0]),
+                        beat_id,
+                    )
                 self.assertEqual(weekday_of(sheet.vf_year, sheet.vf_month, 1), None if False else calendar_mod.weekday(sheet.vf_year, sheet.vf_month, 1))
                 opening = calendar_mod.weekday(sheet.vf_year, sheet.vf_month, 1)
                 first = sheet.vf_by_day[1]
@@ -10842,6 +10900,30 @@ class ShapeQuadTest(unittest.TestCase):
                 self.assertLessEqual(
                     float(band.get_top()[1]), lowest + 0.02, (beat_id, "portrait"),
                 )
+            if beat_id == "across":
+                for label, drawn in (("landscape", scene), ("portrait", portrait)):
+                    note = drawn.vf_picture.vf_blank_note
+                    owner = next(sheet for sheet in drawn.vf_picture.vf_sheets if sheet.vf_blank is not None)
+                    blank = owner.vf_blank
+                    self.assertIsNotNone(note, label)
+                    self.assertLess(float(note.get_right()[0]), float(blank.get_left()[0]) + 0.02, label)
+                    self.assertGreater(float(note.get_center()[1]), float(blank.get_bottom()[1]) - 0.25, label)
+                    self.assertLess(float(note.get_center()[1]), float(blank.get_top()[1]) + 0.25, label)
+                self.assertTrue(portrait.vf_picture.vf_sheets[0].vf_ellipsis)
+            if beat_id == "last":
+                picture_p = portrait.vf_picture
+                april = picture_p.vf_sheets[0]
+                self.assertTrue(april.vf_ellipsis)
+                self.assertIn(1, april.vf_by_day)
+                day = next(
+                    piece for piece in picture_p.get_family()
+                    if getattr(piece, "vf_reading", None) == "Day 1"
+                )
+                cell = april.vf_by_day[29]
+                self.assertLess(abs(float(day.get_center()[0]) - float(cell.get_center()[0])), 0.55)
+                self.assertLess(float(day.get_top()[1]), float(cell.get_bottom()[1]))
+                may = picture_p.vf_sheets[1]
+                self.assertGreater(float(day.get_bottom()[1]), float(may.get_top()[1]) - 0.02)
 
         year = render_beat(next(item for item in eighteen["beats"] if item["id"] == "year"), "en", 1920, 1080)
         feb = next(sheet for sheet in year.vf_picture.vf_sheets if sheet.vf_month == 2)
@@ -10885,6 +10967,38 @@ class ShapeQuadTest(unittest.TestCase):
         self.assertEqual(low_labels(render_beat(
             next(item for item in twenty["beats"] if item["id"] == "book"), "zh", 1080, 1920,
         ), 56), [])
+        self.assertIn("$23.50", book_text)
+        self.assertNotIn(".", [piece.text for piece in book.vf_picture.get_family() if getattr(piece, "text", None) == "."])
+
+        def line_texts(scene):
+            found = []
+            for mob in scene.mobjects:
+                for piece in mob.get_family():
+                    if isinstance(getattr(piece, "text", None), str) and piece.text.strip():
+                        found.append(piece.text.strip())
+            return found
+
+        prices = render_beat(next(item for item in twenty["beats"] if item["id"] == "takeaway"), "en", 1920, 1080)
+        price_lines = line_texts(prices)
+        self.assertTrue(any("$23.50" in line for line in price_lines), price_lines)
+        self.assertTrue(any("$205.00" in line for line in price_lines), price_lines)
+        self.assertTrue(any("$1000.00" in line for line in price_lines), price_lines)
+        self.assertFalse(any(line.endswith("$23.") or line.endswith("$205.") or line.endswith("$1000.") for line in price_lines), price_lines)
+        portrait_prices = render_beat(next(item for item in twenty["beats"] if item["id"] == "takeaway"), "en", 1080, 1920)
+        portrait_lines = line_texts(portrait_prices)
+        self.assertTrue(any("$1000.00" in line for line in portrait_lines), portrait_lines)
+        self.assertFalse(any(line.endswith("$1000.") for line in portrait_lines), portrait_lines)
+        zh_prices = render_beat(next(item for item in twenty["beats"] if item["id"] == "takeaway"), "zh", 1920, 1080)
+        self.assertTrue(any("$23.50" in line for line in line_texts(zh_prices)))
+        days = render_beat(next(item for item in seventeen["beats"] if item["id"] == "takeaway"), "en", 1920, 1080)
+        day_lines = line_texts(days)
+        # Manim's Text.text omits spaces, so the date stays visible as one word.
+        self.assertTrue(any("January12" in line for line in day_lines), day_lines)
+        self.assertTrue(any("February2" in line for line in day_lines), day_lines)
+        self.assertFalse(any(line.endswith("January") or line.endswith("January,") for line in day_lines), day_lines)
+        self.assertFalse(any(line.endswith("February") or line.endswith("February,") for line in day_lines), day_lines)
+        self.assertIn("Notadate", day_lines)
+        self.assertEqual(sum(1 for line in day_lines if line == "3days"), 1)
 
     def test_calendar_pictures_keep_the_date_and_the_period(self):
         try:

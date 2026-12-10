@@ -1528,6 +1528,10 @@ def _time_cue(spec: dict) -> tuple | None:
                 # The marks token is absent unless a lesson opts in, so an
                 # earlier length cue stays (year, month) pairs only.
                 return ("time", "length", "grid", *flat, "marks", *packed, plan["answer"])
+            if spec.get("blanks"):
+                # A blank-cell cue. Earlier grids omit blanks, so their tuple
+                # stays the month pairs alone.
+                return ("time", "length", "grid", *flat, "blank")
             return ("time", "length", "grid", *flat)
         return ("time", "length", part, int(spec["year"]))
     if mode == "hops":

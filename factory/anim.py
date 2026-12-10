@@ -61,7 +61,41 @@ def takeaway_pieces(text: str) -> list[str]:
         if buf.strip():
             parts.append(buf.strip())
         return parts or [raw]
-    return [word for word in raw.split() if word]
+    import re
+
+    # A month and its day stay one piece: "January 12", "February 2".
+    # A year such as "January 2027" is four digits, so earlier lessons
+    # still break between the month and the year.
+    glued = re.sub(
+        r"\b(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2})\b",
+        lambda match: match.group(1) + "\uE000" + match.group(2),
+        raw,
+    )
+    return [word.replace("\uE000", " ") for word in glued.split() if word]
+
+
+def takeaway_sentences(text: str) -> list[str]:
+    """English sentence breaks. A decimal point inside $23.50 is not one.
+
+    Chinese is returned whole. The caller breaks Chinese only at punctuation.
+    """
+    from mux import restore_clock_abbr, shield_clock_abbr
+
+    raw = (text or "").strip()
+    if not raw or any("\u4e00" <= ch <= "\u9fff" for ch in raw):
+        return [raw] if raw else []
+    shielded = shield_clock_abbr(raw)
+    sentences: list[str] = []
+    buf = ""
+    for index, ch in enumerate(shielded):
+        buf += ch
+        nxt = shielded[index + 1] if index + 1 < len(shielded) else ""
+        if ch in ".!?" and len(buf.strip()) > 1 and not (ch == "." and nxt.isdigit()):
+            sentences.append(restore_clock_abbr(buf.strip()))
+            buf = ""
+    if buf.strip():
+        sentences.append(restore_clock_abbr(buf.strip()))
+    return sentences or [raw]
 
 
 # Takeaway cards use one grid. The numbers are fractions of the frame, not
@@ -3544,18 +3578,8 @@ def _scene_types() -> dict:
             # A sentence break beats a word break: "Find the ten first. Then…"
             # stays two sentences when each one fits the column.
             if not any("\u4e00" <= ch <= "\u9fff" for ch in raw):
-                from mux import restore_clock_abbr, shield_clock_abbr
-
-                sentences: list[str] = []
-                buf = ""
-                # The period inside a.m. and p.m. is not a sentence break.
-                for ch in shield_clock_abbr(raw):
-                    buf += ch
-                    if ch in ".!?" and len(buf.strip()) > 1:
-                        sentences.append(restore_clock_abbr(buf.strip()))
-                        buf = ""
-                if buf.strip():
-                    sentences.append(restore_clock_abbr(buf.strip()))
+                # The period inside a.m., p.m., and $23.50 is not a sentence break.
+                sentences = takeaway_sentences(raw)
                 if len(sentences) > 1 and float(styled(raw, latin, cjk, size).width) > width:
                     lines: list[str] = []
                     for sentence in sentences:
@@ -7055,6 +7079,58 @@ def _scene_types() -> dict:
             if float(body.height) > room_h > 0:
                 body.scale(room_h / float(body.height))
         body.move_to([(left + right) / 2.0, (bot + room_top) / 2.0, 0])
+        # Opt-in. An event blank note sits beside the ring. The calendars
+        # keep the width that is left after that label. Other pictures omit this.
+        note = getattr(body, "vf_margin_note", None)
+        blank = getattr(body, "vf_margin_blank", None)
+        if note is not None and blank is not None:
+            from manim import LEFT, RIGHT
+
+            on_left = bool(getattr(body, "vf_margin_on_left", True))
+            side = LEFT if on_left else RIGHT
+            unit = float(config.pixel_height) / float(config.frame_height)
+            # A seven-column month already fills a tall frame. The label matches
+            # the 48px floor and sits beside the ring in both frames.
+            floor_px = 48.0
+            need_h = floor_px / unit
+            line_h = min(
+                [float(piece.height) for piece in note.get_family()
+                 if isinstance(getattr(piece, "text", None), str) and piece.text.strip()]
+                or [float(note.height)]
+            )
+            if line_h > 0 and abs(need_h - line_h) / line_h > 0.02:
+                note.scale(need_h / line_h)
+            reserve = float(note.width) + 0.22
+            span = max(1.0, (right - left) - reserve)
+            if float(body.width) > 0 and float(body.height) > 0:
+                factor = min(span / float(body.width), room_h / float(body.height))
+                if factor > 1.01:
+                    body.scale(factor)
+                    _thicken_strokes(body, factor)
+                elif factor < 0.995:
+                    body.scale(factor)
+            if on_left:
+                body.shift(RIGHT * ((right - 0.04) - float(body.get_right()[0])))
+            else:
+                body.shift(LEFT * (float(body.get_left()[0]) - (left + 0.04)))
+            body.shift(UP * (((bot + room_top) / 2.0) - float(body.get_center()[1])))
+            if float(body.get_bottom()[1]) < bot:
+                body.shift(UP * (bot - float(body.get_bottom()[1])))
+            if float(body.get_top()[1]) > room_top:
+                body.shift(DOWN * (float(body.get_top()[1]) - room_top))
+            note.next_to(blank, side, buff=0.16)
+            edge = left + 0.04 if on_left else right - 0.04
+            if on_left and float(note.get_left()[0]) < edge and float(note.width) > 0:
+                room = max(0.3, float(blank.get_left()[0]) - edge - 0.16)
+                if float(note.width) > room:
+                    note.scale(room / float(note.width))
+                    note.next_to(blank, LEFT, buff=0.16)
+            elif (not on_left) and float(note.get_right()[0]) > edge and float(note.width) > 0:
+                room = max(0.3, edge - float(blank.get_right()[0]) - 0.16)
+                if float(note.width) > room:
+                    note.scale(room / float(note.width))
+                    note.next_to(blank, RIGHT, buff=0.16)
+            body.add(note)
         board.add(title, body)
         board.vf_title = title
         return title, body

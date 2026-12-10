@@ -197,11 +197,7 @@ beats:
     part: grid
     months:
     - [2027, 1]
-    marks:
-    - [1, 10]
-    - [1, 11]
-    - [1, 12]
-    answer: count
+    blanks: true
   - kind: time
     mode: length
     part: grid

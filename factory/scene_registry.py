@@ -6571,7 +6571,6 @@ def _note_values(raw) -> tuple[int, ...] | None:
 
 
 _NOTE_CENTS = (1000, 2000, 5000, 10000, 50000, 100000)
-_MONEY_PARTS = ("tray", "cents", "record", "exchange", "pay")
 
 
 def _note_dollars(raw, low: int, high: int) -> tuple[int, ...] | None:

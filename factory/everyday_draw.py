@@ -3271,11 +3271,41 @@ def _money_note(value: int, write, word: str):
     return token
 
 
+def _coin_token_radius(write) -> float:
+    """One circle for every labelled coin. The widest face sets the radius.
+
+    Growing each circle to its own label made 50¢ larger than $2 and $1.
+    ``coin_row`` already keeps one coin size; these tokens do the same.
+    """
+    from manim import config
+
+    key = (
+        int(getattr(config, "pixel_width", 0) or 0),
+        int(getattr(config, "pixel_height", 0) or 0),
+    )
+    cached = getattr(_coin_token_radius, "_cache", {})
+    if key in cached:
+        return cached[key]
+    widest = 0.0
+    tallest = 0.0
+    for cents in COIN_VALUES:
+        face = _at_least(write(coin_face(int(cents)), 36))
+        widest = max(widest, float(face.width))
+        tallest = max(tallest, float(face.height))
+    radius = max(widest / 2 + 0.18, tallest / 2 + 0.16, 0.42)
+    cached[key] = radius
+    _coin_token_radius._cache = cached
+    return radius
+
+
 def _money_coin(cents: int, write):
     from manim import Circle, VGroup
 
     face = _at_least(write(coin_face(cents), 36))
-    radius = max(float(face.width) / 2 + 0.16, float(face.height) / 2 + 0.14, 0.42)
+    radius = _coin_token_radius(write)
+    room = radius * 2 - 0.28
+    if room > 0 and float(face.width) > room:
+        face.scale(room / float(face.width))
     token = Circle(
         radius=radius,
         color=NAVY,
@@ -3381,6 +3411,39 @@ def _count_tray(labels, write):
     return board
 
 
+def _span_box(tokens, pad: float, color: str, stroke: float):
+    """A rounded outline around tokens that already belong to another group.
+
+    A new VGroup would pull those tokens out of the row they sit in.
+    """
+    from manim import RoundedRectangle
+
+    left = min(float(token.get_left()[0]) for token in tokens)
+    right = max(float(token.get_right()[0]) for token in tokens)
+    bottom = min(float(token.get_bottom()[1]) for token in tokens)
+    top = max(float(token.get_top()[1]) for token in tokens)
+    width = max(0.2, right - left + pad)
+    height = max(0.2, top - bottom + pad)
+    radius = min(0.14, width / 2 - 0.02, height / 2 - 0.02)
+    rect = RoundedRectangle(
+        width=width,
+        height=height,
+        corner_radius=max(0.04, radius),
+        color=color,
+        stroke_width=stroke,
+    )
+    rect.set_fill(opacity=0)
+    rect.move_to([(left + right) / 2.0, (bottom + top) / 2.0, 0])
+    return rect
+
+
+def _pair_outline(first, second):
+    """One ring around the two coins that make a dollar. It stays off the next coin."""
+    rect = _span_box((first, second), 0.1, GREEN, 6)
+    rect.vf_stroke_only = True
+    return rect
+
+
 def _cent_count(labels, write):
     """50 cents, then 100 cents as one dollar, then the remaining coins. No total."""
     from manim import VGroup
@@ -3403,16 +3466,24 @@ def _cent_count(labels, write):
     story = VGroup(first, pair, rest_row).arrange(DOWN, buff=0.12)
     story.next_to(row, DOWN, buff=0.2)
     ring = _ring(tokens[0])
-    group = VGroup(row, story, ring)
+    # The point is the two 50¢ coins. A circle that walks on to 10¢ crosses
+    # the coin beside it, so the settled ring holds the pair and then stays.
+    settled = None
+    extra = []
+    if len(tokens) >= 2 and int(getattr(tokens[0], "vf_cents", 0)) + int(getattr(tokens[1], "vf_cents", 0)) == 100:
+        settled = _pair_outline(tokens[0], tokens[1])
+        extra.append(settled)
+    group = VGroup(row, story, ring, *extra)
     board = _fresh(group)
     later = [tokens[1], pair]
     last = list(tokens[2:]) + list(rest)
     board.vf_later = later
     board.vf_last = last
     board.vf_visit = [tokens[0]]
-    board.vf_visit_next = [tokens[1]]
-    board.vf_visit_last = list(tokens[2:])
+    board.vf_visit_next = []
+    board.vf_visit_last = []
     board.vf_ring = ring
+    board.vf_ring_settle = settled
     board.vf_tokens = tokens
     board.vf_dollar = dollar
     return board
@@ -3472,6 +3543,33 @@ def _spacer_like(token):
     return box
 
 
+def _mark_gap_notes(tokens):
+    """Gold cards with a dashed edge. The dash stays on the note, inside the tray.
+
+    A second box around the pair met the solid tray outline and the note beside it.
+    """
+    from manim import DashedVMobject
+
+    marks = []
+    for token in tokens:
+        box = token.vf_box
+        box.set_fill(GOLD, opacity=1)
+        # Width 0 stays invisible when a later fade sets the stroke opacity back on.
+        box.set_stroke(width=0, opacity=0)
+        guide = box.copy()
+        guide.set_fill(opacity=0)
+        guide.set_stroke(GREEN, width=5, opacity=1)
+        # Inside the card, so the dash does not meet the solid tray outline.
+        guide.scale(0.9)
+        dashed = DashedVMobject(guide, num_dashes=10, dashed_ratio=0.55)
+        dashed.set_color(GREEN)
+        dashed.set_fill(opacity=0)
+        dashed.move_to(box)
+        dashed.vf_stroke_only = True
+        marks.append(dashed)
+    return marks
+
+
 def _exchange_board(labels, write):
     """Two trays of note tokens. A gap fills in on the last line."""
     from manim import VGroup
@@ -3525,20 +3623,24 @@ def _exchange_board(labels, write):
         aside = _chip(str(labels.get("not_pay")), write, CREAM)
         aside.next_to(tail_bits[-1], DOWN, buff=0.1)
         tail_bits.append(aside)
-    group = VGroup(body, *tail_bits, *[slot for slot, _spacer in slots], *gap)
+    gap_marks = _mark_gap_notes(gap) if gap else []
+    # Dashes are separate so a fade can keep them as strokes. They sit on the
+    # notes, inside the solid tray outline.
+    group = VGroup(body, *tail_bits, *[slot for slot, _spacer in slots], *gap, *gap_marks)
     board = _fresh(group)
     if gap_values:
         # Fade the label, the stroke, and the notes already in the tray.
         # The whole tray must not fade as one group: that would also show
         # the gap notes, and set_opacity would fill the outline.
         board.vf_later = [arrow, receive_tray[0], receive_tray.vf_box] + list(fixed) + [slot for slot, _spacer in slots]
-        board.vf_last = list(gap) + tail_bits
+        board.vf_last = list(gap) + list(gap_marks) + tail_bits
     else:
         board.vf_later = [arrow]
         board.vf_last = [receive_tray[0], receive_tray.vf_box] + list(receive_tray.vf_tokens) + tail_bits
     board.vf_tokens = give + receive_tokens + gap
     board.vf_gap = gap
     board.vf_count = count
+    board.vf_gap_marks = gap_marks
     return board
 
 
@@ -3716,6 +3818,96 @@ def _price_tag(labels, write):
     return board
 
 
+def _cue_line(tokens, buff: float = 0.1):
+    from manim import VGroup
+
+    if not tokens:
+        return VGroup()
+    return VGroup(*tokens).arrange(RIGHT, buff=buff)
+
+
+def _cue_note(value: int, write):
+    return _money_note(int(value), write, "")
+
+
+def _cue_arrow(height: float):
+    arrow = _pointer()
+    if float(arrow.height) > 0 and height > 0:
+        arrow.scale(min(2.2, height * 0.42 / float(arrow.height)))
+    return arrow
+
+
+def _cue_tray(pieces, write, words):
+    """The notes and the coins, not a price chip standing in for the tray."""
+    from manim import VGroup
+
+    del words
+    notes = [_cue_note(int(cents) // 100, write) for kind, cents in pieces if kind == "note"]
+    coins = [_money_coin(int(cents), write) for kind, cents in pieces if kind == "coin"]
+    if _portrait():
+        return _cue_line(notes + coins, 0.08)
+    note_row = _cue_line(notes, 0.1)
+    coin_row = _cue_line(coins, 0.1)
+    bits = [row for row in (note_row, coin_row) if len(row)]
+    return VGroup(*bits).arrange(DOWN, buff=0.1)
+
+
+def _cue_cents(coins, write):
+    """Every cent coin, with one ring around the two that make 100 cents."""
+    from manim import VGroup
+
+    tokens = [_money_coin(int(value), write) for value in coins]
+    row = _cue_line(tokens, 0.14)
+    bits = [row]
+    if len(tokens) >= 2 and int(tokens[0].vf_cents) + int(tokens[1].vf_cents) == 100:
+        bits.append(_pair_outline(tokens[0], tokens[1]))
+    return VGroup(*bits)
+
+
+def _cue_exchange(give, receive, gap, write, words):
+    """Both sides of an exchange. A count chip is not the picture."""
+    from manim import VGroup
+
+    del words
+    gave = _cue_line([_cue_note(int(value), write) for value in give], 0.08)
+    if gap is not None:
+        fixed = _cue_line([_cue_note(int(value), write) for value in receive], 0.08)
+        gap_notes = [_cue_note(int(value), write) for value in gap]
+        gap_row = _cue_line(gap_notes, 0.1)
+        marks = _mark_gap_notes(gap_notes)
+        marked = VGroup(gap_row, *marks)
+        got = VGroup(fixed, marked).arrange(RIGHT, buff=0.16) if len(fixed) else marked
+        count = len(give) + len(receive) + len(gap)
+    else:
+        got = _cue_line([_cue_note(int(value), write) for value in receive], 0.08)
+        count = len(give) + len(receive)
+    height = max(float(gave.height), float(got.height), 0.2)
+    arrow = _cue_arrow(height)
+    # A tall frame's cue band is a short strip, so the exchange stays one row.
+    # A wide frame stacks only when one row would shrink the notes away.
+    if (not _portrait()) and count >= 6:
+        arrow.rotate(-math.pi / 2)
+        return VGroup(gave, arrow, got).arrange(DOWN, buff=0.08)
+    return VGroup(gave, arrow, got).arrange(RIGHT, buff=0.1)
+
+
+def _cue_pay(picture, write, words, item: str):
+    """The price as one string, beside one way to make it."""
+    from manim import VGroup
+
+    name = _at_least(write(str(words.get(item) or item), 36))
+    price = _chip(f"${int(picture[2])}.{int(picture[3]):02d}", write, GOLD)
+    head = VGroup(name, price).arrange(RIGHT, buff=0.1)
+    pieces = [
+        _cue_note(int(cents) // 100, write) if kind == "note" else _money_coin(int(cents), write)
+        for kind, cents in picture[4]
+    ]
+    if _portrait():
+        return _cue_line([name, price, *pieces], 0.08)
+    row = _cue_line(pieces, 0.08)
+    return VGroup(head, row).arrange(DOWN, buff=0.1)
+
+
 def _note_icon(picture, write, lang: str):
     """A small cue. Teaching cards keep the larger note_board."""
     from scene_registry import note_words
@@ -3753,13 +3945,9 @@ def _note_icon(picture, write, lang: str):
         }
         return _price_tag(labels, write)
     if kind == "tray":
-        return _chip(f"${int(picture[3])}.{int(picture[4]):02d}", write, GOLD)
+        return _cue_tray(list(picture[2]), write, words)
     if kind == "cents":
-        # One chip. A two-line sum is too wide for a takeaway cell, and the
-        # teaching beat already shows 100 cents beside one dollar.
-        suffix = words["cent_word"]
-        text = f"100 {suffix}" if suffix == "cents" else f"100{suffix}"
-        return _chip(text, write, GOLD)
+        return _cue_cents(list(picture[2]), write)
     if kind == "record":
         from manim import VGroup
 
@@ -3767,17 +3955,12 @@ def _note_icon(picture, write, lang: str):
         cents = _chip(str(int(picture[3])), write, CREAM)
         return VGroup(dollars, cents).arrange(RIGHT, buff=0.16)
     if kind == "exchange":
-        give = [int(value) for value in picture[2]]
-        receive = [int(value) for value in picture[3]]
-        # More notes in the receiving tray read as a count. The total chip
-        # is the other direction, where the pieces come back to one note.
-        if len(receive) > len(give):
-            return _chip(str(len(receive)), write, GOLD)
-        return _chip(f"${sum(give)}", write, GOLD)
+        return _cue_exchange(list(picture[2]), list(picture[3]), None, write, words)
     if kind == "gap":
-        return _chip(str(len(list(picture[4]))), write, GOLD)
+        return _cue_exchange(list(picture[2]), list(picture[3]), list(picture[4]), write, words)
     if kind == "pay":
-        return _chip(f"${int(picture[2])}.{int(picture[3]):02d}", write, GOLD)
+        item = picture[5] if len(picture) > 5 else "book"
+        return _cue_pay(picture, write, words, str(item))
     return _note_token(10, write, words["note"])
 
 

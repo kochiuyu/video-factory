@@ -6909,6 +6909,7 @@ def _note_cue(spec: dict) -> tuple | None:
         return (
             "note", "pay",
             int(spec["dollars"]), int(spec["cents"]), pieces,
+            str(spec.get("item") or "book"),
         )
     return None
 

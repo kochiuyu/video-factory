@@ -11124,6 +11124,10 @@ class ShapeQuadTest(unittest.TestCase):
         self.assertEqual(cents["coins"], [50, 50, 20, 20, 10])
         twenty_two = load_lesson(P2 / "P2-EVY-22.yaml")
         gap = next(beat for beat in twenty_two["beats"] if beat["id"] == "gap")
+        reverse = next(beat for beat in twenty_two["beats"] if beat["id"] == "reverse")
+        self.assertEqual(reverse["title_zh_hk"], "反方向換")
+        self.assertEqual(reverse["title_en"], "The other way")
+        self.assertEqual(reverse["title_zh"], "反过来换")
         self.assertEqual(sum(gap["fixed"]) + sum(gap["gap"]), sum(gap["give"]))
         self.assertEqual(gap["gap"], [20, 20])
         twenty_three = load_lesson(P2 / "P2-EVY-23.yaml")
@@ -11220,6 +11224,70 @@ class ShapeQuadTest(unittest.TestCase):
             float(portrait.vf_picture.get_width()),
             float(gap.vf_picture.get_width()),
         )
+
+        def coin_widths(scene):
+            return [
+                round(float(token.vf_coin.width), 3)
+                for token in scene.vf_picture.vf_tokens
+                if getattr(token, "vf_coin", None) is not None
+            ]
+
+        def overlaps(a, b, pad=0.0):
+            return not (
+                float(a.get_right()[0]) < float(b.get_left()[0]) + pad
+                or float(a.get_left()[0]) > float(b.get_right()[0]) - pad
+                or float(a.get_top()[1]) < float(b.get_bottom()[1]) + pad
+                or float(a.get_bottom()[1]) > float(b.get_top()[1]) - pad
+            )
+
+        widths = coin_widths(tray)
+        self.assertGreaterEqual(len(widths), 5, widths)
+        self.assertEqual(len(set(widths)), 1, widths)
+        for frame in ((1920, 1080), (1080, 1920)):
+            counted = render_beat(
+                next(b for b in lessons["P2-EVY-21"]["beats"] if b["id"] == "cents"),
+                "en", *frame,
+            )
+            coins = counted.vf_picture.vf_tokens
+            settle = counted.vf_picture.vf_ring_settle
+            self.assertIsNotNone(settle, frame)
+            self.assertGreater(float(settle.get_stroke_opacity()), 0.9, frame)
+            self.assertLess(float(counted.vf_picture.vf_ring.get_stroke_opacity()), 0.05, frame)
+            self.assertTrue(overlaps(settle, coins[0]), frame)
+            self.assertTrue(overlaps(settle, coins[1]), frame)
+            self.assertFalse(overlaps(settle, coins[2], pad=0.02), frame)
+            self.assertEqual([int(coin.vf_cents) for coin in coins[:2]], [50, 50], frame)
+        gap_notes = gap.vf_picture.vf_gap
+        marks = list(gap.vf_picture.vf_gap_marks)
+        self.assertEqual(len(marks), 2)
+        receive = [token for token in gap.vf_picture.vf_tokens if int(getattr(token, "vf_value", 0)) == 50]
+        self.assertTrue(receive)
+        held = receive[0].vf_box.get_fill_color().to_hex().lower()
+        for note, mark in zip(gap_notes, marks):
+            self.assertTrue(overlaps(mark, note))
+            self.assertGreater(float(mark.get_stroke_opacity()), 0.9)
+            self.assertNotEqual(note.vf_box.get_fill_color().to_hex().lower(), held)
+            self.assertFalse(overlaps(mark, receive[0], pad=0.02))
+
+        def cue_text(scene):
+            return [piece.replace(" ", "") for piece in texts(scene)]
+
+        take_21 = render_beat(next(b for b in lessons["P2-EVY-21"]["beats"] if b["id"] == "takeaway"), "en", 1920, 1080)
+        shown_21 = " ".join(cue_text(take_21))
+        for token in ("$100", "$20", "$10", "$2", "$1", "50¢", "20¢", "10¢"):
+            self.assertIn(token, shown_21, token)
+        take_22 = render_beat(next(b for b in lessons["P2-EVY-22"]["beats"] if b["id"] == "takeaway"), "en", 1920, 1080)
+        shown_22 = cue_text(take_22)
+        joined_22 = " ".join(shown_22)
+        for token in ("$100", "$50", "$20", "$10"):
+            self.assertIn(token, joined_22, token)
+        self.assertNotIn("4", shown_22)
+        self.assertNotIn("2", shown_22)
+        take_23 = render_beat(next(b for b in lessons["P2-EVY-23"]["beats"] if b["id"] == "takeaway"), "en", 1920, 1080)
+        shown_23 = " ".join(cue_text(take_23))
+        for token in ("$1000", "$500", "$100", "$23.50", "$20", "$2", "$1", "50¢", "Book"):
+            self.assertIn(token, shown_23, token)
+        self.assertNotIn("5", cue_text(take_23))
 
     def test_calendar_pictures_keep_the_date_and_the_period(self):
         try:

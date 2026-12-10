@@ -7393,6 +7393,14 @@ def _scene_types() -> dict:
         ring = getattr(picture, "vf_ring", None)
         if ring is not None:
             ring.set_stroke(opacity=0)
+        # A cents picture settles this ring on the two coins that make a dollar.
+        # It replaces the walking ring, which would finish on the last coin.
+        settle = getattr(picture, "vf_ring_settle", None)
+        if settle is not None:
+            if getattr(settle, "vf_stroke_only", False):
+                settle.set_stroke(opacity=0)
+            else:
+                settle.set_opacity(0)
         _place_shape(board, title, picture, grow=True)
         board.vf_title = title
         board.vf_picture = picture
@@ -7425,8 +7433,13 @@ def _scene_types() -> dict:
             group = fades[index]
             if group:
                 moves.append(lambda group=list(group): fade_of(group))
+            if settle is not None and index == 1:
+                if ring is not None:
+                    moves.append(lambda ring=ring: ring.animate.set_stroke(opacity=0))
+                moves.append(lambda settle=settle: settle.animate.set_stroke(opacity=1))
             start = 1 if index == 0 and visits[0] else 0
-            if ring is not None:
+            # Once the pair ring takes over, the walking ring does not move on.
+            if ring is not None and settle is None:
                 for item in visits[index][start:]:
                     moves.append(lambda item=item, ring=ring: ring.animate.move_to(item))
             if moves:

@@ -3211,6 +3211,367 @@ def _note_rows(tokens):
     return VGroup(*rows).arrange(DOWN, buff=0.28)
 
 
+def _label_floor() -> float:
+    """48px at 1080p, 56px on a 1920-tall frame, in Manim units."""
+    from manim import config
+
+    pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+    ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+    portrait = ph > pw
+    ref = 1920.0 if portrait else 1080.0
+    base = 56.0 if portrait else 48.0
+    unit = ph / float(config.frame_height or 8.0)
+    return (base * (ph / ref)) / unit
+
+
+def _at_least(mob, floor: float | None = None):
+    need = _label_floor() if floor is None else floor
+    height = float(mob.height)
+    if height > 0 and height < need:
+        mob.scale(need / height)
+    return mob
+
+
+def _money_rows(tokens, per: int):
+    from manim import VGroup
+
+    per = max(1, per)
+    rows = []
+    start = 0
+    while start < len(tokens):
+        rows.append(VGroup(*tokens[start:start + per]).arrange(RIGHT, buff=0.16))
+        start += per
+    return VGroup(*rows).arrange(DOWN, buff=0.16)
+
+
+def _money_note(value: int, write, word: str):
+    """A short value card. The amount is the label, so a crowded tray stays readable.
+
+    The kind word is kept for the call, and is not drawn under the amount.
+    A second line is what pushed these cards under the label floor.
+    """
+    from manim import RoundedRectangle, VGroup
+
+    del word
+    amount = _at_least(write(f"${int(value)}", 40))
+    box = RoundedRectangle(
+        width=float(amount.width) + 0.36,
+        height=float(amount.height) + 0.28,
+        corner_radius=0.1,
+        color=NAVY,
+        stroke_width=5,
+        fill_color=CREAM,
+        fill_opacity=1,
+    )
+    _round_outline(box)
+    amount.move_to(box)
+    token = VGroup(box, amount)
+    token.vf_value = int(value)
+    token.vf_box = box
+    return token
+
+
+def _money_coin(cents: int, write):
+    from manim import Circle, VGroup
+
+    face = _at_least(write(coin_face(cents), 36))
+    radius = max(float(face.width) / 2 + 0.16, float(face.height) / 2 + 0.14, 0.42)
+    token = Circle(
+        radius=radius,
+        color=NAVY,
+        stroke_width=5,
+        fill_color=GOLD if cents >= 100 else CREAM,
+        fill_opacity=1,
+    )
+    _round_outline(token)
+    face.move_to(token)
+    group = VGroup(token, face)
+    group.vf_coin = token
+    group.vf_cents = int(cents)
+    return group
+
+
+def _money_piece(kind: str, cents: int, write, word: str):
+    if kind == "note":
+        return _money_note(int(cents) // 100, write, word)
+    return _money_coin(int(cents), write)
+
+
+def _chip(text: str, write, fill: str = GOLD):
+    label = _at_least(write(str(text), 40))
+    chip = _cell(label, fill, min_w=max(0.9, float(label.width) + 0.28), min_h=float(label.height) + 0.22)
+    chip.vf_reading = str(text)
+    return chip
+
+
+def _sum_chip(text: str, write):
+    """One amount stays one string. A wide sum breaks at plus signs, never inside a price."""
+    from manim import VGroup
+
+    line = str(text)
+    chip = _chip(line, write, GOLD)
+    cap = 3.05 if _portrait() else 11.0
+    if float(chip.width) <= cap or " = " not in line:
+        return chip
+    left, right = line.split(" = ", 1)
+    parts = [part.strip() for part in left.split(" + ") if part.strip()]
+    rows = []
+    if _portrait() and len(parts) > 2:
+        for index in range(0, len(parts), 2):
+            chunk = " + ".join(parts[index:index + 2])
+            if index:
+                chunk = "+ " + chunk
+            rows.append(_chip(chunk, write, GOLD))
+    else:
+        rows.append(_chip(left, write, GOLD))
+    rows.append(_chip("= " + right, write, GOLD))
+    block = VGroup(*rows).arrange(DOWN, buff=0.08)
+    block.vf_reading = line
+    return block
+
+
+def _tray_shell(tokens, title: str, write):
+    from manim import VGroup
+
+    per = 2 if _portrait() else min(5, max(1, len(tokens)))
+    if not _portrait() and len(tokens) == 4:
+        per = 4
+    row = _money_rows(tokens, per) if tokens else VGroup()
+    box = _outline(row, 4, 0.14) if tokens else _outline(write(" ", 40), 4, 0.2)
+    box.set_fill(opacity=0)
+    name = _at_least(write(title, 40))
+    if tokens:
+        amount = tokens[0][1] if len(tokens[0]) > 1 else tokens[0]
+        if float(amount.height) > float(name.height) > 0:
+            name.scale(float(amount.height) / float(name.height))
+    name.next_to(box, UP, buff=0.1)
+    group = VGroup(name, box, row)
+    group.vf_tokens = tokens
+    group.vf_box = box
+    return group
+
+
+def _count_tray(labels, write):
+    """Notes, then coins, then one price string. A ring points along the row."""
+    from manim import VGroup
+
+    word = str(labels.get("note") or "Note")
+    pieces = [tuple(piece) for piece in (labels.get("pieces") or [])]
+    notes = [_money_piece(kind, cents, write, word) for kind, cents in pieces if kind == "note"]
+    coins = [_money_piece(kind, cents, write, word) for kind, cents in pieces if kind == "coin"]
+    note_per = 3 if not _portrait() else (3 if len(notes) <= 3 else 2)
+    coin_per = len(coins) if not _portrait() else (3 if len(coins) > 3 else max(1, len(coins)))
+    note_row = _money_rows(notes, note_per) if notes else VGroup()
+    coin_row = _money_rows(coins, coin_per) if coins else VGroup()
+    body_bits = [row for row in (note_row, coin_row) if len(row)]
+    body = VGroup(*body_bits).arrange(DOWN, buff=0.22) if body_bits else VGroup()
+    total = _chip(str(labels.get("total") or ""), write, GOLD)
+    total.next_to(body, DOWN, buff=0.18)
+    ring = _ring(notes[0] if notes else coins[0])
+    group = VGroup(body, total, ring)
+    board = _fresh(group)
+    board.vf_later = list(coins)
+    board.vf_last = [total]
+    board.vf_visit = list(notes)
+    board.vf_visit_next = list(coins)
+    board.vf_visit_last = [total]
+    board.vf_ring = ring
+    board.vf_tokens = notes + coins
+    board.vf_total = total
+    return board
+
+
+def _cent_count(labels, write):
+    """50 cents, then 100 cents as one dollar, then the remaining coins. No total."""
+    from manim import VGroup
+
+    coins = [int(value) for value in (labels.get("coins") or [])]
+    tokens = [_money_coin(value, write) for value in coins]
+    per = len(tokens) if not _portrait() else (3 if len(tokens) > 3 else len(tokens))
+    row = _money_rows(tokens, per)
+    first = _chip(str(labels.get("first") or ""), write, CREAM)
+    hundred = _chip(str(labels.get("hundred") or ""), write, GOLD)
+    bits = [hundred]
+    dollar = None
+    if labels.get("dollar_one"):
+        dollar = _chip(str(labels.get("dollar_one")), write, GOLD)
+        bits.append(dollar)
+    # Portrait is narrow. A row of cent chips would shrink every label.
+    pair = VGroup(*bits).arrange(DOWN if _portrait() else RIGHT, buff=0.1)
+    rest = [_chip(str(text), write, CREAM) for text in (labels.get("rest") or [])]
+    rest_row = VGroup(*rest).arrange(DOWN if _portrait() else RIGHT, buff=0.08) if rest else VGroup()
+    story = VGroup(first, pair, rest_row).arrange(DOWN, buff=0.12)
+    story.next_to(row, DOWN, buff=0.2)
+    ring = _ring(tokens[0])
+    group = VGroup(row, story, ring)
+    board = _fresh(group)
+    later = [tokens[1], pair]
+    last = list(tokens[2:]) + list(rest)
+    board.vf_later = later
+    board.vf_last = last
+    board.vf_visit = [tokens[0]]
+    board.vf_visit_next = [tokens[1]]
+    board.vf_visit_last = list(tokens[2:])
+    board.vf_ring = ring
+    board.vf_tokens = tokens
+    board.vf_dollar = dollar
+    return board
+
+
+def _record_boxes(labels, write):
+    """One note, then a dollars box, then a cents box."""
+    from manim import RoundedRectangle, VGroup
+
+    word = str(labels.get("note") or "Note")
+    note = _money_note(int(labels.get("value") or 0), write, word)
+
+    def box(caption: str, number: int):
+        name = _at_least(write(caption, 36))
+        amount = _at_least(write(str(int(number)), 40))
+        stack = VGroup(name, amount).arrange(DOWN, buff=0.08)
+        card = RoundedRectangle(
+            width=max(1.7, float(stack.width) + 0.4),
+            height=float(stack.height) + 0.36,
+            corner_radius=0.1,
+            color=NAVY,
+            stroke_width=5,
+            fill_color=CREAM,
+            fill_opacity=1,
+        )
+        _round_outline(card)
+        stack.move_to(card)
+        group = VGroup(card, stack)
+        group.vf_box = card
+        return group
+
+    dollars = box(str(labels.get("dollars_box") or "Dollars"), int(labels.get("dollars") or 0))
+    cents = box(str(labels.get("cents_box") or "Cents"), int(labels.get("cents") or 0))
+    pair = VGroup(dollars, cents).arrange(RIGHT, buff=0.28)
+    if _portrait():
+        group = VGroup(note, pair).arrange(DOWN, buff=0.28)
+    else:
+        group = VGroup(note, pair).arrange(RIGHT, buff=0.4)
+    board = _fresh(group)
+    board.vf_later = [dollars]
+    board.vf_last = [cents]
+    board.vf_tokens = [note]
+    return board
+
+
+def _spacer_like(token):
+    """An invisible card that keeps a gap the same size as the note that fills it."""
+    from manim import Rectangle
+
+    box = Rectangle(
+        width=max(0.4, float(token.width)),
+        height=max(0.4, float(token.height)),
+        stroke_width=0,
+        fill_opacity=0,
+    )
+    box.set_opacity(0)
+    return box
+
+
+def _exchange_board(labels, write):
+    """Two trays of note tokens. A gap fills in on the last line."""
+    from manim import VGroup
+
+    word = str(labels.get("note") or "Note")
+    give = [_money_note(int(value), write, word) for value in (labels.get("give") or [])]
+    give_tray = _tray_shell(give, str(labels.get("give_name") or "Give"), write)
+    gap_values = list(labels.get("gap") or [])
+    slots = []
+    gap = []
+    if gap_values:
+        fixed = [_money_note(int(value), write, word) for value in (labels.get("fixed") or [])]
+        gap = [_money_note(int(value), write, word) for value in gap_values]
+        spacers = [_spacer_like(token) for token in gap]
+        for token, spacer in zip(gap, spacers):
+            slot = _pip(GOLD, max(0.18, min(float(token.width), float(token.height)) * 0.22))
+            slots.append((slot, spacer))
+        receive_tokens = fixed + spacers
+    else:
+        receive_tokens = [_money_note(int(value), write, word) for value in (labels.get("receive") or [])]
+    receive_tray = _tray_shell(receive_tokens, str(labels.get("receive_name") or "Receive"), write)
+    for slot, spacer in slots:
+        slot.move_to(spacer)
+    for token, (_slot, spacer) in zip(gap, slots):
+        token.move_to(spacer)
+    arrow = _pointer()
+    if _portrait():
+        arrow.rotate(-math.pi / 2)
+        body = VGroup(give_tray, arrow, receive_tray).arrange(DOWN, buff=0.16)
+    else:
+        body = VGroup(give_tray, arrow, receive_tray).arrange(RIGHT, buff=0.2)
+    # Arranging the trays moves the spacers. Seat the slots and the gap notes again.
+    for slot, spacer in slots:
+        slot.move_to(spacer)
+    for token, (_slot, spacer) in zip(gap, slots):
+        token.move_to(spacer)
+    tail_bits = []
+    count = None
+    if gap_values:
+        count = _chip(str(labels.get("count") or ""), write, GOLD)
+        count.next_to(receive_tray, DOWN, buff=0.12)
+        tail_bits.append(count)
+        summed = _sum_chip(str(labels.get("sum_line") or ""), write)
+        summed.next_to(count, DOWN, buff=0.1)
+        tail_bits.append(summed)
+    else:
+        same = _chip(str(labels.get("same") or "Same value"), write, GOLD)
+        same.next_to(body, DOWN, buff=0.16)
+        tail_bits.append(same)
+    if labels.get("not_pay"):
+        aside = _chip(str(labels.get("not_pay")), write, CREAM)
+        aside.next_to(tail_bits[-1], DOWN, buff=0.1)
+        tail_bits.append(aside)
+    group = VGroup(body, *tail_bits, *[slot for slot, _spacer in slots], *gap)
+    board = _fresh(group)
+    if gap_values:
+        # Fade the label, the stroke, and the notes already in the tray.
+        # The whole tray must not fade as one group: that would also show
+        # the gap notes, and set_opacity would fill the outline.
+        board.vf_later = [arrow, receive_tray[0], receive_tray.vf_box] + list(fixed) + [slot for slot, _spacer in slots]
+        board.vf_last = list(gap) + tail_bits
+    else:
+        board.vf_later = [arrow]
+        board.vf_last = [receive_tray[0], receive_tray.vf_box] + list(receive_tray.vf_tokens) + tail_bits
+    board.vf_tokens = give + receive_tokens + gap
+    board.vf_gap = gap
+    board.vf_count = count
+    return board
+
+
+def _exact_pay(labels, write):
+    """The price is one string. The tray under it is one way, not the only way."""
+    from manim import VGroup
+
+    word = str(labels.get("note") or "Note")
+    name = _at_least(write(str(labels.get("item_name") or ""), 40))
+    price = _chip(str(labels.get("price") or ""), write, GOLD)
+    head = VGroup(name, price).arrange(DOWN, buff=0.12)
+    pieces = [
+        _money_piece(kind, cents, write, word)
+        for kind, cents in (tuple(piece) for piece in (labels.get("pieces") or []))
+    ]
+    per = len(pieces) if not _portrait() else (2 if len(pieces) > 3 else max(1, len(pieces)))
+    row = _money_rows(pieces, per) if pieces else VGroup()
+    way = _chip(str(labels.get("one_way") or "One way"), write, CREAM)
+    if len(row):
+        row.next_to(head, DOWN, buff=0.22)
+        way.next_to(row, DOWN, buff=0.16)
+        group = VGroup(head, row, way)
+    else:
+        way.next_to(head, DOWN, buff=0.18)
+        group = VGroup(head, way)
+    board = _fresh(group)
+    board.vf_later = list(pieces)
+    board.vf_last = [way]
+    board.vf_tokens = pieces
+    board.vf_price = price
+    return board
+
+
 def note_board(labels, write):
     """Note-value tokens or one price tag. Coins and change pictures do not call this."""
     _bind_directions()
@@ -3218,6 +3579,16 @@ def note_board(labels, write):
 
     part = str(labels.get("part") or "row")
     word = str(labels.get("note") or "Note")
+    if part == "tray":
+        return _count_tray(labels, write)
+    if part == "cents":
+        return _cent_count(labels, write)
+    if part == "record":
+        return _record_boxes(labels, write)
+    if part == "exchange":
+        return _exchange_board(labels, write)
+    if part == "pay":
+        return _exact_pay(labels, write)
     if part == "tag":
         return _price_tag(labels, write)
     if part == "same":
@@ -3381,6 +3752,32 @@ def _note_icon(picture, write, lang: str):
             "whole": whole,
         }
         return _price_tag(labels, write)
+    if kind == "tray":
+        return _chip(f"${int(picture[3])}.{int(picture[4]):02d}", write, GOLD)
+    if kind == "cents":
+        # One chip. A two-line sum is too wide for a takeaway cell, and the
+        # teaching beat already shows 100 cents beside one dollar.
+        suffix = words["cent_word"]
+        text = f"100 {suffix}" if suffix == "cents" else f"100{suffix}"
+        return _chip(text, write, GOLD)
+    if kind == "record":
+        from manim import VGroup
+
+        dollars = _chip(str(int(picture[2])), write, CREAM)
+        cents = _chip(str(int(picture[3])), write, CREAM)
+        return VGroup(dollars, cents).arrange(RIGHT, buff=0.16)
+    if kind == "exchange":
+        give = [int(value) for value in picture[2]]
+        receive = [int(value) for value in picture[3]]
+        # More notes in the receiving tray read as a count. The total chip
+        # is the other direction, where the pieces come back to one note.
+        if len(receive) > len(give):
+            return _chip(str(len(receive)), write, GOLD)
+        return _chip(f"${sum(give)}", write, GOLD)
+    if kind == "gap":
+        return _chip(str(len(list(picture[4]))), write, GOLD)
+    if kind == "pay":
+        return _chip(f"${int(picture[2])}.{int(picture[3]):02d}", write, GOLD)
     return _note_token(10, write, words["note"])
 
 

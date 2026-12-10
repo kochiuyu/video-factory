@@ -11027,6 +11027,200 @@ class ShapeQuadTest(unittest.TestCase):
         self.assertIn("Notadate", day_lines)
         self.assertEqual(sum(1 for line in day_lines if line == "3days"), 1)
 
+    def test_count_exchange_payment_lessons_follow_the_official_batch(self):
+        titles = {
+            "P2-EVY-21": ("Count notes and coins", "点算纸币与硬币", "點算紙幣與硬幣"),
+            "P2-EVY-22": (
+                "Exchange $10, $20, $50 and $100 notes",
+                "兑换$10、$20、$50及$100纸币",
+                "兌換$10、$20、$50及$100紙幣",
+            ),
+            "P2-EVY-23": (
+                "Larger exchanges and exact payment",
+                "较大面值兑换及刚好付款",
+                "較大面值兌換及剛好付款",
+            ),
+        }
+        scenes = ["lesson_hook", "note_value", "note_value", "note_value", "steps", "lesson_takeaway"]
+        cantonese_bits = set("嘅唔喺佢哋嚟咗")
+        from mux import caption_lines_for, caption_pages, _sentences
+
+        for name, expected in titles.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                expected,
+                name,
+            )
+            self.assertEqual(sum(int(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"], name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
+            takeaway = lesson["beats"][-1]
+            self.assertEqual(len(takeaway.get("cues") or []), 4, name)
+            for cue in takeaway["cues"]:
+                self.assertIsNotNone(takeaway_cue_picture(cue), (name, cue))
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            spoken = "".join(
+                value
+                for beat in lesson["beats"]
+                for key, value in beat.items()
+                if isinstance(value, str) and key.endswith("zh_hk") and not key.startswith("title")
+            )
+            self.assertNotIn("是", spoken, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            putonghua = _beat_lines(lesson, "zh") + lesson["title_zh"]
+            self.assertEqual(sorted({ch for ch in putonghua if ch in cantonese_bits}), [], name)
+            with caption_lines_for(lesson):
+                for beat in lesson["beats"]:
+                    for suffix in ("en", "zh", "zh_hk"):
+                        for key, value in beat.items():
+                            if not (str(key).startswith("s") and str(key).endswith("_" + suffix)):
+                                continue
+                            if not isinstance(value, str):
+                                continue
+                            for sentence in _sentences(value):
+                                pages = caption_pages(sentence)
+                                self.assertEqual(len(pages), 1, (name, key, sentence, pages))
+
+        nineteen = load_lesson(P2 / "P2-EVY-19.yaml")
+        values = next(beat for beat in nineteen["beats"] if beat["id"] == "values")
+        equal = next(beat for beat in nineteen["beats"] if beat["id"] == "equal")
+        self.assertEqual(
+            NoteValue().parameters(values),
+            {"part": "row", "values": [10, 20, 50, 100, 500, 1000]},
+        )
+        self.assertEqual(NoteValue().parameters(equal), {"part": "same", "value": 10, "coin": True})
+        twenty = load_lesson(P2 / "P2-EVY-20.yaml")
+        book = next(beat for beat in twenty["beats"] if beat["id"] == "book")
+        desk = next(beat for beat in twenty["beats"] if beat["id"] == "desk")
+        self.assertEqual(
+            NoteValue().parameters(book),
+            {"part": "tag", "item": "book", "dollars": 23, "cents": 50},
+        )
+        self.assertEqual(
+            NoteValue().parameters(desk),
+            {"part": "tag", "item": "desk", "dollars": 1000, "cents": 0, "whole": True},
+        )
+        self.assertNotIn(
+            "pieces",
+            CoinRow().parameters({"part": "show", "coins": [100], "visual": "animated", "scene": "coin_row"}),
+        )
+
+        twenty_one = load_lesson(P2 / "P2-EVY-21.yaml")
+        tray = next(beat for beat in twenty_one["beats"] if beat["id"] == "tray")
+        cents = next(beat for beat in twenty_one["beats"] if beat["id"] == "cents")
+        self.assertEqual(sum(piece[1] for piece in tray["pieces"]), 13380)
+        self.assertNotIn("dollars", NoteValue().parameters(cents))
+        self.assertNotIn("total", NoteValue().parameters(cents))
+        self.assertEqual(cents["coins"], [50, 50, 20, 20, 10])
+        twenty_two = load_lesson(P2 / "P2-EVY-22.yaml")
+        gap = next(beat for beat in twenty_two["beats"] if beat["id"] == "gap")
+        self.assertEqual(sum(gap["fixed"]) + sum(gap["gap"]), sum(gap["give"]))
+        self.assertEqual(gap["gap"], [20, 20])
+        twenty_three = load_lesson(P2 / "P2-EVY-23.yaml")
+        pay = next(beat for beat in twenty_three["beats"] if beat["id"] == "book")
+        self.assertEqual(sum(piece[1] for piece in pay["pieces"]), 2350)
+        self.assertIn("one way", pay["s3_en"].lower())
+
+    def test_count_exchange_payment_pictures(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render_beat(beat, lang, w, h):
+            spec = scene_spec(beat, lang)
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4] * step_count(beat))
+                scene.render(preview=False)
+                return scene
+
+        def texts(scene):
+            found = []
+            for mob in scene.mobjects:
+                for piece in mob.get_family():
+                    if isinstance(getattr(piece, "text", None), str) and piece.text.strip():
+                        found.append(piece.text)
+            return found
+
+        def low_labels(scene, floor):
+            unit = scene.camera.pixel_height / 8
+            lows = []
+            picture = getattr(scene, "vf_picture", None)
+            if picture is None:
+                return lows
+            for piece in picture.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip() and text.strip() not in {".", "·", "…"}:
+                    px = float(piece.height) * unit
+                    if px < floor - 1:
+                        lows.append((round(px), text.replace(" ", "")))
+            return lows
+
+        lessons = {
+            name: load_lesson(P2 / f"{name}.yaml")
+            for name in ("P2-EVY-21", "P2-EVY-22", "P2-EVY-23")
+        }
+        for name, lesson in lessons.items():
+            for beat in lesson["beats"]:
+                if beat.get("scene") != "note_value":
+                    continue
+                for lang, w, h, floor in (
+                    ("en", 1920, 1080, 48),
+                    ("en", 1080, 1920, 56),
+                    ("zh_hk", 1080, 1920, 56),
+                ):
+                    scene = render_beat(beat, lang, w, h)
+                    self.assertEqual(low_labels(scene, floor), [], (name, beat["id"], lang, w))
+                    joined = "".join(texts(scene))
+                    self.assertNotIn("$1.50", joined, (name, beat["id"]))
+                    self.assertFalse(
+                        any(piece.strip() == "." for piece in texts(scene)),
+                        (name, beat["id"]),
+                    )
+        tray = render_beat(next(b for b in lessons["P2-EVY-21"]["beats"] if b["id"] == "tray"), "en", 1920, 1080)
+        tray_lines = texts(tray)
+        self.assertTrue(any("$133.80" in line for line in tray_lines), tray_lines)
+        cents = render_beat(next(b for b in lessons["P2-EVY-21"]["beats"] if b["id"] == "cents"), "en", 1920, 1080)
+        cent_text = "".join(texts(cents)).replace(" ", "")
+        self.assertIn("100cents", cent_text)
+        self.assertIn("1dollar", cent_text)
+        self.assertNotIn("1.50", cent_text)
+        gap = render_beat(next(b for b in lessons["P2-EVY-22"]["beats"] if b["id"] == "gap"), "en", 1920, 1080)
+        gap_text = " ".join(texts(gap))
+        self.assertEqual(getattr(gap.vf_picture.vf_count, "vf_reading", ""), "2")
+        self.assertEqual([int(token.vf_value) for token in gap.vf_picture.vf_gap], [20, 20])
+        self.assertIn("$50+$10+$20+$20=$100", gap_text.replace(" ", ""))
+        book = render_beat(next(b for b in lessons["P2-EVY-23"]["beats"] if b["id"] == "book"), "en", 1920, 1080)
+        book_lines = texts(book)
+        self.assertTrue(any("$23.50" in line for line in book_lines), book_lines)
+        self.assertTrue(any("Oneway" in line.replace(" ", "") for line in book_lines), book_lines)
+        portrait = render_beat(next(b for b in lessons["P2-EVY-22"]["beats"] if b["id"] == "gap"), "en", 1080, 1920)
+        # Portrait stacks the trays. Landscape keeps them side by side.
+        self.assertLess(
+            float(portrait.vf_picture.get_width()),
+            float(gap.vf_picture.get_width()),
+        )
+
     def test_calendar_pictures_keep_the_date_and_the_period(self):
         try:
             require_manim()

@@ -1,0 +1,175 @@
+# P2-EVY-23. Mirrors MathQuiz path money / lesson p2-largemoney.
+# This exchange group is only $100, $500 and $1000.
+# One $1000 exchanges for two $500. One $500 exchanges for five $100.
+# Keep each exchange inside its group. Exact payment is a different task.
+# The book costs $23.50. One way to pay exactly is $20, $2, $1 and 50 cents.
+# https://github.com/kochiuyu/mathquiz p2-money-data.js (id p2-largemoney).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-23
+title_en: Larger exchanges and exact payment
+title_zh: 较大面值兑换及刚好付款
+title_zh_hk: 較大面值兌換及剛好付款
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: money
+  kind: tag
+  grade: P2
+  seconds: 6
+  title_en: Larger exchanges and exact payment
+  title_zh: 较大面值兑换及刚好付款
+  title_zh_hk: 較大面值兌換及剛好付款
+  s1_en: How do you exchange a larger note?
+  s1_zh: 较大的纸币怎么兑换？
+  s1_zh_hk: 較大嘅紙幣點樣兌換呀？
+
+- id: thousand
+  visual: animated
+  scene: note_value
+  part: exchange
+  give: [1000]
+  receive: [500, 500]
+  seconds: 11
+  title_en: One thousand dollars
+  title_zh: 一千元
+  title_zh_hk: 一千蚊
+  s1_en: This group uses only $100, $500 and $1000.
+  s1_zh: 这一组只用$100、$500和$1000。
+  s1_zh_hk: 呢組只用$100、$500同$1000。
+  s2_en: One $1000 exchanges for two $500.
+  s2_zh: 一张$1000换成两张$500。
+  s2_zh_hk: 一張$1000換成兩張$500。
+  s3_en: One $500 exchanges for five $100. Try both ways.
+  s3_zh: 一张$500换成五张$100。两个方向都试。
+  s3_zh_hk: 一張$500換成五張$100。兩個方向都試。
+
+- id: five
+  visual: animated
+  scene: note_value
+  part: exchange
+  give: [500]
+  receive: [100, 100, 100, 100, 100]
+  aside: pay
+  seconds: 11
+  title_en: Five hundred dollars
+  title_zh: 五百元
+  title_zh_hk: 五百蚊
+  s1_en: Keep this exchange inside the group.
+  s1_zh: 这次兑换留在这一组里。
+  s1_zh_hk: 呢次兌換留喺呢一組。
+  s2_en: One $500 becomes five $100.
+  s2_zh: 一张$500变成五张$100。
+  s2_zh_hk: 一張$500變成五張$100。
+  s3_en: Paying exactly is a different task.
+  s3_zh: 刚好付款是另一件事。
+  s3_zh_hk: 剛好付款係另一件事。
+
+- id: book
+  visual: animated
+  scene: note_value
+  part: pay
+  item: book
+  dollars: 23
+  cents: 50
+  pieces:
+  - [note, 2000]
+  - [coin, 200]
+  - [coin, 100]
+  - [coin, 50]
+  seconds: 11
+  title_en: The book
+  title_zh: 这本书
+  title_zh_hk: 呢本書
+  s1_en: The book costs $23.50.
+  s1_zh: 这本书是$23.50。
+  s1_zh_hk: 呢本書係$23.50。
+  s2_en: Choose notes and coins that make exactly $23.50.
+  s2_zh: 选纸币和硬币，刚好是$23.50。
+  s2_zh_hk: 揀紙幣同硬幣，啱啱係$23.50。
+  s3_en: One way is $20, $2, $1 and 50 cents.
+  s3_zh: 一种是$20、$2、$1和50分。
+  s3_zh_hk: 其中一種係$20、$2、$1同50分。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Real money
+  kicker_zh: 用真钱
+  kicker_zh_hk: 用真錢
+  title_en: Pay exactly
+  title_zh: 刚好付款
+  title_zh_hk: 剛好付款
+  step1_en: Stay in the group
+  step1_zh: 留在这组
+  step1_zh_hk: 留喺呢組
+  step2_en: Match the price
+  step2_zh: 对准标价
+  step2_zh_hk: 對準標價
+  step3_en: Not this screen
+  step3_zh: 不是这个画面
+  step3_zh_hk: 唔係呢個畫面
+  s1_en: Keep each exchange in its own group.
+  s1_zh: 每次兑换都留在自己那一组。
+  s1_zh_hk: 每次兌換都留喺自己嗰一組。
+  s2_en: Then choose notes and coins for the price.
+  s2_zh: 然后选纸币和硬币，对准标价。
+  s2_zh_hk: 跟住揀紙幣同硬幣，對準標價。
+  s3_en: This screen is not that money.
+  s3_zh: 这个画面不是那些钱。
+  s3_zh_hk: 呢個畫面唔係嗰啲錢。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: money
+  shown: true
+  seconds: 12
+  title_en: Larger exchanges and exact payment
+  title_zh: 较大面值兑换及刚好付款
+  title_zh_hk: 較大面值兌換及剛好付款
+  s1_en: One $1000 becomes two $500.
+  s1_zh: 一张$1000换成两张$500。
+  s1_zh_hk: 一張$1000換成兩張$500。
+  s2_en: One $500 becomes five $100.
+  s2_zh: 一张$500换成五张$100。
+  s2_zh_hk: 一張$500換成五張$100。
+  s3_en: Exact payment is a different task.
+  s3_zh: 刚好付款是另一件事。
+  s3_zh_hk: 剛好付款係另一件事。
+  s4_en: One way is $20, $2, $1 and 50 cents.
+  s4_zh: 一种是$20、$2、$1和50分。
+  s4_zh_hk: 其中一種係$20、$2、$1同50分。
+  cues:
+  - kind: note
+    part: exchange
+    give: [1000]
+    receive: [500, 500]
+  - kind: note
+    part: exchange
+    give: [500]
+    receive: [100, 100, 100, 100, 100]
+  - kind: note
+    part: pay
+    item: book
+    dollars: 23
+    cents: 50
+    pieces:
+    - [note, 2000]
+    - [coin, 200]
+    - [coin, 100]
+    - [coin, 50]
+  - kind: note
+    part: pay
+    item: book
+    dollars: 23
+    cents: 50
+    pieces:
+    - [note, 2000]
+    - [coin, 200]
+    - [coin, 100]
+    - [coin, 50]

@@ -10435,6 +10435,10 @@ class ShapeQuadTest(unittest.TestCase):
         ]
         self.assertEqual(elapsed, [(4, 5, 20, "elapsed"), (4, 35, 35, "elapsed"), (2, 15, 60, "elapsed")])
         self.assertIn("not zero", next(beat for beat in twelve["beats"] if beat["id"] == "sixty")["s3_en"].lower())
+        last = twelve["beats"][-1]["cues"][-1]
+        self.assertEqual(last["mode"], "forward")
+        self.assertEqual(last["ask"], "elapsed")
+        self.assertEqual((last["hour"], last["minute"], last["duration"]), (4, 5, 20))
 
     def test_minute_ticks_are_opt_in_and_miss_the_numerals(self):
         try:
@@ -10692,6 +10696,13 @@ class ShapeQuadTest(unittest.TestCase):
         sixty_text = texts(sixty)
         self.assertTrue(any("60" in item for item in sixty_text), sixty_text)
         self.assertIn("0", sixty_text)
+        zero = next(piece for piece in family(sixty) if getattr(piece, "text", None) == "0")
+        strikes = [piece for piece in family(sixty) if getattr(piece, "vf_strike", False)]
+        self.assertGreaterEqual(len(strikes), 2)
+        for line in strikes:
+            self.assertLessEqual(float(line.get_stroke_width()), 2.5)
+            self.assertLess(float(line.width), float(zero.width) * 0.85)
+            self.assertLess(float(line.height), float(zero.height) * 0.85)
 
         w, h = 1080, 1920
         unit = h / 8.0
@@ -10726,6 +10737,23 @@ class ShapeQuadTest(unittest.TestCase):
                         if isinstance(getattr(piece, "text", None), str) and piece.text.strip()
                     ]
                     self.assertGreater(max(heights), 36.0, (name, reading, heights))
+            for row in rows:
+                mark = getattr(row[0], "vf_wrong", None)
+                label = getattr(mark, "vf_label", None)
+                if label is None or label.text not in {"3:70", "10-35", "0"}:
+                    continue
+                self.assertLess(
+                    float(mark.get_center()[1]),
+                    float(row[0].vf_one_row.get_bottom()[1]),
+                    (name, label.text),
+                )
+                self.assertGreater(float(label.height) * unit, 28.0, (name, label.text))
+            if name == "P2-EVY-12.yaml":
+                readings = [
+                    str(getattr(piece, "vf_reading", "") or "")
+                    for piece in rows[-1][0].get_family()
+                ]
+                self.assertTrue(any(item.endswith("min") or "min" in item for item in readings), readings)
             if name == "P2-EVY-10.yaml":
                 faces = clocks(scene)
                 self.assertGreaterEqual(len(faces), 1, name)
@@ -10735,6 +10763,21 @@ class ShapeQuadTest(unittest.TestCase):
                 self.assertLess(float(face.vf_hour.stroke_width), 5.0)
                 short = min(face.vf_ticks, key=lambda tick: float(tick.get_length()))
                 self.assertGreater(float(short.get_length()) * unit, 6.0)
+
+        land = 1080 / 8.0
+        for name, reading in (("P2-EVY-11.yaml", "3:70"), ("P2-EVY-12.yaml", "10-35")):
+            scene = render_beat(load_lesson(P2 / name)["beats"][-1], "en", 1920, 1080)
+            found = None
+            for row in scene.vf_takeaway_rows:
+                mark = getattr(row[0], "vf_wrong", None)
+                label = getattr(mark, "vf_label", None)
+                if label is None or label.text != reading:
+                    continue
+                found = (row[0], mark)
+            self.assertIsNotNone(found, name)
+            cue, mark = found
+            self.assertLess(float(mark.get_center()[1]), float(cue.vf_one_row.get_bottom()[1]), name)
+            self.assertGreater(float(mark.vf_label.height) * land, 28.0, (name, reading))
 
         wide = render_beat(load_lesson(P2 / "P2-EVY-09.yaml")["beats"][-1], "en", 960, 540)
         for row in wide.vf_takeaway_rows:

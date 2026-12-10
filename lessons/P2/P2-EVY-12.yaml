@@ -162,6 +162,8 @@ beats:
     minute: 15
     duration: 60
   - kind: time
-    mode: digital
+    mode: forward
+    ask: elapsed
     hour: 4
-    minute: 25
+    minute: 5
+    duration: 20

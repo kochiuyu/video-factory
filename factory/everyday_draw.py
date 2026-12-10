@@ -1534,20 +1534,51 @@ def _outline(target, width: float = 5):
     return ring
 
 
-def _struck(text: str, write, size: int):
-    """A reading with a cross through it. The cross is the picture of 'do not write this'."""
+def _struck(text: str, write, size: int, stroke: float = 4):
+    """A reading with a cross through it. The cross is the picture of 'do not write this'.
+
+    A single digit is about as wide as it is tall. A corner-to-corner cross
+    fills that glyph, so 0 reads as a crossed circle. A short light cross
+    through the middle leaves the digit visible. A longer reading keeps the
+    full cross, which already stays readable at teaching size.
+    """
     from manim import Line, VGroup
 
     label = write(str(text), size)
-    pad = 0.08
-    left = float(label.get_left()[0]) - pad
-    right = float(label.get_right()[0]) + pad
-    bottom = float(label.get_bottom()[1]) - pad
-    top = float(label.get_top()[1]) + pad
-    down = Line([left, top, 0], [right, bottom, 0], color=NAVY, stroke_width=4)
-    up = Line([right, top, 0], [left, bottom, 0], color=NAVY, stroke_width=4)
+    width = float(label.width)
+    height = float(label.height)
+    narrow = width < height * 1.45
+    if narrow:
+        cx = float(label.get_center()[0])
+        cy = float(label.get_center()[1])
+        half_w = width * 0.22
+        half_h = height * 0.22
+        # Sit the cross up and to the right of centre so it does not cover the digit.
+        ox = width * 0.08
+        oy = height * 0.1
+        down = Line(
+            [cx - half_w + ox, cy + half_h + oy, 0],
+            [cx + half_w + ox, cy - half_h + oy, 0],
+            color=NAVY, stroke_width=2,
+        )
+        up = Line(
+            [cx + half_w + ox, cy + half_h + oy, 0],
+            [cx - half_w + ox, cy - half_h + oy, 0],
+            color=NAVY, stroke_width=2,
+        )
+    else:
+        pad = 0.08
+        left = float(label.get_left()[0]) - pad
+        right = float(label.get_right()[0]) + pad
+        bottom = float(label.get_bottom()[1]) - pad
+        top = float(label.get_top()[1]) + pad
+        down = Line([left, top, 0], [right, bottom, 0], color=NAVY, stroke_width=stroke)
+        up = Line([right, top, 0], [left, bottom, 0], color=NAVY, stroke_width=stroke)
+    down.vf_strike = True
+    up.vf_strike = True
     group = VGroup(label, down, up)
     group.vf_label = label
+    group.vf_narrow = narrow
     return group
 
 
@@ -1775,10 +1806,10 @@ def _records_board(labels, write, cue: bool = False):
 
 
 def _forward_cue_board(labels, write, plan: dict):
-    """One row for a takeaway. Extra lines would shrink the times in portrait.
+    """The times stay one row. A false reading sits under the duration.
 
-    The teaching beat still stacks the bridge labels and the false reading.
-    The cue keeps those readings on the same line as the times.
+    Putting 3:70 or 10-35 on the time row shrinks it to a scribble. Under the
+    duration chip it keeps a readable size. The teaching beat is unchanged.
     """
     from manim import VGroup
 
@@ -1803,31 +1834,35 @@ def _forward_cue_board(labels, write, plan: dict):
         bits.extend([_pointer(), end])
         chips.append(end)
     duration_chip = _readout(
-        _span_text(duration, unit), write, 32,
+        _span_text(duration, unit), write, 36,
         GOLD if ask == "elapsed" else CREAM, min_w=0.2,
     )
     bits.append(duration_chip)
-    wrong = None
-    if ask == "elapsed" and plan["kind"] == "hour":
-        wrong = _struck("0", write, 32)
-    elif ask == "elapsed" and plan["kind"] == "cross":
-        wrong = _struck(f"{plan['end_m']}-{minute}", write, 28)
-    elif ask == "finish" and plan["kind"] == "cross":
-        wrong = _struck(f"{hour}:{minute + duration}", write, 28)
-    if wrong is not None:
-        bits.append(wrong)
     row = VGroup(*bits).arrange(RIGHT, buff=0.1)
-    finish_ring = None
+    wrong = None
+    # A cue is scaled down, and Manim leaves stroke widths in pixels.
+    # A teaching-weight cross would blot these smaller readings.
+    if ask == "elapsed" and plan["kind"] == "hour":
+        wrong = _struck("0", write, 56, stroke=2)
+    elif ask == "elapsed" and plan["kind"] == "cross":
+        wrong = _struck(f"{plan['end_m']}-{minute}", write, 56, stroke=2)
+    elif ask == "finish" and plan["kind"] == "cross":
+        wrong = _struck(f"{hour}:{minute + duration}", write, 56, stroke=2)
+    if wrong is not None:
+        wrong.next_to(duration_chip, DOWN, buff=0.12)
+    parts = [row]
+    if wrong is not None:
+        parts.append(wrong)
     if plan["kind"] == "hour" and ask == "finish":
-        finish_ring = _outline(end, 4)
-        group = VGroup(row, finish_ring)
-    else:
-        group = VGroup(row)
+        parts.append(_outline(end, 4))
+    group = VGroup(*parts)
     group.vf_chips = chips
     group.vf_one_row = row
+    group.vf_wrong = wrong
     board = _fresh(group)
     board.vf_chips = chips
     board.vf_plan = plan
+    board.vf_wrong = wrong
     _mark_clearance(board)
     return board
 

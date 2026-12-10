@@ -22,8 +22,10 @@ from anim import (
 )
 from scene_registry import (
     REGISTRY,
+    CoinRow,
     DayTime,
     MeasureLine,
+    NoteValue,
     DEFAULT_TRACK_CUES,
     count_event,
     count_marks,
@@ -334,6 +336,40 @@ class AnimatedTimingTest(unittest.TestCase):
         self.assertEqual(
             takeaway_pieces("Ten and three more make thirteen."),
             ["Ten", "and", "three", "more", "make", "thirteen."],
+        )
+        self.assertEqual(
+            takeaway_pieces("January 10 to January 12 is three days."),
+            ["January 10", "to", "January 12", "is", "three", "days."],
+        )
+        self.assertEqual(
+            takeaway_pieces("January 30 to February 2 is four days."),
+            ["January 30", "to", "February 2", "is", "four", "days."],
+        )
+        self.assertEqual(
+            takeaway_pieces("January 2027 ends on 31."),
+            ["January", "2027", "ends", "on", "31."],
+        )
+        from anim import takeaway_sentences
+
+        self.assertEqual(
+            takeaway_sentences("$23.50 is twenty-three dollars and fifty cents."),
+            ["$23.50 is twenty-three dollars and fifty cents."],
+        )
+        self.assertEqual(
+            takeaway_sentences("$205.00 is two hundred and five dollars, and no cents."),
+            ["$205.00 is two hundred and five dollars, and no cents."],
+        )
+        self.assertEqual(
+            takeaway_sentences("$1000.00 is one thousand dollars."),
+            ["$1000.00 is one thousand dollars."],
+        )
+        self.assertEqual(
+            takeaway_sentences("Say 8:05 a.m. Then stop."),
+            ["Say 8:05 a.m.", "Then stop."],
+        )
+        self.assertEqual(
+            takeaway_sentences("$23.50是二十三元五十分。"),
+            ["$23.50是二十三元五十分。"],
         )
 
     def test_takeaway_grid_is_equal_cells(self):
@@ -1674,7 +1710,7 @@ class SceneRegistryTest(unittest.TestCase):
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
                 "shape_perp", "shape_distance", "shape_compass", "object_place",
-                "measure_line", "coin_row", "money_change", "day_time",
+                "measure_line", "coin_row", "money_change", "note_value", "day_time",
                 "lesson_hook", "lesson_takeaway",
             ],
         )
@@ -10619,6 +10655,377 @@ class ShapeQuadTest(unittest.TestCase):
         self.assertEqual(next(beat for beat in sixteen["beats"] if beat["id"] == "common")["year"], 2027)
         self.assertEqual(next(beat for beat in sixteen["beats"] if beat["id"] == "leap")["year"], 2028)
         self.assertNotIn("divisib", _beat_lines(sixteen, "en").lower())
+        for beat in list(fifteen["beats"]) + list(sixteen["beats"]):
+            if beat.get("scene") != "day_time":
+                continue
+            self.assertNotIn("marks", DayTime().parameters(beat), beat.get("id"))
+
+    def test_event_and_note_lessons_follow_the_official_batch(self):
+        titles = {
+            "P2-EVY-17": ("Count the days of an event", "计算活动日数", "計算活動日數"),
+            "P2-EVY-18": ("Find the first or last date", "找开始或结束日期", "找開始或結束日期"),
+            "P2-EVY-19": ("Meet Hong Kong notes", "认识香港纸币", "認識香港紙幣"),
+            "P2-EVY-20": ("Read higher prices", "读较大的标价", "讀較大的標價"),
+        }
+        scenes = {
+            "P2-EVY-17": ["lesson_hook", "day_time", "day_time", "day_time", "steps", "lesson_takeaway"],
+            "P2-EVY-18": ["lesson_hook", "day_time", "day_time", "day_time", "steps", "lesson_takeaway"],
+            "P2-EVY-19": ["lesson_hook", "note_value", "note_value", "note_value", "steps", "lesson_takeaway"],
+            "P2-EVY-20": ["lesson_hook", "note_value", "note_value", "note_value", "steps", "lesson_takeaway"],
+        }
+        cantonese_bits = set("嘅唔喺佢哋嚟咗")
+        from mux import caption_lines_for, caption_pages, _sentences
+
+        for name, expected in scenes.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            self.assertEqual(sum(int(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"], name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
+            takeaway = lesson["beats"][-1]
+            self.assertEqual(len(takeaway.get("cues") or []), 4, name)
+            for cue in takeaway["cues"]:
+                self.assertIsNotNone(takeaway_cue_picture(cue), (name, cue))
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            spoken = "".join(
+                value
+                for beat in lesson["beats"]
+                for key, value in beat.items()
+                if isinstance(value, str) and key.endswith("zh_hk") and not key.startswith("title")
+            )
+            self.assertNotIn("是", spoken, name)
+            leaked = sorted({ch for ch in cantonese if ch in LEAK})
+            self.assertEqual(leaked, [], name)
+            putonghua = _beat_lines(lesson, "zh") + lesson["title_zh"]
+            self.assertEqual(sorted({ch for ch in putonghua if ch in cantonese_bits}), [], name)
+            if name in {"P2-EVY-17", "P2-EVY-18"}:
+                texts = [lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]]
+                for beat in lesson["beats"]:
+                    texts.extend(value for value in beat.values() if isinstance(value, str))
+                for text in texts:
+                    self.assertIsNone(__import__("re").search(r"\d+\.\d+", text), (name, text))
+            with caption_lines_for(lesson):
+                for beat in lesson["beats"]:
+                    for suffix in ("en", "zh", "zh_hk"):
+                        for key, value in beat.items():
+                            if not (str(key).startswith("s") and str(key).endswith("_" + suffix)):
+                                continue
+                            if not isinstance(value, str):
+                                continue
+                            for sentence in _sentences(value):
+                                pages = caption_pages(sentence)
+                                self.assertEqual(len(pages), 1, (name, key, sentence, pages))
+
+        seventeen = load_lesson(P2 / "P2-EVY-17.yaml")
+        both = next(beat for beat in seventeen["beats"] if beat["id"] == "both")
+        self.assertEqual(both["marks"], [[1, 10], [1, 11], [1, 12]])
+        self.assertEqual(DayTime().parameters(both)["answer"], "count")
+        self.assertNotIn("marks", DayTime().parameters(load_lesson(P2 / "P2-EVY-15.yaml")["beats"][1]))
+        across = next(beat for beat in seventeen["beats"] if beat["id"] == "across")
+        self.assertEqual(across["months"], [[2027, 1], [2027, 2]])
+        self.assertEqual(len(across["marks"]), 4)
+        self.assertTrue(across.get("blanks"))
+        self.assertIn("did not save", next(beat for beat in seventeen["beats"] if beat["id"] == "try")["s3_en"])
+        third = next(beat for beat in seventeen["beats"] if beat["id"] == "takeaway")["cues"][2]
+        self.assertTrue(third.get("blanks"))
+        self.assertNotIn("marks", third)
+        self.assertNotIn("answer", third)
+
+        eighteen = load_lesson(P2 / "P2-EVY-18.yaml")
+        last = next(beat for beat in eighteen["beats"] if beat["id"] == "last")
+        self.assertEqual(last["marks"], [[4, 29], [4, 30], [5, 1], [5, 2]])
+        self.assertEqual(last["answer"], "last")
+        back = next(beat for beat in eighteen["beats"] if beat["id"] == "back")
+        self.assertEqual(back["marks"][0], [2, 28])
+        self.assertEqual(back["answer"], "first")
+        year = next(beat for beat in eighteen["beats"] if beat["id"] == "year")
+        self.assertEqual(year["months"], [[2028, 2], [2028, 3]])
+        self.assertEqual(year["marks"][0], [2, 29])
+        self.assertIn("did not read", next(beat for beat in eighteen["beats"] if beat["id"] == "try")["s3_en"])
+
+        nineteen = load_lesson(P2 / "P2-EVY-19.yaml")
+        values = next(beat for beat in nineteen["beats"] if beat["id"] == "values")
+        self.assertEqual(values["values"], [10, 20, 50, 100, 500, 1000])
+        equal = next(beat for beat in nineteen["beats"] if beat["id"] == "equal")
+        self.assertTrue(equal.get("coin"))
+        self.assertIn("not real notes", next(beat for beat in nineteen["beats"] if beat["id"] == "try")["s3_en"])
+        self.assertEqual(NoteValue().parameters(values)["part"], "row")
+        self.assertNotIn("values", CoinRow().parameters({"part": "show", "coins": [100], "visual": "animated", "scene": "coin_row"}))
+
+        twenty = load_lesson(P2 / "P2-EVY-20.yaml")
+        book = next(beat for beat in twenty["beats"] if beat["id"] == "book")
+        bag = next(beat for beat in twenty["beats"] if beat["id"] == "bag")
+        desk = next(beat for beat in twenty["beats"] if beat["id"] == "desk")
+        self.assertEqual((book["dollars"], book["cents"]), (23, 50))
+        self.assertEqual((bag["dollars"], bag["cents"]), (205, 0))
+        self.assertEqual((desk["dollars"], desk["cents"]), (1000, 0))
+        self.assertTrue(desk.get("whole"))
+        self.assertFalse(bag.get("whole"))
+        self.assertIn("$23.50", book["s1_en"])
+        self.assertIn("$1000.00", desk["s1_en"])
+        self.assertIn("not that price tag", next(beat for beat in twenty["beats"] if beat["id"] == "try")["s3_en"])
+
+    def test_event_and_note_pictures(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        import calendar as calendar_mod
+
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render_beat(beat, lang, w, h):
+            spec = scene_spec(beat, lang)
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4] * step_count(beat))
+                scene.render(preview=False)
+                return scene
+
+        def texts(scene):
+            found = []
+            for mob in scene.mobjects:
+                for piece in mob.get_family():
+                    if isinstance(getattr(piece, "text", None), str) and piece.text.strip():
+                        found.append(piece.text)
+            return found
+
+        def low_labels(scene, floor):
+            unit = scene.camera.pixel_height / 8
+            lows = []
+            picture = getattr(scene, "vf_picture", None)
+            if picture is None:
+                return lows
+            for piece in picture.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip() and text.strip() not in {
+                    ".", "·", "…", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun",
+                } and not getattr(piece, "vf_blank_note", False):
+                    px = float(piece.height) * unit
+                    if px < floor - 1:
+                        lows.append((round(px), text.replace(" ", "")))
+            return lows
+
+        def weekday_of(year, month, day):
+            # Monday-first columns, matching calendar.Calendar(firstweekday=0).
+            return calendar_mod.weekday(year, month, day)
+
+        seventeen = load_lesson(P2 / "P2-EVY-17.yaml")
+        eighteen = load_lesson(P2 / "P2-EVY-18.yaml")
+        for beat_id, lesson, expect_days in (
+            ("both", seventeen, [10, 11, 12]),
+            ("across", seventeen, [30, 31, 1, 2]),
+            ("last", eighteen, [29, 30, 1, 2]),
+            ("back", eighteen, [28, 1, 2]),
+            ("year", eighteen, [29, 1, 2]),
+        ):
+            beat = next(item for item in lesson["beats"] if item["id"] == beat_id)
+            scene = render_beat(beat, "en", 1920, 1080)
+            picture = scene.vf_picture
+            self.assertTrue(getattr(picture, "vf_event", False), beat_id)
+            self.assertIsNone(getattr(picture.vf_sheets[0], "vf_badge", None), beat_id)
+            joined = "".join(texts(scene))
+            self.assertNotIn("31 days", joined, beat_id)
+            for sheet in picture.vf_sheets:
+                heads = []
+                for cell in sheet.vf_header:
+                    label = next(
+                        piece for piece in cell.get_family()
+                        if isinstance(getattr(piece, "text", None), str) and piece.text.strip()
+                    )
+                    heads.append(label)
+                self.assertEqual(
+                    [label.text for label in heads],
+                    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+                    beat_id,
+                )
+                for left, right in zip(heads, heads[1:]):
+                    self.assertLess(
+                        float(left.get_right()[0]) + 0.02,
+                        float(right.get_left()[0]),
+                        beat_id,
+                    )
+                self.assertEqual(weekday_of(sheet.vf_year, sheet.vf_month, 1), None if False else calendar_mod.weekday(sheet.vf_year, sheet.vf_month, 1))
+                opening = calendar_mod.weekday(sheet.vf_year, sheet.vf_month, 1)
+                first = sheet.vf_by_day[1]
+                # Column 0 is Monday. The first date sits that many cells from the left.
+                self.assertAlmostEqual(
+                    float(first.get_center()[0]),
+                    float(sheet.vf_header[opening].get_center()[0]),
+                    places=2,
+                    msg=beat_id,
+                )
+                for cell in sheet.get_family():
+                    if getattr(cell, "vf_blank", False) is True:
+                        self.assertFalse(any(
+                            isinstance(getattr(piece, "text", None), str) and piece.text.strip().isdigit()
+                            for piece in cell.get_family()
+                        ), beat_id)
+            if len(picture.vf_sheets) > 1:
+                tops = [float(sheet.vf_title.get_top()[1]) for sheet in picture.vf_sheets]
+                self.assertLess(max(tops) - min(tops), 0.05, beat_id)
+            marked_days = []
+            for sheet in picture.vf_sheets:
+                for day, cell in sheet.vf_by_day.items():
+                    if cell.vf_gold is not None:
+                        marked_days.append(day)
+            self.assertEqual(sorted(marked_days), sorted(expect_days), beat_id)
+            self.assertEqual(low_labels(scene, 48), [], beat_id)
+            portrait = render_beat(beat, "en", 1080, 1920)
+            self.assertEqual(low_labels(portrait, 56), [], (beat_id, "portrait"))
+            band = getattr(portrait.vf_picture, "vf_band", None)
+            if band is not None:
+                lowest = min(float(sheet.get_bottom()[1]) for sheet in portrait.vf_picture.vf_sheets)
+                self.assertLessEqual(
+                    float(band.get_top()[1]), lowest + 0.02, (beat_id, "portrait"),
+                )
+            if beat_id == "across":
+                for label, drawn in (("landscape", scene), ("portrait", portrait)):
+                    note = drawn.vf_picture.vf_blank_note
+                    owner = next(sheet for sheet in drawn.vf_picture.vf_sheets if sheet.vf_blank is not None)
+                    blank = owner.vf_blank
+                    self.assertIsNotNone(note, label)
+                    self.assertLess(float(note.get_right()[0]), float(blank.get_left()[0]) + 0.02, label)
+                    self.assertGreater(float(note.get_center()[1]), float(blank.get_bottom()[1]) - 0.25, label)
+                    self.assertLess(float(note.get_center()[1]), float(blank.get_top()[1]) + 0.25, label)
+                self.assertTrue(portrait.vf_picture.vf_sheets[0].vf_ellipsis)
+                mark = portrait.vf_picture.vf_sheets[0].vf_ellipsis[0]
+                from manim import Circle
+
+                dots = [piece for piece in mark.get_family() if isinstance(piece, Circle)]
+                self.assertEqual(len(dots), 3, "portrait ellipsis")
+                self.assertGreater(float(mark.height) * (1920 / 8.0), 18, "portrait ellipsis")
+                self.assertLess(
+                    abs(float(dots[0].width) - float(dots[0].height)),
+                    float(dots[0].height) * 0.15,
+                    "portrait ellipsis",
+                )
+                rgb = [float(channel) for channel in dots[0].get_fill_color().to_rgb()]
+                self.assertGreater(min(rgb), 0.75, "portrait ellipsis")
+                weeks = portrait.vf_picture.vf_sheets[0].vf_weeks
+                above = min(
+                    (row for row in weeks if float(row.get_bottom()[1]) > float(mark.get_center()[1])),
+                    key=lambda row: float(row.get_bottom()[1]),
+                )
+                below = max(
+                    (row for row in weeks if float(row.get_top()[1]) < float(mark.get_center()[1])),
+                    key=lambda row: float(row.get_top()[1]),
+                )
+                self.assertGreater(float(above.get_bottom()[1]) - float(mark.get_top()[1]), 0.03)
+                self.assertGreater(float(mark.get_bottom()[1]) - float(below.get_top()[1]), 0.03)
+                note_rgb = [float(channel) for channel in note.get_color().to_rgb()]
+                self.assertGreater(min(note_rgb), 0.75, "portrait blank note")
+                self.assertLess(float(note.get_right()[0]) + 0.12, float(blank.get_left()[0]))
+            if beat_id == "last":
+                picture_p = portrait.vf_picture
+                april = picture_p.vf_sheets[0]
+                self.assertTrue(april.vf_ellipsis)
+                self.assertIn(1, april.vf_by_day)
+                day = next(
+                    piece for piece in picture_p.get_family()
+                    if getattr(piece, "vf_reading", None) == "Day 1"
+                )
+                cell = april.vf_by_day[29]
+                self.assertLess(abs(float(day.get_center()[0]) - float(cell.get_center()[0])), 0.55)
+                self.assertLess(float(day.get_top()[1]), float(cell.get_bottom()[1]))
+                may = picture_p.vf_sheets[1]
+                self.assertGreater(float(day.get_bottom()[1]), float(may.get_top()[1]) - 0.02)
+
+        year = render_beat(next(item for item in eighteen["beats"] if item["id"] == "year"), "en", 1920, 1080)
+        feb = next(sheet for sheet in year.vf_picture.vf_sheets if sheet.vf_month == 2)
+        self.assertEqual(feb.vf_last_number, 29)
+        self.assertNotIn(30, feb.vf_by_day)
+        self.assertIn(29, feb.vf_by_day)
+
+        nineteen = load_lesson(P2 / "P2-EVY-19.yaml")
+        values = render_beat(next(item for item in nineteen["beats"] if item["id"] == "values"), "en", 1920, 1080)
+        shown = " ".join(texts(values))
+        for amount in ("$10", "$20", "$50", "$100", "$500", "$1000"):
+            self.assertIn(amount, shown)
+        self.assertEqual(
+            sorted(int(token.vf_value) for token in values.vf_picture.vf_tokens),
+            [10, 20, 50, 100, 500, 1000],
+        )
+        self.assertIn("Notarealnote", shown.replace(" ", ""))
+        same = render_beat(next(item for item in nineteen["beats"] if item["id"] == "same"), "en", 1920, 1080)
+        same_text = " ".join(texts(same))
+        self.assertEqual(same_text.count("$10"), 2)
+        self.assertNotIn("$20", same_text)
+        self.assertEqual(low_labels(values, 48), [])
+        self.assertEqual(low_labels(render_beat(
+            next(item for item in nineteen["beats"] if item["id"] == "values"), "en", 1080, 1920,
+        ), 56), [])
+
+        twenty = load_lesson(P2 / "P2-EVY-20.yaml")
+        book = render_beat(next(item for item in twenty["beats"] if item["id"] == "book"), "en", 1920, 1080)
+        book_text = "".join(texts(book)).replace(" ", "")
+        self.assertIn("$23", book_text)
+        self.assertIn("50", book_text)
+        self.assertIn("twenty-threedollars", book_text)
+        self.assertIn("fiftycents", book_text)
+        bag = render_beat(next(item for item in twenty["beats"] if item["id"] == "bag"), "en", 1920, 1080)
+        self.assertIn("nocents", "".join(texts(bag)).replace(" ", ""))
+        desk = render_beat(next(item for item in twenty["beats"] if item["id"] == "desk"), "en", 1920, 1080)
+        desk_text = "".join(texts(desk)).replace(" ", "")
+        self.assertIn("onethousanddollars", desk_text)
+        self.assertNotIn("nocents", desk_text)
+        self.assertEqual(low_labels(book, 48), [])
+        self.assertEqual(low_labels(render_beat(
+            next(item for item in twenty["beats"] if item["id"] == "book"), "zh", 1080, 1920,
+        ), 56), [])
+        self.assertIn("$23.50", book_text)
+        self.assertNotIn(".", [piece.text for piece in book.vf_picture.get_family() if getattr(piece, "text", None) == "."])
+
+        def line_texts(scene):
+            found = []
+            for mob in scene.mobjects:
+                for piece in mob.get_family():
+                    if isinstance(getattr(piece, "text", None), str) and piece.text.strip():
+                        found.append(piece.text.strip())
+            return found
+
+        prices = render_beat(next(item for item in twenty["beats"] if item["id"] == "takeaway"), "en", 1920, 1080)
+        price_lines = line_texts(prices)
+        self.assertTrue(any("$23.50" in line for line in price_lines), price_lines)
+        self.assertTrue(any("$205.00" in line for line in price_lines), price_lines)
+        self.assertTrue(any("$1000.00" in line for line in price_lines), price_lines)
+        self.assertFalse(any(line.endswith("$23.") or line.endswith("$205.") or line.endswith("$1000.") for line in price_lines), price_lines)
+        portrait_prices = render_beat(next(item for item in twenty["beats"] if item["id"] == "takeaway"), "en", 1080, 1920)
+        portrait_lines = line_texts(portrait_prices)
+        self.assertTrue(any("$1000.00" in line for line in portrait_lines), portrait_lines)
+        self.assertFalse(any(line.endswith("$1000.") for line in portrait_lines), portrait_lines)
+        zh_prices = render_beat(next(item for item in twenty["beats"] if item["id"] == "takeaway"), "zh", 1920, 1080)
+        self.assertTrue(any("$23.50" in line for line in line_texts(zh_prices)))
+        days = render_beat(next(item for item in seventeen["beats"] if item["id"] == "takeaway"), "en", 1920, 1080)
+        day_lines = line_texts(days)
+        # Manim's Text.text omits spaces, so the date stays visible as one word.
+        self.assertTrue(any("January12" in line for line in day_lines), day_lines)
+        self.assertTrue(any("February2" in line for line in day_lines), day_lines)
+        self.assertFalse(any(line.endswith("January") or line.endswith("January,") for line in day_lines), day_lines)
+        self.assertFalse(any(line.endswith("February") or line.endswith("February,") for line in day_lines), day_lines)
+        self.assertIn("Notadate", day_lines)
+        self.assertEqual(sum(1 for line in day_lines if line == "3days"), 1)
 
     def test_calendar_pictures_keep_the_date_and_the_period(self):
         try:

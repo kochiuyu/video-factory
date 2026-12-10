@@ -2355,9 +2355,423 @@ def _month_sheet(year: int, month: int, labels, write, full: bool = True, cue: b
     return group
 
 
+def _overlaps(left, right, pad: float = 0.04) -> bool:
+    return not (
+        float(left.get_right()[0]) < float(right.get_left()[0]) - pad
+        or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
+        or float(left.get_top()[1]) < float(right.get_bottom()[1]) - pad
+        or float(right.get_top()[1]) < float(left.get_bottom()[1]) - pad
+    )
+
+
+def _event_count_label(number: int, labels) -> str:
+    lang = str(labels.get("lang") or "en")
+    if lang == "en":
+        unit = "day" if int(number) == 1 else "days"
+        return f"{int(number)} {unit}"
+    return _day_count(int(number), labels)
+
+
+def _event_date_label(triple, lang: str) -> str:
+    _year, month, day = int(triple[0]), int(triple[1]), int(triple[2])
+    if lang == "en":
+        return f"{day} {calendar.month_abbr[month]}"
+    if lang == "zh_hk":
+        return f"{month}月{day}號"
+    return f"{month}月{day}日"
+
+
+def _mark_fill(box):
+    """A gold wash inside a date cell. The date stays on top of it."""
+    from manim import RoundedRectangle
+
+    gold = RoundedRectangle(
+        width=max(0.2, float(box.width) - 0.06),
+        height=max(0.2, float(box.height) - 0.06),
+        corner_radius=0.06,
+        stroke_width=0,
+        fill_color=GOLD,
+        fill_opacity=1,
+    )
+    gold.move_to(box)
+    gold.set_opacity(0)
+    gold.vf_mark = True
+    return gold
+
+
+def _event_sheet(year: int, month: int, labels, write, marked: set[int], compact: bool = False):
+    """One month for an event. The last date is not gold. Marks are opt-in washes."""
+    from manim import VGroup
+
+    lang = str(labels.get("lang") or "en")
+    # Full weekday names, the same words as a length grid: Mon Tue Wed.
+    # The cell is wider than the name, and a gap sits between columns,
+    # so Wed does not touch Thu. This sheet is opt-in.
+    names = list(labels.get("days") or WEEKDAYS.get(lang) or WEEKDAYS["en"])
+    last = calendar.monthrange(int(year), int(month))[1]
+    weeks = calendar.Calendar(firstweekday=0).monthdayscalendar(int(year), int(month))
+    gaps: list[bool] = []
+    if compact:
+        # A tall frame cannot grow six weeks under a second month.
+        # Keep the opening week, so the month does not look as if it starts
+        # on a later date, plus every marked week. An ellipsis marks a skip.
+        want_blank = bool(labels.get("blanks"))
+        indexes = [0]
+        for index, week in enumerate(weeks):
+            if any(number in marked for number in week) and index not in indexes:
+                indexes.append(index)
+        if want_blank and not any(0 in weeks[index] for index in indexes):
+            for index, week in enumerate(weeks):
+                if 0 in week:
+                    indexes.append(index)
+                    break
+        indexes = sorted(set(indexes))
+        gaps = [indexes[index + 1] - indexes[index] > 1 for index in range(len(indexes) - 1)]
+        weeks = [weeks[index] for index in indexes]
+    # Dates stay the large type. Weekday names are smaller, in a cell that
+    # still has padding, so Mon and Tue do not run together.
+    date_size = 40
+    # Full weekday names, with a gap so Mon and Tue do not touch. The cell
+    # stays close to the name so a blank-cell note can sit beside the ring.
+    head_size = 22
+    title_size = 42
+    date_probe = write(str(last), date_size)
+    head_probes = [write(name, head_size) for name in names]
+    cell_w = max([float(date_probe.width), *[float(probe.width) for probe in head_probes]]) + 0.04
+    cell_h = max(float(date_probe.height), max(float(probe.height) for probe in head_probes)) + 0.04
+    heads = []
+    for name in names:
+        label = write(name, head_size)
+        box = _blank_cell(cell_w, cell_h * 0.92)
+        label.move_to(box)
+        cell = VGroup(box, label)
+        cell.vf_box = box
+        heads.append(cell)
+    header = VGroup(*heads).arrange(RIGHT, buff=0.04)
+    rows = []
+    blank = None
+    by_day = {}
+    for week in weeks:
+        row_cells = []
+        for number in week:
+            if number == 0:
+                cell = _sheet_cell("", write, date_size, cell_w, cell_h, CREAM)
+                cell.vf_blank = True
+                cell.vf_day = None
+                cell.vf_gold = None
+                if blank is None:
+                    blank = cell
+            else:
+                box = _blank_cell(cell_w, cell_h)
+                label = write(str(number), date_size)
+                label.move_to(box)
+                gold = _mark_fill(box) if number in marked else None
+                parts = [box]
+                if gold is not None:
+                    parts.append(gold)
+                parts.append(label)
+                cell = VGroup(*parts)
+                cell.vf_box = box
+                cell.vf_date = str(number)
+                cell.vf_blank = False
+                cell.vf_day = number
+                cell.vf_gold = gold
+                by_day[number] = cell
+            row_cells.append(cell)
+        rows.append(VGroup(*row_cells).arrange(RIGHT, buff=0.04))
+    parts = []
+    ellipses = []
+    for index, row in enumerate(rows):
+        parts.append(row)
+        if index < len(gaps) and gaps[index]:
+            # The ellipsis character draws as three squares. Circles stay
+            # round, and cream stays visible on the black portrait field.
+            from manim import Circle
+
+            radius = 0.08
+            dots = []
+            for _ in range(3):
+                dot = Circle(radius=radius, stroke_width=0, fill_opacity=1)
+                dot.set_fill("#F7F4EE", opacity=1)
+                dot.set_stroke(width=0)
+                dots.append(dot)
+            gap = VGroup(*dots).arrange(RIGHT, buff=radius)
+            parts.append(gap)
+            ellipses.append(gap)
+    grid = VGroup(*parts).arrange(DOWN, buff=0.04)
+    if ellipses:
+        # Air above and below the mark, so it does not touch the weeks.
+        extra = 0.16
+        for gap in ellipses:
+            mark_y = float(gap.get_center()[1])
+            for part in parts:
+                if part is gap:
+                    continue
+                if float(part.get_center()[1]) < mark_y:
+                    part.shift(DOWN * extra)
+            gap.shift(DOWN * (extra / 2.0))
+    for row in rows:
+        row.shift(RIGHT * (header.get_left()[0] - row.get_left()[0]))
+    for gap in ellipses:
+        gap.set_x(float(header.get_center()[0]))
+    title = write(_month_title(year, month, lang), title_size)
+    if float(title.width) > float(header.width) and float(title.width) > 0:
+        title.scale(float(header.width) / float(title.width))
+    body = VGroup(header, grid).arrange(DOWN, buff=0.08)
+    title.next_to(body, UP, buff=0.06)
+    group = VGroup(title, body)
+    group.vf_blank = blank
+    group.vf_year = int(year)
+    group.vf_month = int(month)
+    group.vf_title = title
+    group.vf_header = header
+    group.vf_by_day = by_day
+    group.vf_weeks = rows
+    group.vf_ellipsis = ellipses
+    group.vf_last_number = last
+    return group
+
+
+def _park_chip(chip, cell, sheet, others):
+    """Put a chip under its own date, on that month, clear of the other month."""
+    chip.next_to(sheet, DOWN, buff=0.08)
+    half = float(chip.width) / 2.0
+    left = float(sheet.get_left()[0]) + half
+    right = float(sheet.get_right()[0]) - half
+    center = float(cell.get_center()[0])
+    if right > left:
+        chip.set_x(min(max(center, left), right))
+    else:
+        chip.set_x(float(sheet.get_center()[0]))
+    # Stay on this date's column. Only move down, so a neighbour month
+    # cannot pull the chip onto a different day.
+    for _ in range(8):
+        if not any(_overlaps(chip, other) for other in others):
+            break
+        chip.shift(DOWN * 0.1)
+    return chip
+
+
+def _seat_under_date(chip, cell, sheet, sheets):
+    """Put this chip under its date. A month below moves down, not the chip."""
+    chip.next_to(cell, DOWN, buff=0.06)
+    half = float(chip.width) / 2.0
+    left = float(sheet.get_left()[0]) + half
+    right = float(sheet.get_right()[0]) - half
+    center = float(cell.get_center()[0])
+    if right > left:
+        chip.set_x(min(max(center, left), right))
+    else:
+        chip.set_x(float(sheet.get_center()[0]))
+    for other in sheets:
+        if other is sheet or float(other.get_center()[1]) >= float(sheet.get_center()[1]):
+            continue
+        if not _overlaps(chip, other):
+            continue
+        need = float(other.get_top()[1]) - float(chip.get_bottom()[1]) + 0.10
+        if need > 0:
+            other.shift(DOWN * need)
+    return chip
+
+
+def _event_cue(labels, write):
+    """A takeaway chip names the count or the date. It is not a second calendar."""
+    answer = str(labels.get("answer") or "count")
+    marks = list(labels.get("marks") or [])
+    lang = str(labels.get("lang") or "en")
+    if answer == "aid":
+        text = labels.get("not_saved") or "Not saved"
+    elif answer == "last" and marks:
+        text = _event_date_label(marks[-1], lang)
+    elif answer == "first" and marks:
+        text = _event_date_label(marks[0], lang)
+    else:
+        text = _event_count_label(len(marks), labels)
+    chip = _readout(text, write, 32, GOLD, min_w=0.9)
+    board = _finish_cue(chip, [chip])
+    board.vf_reading = text
+    return board
+
+
+def _event_grid_board(labels, write):
+    """Marked event dates on the length-grid months. Unmarked grids never call this."""
+    from manim import VGroup
+
+    lang = str(labels.get("lang") or "en")
+    months = [(int(pair[0]), int(pair[1])) for pair in (labels.get("months") or [])]
+    marks = [tuple(int(part) for part in triple) for triple in (labels.get("marks") or [])]
+    early = {tuple(int(part) for part in triple) for triple in (labels.get("early") or [])}
+    step2 = {tuple(int(part) for part in triple) for triple in (labels.get("step2") or [])}
+    by_month: dict[tuple[int, int], set[int]] = {}
+    for year, month, day in marks:
+        by_month.setdefault((year, month), set()).add(day)
+    compact = _portrait() and len(months) > 1
+    sheets = [
+        _event_sheet(
+            year, month, labels, write, by_month.get((year, month), set()), compact=compact,
+        )
+        for year, month in months
+    ]
+    portrait = _portrait()
+    stacked = portrait and len(sheets) > 1
+    if stacked:
+        row = VGroup(*sheets).arrange(DOWN, buff=0.28, aligned_edge=LEFT)
+    else:
+        row = VGroup(*sheets).arrange(RIGHT, buff=0.28, aligned_edge=UP)
+    located = {}
+    for sheet in sheets:
+        for day, cell in sheet.vf_by_day.items():
+            located[(sheet.vf_year, sheet.vf_month, day)] = (sheet, cell)
+    line2 = []
+    line3 = []
+    for triple in marks:
+        _sheet, cell = located[triple]
+        gold = cell.vf_gold
+        if gold is None:
+            continue
+        if triple in early:
+            gold.set_opacity(1)
+        elif step2 and triple not in step2:
+            line3.append(gold)
+        else:
+            line2.append(gold)
+
+    chips = []
+
+    def add_chip(text, when, cell=None, sheet=None, fill=GOLD):
+        chip = _readout(text, write, 40, fill, min_w=0.85)
+        chip.vf_reading = text
+        if cell is not None and sheet is not None:
+            if stacked:
+                chip.vf_host = (cell, sheet)
+            else:
+                others = [other for other in sheets if other is not sheet]
+                _park_chip(chip, cell, sheet, others)
+        chips.append(chip)
+        if when == 2:
+            line2.append(chip)
+        elif when == 3:
+            line3.append(chip)
+        return chip
+
+    if labels.get("show_day_one") and marks:
+        sheet, cell = located[marks[0]]
+        add_chip(str(labels.get("day_one") or "Day 1"), 1, cell, sheet)
+    if labels.get("end") and marks:
+        sheet, cell = located[marks[-1]]
+        add_chip(labels.get("end_word") or "End", 1, cell, sheet)
+    if labels.get("one") and step2:
+        only = next(iter(step2))
+        sheet, cell = located[only]
+        add_chip(_event_count_label(1, labels), 2, cell, sheet)
+    answer = str(labels.get("answer") or "count")
+    if answer == "last":
+        sheet, cell = located[marks[-1]]
+        add_chip(_event_date_label(marks[-1], lang), 3, cell, sheet)
+    elif answer == "first":
+        sheet, cell = located[marks[0]]
+        add_chip(_event_date_label(marks[0], lang), 3, cell, sheet)
+    if answer != "aid":
+        add_chip(_event_count_label(len(marks), labels), 3)
+    if labels.get("aid"):
+        add_chip(labels.get("not_score") or "Not a score", 2)
+        add_chip(labels.get("not_saved") or "Not saved", 3)
+
+    if stacked:
+        # Top month first, so a chip under April can push May down once.
+        seated = []
+        for chip in chips:
+            host = getattr(chip, "vf_host", None)
+            if host is None:
+                continue
+            seated.append((chip, host[0], host[1]))
+        seated.sort(key=lambda item: -float(item[2].get_center()[1]))
+        for chip, cell, sheet in seated:
+            _seat_under_date(chip, cell, sheet, sheets)
+
+    note = None
+    blank_ring = None
+    if labels.get("blanks"):
+        owner = next((sheet for sheet in sheets if sheet.vf_blank is not None), None)
+        if owner is not None:
+            # Stack a long label so it can sit beside the ring. One line of
+            # "Not a date" is wider than the margin of a seven-column month.
+            from manim import VGroup
+
+            words = str(labels.get("not_date") or "Not a date")
+            tokens = words.split()
+            if len(tokens) >= 2:
+                lines = [" ".join(tokens[:-1]), tokens[-1]]
+            elif len(words) >= 4:
+                mid = len(words) // 2
+                lines = [words[:mid], words[mid:]]
+            else:
+                lines = [words]
+            parts = []
+            for line in lines:
+                part = _tag(line, write, 40)
+                part.vf_blank_note = True
+                parts.append(part)
+            note = VGroup(*parts).arrange(DOWN, aligned_edge=LEFT, buff=0.03)
+            blank = owner.vf_blank
+            on_left = abs(float(blank.get_left()[0]) - float(owner.vf_header.get_left()[0])) < 0.12
+            note.vf_blank_note = True
+            note.vf_reading = str(labels.get("not_date") or "Not a date")
+            note.vf_on_left = on_left
+            blank_ring = _outline(blank, 4, buff=0.03)
+            line3.extend([item for item in (note, blank_ring) if item is not None])
+
+    # A chip parked under a date has left the origin. The count sits under the months.
+    parked = []
+    pending = []
+    for chip in chips:
+        if abs(float(chip.get_center()[0])) < 0.01 and abs(float(chip.get_center()[1])) < 0.01:
+            pending.append(chip)
+        else:
+            parked.append(chip)
+    band = None
+    if pending:
+        # A tall frame is narrow. Stack the words under the months.
+        band = VGroup(*pending).arrange(DOWN if stacked else RIGHT, buff=0.1)
+        blockers = list(sheets) + parked
+        band.next_to(row, DOWN, buff=0.12)
+        for _ in range(12):
+            if not any(_overlaps(band, block) for block in blockers):
+                break
+            band.shift(DOWN * 0.08)
+
+    bits = [row, *parked]
+    if band is not None:
+        bits.append(band)
+    if blank_ring is not None:
+        bits.append(blank_ring)
+    group = VGroup(*bits)
+    board = _fresh(group)
+    board.vf_sheets = sheets
+    board.vf_marks = marks
+    board.vf_later = line2
+    board.vf_last = line3
+    board.vf_blank_note = note
+    board.vf_event = True
+    if note is not None:
+        board.vf_margin_note = note
+        board.vf_margin_blank = blank
+        board.vf_margin_on_left = bool(getattr(note, "vf_on_left", True))
+    board.vf_years = [sheet.vf_year for sheet in sheets]
+    board.vf_months = [sheet.vf_month for sheet in sheets]
+    board.vf_last_dates = [sheet.vf_last_number for sheet in sheets]
+    board.vf_band = band
+    return board
+
+
 def _length_grid_board(labels, write, cue: bool = False):
     from manim import VGroup
 
+    # Opt-in event dates. A length grid with no marks keeps the drawing below.
+    if cue and (labels.get("marks") or str(labels.get("answer") or "") == "aid"):
+        return _event_cue(labels, write)
+    if labels.get("marks") and not cue:
+        return _event_grid_board(labels, write)
     months = [(int(pair[0]), int(pair[1])) for pair in (labels.get("months") or [])]
     if cue:
         # A takeaway row is short. The month and its last date stay one readable
@@ -2564,18 +2978,58 @@ def _boundary_cue(picture, write, lang: str):
     return _boundary_board({"part": picture[2], "lang": lang, **words}, write, cue=True)
 
 
+def _blank_cell_cue(labels, write):
+    """A takeaway picture of one empty cell. It is not a day count."""
+    from manim import VGroup
+
+    cell = _blank_cell(0.78, 0.62)
+    cell.vf_blank = True
+    ring = _outline(cell, 4, buff=0.04)
+    note = _readout(str(labels.get("not_date") or "Not a date"), write, 32, min_w=1.2)
+    note.next_to(ring, RIGHT, buff=0.16)
+    note.vf_blank_note = True
+    group = VGroup(cell, ring, note)
+    board = _finish_cue(group, [note])
+    board.vf_blank_note = note
+    board.vf_reading = str(labels.get("not_date") or "Not a date")
+    return board
+
+
 def _length_cue(picture, write, lang: str):
     from scene_registry import day_part_words
 
     words = day_part_words(lang)
     part = picture[2]
     labels = {"part": part, "lang": lang, **words}
+    flat = list(picture[3:])
+    if flat and flat[-1] == "blank":
+        flat = flat[:-1]
+        labels["blanks"] = True
+        if part == "grid":
+            pairs = []
+            for index in range(0, len(flat), 2):
+                pairs.append([int(flat[index]), int(flat[index + 1])])
+            labels["months"] = pairs
+            return _blank_cell_cue(labels, write)
+    mark_flat: list = []
+    answer = ""
+    if "marks" in flat:
+        cut = flat.index("marks")
+        mark_rest = flat[cut + 1:]
+        flat = flat[:cut]
+        answer = str(mark_rest[-1]) if mark_rest else ""
+        mark_flat = list(mark_rest[:-1])
     if part == "grid":
         pairs = []
-        flat = picture[3:]
         for index in range(0, len(flat), 2):
             pairs.append([int(flat[index]), int(flat[index + 1])])
         labels["months"] = pairs
+        if mark_flat:
+            marks = []
+            for index in range(0, len(mark_flat), 3):
+                marks.append([int(mark_flat[index]), int(mark_flat[index + 1]), int(mark_flat[index + 2])])
+            labels["marks"] = marks
+            labels["answer"] = answer
     else:
         labels["year"] = int(picture[3])
     return _month_length_board(labels, write, cue=True)
@@ -2713,12 +3167,231 @@ def day_board(labels, write):
     return board
 
 
+NOTE_ALT = "#D9E4F2"
+
+
+def _note_token(value: int, write, word: str, fill: str = CREAM):
+    """A plain value card. No portrait, pattern, or banknote frame."""
+    from manim import RoundedRectangle, VGroup
+
+    amount = write(f"${int(value)}", 44)
+    kind = write(word, 40)
+    stack = VGroup(amount, kind).arrange(DOWN, buff=0.08)
+    box = RoundedRectangle(
+        width=max(1.7, float(stack.width) + 0.42),
+        height=max(1.85, float(stack.height) + 0.42),
+        corner_radius=0.1,
+        color=NAVY,
+        stroke_width=5,
+        fill_color=fill,
+        fill_opacity=1,
+    )
+    _round_outline(box)
+    stack.move_to(box)
+    token = VGroup(box, stack)
+    token.vf_value = int(value)
+    token.vf_box = box
+    return token
+
+
+def _note_rows(tokens):
+    from manim import VGroup
+
+    portrait = _portrait()
+    count = len(tokens)
+    if portrait:
+        per = 2 if count > 3 else count
+    else:
+        per = 3 if count > 3 else count
+    rows = []
+    start = 0
+    while start < count:
+        rows.append(VGroup(*tokens[start:start + per]).arrange(RIGHT, buff=0.28))
+        start += per
+    return VGroup(*rows).arrange(DOWN, buff=0.28)
+
+
+def note_board(labels, write):
+    """Note-value tokens or one price tag. Coins and change pictures do not call this."""
+    _bind_directions()
+    from manim import VGroup
+
+    part = str(labels.get("part") or "row")
+    word = str(labels.get("note") or "Note")
+    if part == "tag":
+        return _price_tag(labels, write)
+    if part == "same":
+        value = int(labels.get("value") or 10)
+        first = _note_token(value, write, word, CREAM)
+        second = _note_token(value, write, word, NOTE_ALT)
+        pieces = [first, second]
+        later = [second]
+        last = []
+        if labels.get("coin"):
+            coin = _coin(value * 100, write)
+            pieces.append(coin)
+            last.append(coin)
+        row = VGroup(*pieces).arrange(RIGHT, buff=0.32)
+        same = _readout(str(labels.get("same") or "Same value"), write, 40, GOLD, min_w=1.2)
+        same.next_to(row, RIGHT, buff=0.24)
+        same.set_y(float(row.get_center()[1]))
+        disclaimer = _readout(str(labels.get("not_real") or "Not a real note"), write, 40, min_w=1.4)
+        adult = None
+        tail_bits = [disclaimer]
+        if labels.get("coin"):
+            adult = _readout(str(labels.get("adult") or "Ask an adult"), write, 40, min_w=1.2)
+            tail_bits.append(adult)
+        tail = VGroup(*tail_bits).arrange(RIGHT, buff=0.16)
+        tail.next_to(VGroup(row, same), DOWN, buff=0.22)
+        group = VGroup(row, same, tail)
+        board = _fresh(group)
+        board.vf_later = later
+        board.vf_last = last + [same, tail]
+        board.vf_tokens = pieces
+        board.vf_same = same
+        return board
+    values = [int(value) for value in (labels.get("values") or [])]
+    tokens = [_note_token(value, write, word) for value in values]
+    split = (len(tokens) + 1) // 2
+    top = tokens[:split]
+    bottom = tokens[split:]
+    group_tokens = _note_rows(tokens)
+    caption = _readout(str(labels.get("not_real") or "Not a real note"), write, 40, min_w=1.4)
+    caption.next_to(group_tokens, DOWN, buff=0.24)
+    group = VGroup(group_tokens, caption)
+    board = _fresh(group)
+    board.vf_later = bottom
+    board.vf_last = [caption]
+    board.vf_tokens = tokens
+    board.vf_top = top
+    return board
+
+
+def _fit_under(text, write, size, target, fill=GOLD, limit: float = 4.6):
+    """Put the words under these digits. A long line wraps, still centred there."""
+    from manim import VGroup
+
+    words = [piece for piece in str(text).split() if piece]
+    limit = max(float(limit), float(target.width) + 0.2)
+
+    def line(body):
+        return _readout(body, write, size, fill, min_w=0.6)
+
+    if not words:
+        chip = line(" ")
+        chip.next_to(target, DOWN, buff=0.12)
+        return chip
+    rows = []
+    current = []
+    for word in words:
+        trial = " ".join(current + [word])
+        if current and float(line(trial).width) > limit:
+            rows.append(" ".join(current))
+            current = [word]
+        else:
+            current.append(word)
+    if current:
+        rows.append(" ".join(current))
+    chip = line(rows[0]) if len(rows) == 1 else VGroup(*[line(row) for row in rows]).arrange(DOWN, buff=0.04)
+    chip.next_to(target, DOWN, buff=0.12)
+    chip.set_x(float(target.get_center()[0]))
+    chip.vf_reading = str(text)
+    return chip
+
+
+def _price_tag(labels, write):
+    """The price, then the dollar words, then the cents words beside those digits."""
+    from manim import VGroup
+
+    name = write(str(labels.get("item_name") or ""), 44)
+    dollars_n = int(labels.get("dollars") or 0)
+    cents_n = int(labels.get("cents") or 0)
+    # One string keeps the point on the digit baseline. Three arranged
+    # pieces centred the period between the dollar digits and the cents.
+    price = write(f"${dollars_n}.{cents_n:02d}", 52)
+    dollars = write(f"${dollars_n}", 52)
+    cents = write(f"{cents_n:02d}", 52)
+    dollars.set_opacity(0)
+    cents.set_opacity(0)
+    dollars.align_to(price, LEFT)
+    dollars.set_y(float(price.get_center()[1]))
+    cents.align_to(price, RIGHT)
+    cents.set_y(float(price.get_center()[1]))
+    name.next_to(price, UP, buff=0.16)
+    whole = bool(labels.get("whole"))
+    if whole:
+        dollar_words = _fit_under(str(labels.get("dollar_words") or ""), write, 40, price, GOLD, 5.2)
+        ring = _outline(dollar_words, 5)
+        group = VGroup(name, price, dollar_words, ring)
+        board = _fresh(group)
+        board.vf_later = [dollar_words]
+        board.vf_last = [ring]
+    else:
+        dollar_words = _fit_under(str(labels.get("dollar_words") or ""), write, 40, dollars, GOLD, 4.8)
+        cent_words = _fit_under(str(labels.get("cent_words") or ""), write, 40, cents, GOLD, 3.2)
+        if _overlaps(dollar_words, cent_words):
+            cent_words.next_to(dollar_words, DOWN, buff=0.08)
+            cent_words.set_x(float(cents.get_center()[0]))
+        group = VGroup(name, price, dollar_words, cent_words)
+        board = _fresh(group)
+        board.vf_later = [dollar_words]
+        board.vf_last = [cent_words]
+        board.vf_cent_words = cent_words
+    board.vf_price = price
+    board.vf_dollars = dollars
+    board.vf_cents = cents
+    board.vf_dollar_words = dollar_words
+    board.vf_item = name
+    return board
+
+
+def _note_icon(picture, write, lang: str):
+    """A small cue. Teaching cards keep the larger note_board."""
+    from scene_registry import note_words
+
+    words = note_words(lang)
+    kind = picture[1]
+    if kind == "token":
+        return _note_token(int(picture[2]), write, words["note"])
+    if kind == "price":
+        return _readout(f"${int(picture[2])}.{int(picture[3]):02d}", write, 36, GOLD, min_w=1.3)
+    if kind == "row":
+        values = list(picture[2])
+        tokens = [_note_token(int(value), write, words["note"]) for value in values]
+        return _note_rows(tokens)
+    if kind == "same":
+        value = int(picture[2])
+        first = _note_token(value, write, words["note"], CREAM)
+        second = _note_token(value, write, words["note"], NOTE_ALT)
+        bits = [first, second]
+        if len(picture) > 3 and picture[3] is True:
+            bits.append(_coin(value * 100, write))
+        from manim import VGroup
+
+        return VGroup(*bits).arrange(RIGHT, buff=0.16)
+    if kind == "tag":
+        item, dollars, cents = picture[2], int(picture[3]), int(picture[4])
+        whole = len(picture) > 5 and picture[5] is True
+        labels = {
+            "item_name": words.get(item, item),
+            "dollars": dollars,
+            "cents": cents,
+            "dollar_words": words["dollars"][(dollars, cents)],
+            "cent_words": words["cents"][(dollars, cents)],
+            "whole": whole,
+        }
+        return _price_tag(labels, write)
+    return _note_token(10, write, words["note"])
+
+
 def everyday_icon(picture, write, lang: str = "en"):
     """A small cue or hook picture. It stays readable beside one sentence."""
     _bind_directions()
     from manim import VGroup
 
     kind = picture[0]
+    if kind == "note":
+        return _note_icon(picture, write, lang)
     if kind == "measure":
         mode = picture[1]
         if mode == "length":

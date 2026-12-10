@@ -1,0 +1,151 @@
+# P2-EVY-19. Mirrors MathQuiz path money / lesson p2-notes.
+# Everyday Hong Kong notes are $10, $20, $50, $100, $500, and $1000.
+# The pictures are labelled value tokens, not real banknotes.
+# Different designs of the same value match. A $10 note equals a $10 coin.
+# Real recognition needs real notes, looked at with an adult.
+# https://github.com/kochiuyu/mathquiz p2-money-data.js (id p2-notes).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-19
+title_en: Meet Hong Kong notes
+title_zh: 认识香港纸币
+title_zh_hk: 認識香港紙幣
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: money
+  kind: note
+  grade: P2
+  seconds: 6
+  title_en: Meet Hong Kong notes
+  title_zh: 认识香港纸币
+  title_zh_hk: 認識香港紙幣
+  s1_en: What values do Hong Kong notes have?
+  s1_zh: 香港纸币有哪些面值？
+  s1_zh_hk: 香港紙幣有邊啲銀碼呀？
+
+- id: values
+  visual: animated
+  scene: note_value
+  part: row
+  values: [10, 20, 50, 100, 500, 1000]
+  seconds: 11
+  title_en: Six values
+  title_zh: 六种面值
+  title_zh_hk: 六種銀碼
+  s1_en: Hong Kong notes are $10, $20 and $50.
+  s1_zh: 香港纸币有10元、20元和50元。
+  s1_zh_hk: 香港紙幣有10蚊、20蚊同50蚊。
+  s2_en: There are also $100, $500 and $1000 notes.
+  s2_zh: 还有100元、500元和1000元。
+  s2_zh_hk: 仲有100蚊、500蚊同1000蚊。
+  s3_en: These cards are not real notes.
+  s3_zh: 这些卡片不是真纸币。
+  s3_zh_hk: 呢啲卡片唔係真紙幣。
+
+- id: same
+  visual: animated
+  scene: note_value
+  part: same
+  value: 10
+  seconds: 11
+  title_en: Same value
+  title_zh: 面值相同
+  title_zh_hk: 銀碼一樣
+  s1_en: Look for the value printed on the note.
+  s1_zh: 看纸币上印的面值。
+  s1_zh_hk: 睇紙幣上面印住嘅銀碼。
+  s2_en: Two notes can look different.
+  s2_zh: 两张纸币可以样子不同。
+  s2_zh_hk: 兩張紙幣可以唔同樣。
+  s3_en: They can still both be $10.
+  s3_zh: 它们仍然可以都是10元。
+  s3_zh_hk: 兩張都可以係10蚊。
+
+- id: equal
+  visual: animated
+  scene: note_value
+  part: same
+  value: 10
+  coin: true
+  seconds: 11
+  title_en: Note and coin
+  title_zh: 纸币和硬币
+  title_zh_hk: 紙幣同硬幣
+  s1_en: A $10 note and a $10 coin have the same value.
+  s1_zh: 10元纸币和10元硬币价值相同。
+  s1_zh_hk: 10蚊紙幣同10蚊硬幣一樣值。
+  s2_en: Older notes are still used.
+  s2_zh: 旧版纸币仍在使用。
+  s2_zh_hk: 舊版紙幣都仲用緊。
+  s3_en: Look at real notes with an adult. These cards are not real notes.
+  s3_zh: 请和成人一起看真的纸币。这些卡片不是真纸币。
+  s3_zh_hk: 同大人一齊睇真紙幣。呢啲卡片唔係真紙幣。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: A real note
+  kicker_zh: 看真的纸币
+  kicker_zh_hk: 睇真紙幣
+  title_en: Read the value
+  title_zh: 读出面值
+  title_zh_hk: 讀出銀碼
+  step1_en: With an adult
+  step1_zh: 和成人一起
+  step1_zh_hk: 同大人一齊
+  step2_en: Read it
+  step2_zh: 读面值
+  step2_zh_hk: 讀銀碼
+  step3_en: Not these cards
+  step3_zh: 不是这些卡片
+  step3_zh_hk: 唔係呢啲卡片
+  s1_en: Look at a real note with an adult.
+  s1_zh: 和成人一起看一张真的纸币。
+  s1_zh_hk: 同大人一齊睇一張真紙幣。
+  s2_en: Read the value printed on it.
+  s2_zh: 读出上面印的面值。
+  s2_zh_hk: 讀出上面印住嘅銀碼。
+  s3_en: These cards are not real notes.
+  s3_zh: 这些卡片不是真纸币。
+  s3_zh_hk: 呢啲卡片唔係真紙幣。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: money
+  shown: true
+  seconds: 12
+  title_en: Meet Hong Kong notes
+  title_zh: 认识香港纸币
+  title_zh_hk: 認識香港紙幣
+  s1_en: Hong Kong notes are $10, $20, $50, $100, $500 and $1000.
+  s1_zh: 香港纸币有10元、20元、50元、100元、500元和1000元。
+  s1_zh_hk: 香港紙幣有10蚊、20蚊、50蚊、100蚊、500蚊同1000蚊。
+  s2_en: Look at the printed value. Designs can differ.
+  s2_zh: 看印出的面值。样子可以不同。
+  s2_zh_hk: 睇印出嘅銀碼。樣可以唔同。
+  s3_en: A $10 note and a $10 coin have the same value.
+  s3_zh: 10元纸币和10元硬币价值相同。
+  s3_zh_hk: 10蚊紙幣同10蚊硬幣一樣值。
+  s4_en: These cards are not real notes. Look with an adult.
+  s4_zh: 这些卡片不是真纸币。请和成人一起看。
+  s4_zh_hk: 呢啲卡片唔係真紙幣。同大人一齊睇。
+  cues:
+  - kind: note
+    part: row
+    values: [10, 20, 50, 100, 500, 1000]
+  - kind: note
+    part: same
+    value: 10
+  - kind: note
+    part: same
+    value: 10
+    coin: true
+  - kind: note
+    part: token
+    value: 10

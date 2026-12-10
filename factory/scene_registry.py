@@ -1083,6 +1083,80 @@ def minute_face_words(lang: str) -> dict:
     return dict(table.get(code) or table["en"])
 
 
+def day_part_words(lang: str) -> dict:
+    """On-screen words for the opt-in halves, period, boundary, and length pictures.
+
+    A clock, a hop, a week, the months, and a calendar do not read this table.
+    """
+    code = label_lang(lang)
+    table = {
+        "en": {
+            "midnight": "Midnight",
+            "noon": "Noon",
+            "sleep": "Sleep",
+            "hours": "h",
+            "am": "a.m.",
+            "pm": "p.m.",
+            "morning": "Morning",
+            "afternoon": "Afternoon",
+            "before": "Before",
+            "after": "After",
+            "monday": "Monday",
+            "tuesday": "Tuesday",
+            "ends": "ends",
+            "begins": "begins",
+            "day_unit": "days",
+            "not_date": "Not a date",
+            "common": "Common",
+            "leap": "Leap",
+            "little": "2 min",
+        },
+        "zh": {
+            "midnight": "午夜",
+            "noon": "中午",
+            "sleep": "睡觉",
+            "hours": "小时",
+            "am": "a.m.",
+            "pm": "p.m.",
+            "morning": "早上",
+            "afternoon": "下午",
+            "before": "午夜前",
+            "after": "午夜后",
+            "monday": "星期一",
+            "tuesday": "星期二",
+            "ends": "结束",
+            "begins": "开始",
+            "day_unit": "日",
+            "not_date": "不是日期",
+            "common": "平年",
+            "leap": "闰年",
+            "little": "2分钟",
+        },
+        "zh_hk": {
+            "midnight": "午夜",
+            "noon": "中午",
+            "sleep": "瞓覺",
+            "hours": "個鐘",
+            "am": "a.m.",
+            "pm": "p.m.",
+            "morning": "朝早",
+            "afternoon": "下晝",
+            "before": "午夜前",
+            "after": "午夜後",
+            "monday": "星期一",
+            "tuesday": "星期二",
+            "ends": "完",
+            "begins": "開始",
+            "day_unit": "日",
+            "not_date": "唔係日子",
+            "common": "平年",
+            "leap": "閏年",
+            "little": "2分鐘",
+        },
+    }
+    return dict(table.get(code) or table["en"])
+
+
 def _day_minutes(hour: int, minute: int) -> int:
     """Minutes from 12 on a 12-hour face. 12:00 is 0, so a morning runs forward."""
     return (int(hour) % 12) * 60 + int(minute)
@@ -1148,6 +1222,67 @@ def _forward_time_problems(beat: dict) -> list[str]:
     return []
 
 
+def _length_months(beat: dict) -> list[tuple[int, int]] | None:
+    """One to three real [year, month] pairs. None when the field is not that list."""
+    raw = beat.get("months")
+    if not isinstance(raw, list) or not 1 <= len(raw) <= 3:
+        return None
+    found: list[tuple[int, int]] = []
+    for item in raw:
+        if not isinstance(item, (list, tuple)) or len(item) != 2:
+            return None
+        year, month = _span(item[0], 2000, 2100), _span(item[1], 1, 12)
+        if year is None or month is None:
+            return None
+        found.append((year, month))
+    return found
+
+
+def _halves_time_problems(beat: dict) -> list[str]:
+    if beat.get("hour") not in (None, "") or beat.get("minute") not in (None, ""):
+        return ["day_time halves does not take a clock time. It is a 24-hour duration."]
+    return []
+
+
+def _period_time_problems(beat: dict) -> list[str]:
+    minute = _as_int(beat.get("minute"))
+    period = str(beat.get("period") or "").strip()
+    face = str(beat.get("face") or "").strip()
+    if _span(beat.get("hour"), 1, 12) is None or minute is None or not 0 <= minute <= 59:
+        return ["day_time period needs an hour from 1 to 12 and a minute from 0 to 59."]
+    if period not in {"am", "pm"}:
+        return ["day_time period must be am or pm."]
+    if face not in {"analogue", "digital"}:
+        return ["day_time period face must be analogue or digital."]
+    return []
+
+
+def _boundary_time_problems(beat: dict) -> list[str]:
+    part = str(beat.get("part") or "").strip()
+    if part not in {"noon", "midnight", "cards"}:
+        return ["day_time boundary part must be noon, midnight, or cards."]
+    if beat.get("period") or beat.get("face"):
+        return ["day_time boundary does not take a.m. or p.m. labels."]
+    return []
+
+
+def _length_time_problems(beat: dict) -> list[str]:
+    part = str(beat.get("part") or "").strip()
+    if part not in {"grid", "list", "total"}:
+        return ["day_time length part must be grid, list, or total."]
+    if part == "grid":
+        if _length_months(beat) is None:
+            return ["day_time length grid needs one to three [year, month] pairs."]
+        if beat.get("year") not in (None, ""):
+            return ["day_time length grid takes months, not a separate year."]
+        return []
+    if _span(beat.get("year"), 2000, 2100) is None:
+        return ["day_time length list or total needs a year from 2000 to 2100."]
+    if beat.get("months") not in (None, ""):
+        return ["day_time length list or total does not take a months list."]
+    return []
+
+
 def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
     """Cache fields for the new day_time modes. Clock parameters never call this."""
     params: dict = {"mode": mode}
@@ -1163,6 +1298,18 @@ def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
     elif mode == "forward":
         params["ask"] = str(beat.get("ask") or "").strip()
         _copy_ints(beat, params, ("hour", "minute", "duration"))
+    elif mode == "period":
+        params["period"] = str(beat.get("period") or "").strip()
+        params["face"] = str(beat.get("face") or "").strip()
+        _copy_ints(beat, params, ("hour", "minute"))
+    elif mode == "boundary":
+        params["part"] = str(beat.get("part") or "").strip()
+    elif mode == "length":
+        params["part"] = str(beat.get("part") or "").strip()
+        if params["part"] == "grid":
+            params["months"] = [[year, month] for year, month in (_length_months(beat) or [])]
+        else:
+            _copy_ints(beat, params, ("year",))
     return params
 
 
@@ -1219,6 +1366,33 @@ def _time_cue(spec: dict) -> tuple | None:
             int(spec["hour"]), int(spec["minute"]), int(spec["duration"]),
             str(spec.get("ask") or "").strip(),
         )
+    if mode == "halves":
+        if _halves_time_problems(spec):
+            return None
+        return ("time", "halves")
+    if mode == "period":
+        if _period_time_problems(spec):
+            return None
+        return (
+            "time", "period",
+            int(spec["hour"]), int(spec["minute"]),
+            str(spec.get("period") or "").strip(),
+            str(spec.get("face") or "").strip(),
+        )
+    if mode == "boundary":
+        if _boundary_time_problems(spec):
+            return None
+        return ("time", "boundary", str(spec.get("part") or "").strip())
+    if mode == "length":
+        if _length_time_problems(spec):
+            return None
+        part = str(spec.get("part") or "").strip()
+        if part == "grid":
+            flat: list[int] = []
+            for year, month in _length_months(spec) or []:
+                flat.extend([year, month])
+            return ("time", "length", "grid", *flat)
+        return ("time", "length", part, int(spec["year"]))
     if mode == "hops":
         start, steps = _span(spec.get("start"), 1, 12), _span(spec.get("steps"), 1, 4)
         minute = _as_int(spec.get("minute")) or 0
@@ -5602,6 +5776,10 @@ class DayTime(SceneKind):
 
     ``digital``, ``order``, ``records``, and ``forward`` are opt-in. They are
     not drawn for a clock, a hop, a week, the months, or a calendar.
+
+    ``halves``, ``period``, ``boundary``, and ``length`` are further opt-in.
+    They stay out of the cache key until a lesson sets them. The minute-hand
+    angle is the same formula as every earlier clock.
     """
 
     name = "day_time"
@@ -5622,6 +5800,18 @@ class DayTime(SceneKind):
             return _records_time_problems(beat)
         if mode == "forward":
             return _forward_time_problems(beat)
+        if mode == "halves":
+            return _halves_time_problems(beat)
+        if mode == "period":
+            return _period_time_problems(beat)
+        if mode == "boundary":
+            return _boundary_time_problems(beat)
+        if mode == "length":
+            return _length_time_problems(beat)
+        if beat.get("period") or beat.get("face"):
+            return ["day_time period labels are only for mode period."]
+        if beat.get("months") not in (None, ""):
+            return ["day_time months list is only for a length calendar."]
         if mode == "clock":
             minute = _as_int(beat.get("minute"))
             if beat.get("ticks"):
@@ -5652,7 +5842,7 @@ class DayTime(SceneKind):
             if not 1 <= day <= last:
                 return [f"day_time calendar day must be a real day of that month (1 to {last})."]
             return []
-        return ["day_time mode must be clock, hops, week, months, or calendar."]
+        return ["day_time mode must be clock, hops, week, months, calendar, halves, period, boundary, or length."]
 
     def labels(self, beat: dict, lang: str) -> dict:
         import calendar as calendar_mod
@@ -5696,11 +5886,24 @@ class DayTime(SceneKind):
             if mode == "forward":
                 out["ask"] = str(beat.get("ask") or "").strip()
                 _copy_ints(beat, out, ("duration",))
+        if mode in {"halves", "period", "boundary", "length"}:
+            out.update(day_part_words(code))
+            if mode == "period":
+                out["period"] = str(beat.get("period") or "").strip()
+                out["face"] = str(beat.get("face") or "").strip()
+            if mode == "boundary":
+                out["part"] = str(beat.get("part") or "").strip()
+            if mode == "length":
+                out["part"] = str(beat.get("part") or "").strip()
+                if out["part"] == "grid":
+                    out["months"] = [[year, month] for year, month in (_length_months(beat) or [])]
+                else:
+                    _copy_ints(beat, out, ("year",))
         return out
 
     def parameters(self, beat: dict) -> dict:
         mode = str(beat.get("mode") or "").strip()
-        if mode in {"digital", "order", "records", "forward"}:
+        if mode in {"digital", "order", "records", "forward", "halves", "period", "boundary", "length"}:
             return _opt_in_time_parameters(beat, mode)
         params = {"mode": mode}
         _copy_ints(beat, params, ("hour", "minute", "start", "steps", "year", "month", "day"))

@@ -1,0 +1,149 @@
+# P2-EVY-14. Mirrors MathQuiz path calendar / lesson p2-dayboundary.
+# At the middle of the day, say 12:00 noon. Both clocks can show it.
+# Use the word noon. Do not test 12 a.m. or 12 p.m.
+# At 12:00 midnight, Monday ends and Tuesday begins. The same digits need context.
+# A card just before midnight and one just after it have different days.
+# One whole day is midnight to the next midnight: 24 hours.
+# https://github.com/kochiuyu/mathquiz p2-calendar-data.js (id p2-dayboundary).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-14
+title_en: Noon, midnight and the next day
+title_zh: 中午、午夜与下一天
+title_zh_hk: 中午、午夜與下一天
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P2
+  seconds: 6
+  title_en: Noon, midnight and the next day
+  title_zh: 中午、午夜与下一天
+  title_zh_hk: 中午、午夜與下一天
+  s1_en: What happens at midnight?
+  s1_zh: 午夜的时候会怎样？
+  s1_zh_hk: 午夜會點呀？
+
+- id: noon
+  visual: animated
+  scene: day_time
+  mode: boundary
+  part: noon
+  seconds: 11
+  title_en: 12:00 noon
+  title_zh: 中午12:00
+  title_zh_hk: 中午12:00
+  s1_en: In the middle of the day, say 12:00 noon.
+  s1_zh: 一天的中间，说中午12:00。
+  s1_zh_hk: 一日中間，講中午12:00。
+  s2_en: A clock with hands and a digital clock can both show it.
+  s2_zh: 指针钟和电子钟都可以显示。
+  s2_zh_hk: 指針鐘同電子鐘都可以顯示。
+  s3_en: Use the word noon.
+  s3_zh: 用清楚的词：中午。
+  s3_zh_hk: 用清楚嘅詞：中午。
+
+- id: midnight
+  visual: animated
+  scene: day_time
+  mode: boundary
+  part: midnight
+  seconds: 11
+  title_en: Monday ends
+  title_zh: 星期一结束
+  title_zh_hk: 星期一完
+  s1_en: At 12:00 midnight, Monday ends.
+  s1_zh: 午夜12:00，星期一结束。
+  s1_zh_hk: 午夜12:00，星期一完。
+  s2_en: Tuesday begins. Time keeps going.
+  s2_zh: 星期二开始。时间还在走。
+  s2_zh_hk: 星期二開始。時間繼續行。
+  s3_en: The same 12:00 can be noon or midnight. Look at the day.
+  s3_zh: 同一个12:00可以是中午或午夜。要看是哪一段时间。
+  s3_zh_hk: 同一個12:00可以係中午或者午夜。要睇係邊一段。
+
+- id: cards
+  visual: animated
+  scene: day_time
+  mode: boundary
+  part: cards
+  seconds: 11
+  title_en: The day changes
+  title_zh: 日子换了
+  title_zh_hk: 日子轉咗
+  s1_en: This card is 11:59 on Monday. Midnight has not come.
+  s1_zh: 这张卡是星期一11:59。午夜还没到。
+  s1_zh_hk: 呢張卡係星期一11:59。午夜未到。
+  s2_en: The next card is 12:01 on Tuesday.
+  s2_zh: 下一张卡是星期二12:01。
+  s2_zh_hk: 下一張卡係星期二12:01。
+  s3_en: The day changed. One whole day is midnight to the next midnight, 24 hours.
+  s3_zh: 日子已经不同。完整一天从午夜到下一午夜，是24小时。
+  s3_zh_hk: 日子已經唔同。完整一日由午夜到下一個午夜，係24個鐘。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Two days
+  kicker_zh: 两天
+  kicker_zh_hk: 兩日
+  title_en: Lay the cards
+  title_zh: 把卡排好
+  title_zh_hk: 將卡排好
+  step1_en: Noon
+  step1_zh: 中午
+  step1_zh_hk: 中午
+  step2_en: Midnight
+  step2_zh: 午夜
+  step2_zh_hk: 午夜
+  step3_en: Which day
+  step3_zh: 哪一天
+  step3_zh_hk: 邊一日
+  s1_en: With an adult, lay noon and midnight across two days.
+  s1_zh: 和成人一起，把中午和午夜排到两天里。
+  s1_zh_hk: 同大人一齊，將中午同午夜排到兩日。
+  s2_en: Use both kinds of clock.
+  s2_zh: 两种钟都用。
+  s2_zh_hk: 兩種鐘都用。
+  s3_en: Say which day ends and which day begins.
+  s3_zh: 说说哪一天结束，哪一天开始。
+  s3_zh_hk: 講下邊一日完，邊一日開始。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Noon, midnight and the next day
+  title_zh: 中午、午夜与下一天
+  title_zh_hk: 中午、午夜與下一天
+  s1_en: 12:00 in the middle of the day is noon.
+  s1_zh: 一天中间的12:00是中午。
+  s1_zh_hk: 一日中間嘅12:00係中午。
+  s2_en: 12:00 midnight ends Monday and begins Tuesday.
+  s2_zh: 午夜12:00，星期一结束，星期二开始。
+  s2_zh_hk: 午夜12:00，星期一完，星期二開始。
+  s3_en: 11:59 is still Monday. 12:01 is Tuesday.
+  s3_zh: 11:59还是星期一。12:01是星期二。
+  s3_zh_hk: 11:59仲係星期一。12:01係星期二。
+  s4_en: One day runs from midnight to the next midnight. That is 24 hours.
+  s4_zh: 一天从午夜到下一午夜，是24小时。
+  s4_zh_hk: 一日由午夜到下一個午夜，係24個鐘。
+  cues:
+  - kind: time
+    mode: boundary
+    part: noon
+  - kind: time
+    mode: boundary
+    part: midnight
+  - kind: time
+    mode: boundary
+    part: cards
+  - kind: time
+    mode: halves

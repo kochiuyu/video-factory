@@ -458,6 +458,11 @@ class DecimalPointIsNotSentenceEnd(unittest.TestCase):
             self.assertEqual(fn("A店是30除以300，等于0.10。杯除以杯。"),
                              ["A店是30除以300，等于0.10。", "杯除以杯。"])
             self.assertEqual(fn("It is 0.80. Then 5."), ["It is 0.80.", "Then 5."])
+            self.assertEqual(
+                fn("Before noon, write a.m. After noon, write p.m."),
+                ["Before noon, write a.m.", "After noon, write p.m."],
+            )
+            self.assertEqual(fn("Say 8:05 a.m."), ["Say 8:05 a.m."])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,163 @@
+# P2-EVY-15. Mirrors MathQuiz path calendar / lesson p2-monthlengths.
+# A calendar has weekday columns. The last numbered date is the month length.
+# January 2027 has 31 days. April 2027 has 30. Blank cells are not dates.
+# In 2027, seven months have 31 days, four have 30, and February has 28.
+# Record all twelve lengths and check each calendar. Do not assume 30 days.
+# February in other years is the next lesson.
+# https://github.com/kochiuyu/mathquiz p2-calendar-data.js (id p2-monthlengths).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-15
+title_en: Read all twelve month lengths
+title_zh: 读十二个月的日数
+title_zh_hk: 讀十二個月的日數
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: week
+  grade: P2
+  seconds: 6
+  title_en: Read all twelve month lengths
+  title_zh: 读十二个月的日数
+  title_zh_hk: 讀十二個月的日數
+  s1_en: How many days are in each month?
+  s1_zh: 每个月有多少天？
+  s1_zh_hk: 每個月有幾多日呀？
+
+- id: last
+  visual: animated
+  scene: day_time
+  mode: length
+  part: grid
+  months:
+  - [2027, 1]
+  - [2027, 4]
+  seconds: 11
+  title_en: The last date
+  title_zh: 最后的日期
+  title_zh_hk: 最後嘅日子
+  s1_en: A calendar has a column for each weekday.
+  s1_zh: 月历按星期分栏。
+  s1_zh_hk: 月曆按星期分欄。
+  s2_en: January 2027 ends on 31. April 2027 ends on 30.
+  s2_zh: 2027年1月到31日。2027年4月到30日。
+  s2_zh_hk: 2027年1月到31號。2027年4月到30號。
+  s3_en: A blank cell is not an extra date.
+  s3_zh: 空格不是多出来的日期。
+  s3_zh_hk: 空格唔係多出嚟嘅日子。
+
+- id: twelve
+  visual: animated
+  scene: day_time
+  mode: length
+  part: list
+  year: 2027
+  seconds: 11
+  title_en: All twelve
+  title_zh: 十二个月
+  title_zh_hk: 十二個月
+  s1_en: In 2027, seven months have 31 days.
+  s1_zh: 2027年有七个月是31日。
+  s1_zh_hk: 2027年有七個月係31日。
+  s2_en: Four months have 30 days.
+  s2_zh: 有四个月是30日。
+  s2_zh_hk: 有四個月係30日。
+  s3_en: February has 28 days this year.
+  s3_zh: 这一年2月有28日。
+  s3_zh_hk: 呢一年2月有28日。
+
+- id: check
+  visual: animated
+  scene: day_time
+  mode: length
+  part: grid
+  months:
+  - [2027, 2]
+  seconds: 11
+  title_en: Check February
+  title_zh: 核对2月
+  title_zh_hk: 對一對2月
+  s1_en: Write all twelve lengths. Then check each calendar.
+  s1_zh: 写下十二个月的日数。再对月历。
+  s1_zh_hk: 寫低十二個月嘅日數。再對月曆。
+  s2_en: February 2027 ends on 28.
+  s2_zh: 2027年2月到28日。
+  s2_zh_hk: 2027年2月到28號。
+  s3_en: Do not guess 30 days, or four weeks, for every month.
+  s3_zh: 不要以为每个月都是30日，或四个星期。
+  s3_zh_hk: 唔好當每個月都係30日，或者四個星期。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: A real calendar
+  kicker_zh: 用真正的月历
+  kicker_zh_hk: 用真正嘅月曆
+  title_en: Write the lengths
+  title_zh: 写下日数
+  title_zh_hk: 寫低日數
+  step1_en: Open
+  step1_zh: 打开
+  step1_zh_hk: 打開
+  step2_en: Last date
+  step2_zh: 最后一天
+  step2_zh_hk: 最後一日
+  step3_en: Not this screen
+  step3_zh: 不是这个画面
+  step3_zh_hk: 唔係呢個畫面
+  s1_en: Open a real calendar for one year.
+  s1_zh: 打开一本真正的年历。
+  s1_zh_hk: 打開一本真正嘅年曆。
+  s2_en: Write the last date of each month.
+  s2_zh: 写下每个月的最后一天。
+  s2_zh_hk: 寫低每個月最後一日。
+  s3_en: This screen did not read that paper calendar.
+  s3_zh: 这个画面没有读过那本纸月历。
+  s3_zh_hk: 呢個畫面冇讀過嗰本年曆。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Read all twelve month lengths
+  title_zh: 读十二个月的日数
+  title_zh_hk: 讀十二個月的日數
+  s1_en: January 2027 has 31 days. April 2027 has 30 days.
+  s1_zh: 2027年1月有31日。2027年4月有30日。
+  s1_zh_hk: 2027年1月有31日。2027年4月有30日。
+  s2_en: In 2027, seven months have 31 days and four have 30.
+  s2_zh: 2027年有七个月是31日，四个月是30日。
+  s2_zh_hk: 2027年有七個月係31日，四個月係30日。
+  s3_en: February 2027 has 28 days. Check that calendar.
+  s3_zh: 2027年2月有28日。对一下月历。
+  s3_zh_hk: 2027年2月有28日。對一對月曆。
+  s4_en: Do not guess that every month has 30 days.
+  s4_zh: 不要以为每个月都是30日。
+  s4_zh_hk: 唔好當每個月都係30日。
+  cues:
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2027, 1]
+    - [2027, 4]
+  - kind: time
+    mode: length
+    part: list
+    year: 2027
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2027, 2]
+  - kind: time
+    mode: length
+    part: list
+    year: 2027

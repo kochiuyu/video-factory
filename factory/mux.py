@@ -488,6 +488,21 @@ def _is_cjk(text: str) -> bool:
     return any("\u4e00" <= ch <= "\u9fff" for ch in text)
 
 
+def shield_clock_abbr(text: str) -> str:
+    """Hide the period inside a.m. and p.m. so it is not read as a sentence end.
+
+    The period after the m still ends the sentence: "Write a.m. Then stop."
+    A decimal point is a different case and is left untouched.
+    """
+    import re
+
+    return re.sub(r"([AaPp])\.(?=[Mm](?![A-Za-z]))", "\\1\uE000", text or "")
+
+
+def restore_clock_abbr(text: str) -> str:
+    return (text or "").replace("\uE000", ".")
+
+
 def _sentences(text: str, keep_units: bool = False) -> list[str]:
     import re
 
@@ -501,10 +516,12 @@ def _sentences(text: str, keep_units: bool = False) -> list[str]:
         body = re.sub(r"\.(?=[\"'”’])", "\uE000", body)
         body = re.sub(r"\bCap\.\s+(?=\d)", "Cap\uE001", body)
     # A full stop between digits is a decimal point (0.10, 3.5), not a sentence end.
-    parts = re.split(r"(?<=[。？！?!])\s*|(?<=\.)(?!\d)\s*", body)
+    # The period inside a.m. / p.m. is shielded first, then restored.
+    shielded = shield_clock_abbr(body)
+    parts = re.split(r"(?<=[。？！?!])\s*|(?<=\.)(?!\d)\s*", shielded)
     out = []
     for part in parts:
-        piece = part.strip()
+        piece = restore_clock_abbr(part.strip())
         if keep_units:
             piece = piece.replace("\uE001", ". ").replace("\uE000", ".")
         if piece:
@@ -1026,7 +1043,7 @@ def holds_for_pages(
 
 
 def _split_sentences(text: str) -> list[str]:
-    raw = (text or "").strip()
+    raw = shield_clock_abbr((text or "").strip())
     if not raw:
         return []
     parts: list[str] = []
@@ -1036,14 +1053,14 @@ def _split_sentences(text: str) -> list[str]:
         if ch == "." and 0 < i < len(raw) - 1 and raw[i - 1].isdigit() and raw[i + 1].isdigit():
             continue  # decimal point (0.10), not a sentence end
         if ch in ".!?。！？":
-            bit = "".join(buf).strip()
+            bit = restore_clock_abbr("".join(buf).strip())
             if bit:
                 parts.append(bit)
             buf = []
-    tail = "".join(buf).strip()
+    tail = restore_clock_abbr("".join(buf).strip())
     if tail:
         parts.append(tail)
-    return parts or [raw]
+    return parts or [restore_clock_abbr(raw)]
 
 
 def stage_scripts(beat: dict, lang: str, n: int) -> list[str]:

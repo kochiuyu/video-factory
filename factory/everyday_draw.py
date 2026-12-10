@@ -1525,10 +1525,10 @@ def _span_text(number: int, words: dict) -> str:
     return f"{int(number)}{unit}"
 
 
-def _outline(target, width: float = 5):
+def _outline(target, width: float = 5, buff: float = 0.08):
     from manim import SurroundingRectangle
 
-    ring = SurroundingRectangle(target, color=GREEN, buff=0.08, stroke_width=width)
+    ring = SurroundingRectangle(target, color=GREEN, buff=buff, stroke_width=width)
     ring.set_fill(opacity=0)
     ring.vf_stroke_only = True
     return ring
@@ -2020,12 +2020,567 @@ def _forward_cue(picture, write, lang: str):
     }, write, cue=True)
 
 
+def _hours_text(number: int, words: dict) -> str:
+    unit = str(words.get("hours") or "h")
+    if unit == "h":
+        return f"{int(number)} h"
+    return f"{int(number)}{unit}"
+
+
+def _day_count(number: int, words: dict) -> str:
+    unit = str(words.get("day_unit") or "days")
+    if unit == "days":
+        return f"{int(number)} days"
+    return f"{int(number)}{unit}"
+
+
+def _month_title(year: int, month: int, lang: str) -> str:
+    if lang == "en":
+        return f"{calendar.month_abbr[int(month)]} {int(year)}"
+    return f"{int(year)}年{int(month)}月"
+
+
+def _finish_cue(group, chips):
+    group.vf_chips = chips
+    group.vf_one_row = chips[0] if len(chips) == 1 else group
+    board = _fresh(group)
+    board.vf_chips = chips
+    if len(chips) > 1:
+        board.vf_one_row = group
+    _mark_clearance(board)
+    return board
+
+
+def _halves_board(labels, write, cue: bool = False):
+    """Midnight to noon, then noon to the next midnight. 12 hours and 12 hours.
+
+    The picture is a duration. It does not write 13:00 or 24:00.
+    """
+    from manim import VGroup
+
+    size = 26 if cue else 34
+    midnight = _readout(labels.get("midnight") or "Midnight", write, size, min_w=1.0)
+    noon = _readout(labels.get("noon") or "Noon", write, size, min_w=0.9)
+    noon_again = _readout(labels.get("noon") or "Noon", write, size, min_w=0.9)
+    midnight_again = _readout(labels.get("midnight") or "Midnight", write, size, min_w=1.0)
+    first = _readout(_hours_text(12, labels), write, size, GOLD, min_w=0.8)
+    second = _readout(_hours_text(12, labels), write, size, GOLD, min_w=0.8)
+    total = _readout(_hours_text(24, labels), write, 30 if cue else 40, GOLD, min_w=0.9)
+    sleep = _readout(labels.get("sleep") or "Sleep", write, 22 if cue else 28, min_w=0.7)
+    if cue:
+        row = VGroup(sleep, first, second, total).arrange(RIGHT, buff=0.1)
+        board = _finish_cue(row, [sleep, first, second, total])
+        board.vf_span = (12, 12, 24)
+        return board
+    top = VGroup(midnight, first, noon).arrange(RIGHT, buff=0.18)
+    bottom = VGroup(noon_again, second, midnight_again).arrange(RIGHT, buff=0.18)
+    bars = VGroup(top, bottom).arrange(DOWN, buff=0.28)
+    sleep.next_to(bars, UP, buff=0.14)
+    total.next_to(bars, DOWN, buff=0.18)
+    group = VGroup(sleep, bars, total)
+    board = _fresh(group)
+    board.vf_later = [first]
+    board.vf_last = [second]
+    board.vf_span = (12, 12, 24)
+    return board
+
+
+def _period_board(labels, write, cue: bool = False):
+    """A clock reading with a.m. or p.m. The digits alone do not name the period."""
+    from manim import VGroup
+
+    hour = int(labels["hour"])
+    minute = int(labels["minute"])
+    period = str(labels.get("period") or "am")
+    face = str(labels.get("face") or "analogue")
+    mark = labels.get("am") if period == "am" else labels.get("pm")
+    situation = labels.get("morning") if period == "am" else labels.get("afternoon")
+    reading = f"{_time_text(hour, minute)} {mark}"
+    if cue:
+        # The teaching clock is large. A takeaway row keeps the reading, which
+        # already joins the time and a.m. or p.m.
+        chip = _readout(reading, write, 32, GOLD, min_w=1.4)
+        board = _finish_cue(chip, [chip])
+        board.vf_reading = reading
+        return board
+    if face == "digital":
+        digits = _readout(_time_text(hour, minute), write, 64, min_w=1.8)
+        mark_chip = _readout(str(mark), write, 44, GOLD, min_w=1.15)
+        situation_tag = _tag(situation, write, 34)
+        row = VGroup(digits, mark_chip).arrange(RIGHT, buff=0.22)
+        situation_tag.next_to(row, UP, buff=0.16)
+        group = VGroup(situation_tag, row)
+        board = _fresh(group)
+        board.vf_later = [situation_tag]
+        board.vf_last = [mark_chip]
+        board.vf_reading = reading
+        return board
+    am = _readout(labels.get("am") or "a.m.", write, 36, GOLD if period == "am" else CREAM, min_w=1.05)
+    pm = _readout(labels.get("pm") or "p.m.", write, 36, GOLD if period == "pm" else CREAM, min_w=1.05)
+    noon = _tag(labels.get("noon") or "Noon", write, 28)
+    rule = VGroup(am, noon, pm).arrange(RIGHT, buff=0.18)
+    clock = _clock(hour, minute, write, radius=1.28, every=True)
+    situation_tag = _tag(situation, write, 32)
+    if _portrait():
+        body = VGroup(clock, situation_tag).arrange(DOWN, buff=0.1)
+    else:
+        body = VGroup(clock, situation_tag).arrange(RIGHT, buff=0.28)
+    joined = _readout(reading, write, 36, GOLD, min_w=1.8)
+    stack = VGroup(rule, body, joined).arrange(DOWN, buff=0.2)
+    ring = _outline(joined, 6)
+    group = VGroup(stack, ring)
+    board = _fresh(group)
+    board.vf_later = [clock, situation_tag]
+    board.vf_last = [joined, ring]
+    board.vf_reading = reading
+    board.vf_hour = clock.vf_hour
+    board.vf_minute = clock.vf_minute
+    board.vf_face = clock.vf_face
+    return board
+
+
+def _noon_board(labels, write, cue: bool = False):
+    """12:00 on both clocks, named noon. No 12 a.m. or 12 p.m. label."""
+    from manim import VGroup
+
+    clock = _clock(12, 0, write, radius=0.32 if cue else 1.2)
+    digital = _readout("12:00", write, 28 if cue else 48, min_w=1.0)
+    word = _readout(labels.get("noon") or "Noon", write, 28 if cue else 40, GOLD, min_w=0.9)
+    if cue:
+        row = VGroup(digital, word).arrange(RIGHT, buff=0.1)
+        board = _finish_cue(row, [digital, word])
+        board.vf_reading = "12:00"
+        return board
+    clocks = VGroup(clock, digital).arrange(RIGHT, buff=0.36)
+    word.next_to(clocks, DOWN, buff=0.2)
+    ring = _outline(word, 6)
+    group = VGroup(clocks, word, ring)
+    board = _fresh(group)
+    board.vf_later = [word]
+    board.vf_last = [ring]
+    board.vf_reading = "12:00"
+    board.vf_hour = clock.vf_hour
+    board.vf_minute = clock.vf_minute
+    board.vf_face = clock.vf_face
+    return board
+
+
+def _midnight_board(labels, write, cue: bool = False):
+    """12:00 midnight. Monday ends and Tuesday begins. The same digits can be noon."""
+    from manim import VGroup
+
+    size = 26 if cue else 40
+    digital = _readout("12:00", write, size, min_w=1.0)
+    night = _readout(labels.get("midnight") or "Midnight", write, size, GOLD, min_w=0.9)
+    monday = _readout(f"{labels.get('monday') or 'Monday'} {labels.get('ends') or 'ends'}", write, 22 if cue else 30)
+    tuesday = _readout(f"{labels.get('tuesday') or 'Tuesday'} {labels.get('begins') or 'begins'}", write, 22 if cue else 30)
+    days = VGroup(monday, _pointer(), tuesday).arrange(RIGHT, buff=0.12)
+    noon = _readout(f"12:00 {labels.get('noon') or 'Noon'}", write, 22 if cue else 30, min_w=1.2)
+    if cue:
+        # Hug the words. A wide minimum makes the portrait row shrink the digits.
+        clock = _readout("12:00", write, 32, min_w=0.55)
+        named = _readout(labels.get("midnight") or "Midnight", write, 32, GOLD, min_w=0.55)
+        short_days = {
+            "en": "Mon → Tue",
+            "zh": "周一→周二",
+            "zh_hk": "週一→週二",
+        }
+        when = _readout(
+            short_days.get(str(labels.get("lang") or "en"), "Mon → Tue"),
+            write, 30, min_w=0.55,
+        )
+        row = VGroup(clock, named, when).arrange(RIGHT, buff=0.08)
+        board = _finish_cue(row, [clock, named, when])
+        board.vf_reading = "12:00"
+        return board
+    top = VGroup(digital, night).arrange(RIGHT, buff=0.2)
+    stack = VGroup(top, days, noon).arrange(DOWN, buff=0.22)
+    board = _fresh(stack)
+    board.vf_later = [days]
+    board.vf_last = [noon]
+    board.vf_reading = "12:00"
+    return board
+
+
+def _cards_board(labels, write, cue: bool = False):
+    """A card just before midnight and a card just after it. Then the 24-hour day."""
+    from manim import VGroup
+
+    def card(day: str, time: str, when: str):
+        head = write(day, 22 if cue else 30)
+        reading = _readout(time, write, 24 if cue else 40, min_w=0.8)
+        note = write(when, 18 if cue else 26)
+        col = VGroup(head, reading, note).arrange(DOWN, buff=0.06)
+        return col, reading
+
+    left, left_time = card(
+        labels.get("monday") or "Monday", "11:59", labels.get("before") or "Before",
+    )
+    right, right_time = card(
+        labels.get("tuesday") or "Tuesday", "12:01", labels.get("after") or "After",
+    )
+    little = _tag(labels.get("little") or "2 min", write, 20 if cue else 28)
+    total = _readout(_hours_text(24, labels), write, 24 if cue else 36, GOLD, min_w=0.8)
+    if cue:
+        short_days = {
+            "en": ("Mon", "Tue"),
+            "zh": ("周一", "周二"),
+            "zh_hk": ("週一", "週二"),
+        }
+        left_name, right_name = short_days.get(str(labels.get("lang") or "en"), ("Mon", "Tue"))
+        before = _readout(f"{left_name} 11:59", write, 32, min_w=0.6)
+        after = _readout(f"{right_name} 12:01", write, 32, GOLD, min_w=0.6)
+        row = VGroup(before, after).arrange(RIGHT, buff=0.1)
+        board = _finish_cue(row, [before, after])
+        board.vf_reading = "12:01"
+        return board
+    pair = VGroup(left, little, right).arrange(RIGHT, buff=0.22)
+    total.next_to(pair, DOWN, buff=0.22)
+    ends = VGroup(
+        _tag(labels.get("midnight") or "Midnight", write, 24),
+        _pointer(),
+        _tag(labels.get("midnight") or "Midnight", write, 24),
+    ).arrange(RIGHT, buff=0.1)
+    ends.next_to(total, DOWN, buff=0.1)
+    group = VGroup(pair, total, ends)
+    board = _fresh(group)
+    board.vf_later = [little, right]
+    board.vf_last = [total, ends]
+    board.vf_span = (24,)
+    return board
+
+
+def _boundary_board(labels, write, cue: bool = False):
+    part = str(labels.get("part") or "noon")
+    if part == "midnight":
+        return _midnight_board(labels, write, cue)
+    if part == "cards":
+        return _cards_board(labels, write, cue)
+    return _noon_board(labels, write, cue)
+
+
+def _sheet_cell(text, write, size: int, width: float, height: float, fill: str):
+    from manim import VGroup
+
+    if text:
+        label = write(str(text), size)
+        if float(label.width) > width - 0.06 and float(label.width) > 0:
+            label.scale((width - 0.06) / float(label.width))
+    else:
+        label = None
+    box = _blank_cell(width, height)
+    if fill == GOLD:
+        box.set_fill(GOLD, opacity=1)
+    cell = VGroup(box, label) if label is not None else VGroup(box)
+    if label is not None:
+        label.move_to(box)
+    cell.vf_box = box
+    cell.vf_date = text or None
+    return cell
+
+
+def _month_sheet(year: int, month: int, labels, write, full: bool = True, cue: bool = False):
+    """One month. The last numbered date is gold. Blank cells have no digit."""
+    from manim import VGroup
+
+    lang = str(labels.get("lang") or "en")
+    names = list(labels.get("days") or WEEKDAYS.get(lang) or WEEKDAYS["en"])
+    last = calendar.monthrange(int(year), int(month))[1]
+    weeks = calendar.Calendar(firstweekday=0).monthdayscalendar(int(year), int(month))
+    skipped = False
+    if not full:
+        # Keep the opening week (its blanks are not dates) and the week that
+        # holds the last date. The middle weeks stay off this smaller card.
+        first = weeks[0]
+        closing = next(week for week in weeks if last in week)
+        skipped = first is not closing
+        weeks = [first] if not skipped else [first, closing]
+    date_size = 18 if cue else 28
+    head_size = 14 if cue else 20
+    title_size = 20 if cue else 32
+    probe = write(str(last), date_size)
+    cell_w = max(0.38 if cue else 0.56, float(probe.width) + (0.12 if cue else 0.2))
+    cell_h = max(0.32 if cue else 0.48, float(probe.height) + (0.1 if cue else 0.16))
+    heads = []
+    for name in names:
+        heads.append(_sheet_cell(name, write, head_size, cell_w, cell_h * 0.8, CREAM))
+    header = VGroup(*heads).arrange(RIGHT, buff=0.04)
+    rows = []
+    last_cell = None
+    blank = None
+    dated = []
+    for week in weeks:
+        row_cells = []
+        for number in week:
+            if number == 0:
+                cell = _sheet_cell("", write, date_size, cell_w, cell_h, CREAM)
+                cell.vf_blank = True
+                if blank is None:
+                    blank = cell
+            else:
+                fill = GOLD if number == last else CREAM
+                cell = _sheet_cell(str(number), write, date_size, cell_w, cell_h, fill)
+                cell.vf_blank = False
+                dated.append(cell)
+                if number == last:
+                    last_cell = cell
+            row_cells.append(cell)
+        rows.append(VGroup(*row_cells).arrange(RIGHT, buff=0.04))
+    if skipped and len(rows) == 2:
+        gap = write("…", head_size)
+        grid = VGroup(rows[0], gap, rows[1]).arrange(DOWN, buff=0.08)
+    else:
+        grid = VGroup(*rows).arrange(DOWN, buff=0.08)
+    for row in rows:
+        row.shift(RIGHT * (header.get_left()[0] - row.get_left()[0]))
+    title = write(_month_title(year, month, lang), title_size)
+    if float(title.width) > float(header.width) and float(title.width) > 0:
+        title.scale(float(header.width) / float(title.width))
+    body = VGroup(header, grid).arrange(DOWN, buff=0.14)
+    title.next_to(body, UP, buff=0.08)
+    badge = _readout(_day_count(last, labels), write, 22 if cue else 32, GOLD, min_w=0.7)
+    badge.next_to(body, DOWN, buff=0.08)
+    group = VGroup(title, body, badge)
+    group.vf_last_cell = last_cell
+    group.vf_blank = blank
+    group.vf_last_number = last
+    group.vf_year = int(year)
+    group.vf_month = int(month)
+    group.vf_badge = badge
+    group.vf_dated = dated
+    return group
+
+
+def _length_grid_board(labels, write, cue: bool = False):
+    from manim import VGroup
+
+    months = [(int(pair[0]), int(pair[1])) for pair in (labels.get("months") or [])]
+    if cue:
+        # A takeaway row is short. The month and its last date stay one readable
+        # line. The teaching picture is the calendar those lengths were read from.
+        lang = str(labels.get("lang") or "en")
+        chips = []
+        lasts = []
+        # Three full names no longer fit a portrait row at a readable size.
+        # Two months keep the month. Three months of one lesson keep the year.
+        many = len(months) >= 3
+        for year, month in months:
+            last = calendar.monthrange(year, month)[1]
+            lasts.append(last)
+            if many:
+                label = f"{year}  {last}"
+            elif len(months) == 2:
+                short = calendar.month_abbr[month] if lang == "en" else f"{month}月"
+                label = f"{short}  {last}"
+            else:
+                label = f"{_month_title(year, month, lang)}  {last}"
+            chips.append(_readout(label, write, 30, GOLD, min_w=0.85))
+        row = VGroup(*chips).arrange(RIGHT, buff=0.1)
+        board = _finish_cue(row, chips)
+        board.vf_last_dates = lasts
+        board.vf_years = [year for year, _month in months]
+        board.vf_months = [month for _year, month in months]
+        return board
+    # A portrait stack of full grids shrinks the dates. Keep the last week,
+    # the weekday columns, and a large length when more than one month is stacked.
+    full = not cue and not (_portrait() and len(months) > 1)
+    sheets = [_month_sheet(year, month, labels, write, full=full, cue=cue) for year, month in months]
+    portrait = _portrait()
+    note = None
+    blank_ring = None
+    owner = next((sheet for sheet in sheets if sheet.vf_blank is not None), None)
+    if owner is not None and not cue:
+        # Sit the words on the calendar that owns the empty cell, before the
+        # row is arranged, so a stacked month does not cover them.
+        note = _tag(labels.get("not_date") or "Not a date", write, 26)
+        note.next_to(owner.vf_badge, DOWN, buff=0.06)
+        owner.add(note)
+    # Side by side in a wide frame. A tall frame stacks compact cards so the
+    # last date stays large enough to read.
+    if portrait and len(sheets) > 1 and not cue:
+        row = VGroup(*sheets).arrange(DOWN, buff=0.28)
+    else:
+        row = VGroup(*sheets).arrange(RIGHT, buff=0.12 if cue else 0.36)
+    if owner is not None and not cue:
+        blank_ring = _outline(owner.vf_blank, 4, buff=0.03)
+    bits = [row]
+    if blank_ring is not None:
+        bits.append(blank_ring)
+    group = VGroup(*bits)
+    board = _fresh(group)
+    board.vf_sheets = sheets
+    board.vf_last_dates = [sheet.vf_last_number for sheet in sheets]
+    board.vf_years = [sheet.vf_year for sheet in sheets]
+    board.vf_months = [sheet.vf_month for sheet in sheets]
+    if cue:
+        _mark_clearance(board)
+        return board
+    rings = []
+    badges = []
+    for sheet in sheets:
+        if sheet.vf_last_cell is not None:
+            rings.append(_outline(sheet.vf_last_cell, 4, buff=0.03))
+        badges.append(sheet.vf_badge)
+    for ring in rings:
+        group.add(ring)
+    board.vf_later = badges + rings
+    board.vf_last = [item for item in (note, blank_ring) if item is not None]
+    return board
+
+
+def _length_list_board(labels, write, cue: bool = False):
+    """The twelve lengths of one year. February is marked. Not a guess of 30."""
+    from manim import VGroup
+
+    year = int(labels.get("year") or 2027)
+    lang = str(labels.get("lang") or "en")
+    lengths = [calendar.monthrange(year, month)[1] for month in range(1, 13)]
+    heading = write(str(year), 28 if cue else 36)
+
+    def pair(month: int, last: int):
+        short = calendar.month_abbr[month] if lang == "en" else f"{month}月"
+        name = write(short, 16 if cue else 22)
+        number = write(str(last), 20 if cue else 32)
+        box = _cell(name, CREAM, min_w=0.46 if cue else 0.7, min_h=0.4 if cue else 0.52)
+        number.next_to(box, DOWN, buff=0.04)
+        group = VGroup(box, number)
+        group.vf_number = number
+        return group
+
+    cells = [pair(month, last) for month, last in enumerate(lengths, start=1)]
+    if cue:
+        groups = [
+            _readout("7×31", write, 26, min_w=0.7),
+            _readout("4×30", write, 26, min_w=0.7),
+            _readout(f"{_month_title(year, 2, lang)} {lengths[1]}", write, 26, GOLD, min_w=0.8),
+        ]
+        row = VGroup(heading, *groups).arrange(RIGHT, buff=0.1)
+        board = _finish_cue(row, groups)
+        board.vf_year = year
+        board.vf_lengths = lengths
+        return board
+    per = 4 if _portrait() else 6
+    rows = []
+    for start in range(0, 12, per):
+        rows.append(VGroup(*cells[start:start + per]).arrange(RIGHT, buff=0.08))
+    grid = VGroup(*rows).arrange(DOWN, buff=0.1)
+    heading.next_to(grid, UP, buff=0.18)
+    group = VGroup(heading, grid)
+    board = _fresh(group)
+    board.vf_year = year
+    board.vf_lengths = lengths
+    feb = cells[1]
+    ring = _outline(feb.vf_number, 4, buff=0.04)
+    group.add(ring)
+    # Names stay on line 1. Every length appears on line 2. February is ringed last.
+    board.vf_later = [cell.vf_number for cell in cells]
+    board.vf_last = [ring]
+    return board
+
+
+def _length_total_board(labels, write, cue: bool = False):
+    """365 or 366 from the month lengths. February's 28 or 29 is the evidence."""
+    from manim import VGroup
+
+    year = int(labels.get("year") or 2027)
+    lang = str(labels.get("lang") or "en")
+    feb = calendar.monthrange(year, 2)[1]
+    total = 366 if feb == 29 else 365
+    kind = labels.get("leap") if feb == 29 else labels.get("common")
+    heading = write(f"{year} {kind}", 30 if cue else 34)
+    thirtyone = _readout("7 × 31", write, 24 if cue else 36, min_w=0.8)
+    thirty = _readout("4 × 30", write, 24 if cue else 36, min_w=0.8)
+    feb_name = calendar.month_abbr[2] if lang == "en" else "2月"
+    february = _readout(
+        f"{feb_name} {feb}" if cue else f"{_month_title(year, 2, lang)} {feb}",
+        write, 32 if cue else 36, GOLD, min_w=0.55 if cue else 0.9,
+    )
+    whole = _readout(str(total), write, 32 if cue else 44, GOLD, min_w=0.5 if cue else 0.8)
+    if cue:
+        row = VGroup(heading, february, whole).arrange(RIGHT, buff=0.08)
+        board = _finish_cue(row, [february, whole])
+        board.vf_year = year
+        board.vf_total = total
+        board.vf_feb = feb
+        return board
+    groups = VGroup(thirtyone, thirty).arrange(RIGHT, buff=0.24)
+    stack = VGroup(heading, groups, february, whole).arrange(DOWN, buff=0.16)
+    board = _fresh(stack)
+    board.vf_later = [february]
+    board.vf_last = [whole]
+    board.vf_year = year
+    board.vf_total = total
+    board.vf_feb = feb
+    return board
+
+
+def _month_length_board(labels, write, cue: bool = False):
+    part = str(labels.get("part") or "grid")
+    if part == "list":
+        return _length_list_board(labels, write, cue)
+    if part == "total":
+        return _length_total_board(labels, write, cue)
+    return _length_grid_board(labels, write, cue)
+
+
+def _halves_cue(picture, write, lang: str):
+    from scene_registry import day_part_words
+
+    return _halves_board(day_part_words(lang), write, cue=True)
+
+
+def _period_cue(picture, write, lang: str):
+    from scene_registry import day_part_words
+
+    words = day_part_words(lang)
+    return _period_board({
+        "hour": int(picture[2]),
+        "minute": int(picture[3]),
+        "period": picture[4],
+        "face": picture[5],
+        "lang": lang,
+        **words,
+    }, write, cue=True)
+
+
+def _boundary_cue(picture, write, lang: str):
+    from scene_registry import day_part_words
+
+    words = day_part_words(lang)
+    return _boundary_board({"part": picture[2], "lang": lang, **words}, write, cue=True)
+
+
+def _length_cue(picture, write, lang: str):
+    from scene_registry import day_part_words
+
+    words = day_part_words(lang)
+    part = picture[2]
+    labels = {"part": part, "lang": lang, **words}
+    if part == "grid":
+        pairs = []
+        flat = picture[3:]
+        for index in range(0, len(flat), 2):
+            pairs.append([int(flat[index]), int(flat[index + 1])])
+        labels["months"] = pairs
+    else:
+        labels["year"] = int(picture[3])
+    return _month_length_board(labels, write, cue=True)
+
+
 def day_board(labels, write):
     _bind_directions()
     from manim import VGroup
 
     mode = str(labels.get("mode") or "clock")
     lang = str(labels.get("lang") or "en")
+    if mode == "halves":
+        return _halves_board(labels, write)
+    if mode == "period":
+        return _period_board(labels, write)
+    if mode == "boundary":
+        return _boundary_board(labels, write)
+    if mode == "length":
+        return _month_length_board(labels, write)
     if mode == "digital":
         return _digital_board(labels, write)
     if mode == "order":
@@ -2224,6 +2779,14 @@ def everyday_icon(picture, write, lang: str = "en"):
         if picture[1] == "row":
             return VGroup(*[_coin(int(value), write) for value in picture[2]]).arrange(RIGHT, buff=0.08)
         return _coin(int(picture[1]), write)
+    if picture[1] == "halves":
+        return _halves_cue(picture, write, lang)
+    if picture[1] == "period":
+        return _period_cue(picture, write, lang)
+    if picture[1] == "boundary":
+        return _boundary_cue(picture, write, lang)
+    if picture[1] == "length":
+        return _length_cue(picture, write, lang)
     if picture[1] == "digital":
         return _digital_cue(picture, write, lang)
     if picture[1] == "order":

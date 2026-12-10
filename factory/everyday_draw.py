@@ -2347,6 +2347,10 @@ def _month_sheet(year: int, month: int, labels, write, full: bool = True, cue: b
     group.vf_year = int(year)
     group.vf_month = int(month)
     group.vf_badge = badge
+    group.vf_title = title
+    group.vf_header = header
+    group.vf_left = float(header.get_left()[0])
+    group.vf_right = float(header.get_right()[0])
     group.vf_dated = dated
     return group
 
@@ -2368,13 +2372,15 @@ def _length_grid_board(labels, write, cue: bool = False):
             last = calendar.monthrange(year, month)[1]
             lasts.append(last)
             if many:
+                # "Feb 2026 28" drops under 36px on a portrait takeaway row.
+                # The year and the length stay. The spoken line names February.
                 label = f"{year}  {last}"
             elif len(months) == 2:
                 short = calendar.month_abbr[month] if lang == "en" else f"{month}月"
                 label = f"{short}  {last}"
             else:
                 label = f"{_month_title(year, month, lang)}  {last}"
-            chips.append(_readout(label, write, 30, GOLD, min_w=0.85))
+            chips.append(_readout(label, write, 30, GOLD, min_w=0.7))
         row = VGroup(*chips).arrange(RIGHT, buff=0.1)
         board = _finish_cue(row, chips)
         board.vf_last_dates = lasts
@@ -2388,26 +2394,34 @@ def _length_grid_board(labels, write, cue: bool = False):
     portrait = _portrait()
     note = None
     blank_ring = None
-    owner = next((sheet for sheet in sheets if sheet.vf_blank is not None), None)
-    if owner is not None and not cue:
-        # Sit the words on the calendar that owns the empty cell, before the
-        # row is arranged, so a stacked month does not cover them.
-        note = _tag(labels.get("not_date") or "Not a date", write, 26)
-        note.next_to(owner.vf_badge, DOWN, buff=0.06)
-        owner.add(note)
-    # Side by side in a wide frame. A tall frame stacks compact cards so the
-    # last date stays large enough to read.
+    # Side by side in a wide frame, tops level so a shorter month does not
+    # drop its title. A tall frame stacks compact cards.
     if portrait and len(sheets) > 1 and not cue:
-        row = VGroup(*sheets).arrange(DOWN, buff=0.28)
+        row = VGroup(*sheets).arrange(DOWN, buff=0.28, aligned_edge=LEFT)
     else:
-        row = VGroup(*sheets).arrange(RIGHT, buff=0.12 if cue else 0.36)
-    if owner is not None and not cue:
-        blank_ring = _outline(owner.vf_blank, 4, buff=0.03)
+        row = VGroup(*sheets).arrange(RIGHT, buff=0.12 if cue else 0.36, aligned_edge=UP)
+    # Opt-in. The words sit beside the empty cell, not under the day count.
+    show_blank = bool(labels.get("blanks")) and not cue
+    owner = next((sheet for sheet in sheets if sheet.vf_blank is not None), None) if show_blank else None
+    if owner is not None:
+        note = _tag(labels.get("not_date") or "Not a date", write, 28)
+        blank = owner.vf_blank
+        limit = float(blank.height) * 0.92
+        if float(note.height) > limit > 0:
+            note.scale(limit / float(note.height))
+        on_left = abs(float(blank.get_left()[0]) - float(owner.vf_header.get_left()[0])) < 0.12
+        # Clear the ring, which sits just outside the cell.
+        note.next_to(blank, LEFT if on_left else RIGHT, buff=0.22)
+        note.vf_blank_note = True
+        blank_ring = _outline(blank, 4, buff=0.03)
     bits = [row]
+    if note is not None:
+        bits.append(note)
     if blank_ring is not None:
         bits.append(blank_ring)
     group = VGroup(*bits)
     board = _fresh(group)
+    board.vf_blank_note = note
     board.vf_sheets = sheets
     board.vf_last_dates = [sheet.vf_last_number for sheet in sheets]
     board.vf_years = [sheet.vf_year for sheet in sheets]

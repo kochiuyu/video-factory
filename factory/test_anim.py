@@ -10611,6 +10611,11 @@ class ShapeQuadTest(unittest.TestCase):
         sixteen = load_lesson(P2 / "P2-EVY-16.yaml")
         compared = next(beat for beat in sixteen["beats"] if beat["id"] == "compare")
         self.assertEqual(compared["months"], [[2026, 2], [2027, 2], [2028, 2]])
+        self.assertNotIn("blanks", compared)
+        self.assertNotIn("blanks", DayTime().parameters(compared))
+        marked = next(beat for beat in fifteen["beats"] if beat["id"] == "last")
+        self.assertTrue(marked.get("blanks"))
+        self.assertEqual(DayTime().parameters(marked).get("blanks"), True)
         self.assertEqual(next(beat for beat in sixteen["beats"] if beat["id"] == "common")["year"], 2027)
         self.assertEqual(next(beat for beat in sixteen["beats"] if beat["id"] == "leap")["year"], 2028)
         self.assertNotIn("divisib", _beat_lines(sixteen, "en").lower())
@@ -10682,12 +10687,22 @@ class ShapeQuadTest(unittest.TestCase):
             isinstance(getattr(piece, "text", None), str) and piece.text.strip().isdigit()
             for piece in blank.get_family()
         ))
+        self.assertIn("Notadate", "".join(texts(last)))
+        note = last.vf_picture.vf_blank_note
+        self.assertIsNotNone(note)
+        self.assertLess(float(note.get_right()[0]), float(blank.get_left()[0]))
+        self.assertLess(abs(float(note.get_center()[1]) - float(blank.get_center()[1])), float(blank.height) * 0.6)
+        self.assertGreater(float(note.get_bottom()[1]), float(sheets[0].vf_badge.get_top()[1]))
 
         compared = render_beat(next(
             beat for beat in load_lesson(P2 / "P2-EVY-16.yaml")["beats"] if beat["id"] == "compare"
         ), "en", 960, 540)
         self.assertEqual(compared.vf_picture.vf_last_dates, [28, 28, 29])
         self.assertEqual(compared.vf_picture.vf_years, [2026, 2027, 2028])
+        self.assertNotIn("Notadate", "".join(texts(compared)))
+        self.assertIsNone(getattr(compared.vf_picture, "vf_blank_note", None))
+        header_tops = [float(sheet.vf_header.get_top()[1]) for sheet in compared.vf_picture.vf_sheets]
+        self.assertLess(max(header_tops) - min(header_tops), 0.04)
 
         unit = 1920 / 8.0
         for name in ("P2-EVY-13.yaml", "P2-EVY-14.yaml", "P2-EVY-15.yaml", "P2-EVY-16.yaml"):

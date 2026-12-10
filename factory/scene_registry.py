@@ -1270,6 +1270,8 @@ def _length_time_problems(beat: dict) -> list[str]:
     part = str(beat.get("part") or "").strip()
     if part not in {"grid", "list", "total"}:
         return ["day_time length part must be grid, list, or total."]
+    if beat.get("blanks") and part != "grid":
+        return ["day_time blanks is only for a length grid."]
     if part == "grid":
         if _length_months(beat) is None:
             return ["day_time length grid needs one to three [year, month] pairs."]
@@ -1308,6 +1310,8 @@ def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
         params["part"] = str(beat.get("part") or "").strip()
         if params["part"] == "grid":
             params["months"] = [[year, month] for year, month in (_length_months(beat) or [])]
+            if beat.get("blanks"):
+                params["blanks"] = True
         else:
             _copy_ints(beat, params, ("year",))
     return params
@@ -5790,6 +5794,8 @@ class DayTime(SceneKind):
         # Opt-in every-minute face. Hops stay on minute 0 or 30.
         if beat.get("ticks") and mode != "clock":
             return ["day_time ticks is only for a clock."]
+        if beat.get("blanks") and mode != "length":
+            return ["day_time blanks is only for a length grid."]
         if beat.get("fives") and not beat.get("ticks"):
             return ["day_time fives is only for a ticks clock."]
         if mode == "digital":
@@ -5897,6 +5903,8 @@ class DayTime(SceneKind):
                 out["part"] = str(beat.get("part") or "").strip()
                 if out["part"] == "grid":
                     out["months"] = [[year, month] for year, month in (_length_months(beat) or [])]
+                    if beat.get("blanks"):
+                        out["blanks"] = True
                 else:
                     _copy_ints(beat, out, ("year",))
         return out

@@ -1481,12 +1481,559 @@ def _hop_text(hour: int, minute: int) -> str:
     return str(hour)
 
 
+def _time_text(hour: int, minute: int, pad: bool = False) -> str:
+    """A digital reading. Minutes always keep two digits. ``pad`` also pads the hour."""
+    hh = f"{int(hour):02d}" if pad else str(int(hour))
+    return f"{hh}:{int(minute):02d}"
+
+
+def _next_hour(hour: int) -> int:
+    return 1 if int(hour) == 12 else int(hour) + 1
+
+
+def _forward_plan(hour: int, minute: int, duration: int) -> dict:
+    """Where a forward count lands. At most one hour, because duration is 1 to 60.
+
+    ``same`` stays inside the hour. ``cross`` reaches the next hour with some
+    minutes left over. ``hour`` is exactly sixty minutes: the hour advances by
+    one and the minute reading stays put.
+    """
+    hour = int(hour)
+    minute = int(minute)
+    duration = int(duration)
+    end_total = (hour % 12) * 60 + minute + duration
+    end_h = (end_total // 60) % 12
+    end_h = 12 if end_h == 0 else end_h
+    end_m = end_total % 60
+    plan = {"end_h": end_h, "end_m": end_m, "kind": "same"}
+    if duration == 60:
+        plan["kind"] = "hour"
+        return plan
+    if minute != 0 and duration >= 60 - minute:
+        plan["kind"] = "cross"
+        plan["bridge_h"] = _next_hour(hour)
+        plan["bridge_m"] = 0
+        plan["to_hour"] = 60 - minute
+        plan["rest"] = duration - (60 - minute)
+    return plan
+
+
+def _span_text(number: int, words: dict) -> str:
+    unit = str(words.get("unit") or "min")
+    if unit == "min":
+        return f"{int(number)} min"
+    return f"{int(number)}{unit}"
+
+
+def _outline(target, width: float = 5):
+    from manim import SurroundingRectangle
+
+    ring = SurroundingRectangle(target, color=GREEN, buff=0.08, stroke_width=width)
+    ring.set_fill(opacity=0)
+    ring.vf_stroke_only = True
+    return ring
+
+
+def _struck(text: str, write, size: int, stroke: float = 4):
+    """A reading with a cross through it. The cross is the picture of 'do not write this'.
+
+    A single digit is about as wide as it is tall. A corner-to-corner cross
+    fills that glyph, so 0 reads as a crossed circle. A short light cross
+    through the middle leaves the digit visible. A longer reading keeps the
+    full cross, which already stays readable at teaching size.
+    """
+    from manim import Line, VGroup
+
+    label = write(str(text), size)
+    width = float(label.width)
+    height = float(label.height)
+    narrow = width < height * 1.45
+    if narrow:
+        cx = float(label.get_center()[0])
+        cy = float(label.get_center()[1])
+        half_w = width * 0.22
+        half_h = height * 0.22
+        # Sit the cross up and to the right of centre so it does not cover the digit.
+        ox = width * 0.08
+        oy = height * 0.1
+        down = Line(
+            [cx - half_w + ox, cy + half_h + oy, 0],
+            [cx + half_w + ox, cy - half_h + oy, 0],
+            color=NAVY, stroke_width=2,
+        )
+        up = Line(
+            [cx + half_w + ox, cy + half_h + oy, 0],
+            [cx - half_w + ox, cy - half_h + oy, 0],
+            color=NAVY, stroke_width=2,
+        )
+    else:
+        pad = 0.08
+        left = float(label.get_left()[0]) - pad
+        right = float(label.get_right()[0]) + pad
+        bottom = float(label.get_bottom()[1]) - pad
+        top = float(label.get_top()[1]) + pad
+        down = Line([left, top, 0], [right, bottom, 0], color=NAVY, stroke_width=stroke)
+        up = Line([right, top, 0], [left, bottom, 0], color=NAVY, stroke_width=stroke)
+    down.vf_strike = True
+    up.vf_strike = True
+    group = VGroup(label, down, up)
+    group.vf_label = label
+    group.vf_narrow = narrow
+    return group
+
+
+def _readout(text: str, write, size: int, fill: str = CREAM, min_w: float = 1.15):
+    chip = _cell(write(text, size), fill, min_w=min_w, min_h=0.72)
+    chip.vf_reading = text
+    return chip
+
+
+def _tag(text: str, write, size: int):
+    return write(str(text), size)
+
+
+def _mark_clearance(group) -> None:
+    """Portrait takeaway only. A wrapped title can sit on a new cue.
+
+    Landscape cues, and every earlier picture, leave the flag unset.
+    """
+    if _portrait():
+        group.vf_title_clearance = True
+
+
+def _digital_board(labels, write, cue: bool = False):
+    """09:06 split into the hour, the colon, and the minute.
+
+    Line 2 marks the hour. Line 3 marks the minute. A cue shows the finished
+    reading, because a takeaway line does not play the three steps.
+    """
+    from manim import VGroup
+
+    hour = int(labels["hour"])
+    minute = int(labels["minute"])
+    pad = bool(labels.get("pad"))
+    if cue:
+        # One reading. The teaching beat is the one that splits hour and minute.
+        chip = _readout(_time_text(hour, minute, pad), write, 52, min_w=1.7)
+        board = _fresh(chip)
+        board.vf_chips = [chip]
+        board.vf_reading = _time_text(hour, minute, pad)
+        _mark_clearance(board)
+        return board
+    size = 68
+    word_size = 22 if cue else 32
+    min_w = 0.78 if cue else 1.25
+    hh = f"{hour:02d}" if pad else str(hour)
+    mm = f"{minute:02d}"
+    hour_chip = _readout(hh, write, size, min_w=min_w)
+    colon = write(":", size)
+    minute_chip = _readout(mm, write, size, min_w=min_w)
+    # Leave a clear gap for the colon. The rings sit just outside each chip.
+    row = VGroup(hour_chip, colon, minute_chip).arrange(RIGHT, buff=0.42)
+    hour_word = _tag(labels.get("hour_word") or "Hour", write, word_size)
+    minute_word = _tag(labels.get("minute_word") or "Minute", write, word_size)
+    hour_word.next_to(hour_chip, DOWN, buff=0.1)
+    minute_word.next_to(minute_chip, DOWN, buff=0.1)
+    hour_ring = _outline(hour_chip, 4 if cue else 6)
+    minute_ring = _outline(minute_chip, 4 if cue else 6)
+    group = VGroup(row, hour_word, minute_word, hour_ring, minute_ring)
+    group.vf_chips = [hour_chip, minute_chip]
+    group.vf_one_row = row
+    board = _fresh(group)
+    board.vf_chips = group.vf_chips
+    board.vf_reading = _time_text(hour, minute, pad)
+    if cue:
+        _mark_clearance(board)
+        return board
+    board.vf_later.extend([hour_ring, hour_word])
+    board.vf_last = [minute_ring, minute_word]
+    return board
+
+
+def _order_board(labels, write, cue: bool = False):
+    """Two same-morning times, left to right. A mid time sits between them.
+
+    The row stays one line in both frames. It is not folded into a grid.
+    """
+    from manim import VGroup
+
+    part = str(labels.get("part") or "minutes")
+    size = 32 if cue else 52
+    min_w = 1.05 if cue else 1.45
+    early = _readout(_time_text(int(labels["a_hour"]), int(labels["a_minute"])), write, size, min_w=min_w)
+    late = _readout(_time_text(int(labels["b_hour"]), int(labels["b_minute"])), write, size, min_w=min_w)
+    chips = [early, late]
+    mid = None
+    if labels.get("mid_hour") is not None and labels.get("mid_minute") is not None:
+        mid = _readout(_time_text(int(labels["mid_hour"]), int(labels["mid_minute"])), write, size, min_w=min_w)
+        chips = [early, mid, late]
+    # A cue stays one row. The false "45 > 5" sits beside the times, not under them,
+    # so a portrait cell does not shrink the readings.
+    if cue and part == "hours":
+        a_m = int(labels["a_minute"])
+        b_m = int(labels["b_minute"])
+        left_m, right_m = (a_m, b_m) if a_m >= b_m else (b_m, a_m)
+        wrong = _struck(f"{left_m} > {right_m}", write, 28)
+        chips.append(wrong)
+    row = VGroup(*chips).arrange(RIGHT, buff=0.18 if cue else 0.42)
+    if cue:
+        group = VGroup(row)
+        group.vf_chips = chips
+        group.vf_one_row = row
+        board = _fresh(group)
+        board.vf_chips = chips
+        _mark_clearance(board)
+        return board
+    bits = [row]
+    early_tag = _tag(labels.get("earlier") or "Earlier", write, 28)
+    late_tag = _tag(labels.get("later") or "Later", write, 28)
+    early_tag.next_to(early, DOWN, buff=0.12)
+    late_tag.next_to(late, DOWN, buff=0.12)
+    bits.extend([early_tag, late_tag])
+    rule = None
+    between = None
+    wrong = None
+    # The rule sits above the times. Tags sit under each chip, so the two
+    # lines do not cross.
+    if part == "hours":
+        rule = _tag(labels.get("hour_first") or "Hour first", write, 32)
+        rule.next_to(row, UP, buff=0.22)
+        bits.append(rule)
+        a_m = int(labels["a_minute"])
+        b_m = int(labels["b_minute"])
+        left, right = (a_m, b_m) if a_m >= b_m else (b_m, a_m)
+        wrong = _struck(f"{left} > {right}", write, 34)
+        wrong.next_to(row, DOWN, buff=0.78)
+        bits.append(wrong)
+    else:
+        rule = _tag(labels.get("compare_minutes") or "Compare minutes", write, 32)
+        rule.next_to(row, UP, buff=0.22)
+        bits.append(rule)
+        if mid is not None:
+            between = _tag(labels.get("between") or "Between", write, 28)
+            between.next_to(mid, DOWN, buff=0.12)
+            bits.append(between)
+    group = VGroup(*bits)
+    group.vf_chips = chips
+    group.vf_one_row = row
+    board = _fresh(group)
+    board.vf_chips = chips
+    if cue:
+        _mark_clearance(board)
+        return board
+    later = [rule]
+    last = []
+    if mid is not None:
+        last.append(mid)
+        if between is not None:
+            last.append(between)
+    if wrong is not None:
+        last.append(wrong)
+    board.vf_later.extend(later)
+    board.vf_last = last
+    return board
+
+
+def _records_board(labels, write, cue: bool = False):
+    """Two example minute records. The example label is on screen from the first line."""
+    from manim import VGroup
+
+    a = int(labels["a"])
+    b = int(labels["b"])
+    number_size = 32 if cue else 44
+    header = _tag(labels.get("example") or "Example", write, 28 if cue else 36)
+    unit = str(labels.get("unit") or "min")
+
+    def card(name: str, minutes: int, fill: str):
+        # One line, so a portrait row does not stack the name over the minutes.
+        line = write(f"{name}  {_span_text(minutes, {'unit': unit})}", number_size)
+        box = _cell(line, fill, min_w=0.4 if cue else 1.85, min_h=0.62 if cue else 0.9)
+        box.vf_name = name
+        box.vf_minutes = minutes
+        return box
+
+    # Both cards stay cream. The last line rings the longer one, so line 1
+    # does not give the answer away. A cue draws that ring immediately.
+    card_a = card("A", a, CREAM)
+    card_b = card("B", b, CREAM)
+    result = None
+    ring = None
+    if a == b:
+        result = _tag(labels.get("equal") or "Equal", write, 28 if cue else 36)
+    else:
+        result = _tag(labels.get("longer") or "Longer", write, 28 if cue else 36)
+    if cue:
+        # Header, both records, and the result stay on one line.
+        pieces = [header, card_a, card_b, result]
+        row = VGroup(*pieces).arrange(RIGHT, buff=0.16)
+        if a != b:
+            winner = card_a if a > b else card_b
+            ring = _outline(winner, 4)
+            group = VGroup(row, ring)
+        else:
+            group = VGroup(row)
+        group.vf_chips = [card_a, card_b]
+        group.vf_one_row = row
+        board = _fresh(group)
+        board.vf_chips = group.vf_chips
+        board.vf_example = header
+        _mark_clearance(board)
+        return board
+    row = VGroup(card_a, card_b).arrange(RIGHT, buff=0.55)
+    header.next_to(row, UP, buff=0.16)
+    bits = [header, row]
+    if a == b:
+        result.next_to(row, DOWN, buff=0.16)
+        bits.append(result)
+    else:
+        winner = card_a if a > b else card_b
+        result.next_to(winner, DOWN, buff=0.14)
+        ring = _outline(winner, 6)
+        bits.extend([result, ring])
+    group = VGroup(*bits)
+    group.vf_chips = [card_a, card_b]
+    group.vf_one_row = row
+    board = _fresh(group)
+    board.vf_chips = group.vf_chips
+    board.vf_example = header
+    if cue:
+        _mark_clearance(board)
+        return board
+    board.vf_later.append(card_b)
+    last = [item for item in (result, ring) if item is not None]
+    board.vf_last = last
+    return board
+
+
+def _forward_cue_board(labels, write, plan: dict):
+    """The times stay one row. A false reading sits under the duration.
+
+    Putting 3:70 or 10-35 on the time row shrinks it to a scribble. Under the
+    duration chip it keeps a readable size. The teaching beat is unchanged.
+    """
+    from manim import VGroup
+
+    hour = int(labels["hour"])
+    minute = int(labels["minute"])
+    duration = int(labels["duration"])
+    ask = str(labels.get("ask") or "finish")
+    size = 40
+    unit = {"unit": labels.get("unit") or "min"}
+    start = _readout(_time_text(hour, minute), write, size, min_w=0.2)
+    end = _readout(
+        _time_text(plan["end_h"], plan["end_m"]), write, size,
+        GOLD if ask == "finish" else CREAM, min_w=0.2,
+    )
+    bits = [start]
+    chips = [start]
+    if plan["kind"] == "cross":
+        bridge = _readout(_time_text(plan["bridge_h"], plan["bridge_m"]), write, size, min_w=0.2)
+        bits.extend([_pointer(), bridge, _pointer(), end])
+        chips.extend([bridge, end])
+    else:
+        bits.extend([_pointer(), end])
+        chips.append(end)
+    duration_chip = _readout(
+        _span_text(duration, unit), write, 36,
+        GOLD if ask == "elapsed" else CREAM, min_w=0.2,
+    )
+    bits.append(duration_chip)
+    row = VGroup(*bits).arrange(RIGHT, buff=0.1)
+    wrong = None
+    # A cue is scaled down, and Manim leaves stroke widths in pixels.
+    # A teaching-weight cross would blot these smaller readings.
+    if ask == "elapsed" and plan["kind"] == "hour":
+        wrong = _struck("0", write, 56, stroke=2)
+    elif ask == "elapsed" and plan["kind"] == "cross":
+        wrong = _struck(f"{plan['end_m']}-{minute}", write, 56, stroke=2)
+    elif ask == "finish" and plan["kind"] == "cross":
+        wrong = _struck(f"{hour}:{minute + duration}", write, 56, stroke=2)
+    if wrong is not None:
+        wrong.next_to(duration_chip, DOWN, buff=0.12)
+    parts = [row]
+    if wrong is not None:
+        parts.append(wrong)
+    if plan["kind"] == "hour" and ask == "finish":
+        parts.append(_outline(end, 4))
+    group = VGroup(*parts)
+    group.vf_chips = chips
+    group.vf_one_row = row
+    group.vf_wrong = wrong
+    board = _fresh(group)
+    board.vf_chips = chips
+    board.vf_plan = plan
+    board.vf_wrong = wrong
+    _mark_clearance(board)
+    return board
+
+
+def _forward_board(labels, write, cue: bool = False):
+    """Count forward from a start time. The row is one line, including a bridge hour.
+
+    A finish answer is the clock time at the end. An elapsed answer is the
+    duration, drawn in gold so it is not another clock time.
+    """
+    from manim import VGroup
+
+    hour = int(labels["hour"])
+    minute = int(labels["minute"])
+    duration = int(labels["duration"])
+    ask = str(labels.get("ask") or "finish")
+    plan = _forward_plan(hour, minute, duration)
+    if cue:
+        return _forward_cue_board(labels, write, plan)
+    size = 48
+    min_w = 1.02 if cue else 1.4
+    unit = {"unit": labels.get("unit") or "min"}
+    start = _readout(_time_text(hour, minute), write, size, min_w=min_w)
+    end = _readout(_time_text(plan["end_h"], plan["end_m"]), write, size, GOLD if ask == "finish" else CREAM, min_w=min_w)
+    chips = [start]
+    hop_bits = []
+    arrow_1 = _pointer()
+    if plan["kind"] == "cross":
+        bridge = _readout(_time_text(plan["bridge_h"], plan["bridge_m"]), write, size, min_w=min_w)
+        arrow_2 = _pointer()
+        to_hour = _tag(f"+{plan['to_hour']}", write, 22 if cue else 28)
+        rest = _tag(f"+{plan['rest']}", write, 22 if cue else 28)
+        chips.extend([bridge, end])
+        row = VGroup(start, arrow_1, bridge, arrow_2, end).arrange(RIGHT, buff=0.16)
+        # Above the whole row, centred on each arrow, so the chunk labels
+        # do not sit on the corners of the time chips.
+        to_hour.next_to(row, UP, buff=0.12)
+        rest.next_to(row, UP, buff=0.12)
+        to_hour.set_x(float(arrow_1.get_center()[0]))
+        rest.set_x(float(arrow_2.get_center()[0]))
+        hop_bits.extend([arrow_1, bridge, to_hour, arrow_2, rest])
+    else:
+        chips.append(end)
+        row = VGroup(start, arrow_1, end).arrange(RIGHT, buff=0.16 if cue else 0.22)
+        hop_bits.append(arrow_1)
+    bits = [row]
+    duration_chip = _readout(_span_text(duration, unit), write, 26 if cue else 34, GOLD if ask == "elapsed" else CREAM, min_w=1.0 if cue else 1.3)
+    duration_chip.next_to(row, DOWN, buff=0.18)
+    bits.append(duration_chip)
+    wrong = None
+    if ask == "elapsed" and plan["kind"] == "hour":
+        wrong = _struck("0", write, 28 if cue else 36)
+    elif ask == "elapsed" and plan["kind"] == "cross":
+        wrong = _struck(f"{plan['end_m']}-{minute}", write, 26 if cue else 32)
+    elif ask == "finish" and plan["kind"] == "cross":
+        wrong = _struck(f"{hour}:{minute + duration}", write, 26 if cue else 32)
+    if wrong is not None:
+        wrong.next_to(duration_chip, DOWN, buff=0.12)
+        bits.append(wrong)
+    finish_ring = None
+    if plan["kind"] == "hour" and ask == "finish":
+        finish_ring = _outline(end, 4 if cue else 6)
+        bits.append(finish_ring)
+    for extra in hop_bits:
+        if extra not in row:
+            bits.append(extra)
+    group = VGroup(*bits)
+    group.vf_chips = chips
+    group.vf_one_row = row
+    board = _fresh(group)
+    board.vf_chips = chips
+    board.vf_plan = plan
+    if cue:
+        _mark_clearance(board)
+        return board
+    if plan["kind"] == "cross":
+        # Line 2 reaches the next hour and shows both chunks. Line 3 is the end.
+        board.vf_later.extend([arrow_1, bridge, to_hour, arrow_2, rest])
+        board.vf_last = [end]
+        if ask == "elapsed":
+            board.vf_last.append(duration_chip)
+        if wrong is not None:
+            board.vf_last.append(wrong)
+    elif plan["kind"] == "hour":
+        # Line 2 shows the hour move and the same minute. Line 3 marks the answer.
+        board.vf_later.extend([arrow_1, end])
+        board.vf_last = []
+        if finish_ring is not None:
+            board.vf_last.append(finish_ring)
+        if ask == "elapsed":
+            board.vf_last.append(duration_chip)
+        if wrong is not None:
+            board.vf_last.append(wrong)
+    elif ask == "finish":
+        board.vf_later.append(arrow_1)
+        board.vf_last = [end]
+    else:
+        board.vf_later.extend([arrow_1, end])
+        board.vf_last = [duration_chip]
+    return board
+
+
+def _digital_cue(picture, write, lang: str):
+    from scene_registry import minute_face_words
+
+    words = minute_face_words(lang)
+    pad = len(picture) > 4 and picture[4] is True
+    return _digital_board({
+        "hour": int(picture[2]),
+        "minute": int(picture[3]),
+        "pad": pad,
+        **words,
+    }, write, cue=True)
+
+
+def _order_cue(picture, write, lang: str):
+    from scene_registry import minute_face_words
+
+    words = minute_face_words(lang)
+    labels = {
+        "part": picture[2],
+        "a_hour": int(picture[3]),
+        "a_minute": int(picture[4]),
+        "b_hour": int(picture[5]),
+        "b_minute": int(picture[6]),
+        **words,
+    }
+    if len(picture) > 8:
+        labels["mid_hour"] = int(picture[7])
+        labels["mid_minute"] = int(picture[8])
+    return _order_board(labels, write, cue=True)
+
+
+def _records_cue(picture, write, lang: str):
+    from scene_registry import minute_face_words
+
+    words = minute_face_words(lang)
+    return _records_board({
+        "a": int(picture[2]),
+        "b": int(picture[3]),
+        **words,
+    }, write, cue=True)
+
+
+def _forward_cue(picture, write, lang: str):
+    from scene_registry import minute_face_words
+
+    words = minute_face_words(lang)
+    return _forward_board({
+        "hour": int(picture[2]),
+        "minute": int(picture[3]),
+        "duration": int(picture[4]),
+        "ask": picture[5],
+        **words,
+    }, write, cue=True)
+
+
 def day_board(labels, write):
     _bind_directions()
     from manim import VGroup
 
     mode = str(labels.get("mode") or "clock")
     lang = str(labels.get("lang") or "en")
+    if mode == "digital":
+        return _digital_board(labels, write)
+    if mode == "order":
+        return _order_board(labels, write)
+    if mode == "records":
+        return _records_board(labels, write)
+    if mode == "forward":
+        return _forward_board(labels, write)
     if mode == "clock":
         clock = _clock(
             int(labels["hour"]),
@@ -1677,13 +2224,26 @@ def everyday_icon(picture, write, lang: str = "en"):
         if picture[1] == "row":
             return VGroup(*[_coin(int(value), write) for value in picture[2]]).arrange(RIGHT, buff=0.08)
         return _coin(int(picture[1]), write)
+    if picture[1] == "digital":
+        return _digital_cue(picture, write, lang)
+    if picture[1] == "order":
+        return _order_cue(picture, write, lang)
+    if picture[1] == "records":
+        return _records_cue(picture, write, lang)
+    if picture[1] == "forward":
+        return _forward_cue(picture, write, lang)
     if picture[1] == "clock":
-        every = len(picture) > 4 and bool(picture[4])
+        # True is the only ticks flag. A later "clear" token must not turn ticks on.
+        every = len(picture) > 4 and picture[4] is True
         # Portrait cue only. Landscape cues and clocks without ticks stay as drawn.
-        return _clock(
+        group = _clock(
             int(picture[2]), int(picture[3]), write, radius=1.15, every=every,
             compact=bool(every and _portrait()),
         )
+        # Opt-in. A portrait title can sit on this clock. Earlier cues omit it.
+        if picture[-1] == "clear" and _portrait():
+            group.vf_title_clearance = True
+        return group
     if picture[1] == "hops":
         minute = int(picture[4]) if len(picture) > 4 else 0
         hours = _hour_list(int(picture[2]), int(picture[3]))

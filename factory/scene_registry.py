@@ -1036,6 +1036,152 @@ def _coin_cue(spec: dict) -> tuple | None:
     return ("coin", coin)
 
 
+def minute_face_words(lang: str) -> dict:
+    """Short on-screen words for the opt-in digital, order, records, and forward pictures."""
+    code = label_lang(lang)
+    table = {
+        "en": {
+            "hour_word": "Hour",
+            "minute_word": "Minute",
+            "earlier": "Earlier",
+            "later": "Later",
+            "between": "Between",
+            "compare_minutes": "Compare minutes",
+            "hour_first": "Hour first",
+            "example": "Example",
+            "longer": "Longer",
+            "equal": "Equal",
+            "unit": "min",
+        },
+        "zh": {
+            "hour_word": "时",
+            "minute_word": "分",
+            "earlier": "较早",
+            "later": "较迟",
+            "between": "中间",
+            "compare_minutes": "比较分",
+            "hour_first": "先看时",
+            "example": "例子",
+            "longer": "较久",
+            "equal": "一样",
+            "unit": "分钟",
+        },
+        "zh_hk": {
+            "hour_word": "時",
+            "minute_word": "分",
+            "earlier": "較早",
+            "later": "較遲",
+            "between": "中間",
+            "compare_minutes": "比較分",
+            "hour_first": "先睇時",
+            "example": "例子",
+            "longer": "較耐",
+            "equal": "一樣",
+            "unit": "分鐘",
+        },
+    }
+    return dict(table.get(code) or table["en"])
+
+
+def _day_minutes(hour: int, minute: int) -> int:
+    """Minutes from 12 on a 12-hour face. 12:00 is 0, so a morning runs forward."""
+    return (int(hour) % 12) * 60 + int(minute)
+
+
+def _day_pair(beat: dict, hour_key: str, minute_key: str):
+    hour = _span(beat.get(hour_key), 1, 12)
+    minute = _as_int(beat.get(minute_key))
+    if hour is None or minute is None or not 0 <= minute <= 59:
+        return None
+    return hour, minute
+
+
+def _digital_time_problems(beat: dict) -> list[str]:
+    minute = _as_int(beat.get("minute"))
+    if _span(beat.get("hour"), 1, 12) is None or minute is None or not 0 <= minute <= 59:
+        return ["day_time digital clock needs an hour from 1 to 12 and a minute from 0 to 59."]
+    if beat.get("pad") not in (None, True, False):
+        return ["day_time digital pad must be true or omitted."]
+    return []
+
+
+def _order_time_problems(beat: dict) -> list[str]:
+    part = str(beat.get("part") or "").strip()
+    if part not in {"minutes", "hours"}:
+        return ["day_time order part must be minutes or hours."]
+    left = _day_pair(beat, "a_hour", "a_minute")
+    right = _day_pair(beat, "b_hour", "b_minute")
+    if left is None or right is None:
+        return ["day_time order needs two times, each an hour from 1 to 12 and a minute from 0 to 59."]
+    if _day_minutes(*left) >= _day_minutes(*right):
+        return ["day_time order needs the first time earlier than the second in the same morning."]
+    has_mid = beat.get("mid_hour") not in (None, "") or beat.get("mid_minute") not in (None, "")
+    if part == "hours":
+        if has_mid:
+            return ["day_time order hours does not take a mid time."]
+        return []
+    if left[0] != right[0]:
+        return ["day_time order minutes needs the same hour."]
+    if not has_mid:
+        return []
+    mid = _day_pair(beat, "mid_hour", "mid_minute")
+    if mid is None or mid[0] != left[0]:
+        return ["day_time order mid time needs the same hour and a minute from 0 to 59."]
+    if not _day_minutes(*left) < _day_minutes(*mid) < _day_minutes(*right):
+        return ["day_time order mid time must sit strictly between the other two."]
+    return []
+
+
+def _records_time_problems(beat: dict) -> list[str]:
+    if _span(beat.get("a"), 1, 60) is None or _span(beat.get("b"), 1, 60) is None:
+        return ["day_time records need two whole-minute lengths from 1 to 60."]
+    return []
+
+
+def _forward_time_problems(beat: dict) -> list[str]:
+    minute = _as_int(beat.get("minute"))
+    ask = str(beat.get("ask") or "").strip()
+    if _span(beat.get("hour"), 1, 12) is None or minute is None or not 0 <= minute <= 59 or _span(beat.get("duration"), 1, 60) is None:
+        return ["day_time forward needs an hour from 1 to 12, a minute from 0 to 59, and a duration from 1 to 60."]
+    if ask not in {"finish", "elapsed"}:
+        return ["day_time forward ask must be finish or elapsed."]
+    return []
+
+
+def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
+    """Cache fields for the new day_time modes. Clock parameters never call this."""
+    params: dict = {"mode": mode}
+    if mode == "digital":
+        _copy_ints(beat, params, ("hour", "minute"))
+        if beat.get("pad"):
+            params["pad"] = True
+    elif mode == "order":
+        params["part"] = str(beat.get("part") or "").strip()
+        _copy_ints(beat, params, ("a_hour", "a_minute", "b_hour", "b_minute", "mid_hour", "mid_minute"))
+    elif mode == "records":
+        _copy_ints(beat, params, ("a", "b"))
+    elif mode == "forward":
+        params["ask"] = str(beat.get("ask") or "").strip()
+        _copy_ints(beat, params, ("hour", "minute", "duration"))
+    return params
+
+
+def _order_cue(spec: dict) -> tuple | None:
+    part = str(spec.get("part") or "").strip()
+    if _order_time_problems(spec):
+        return None
+    if part not in {"minutes", "hours"}:
+        return None
+    picture = (
+        "time", "order", part,
+        int(spec["a_hour"]), int(spec["a_minute"]),
+        int(spec["b_hour"]), int(spec["b_minute"]),
+    )
+    if spec.get("mid_hour") not in (None, "") or spec.get("mid_minute") not in (None, ""):
+        picture = picture + (int(spec["mid_hour"]), int(spec["mid_minute"]))
+    return picture
+
+
 def _time_cue(spec: dict) -> tuple | None:
     mode = str(spec.get("mode") or "").strip()
     if mode == "clock":
@@ -1045,10 +1191,34 @@ def _time_cue(spec: dict) -> tuple | None:
         if spec.get("ticks"):
             if hour is None or minute is None or not 0 <= minute <= 59:
                 return None
+            if spec.get("clear"):
+                return ("time", "clock", hour, minute, True, "clear")
             return ("time", "clock", hour, minute, True)
         if hour is None or minute not in {0, 30}:
             return None
+        if spec.get("clear"):
+            return ("time", "clock", hour, minute, "clear")
         return ("time", "clock", hour, minute)
+    if mode == "digital":
+        if _digital_time_problems(spec):
+            return None
+        if spec.get("pad"):
+            return ("time", "digital", int(spec["hour"]), int(spec["minute"]), True)
+        return ("time", "digital", int(spec["hour"]), int(spec["minute"]))
+    if mode == "order":
+        return _order_cue(spec)
+    if mode == "records":
+        if _records_time_problems(spec):
+            return None
+        return ("time", "records", int(spec["a"]), int(spec["b"]))
+    if mode == "forward":
+        if _forward_time_problems(spec):
+            return None
+        return (
+            "time", "forward",
+            int(spec["hour"]), int(spec["minute"]), int(spec["duration"]),
+            str(spec.get("ask") or "").strip(),
+        )
     if mode == "hops":
         start, steps = _span(spec.get("start"), 1, 12), _span(spec.get("steps"), 1, 4)
         minute = _as_int(spec.get("minute")) or 0
@@ -5429,6 +5599,9 @@ class DayTime(SceneKind):
     The number track does not draw hands, and it does not continue from 12
     back to 1. Three spoken lines. ``ticks: true`` on a clock allows minute
     0 to 59 and draws sixty ticks. Omitting it keeps minute 0 or 30.
+
+    ``digital``, ``order``, ``records``, and ``forward`` are opt-in. They are
+    not drawn for a clock, a hop, a week, the months, or a calendar.
     """
 
     name = "day_time"
@@ -5441,6 +5614,14 @@ class DayTime(SceneKind):
             return ["day_time ticks is only for a clock."]
         if beat.get("fives") and not beat.get("ticks"):
             return ["day_time fives is only for a ticks clock."]
+        if mode == "digital":
+            return _digital_time_problems(beat)
+        if mode == "order":
+            return _order_time_problems(beat)
+        if mode == "records":
+            return _records_time_problems(beat)
+        if mode == "forward":
+            return _forward_time_problems(beat)
         if mode == "clock":
             minute = _as_int(beat.get("minute"))
             if beat.get("ticks"):
@@ -5503,10 +5684,24 @@ class DayTime(SceneKind):
                 out["month_name"] = f"{calendar_mod.month_name[month]} {year}"
             else:
                 out["month_name"] = f"{year}年{month}月"
+        if mode in {"digital", "order", "records", "forward"}:
+            out.update(minute_face_words(code))
+            if mode == "digital" and beat.get("pad"):
+                out["pad"] = True
+            if mode == "order":
+                out["part"] = str(beat.get("part") or "").strip()
+                _copy_ints(beat, out, ("a_hour", "a_minute", "b_hour", "b_minute", "mid_hour", "mid_minute"))
+            if mode == "records":
+                _copy_ints(beat, out, ("a", "b"))
+            if mode == "forward":
+                out["ask"] = str(beat.get("ask") or "").strip()
+                _copy_ints(beat, out, ("duration",))
         return out
 
     def parameters(self, beat: dict) -> dict:
         mode = str(beat.get("mode") or "").strip()
+        if mode in {"digital", "order", "records", "forward"}:
+            return _opt_in_time_parameters(beat, mode)
         params = {"mode": mode}
         _copy_ints(beat, params, ("hour", "minute", "start", "steps", "year", "month", "day"))
         hand = str(beat.get("hand") or "").strip()

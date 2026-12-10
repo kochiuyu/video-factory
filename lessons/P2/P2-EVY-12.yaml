@@ -1,0 +1,169 @@
+# P2-EVY-12. Mirrors MathQuiz path minutes / lesson p2-elapsedminutes.
+# From 4:05 to 4:25 is 20 minutes. The answer is a duration.
+# From 4:35 to 5:10 is 35 minutes. Do not subtract 35 from 10 alone.
+# From 2:15 to 3:15 is 60 minutes, not zero.
+# https://github.com/kochiuyu/mathquiz p2-minutes-data.js (id p2-elapsedminutes).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-12
+title_en: Find how many minutes passed
+title_zh: 找经过多少分钟
+title_zh_hk: 找經過多少分鐘
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P2
+  seconds: 6
+  title_en: Find how many minutes passed
+  title_zh: 找经过多少分钟
+  title_zh_hk: 找經過多少分鐘
+  s1_en: How many minutes passed?
+  s1_zh: 过了多少分钟？
+  s1_zh_hk: 過咗幾多分鐘呀？
+
+- id: twenty
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: elapsed
+  hour: 4
+  minute: 5
+  duration: 20
+  seconds: 11
+  title_en: 20 minutes
+  title_zh: 20分钟
+  title_zh_hk: 20分鐘
+  s1_en: The activity runs from 4:05 to 4:25.
+  s1_zh: 活动从4时05分到4时25分。
+  s1_zh_hk: 活動由4時05分到4時25分。
+  s2_en: Count 20 minutes forward.
+  s2_zh: 向前数20分钟。
+  s2_zh_hk: 向前數20分鐘。
+  s3_en: 20 minutes is a duration, not another clock time.
+  s3_zh: 20分钟是时距，不是另一个时刻。
+  s3_zh_hk: 20分鐘係時距，唔係另一個時間。
+
+- id: thirtyfive
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: elapsed
+  hour: 4
+  minute: 35
+  duration: 35
+  seconds: 11
+  title_en: 35 minutes
+  title_zh: 35分钟
+  title_zh_hk: 35分鐘
+  s1_en: The activity runs from 4:35 to 5:10.
+  s1_zh: 活动从4时35分到5时10分。
+  s1_zh_hk: 活動由4時35分到5時10分。
+  s2_en: 25 minutes reach 5:00. Then add 10 minutes.
+  s2_zh: 到5时是25分钟。再加10分钟。
+  s2_zh_hk: 到5時係25分鐘。再加10分鐘。
+  s3_en: That is 35 minutes. 10 minus 35 leaves out the new hour.
+  s3_zh: 一共35分钟。用10减35，就漏了进位的时。
+  s3_zh_hk: 一共35分鐘。用10減35，就漏咗過咗嗰個時。
+
+- id: sixty
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: elapsed
+  hour: 2
+  minute: 15
+  duration: 60
+  seconds: 11
+  title_en: Not zero
+  title_zh: 不是零
+  title_zh_hk: 唔係零
+  s1_en: The activity runs from 2:15 to 3:15.
+  s1_zh: 活动从2时15分到3时15分。
+  s1_zh_hk: 活動由2時15分到3時15分。
+  s2_en: The minute is still 15. The hour has moved on.
+  s2_zh: 分还是15。时数已经进了1。
+  s2_zh_hk: 分仲係15。時數已經進咗1。
+  s3_en: That is 60 minutes, not zero.
+  s3_zh: 这是60分钟，不是零。
+  s3_zh_hk: 呢個係60分鐘，唔係零。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Count forward
+  kicker_zh: 向前数
+  kicker_zh_hk: 向前數
+  title_en: Time or duration
+  title_zh: 时刻还是时距
+  title_zh_hk: 時間定係時距
+  step1_en: Start
+  step1_zh: 开始
+  step1_zh_hk: 開始
+  step2_en: Finish
+  step2_zh: 结束
+  step2_zh_hk: 結束
+  step3_en: Count
+  step3_zh: 向前数
+  step3_zh_hk: 向前數
+  s1_en: Set a start time and a finish time.
+  s1_zh: 定好开始和结束。
+  s1_zh_hk: 定好開始同結束。
+  s2_en: Count forward. Cross the hour when you need to.
+  s2_zh: 向前数。需要时就跨过整点。
+  s2_zh_hk: 向前數。要跨時就跨過個鐘。
+  s3_en: Say whether the answer is a time or a duration.
+  s3_zh: 说说答案是时刻还是时距。
+  s3_zh_hk: 講下答案係時間定係時距。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Find how many minutes passed
+  title_zh: 找经过多少分钟
+  title_zh_hk: 找經過多少分鐘
+  s1_en: From 4:05 to 4:25 is 20 minutes.
+  s1_zh: 4时05分到4时25分，是20分钟。
+  s1_zh_hk: 4時05分到4時25分，係20分鐘。
+  s2_en: From 4:35 to 5:10 is 35 minutes. Count to 5:00 first.
+  s2_zh: 4时35分到5时10分，是35分钟。先数到5时。
+  s2_zh_hk: 4時35分到5時10分，係35分鐘。先數到5時。
+  s3_en: From 2:15 to 3:15 is 60 minutes, not zero.
+  s3_zh: 2时15分到3时15分是60分钟，不是零。
+  s3_zh_hk: 2時15分到3時15分係60分鐘，唔係零。
+  s4_en: The answer is a duration. Count forward across the hour.
+  s4_zh: 答案是时距。跨整点要向前数。
+  s4_zh_hk: 答案係時距。跨鐘要向前數。
+  cues:
+  - kind: time
+    mode: forward
+    ask: elapsed
+    hour: 4
+    minute: 5
+    duration: 20
+  - kind: time
+    mode: forward
+    ask: elapsed
+    hour: 4
+    minute: 35
+    duration: 35
+  - kind: time
+    mode: forward
+    ask: elapsed
+    hour: 2
+    minute: 15
+    duration: 60
+  - kind: time
+    mode: forward
+    ask: elapsed
+    hour: 4
+    minute: 5
+    duration: 20

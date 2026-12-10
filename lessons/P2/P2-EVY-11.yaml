@@ -1,0 +1,167 @@
+# P2-EVY-11. Mirrors MathQuiz path minutes / lesson p2-finishingtime.
+# Start at 3:20 and count 15 minutes forward to 3:35.
+# From 3:50, 20 minutes reach 4:10. Do not write 3:70.
+# Sixty minutes from 2:15 finish at 3:15. The minute stays 15.
+# https://github.com/kochiuyu/mathquiz p2-minutes-data.js (id p2-finishingtime).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-11
+title_en: Find the finishing time
+title_zh: 找结束时刻
+title_zh_hk: 找結束時刻
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P2
+  seconds: 6
+  title_en: Find the finishing time
+  title_zh: 找结束时刻
+  title_zh_hk: 找結束時刻
+  s1_en: What time does it finish?
+  s1_zh: 什么时候结束？
+  s1_zh_hk: 幾時結束呀？
+
+- id: same
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: finish
+  hour: 3
+  minute: 20
+  duration: 15
+  seconds: 11
+  title_en: "3:35"
+  title_zh: 三时三十五分
+  title_zh_hk: 三時三十五分
+  s1_en: Start at 3:20. The activity lasts 15 minutes.
+  s1_zh: 3时20分开始。活动持续15分钟。
+  s1_zh_hk: 3時20分開始。活動持續15分鐘。
+  s2_en: Count 15 minutes forward. It finishes at 3:35.
+  s2_zh: 向前数15分钟，到3时35分。
+  s2_zh_hk: 向前數15分鐘，到3時35分。
+  s3_en: A time is a point on the clock. A duration tells how long.
+  s3_zh: 时刻是钟上的一点。时距表示多久。
+  s3_zh_hk: 時間係鐘上面一點。時距講幾耐。
+
+- id: cross
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: finish
+  hour: 3
+  minute: 50
+  duration: 20
+  seconds: 11
+  title_en: "4:10"
+  title_zh: 四时十分
+  title_zh_hk: 四時十分
+  s1_en: Start at 3:50. Count on 20 minutes.
+  s1_zh: 从3时50分起，再数20分钟。
+  s1_zh_hk: 由3時50分計，再數20分鐘。
+  s2_en: Ten minutes reach 4:00. Ten minutes are still left.
+  s2_zh: 10分钟到4时。还剩10分钟。
+  s2_zh_hk: 10分鐘到4時。仲剩10分鐘。
+  s3_en: It finishes at 4:10. Do not write 3:70.
+  s3_zh: 4时10分结束。不要写成3时70分。
+  s3_zh_hk: 4時10分結束。唔好寫成3時70分。
+
+- id: hour
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: finish
+  hour: 2
+  minute: 15
+  duration: 60
+  seconds: 11
+  title_en: Same minute
+  title_zh: 分还是一样
+  title_zh_hk: 分仲係一樣
+  s1_en: Start at 2:15. Add 60 minutes.
+  s1_zh: 从2时15分起，加上60分钟。
+  s1_zh_hk: 由2時15分計，加上60分鐘。
+  s2_en: The hour moves on by one. The minute stays 15.
+  s2_zh: 时数进1。分还是15。
+  s2_zh_hk: 時數進1。分仲係15。
+  s3_en: It finishes at 3:15. Use an interval up to 60 minutes.
+  s3_zh: 3时15分结束。时距不超过60分钟。
+  s3_zh_hk: 3時15分結束。時距唔超過60分鐘。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Count forward
+  kicker_zh: 向前数
+  kicker_zh_hk: 向前數
+  title_en: Predict the finish
+  title_zh: 先说结束时刻
+  title_zh_hk: 先講結束時間
+  step1_en: Start
+  step1_zh: 开始
+  step1_zh_hk: 開始
+  step2_en: Minutes
+  step2_zh: 多少分
+  step2_zh_hk: 幾多分鐘
+  step3_en: Finish
+  step3_zh: 结束
+  step3_zh_hk: 結束
+  s1_en: Say the start time and the minutes.
+  s1_zh: 说出开始时刻和分钟。
+  s1_zh_hk: 講出開始時間同分鐘。
+  s2_en: Count forward, up to 60 minutes.
+  s2_zh: 向前数，不超过60分钟。
+  s2_zh_hk: 向前數，唔超過60分鐘。
+  s3_en: The finish is a time. Check it on a real clock.
+  s3_zh: 结束是一个时刻。用真正的钟核对。
+  s3_zh_hk: 結束係一個時間。用真正嘅鐘核對。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Find the finishing time
+  title_zh: 找结束时刻
+  title_zh_hk: 找結束時刻
+  s1_en: From 3:20, 15 minutes finish at 3:35.
+  s1_zh: 3时20分再过15分钟，是3时35分。
+  s1_zh_hk: 3時20分再過15分鐘，係3時35分。
+  s2_en: From 3:50, 20 minutes finish at 4:10. Do not write 3:70.
+  s2_zh: 3时50分再过20分钟，是4时10分。不要写3时70分。
+  s2_zh_hk: 3時50分再過20分鐘，係4時10分。唔好寫3時70分。
+  s3_en: From 2:15, 60 minutes finish at 3:15. The minute stays 15.
+  s3_zh: 2时15分再过60分钟，是3时15分。分还是15。
+  s3_zh_hk: 2時15分再過60分鐘，係3時15分。分仲係15。
+  s4_en: A time is a point. A duration tells how long.
+  s4_zh: 时刻是钟上的一点。时距表示多久。
+  s4_zh_hk: 時間係鐘上面一點。時距講幾耐。
+  cues:
+  - kind: time
+    mode: forward
+    ask: finish
+    hour: 3
+    minute: 20
+    duration: 15
+  - kind: time
+    mode: forward
+    ask: finish
+    hour: 3
+    minute: 50
+    duration: 20
+  - kind: time
+    mode: forward
+    ask: finish
+    hour: 2
+    minute: 15
+    duration: 60
+  - kind: time
+    mode: digital
+    hour: 3
+    minute: 35

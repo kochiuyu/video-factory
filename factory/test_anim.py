@@ -37,6 +37,7 @@ from scene_registry import (
     step_count,
     takeaway_cue_picture,
     minute_face_words,
+    day_part_words,
     column_calc_plan,
     column_hop_script,
     chain_plan,
@@ -1835,6 +1836,73 @@ class SceneRegistryTest(unittest.TestCase):
             }),
             ("time", "forward", 3, 50, 20, "finish"),
         )
+        # Opt-in halves, period, boundary, and length. A plain clock stays the same.
+        self.assertNotIn("sleep", DayTime().labels(plain_clock, "en"))
+        self.assertNotIn("period", DayTime().parameters(plain_clock))
+        kept_calendar = self._spoken(scene="day_time", mode="calendar", year=2026, month=11, day=18)
+        self.assertEqual(
+            DayTime().parameters(kept_calendar),
+            {"mode": "calendar", "year": 2026, "month": 11, "day": 18},
+        )
+        self.assertEqual(scene_problems(self._spoken(scene="day_time", mode="halves")), [])
+        self.assertEqual(DayTime().parameters(self._spoken(scene="day_time", mode="halves")), {"mode": "halves"})
+        self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="halves", hour=8, minute=5)))
+        self.assertEqual(scene_problems(self._spoken(
+            scene="day_time", mode="period", face="analogue", period="am", hour=8, minute=5,
+        )), [])
+        self.assertEqual(
+            DayTime().parameters(self._spoken(
+                scene="day_time", mode="period", face="digital", period="pm", hour=3, minute=20,
+            )),
+            {"mode": "period", "face": "digital", "period": "pm", "hour": 3, "minute": 20},
+        )
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="period", face="analogue", period="am", hour=8, minute=5, ticks=True,
+        )))
+        self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="clock", hour=3, minute=0, period="am")))
+        self.assertEqual(scene_problems(self._spoken(scene="day_time", mode="boundary", part="noon")), [])
+        self.assertEqual(scene_problems(self._spoken(scene="day_time", mode="boundary", part="cards")), [])
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="boundary", part="midnight", period="am",
+        )))
+        self.assertEqual(scene_problems(self._spoken(
+            scene="day_time", mode="length", part="grid", months=[[2027, 1], [2027, 4]],
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="day_time", mode="length", part="grid", months=[[2028, 2]],
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="day_time", mode="length", part="list", year=2027,
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="day_time", mode="length", part="total", year=2028,
+        )), [])
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="length", part="grid", months=[[2027, 13]],
+        )))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "time", "mode": "halves"}),
+            ("time", "halves"),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({
+                "kind": "time", "mode": "period", "hour": 8, "minute": 5, "period": "am", "face": "analogue",
+            }),
+            ("time", "period", 8, 5, "am", "analogue"),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({
+                "kind": "time", "mode": "length", "part": "grid", "months": [[2026, 2], [2028, 2]],
+            }),
+            ("time", "length", "grid", 2026, 2, 2028, 2),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "time", "mode": "length", "part": "total", "year": 2028}),
+            ("time", "length", "total", 2028),
+        )
+        canto_days = "".join(day_part_words("zh_hk").values())
+        self.assertEqual(sorted({ch for ch in canto_days if ch in LEAK}), [])
+        self.assertNotIn("是", canto_days)
         self.assertEqual(
             takeaway_cue_picture({
                 "kind": "time", "mode": "clock", "hour": 12, "minute": 0, "ticks": True, "clear": True,
@@ -10439,6 +10507,233 @@ class ShapeQuadTest(unittest.TestCase):
         self.assertEqual(last["mode"], "forward")
         self.assertEqual(last["ask"], "elapsed")
         self.assertEqual((last["hour"], last["minute"], last["duration"]), (4, 5, 20))
+
+    def test_calendar_day_lessons_follow_the_official_batch(self):
+        titles = {
+            "P2-EVY-13": ("A whole day, morning and afternoon", "一天、上午与下午", "一天、上午與下午"),
+            "P2-EVY-14": ("Noon, midnight and the next day", "中午、午夜与下一天", "中午、午夜與下一天"),
+            "P2-EVY-15": ("Read all twelve month lengths", "读十二个月的日数", "讀十二個月的日數"),
+            "P2-EVY-16": ("Common years and leap years", "平年与闰年", "平年與閏年"),
+        }
+        scenes = {
+            "P2-EVY-13": ["lesson_hook", "day_time", "day_time", "day_time", "steps", "lesson_takeaway"],
+            "P2-EVY-14": ["lesson_hook", "day_time", "day_time", "day_time", "steps", "lesson_takeaway"],
+            "P2-EVY-15": ["lesson_hook", "day_time", "day_time", "day_time", "steps", "lesson_takeaway"],
+            "P2-EVY-16": ["lesson_hook", "day_time", "day_time", "day_time", "steps", "lesson_takeaway"],
+        }
+        cantonese_bits = set("嘅唔喺佢哋嚟咗")
+        from mux import caption_lines_for, caption_pages, _sentences
+
+        for name, expected in scenes.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertNotIn("format", lesson, name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, expected, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                titles[name],
+                name,
+            )
+            self.assertEqual(sum(int(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"], name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
+            self.assertEqual(lesson.get("clock"), "own", name)
+            takeaway = lesson["beats"][-1]
+            self.assertTrue(takeaway.get("shown"), name)
+            self.assertLessEqual(len(takeaway.get("cues") or []), 4, name)
+            self.assertEqual(len(takeaway.get("cues") or []), 4, name)
+            for cue in takeaway.get("cues") or []:
+                self.assertIsNotNone(takeaway_cue_picture(cue), (name, cue))
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            spoken = "".join(
+                value
+                for beat in lesson["beats"]
+                for key, value in beat.items()
+                if isinstance(value, str) and key.endswith("zh_hk") and not key.startswith("title")
+            )
+            self.assertNotIn("是", spoken, name)
+            leaked = sorted({ch for ch in cantonese if ch in LEAK})
+            self.assertEqual(leaked, [], name)
+            putonghua = _beat_lines(lesson, "zh") + lesson["title_zh"]
+            self.assertEqual(sorted({ch for ch in putonghua if ch in cantonese_bits}), [], name)
+            texts = [lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]]
+            for beat in lesson["beats"]:
+                texts.extend(value for value in beat.values() if isinstance(value, str))
+            for text in texts:
+                self.assertIsNone(__import__("re").search(r"\d+\.\d+", text), (name, text))
+            blob = putonghua + cantonese + _beat_lines(lesson, "en")
+            self.assertNotIn("24:00", blob, name)
+            self.assertNotIn("12 a.m.", blob.lower(), name)
+            self.assertNotIn("12 p.m.", blob.lower(), name)
+            with caption_lines_for(lesson):
+                for beat in lesson["beats"]:
+                    for suffix in ("en", "zh", "zh_hk"):
+                        for key, value in beat.items():
+                            if not (str(key).startswith("s") and str(key).endswith("_" + suffix)):
+                                continue
+                            if not isinstance(value, str):
+                                continue
+                            for sentence in _sentences(value):
+                                pages = caption_pages(sentence)
+                                self.assertEqual(len(pages), 1, (name, key, sentence, pages))
+
+        thirteen = load_lesson(P2 / "P2-EVY-13.yaml")
+        self.assertEqual(
+            [beat.get("mode") for beat in thirteen["beats"] if beat.get("scene") == "day_time"],
+            ["halves", "period", "period"],
+        )
+        morning = next(beat for beat in thirteen["beats"] if beat["id"] == "morning")
+        self.assertEqual((morning["hour"], morning["minute"], morning["period"], morning["face"]), (8, 5, "am", "analogue"))
+        afternoon = next(beat for beat in thirteen["beats"] if beat["id"] == "afternoon")
+        self.assertEqual((afternoon["hour"], afternoon["minute"], afternoon["period"], afternoon["face"]), (3, 20, "pm", "digital"))
+        self.assertIn("not that clock", thirteen["beats"][4]["s3_en"])
+
+        fourteen = load_lesson(P2 / "P2-EVY-14.yaml")
+        self.assertEqual(
+            [beat.get("part") for beat in fourteen["beats"] if beat.get("mode") == "boundary"],
+            ["noon", "midnight", "cards"],
+        )
+        self.assertEqual(fourteen["beats"][-1]["cues"][-1]["mode"], "halves")
+
+        fifteen = load_lesson(P2 / "P2-EVY-15.yaml")
+        january = next(beat for beat in fifteen["beats"] if beat["id"] == "last")
+        self.assertEqual(january["months"], [[2027, 1], [2027, 4]])
+        self.assertEqual(next(beat for beat in fifteen["beats"] if beat["id"] == "check")["months"], [[2027, 2]])
+        self.assertIn("did not read", next(beat for beat in fifteen["beats"] if beat["id"] == "try")["s3_en"])
+
+        sixteen = load_lesson(P2 / "P2-EVY-16.yaml")
+        compared = next(beat for beat in sixteen["beats"] if beat["id"] == "compare")
+        self.assertEqual(compared["months"], [[2026, 2], [2027, 2], [2028, 2]])
+        self.assertNotIn("blanks", compared)
+        self.assertNotIn("blanks", DayTime().parameters(compared))
+        marked = next(beat for beat in fifteen["beats"] if beat["id"] == "last")
+        self.assertTrue(marked.get("blanks"))
+        self.assertEqual(DayTime().parameters(marked).get("blanks"), True)
+        self.assertEqual(next(beat for beat in sixteen["beats"] if beat["id"] == "common")["year"], 2027)
+        self.assertEqual(next(beat for beat in sixteen["beats"] if beat["id"] == "leap")["year"], 2028)
+        self.assertNotIn("divisib", _beat_lines(sixteen, "en").lower())
+
+    def test_calendar_pictures_keep_the_date_and_the_period(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render_beat(beat, lang, w, h):
+            spec = scene_spec(beat, lang)
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4] * step_count(beat))
+                scene.render(preview=False)
+                return scene
+
+        def texts(scene):
+            found = []
+            for mob in scene.mobjects:
+                for piece in mob.get_family():
+                    if isinstance(getattr(piece, "text", None), str) and piece.text.strip():
+                        found.append(piece.text)
+            return found
+
+        day = render_beat(next(
+            beat for beat in load_lesson(P2 / "P2-EVY-13.yaml")["beats"] if beat["id"] == "wholeday"
+        ), "en", 960, 540)
+        shown = " ".join(texts(day))
+        self.assertIn("12", shown)
+        self.assertIn("24", shown)
+        self.assertNotIn("13:00", shown)
+        self.assertNotIn("24:00", shown)
+
+        morning = render_beat(next(
+            beat for beat in load_lesson(P2 / "P2-EVY-13.yaml")["beats"] if beat["id"] == "morning"
+        ), "en", 960, 540)
+        centre = morning.vf_face.get_center()
+        minute = morning.vf_minute.get_end()
+        hour = morning.vf_hour.get_end()
+        self.assertGreater(minute[0], centre[0] + 0.05)
+        self.assertGreater(minute[1], centre[1] + 0.05)
+        self.assertLess(hour[0], centre[0] - 0.05)
+        self.assertLess(hour[1], centre[1] - 0.05)
+        morning_text = " ".join(texts(morning))
+        self.assertIn("8:05", morning_text)
+        self.assertIn("a.m.", morning_text)
+        self.assertIn("p.m.", morning_text)
+
+        last = render_beat(next(
+            beat for beat in load_lesson(P2 / "P2-EVY-15.yaml")["beats"] if beat["id"] == "last"
+        ), "en", 960, 540)
+        sheets = last.vf_picture.vf_sheets
+        self.assertEqual([sheet.vf_last_number for sheet in sheets], [31, 30])
+        self.assertEqual([(sheet.vf_year, sheet.vf_month) for sheet in sheets], [(2027, 1), (2027, 4)])
+        blank = sheets[0].vf_blank
+        self.assertTrue(blank.vf_blank)
+        self.assertFalse(any(
+            isinstance(getattr(piece, "text", None), str) and piece.text.strip().isdigit()
+            for piece in blank.get_family()
+        ))
+        self.assertIn("Notadate", "".join(texts(last)))
+        note = last.vf_picture.vf_blank_note
+        self.assertIsNotNone(note)
+        self.assertLess(float(note.get_right()[0]), float(blank.get_left()[0]))
+        self.assertLess(abs(float(note.get_center()[1]) - float(blank.get_center()[1])), float(blank.height) * 0.6)
+        self.assertGreater(float(note.get_bottom()[1]), float(sheets[0].vf_badge.get_top()[1]))
+
+        compared = render_beat(next(
+            beat for beat in load_lesson(P2 / "P2-EVY-16.yaml")["beats"] if beat["id"] == "compare"
+        ), "en", 960, 540)
+        self.assertEqual(compared.vf_picture.vf_last_dates, [28, 28, 29])
+        self.assertEqual(compared.vf_picture.vf_years, [2026, 2027, 2028])
+        self.assertNotIn("Notadate", "".join(texts(compared)))
+        self.assertIsNone(getattr(compared.vf_picture, "vf_blank_note", None))
+        header_tops = [float(sheet.vf_header.get_top()[1]) for sheet in compared.vf_picture.vf_sheets]
+        self.assertLess(max(header_tops) - min(header_tops), 0.04)
+
+        unit = 1920 / 8.0
+        for name in ("P2-EVY-13.yaml", "P2-EVY-14.yaml", "P2-EVY-15.yaml", "P2-EVY-16.yaml"):
+            scene = render_beat(load_lesson(P2 / name)["beats"][-1], "en", 1080, 1920)
+            heading = scene.vf_takeaway_heading
+            rows = scene.vf_takeaway_rows
+            gap = (float(heading.get_bottom()[1]) - float(rows[0][0].get_top()[1])) * unit
+            self.assertGreater(gap, 28.0, name)
+            for index, row in enumerate(rows):
+                cue, word = row[0], row[1]
+                self.assertGreater(float(cue.get_bottom()[1]), float(word.get_top()[1]) + 0.02, (name, index))
+                if index:
+                    self.assertGreater(
+                        float(rows[index - 1][1].get_bottom()[1]),
+                        float(cue.get_top()[1]) + 0.02,
+                        (name, index),
+                    )
+                chips = list(getattr(cue, "vf_chips", None) or [])
+                if len(chips) >= 2:
+                    ys = [float(chip.get_center()[1]) for chip in chips]
+                    self.assertLess(max(ys) - min(ys), 0.08, (name, index))
+                for chip in chips:
+                    reading = str(getattr(chip, "vf_reading", "") or "")
+                    if ":" not in reading and not any(ch.isdigit() for ch in reading):
+                        continue
+                    heights = [
+                        float(piece.height) * unit for piece in chip.get_family()
+                        if isinstance(getattr(piece, "text", None), str) and piece.text.strip()
+                    ]
+                    if heights:
+                        self.assertGreater(max(heights), 36.0, (name, reading, heights))
 
     def test_minute_ticks_are_opt_in_and_miss_the_numerals(self):
         try:

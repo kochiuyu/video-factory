@@ -1,0 +1,158 @@
+# P2-EVY-13. Mirrors MathQuiz path calendar / lesson p2-dayparts.
+# A whole day has 24 hours, including sleep. Midnight to noon is 12 hours.
+# Noon to the next midnight is another 12. This is not 24-hour clock notation.
+# Before noon, write a.m. A morning activity clock reads 8:05 a.m.
+# An afternoon display reads 3:20 p.m. The digits alone do not give the period.
+# https://github.com/kochiuyu/mathquiz p2-calendar-data.js (id p2-dayparts).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-13
+title_en: A whole day, morning and afternoon
+title_zh: 一天、上午与下午
+title_zh_hk: 一天、上午與下午
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P2
+  seconds: 6
+  title_en: A whole day, morning and afternoon
+  title_zh: 一天、上午与下午
+  title_zh_hk: 一天、上午與下午
+  s1_en: How long is a whole day?
+  s1_zh: 完整的一天有多久？
+  s1_zh_hk: 完整一日有幾耐呀？
+
+- id: wholeday
+  visual: animated
+  scene: day_time
+  mode: halves
+  seconds: 11
+  title_en: 24 hours
+  title_zh: 24小时
+  title_zh_hk: 24個鐘
+  s1_en: A whole day has 24 hours. Sleep counts too.
+  s1_zh: 完整一天有24小时。睡觉也算。
+  s1_zh_hk: 完整一日有24個鐘。瞓覺都計埋。
+  s2_en: Midnight to noon is 12 hours.
+  s2_zh: 午夜到中午是12小时。
+  s2_zh_hk: 午夜到中午係12個鐘。
+  s3_en: Noon to the next midnight is 12 hours too.
+  s3_zh: 中午到下一午夜也是12小时。
+  s3_zh_hk: 中午到下一個午夜又係12個鐘。
+
+- id: morning
+  visual: animated
+  scene: day_time
+  mode: period
+  face: analogue
+  period: am
+  hour: 8
+  minute: 5
+  seconds: 11
+  title_en: "8:05 a.m."
+  title_zh: 上午8时05分
+  title_zh_hk: 上午8時05分
+  s1_en: Before noon, write a.m. After noon, write p.m.
+  s1_zh: 中午前写a.m.。中午后写p.m.。
+  s1_zh_hk: 中午前寫a.m.。中午後寫p.m.。
+  s2_en: This morning clock shows 8:05.
+  s2_zh: 这是早上活动的钟，读8时05分。
+  s2_zh_hk: 呢隻朝早活動嘅鐘，讀8時05分。
+  s3_en: Say 8:05 a.m. Say the time and the mark together.
+  s3_zh: 要说8:05 a.m.。时刻和时段一起说。
+  s3_zh_hk: 要講8:05 a.m.。時間同時段一齊講。
+
+- id: afternoon
+  visual: animated
+  scene: day_time
+  mode: period
+  face: digital
+  period: pm
+  hour: 3
+  minute: 20
+  seconds: 11
+  title_en: "3:20 p.m."
+  title_zh: 下午3时20分
+  title_zh_hk: 下晝3時20分
+  s1_en: This afternoon display shows 3:20.
+  s1_zh: 这是下午活动，显示3:20。
+  s1_zh_hk: 呢個係下晝活動，顯示3:20。
+  s2_en: The digits do not tell the part of the day.
+  s2_zh: 单看数字，不知道上午还是下午。
+  s2_zh_hk: 淨係睇數字，唔知朝早定下晝。
+  s3_en: Read the activity too. It is 3:20 p.m.
+  s3_zh: 还要看活动。这是3:20 p.m.。
+  s3_zh_hk: 仲要睇活動。呢個係3:20 p.m.。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: A real clock
+  kicker_zh: 用真正的钟
+  kicker_zh_hk: 用真正嘅鐘
+  title_en: Say the mark
+  title_zh: 说出时段
+  title_zh_hk: 講埋時段
+  step1_en: Morning
+  step1_zh: 早上
+  step1_zh_hk: 朝早
+  step2_en: Afternoon
+  step2_zh: 下午
+  step2_zh_hk: 下晝
+  step3_en: Together
+  step3_zh: 一起说
+  step3_zh_hk: 一齊講
+  s1_en: Read a real clock at a morning activity.
+  s1_zh: 在早上的活动，读真正的钟。
+  s1_zh_hk: 朝早活動嗰陣，讀真正嘅鐘。
+  s2_en: Read one at an afternoon activity.
+  s2_zh: 在下午的活动，再读一次。
+  s2_zh_hk: 下晝活動嗰陣，再讀一次。
+  s3_en: Say the time and a.m. or p.m. This screen is not that clock.
+  s3_zh: 时刻和a.m.或p.m.一起说。这个画面不是那只钟。
+  s3_zh_hk: 時間同a.m.或者p.m.一齊講。呢個畫面唔係嗰隻鐘。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: A whole day, morning and afternoon
+  title_zh: 一天、上午与下午
+  title_zh_hk: 一天、上午與下午
+  s1_en: A whole day has 24 hours, including sleep.
+  s1_zh: 完整一天有24小时，包括睡觉。
+  s1_zh_hk: 完整一日有24個鐘，瞓覺都計埋。
+  s2_en: Midnight to noon is 12 hours. Noon to the next midnight is 12 hours.
+  s2_zh: 午夜到中午是12小时。中午到下一午夜也是12小时。
+  s2_zh_hk: 午夜到中午係12個鐘。中午到下一個午夜又係12個鐘。
+  s3_en: A morning clock at 8:05 is 8:05 a.m.
+  s3_zh: 早上的钟是8:05 a.m.。
+  s3_zh_hk: 朝早嗰隻鐘係8:05 a.m.。
+  s4_en: An afternoon display at 3:20 is 3:20 p.m.
+  s4_zh: 下午的显示是3:20 p.m.。
+  s4_zh_hk: 下晝嗰個顯示係3:20 p.m.。
+  cues:
+  - kind: time
+    mode: halves
+  - kind: time
+    mode: halves
+  - kind: time
+    mode: period
+    face: analogue
+    period: am
+    hour: 8
+    minute: 5
+  - kind: time
+    mode: period
+    face: digital
+    period: pm
+    hour: 3
+    minute: 20

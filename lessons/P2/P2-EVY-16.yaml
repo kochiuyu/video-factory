@@ -1,0 +1,164 @@
+# P2-EVY-16. Mirrors MathQuiz path calendar / lesson p2-commonleap.
+# February 2026 and February 2027 end on 28. February 2028 has a 29th day.
+# The other months keep their usual lengths.
+# A common year has 365 days: seven months of 31, four of 30, and February 28.
+# A leap year has one extra day in February, so it has 366 days.
+# Use the calendar. There is no divisibility rule in this lesson.
+# https://github.com/kochiuyu/mathquiz p2-calendar-data.js (id p2-commonleap).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-16
+title_en: Common years and leap years
+title_zh: 平年与闰年
+title_zh_hk: 平年與閏年
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: week
+  grade: P2
+  seconds: 6
+  title_en: Common years and leap years
+  title_zh: 平年与闰年
+  title_zh_hk: 平年與閏年
+  s1_en: Which February has 29 days?
+  s1_zh: 哪一年的2月有29日？
+  s1_zh_hk: 邊一年嘅2月有29日呀？
+
+- id: compare
+  visual: animated
+  scene: day_time
+  mode: length
+  part: grid
+  months:
+  - [2026, 2]
+  - [2027, 2]
+  - [2028, 2]
+  seconds: 11
+  title_en: Three Februaries
+  title_zh: 三个2月
+  title_zh_hk: 三個2月
+  s1_en: February 2026 ends on 28. February 2027 ends on 28.
+  s1_zh: 2026年2月到28日。2027年2月也到28日。
+  s1_zh_hk: 2026年2月到28號。2027年2月都到28號。
+  s2_en: February 2028 has a 29th day.
+  s2_zh: 2028年2月有29日。
+  s2_zh_hk: 2028年2月有29號。
+  s3_en: The other months keep their usual lengths.
+  s3_zh: 其他月份的日数不变。
+  s3_zh_hk: 其他月份嘅日數唔變。
+
+- id: common
+  visual: animated
+  scene: day_time
+  mode: length
+  part: total
+  year: 2027
+  seconds: 11
+  title_en: 365 days
+  title_zh: 365日
+  title_zh_hk: 365日
+  s1_en: A common year has 365 days.
+  s1_zh: 平年有365日。
+  s1_zh_hk: 平年有365日。
+  s2_en: That is seven months of 31, four months of 30, and February has 28.
+  s2_zh: 七个31日的月，四个30日的月，加上2月的28日。
+  s2_zh_hk: 七個31日嘅月，四個30日嘅月，加埋2月嘅28日。
+  s3_en: 2027 is a common year. Its February ends on 28.
+  s3_zh: 2027年是平年。2月到28日。
+  s3_zh_hk: 2027年係平年。2月到28號。
+
+- id: leap
+  visual: animated
+  scene: day_time
+  mode: length
+  part: total
+  year: 2028
+  seconds: 11
+  title_en: 366 days
+  title_zh: 366日
+  title_zh_hk: 366日
+  s1_en: A leap year has one extra day in February.
+  s1_zh: 闰年的2月多一天。
+  s1_zh_hk: 閏年嘅2月多一日。
+  s2_en: So a leap year has 366 days.
+  s2_zh: 所以闰年有366日。
+  s2_zh_hk: 所以閏年有366日。
+  s3_en: The 2028 calendar shows 29 February. Read the calendar.
+  s3_zh: 2028年的月历有2月29日。看月历就知道。
+  s3_zh_hk: 2028年嘅月曆有2月29號。睇月曆就知。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Real calendars
+  kicker_zh: 用真正的月历
+  kicker_zh_hk: 用真正嘅月曆
+  title_en: Compare February
+  title_zh: 比较2月
+  title_zh_hk: 比較2月
+  step1_en: Find
+  step1_zh: 找出
+  step1_zh_hk: 搵出
+  step2_en: 28 or 29
+  step2_zh: 28或29
+  step2_zh_hk: 28定29
+  step3_en: Not this screen
+  step3_zh: 不是这个画面
+  step3_zh_hk: 唔係呢個畫面
+  s1_en: Compare real calendars for years in a row.
+  s1_zh: 比较连续几年的真月历。
+  s1_zh_hk: 比較連續幾年嘅真月曆。
+  s2_en: Find the last date in February.
+  s2_zh: 找出2月的最后一天。
+  s2_zh_hk: 搵出2月最後一日。
+  s3_en: This screen did not read those paper calendars.
+  s3_zh: 这个画面没有读过那些纸月历。
+  s3_zh_hk: 呢個畫面冇讀過嗰啲紙月曆。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Common years and leap years
+  title_zh: 平年与闰年
+  title_zh_hk: 平年與閏年
+  s1_en: February 2026 and 2027 end on 28. February 2028 has 29.
+  s1_zh: 2026和2027年2月到28日。2028年2月有29日。
+  s1_zh_hk: 2026同2027年2月到28號。2028年2月有29號。
+  s2_en: A common year has 365 days. February has 28.
+  s2_zh: 平年有365日。2月有28日。
+  s2_zh_hk: 平年有365日。2月有28日。
+  s3_en: A leap year has 366 days. February has 29.
+  s3_zh: 闰年有366日。2月有29日。
+  s3_zh_hk: 閏年有366日。2月有29日。
+  s4_en: Read the calendar. The extra day is in February.
+  s4_zh: 看月历。多出的一天在2月。
+  s4_zh_hk: 睇月曆。多出嗰一日喺2月。
+  cues:
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2026, 2]
+    - [2027, 2]
+    - [2028, 2]
+  - kind: time
+    mode: length
+    part: total
+    year: 2027
+  - kind: time
+    mode: length
+    part: total
+    year: 2028
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2028, 2]

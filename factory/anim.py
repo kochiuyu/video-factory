@@ -3542,15 +3542,18 @@ def _scene_types() -> dict:
             # A sentence break beats a word break: "Find the ten first. Then…"
             # stays two sentences when each one fits the column.
             if not any("\u4e00" <= ch <= "\u9fff" for ch in raw):
+                from mux import restore_clock_abbr, shield_clock_abbr
+
                 sentences: list[str] = []
                 buf = ""
-                for ch in raw:
+                # The period inside a.m. and p.m. is not a sentence break.
+                for ch in shield_clock_abbr(raw):
                     buf += ch
                     if ch in ".!?" and len(buf.strip()) > 1:
-                        sentences.append(buf.strip())
+                        sentences.append(restore_clock_abbr(buf.strip()))
                         buf = ""
                 if buf.strip():
-                    sentences.append(buf.strip())
+                    sentences.append(restore_clock_abbr(buf.strip()))
                 if len(sentences) > 1 and float(styled(raw, latin, cjk, size).width) > width:
                     lines: list[str] = []
                     for sentence in sentences:

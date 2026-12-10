@@ -10910,6 +10910,24 @@ class ShapeQuadTest(unittest.TestCase):
                     self.assertGreater(float(note.get_center()[1]), float(blank.get_bottom()[1]) - 0.25, label)
                     self.assertLess(float(note.get_center()[1]), float(blank.get_top()[1]) + 0.25, label)
                 self.assertTrue(portrait.vf_picture.vf_sheets[0].vf_ellipsis)
+                mark = portrait.vf_picture.vf_sheets[0].vf_ellipsis[0]
+                self.assertGreater(float(mark.height) * (1920 / 8.0), 18, "portrait ellipsis")
+                rgb = [float(channel) for channel in mark.get_color().to_rgb()]
+                self.assertGreater(min(rgb), 0.75, "portrait ellipsis")
+                weeks = portrait.vf_picture.vf_sheets[0].vf_weeks
+                above = min(
+                    (row for row in weeks if float(row.get_bottom()[1]) > float(mark.get_center()[1])),
+                    key=lambda row: float(row.get_bottom()[1]),
+                )
+                below = max(
+                    (row for row in weeks if float(row.get_top()[1]) < float(mark.get_center()[1])),
+                    key=lambda row: float(row.get_top()[1]),
+                )
+                self.assertGreater(float(above.get_bottom()[1]) - float(mark.get_top()[1]), 0.03)
+                self.assertGreater(float(mark.get_bottom()[1]) - float(below.get_top()[1]), 0.03)
+                note_rgb = [float(channel) for channel in note.get_color().to_rgb()]
+                self.assertGreater(min(note_rgb), 0.75, "portrait blank note")
+                self.assertLess(float(note.get_right()[0]) + 0.12, float(blank.get_left()[0]))
             if beat_id == "last":
                 picture_p = portrait.vf_picture
                 april = picture_p.vf_sheets[0]

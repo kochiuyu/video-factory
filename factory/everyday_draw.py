@@ -2484,10 +2484,24 @@ def _event_sheet(year: int, month: int, labels, write, marked: set[int], compact
     for index, row in enumerate(rows):
         parts.append(row)
         if index < len(gaps) and gaps[index]:
-            gap = write("…", head_size)
+            # Navy on black disappears. A large cream mark stays visible
+            # after the portrait card is scaled.
+            gap = write("…", 88)
+            gap.set_color("#F7F4EE")
             parts.append(gap)
             ellipses.append(gap)
     grid = VGroup(*parts).arrange(DOWN, buff=0.04)
+    if ellipses:
+        # Air above and below the mark, so it does not touch the weeks.
+        extra = 0.16
+        for gap in ellipses:
+            mark_y = float(gap.get_center()[1])
+            for part in parts:
+                if part is gap:
+                    continue
+                if float(part.get_center()[1]) < mark_y:
+                    part.shift(DOWN * extra)
+            gap.shift(DOWN * (extra / 2.0))
     for row in rows:
         row.shift(RIGHT * (header.get_left()[0] - row.get_left()[0]))
     for gap in ellipses:

@@ -7091,6 +7091,12 @@ def _scene_types() -> dict:
             unit = float(config.pixel_height) / float(config.frame_height)
             # A seven-column month already fills a tall frame. The label matches
             # the 48px floor and sits beside the ring in both frames.
+            # Portrait only: navy on black cannot be read, and the words need
+            # a clear gap from the ring. Landscape keeps the existing place.
+            portrait_frame = float(config.frame_height) > float(config.frame_width)
+            note_buff = 0.32 if portrait_frame else 0.16
+            if portrait_frame:
+                note.set_color(CREAM)
             floor_px = 48.0
             need_h = floor_px / unit
             line_h = min(
@@ -7118,18 +7124,18 @@ def _scene_types() -> dict:
                 body.shift(UP * (bot - float(body.get_bottom()[1])))
             if float(body.get_top()[1]) > room_top:
                 body.shift(DOWN * (float(body.get_top()[1]) - room_top))
-            note.next_to(blank, side, buff=0.16)
+            note.next_to(blank, side, buff=note_buff)
             edge = left + 0.04 if on_left else right - 0.04
             if on_left and float(note.get_left()[0]) < edge and float(note.width) > 0:
-                room = max(0.3, float(blank.get_left()[0]) - edge - 0.16)
+                room = max(0.3, float(blank.get_left()[0]) - edge - note_buff)
                 if float(note.width) > room:
                     note.scale(room / float(note.width))
-                    note.next_to(blank, LEFT, buff=0.16)
+                    note.next_to(blank, LEFT, buff=note_buff)
             elif (not on_left) and float(note.get_right()[0]) > edge and float(note.width) > 0:
-                room = max(0.3, edge - float(blank.get_right()[0]) - 0.16)
+                room = max(0.3, edge - float(blank.get_right()[0]) - note_buff)
                 if float(note.width) > room:
                     note.scale(room / float(note.width))
-                    note.next_to(blank, RIGHT, buff=0.16)
+                    note.next_to(blank, RIGHT, buff=note_buff)
             body.add(note)
         board.add(title, body)
         board.vf_title = title

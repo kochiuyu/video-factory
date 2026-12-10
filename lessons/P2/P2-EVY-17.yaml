@@ -1,0 +1,214 @@
+# P2-EVY-17. Mirrors MathQuiz path calendar / lesson p2-eventdays.
+# Count both the first date and the last date.
+# January 10 is one day. January 10 through January 12 is three days.
+# January 30 through February 2 is four days. Blank cells are not dates.
+# Marks help the count. They are not a score, and the screen did not save an event.
+# https://github.com/kochiuyu/mathquiz p2-calendar-data.js (id p2-eventdays).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-17
+title_en: Count the days of an event
+title_zh: 计算活动日数
+title_zh_hk: 計算活動日數
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: week
+  grade: P2
+  seconds: 6
+  title_en: Count the days of an event
+  title_zh: 计算活动日数
+  title_zh_hk: 計算活動日數
+  s1_en: How many days does the event last?
+  s1_zh: 这个活动有多少天？
+  s1_zh_hk: 呢個活動有幾多日呀？
+
+- id: both
+  visual: animated
+  scene: day_time
+  mode: length
+  part: grid
+  months:
+  - [2027, 1]
+  marks:
+  - [1, 10]
+  - [1, 11]
+  - [1, 12]
+  step2:
+  - [1, 10]
+  one: true
+  answer: count
+  seconds: 11
+  title_en: Count both dates
+  title_zh: 两天都算
+  title_zh_hk: 兩日都計
+  s1_en: Count the first date and the last date.
+  s1_zh: 第一天和最后一天都要算。
+  s1_zh_hk: 第一日同最後一日都要數。
+  s2_en: January 10 is one day.
+  s2_zh: 1月10日是一天。
+  s2_zh_hk: 1月10號係一日。
+  s3_en: January 10 to January 12 is three days.
+  s3_zh: 1月10日到1月12日是三天。
+  s3_zh_hk: 1月10號到1月12號係三日。
+
+- id: across
+  visual: animated
+  scene: day_time
+  mode: length
+  part: grid
+  months:
+  - [2027, 1]
+  - [2027, 2]
+  marks:
+  - [1, 30]
+  - [1, 31]
+  - [2, 1]
+  - [2, 2]
+  early:
+  - [1, 30]
+  - [1, 31]
+  blanks: true
+  answer: count
+  seconds: 11
+  title_en: Into February
+  title_zh: 跨到2月
+  title_zh_hk: 跨到2月
+  s1_en: January 30 and January 31 both count.
+  s1_zh: 1月30日和1月31日都算。
+  s1_zh_hk: 1月30號同1月31號都計。
+  s2_en: February 1 and February 2 count too.
+  s2_zh: 2月1日和2月2日也算。
+  s2_zh_hk: 2月1號同2月2號都計。
+  s3_en: That is four days. A blank cell is not a date.
+  s3_zh: 一共四天。空格不是日期。
+  s3_zh_hk: 一共四日。空格唔係日子。
+
+- id: aid
+  visual: animated
+  scene: day_time
+  mode: length
+  part: grid
+  months:
+  - [2027, 1]
+  marks:
+  - [1, 10]
+  - [1, 11]
+  - [1, 12]
+  early:
+  - [1, 10]
+  - [1, 11]
+  - [1, 12]
+  aid: true
+  answer: count
+  seconds: 11
+  title_en: Marks help the count
+  title_zh: 标记用来数
+  title_zh_hk: 標記用來數
+  s1_en: Mark each event date once.
+  s1_zh: 每个活动日只标一次。
+  s1_zh_hk: 每個活動日標一次。
+  s2_en: The marks help the count. They are not a score.
+  s2_zh: 标记用来数天数。它不是分数。
+  s2_zh_hk: 標記係幫手數日子。唔係分數。
+  s3_en: This screen did not save a real event.
+  s3_zh: 这个画面没有保存真正的活动。
+  s3_zh_hk: 呢個畫面冇儲低真正嘅活動。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: A paper calendar
+  kicker_zh: 用纸月历
+  kicker_zh_hk: 用紙月曆
+  title_en: Count on paper
+  title_zh: 在纸上数
+  title_zh_hk: 喺紙上數
+  step1_en: First day
+  step1_zh: 第一天
+  step1_zh_hk: 第一日
+  step2_en: Last day
+  step2_zh: 最后一天
+  step2_zh_hk: 最後一日
+  step3_en: Not saved
+  step3_zh: 没有保存
+  step3_zh_hk: 冇儲低
+  s1_en: Open a paper calendar.
+  s1_zh: 打开一本纸月历。
+  s1_zh_hk: 打開一本紙月曆。
+  s2_en: Count the first day and the last day.
+  s2_zh: 数第一天和最后一天。
+  s2_zh_hk: 數第一日同最後一日。
+  s3_en: This screen did not save a real event.
+  s3_zh: 这个画面没有保存真正的活动。
+  s3_zh_hk: 呢個畫面冇儲低真正嘅活動。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Count the days of an event
+  title_zh: 计算活动日数
+  title_zh_hk: 計算活動日數
+  s1_en: January 10 to January 12 is three days.
+  s1_zh: 1月10日到1月12日是三天。
+  s1_zh_hk: 1月10號到1月12號係三日。
+  s2_en: January 30 to February 2 is four days.
+  s2_zh: 1月30日到2月2日是四天。
+  s2_zh_hk: 1月30號到2月2號係四日。
+  s3_en: Count every marked date. Skip the blank cells.
+  s3_zh: 数每一个标记。空格不要数。
+  s3_zh_hk: 數每一個標記。空格唔好數。
+  s4_en: The marks are not a score. This screen did not save the event.
+  s4_zh: 标记不是分数。这个画面没有保存活动。
+  s4_zh_hk: 標記唔係分數。呢個畫面冇儲低活動。
+  cues:
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2027, 1]
+    marks:
+    - [1, 10]
+    - [1, 11]
+    - [1, 12]
+    answer: count
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2027, 1]
+    - [2027, 2]
+    marks:
+    - [1, 30]
+    - [1, 31]
+    - [2, 1]
+    - [2, 2]
+    answer: count
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2027, 1]
+    marks:
+    - [1, 10]
+    - [1, 11]
+    - [1, 12]
+    answer: count
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2027, 1]
+    marks:
+    - [1, 10]
+    - [1, 11]
+    - [1, 12]
+    answer: aid

@@ -715,7 +715,7 @@ _MOTIFS = {
 }
 _HOOK_KINDS = {
     "measure": {"length", "distance", "units", "ruler", "ribbon"},
-    "money": {"coin", "price", "swap"},
+    "money": {"coin", "price", "swap", "note", "tag"},
     "time": {"clock", "hops", "week"},
 }
 _MEASURE_MODES = {"length", "distance", "units", "scale", "reference", "tools"}
@@ -1110,6 +1110,10 @@ def day_part_words(lang: str) -> dict:
             "common": "Common",
             "leap": "Leap",
             "little": "2 min",
+            "day_one": "Day 1",
+            "end_word": "End",
+            "not_saved": "Not saved",
+            "not_score": "Not a score",
         },
         "zh": {
             "midnight": "午夜",
@@ -1131,6 +1135,10 @@ def day_part_words(lang: str) -> dict:
             "common": "平年",
             "leap": "闰年",
             "little": "2分钟",
+            "day_one": "第1天",
+            "end_word": "结束",
+            "not_saved": "不保存",
+            "not_score": "不是分数",
         },
         "zh_hk": {
             "midnight": "午夜",
@@ -1152,6 +1160,10 @@ def day_part_words(lang: str) -> dict:
             "common": "平年",
             "leap": "閏年",
             "little": "2分鐘",
+            "day_one": "第1日",
+            "end_word": "結束",
+            "not_saved": "唔儲低",
+            "not_score": "唔係分數",
         },
     }
     return dict(table.get(code) or table["en"])
@@ -1266,17 +1278,127 @@ def _boundary_time_problems(beat: dict) -> list[str]:
     return []
 
 
+_EVENT_ANSWERS = {"count", "first", "last", "aid"}
+_EVENT_KEYS = ("marks", "early", "step2", "answer", "one", "day_one", "end", "aid")
+
+
+def _event_opted(beat: dict) -> bool:
+    """True only when a lesson asks for event dates. A length grid omits these."""
+    if not isinstance(beat, dict):
+        return False
+    for key in _EVENT_KEYS:
+        if beat.get(key) not in (None, "", False):
+            return True
+    return False
+
+
+def _event_date_list(raw, months: list[tuple[int, int]]) -> list[tuple[int, int, int]] | None:
+    """[month, day] pairs that fall on exactly one shown month. None if malformed."""
+    if not isinstance(raw, list) or not raw:
+        return None
+    import calendar as calendar_mod
+
+    found: list[tuple[int, int, int]] = []
+    for item in raw:
+        if not isinstance(item, (list, tuple)) or len(item) != 2:
+            return None
+        month, day = _span(item[0], 1, 12), _as_int(item[1])
+        if month is None or day is None:
+            return None
+        hits = [year for year, shown in months if shown == month]
+        if len(hits) != 1:
+            return None
+        year = hits[0]
+        if not 1 <= day <= calendar_mod.monthrange(year, month)[1]:
+            return None
+        found.append((year, month, day))
+    return found
+
+
+def _event_consecutive(marks: list[tuple[int, int, int]]) -> bool:
+    """Both endpoints count, and the dates are the days in between as well."""
+    import datetime
+
+    dates = [datetime.date(year, month, day) for year, month, day in marks]
+    if dates != sorted(dates):
+        return False
+    return all((right - left).days == 1 for left, right in zip(dates, dates[1:]))
+
+
+def _event_mark_plan(beat: dict) -> tuple[dict | None, str]:
+    """Event-date fields for a length grid. An empty dict means the lesson did not opt in."""
+    if not _event_opted(beat):
+        return {}, ""
+    if str(beat.get("part") or "").strip() != "grid":
+        return None, "day_time event marks are only for a length grid."
+    months = _length_months(beat)
+    if months is None:
+        return None, "day_time length grid needs one to three [year, month] pairs."
+    marks = _event_date_list(beat.get("marks"), months)
+    if marks is None or not 1 <= len(marks) <= 8:
+        return None, "day_time marks need 1 to 8 real [month, day] pairs on the shown months."
+    if not _event_consecutive(marks):
+        return None, "day_time marks must be consecutive dates, first day through last day."
+    early: list[tuple[int, int, int]] = []
+    if beat.get("early") not in (None, ""):
+        parsed_early = _event_date_list(beat.get("early"), months)
+        if parsed_early is None or any(item not in marks for item in parsed_early):
+            return None, "day_time early dates must be marks on the shown months."
+        early = parsed_early
+    step2: list[tuple[int, int, int]] = []
+    if beat.get("step2") not in (None, ""):
+        parsed = _event_date_list(beat.get("step2"), months)
+        if parsed is None or any(item not in marks for item in parsed):
+            return None, "day_time step2 dates must be marks on the shown months."
+        step2 = parsed
+    if any(item in early for item in step2):
+        return None, "day_time step2 dates are the next marks, not the ones already showing."
+    answer = str(beat.get("answer") or "count").strip()
+    if answer not in _EVENT_ANSWERS:
+        return None, "day_time event answer must be count, first, last, or aid."
+    if beat.get("one") and len(step2) != 1:
+        return None, "day_time one day chip needs a single step2 date."
+    if beat.get("day_one") and early != [marks[0]]:
+        return None, "day_time day 1 chip needs the first mark alone on the first line."
+    if beat.get("end") and early != [marks[-1]]:
+        return None, "day_time end chip needs the last mark alone on the first line."
+    if beat.get("one") and beat.get("day_one"):
+        return None, "day_time uses either the one-day chip or the day 1 chip."
+    plan = {
+        "marks": [[year, month, day] for year, month, day in marks],
+        "answer": answer,
+    }
+    if early:
+        plan["early"] = [[year, month, day] for year, month, day in early]
+    if step2:
+        plan["step2"] = [[year, month, day] for year, month, day in step2]
+    if beat.get("one"):
+        plan["one"] = True
+    if beat.get("day_one"):
+        plan["day_one"] = True
+    if beat.get("end"):
+        plan["end"] = True
+    if beat.get("aid") or answer == "aid":
+        plan["aid"] = True
+    return plan, ""
+
+
 def _length_time_problems(beat: dict) -> list[str]:
     part = str(beat.get("part") or "").strip()
     if part not in {"grid", "list", "total"}:
         return ["day_time length part must be grid, list, or total."]
     if beat.get("blanks") and part != "grid":
         return ["day_time blanks is only for a length grid."]
+    if _event_opted(beat) and part != "grid":
+        return ["day_time event marks are only for a length grid."]
     if part == "grid":
         if _length_months(beat) is None:
             return ["day_time length grid needs one to three [year, month] pairs."]
         if beat.get("year") not in (None, ""):
             return ["day_time length grid takes months, not a separate year."]
+        _plan, message = _event_mark_plan(beat)
+        if message:
+            return [message]
         return []
     if _span(beat.get("year"), 2000, 2100) is None:
         return ["day_time length list or total needs a year from 2000 to 2100."]
@@ -1312,6 +1434,9 @@ def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
             params["months"] = [[year, month] for year, month in (_length_months(beat) or [])]
             if beat.get("blanks"):
                 params["blanks"] = True
+            plan, _message = _event_mark_plan(beat)
+            if plan:
+                params.update(plan)
         else:
             _copy_ints(beat, params, ("year",))
     return params
@@ -1395,6 +1520,14 @@ def _time_cue(spec: dict) -> tuple | None:
             flat: list[int] = []
             for year, month in _length_months(spec) or []:
                 flat.extend([year, month])
+            plan, _message = _event_mark_plan(spec)
+            if plan:
+                packed: list[int] = []
+                for year, month, day in plan["marks"]:
+                    packed.extend([int(year), int(month), int(day)])
+                # The marks token is absent unless a lesson opts in, so an
+                # earlier length cue stays (year, month) pairs only.
+                return ("time", "length", "grid", *flat, "marks", *packed, plan["answer"])
             return ("time", "length", "grid", *flat)
         return ("time", "length", part, int(spec["year"]))
     if mode == "hops":
@@ -1592,6 +1725,8 @@ def takeaway_cue_picture(spec) -> tuple | None:
         return _measure_cue(spec)
     if kind == "coin":
         return _coin_cue(spec)
+    if kind == "note":
+        return _note_cue(spec)
     if kind == "time":
         return _time_cue(spec)
     if kind == "angle":
@@ -5796,6 +5931,8 @@ class DayTime(SceneKind):
             return ["day_time ticks is only for a clock."]
         if beat.get("blanks") and mode != "length":
             return ["day_time blanks is only for a length grid."]
+        if _event_opted(beat) and mode != "length":
+            return ["day_time event marks are only for a length grid."]
         if beat.get("fives") and not beat.get("ticks"):
             return ["day_time fives is only for a ticks clock."]
         if mode == "digital":
@@ -5905,6 +6042,14 @@ class DayTime(SceneKind):
                     out["months"] = [[year, month] for year, month in (_length_months(beat) or [])]
                     if beat.get("blanks"):
                         out["blanks"] = True
+                    plan, _message = _event_mark_plan(beat)
+                    if plan:
+                        # ``day_one`` in the plan is a flag. The on-screen words stay a string.
+                        show_day_one = plan.get("day_one") is True
+                        out.update(plan)
+                        out["day_one"] = day_part_words(code)["day_one"]
+                        if show_day_one:
+                            out["show_day_one"] = True
                 else:
                     _copy_ints(beat, out, ("year",))
         return out
@@ -6315,6 +6460,209 @@ class ShapeCompass(SceneKind):
         return kept
 
 
+_NOTE_VALUES = (10, 20, 50, 100, 500, 1000)
+_NOTE_ITEMS = ("book", "bag", "desk")
+_NOTE_PRICES = {(23, 50), (205, 0), (1000, 0)}
+
+
+def note_words(lang: str) -> dict:
+    """On-screen words for labelled note tokens and price tags. Not banknote art."""
+    code = label_lang(lang)
+    table = {
+        "en": {
+            "note": "Note",
+            "not_real": "Not a real note",
+            "same": "Same value",
+            "adult": "Ask an adult",
+            "book": "Book",
+            "bag": "Bag",
+            "desk": "Desk",
+            "dollars": {
+                (23, 50): "twenty-three dollars",
+                (205, 0): "two hundred and five dollars",
+                (1000, 0): "one thousand dollars",
+            },
+            "cents": {
+                (23, 50): "fifty cents",
+                (205, 0): "no cents",
+                (1000, 0): "no cents",
+            },
+        },
+        "zh": {
+            "note": "纸币",
+            "not_real": "不是真纸币",
+            "same": "同值",
+            "adult": "问成人看",
+            "book": "书",
+            "bag": "书包",
+            "desk": "书桌",
+            "dollars": {
+                (23, 50): "二十三元",
+                (205, 0): "二百零五元",
+                (1000, 0): "一千元",
+            },
+            "cents": {
+                (23, 50): "五十分",
+                (205, 0): "没有分",
+                (1000, 0): "没有分",
+            },
+        },
+        "zh_hk": {
+            "note": "紙幣",
+            "not_real": "唔係真紙幣",
+            "same": "同值",
+            "adult": "問大人睇",
+            "book": "書",
+            "bag": "書包",
+            "desk": "書桌",
+            "dollars": {
+                (23, 50): "二十三蚊",
+                (205, 0): "二百零五蚊",
+                (1000, 0): "一千蚊",
+            },
+            "cents": {
+                (23, 50): "五毫",
+                (205, 0): "冇毫",
+                (1000, 0): "冇毫",
+            },
+        },
+    }
+    return dict(table.get(code) or table["en"])
+
+
+def _note_values(raw) -> tuple[int, ...] | None:
+    if not isinstance(raw, (list, tuple)) or not 1 <= len(raw) <= 6:
+        return None
+    found = []
+    for item in raw:
+        number = _as_int(item)
+        if number not in _NOTE_VALUES:
+            return None
+        found.append(number)
+    return tuple(found)
+
+
+class NoteValue(SceneKind):
+    """Labelled Hong Kong note-value tokens, or a price tag.
+
+    The tokens are plain cards with a value printed on them. They are not
+    drawings of real banknotes. ``coin_row`` stays coins. ``money_change``
+    stays dollars and cents. This scene is opt-in.
+    """
+
+    name = "note_value"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        part = str(beat.get("part") or "").strip()
+        if part == "row":
+            if _note_values(beat.get("values")) is None:
+                return ["note_value row needs one to six of $10, $20, $50, $100, $500, and $1000."]
+            return []
+        if part == "same":
+            if _as_int(beat.get("value")) not in _NOTE_VALUES:
+                return ["note_value same needs one note value: 10, 20, 50, 100, 500, or 1000."]
+            if beat.get("coin") not in (None, True, False):
+                return ["note_value coin must be true or omitted."]
+            return []
+        if part == "tag":
+            item = str(beat.get("item") or "").strip()
+            pair = (_as_int(beat.get("dollars")), _as_int(beat.get("cents")))
+            if item not in _NOTE_ITEMS or pair not in _NOTE_PRICES:
+                return ["note_value tag is the book at 23.50, the bag at 205.00, or the desk at 1000.00."]
+            if beat.get("whole") not in (None, True, False):
+                return ["note_value whole must be true or omitted."]
+            return []
+        return ["note_value part must be row, same, or tag."]
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        words = note_words(code)
+        part = str(beat.get("part") or "").strip()
+        out = {
+            "title": _shape_heading(beat, lang, {
+                "en": "Notes and prices",
+                "zh": "纸币和标价",
+                "zh_hk": "紙幣同標價",
+            }),
+            "part": part,
+            "lang": code,
+            "note": words["note"],
+            "not_real": words["not_real"],
+            "same": words["same"],
+            "adult": words["adult"],
+        }
+        if part == "row":
+            out["values"] = list(_note_values(beat.get("values")) or [])
+        elif part == "same":
+            out["value"] = int(beat.get("value") or 0)
+            if beat.get("coin"):
+                out["coin"] = True
+        elif part == "tag":
+            dollars, cents = int(beat.get("dollars") or 0), int(beat.get("cents") or 0)
+            item = str(beat.get("item") or "").strip()
+            out["item"] = item
+            out["item_name"] = words[item]
+            out["dollars"] = dollars
+            out["cents"] = cents
+            out["dollar_words"] = words["dollars"][(dollars, cents)]
+            out["cent_words"] = words["cents"][(dollars, cents)]
+            if beat.get("whole"):
+                out["whole"] = True
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        part = str(beat.get("part") or "").strip()
+        params: dict = {"part": part}
+        if part == "row":
+            params["values"] = list(_note_values(beat.get("values")) or [])
+        elif part == "same":
+            value = _as_int(beat.get("value"))
+            if value is not None:
+                params["value"] = value
+            if beat.get("coin"):
+                params["coin"] = True
+        elif part == "tag":
+            params["item"] = str(beat.get("item") or "").strip()
+            dollars, cents = _as_int(beat.get("dollars")), _as_int(beat.get("cents"))
+            if dollars is not None:
+                params["dollars"] = dollars
+            if cents is not None:
+                params["cents"] = cents
+            if beat.get("whole"):
+                params["whole"] = True
+        return params
+
+
+def _note_cue(spec: dict) -> tuple | None:
+    """A takeaway picture of note tokens or one price. None when it is not that picture."""
+    if not isinstance(spec, dict):
+        return None
+    part = str(spec.get("part") or "token").strip()
+    if part == "token":
+        value = _as_int(spec.get("value"))
+        if value not in _NOTE_VALUES:
+            return None
+        return ("note", "token", value)
+    if NoteValue().problems(spec):
+        return None
+    if part == "row":
+        return ("note", "row", tuple(int(value) for value in spec.get("values") or []))
+    if part == "same":
+        if spec.get("coin"):
+            return ("note", "same", int(spec["value"]), True)
+        return ("note", "same", int(spec["value"]))
+    if part == "tag":
+        picture = (
+            "note", "tag", str(spec.get("item") or ""),
+            int(spec["dollars"]), int(spec["cents"]),
+        )
+        if spec.get("whole"):
+            return picture + (True,)
+        return picture
+    return None
+
+
 register(ShapeLine())
 register(FlatShape())
 register(ShapeJoin())
@@ -6328,6 +6676,7 @@ register(ObjectPlace())
 register(MeasureLine())
 register(CoinRow())
 register(MoneyChange())
+register(NoteValue())
 register(DayTime())
 register(LessonHook())
 register(LessonTakeaway())

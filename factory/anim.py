@@ -2608,6 +2608,8 @@ def _scene_types() -> dict:
                     ("money", "coin"): ("coin", 100),
                     ("money", "price"): ("coin", "price", 420),
                     ("money", "swap"): ("coin", "swap", (100,), (50, 50)),
+                    ("money", "note"): ("note", "token", 10),
+                    ("money", "tag"): ("note", "price", 23, 50),
                     ("time", "clock"): ("time", "clock", 3, 0),
                     ("time", "hops"): ("time", "hops", 2, 1, 0),
                     ("time", "week"): ("time", "week"),
@@ -3033,7 +3035,7 @@ def _scene_types() -> dict:
                     return styled(str(text), latin, cjk, size)
 
                 return _direction_takeaway_cue(picture, write, lang)
-            if kind in {"measure", "coin", "time"}:
+            if kind in {"measure", "coin", "note", "time"}:
                 from everyday_draw import everyday_icon
 
                 lang = getattr(self, "vf_lang", "en")
@@ -7802,6 +7804,25 @@ def _scene_types() -> dict:
 
             _reveal_everyday(self, title, coin_board(labels, write))
 
+    class NoteValue(_Board):
+        """Labelled note-value tokens or one price tag. Three spoken lines.
+
+        The cards are not drawings of real banknotes. ``coin_row`` stays coins.
+        ``money_change`` stays dollars and cents.
+        """
+
+        def construct(self):
+            from everyday_draw import note_board
+
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            title = _shape_title(labels.get("title") or "", latin, cjk)
+
+            def write(text, size=32, latin=latin, cjk=cjk):
+                return styled(str(text), latin, cjk, size)
+
+            _reveal_everyday(self, title, note_board(labels, write))
+
     class DayTime(_Board):
         """A clock, hour hops, a week, the months, or a calendar. Three spoken lines."""
 
@@ -10269,6 +10290,7 @@ def _scene_types() -> dict:
         "measure_line": MeasureLine,
         "coin_row": CoinRow,
         "money_change": MoneyChange,
+        "note_value": NoteValue,
         "day_time": DayTime,
         "shape_perp": ShapePerp,
         "shape_distance": ShapeDistance,

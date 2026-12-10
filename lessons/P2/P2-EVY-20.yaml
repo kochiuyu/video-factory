@@ -1,0 +1,164 @@
+# P2-EVY-20. Mirrors MathQuiz path money / lesson p2-prices.
+# A book marked $23.50 is twenty-three dollars and fifty cents.
+# A bag marked $205.00 is two hundred and five dollars. The zeros mean no cents.
+# A desk marked $1000.00 is one thousand dollars. Keep dollars and cents together.
+# https://github.com/kochiuyu/mathquiz p2-money-data.js (id p2-prices).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-20
+title_en: Read higher prices
+title_zh: 读较大的标价
+title_zh_hk: 讀較大的標價
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: money
+  kind: tag
+  grade: P2
+  seconds: 6
+  title_en: Read higher prices
+  title_zh: 读较大的标价
+  title_zh_hk: 讀較大的標價
+  s1_en: How do you read this price?
+  s1_zh: 这个标价怎么读？
+  s1_zh_hk: 呢個標價點讀呀？
+
+- id: book
+  visual: animated
+  scene: note_value
+  part: tag
+  item: book
+  dollars: 23
+  cents: 50
+  seconds: 11
+  title_en: The book
+  title_zh: 这本书
+  title_zh_hk: 呢本書
+  s1_en: This book is marked $23.50.
+  s1_zh: 这本书标价是$23.50。
+  s1_zh_hk: 呢本書標價$23.50。
+  s2_en: That is twenty-three dollars.
+  s2_zh: 读作二十三元。
+  s2_zh_hk: 讀做二十三蚊。
+  s3_en: And fifty cents.
+  s3_zh: 还有五十分。
+  s3_zh_hk: 仲有五毫。
+
+- id: bag
+  visual: animated
+  scene: note_value
+  part: tag
+  item: bag
+  dollars: 205
+  cents: 0
+  seconds: 11
+  title_en: The bag
+  title_zh: 这个书包
+  title_zh_hk: 呢個書包
+  s1_en: This bag is marked $205.00.
+  s1_zh: 这个书包标价是$205.00。
+  s1_zh_hk: 呢個書包標價$205.00。
+  s2_en: That is two hundred and five dollars.
+  s2_zh: 读作二百零五元。
+  s2_zh_hk: 讀做二百零五蚊。
+  s3_en: The two zeros mean no cents.
+  s3_zh: 两个零表示没有分。
+  s3_zh_hk: 兩個零係冇毫。
+
+- id: desk
+  visual: animated
+  scene: note_value
+  part: tag
+  item: desk
+  dollars: 1000
+  cents: 0
+  whole: true
+  seconds: 11
+  title_en: One thousand dollars
+  title_zh: 一千元
+  title_zh_hk: 一千蚊
+  s1_en: This desk is marked $1000.00.
+  s1_zh: 这张书桌标价是$1000.00。
+  s1_zh_hk: 呢張書桌標價$1000.00。
+  s2_en: Say one thousand dollars.
+  s2_zh: 读作一千元。
+  s2_zh_hk: 讀做一千蚊。
+  s3_en: Keep the dollars and the cents together.
+  s3_zh: 元和分要一起看。
+  s3_zh_hk: 蚊同毫要一齊睇。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: A price tag
+  kicker_zh: 看标价牌
+  kicker_zh_hk: 睇標價牌
+  title_en: Read it aloud
+  title_zh: 读出标价
+  title_zh_hk: 讀出標價
+  step1_en: Find a tag
+  step1_zh: 找标价
+  step1_zh_hk: 搵標價
+  step2_en: Read both
+  step2_zh: 读元和分
+  step2_zh_hk: 讀蚊同毫
+  step3_en: Not this screen
+  step3_zh: 不是这个画面
+  step3_zh_hk: 唔係呢個畫面
+  s1_en: Find a price tag.
+  s1_zh: 找一个标价牌。
+  s1_zh_hk: 搵一個標價牌。
+  s2_en: Read the dollars and the cents.
+  s2_zh: 读出元和分。
+  s2_zh_hk: 讀出蚊同毫。
+  s3_en: This screen is not that price tag.
+  s3_zh: 这个画面不是那个标价牌。
+  s3_zh_hk: 呢個畫面唔係嗰個標價牌。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: money
+  shown: true
+  seconds: 12
+  title_en: Read higher prices
+  title_zh: 读较大的标价
+  title_zh_hk: 讀較大的標價
+  s1_en: $23.50 is twenty-three dollars and fifty cents.
+  s1_zh: $23.50是二十三元五十分。
+  s1_zh_hk: $23.50係二十三蚊五毫。
+  s2_en: $205.00 is two hundred and five dollars, and no cents.
+  s2_zh: $205.00是二百零五元，没有分。
+  s2_zh_hk: $205.00係二百零五蚊，冇毫。
+  s3_en: $1000.00 is one thousand dollars.
+  s3_zh: $1000.00是一千元。
+  s3_zh_hk: $1000.00係一千蚊。
+  s4_en: Read the dollars and the cents together.
+  s4_zh: 元和分要一起读。
+  s4_zh_hk: 蚊同毫要一齊讀。
+  cues:
+  - kind: note
+    part: tag
+    item: book
+    dollars: 23
+    cents: 50
+  - kind: note
+    part: tag
+    item: bag
+    dollars: 205
+    cents: 0
+  - kind: note
+    part: tag
+    item: desk
+    dollars: 1000
+    cents: 0
+    whole: true
+  - kind: note
+    part: tag
+    item: book
+    dollars: 23
+    cents: 50

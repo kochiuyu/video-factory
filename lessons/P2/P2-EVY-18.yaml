@@ -1,0 +1,212 @@
+# P2-EVY-18. Mirrors MathQuiz path calendar / lesson p2-eventdates.
+# An event starts April 29 and lasts four days. The last date is May 2.
+# An event ends March 2 and lasts three days. In 2027 it starts February 28.
+# In 2028 the same three days start on February 29. Write the month and the day.
+# https://github.com/kochiuyu/mathquiz p2-calendar-data.js (id p2-eventdates).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-18
+title_en: Find the first or last date
+title_zh: 找开始或结束日期
+title_zh_hk: 找開始或結束日期
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: week
+  grade: P2
+  seconds: 6
+  title_en: Find the first or last date
+  title_zh: 找开始或结束日期
+  title_zh_hk: 找開始或結束日期
+  s1_en: Where does the event start or end?
+  s1_zh: 活动从哪一天开始，或到哪一天结束？
+  s1_zh_hk: 活動由邊日開始，或者去到邊日完呀？
+
+- id: last
+  visual: animated
+  scene: day_time
+  mode: length
+  part: grid
+  months:
+  - [2027, 4]
+  - [2027, 5]
+  marks:
+  - [4, 29]
+  - [4, 30]
+  - [5, 1]
+  - [5, 2]
+  early:
+  - [4, 29]
+  day_one: true
+  answer: last
+  seconds: 11
+  title_en: The last date
+  title_zh: 结束日期
+  title_zh_hk: 結束日期
+  s1_en: The event starts on April 29. That is day 1.
+  s1_zh: 活动从4月29日开始。这是第1天。
+  s1_zh_hk: 活動由4月29號開始。呢日係第1日。
+  s2_en: Count April 30, May 1, and May 2.
+  s2_zh: 再数4月30日、5月1日和5月2日。
+  s2_zh_hk: 再數4月30號、5月1號同5月2號。
+  s3_en: The last date is May 2. That is four days.
+  s3_zh: 最后一天是5月2日。一共四天。
+  s3_zh_hk: 最後一日係5月2號。一共四日。
+
+- id: back
+  visual: animated
+  scene: day_time
+  mode: length
+  part: grid
+  months:
+  - [2027, 2]
+  - [2027, 3]
+  marks:
+  - [2, 28]
+  - [3, 1]
+  - [3, 2]
+  early:
+  - [3, 2]
+  end: true
+  answer: first
+  seconds: 11
+  title_en: Count backwards
+  title_zh: 倒数开始日
+  title_zh_hk: 倒數開始日
+  s1_en: The event ends on March 2. Count that day too.
+  s1_zh: 活动在3月2日结束。这一天也算。
+  s1_zh_hk: 活動喺3月2號完。呢日都計。
+  s2_en: Count back March 2, March 1, and February 28.
+  s2_zh: 倒数3月2日、3月1日和2月28日。
+  s2_zh_hk: 倒數3月2號、3月1號同2月28號。
+  s3_en: It starts on February 28. Count forward to check. That is three days.
+  s3_zh: 开始日期是2月28日。再顺数核对。一共三天。
+  s3_zh_hk: 開始係2月28號。再順數對一對。一共三日。
+
+- id: year
+  visual: animated
+  scene: day_time
+  mode: length
+  part: grid
+  months:
+  - [2028, 2]
+  - [2028, 3]
+  marks:
+  - [2, 29]
+  - [3, 1]
+  - [3, 2]
+  answer: first
+  seconds: 11
+  title_en: The year matters
+  title_zh: 年份有关系
+  title_zh_hk: 年份有關係
+  s1_en: Near February, the year matters.
+  s1_zh: 2月附近要看年份。
+  s1_zh_hk: 2月附近要睇年份。
+  s2_en: In 2028, count back from March 2 to February 29.
+  s2_zh: 2028年，从3月2日倒数到2月29日。
+  s2_zh_hk: 2028年由3月2號數返去2月29號。
+  s3_en: Write the month and the day. That is three days.
+  s3_zh: 要写月份和日子。一共三天。
+  s3_zh_hk: 月份同日子都要寫。一共三日。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: A real calendar
+  kicker_zh: 用真正的月历
+  kicker_zh_hk: 用真正嘅月曆
+  title_en: Write both
+  title_zh: 写下月和日
+  title_zh_hk: 寫低月同日
+  step1_en: That year
+  step1_zh: 那一年
+  step1_zh_hk: 嗰一年
+  step2_en: Month and day
+  step2_zh: 月和日
+  step2_zh_hk: 月同日
+  step3_en: Not this screen
+  step3_zh: 不是这个画面
+  step3_zh_hk: 唔係呢個畫面
+  s1_en: Use a real calendar for that year.
+  s1_zh: 用那一年的真正月历。
+  s1_zh_hk: 用嗰一年真正嘅月曆。
+  s2_en: Write the month and the day.
+  s2_zh: 写下月份和日子。
+  s2_zh_hk: 寫低月份同日子。
+  s3_en: This screen did not read that paper calendar.
+  s3_zh: 这个画面没有读过那本纸月历。
+  s3_zh_hk: 呢個畫面冇讀過嗰本年曆。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Find the first or last date
+  title_zh: 找开始或结束日期
+  title_zh_hk: 找開始或結束日期
+  s1_en: April 29 to May 2 is four days. The last date is May 2.
+  s1_zh: 4月29日到5月2日是四天。最后一天是5月2日。
+  s1_zh_hk: 4月29號到5月2號係四日。最後一日係5月2號。
+  s2_en: In 2027, three days ending March 2 start on February 28.
+  s2_zh: 2027年，三天在3月2日结束，开始是2月28日。
+  s2_zh_hk: 2027年，三日喺3月2號完，開始係2月28號。
+  s3_en: In 2028, three days ending March 2 start on February 29.
+  s3_zh: 2028年，三天在3月2日结束，开始是2月29日。
+  s3_zh_hk: 2028年，三日喺3月2號完，開始係2月29號。
+  s4_en: Write the month and the day.
+  s4_zh: 要写月份和日子。
+  s4_zh_hk: 月份同日子都要寫。
+  cues:
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2027, 4]
+    - [2027, 5]
+    marks:
+    - [4, 29]
+    - [4, 30]
+    - [5, 1]
+    - [5, 2]
+    answer: last
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2027, 2]
+    - [2027, 3]
+    marks:
+    - [2, 28]
+    - [3, 1]
+    - [3, 2]
+    answer: first
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2028, 2]
+    - [2028, 3]
+    marks:
+    - [2, 29]
+    - [3, 1]
+    - [3, 2]
+    answer: first
+  - kind: time
+    mode: length
+    part: grid
+    months:
+    - [2028, 2]
+    - [2028, 3]
+    marks:
+    - [2, 29]
+    - [3, 1]
+    - [3, 2]
+    answer: count

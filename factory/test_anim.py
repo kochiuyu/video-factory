@@ -1711,6 +1711,7 @@ class SceneRegistryTest(unittest.TestCase):
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
                 "shape_perp", "shape_distance", "shape_compass", "object_place",
                 "measure_line", "coin_row", "money_change", "note_value", "day_time",
+                "pictogram",
                 "lesson_hook", "lesson_takeaway",
             ],
         )
@@ -12001,6 +12002,208 @@ def _same_turn(before, after, degrees: float, tol: float = 0.05) -> bool:
         if math.hypot(rx - u, ry - v) > tol:
             return False
     return True
+
+
+class PictogramLessonTest(unittest.TestCase):
+    """Official pictogram batch. Opt-in, so earlier money lessons stay put."""
+
+    def test_pictogram_lessons_follow_the_official_batch(self):
+        titles = {
+            "P2-EVY-24": ("Organise a collection", "整理资料集", "整理資料集"),
+            "P2-EVY-25": ("Title, categories and key", "标题、类别与图例", "標題、類別與圖例"),
+            "P2-EVY-26": ("Read horizontal pictograms", "读横向象形图", "讀橫向象形圖"),
+            "P2-EVY-27": ("Read vertical pictograms", "读纵向象形图", "讀縱向象形圖"),
+            "P2-EVY-28": ("Build and check both forms", "制作及核对两种图", "製作及核對兩種圖"),
+        }
+        counts = {
+            "P2-EVY-24": {
+                "mixed": [3, 2, 4],
+                "sort": [3, 2, 4],
+                "rows": [3, 2, 4],
+            },
+            "P2-EVY-25": {
+                "title": [4, 2, 3],
+                "labels": [4, 2, 3],
+                "key": [2, 0, 3],
+            },
+            "P2-EVY-26": {
+                "read": [4, 2, 3],
+                "match": [4, 2, 3],
+                "tie": [3, 3, 0],
+            },
+            "P2-EVY-27": {
+                "columns": [4, 2, 3],
+                "stack": [4, 2, 3],
+                "both": [4, 2, 3],
+            },
+            "P2-EVY-28": {
+                "sources": ([3, 1, 4], [2, 4, 0]),
+                "build": ([3, 1, 4], [2, 4, 0]),
+                "check": ([3, 1, 4], [2, 4, 0]),
+            },
+        }
+        scenes = ["lesson_hook", "pictogram", "pictogram", "pictogram", "steps", "lesson_takeaway"]
+        cantonese_bits = set("嘅唔喺佢哋嚟咗")
+        from mux import caption_lines_for, caption_pages, _sentences
+
+        for name, expected in titles.items():
+            path = P2 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            kinds = [
+                beat["scene"] if beat.get("visual") == "animated" else beat.get("visual")
+                for beat in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes, name)
+            self.assertEqual(
+                (lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]),
+                expected,
+                name,
+            )
+            self.assertEqual(sum(int(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"], name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P2", name)
+            self.assertEqual(lesson["beats"][0].get("motif"), "charts", name)
+            self.assertEqual(lesson.get("caption_lines"), 2, name)
+            for beat_id, spec in counts[name].items():
+                beat = next(item for item in lesson["beats"] if item["id"] == beat_id)
+                if isinstance(spec, tuple):
+                    self.assertEqual(beat["counts"], spec[0], name)
+                    self.assertEqual(beat["also"], spec[1], name)
+                else:
+                    self.assertEqual(beat["counts"], spec, name)
+                    self.assertNotIn("also", beat, name)
+            takeaway = lesson["beats"][-1]
+            self.assertEqual(len(takeaway.get("cues") or []), 4, name)
+            for cue in takeaway["cues"]:
+                self.assertEqual(cue.get("kind"), "chart", name)
+                self.assertIsNotNone(takeaway_cue_picture(cue), (name, cue))
+            cantonese = _beat_lines(lesson, "zh_hk") + lesson["title_zh_hk"]
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            spoken = "".join(
+                value
+                for beat in lesson["beats"]
+                for key, value in beat.items()
+                if isinstance(value, str) and key.endswith("zh_hk") and not key.startswith("title")
+            )
+            self.assertNotIn("是", spoken, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            putonghua = _beat_lines(lesson, "zh") + lesson["title_zh"]
+            self.assertEqual(sorted({ch for ch in putonghua if ch in cantonese_bits}), [], name)
+            with caption_lines_for(lesson):
+                for beat in lesson["beats"]:
+                    for suffix in ("en", "zh", "zh_hk"):
+                        for key, value in beat.items():
+                            if not (str(key).startswith("s") and str(key).endswith("_" + suffix)):
+                                continue
+                            if not isinstance(value, str):
+                                continue
+                            for sentence in _sentences(value):
+                                pages = caption_pages(sentence)
+                                self.assertEqual(len(pages), 1, (name, key, sentence, pages))
+
+        twenty_three = load_lesson(P2 / "P2-EVY-23.yaml")
+        book = next(beat for beat in twenty_three["beats"] if beat["id"] == "book")
+        self.assertEqual(
+            NoteValue().parameters(book),
+            {
+                "part": "pay",
+                "item": "book",
+                "dollars": 23,
+                "cents": 50,
+                "pieces": [["note", 2000], ["coin", 200], ["coin", 100], ["coin", 50]],
+            },
+        )
+
+    def test_pictogram_pictures_keep_equal_symbols_and_empty_labels(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render_beat(beat, lang, w, h):
+            spec = scene_spec(beat, lang)
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.25] * step_count(beat))
+                scene.render(preview=False)
+                return scene
+
+        def texts(scene):
+            found = []
+            picture = getattr(scene, "vf_picture", None)
+            if picture is None:
+                return found
+            for piece in picture.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text.replace(" ", ""))
+            return found
+
+        def overlaps(scene):
+            picture = scene.vf_picture
+            items = []
+            for piece in picture.get_family():
+                text = getattr(piece, "text", None)
+                role = getattr(piece, "vf_role", "")
+                if getattr(piece, "vf_empty", False):
+                    continue
+                if isinstance(text, str) and text.strip():
+                    items.append(piece)
+                elif role == "symbol" and not getattr(piece, "vf_key_example", False):
+                    items.append(piece)
+            hits = 0
+            for i, left in enumerate(items):
+                for right in items[i + 1:]:
+                    if (
+                        left.get_left()[0] < right.get_right()[0] - 0.04
+                        and right.get_left()[0] < left.get_right()[0] - 0.04
+                        and left.get_bottom()[1] < right.get_top()[1] - 0.04
+                        and right.get_bottom()[1] < left.get_top()[1] - 0.04
+                    ):
+                        hits += 1
+            return hits
+
+        samples = [
+            ("P2-EVY-24", "rows", "en", 1920, 1080),
+            ("P2-EVY-25", "key", "zh_hk", 1080, 1920),
+            ("P2-EVY-26", "tie", "zh", 1920, 1080),
+            ("P2-EVY-27", "columns", "en", 1080, 1920),
+            ("P2-EVY-28", "check", "en", 1920, 1080),
+        ]
+        for name, beat_id, lang, w, h in samples:
+            lesson = load_lesson(P2 / f"{name}.yaml")
+            beat = next(item for item in lesson["beats"] if item["id"] == beat_id)
+            scene = render_beat(beat, lang, w, h)
+            picture = scene.vf_picture
+            symbols = [
+                mob for mob in getattr(picture, "vf_symbols", [])
+                if not getattr(mob, "vf_key_example", False)
+            ]
+            widths = {round(float(mob.width), 2) for mob in symbols}
+            # Two charts may each use one size. One chart uses one size.
+            self.assertLessEqual(len(widths), 2, (name, widths))
+            self.assertGreaterEqual(len(symbols), 1, name)
+            if 0 in beat["counts"] or 0 in beat.get("also", []):
+                joined = "".join(texts(scene))
+                self.assertTrue(
+                    any(word in joined for word in ("Book", "书本", "書本", "Ball", "球")),
+                    (name, joined),
+                )
+            self.assertEqual(overlaps(scene), 0, name)
+            key = getattr(picture, "vf_key_circle", None)
+            if key is not None:
+                self.assertTrue(getattr(key, "vf_key_example", False), name)
+                self.assertNotIn(key, symbols, name)
 
 
 if __name__ == "__main__":

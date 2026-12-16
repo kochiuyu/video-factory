@@ -1,0 +1,148 @@
+# P2-EVY-26. Mirrors MathQuiz path pictograms / lesson p2-readrows.
+# Read rows from the shared left edge. Compare 4 and 2. Tie is 3, 3, 0.
+# https://github.com/kochiuyu/mathquiz p2-pictograms-data.js (id p2-readrows).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-26
+title_en: Read horizontal pictograms
+title_zh: 读横向象形图
+title_zh_hk: 讀橫向象形圖
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: charts
+  kind: rows
+  counts: [4, 2, 3]
+  grade: P2
+  seconds: 6
+  title_en: Read horizontal pictograms
+  title_zh: 读横向象形图
+  title_zh_hk: 讀橫向象形圖
+  s1_en: Read across each row.
+  s1_zh: 沿着每一行来读。
+  s1_zh_hk: 沿住每一行嚟讀。
+
+- id: read
+  visual: animated
+  scene: pictogram
+  part: read
+  counts: [4, 2, 3]
+  focus: 0
+  seconds: 11
+  title_en: Count the row
+  title_zh: 数这一行
+  title_zh_hk: 數呢一行
+  s1_en: Find the word for that row.
+  s1_zh: 先找到这一行的名字。
+  s1_zh_hk: 先搵到呢一行嘅名。
+  s2_en: Count the circles from the left.
+  s2_zh: 从左边数这些圆。
+  s2_zh_hk: 由左邊數呢啲圓。
+  s3_en: Pencil has 4, book 2 and ball 3.
+  s3_zh: 铅笔4个，书本2个，球3个。
+  s3_zh_hk: 鉛筆4個，書本2個，球3個。
+
+- id: match
+  visual: animated
+  scene: pictogram
+  part: match
+  counts: [4, 2, 3]
+  seconds: 11
+  title_en: Match the symbols
+  title_zh: 配对符号
+  title_zh_hk: 配對符號
+  s1_en: Match a pencil circle to a book circle.
+  s1_zh: 一个铅笔圆对一个书本圆。
+  s1_zh_hk: 一個鉛筆圓對一個書本圓。
+  s2_en: Two book circles have a partner.
+  s2_zh: 两个书本圆都有配对。
+  s2_zh_hk: 兩個書本圓都有配對。
+  s3_en: Two pencil circles are left over.
+  s3_zh: 还剩两个铅笔圆。
+  s3_zh_hk: 仲剩兩個鉛筆圓。
+
+- id: tie
+  visual: animated
+  scene: pictogram
+  part: tie
+  counts: [3, 3, 0]
+  seconds: 11
+  title_en: A tie and an empty row
+  title_zh: 一样多和空行
+  title_zh_hk: 一樣多同空行
+  s1_en: Two rows can show the same count.
+  s1_zh: 两行可以一样多。
+  s1_zh_hk: 兩行可以一樣多。
+  s2_en: Pencil and book both have 3.
+  s2_zh: 铅笔和书本都是3个。
+  s2_zh_hk: 鉛筆同書本都係3個。
+  s3_en: Ball is empty, and the name stays.
+  s3_zh: 球是0个，名字还在。
+  s3_zh_hk: 球係0個，個名仲喺度。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On paper
+  kicker_zh: 在纸上
+  kicker_zh_hk: 喺紙上
+  title_en: Read a row
+  title_zh: 读一行
+  title_zh_hk: 讀一行
+  step1_en: Find the word
+  step1_zh: 找到名字
+  step1_zh_hk: 搵到個名
+  step2_en: Count from the left
+  step2_zh: 从左边数
+  step2_zh_hk: 由左邊數
+  step3_en: Keep empty names
+  step3_zh: 空行留名
+  step3_zh_hk: 空行留名
+  s1_en: Find the category word first.
+  s1_zh: 先找到类别的名字。
+  s1_zh_hk: 先搵到類別嘅名。
+  s2_en: Count that row from the left edge.
+  s2_zh: 从左边缘数这一行。
+  s2_zh_hk: 由左邊緣數呢一行。
+  s3_en: An empty row still keeps its name.
+  s3_zh: 空的一行仍留着名字。
+  s3_zh_hk: 空嘅一行仍然留住個名。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: charts
+  shown: true
+  seconds: 12
+  title_en: Read horizontal pictograms
+  title_zh: 读横向象形图
+  title_zh_hk: 讀橫向象形圖
+  s1_en: Count each row from the left.
+  s1_zh: 每一行都从左边数。
+  s1_zh_hk: 每一行都由左邊數。
+  s2_en: Four and two leave two unmatched.
+  s2_zh: 4个对2个，剩下2个。
+  s2_zh_hk: 4個對2個，剩下2個。
+  s3_en: Equal rows can tie for most.
+  s3_zh: 一样多的行可以并列最多。
+  s3_zh_hk: 一樣多嘅行可以並列最多。
+  s4_en: An empty row keeps its name.
+  s4_zh: 空的一行仍留着名字。
+  s4_zh_hk: 空嘅一行仍然留住個名。
+  cues:
+  - kind: chart
+    part: rows
+    counts: [4, 2, 3]
+  - kind: chart
+    part: match
+    counts: [4, 2, 3]
+  - kind: chart
+    part: tie
+    counts: [3, 3, 0]
+  - kind: chart
+    part: tie
+    counts: [3, 3, 0]

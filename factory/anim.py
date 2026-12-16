@@ -2677,6 +2677,13 @@ def _scene_types() -> dict:
                     arrow.rotate(-math.pi / 2)
                     return VGroup(gave, arrow, got).arrange(DOWN, buff=0.16)
                 return everyday_icon(picture, write, lang)
+            if motif == "charts":
+                from pictogram_draw import hook_icon
+
+                def write(text, size=32, latin=latin, cjk=cjk):
+                    return styled(str(text), latin, cjk, size)
+
+                return hook_icon(labels or {}, write)
             if motif == "shapes":
                 from shape_draw import flat_picture, solid_picture, straight_line
                 info = labels or {}
@@ -3110,6 +3117,15 @@ def _scene_types() -> dict:
                     return styled(str(text), latin, cjk, size)
 
                 return everyday_icon(picture, write, lang)
+            if kind == "chart":
+                from pictogram_draw import chart_cue
+
+                lang = getattr(self, "vf_lang", "en")
+
+                def write(text, size=28, latin=latin, cjk=cjk):
+                    return styled(str(text), latin, cjk, size)
+
+                return chart_cue(picture, write, lang)
             raise ValueError(f"takeaway cue fell back to the default: {picture!r}")
 
         def _compare_card(self, number: int, latin: str, cjk: str, mark: str, larger):
@@ -7994,6 +8010,25 @@ def _scene_types() -> dict:
 
             _reveal_everyday(self, title, coin_board(labels, write))
 
+    class Pictogram(_Board):
+        """Object cards or a one-to-one pictogram. Three spoken lines.
+
+        Existing money scenes are not drawn here.
+        """
+
+        def construct(self):
+            from pictogram_draw import pictogram_board, play_pictogram
+
+            labels = self.vf_labels
+            latin, cjk = self.vf_fonts
+            title = _shape_title(labels.get("title") or "", latin, cjk)
+
+            def write(text, size=32, latin=latin, cjk=cjk):
+                return styled(str(text), latin, cjk, size)
+
+            picture = pictogram_board(labels, write)
+            play_pictogram(self, title, picture, _place_shape)
+
     class NoteValue(_Board):
         """Labelled note-value tokens or one price tag. Three spoken lines.
 
@@ -10487,6 +10522,7 @@ def _scene_types() -> dict:
         "money_change": MoneyChange,
         "note_value": NoteValue,
         "day_time": DayTime,
+        "pictogram": Pictogram,
         "shape_perp": ShapePerp,
         "shape_distance": ShapeDistance,
         "shape_compass": ShapeCompass,

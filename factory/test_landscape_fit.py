@@ -1,5 +1,6 @@
 """Landscape text that shrinks under its readable floor warns. The face stays."""
 
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,6 +39,21 @@ def _lesson(title_en: str) -> dict:
 
 def _title_warnings(warnings):
     return [row for row in warnings if row.startswith("landscape fit:") and "role=title " in row]
+
+
+def _release_build_logs(previous):
+    """Close build.log handles before a temp directory is removed.
+
+    ``build`` tees stdout onto that file and leaves it open. Windows will not
+    delete a file another handle still has open.
+    """
+    stdout, stderr = previous
+    for stream in (sys.stdout, sys.stderr):
+        if stream is stdout or stream is stderr:
+            continue
+        for handle in getattr(stream, "streams", [])[1:]:
+            handle.close()
+    sys.stdout, sys.stderr = stdout, stderr
 
 
 def _fitted_title_size(title: str) -> int:
@@ -91,15 +107,19 @@ class LandscapeFitWarning(unittest.TestCase):
             source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
 
             def run_once():
-                report = BuildReport(root, "slides", {})
-                report.run(
-                    source, build, root, "en",
-                    tts=False, slides_only=True, wanted_cells=["en"],
-                    match_titles=True, theme_name="cuhk-navy",
-                    progress_bar=False, stage_cards=False, write_pdfs=False,
-                )
-                report.write([])
-                return report.items[-1]["warnings"]
+                previous = sys.stdout, sys.stderr
+                try:
+                    report = BuildReport(root, "slides", {})
+                    report.run(
+                        source, build, root, "en",
+                        tts=False, slides_only=True, wanted_cells=["en"],
+                        match_titles=True, theme_name="cuhk-navy",
+                        progress_bar=False, stage_cards=False, write_pdfs=False,
+                    )
+                    report.write([])
+                    return report.items[-1]["warnings"]
+                finally:
+                    _release_build_logs(previous)
 
             first = run_once()
             second = run_once()

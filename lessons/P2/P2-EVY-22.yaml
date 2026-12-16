@@ -1,0 +1,159 @@
+# P2-EVY-22. Mirrors MathQuiz path money / lesson p2-smallexchange.
+# Exchange keeps the total the same. This group is only $10, $20, $50 and $100.
+# One $100 can become one $50, two $20 and one $10, and those four notes
+# exchange back to one $100. More pieces are not more money.
+# The receiving tray already has $50 and $10. The gap is two $20 notes,
+# because 50 + 10 + 20 + 20 = 100.
+# https://github.com/kochiuyu/mathquiz p2-money-data.js (id p2-smallexchange).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-22
+title_en: Exchange $10, $20, $50 and $100 notes
+title_zh: 兑换$10、$20、$50及$100纸币
+title_zh_hk: 兌換$10、$20、$50及$100紙幣
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: money
+  kind: note
+  grade: P2
+  seconds: 6
+  title_en: Exchange $10, $20, $50 and $100 notes
+  title_zh: 兑换$10、$20、$50及$100纸币
+  title_zh_hk: 兌換$10、$20、$50及$100紙幣
+  s1_en: How can one note become other notes?
+  s1_zh: 一张纸币可以换成哪些？
+  s1_zh_hk: 一張紙幣可以換成邊啲呀？
+
+- id: exchange
+  visual: animated
+  scene: note_value
+  part: exchange
+  give: [100]
+  receive: [50, 20, 20, 10]
+  seconds: 11
+  title_en: Same total
+  title_zh: 总值不变
+  title_zh_hk: 總值唔變
+  s1_en: Exchange keeps the same total.
+  s1_zh: 兑换后总值不变。
+  s1_zh_hk: 兌換之後，總值唔變。
+  s2_en: Use only $10, $20, $50 and $100 notes.
+  s2_zh: 只用$10、$20、$50和$100纸币。
+  s2_zh_hk: 只用$10、$20、$50同$100紙幣。
+  s3_en: One $100 can become one $50, two $20 and one $10.
+  s3_zh: 一张$100可以换成一张$50、两张$20和一张$10。
+  s3_zh_hk: 一張$100可以換成一張$50、兩張$20同一張$10。
+
+- id: reverse
+  visual: animated
+  scene: note_value
+  part: exchange
+  give: [50, 20, 20, 10]
+  receive: [100]
+  seconds: 11
+  title_en: The other way
+  title_zh: 反过来换
+  title_zh_hk: 反方向換
+  s1_en: Collect those four notes.
+  s1_zh: 收起那四张纸币。
+  s1_zh_hk: 收返嗰四張紙幣。
+  s2_en: Exchange them for one $100.
+  s2_zh: 换成一张$100。
+  s2_zh_hk: 換成一張$100。
+  s3_en: More notes do not have to mean more money.
+  s3_zh: 纸币多，不一定钱多。
+  s3_zh_hk: 紙幣多，唔代表錢多。
+
+- id: gap
+  visual: animated
+  scene: note_value
+  part: exchange
+  give: [100]
+  fixed: [50, 10]
+  gap: [20, 20]
+  seconds: 11
+  title_en: Count the gap
+  title_zh: 数空位
+  title_zh_hk: 數空位
+  s1_en: The giving tray has one $100.
+  s1_zh: 付出盘有一张$100。
+  s1_zh_hk: 付出盤有一張$100。
+  s2_en: The receiving tray already has $50 and $10.
+  s2_zh: 接收盘已经有$50和$10。
+  s2_zh_hk: 接收盤已經有$50同$10。
+  s3_en: The gap is two $20 notes.
+  s3_zh: 空位是两张$20。
+  s3_zh_hk: 空位係兩張$20。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Real notes
+  kicker_zh: 用真纸币
+  kicker_zh_hk: 用真紙幣
+  title_en: Check both ways
+  title_zh: 两个方向都看
+  title_zh_hk: 兩個方向都睇
+  step1_en: Match the total
+  step1_zh: 总值要同
+  step1_zh_hk: 總值要同
+  step2_en: Count the gap
+  step2_zh: 数空位
+  step2_zh_hk: 數空位
+  step3_en: Not this screen
+  step3_zh: 不是这个画面
+  step3_zh_hk: 唔係呢個畫面
+  s1_en: Check an exchange with an adult.
+  s1_zh: 和成人一起核对兑换。
+  s1_zh_hk: 同大人一齊核對兌換。
+  s2_en: Count notes already in the tray.
+  s2_zh: 连盘里已有的纸币一起数。
+  s2_zh_hk: 連盤入面已有嘅紙幣一齊數。
+  s3_en: This screen is not those notes.
+  s3_zh: 这个画面不是那些纸币。
+  s3_zh_hk: 呢個畫面唔係嗰啲紙幣。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: money
+  shown: true
+  seconds: 12
+  title_en: Exchange $10, $20, $50 and $100 notes
+  title_zh: 兑换$10、$20、$50及$100纸币
+  title_zh_hk: 兌換$10、$20、$50及$100紙幣
+  s1_en: One $100 can become those four notes.
+  s1_zh: 一张$100可以换成那四张。
+  s1_zh_hk: 一張$100可以換成嗰四張。
+  s2_en: Those four notes come back to $100.
+  s2_zh: 那四张可以换回$100。
+  s2_zh_hk: 嗰四張可以換返$100。
+  s3_en: More notes need not mean more money.
+  s3_zh: 纸币多，不一定钱多。
+  s3_zh_hk: 紙幣多，唔代表錢多。
+  s4_en: The gap is two $20 notes.
+  s4_zh: 空位是两张$20。
+  s4_zh_hk: 空位係兩張$20。
+  cues:
+  - kind: note
+    part: exchange
+    give: [100]
+    receive: [50, 20, 20, 10]
+  - kind: note
+    part: exchange
+    give: [50, 20, 20, 10]
+    receive: [100]
+  - kind: note
+    part: exchange
+    give: [50, 20, 20, 10]
+    receive: [100]
+  - kind: note
+    part: exchange
+    give: [100]
+    fixed: [50, 10]
+    gap: [20, 20]

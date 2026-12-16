@@ -6481,6 +6481,14 @@ def note_words(lang: str) -> dict:
             "book": "Book",
             "bag": "Bag",
             "desk": "Desk",
+            "give": "Give",
+            "receive": "Receive",
+            "dollars_box": "Dollars",
+            "cents_box": "Cents",
+            "one_way": "One way",
+            "cent_word": "cents",
+            "dollar_one": "1 dollar",
+            "not_pay": "Not payment",
             "dollars": {
                 (23, 50): "twenty-three dollars",
                 (205, 0): "two hundred and five dollars",
@@ -6500,6 +6508,14 @@ def note_words(lang: str) -> dict:
             "book": "书",
             "bag": "书包",
             "desk": "书桌",
+            "give": "付出",
+            "receive": "接收",
+            "dollars_box": "元",
+            "cents_box": "分",
+            "one_way": "一种",
+            "cent_word": "分",
+            "dollar_one": "1元",
+            "not_pay": "不是付款",
             "dollars": {
                 (23, 50): "二十三元",
                 (205, 0): "二百零五元",
@@ -6519,6 +6535,14 @@ def note_words(lang: str) -> dict:
             "book": "書",
             "bag": "書包",
             "desk": "書桌",
+            "give": "付出",
+            "receive": "接收",
+            "dollars_box": "蚊",
+            "cents_box": "分",
+            "one_way": "其中一種",
+            "cent_word": "分",
+            "dollar_one": "1蚊",
+            "not_pay": "唔係付款",
             "dollars": {
                 (23, 50): "二十三蚊",
                 (205, 0): "二百零五蚊",
@@ -6546,12 +6570,56 @@ def _note_values(raw) -> tuple[int, ...] | None:
     return tuple(found)
 
 
+_NOTE_CENTS = (1000, 2000, 5000, 10000, 50000, 100000)
+
+
+def _note_dollars(raw, low: int, high: int) -> tuple[int, ...] | None:
+    """Dollar values of labelled notes. An empty list is allowed when low is 0."""
+    if raw is None:
+        raw = []
+    if not isinstance(raw, (list, tuple)) or not low <= len(raw) <= high:
+        return None
+    found = []
+    for item in raw:
+        number = _as_int(item)
+        if number not in _NOTE_VALUES:
+            return None
+        found.append(number)
+    return tuple(found)
+
+
+def _money_pieces(raw, limit: int = 8) -> tuple[tuple[str, int], ...] | None:
+    """Source pieces are [kind, cents]. Notes and coins stay labelled tokens."""
+    if not isinstance(raw, (list, tuple)) or not 1 <= len(raw) <= limit:
+        return None
+    found = []
+    for item in raw:
+        if not isinstance(item, (list, tuple)) or len(item) != 2:
+            return None
+        kind = str(item[0] or "").strip()
+        cents = _as_int(item[1])
+        if kind == "note" and cents in _NOTE_CENTS:
+            found.append(("note", cents))
+        elif kind == "coin" and cents in _COIN_VALUES:
+            found.append(("coin", cents))
+        else:
+            return None
+    return tuple(found)
+
+
+def _piece_cents(pieces: tuple[tuple[str, int], ...]) -> int:
+    return sum(cents for _kind, cents in pieces)
+
+
 class NoteValue(SceneKind):
     """Labelled Hong Kong note-value tokens, or a price tag.
 
     The tokens are plain cards with a value printed on them. They are not
     drawings of real banknotes. ``coin_row`` stays coins. ``money_change``
     stays dollars and cents. This scene is opt-in.
+
+    ``tray``, ``cents``, ``record``, ``exchange``, and ``pay`` are a further
+    opt-in. Omitting them leaves ``row``, ``same``, and ``tag`` unchanged.
     """
 
     name = "note_value"
@@ -6577,7 +6645,62 @@ class NoteValue(SceneKind):
             if beat.get("whole") not in (None, True, False):
                 return ["note_value whole must be true or omitted."]
             return []
-        return ["note_value part must be row, same, or tag."]
+        if part == "tray":
+            pieces = _money_pieces(beat.get("pieces"), 8)
+            dollars, cents = _as_int(beat.get("dollars")), _as_int(beat.get("cents"))
+            if pieces is None or dollars is None or cents is None:
+                return ["note_value tray needs one to eight notes or coins and a dollar-and-cent total."]
+            if not 0 <= dollars <= 1000 or not 0 <= cents <= 99:
+                return ["note_value tray total is 0 to 1000 dollars and 0 to 99 cents."]
+            if _piece_cents(pieces) != dollars * 100 + cents:
+                return ["note_value tray total must equal the notes and coins."]
+            return []
+        if part == "cents":
+            coins = _coin_values(beat.get("coins"))
+            if coins is None or not 3 <= len(coins) <= 6:
+                return ["note_value cents needs three to six coin values, with no total."]
+            if any(key in beat for key in ("dollars", "cents", "pieces", "total")):
+                return ["note_value cents does not write a total."]
+            return []
+        if part == "record":
+            dollars, cents = _as_int(beat.get("dollars")), _as_int(beat.get("cents"))
+            value = _as_int(beat.get("value"))
+            if (
+                dollars is None or cents != 0 or value not in _NOTE_VALUES
+                or dollars != value or not 0 <= dollars <= 1000
+            ):
+                return ["note_value record is one note, that many dollars, and 0 cents."]
+            return []
+        if part == "exchange":
+            give = _note_dollars(beat.get("give"), 1, 6)
+            if give is None:
+                return ["note_value exchange needs one to six notes in the giving tray."]
+            has_receive = "receive" in beat
+            has_gap = "gap" in beat or "fixed" in beat
+            if has_receive == has_gap:
+                return ["note_value exchange uses receive, or fixed and gap, not both."]
+            if has_receive:
+                receive = _note_dollars(beat.get("receive"), 1, 6)
+                if receive is None or sum(receive) != sum(give):
+                    return ["note_value exchange receive notes must match the giving total."]
+                return []
+            fixed = _note_dollars(beat.get("fixed"), 0, 6)
+            gap = _note_dollars(beat.get("gap"), 1, 6)
+            if fixed is None or gap is None or sum(fixed) + sum(gap) != sum(give):
+                return ["note_value exchange gap must make the receiving tray match the giving total."]
+            return []
+        if part == "pay":
+            dollars, cents = _as_int(beat.get("dollars")), _as_int(beat.get("cents"))
+            pieces = _money_pieces(beat.get("pieces"), 6)
+            item = str(beat.get("item") or "book").strip()
+            if item not in _NOTE_ITEMS or dollars is None or cents is None or pieces is None:
+                return ["note_value pay needs a price and notes or coins that make that price."]
+            if not 0 <= dollars <= 1000 or not 0 <= cents <= 99:
+                return ["note_value pay price is 0 to 1000 dollars and 0 to 99 cents."]
+            if _piece_cents(pieces) != dollars * 100 + cents:
+                return ["note_value pay pieces must add up to the price."]
+            return []
+        return ["note_value part must be row, same, tag, tray, cents, record, exchange, or pay."]
 
     def labels(self, beat: dict, lang: str) -> dict:
         code = label_lang(lang)
@@ -6613,6 +6736,61 @@ class NoteValue(SceneKind):
             out["cent_words"] = words["cents"][(dollars, cents)]
             if beat.get("whole"):
                 out["whole"] = True
+        elif part == "tray":
+            dollars, cents = int(beat.get("dollars") or 0), int(beat.get("cents") or 0)
+            out["pieces"] = [list(piece) for piece in (_money_pieces(beat.get("pieces")) or ())]
+            out["dollars"] = dollars
+            out["cents"] = cents
+            out["total"] = f"${dollars}.{cents:02d}"
+        elif part == "cents":
+            coins = list(_coin_values(beat.get("coins")) or [])
+            out["coins"] = coins
+            suffix = words["cent_word"]
+            out["first"] = f"{coins[0]} {suffix}" if suffix == "cents" else f"{coins[0]}{suffix}"
+            if len(coins) >= 2 and coins[0] + coins[1] == 100:
+                out["hundred"] = f"100 {suffix}" if suffix == "cents" else f"100{suffix}"
+                out["dollar_one"] = words["dollar_one"]
+            else:
+                second = coins[1]
+                out["hundred"] = f"{second} {suffix}" if suffix == "cents" else f"{second}{suffix}"
+            out["rest"] = [
+                f"{value} {suffix}" if suffix == "cents" else f"{value}{suffix}"
+                for value in coins[2:]
+            ]
+        elif part == "record":
+            out["dollars"] = int(beat.get("dollars") or 0)
+            out["cents"] = int(beat.get("cents") or 0)
+            out["value"] = int(beat.get("value") or 0)
+            out["dollars_box"] = words["dollars_box"]
+            out["cents_box"] = words["cents_box"]
+        elif part == "exchange":
+            give = list(_note_dollars(beat.get("give"), 1, 6) or [])
+            out["give"] = give
+            out["give_name"] = words["give"]
+            out["receive_name"] = words["receive"]
+            out["same"] = words["same"]
+            if "receive" in beat:
+                out["receive"] = list(_note_dollars(beat.get("receive"), 1, 6) or [])
+            else:
+                fixed = list(_note_dollars(beat.get("fixed"), 0, 6) or [])
+                gap = list(_note_dollars(beat.get("gap"), 1, 6) or [])
+                out["fixed"] = fixed
+                out["gap"] = gap
+                out["count"] = str(len(gap))
+                shown = fixed + gap
+                out["sum_line"] = " + ".join(f"${value}" for value in shown) + f" = ${sum(shown)}"
+            if beat.get("aside") == "pay":
+                out["not_pay"] = words["not_pay"]
+        elif part == "pay":
+            dollars, cents = int(beat.get("dollars") or 0), int(beat.get("cents") or 0)
+            item = str(beat.get("item") or "book").strip()
+            out["item"] = item
+            out["item_name"] = words.get(item, item)
+            out["dollars"] = dollars
+            out["cents"] = cents
+            out["price"] = f"${dollars}.{cents:02d}"
+            out["pieces"] = [list(piece) for piece in (_money_pieces(beat.get("pieces")) or ())]
+            out["one_way"] = words["one_way"]
         return out
 
     def parameters(self, beat: dict) -> dict:
@@ -6635,6 +6813,37 @@ class NoteValue(SceneKind):
                 params["cents"] = cents
             if beat.get("whole"):
                 params["whole"] = True
+        elif part == "tray":
+            params["pieces"] = [list(piece) for piece in (_money_pieces(beat.get("pieces")) or ())]
+            dollars, cents = _as_int(beat.get("dollars")), _as_int(beat.get("cents"))
+            if dollars is not None:
+                params["dollars"] = dollars
+            if cents is not None:
+                params["cents"] = cents
+        elif part == "cents":
+            params["coins"] = list(_coin_values(beat.get("coins")) or [])
+        elif part == "record":
+            for key in ("dollars", "cents", "value"):
+                number = _as_int(beat.get(key))
+                if number is not None:
+                    params[key] = number
+        elif part == "exchange":
+            params["give"] = list(_note_dollars(beat.get("give"), 1, 6) or [])
+            if "receive" in beat:
+                params["receive"] = list(_note_dollars(beat.get("receive"), 1, 6) or [])
+            else:
+                params["fixed"] = list(_note_dollars(beat.get("fixed"), 0, 6) or [])
+                params["gap"] = list(_note_dollars(beat.get("gap"), 1, 6) or [])
+            if beat.get("aside") == "pay":
+                params["aside"] = "pay"
+        elif part == "pay":
+            params["item"] = str(beat.get("item") or "book").strip()
+            dollars, cents = _as_int(beat.get("dollars")), _as_int(beat.get("cents"))
+            if dollars is not None:
+                params["dollars"] = dollars
+            if cents is not None:
+                params["cents"] = cents
+            params["pieces"] = [list(piece) for piece in (_money_pieces(beat.get("pieces")) or ())]
         return params
 
 
@@ -6664,6 +6873,44 @@ def _note_cue(spec: dict) -> tuple | None:
         if spec.get("whole"):
             return picture + (True,)
         return picture
+    if part == "tray":
+        pieces = _money_pieces(spec.get("pieces"))
+        if pieces is None:
+            return None
+        return ("note", "tray", pieces, int(spec["dollars"]), int(spec["cents"]))
+    if part == "cents":
+        coins = _coin_values(spec.get("coins"))
+        if coins is None:
+            return None
+        return ("note", "cents", coins)
+    if part == "record":
+        return (
+            "note", "record",
+            int(spec["dollars"]), int(spec["cents"]), int(spec["value"]),
+        )
+    if part == "exchange":
+        give = _note_dollars(spec.get("give"), 1, 6)
+        if give is None:
+            return None
+        if "receive" in spec:
+            receive = _note_dollars(spec.get("receive"), 1, 6)
+            if receive is None:
+                return None
+            return ("note", "exchange", give, receive)
+        fixed = _note_dollars(spec.get("fixed"), 0, 6)
+        gap = _note_dollars(spec.get("gap"), 1, 6)
+        if fixed is None or gap is None:
+            return None
+        return ("note", "gap", give, fixed, gap)
+    if part == "pay":
+        pieces = _money_pieces(spec.get("pieces"), 6)
+        if pieces is None:
+            return None
+        return (
+            "note", "pay",
+            int(spec["dollars"]), int(spec["cents"]), pieces,
+            str(spec.get("item") or "book"),
+        )
     return None
 
 

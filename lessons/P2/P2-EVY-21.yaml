@@ -1,0 +1,184 @@
+# P2-EVY-21. Mirrors MathQuiz path money / lesson p2-countmoney.
+# Point to each note or coin once. Count on from the larger values.
+# The tray is $100, $20, $10, then $2, $1, 50 cents, 20 cents, 10 cents.
+# That total is $133.80. Fifty cents and fifty cents make 100 cents, one dollar.
+# Then 20 cents, 20 cents and 10 cents. No decimal total is written for those coins.
+# A $1000 note is recorded as 1000 dollars and 0 cents.
+# https://github.com/kochiuyu/mathquiz p2-money-data.js (id p2-countmoney).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-21
+title_en: Count notes and coins
+title_zh: 点算纸币与硬币
+title_zh_hk: 點算紙幣與硬幣
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: money
+  kind: note
+  grade: P2
+  seconds: 6
+  title_en: Count notes and coins
+  title_zh: 点算纸币与硬币
+  title_zh_hk: 點算紙幣與硬幣
+  s1_en: How do you count these notes and coins?
+  s1_zh: 这些纸币和硬币怎么点算？
+  s1_zh_hk: 呢啲紙幣同硬幣點樣點算呀？
+
+- id: tray
+  visual: animated
+  scene: note_value
+  part: tray
+  pieces:
+  - [note, 10000]
+  - [note, 2000]
+  - [note, 1000]
+  - [coin, 200]
+  - [coin, 100]
+  - [coin, 50]
+  - [coin, 20]
+  - [coin, 10]
+  dollars: 133
+  cents: 80
+  seconds: 11
+  title_en: Count the tray
+  title_zh: 点算这盘
+  title_zh_hk: 點算呢盤
+  s1_en: Point to each note once. Start with the larger notes.
+  s1_zh: 每张纸币指一次。从大的开始。
+  s1_zh_hk: 每張紙幣指一次。由大開始。
+  s2_en: Then point to each coin once.
+  s2_zh: 然后每枚硬币指一次。
+  s2_zh_hk: 跟住每隻硬幣指一次。
+  s3_en: The total is $133.80.
+  s3_zh: 总数是$133.80。
+  s3_zh_hk: 總數係$133.80。
+
+- id: cents
+  visual: animated
+  scene: note_value
+  part: cents
+  coins: [50, 50, 20, 20, 10]
+  seconds: 11
+  title_en: Count the cents
+  title_zh: 点算这些分
+  title_zh_hk: 點算呢啲分
+  s1_en: Start at 50 cents.
+  s1_zh: 先是50分。
+  s1_zh_hk: 先係50分。
+  s2_en: Now 100 cents. That is one dollar.
+  s2_zh: 现在是100分。那就是一元。
+  s2_zh_hk: 而家係100分。即係一蚊。
+  s3_en: Then 20 cents, 20 cents and 10 cents.
+  s3_zh: 接着是20分、20分和10分。
+  s3_zh_hk: 跟住係20分、20分同10分。
+
+- id: record
+  visual: animated
+  scene: note_value
+  part: record
+  dollars: 1000
+  cents: 0
+  value: 1000
+  seconds: 11
+  title_en: Write the boxes
+  title_zh: 写下两格
+  title_zh_hk: 寫低兩格
+  s1_en: This note is $1000.
+  s1_zh: 这张是$1000。
+  s1_zh_hk: 呢張係$1000。
+  s2_en: Write 1000 in the dollars box.
+  s2_zh: 元的格子写1000。
+  s2_zh_hk: 蚊嘅格寫1000。
+  s3_en: Write 0 in the cents box. Say it aloud first.
+  s3_zh: 分的格子写0。口头先数。
+  s3_zh_hk: 分嘅格寫0。開口先數。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Real money
+  kicker_zh: 用真钱
+  kicker_zh_hk: 用真錢
+  title_en: Count with an adult
+  title_zh: 和成人一起点
+  title_zh_hk: 同大人一齊點
+  step1_en: Point once
+  step1_zh: 指一次
+  step1_zh_hk: 指一次
+  step2_en: Larger first
+  step2_zh: 先大后小
+  step2_zh_hk: 先大後細
+  step3_en: Not this screen
+  step3_zh: 不是这个画面
+  step3_zh_hk: 唔係呢個畫面
+  s1_en: Count real notes and coins with an adult.
+  s1_zh: 和成人一起点真的纸币和硬币。
+  s1_zh_hk: 同大人一齊點真紙幣同真硬幣。
+  s2_en: Point to each piece once.
+  s2_zh: 每张每枚都指一次。
+  s2_zh_hk: 每張每隻都指一次。
+  s3_en: This screen is not that money.
+  s3_zh: 这个画面不是那些钱。
+  s3_zh_hk: 呢個畫面唔係嗰啲錢。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: money
+  shown: true
+  seconds: 12
+  title_en: Count notes and coins
+  title_zh: 点算纸币与硬币
+  title_zh_hk: 點算紙幣與硬幣
+  s1_en: Point once. Start with the larger values.
+  s1_zh: 每张每枚指一次。从大的开始。
+  s1_zh_hk: 每張每隻指一次。由大開始。
+  s2_en: 100 cents is one dollar.
+  s2_zh: 100分就是一元。
+  s2_zh_hk: 100分即係一蚊。
+  s3_en: This tray is $133.80.
+  s3_zh: 这盘是$133.80。
+  s3_zh_hk: 呢盤係$133.80。
+  s4_en: Write 1000 dollars and 0 cents.
+  s4_zh: 写下1000元和0分。
+  s4_zh_hk: 寫低1000蚊同0分。
+  cues:
+  - kind: note
+    part: tray
+    pieces:
+    - [note, 10000]
+    - [note, 2000]
+    - [note, 1000]
+    - [coin, 200]
+    - [coin, 100]
+    - [coin, 50]
+    - [coin, 20]
+    - [coin, 10]
+    dollars: 133
+    cents: 80
+  - kind: note
+    part: cents
+    coins: [50, 50, 20, 20, 10]
+  - kind: note
+    part: tray
+    pieces:
+    - [note, 10000]
+    - [note, 2000]
+    - [note, 1000]
+    - [coin, 200]
+    - [coin, 100]
+    - [coin, 50]
+    - [coin, 20]
+    - [coin, 10]
+    dollars: 133
+    cents: 80
+  - kind: note
+    part: record
+    dollars: 1000
+    cents: 0
+    value: 1000

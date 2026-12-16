@@ -2498,6 +2498,17 @@ def _scene_types() -> dict:
                     if best is None or float(block.width) < best[0]:
                         best = (float(block.width), block)
                 title = best[1]
+            # A Chinese note title such as 兑换$10、$20、$50及$100纸币 has no spaces.
+            # Break after a comma so each amount stays on one line. Titles that
+            # already fit, including every earlier money hook, never reach this.
+            text = str(raw or "")
+            if len(words) < 2 and "$" in text and any(mark in text for mark in "、，"):
+                marks = [index for index, ch in enumerate(text) if ch in "、，"]
+                cut = min(marks, key=lambda index: abs(index - len(text) / 2))
+                left = styled(text[:cut + 1], latin, cjk, 54)
+                right = styled(text[cut + 1:], latin, cjk, 54)
+                if str(text[cut + 1:]).strip():
+                    title = VGroup(left, right).arrange(DOWN, buff=0.08)
             if float(title.width) > cap > 0:
                 title.scale(cap / float(title.width))
             return title
@@ -2805,6 +2816,11 @@ def _scene_types() -> dict:
                 words = str(getattr(heading, "original_text", "") or getattr(heading, "text", "") or "")
                 if factor < 0.75 and " " in words:
                     heading = self._wrap_heading(words, latin, safe_w * 0.92, band * 0.9, floor_h)
+                elif factor < 0.75 and " " not in words and "$" in words and any(mark in words for mark in "、，"):
+                    heading = self._wrap_money_heading(
+                        words, getattr(heading, "font", latin),
+                        safe_w * 0.92, band * 0.9, floor_h,
+                    )
                 else:
                     heading.scale(factor)
             cx = (float(grid["left"]) + float(grid["right"])) / 2.0
@@ -2852,6 +2868,22 @@ def _scene_types() -> dict:
             line_h = float(best[1].height) * fit
             if line_h < floor_h and float(best[1].height) > 0:
                 fit = max(fit, floor_h / float(best[1].height))
+                if float(group.width) * fit > width:
+                    fit = width / float(group.width)
+            group.scale(fit)
+            return group
+
+        def _wrap_money_heading(self, text: str, font: str, width: float, height: float, floor_h: float):
+            """Break a long note title after a comma. Titles without $ and 、 never call this."""
+            marks = [index for index, ch in enumerate(text) if ch in "、，"]
+            cut = min(marks, key=lambda index: abs(index - len(text) / 2))
+            top = Text(text[:cut + 1], font=font, font_size=48, color=NAVY)
+            bot = Text(text[cut + 1:], font=font, font_size=48, color=NAVY)
+            group = VGroup(top, bot).arrange(DOWN, buff=0.08)
+            fit = min(width / float(group.width), height / float(group.height))
+            line_h = float(top.height) * fit
+            if line_h < floor_h and float(top.height) > 0:
+                fit = max(fit, floor_h / float(top.height))
                 if float(group.width) * fit > width:
                     fit = width / float(group.width)
             group.scale(fit)
@@ -7339,6 +7371,82 @@ def _scene_types() -> dict:
         else:
             board.spend(2)
 
+    def _reveal_money(board, title, picture):
+        """Same three holds as a note card, with a ring that points along a tray.
+
+        New money parts set the ring. ``row``, ``same``, and ``tag`` do not
+        call this, so their motion stays on ``_reveal_everyday``.
+        """
+        for mob in picture.vf_later:
+            if getattr(mob, "vf_stroke_only", False):
+                mob.set_stroke(opacity=0)
+            else:
+                mob.set_opacity(0)
+        last = list(getattr(picture, "vf_last", None) or [])
+        for mob in last:
+            if mob is None:
+                continue
+            if getattr(mob, "vf_stroke_only", False):
+                mob.set_stroke(opacity=0)
+            else:
+                mob.set_opacity(0)
+        ring = getattr(picture, "vf_ring", None)
+        if ring is not None:
+            ring.set_stroke(opacity=0)
+        # A cents picture settles this ring on the two coins that make a dollar.
+        # It replaces the walking ring, which would finish on the last coin.
+        settle = getattr(picture, "vf_ring_settle", None)
+        if settle is not None:
+            if getattr(settle, "vf_stroke_only", False):
+                settle.set_stroke(opacity=0)
+            else:
+                settle.set_opacity(0)
+        _place_shape(board, title, picture, grow=True)
+        board.vf_title = title
+        board.vf_picture = picture
+        visits = [
+            list(getattr(picture, "vf_visit", None) or []),
+            list(getattr(picture, "vf_visit_next", None) or []),
+            list(getattr(picture, "vf_visit_last", None) or []),
+        ]
+        fades = [[], list(picture.vf_later), [mob for mob in last if mob is not None]]
+        if ring is not None and visits[0]:
+            ring.move_to(visits[0][0])
+
+        def fade_of(group):
+            bits = []
+            for mob in group:
+                if getattr(mob, "vf_stroke_only", False):
+                    bits.append(mob.animate.set_stroke(opacity=1))
+                else:
+                    bits.append(mob.animate.set_opacity(1))
+            if not bits:
+                return None
+            if len(bits) == 1:
+                return bits[0]
+            return AnimationGroup(*bits)
+
+        for index in range(3):
+            moves = []
+            if ring is not None and index == 0 and visits[0]:
+                moves.append(lambda ring=ring: ring.animate.set_stroke(opacity=1))
+            group = fades[index]
+            if group:
+                moves.append(lambda group=list(group): fade_of(group))
+            if settle is not None and index == 1:
+                if ring is not None:
+                    moves.append(lambda ring=ring: ring.animate.set_stroke(opacity=0))
+                moves.append(lambda settle=settle: settle.animate.set_stroke(opacity=1))
+            start = 1 if index == 0 and visits[0] else 0
+            # Once the pair ring takes over, the walking ring does not move on.
+            if ring is not None and settle is None:
+                for item in visits[index][start:]:
+                    moves.append(lambda item=item, ring=ring: ring.animate.move_to(item))
+            if moves:
+                board.spend_each(index, [move for move in moves if move is not None])
+            else:
+                board.spend(index)
+
     def _shape_takeaway_cue(picture):
         from shape_draw import curved_line, flat_picture, join_picture, solid_picture, straight_line
 
@@ -7903,7 +8011,12 @@ def _scene_types() -> dict:
             def write(text, size=32, latin=latin, cjk=cjk):
                 return styled(str(text), latin, cjk, size)
 
-            _reveal_everyday(self, title, note_board(labels, write))
+            picture = note_board(labels, write)
+            part = str(labels.get("part") or "")
+            if part in {"tray", "cents", "record", "exchange", "pay"}:
+                _reveal_money(self, title, picture)
+            else:
+                _reveal_everyday(self, title, picture)
 
     class DayTime(_Board):
         """A clock, hour hops, a week, the months, or a calendar. Three spoken lines."""

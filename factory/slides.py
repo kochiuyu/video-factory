@@ -8,8 +8,10 @@ import json
 import math
 import os
 import re
+import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 
@@ -27,6 +29,14 @@ CONTENT_BOTTOM = H - 156
 # Set only while painting a lesson with slide_style: focus. Default renders
 # never set it, so content still ends at CONTENT_BOTTOM.
 _FOCUS: ContextVar[bool] = ContextVar("vf_focus_layout", default=False)
+_SLIDE_BEAT: ContextVar[str] = ContextVar("vf_slide_beat", default="")
+_SLIDE_LANG: ContextVar[str] = ContextVar("vf_slide_lang", default="")
+_SLIDE_SECOND: ContextVar[str] = ContextVar("vf_slide_second", default="")
+_FIT_SINK: ContextVar[list | None] = ContextVar("vf_landscape_fit_warnings", default=None)
+# Slide paints run on a pool that does not copy context. The stack is the
+# sink those workers append to. The context var is the same list on this thread.
+_FIT_SINK_STACK: list[list[str]] = []
+_FIT_LOCK = threading.Lock()
 
 SCALE = {
     "kicker": 28, "footer": 22, "title": 96, "hook": 160, "subtitle": 44,
@@ -36,6 +46,32 @@ SCALE = {
 DUAL = {
     "title": (72, 38), "hook": (100, 50), "claim": (46, 30),
     "body": (44, 32), "caption": (34, 26), "formula": (60, 34), "unit": (36, 26),
+}
+# Readable floors on a 1920×1080 slide. Each value is an existing landscape
+# type size. The fitter still returns the smaller face it returns today.
+# A warning is recorded only when that face is under the floor for the role.
+LANDSCAPE_FLOORS = {
+    "title": 64,            # SCALE["claim"]; section titles target 96/84 and may draw at 48
+    "title_sub": 32,        # DUAL["body"][1]; a dual title's second line targets 38 and may draw at 22
+    "hook": 88,             # single-language title card minimum; target SCALE["hook"] 160
+    "hook_bilingual": 64,   # two-line bilingual hook primary minimum
+    "hook_sub": 32,         # two-line bilingual hook secondary minimum
+    "claim": 32,            # DUAL["body"][1]; steps and takeaways target 64 and may draw at 24
+    "body": 32,             # DUAL["body"][1]; columns and examples target 84/72 and may draw at 26
+    "formula": 48,          # section-title minimum; a formula panel targets 84 and may draw at 36
+    "number": 96,           # SCALE["title"]; a key number targets 160 and may draw at 64
+    "unit": 28,             # SCALE["kicker"]; units target 44 and stop at 28
+    "caption": 28,          # SCALE["kicker"]; captions target 44 and may draw at 24
+    "still_title": 32,      # compact still-title minimum, also DUAL["body"][1]
+}
+_SECONDARY_OF = {
+    "title": "title_sub",
+    "hook": "hook_sub",
+    "hook_bilingual": "hook_sub",
+    "number": "unit",
+    "formula": "caption",
+    "claim": "caption",
+    "body": "caption",
 }
 
 FONT_LATIN = latin_regular()
@@ -704,11 +740,65 @@ def _equations_fit(draw, text: str, size: int, max_w: int, bold: bool) -> bool:
     return True
 
 
-def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h=None):
+def _secondary_role(role: str | None) -> str | None:
+    return _SECONDARY_OF.get(role or "")
+
+
+# Second line of a bilingual title or hook. Other roles name the slide language.
+_PAIR_SECONDARY = frozenset({"title_sub", "hook_sub"})
+
+
+def _fit_language(role: str) -> str:
+    if role in _PAIR_SECONDARY:
+        return _SLIDE_SECOND.get() or _SLIDE_LANG.get() or "?"
+    return _SLIDE_LANG.get() or "?"
+
+
+def _record_landscape_fit(role: str | None, size: int, lang: str | None = None) -> None:
+    """Note a landscape face that is under its readable floor. The face is unchanged."""
+    if not role:
+        return
+    floor = LANDSCAPE_FLOORS.get(role)
+    if floor is None or int(size) >= int(floor):
+        return
+    sink = _FIT_SINK.get()
+    if sink is None and _FIT_SINK_STACK:
+        sink = _FIT_SINK_STACK[-1]
+    if sink is None:
+        return
+    message = (
+        f"landscape fit: beat={_SLIDE_BEAT.get() or '?'} "
+        f"lang={lang or _fit_language(role)} role={role} size={int(size)} "
+        f"below readable floor {int(floor)}"
+    )
+    with _FIT_LOCK:
+        if message not in sink:
+            sink.append(message)
+
+
+@contextmanager
+def capture_landscape_fit_warnings():
+    """Collect landscape fit warnings from renders on this thread and its workers."""
+    sink: list[str] = []
+    _FIT_SINK_STACK.append(sink)
+    token = _FIT_SINK.set(sink)
+    try:
+        yield sink
+    finally:
+        _FIT_SINK.reset(token)
+        _FIT_SINK_STACK.pop()
+
+
+def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h=None, *, role=None):
     text = sanitize(text or "")
     size = max(12, int(size))
     floor = max(18, int(min_size))
     best = font_for(text, floor, bold=bold)
+
+    def finish(font):
+        _record_landscape_fit(role, int(getattr(font, "size", size) or size))
+        return font
+
     while size >= floor:
         font = font_for(text, size, bold=bold)
         lines = wrap(draw, text, font, max_w, bold=bold)
@@ -716,15 +806,15 @@ def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h
         tall = int(size * 1.18) * max(1, len(lines))
         if widest <= max_w and len(lines) <= max_lines and (max_h is None or tall <= max_h):
             if _equations_fit(draw, text, size, max_w, bold):
-                return font
+                return finish(font)
             lo = max(floor, int(size * _EQ_SHRINK))
             for alt in range(size - 2, lo - 1, -2):
                 if _equations_fit(draw, text, alt, max_w, bold):
-                    return font_for(text, alt, bold=bold)
-            return font
+                    return finish(font_for(text, alt, bold=bold))
+            return finish(font)
         best = font
         size -= 2
-    return best
+    return finish(best)
 
 
 def new_canvas(theme: dict):
@@ -756,7 +846,7 @@ def _mostly_cjk(text: str) -> bool:
     return sum(1 for ch in chars if "\u4e00" <= ch <= "\u9fff") * 3 >= len(chars)
 
 
-def _center(draw, box, text, font, fill, bold: bool = True):
+def _center(draw, box, text, font, fill, bold: bool = True, *, role=None):
     x0, y0, x1, y1 = box
     max_w = max(40, int(x1 - x0))
     box_h = max(40, int(y1 - y0))
@@ -772,6 +862,7 @@ def _center(draw, box, text, font, fill, bold: bool = True):
             lines = [body]
         else:
             lines = wrap(draw, body, font_for(body, size, bold), max_w, bold=bold) or [body]
+        _record_landscape_fit(role, size)
         line_h = int(size * 1.18)
         total = line_h * len(lines)
         ty = y0 + max(0, (box_h - total) / 2)
@@ -783,13 +874,22 @@ def _center(draw, box, text, font, fill, bold: bool = True):
             ty += line_h
         return
     given = int(getattr(font, "size", 24) or 24)
+    # A bilingual line is capped at the claim pair. That cap is the designed
+    # size, so a face that still fits there is not a shrink under the floor.
     main = min(given, DUAL["claim"][0])
     sub = max(18, min(DUAL["claim"][1], int(main * 0.72)))
     p_font = fit_font(draw, primary, main, max_w, bold=True, min_size=24, max_lines=2)
-    main = int(getattr(p_font, "size", main) or main)
+    main_drawn = int(getattr(p_font, "size", main) or main)
+    if main_drawn < main:
+        _record_landscape_fit(role, main_drawn)
+    main = main_drawn
     p_lines = wrap(draw, primary, p_font, max_w, bold=True) or [primary]
     s_font = fit_font(draw, secondary, sub, max_w, bold=False, min_size=18, max_lines=2)
-    sub = int(getattr(s_font, "size", sub) or sub)
+    sub_drawn = int(getattr(s_font, "size", sub) or sub)
+    if sub_drawn < sub:
+        second_lang = _SLIDE_SECOND.get() or _SLIDE_LANG.get() or "?"
+        _record_landscape_fit(_secondary_role(role), sub_drawn, lang=second_lang)
+    sub = sub_drawn
     s_lines = wrap(draw, secondary, s_font, max_w, bold=False) or [secondary]
     p_lh = int(main * max(1.12, _line_factor(primary) - 0.04))
     block = p_lh * len(p_lines) + 10 + int(sub * 1.08) * len(s_lines)
@@ -859,7 +959,7 @@ def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
     bar_gap = 22
     if not secondary:
         cap = 84 if any(is_cjk(ch) for ch in primary) else SCALE["title"]
-        f = fit_font(draw, primary, cap, max_w, bold=True, min_size=48, max_lines=1)
+        f = fit_font(draw, primary, cap, max_w, bold=True, min_size=48, max_lines=1, role="title")
         size = int(getattr(f, "size", cap) or cap)
         lines = (wrap(draw, primary, f, max_w, bold=True) or [sanitize(primary)])[:1]
         line_h = int(size * _line_factor(primary))
@@ -867,11 +967,11 @@ def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
         sub_lines, sub_size = [], 0
     else:
         main, sub = DUAL["title"]
-        pf = fit_font(draw, primary, main, max_w, bold=True, min_size=40, max_lines=1)
+        pf = fit_font(draw, primary, main, max_w, bold=True, min_size=40, max_lines=1, role="title")
         main = int(getattr(pf, "size", main) or main)
         lines = (wrap(draw, primary, pf, max_w, bold=True) or [sanitize(primary)])[:1]
         sub_cap = min(sub, int(main * 0.48))
-        sf = fit_font(draw, secondary, sub_cap, max_w, bold=False, min_size=22, max_lines=1)
+        sf = fit_font(draw, secondary, sub_cap, max_w, bold=False, min_size=22, max_lines=1, role="title_sub")
         sub_size = int(getattr(sf, "size", sub_cap) or sub_cap)
         sub_lines = (wrap(draw, secondary, sf, max_w, bold=False) or [sanitize(secondary)])[:1]
         size = main
@@ -1015,15 +1115,15 @@ def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
     # Measure the block, then center it vertically on the slide.
     if secondary:
         # One line as large as 140 / 64 when it fits; otherwise the old two-line fit.
-        pf = fit_font(draw, primary, 140, max_w, True, 100, 1)
+        pf = fit_font(draw, primary, 140, max_w, True, 100, 1, role="hook_bilingual")
         if len(wrap(draw, primary, pf, max_w, True) or [primary]) > 1 or mixed_length(draw, primary, int(getattr(pf, "size", 100)), True) > max_w:
-            pf = fit_font(draw, primary, DUAL["hook"][0], max_w, True, 64, 2)
+            pf = fit_font(draw, primary, DUAL["hook"][0], max_w, True, 64, 2, role="hook_bilingual")
         main = int(getattr(pf, "size", 100) or 100)
         p_lines = wrap(draw, primary, pf, max_w, True) or [primary]
         sub_cap = max(DUAL["hook"][1], min(64, int(main * 0.46)))
-        sf = fit_font(draw, secondary, sub_cap, max_w, False, 40, 1)
+        sf = fit_font(draw, secondary, sub_cap, max_w, False, 40, 1, role="hook_sub")
         if mixed_length(draw, secondary, int(getattr(sf, "size", 40)), False) > max_w:
-            sf = fit_font(draw, secondary, DUAL["hook"][1], max_w, False, 32, 2)
+            sf = fit_font(draw, secondary, DUAL["hook"][1], max_w, False, 32, 2, role="hook_sub")
         sub = int(getattr(sf, "size", 40) or 40)
         s_lines = wrap(draw, secondary, sf, max_w, False) or [secondary]
         block = 0
@@ -1047,7 +1147,7 @@ def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
             draw_mixed(draw, ((W - tw) / 2, top), ln, sub, theme["muted"], False)
             top += int(sub * 1.06)
     else:
-        font = fit_font(draw, primary, SCALE["hook"], max_w, True, 88, 3)
+        font = fit_font(draw, primary, SCALE["hook"], max_w, True, 88, 3, role="hook")
         size = int(getattr(font, "size", SCALE["hook"]) or SCALE["hook"])
         lines = wrap(draw, primary, font, max_w, True) or [primary]
         block = 0
@@ -1114,6 +1214,7 @@ def _paint_formula_lines(draw, box, lines: list[str], fill, sub_lines=None, sub_
         if (total <= box_h and widest <= max_w) or size <= floor:
             break
         size -= 2
+    _record_landscape_fit("formula", size)
     ty = y0 + max(0, (box_h - total) / 2)
     for ln in p_rows:
         tw = mixed_length(draw, ln, size, True)
@@ -1147,7 +1248,7 @@ def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> No
     _tag(draw, 108, box_y + 28, tag, theme)
     reveal = bool(gloss) and (second or _show(stage, 2))
     gtxt = (gloss if not (second and gloss_other) else gloss + "\n" + gloss_other) if gloss else ""
-    g_lay = _block_layout(draw, gtxt, W - 240, 150, 40 if gloss_other else 44, 24, 0.7, 2) if gtxt else None
+    g_lay = _block_layout(draw, gtxt, W - 240, 150, 40 if gloss_other else 44, 24, 0.7, 2, role="caption") if gtxt else None
     gloss_band = (g_lay["h"] + 48) if (reveal and g_lay) else 28
     inner_bottom = box_y + box_h - gloss_band
     tex, tex2 = localized_tex(beat, code, second)
@@ -1191,7 +1292,7 @@ def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> No
             _paint_formula_lines(draw, box, lines, theme["bg"], sub_lines=sub, sub_fill=theme["gold"])
         else:
             ff = fit_font(draw, body, 84, W - 220, True, 36, 4, max(80, inner_bottom - box_y - 80))
-            _center(draw, box, body, ff, theme["bg"])
+            _center(draw, box, body, ff, theme["bg"], role="formula")
     if reveal and g_lay:
         draw.line([(160, inner_bottom), (W - 160, inner_bottom)], fill=theme["gold"], width=2)
         _paint_block(draw, (120, inner_bottom + 8, W - 120, box_y + box_h - 16), g_lay, theme["gold"], theme["bg"])
@@ -1285,12 +1386,17 @@ def _is_cjk_text(text: str) -> bool:
     return any(is_cjk(ch) for ch in (text or ""))
 
 
-def _block_layout(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_lines=3, sub_max_lines=2, bold=True, _shrinking=False):
+def _block_layout(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_lines=3, sub_max_lines=2, bold=True, _shrinking=False, *, role=None):
     """Largest primary size <= cap whose wrapped block (primary, then the second
     language below at sub_ratio) fits max_w x max_h. Returns a layout dict."""
     primary, secondary = _split_pair(text)
     primary = sanitize(primary or "")
     size = max(floor, int(cap))
+
+    def finish(lay):
+        if not _shrinking:
+            _record_landscape_fit(role, int(lay["size"]))
+        return lay
     while True:
         ssz = max(16, int(size * sub_ratio)) if secondary else 0
         p_lines = wrap(draw, primary, font_for(primary, size, bold), max_w, bold) or ([primary] if primary else [])
@@ -1308,7 +1414,7 @@ def _block_layout(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_l
                 if _equations_fit(draw, primary, alt, max_w, bold) and (not secondary or _equations_fit(draw, secondary, a_ssz, max_w, False)):
                     trial = _block_layout(draw, text, max_w, max_h, alt, alt, sub_ratio, max_lines, sub_max_lines, bold, _shrinking=True)
                     if trial["w"] <= max_w and trial["h"] <= max_h:
-                        return trial
+                        return finish(trial)
                     break
         if ok or size <= floor:
             lay = {"size": size, "ssz": ssz, "p": p_lines, "s": s_lines, "p_lh": p_lh, "s_lh": s_lh, "gap": gap, "h": h, "w": widest, "bold": bold}
@@ -1319,8 +1425,8 @@ def _block_layout(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_l
                 for alt in range(size - 2, lo - 1, -2):
                     trial = _block_layout(draw, text, max_w, max_h, alt, alt, sub_ratio, len(p_lines) - 1, sub_max_lines, bold, _shrinking=True)
                     if len(trial["p"]) < len(p_lines) and trial["w"] <= max_w and trial["h"] <= max_h:
-                        return trial
-            return lay
+                        return finish(trial)
+            return finish(lay)
         size -= 2
 
 
@@ -1341,7 +1447,7 @@ def _paint_block(draw, box, lay, fill, sub_fill=None, align="center", valign="ce
         ty += lay["s_lh"]
 
 
-def _shared_layouts(draw, texts, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines=2, bold=True):
+def _shared_layouts(draw, texts, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines=2, bold=True, role=None):
     """Fit every text, then lay all of them out at the smallest fitted size so
     sibling panels share one type size."""
     lays = [_block_layout(draw, t, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines, bold) if t else None for t in texts]
@@ -1349,7 +1455,7 @@ def _shared_layouts(draw, texts, max_w, max_h, cap, floor, sub_ratio, max_lines,
     if not sizes:
         return lays, 0
     common = min(sizes)
-    lays = [_block_layout(draw, t, max_w, max_h, common, floor, sub_ratio, max_lines, sub_max_lines, bold) if t else None for t in texts]
+    lays = [_block_layout(draw, t, max_w, max_h, common, floor, sub_ratio, max_lines, sub_max_lines, bold, role=role) if t else None for t in texts]
     return lays, max(l["h"] for l in lays if l)
 
 
@@ -1371,7 +1477,7 @@ def render_two_column(draw, beat, code, y, theme, stage=None, second=None) -> No
     dual = bool(second)
     cap, floor = (72, 28) if dual else (84, 32)
     cap = _body_cap(theme, cap, dual)
-    lays, block = _shared_layouts(draw, [left_full, right_full], inner_w, int((avail - 72) * 0.72), cap, floor, 0.62, 3, bold=_body_bold(theme))
+    lays, block = _shared_layouts(draw, [left_full, right_full], inner_w, int((avail - 72) * 0.72), cap, floor, 0.62, 3, bold=_body_bold(theme), role="body")
     panel_h = _tight_height(block, avail, 380, 0.56)
     top = box_y + int((avail - panel_h) * 0.4)
     bot = top + panel_h
@@ -1411,7 +1517,7 @@ def render_takeaway(draw, beat, code, y, theme, stage=None, second=None) -> None
     dual = bool(second)
     cap, floor = (60, 28) if dual else (68, 32)
     cap = _body_cap(theme, cap, dual)
-    lays, block = _shared_layouts(draw, questions, text_r - text_l, full - 40, cap, floor, 0.66, 2, bold=_body_bold(theme))
+    lays, block = _shared_layouts(draw, questions, text_r - text_l, full - 40, cap, floor, 0.66, 2, bold=_body_bold(theme), role="claim")
     hbox = _tight_height(block, full, 200, 0.6)
     total = hbox * k + gap * (k - 1)
     start = box_y + int((avail - total) * 0.4)
@@ -1491,7 +1597,7 @@ def render_example(draw, beat, code, y, theme, stage=None, second=None) -> None:
     dual = bool(second)
     cap, floor = (56, 26) if dual else (64, 28)
     cap = _body_cap(theme, cap, dual)
-    lays, block = _shared_layouts(draw, [setup, result], inner_w, half - 62 - 26, cap, floor, 0.64, 3, bold=_body_bold(theme))
+    lays, block = _shared_layouts(draw, [setup, result], inner_w, half - 62 - 26, cap, floor, 0.64, 3, bold=_body_bold(theme), role="body")
     card_h = _tight_height(block, half, 210, 0.62, 62)
     total = 2 * card_h + gap
     start = box_y + int((avail - total) * 0.4)
@@ -1514,7 +1620,7 @@ def render_three_column(draw, beat, code, y, theme, stage=None, second=None) -> 
     dual = bool(second)
     cap, floor = (56, 26) if dual else (64, 28)
     cap = _body_cap(theme, cap, dual)
-    lays, block = _shared_layouts(draw, cols, inner_w, avail - 100 - 40, cap, floor, 0.66, 5, bold=_body_bold(theme))
+    lays, block = _shared_layouts(draw, cols, inner_w, avail - 100 - 40, cap, floor, 0.66, 5, bold=_body_bold(theme), role="body")
     panel_h = _tight_height(block, avail, 400, 0.62, 100)
     top = box_y + int((avail - panel_h) * 0.4)
     fills = (theme["navy"], theme["ink"], theme["emerald"])
@@ -1539,13 +1645,13 @@ def render_big_number(draw, beat, code, y, theme, stage=None, second=None) -> No
     tag = {"en": "KEY NUMBER", "zh": "关键数字", "zh_hk": "關鍵數字"}.get(code, "KEY NUMBER")
     _tag(draw, 108, box_y + 28, tag, theme)
     nf = fit_font(draw, number or "", SCALE["number"], W - 240, True, 64, 1)
-    _center(draw, (100, box_y + 80, W - 100, box_y + box_h - 160), number or "", nf, theme["bg"])
+    _center(draw, (100, box_y + 80, W - 100, box_y + box_h - 160), number or "", nf, theme["bg"], role="number")
     if unit:
         uf = fit_font(draw, unit, SCALE["unit"], W - 240, True, 28, 1)
-        _center(draw, (100, box_y + box_h - 150, W - 100, box_y + box_h - 90), unit, uf, theme["gold"])
+        _center(draw, (100, box_y + box_h - 150, W - 100, box_y + box_h - 90), unit, uf, theme["gold"], role="unit")
     if cap:
         cf = fit_font(draw, cap, SCALE["caption"], W - 240, False, 24, 2)
-        _center(draw, (100, box_y + box_h - 88, W - 100, box_y + box_h - 24), cap, cf, theme["white"], bold=False)
+        _center(draw, (100, box_y + box_h - 88, W - 100, box_y + box_h - 24), cap, cf, theme["white"], bold=False, role="caption")
 
 
 def _agenda_items(beat, code, second=None) -> list[str]:
@@ -1559,7 +1665,7 @@ def _agenda_items(beat, code, second=None) -> list[str]:
 
 def _big_title_block(draw, primary, secondary, theme, top: int) -> int:
     """Left-aligned unit title with its second language below. Returns the next y."""
-    font = fit_font(draw, primary, 92, W - 200, True, 56, 2)
+    font = fit_font(draw, primary, 92, W - 200, True, 56, 2, role="title")
     size = int(getattr(font, "size", 92) or 92)
     line_h = int(size * _line_factor(primary))
     for ln in wrap(draw, primary, font, W - 200, True) or [primary]:
@@ -1567,7 +1673,7 @@ def _big_title_block(draw, primary, secondary, theme, top: int) -> int:
         top += line_h
     if secondary:
         sub = secondary.split("\n", 1)[0]
-        sf = fit_font(draw, sub, 40, W - 200, False, 26, 1)
+        sf = fit_font(draw, sub, 40, W - 200, False, 26, 1, role="title_sub")
         ssz = int(getattr(sf, "size", 40) or 40)
         top += 10
         draw_mixed(draw, (80, top), sub, ssz, theme["muted"], False)
@@ -1611,7 +1717,7 @@ def render_module_close(draw, beat, lesson, code, theme, second=None) -> None:
     if claim:
         _panel(draw, (64, top + 30, W - 64, top + 230), theme["navy"], theme)
         cf = fit_font(draw, claim, 52, W - 180, True, 32, 3)
-        _center(draw, (100, top + 50, W - 100, top + 210), claim, cf, theme["white"])
+        _center(draw, (100, top + 50, W - 100, top + 210), claim, cf, theme["white"], role="claim")
         top += 250
     if nxt:
         label = field2(beat, "next_label", code, second) or {"en": "NEXT", "zh": "下一讲", "zh_hk": "下一講"}.get(code, "NEXT")
@@ -1683,7 +1789,7 @@ def render_calculation(draw, items, y, theme, stage) -> None:
             shown = strip_step_number(text)
             layout = _block_layout(
                 draw, shown, right - left - 88, max(36, row_h - 20),
-                64 if result else 46, 24, 0.68, 2, 1,
+                64 if result else 46, 24, 0.68, 2, 1, role="body",
             )
             if layout:
                 _paint_block(
@@ -1718,7 +1824,7 @@ def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
             draw.rounded_rectangle([x0, box_y, x0 + width, box_y + box_h], radius=20, fill=fills[i % 3])
             draw.rectangle([x0, box_y, x0 + 14, box_y + box_h], fill=theme["gold"])
             if text and _show(stage, i + 1):
-                _center(draw, (x0 + 28, box_y + 36, x0 + width - 20, box_y + box_h - 24), text, fonts[i], theme["white"])
+                _center(draw, (x0 + 28, box_y + 36, x0 + width - 20, box_y + box_h - 24), text, fonts[i], theme["white"], role="claim")
         return
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
@@ -1760,6 +1866,7 @@ def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
             p_sz = base
             while p_sz > 24 and mixed_length(draw, primary, p_sz, body_bold) > max_w:
                 p_sz -= 2
+            _record_landscape_fit("claim", p_sz)
             s_sz = max(20, int(base * 0.72))
             while secondary and s_sz > 18 and mixed_length(draw, secondary, s_sz, False) > max_w:
                 s_sz -= 2
@@ -5829,7 +5936,7 @@ def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
     y = top
     if primary:
         cap = 50 if any(is_cjk(ch) for ch in primary) else 56
-        font = fit_font(draw, primary, cap, max_w, bold=True, min_size=32, max_lines=2)
+        font = fit_font(draw, primary, cap, max_w, bold=True, min_size=32, max_lines=2, role="still_title")
         size = int(getattr(font, "size", cap) or cap)
         lines = (wrap(draw, primary, font, max_w, True) or [sanitize(primary)])[:2]
         line_h = int(size * _line_factor(primary))
@@ -6075,6 +6182,7 @@ def render_beat(beat, lesson, index, n, lang_labels="en", theme=None, stage=None
     theme = theme or load_theme(None)
     focus = str(lesson.get("slide_style") or "").strip().lower() == "focus"
     token = _FOCUS.set(focus)
+    beat_token = lang_token = second_token = None
     try:
         if focus:
             theme = {**theme, "focus_layout": True, "blobs": False, "corner": False}
@@ -6084,6 +6192,9 @@ def render_beat(beat, lesson, index, n, lang_labels="en", theme=None, stage=None
         second = label_code(second_lang) if second_lang else None
         if second == code:
             second = None
+        beat_token = _SLIDE_BEAT.set(str(beat.get("id") or ""))
+        lang_token = _SLIDE_LANG.set(code or "")
+        second_token = _SLIDE_SECOND.set(second or "")
         if visual in WHATIS_VISUALS:
             render_whatis(draw, beat, lesson, visual, code, theme, second, index, n, stage)
             return img
@@ -6126,7 +6237,39 @@ def render_beat(beat, lesson, index, n, lang_labels="en", theme=None, stage=None
             render_formula(draw, beat, code, y, theme, stage=None if not stage else stage, second=second)
         return img
     finally:
+        if second_token is not None:
+            _SLIDE_SECOND.reset(second_token)
+        if lang_token is not None:
+            _SLIDE_LANG.reset(lang_token)
+        if beat_token is not None:
+            _SLIDE_BEAT.reset(beat_token)
         _FOCUS.reset(token)
+
+
+def measure_landscape_fit(lesson, theme, code, second=None, durations=None, force: bool = False) -> None:
+    """Paint each beat in memory so a reused slide folder still records fit warnings.
+
+    Nothing is written. Pass durations to include the same staged stills a fresh
+    paint would write. The faces are the ones that paint would draw.
+    """
+    theme = theme or load_theme(None)
+    beats = lesson.get("beats") or []
+    n = len(beats)
+    for i, beat in enumerate(beats, start=1):
+        if str(beat.get("visual") or "") == "animated":
+            continue
+        render_beat(beat, lesson, i, n, lang_labels=code, theme=theme, second_lang=second)
+        if durations is None:
+            continue
+        dur = float(durations[i - 1]) if i - 1 < len(durations) else float(beat.get("seconds") or 20)
+        plan = stage_plan(beat, dur, force=force)
+        if plan == [0]:
+            continue
+        for st in plan:
+            render_beat(
+                beat, lesson, i, n, lang_labels=code, theme=theme,
+                stage=st, second_lang=second,
+            )
 
 
 def _paint_one(args):

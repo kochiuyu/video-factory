@@ -83,8 +83,10 @@ from preview import render_caption_previews  # noqa: E402
 from pdfexport import export_preview_pdfs  # noqa: E402
 from slides import (  # noqa: E402
     apply_theme_fonts,
+    capture_landscape_fit_warnings,
     lesson_stamp,
     list_slide_pngs,
+    measure_landscape_fit,
     render_lesson_slides,
     slice_durations,
     stage_plan,
@@ -734,33 +736,43 @@ def _assemble_lesson(
         slide_dir = out_dir / "slides" / folder
         stamp = lesson_stamp(lesson, theme, code, second, stage_cards)
         fold_t0 = time.perf_counter()
-        if stamp_matches(slide_dir, stamp):
-            slide_sets[(code, second)] = list_slide_pngs(slide_dir)
-            print("slides: reuse", slide_dir, f"({len(slide_sets[(code, second)])} png)")
-            print(f"progress: slides {slide_i}/{len(codes)} {folder} reuse")
-            print(f"timing: slides {folder} {fmt_duration(time.perf_counter() - fold_t0)}")
-            continue
-        slide_sets[(code, second)] = render_lesson_slides(
-            lesson,
-            slide_dir,
-            label_lang=code,
-            theme=theme,
-            second_lang=second,
-        )
-        if stage_cards:
-            write_stage_slides(
-                lesson,
-                slide_dir,
-                code,
-                preview_holds,
-                theme=theme,
-                force=True,
-                second_lang=second,
-            )
-        write_stamp(slide_dir, stamp)
-        print("slides:", slide_dir, "bilingual" if second else "single")
-        print(f"progress: slides {slide_i}/{len(codes)} {folder}")
-        print(f"timing: slides {folder} {fmt_duration(time.perf_counter() - fold_t0)}")
+        with capture_landscape_fit_warnings() as fit_warnings:
+            if stamp_matches(slide_dir, stamp):
+                slide_sets[(code, second)] = list_slide_pngs(slide_dir)
+                measure_landscape_fit(
+                    lesson, theme, code, second,
+                    durations=preview_holds if stage_cards else None,
+                    force=True,
+                )
+                print("slides: reuse", slide_dir, f"({len(slide_sets[(code, second)])} png)")
+                print(f"progress: slides {slide_i}/{len(codes)} {folder} reuse")
+                print(f"timing: slides {folder} {fmt_duration(time.perf_counter() - fold_t0)}")
+            else:
+                slide_sets[(code, second)] = render_lesson_slides(
+                    lesson,
+                    slide_dir,
+                    label_lang=code,
+                    theme=theme,
+                    second_lang=second,
+                )
+                if stage_cards:
+                    write_stage_slides(
+                        lesson,
+                        slide_dir,
+                        code,
+                        preview_holds,
+                        theme=theme,
+                        force=True,
+                        second_lang=second,
+                    )
+                write_stamp(slide_dir, stamp)
+                print("slides:", slide_dir, "bilingual" if second else "single")
+                print(f"progress: slides {slide_i}/{len(codes)} {folder}")
+                print(f"timing: slides {folder} {fmt_duration(time.perf_counter() - fold_t0)}")
+        for warning in fit_warnings:
+            print("warn:", warning)
+            if report:
+                report.warn(warning)
     slides = slide_sets[codes[0]]
     jobs_path = write_narration_pack(lesson, out_dir)
     print("narration jobs:", jobs_path)

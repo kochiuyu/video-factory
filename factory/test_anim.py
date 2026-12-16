@@ -12205,6 +12205,49 @@ class PictogramLessonTest(unittest.TestCase):
                 self.assertTrue(getattr(key, "vf_key_example", False), name)
                 self.assertNotIn(key, symbols, name)
 
+    def test_column_name_highlight_leaves_a_gap(self):
+        """The Pencil box stays on that name. It must not meet Book."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import config, tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+        lesson = load_lesson(P2 / "P2-EVY-27.yaml")
+        beat = next(item for item in lesson["beats"] if item["id"] == "columns")
+        frames = (("en", 1920, 1080), ("zh", 1920, 1080), ("zh_hk", 1920, 1080),
+                  ("en", 1080, 1920), ("zh", 1080, 1920), ("zh_hk", 1080, 1920))
+        for lang, w, h in frames:
+            spec = scene_spec(beat, lang)
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.25] * step_count(beat))
+                scene.render(preview=False)
+                picture = scene.vf_picture
+                labels = list(picture.vf_cat_labels)
+                focus = int(beat["focus"])
+                owner = labels[focus]
+                ring = next(mob for mob in picture.vf_rings if getattr(mob, "vf_owner", None) is owner)
+                nxt = labels[focus + 1]
+                unit = float(config.pixel_height) / float(config.frame_height)
+                # The stroke sits outside the path. Count it, or the box looks closer.
+                stroke = float(getattr(ring, "stroke_width", 0) or 0) / 2.0
+                gap = (float(nxt.get_left()[0]) - float(ring.get_right()[0])) * unit - stroke
+                cover = (
+                    float(ring.get_left()[0]) < float(owner.get_left()[0])
+                    and float(ring.get_right()[0]) > float(owner.get_right()[0])
+                )
+            self.assertTrue(cover, (lang, w))
+            # The old box reached the next name. A few pixels of cream must remain.
+            self.assertGreaterEqual(gap, 8.0, (lang, w, round(gap, 1)))
+
 
 if __name__ == "__main__":
     unittest.main()

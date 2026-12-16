@@ -164,11 +164,16 @@ def _ring(target, pad: float = 0.05):
 
 
 def _frame_ring(target, pad: float):
-    """A box around a word. A circle would cover the row beside a long label."""
+    """A box around one category name, with room before the next name.
+
+    A circle would cover the row beside a long label. The box uses the word's
+    own width plus the pad. An extra fixed margin reached the next name on a
+    vertical chart, where Pencil and Book sit side by side.
+    """
     from manim import RoundedRectangle
 
     rect = RoundedRectangle(
-        width=float(target.width) + pad * 2 + 0.2,
+        width=float(target.width) + pad * 2,
         height=float(target.height) + pad * 2,
         corner_radius=0.06,
         color=GREEN,

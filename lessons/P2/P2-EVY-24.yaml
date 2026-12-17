@@ -1,0 +1,147 @@
+# P2-EVY-24. Mirrors MathQuiz path pictograms / lesson p2-sortdata.
+# Model object cards, not a class survey. Counts are 3 pencils, 2 books, 4 balls.
+# https://github.com/kochiuyu/mathquiz p2-pictograms-data.js (id p2-sortdata).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-24
+title_en: Organise a collection
+title_zh: 整理资料集
+title_zh_hk: 整理資料集
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: charts
+  kind: mixed
+  counts: [3, 2, 4]
+  grade: P2
+  seconds: 6
+  title_en: Organise a collection
+  title_zh: 整理资料集
+  title_zh_hk: 整理資料集
+  s1_en: These cards are mixed up.
+  s1_zh: 这些卡片混在一起。
+  s1_zh_hk: 呢啲卡片混埋一齊。
+
+- id: mixed
+  visual: animated
+  scene: pictogram
+  part: mixed
+  counts: [3, 2, 4]
+  seconds: 11
+  title_en: A mixed pile
+  title_zh: 混在一起
+  title_zh_hk: 混埋一齊
+  s1_en: The cards sit in one mixed pile.
+  s1_zh: 卡片堆成一堆。
+  s1_zh_hk: 卡片堆成一堆。
+  s2_en: One card can hide behind another.
+  s2_zh: 一张卡可以藏在后面。
+  s2_zh_hk: 一張卡可以藏喺後面。
+  s3_en: A hidden card is easy to miss.
+  s3_zh: 藏住的卡容易漏数。
+  s3_zh_hk: 藏住嘅卡好容易漏數。
+
+- id: sort
+  visual: animated
+  scene: pictogram
+  part: sort
+  counts: [3, 2, 4]
+  seconds: 11
+  title_en: One group each
+  title_zh: 每张只进一组
+  title_zh_hk: 每張只入一組
+  s1_en: Put each card into one group.
+  s1_zh: 每张卡只进一组。
+  s1_zh_hk: 每張卡只入一組。
+  s2_en: The groups are pencil, book and ball.
+  s2_zh: 三组是铅笔、书本和球。
+  s2_zh_hk: 三組係鉛筆、書本同球。
+  s3_en: The counts are 3, 2 and 4.
+  s3_zh: 数量是3、2和4。
+  s3_zh_hk: 數量係3、2同4。
+
+- id: rows
+  visual: animated
+  scene: pictogram
+  part: rows
+  counts: [3, 2, 4]
+  seconds: 11
+  title_en: Equal pictures
+  title_zh: 一样大的图
+  title_zh_hk: 一樣大嘅圖
+  s1_en: A pictogram repeats one picture.
+  s1_zh: 象形图重复同一个图。
+  s1_zh_hk: 象形圖重複同一個圖。
+  s2_en: Every circle is the same size.
+  s2_zh: 每个圆都一样大。
+  s2_zh_hk: 每個圓都一樣大。
+  s3_en: The rows start on one line.
+  s3_zh: 每一行从同一条线起。
+  s3_zh_hk: 每一行由同一條線起。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your cards
+  kicker_zh: 你的卡
+  kicker_zh_hk: 你嘅卡
+  title_en: Sort, then count
+  title_zh: 先分类再数
+  title_zh_hk: 先分類再數
+  step1_en: One group each
+  step1_zh: 每张一组
+  step1_zh_hk: 每張一組
+  step2_en: Count once
+  step2_zh: 只数一次
+  step2_zh_hk: 只數一次
+  step3_en: Not this screen
+  step3_zh: 不是这个画面
+  step3_zh_hk: 唔係呢個畫面
+  s1_en: Sort the cards on your desk.
+  s1_zh: 在桌上把卡分类。
+  s1_zh_hk: 喺枱面將卡分類。
+  s2_en: Count each group one time.
+  s2_zh: 每一组只数一次。
+  s2_zh_hk: 每一組只數一次。
+  s3_en: This screen is not your cards.
+  s3_zh: 这个画面不是你的卡。
+  s3_zh_hk: 呢個畫面唔係你嘅卡。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: charts
+  shown: true
+  seconds: 12
+  title_en: Organise a collection
+  title_zh: 整理资料集
+  title_zh_hk: 整理資料集
+  s1_en: A mixed pile is easy to miss.
+  s1_zh: 混在一起容易漏数。
+  s1_zh_hk: 混埋一齊好容易漏數。
+  s2_en: Each card belongs to one group.
+  s2_zh: 每张卡只属于一组。
+  s2_zh_hk: 每張卡只屬於一組。
+  s3_en: The groups count 3, 2 and 4.
+  s3_zh: 三组是3、2和4。
+  s3_zh_hk: 三組係3、2同4。
+  s4_en: Equal circles line up in rows.
+  s4_zh: 一样大的圆排成行。
+  s4_zh_hk: 一樣大嘅圓排成行。
+  cues:
+  - kind: chart
+    part: mixed
+    counts: [3, 2, 4]
+  - kind: chart
+    part: groups
+    counts: [3, 2, 4]
+  - kind: chart
+    part: groups
+    counts: [3, 2, 4]
+  - kind: chart
+    part: rows
+    counts: [3, 2, 4]

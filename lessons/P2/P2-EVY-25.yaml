@@ -1,0 +1,148 @@
+# P2-EVY-25. Mirrors MathQuiz path pictograms / lesson p2-chartparts.
+# Title, category labels, and a one-card key. Empty book stays labelled.
+# Counts 4, 2, 3, then an empty category 2, 0, 3.
+# https://github.com/kochiuyu/mathquiz p2-pictograms-data.js (id p2-chartparts).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-25
+title_en: Title, categories and key
+title_zh: 标题、类别与图例
+title_zh_hk: 標題、類別與圖例
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: charts
+  kind: rows
+  counts: [4, 2, 3]
+  grade: P2
+  seconds: 6
+  title_en: Title, categories and key
+  title_zh: 标题、类别与图例
+  title_zh_hk: 標題、類別與圖例
+  s1_en: A pictogram has three parts.
+  s1_zh: 象形图有三个部分。
+  s1_zh_hk: 象形圖有三個部分。
+
+- id: title
+  visual: animated
+  scene: pictogram
+  part: title
+  counts: [4, 2, 3]
+  seconds: 11
+  title_en: The title
+  title_zh: 标题
+  title_zh_hk: 標題
+  s1_en: The title names this collection.
+  s1_zh: 标题说明这组卡片。
+  s1_zh_hk: 標題講呢組卡片。
+  s2_en: It says our model card collection.
+  s2_zh: 标题是我们的模型卡片集。
+  s2_zh_hk: 標題係我哋嘅模型卡片集。
+  s3_en: It is not what children like.
+  s3_zh: 它不是学生的喜好。
+  s3_zh_hk: 佢唔係學生嘅喜好。
+
+- id: labels
+  visual: animated
+  scene: pictogram
+  part: labels
+  counts: [4, 2, 3]
+  seconds: 11
+  title_en: The labels
+  title_zh: 类别
+  title_zh_hk: 類別
+  s1_en: Each row has a word for its name.
+  s1_zh: 每一行都有一个名字。
+  s1_zh_hk: 每一行都有一個名。
+  s2_en: The name is the word, not a colour.
+  s2_zh: 名字靠文字，不靠颜色。
+  s2_zh_hk: 個名靠文字，唔靠顏色。
+  s3_en: Pencil, book and ball stay in place.
+  s3_zh: 铅笔、书本和球位置不变。
+  s3_zh_hk: 鉛筆、書本同球位置不變。
+
+- id: key
+  visual: animated
+  scene: pictogram
+  part: key
+  counts: [2, 0, 3]
+  seconds: 11
+  title_en: The key
+  title_zh: 图例
+  title_zh_hk: 圖例
+  s1_en: One whole circle means one card.
+  s1_zh: 一个整圆表示一张卡。
+  s1_zh_hk: 一個整圓表示一張卡。
+  s2_en: The circle in the key is not a card.
+  s2_zh: 图例里的圆不是一张卡。
+  s2_zh_hk: 圖例入面嘅圓唔係一張卡。
+  s3_en: Book is empty, and the label stays.
+  s3_zh: 书本是0张，标签还在。
+  s3_zh_hk: 書本係0張，標籤仲喺度。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Read the chart
+  kicker_zh: 读这幅图
+  kicker_zh_hk: 讀呢幅圖
+  title_en: Title, then key
+  title_zh: 先标题再图例
+  title_zh_hk: 先標題再圖例
+  step1_en: Read the title
+  step1_zh: 先读标题
+  step1_zh_hk: 先讀標題
+  step2_en: Read the words
+  step2_zh: 再读名字
+  step2_zh_hk: 再讀個名
+  step3_en: Then the key
+  step3_zh: 最后看图例
+  step3_zh_hk: 最後睇圖例
+  s1_en: Read the title first.
+  s1_zh: 先读标题。
+  s1_zh_hk: 先讀標題。
+  s2_en: Then read each category word.
+  s2_zh: 再读每个类别。
+  s2_zh_hk: 再讀每個類別。
+  s3_en: Check the key before you count.
+  s3_zh: 数之前先看图例。
+  s3_zh_hk: 數之前先睇圖例。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: charts
+  shown: true
+  seconds: 12
+  title_en: Title, categories and key
+  title_zh: 标题、类别与图例
+  title_zh_hk: 標題、類別與圖例
+  s1_en: The title names the collection.
+  s1_zh: 标题说明这组卡片。
+  s1_zh_hk: 標題講呢組卡片。
+  s2_en: Words name each row.
+  s2_zh: 文字标出每一行。
+  s2_zh_hk: 文字標出每一行。
+  s3_en: One key circle means one card.
+  s3_zh: 图例的一个圆是一张卡。
+  s3_zh_hk: 圖例嘅一個圓係一張卡。
+  s4_en: An empty row keeps its name.
+  s4_zh: 空的一行仍留着名字。
+  s4_zh_hk: 空嘅一行仍然留住個名。
+  cues:
+  - kind: chart
+    part: title
+    counts: [4, 2, 3]
+  - kind: chart
+    part: rows
+    counts: [4, 2, 3]
+  - kind: chart
+    part: key
+    counts: [2, 0, 3]
+  - kind: chart
+    part: rows
+    counts: [2, 0, 3]

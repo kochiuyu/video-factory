@@ -1,0 +1,148 @@
+# P2-EVY-27. Mirrors MathQuiz path pictograms / lesson p2-readcolumns.
+# Read columns up from one baseline. The row form is the same 4, 2, 3 cards.
+# https://github.com/kochiuyu/mathquiz p2-pictograms-data.js (id p2-readcolumns).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-27
+title_en: Read vertical pictograms
+title_zh: 读纵向象形图
+title_zh_hk: 讀縱向象形圖
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: charts
+  kind: columns
+  counts: [4, 2, 3]
+  grade: P2
+  seconds: 6
+  title_en: Read vertical pictograms
+  title_zh: 读纵向象形图
+  title_zh_hk: 讀縱向象形圖
+  s1_en: Now the pictures go up.
+  s1_zh: 现在图画向上排。
+  s1_zh_hk: 而家幅圖向上排。
+
+- id: columns
+  visual: animated
+  scene: pictogram
+  part: columns
+  counts: [4, 2, 3]
+  focus: 0
+  seconds: 11
+  title_en: Count the column
+  title_zh: 数这一列
+  title_zh_hk: 數呢一欄
+  s1_en: Read the name under the column.
+  s1_zh: 先读这一列下面的名字。
+  s1_zh_hk: 先讀呢一欄下面嘅名。
+  s2_en: Count up from the bottom line.
+  s2_zh: 从底线向上一个一个数。
+  s2_zh_hk: 由底線向上一個一個數。
+  s3_en: Pencil has 4, book 2 and ball 3.
+  s3_zh: 铅笔4个，书本2个，球3个。
+  s3_zh_hk: 鉛筆4個，書本2個，球3個。
+
+- id: stack
+  visual: animated
+  scene: pictogram
+  part: stack
+  counts: [4, 2, 3]
+  seconds: 11
+  title_en: Equal cells
+  title_zh: 一样大的格子
+  title_zh_hk: 一樣大嘅格
+  s1_en: Each circle sits in an equal cell.
+  s1_zh: 每个圆占一格，格子一样大。
+  s1_zh_hk: 每個圓占一格，格子一樣大。
+  s2_en: A stack has no empty cell inside it.
+  s2_zh: 一叠里面没有空格。
+  s2_zh_hk: 一疊入面冇空格。
+  s3_en: A taller stack means more cards.
+  s3_zh: 更高的一叠表示更多卡。
+  s3_zh_hk: 更高嘅一疊表示更多卡。
+
+- id: both
+  visual: animated
+  scene: pictogram
+  part: both
+  counts: [4, 2, 3]
+  seconds: 11
+  title_en: Same cards
+  title_zh: 同一批卡
+  title_zh_hk: 同一批卡
+  s1_en: These same cards can sit in rows.
+  s1_zh: 同一批卡也可以排成行。
+  s1_zh_hk: 同一批卡都可以排成行。
+  s2_en: Turning the chart does not add cards.
+  s2_zh: 转个方向不会多出卡片。
+  s2_zh_hk: 轉個方向唔會多咗卡片。
+  s3_en: Do not count the two forms as two sets.
+  s3_zh: 不要把两幅图当成两套卡。
+  s3_zh_hk: 唔好當兩幅圖係兩套卡。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On paper
+  kicker_zh: 在纸上
+  kicker_zh_hk: 喺紙上
+  title_en: Read a column
+  title_zh: 读一列
+  title_zh_hk: 讀一欄
+  step1_en: Read the name
+  step1_zh: 先读名字
+  step1_zh_hk: 先讀個名
+  step2_en: Count upward
+  step2_zh: 向上数
+  step2_zh_hk: 向上數
+  step3_en: Same cards
+  step3_zh: 同一批卡
+  step3_zh_hk: 同一批卡
+  s1_en: Read the name under the column.
+  s1_zh: 先读这一列下面的名字。
+  s1_zh_hk: 先讀呢一欄下面嘅名。
+  s2_en: Count whole circles up from the line.
+  s2_zh: 从底线向上数整圆。
+  s2_zh_hk: 由底線向上數整圓。
+  s3_en: Rows and columns are one collection.
+  s3_zh: 横行和竖列是同一批卡。
+  s3_zh_hk: 橫行同直欄係同一批卡。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: charts
+  shown: true
+  seconds: 12
+  title_en: Read vertical pictograms
+  title_zh: 读纵向象形图
+  title_zh_hk: 讀縱向象形圖
+  s1_en: Read the name under each column.
+  s1_zh: 先读每一列下面的名字。
+  s1_zh_hk: 先讀每一欄下面嘅名。
+  s2_en: Count up from the bottom line.
+  s2_zh: 从底线向上数。
+  s2_zh_hk: 由底線向上數。
+  s3_en: A taller stack means more cards.
+  s3_zh: 更高的一叠表示更多卡。
+  s3_zh_hk: 更高嘅一疊表示更多卡。
+  s4_en: Rows and columns are the same cards.
+  s4_zh: 横行和竖列是同一批卡。
+  s4_zh_hk: 橫行同直欄係同一批卡。
+  cues:
+  - kind: chart
+    part: columns
+    counts: [4, 2, 3]
+  - kind: chart
+    part: columns
+    counts: [4, 2, 3]
+  - kind: chart
+    part: columns
+    counts: [4, 2, 3]
+  - kind: chart
+    part: both
+    counts: [4, 2, 3]

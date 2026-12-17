@@ -711,12 +711,13 @@ class PartWhole(SceneKind):
 
 _MOTIFS = {
     "counters", "ten_frame", "track", "ordinal", "pairs", "parts", "shapes",
-    "measure", "money", "time",
+    "measure", "money", "time", "charts",
 }
 _HOOK_KINDS = {
     "measure": {"length", "distance", "units", "ruler", "ribbon"},
     "money": {"coin", "price", "swap", "note", "tag"},
     "time": {"clock", "hops", "week"},
+    "charts": {"mixed", "rows", "columns"},
 }
 _MEASURE_MODES = {"length", "distance", "units", "scale", "reference", "tools"}
 _COIN_VALUES = {10, 20, 50, 100, 200, 500, 1000}
@@ -788,7 +789,7 @@ def _beat_line(beat: dict, lang: str, index: int) -> str:
     return str(beat.get(f"s{index}_{suffix}") or "").strip()
 
 
-_HOOK_DEFAULT = {"measure": "length", "money": "coin", "time": "clock"}
+_HOOK_DEFAULT = {"measure": "length", "money": "coin", "time": "clock", "charts": "mixed"}
 
 
 def _hook_kind(beat: dict) -> str:
@@ -854,7 +855,10 @@ class LessonHook(SceneKind):
         if _motif(beat) == "parts" and ("a" in beat or "b" in beat):
             return _part_pair_problems(beat)
         if _motif(beat) in _HOOK_KINDS:
-            return _hook_kind_problems(beat)
+            found = _hook_kind_problems(beat)
+            if _motif(beat) == "charts" and "counts" in beat and _chart_counts(beat.get("counts")) is None:
+                found.append("charts hook counts must be three integers from 0 to 6.")
+            return found
         return []
 
     def labels(self, beat: dict, lang: str) -> dict:
@@ -879,6 +883,10 @@ class LessonHook(SceneKind):
         if _motif(beat) in _HOOK_KINDS:
             out["kind"] = _hook_kind(beat)
             out["lang"] = label_lang(lang)
+            if _motif(beat) == "charts" and "counts" in beat:
+                counts = _chart_counts(beat.get("counts"))
+                if counts:
+                    out["counts"] = list(counts)
         if beat.get("shown"):
             out["shown"] = True
         return out
@@ -902,6 +910,10 @@ class LessonHook(SceneKind):
             params["kind"] = str(beat.get("kind") or "triangle").strip()
         if _motif(beat) in _HOOK_KINDS:
             params["kind"] = _hook_kind(beat)
+            if _motif(beat) == "charts" and "counts" in beat:
+                counts = _chart_counts(beat.get("counts"))
+                if counts:
+                    params["counts"] = list(counts)
         if beat.get("shown"):
             params["shown"] = True
         return params
@@ -1827,6 +1839,8 @@ def takeaway_cue_picture(spec) -> tuple | None:
         if stage not in {1, 2, 3}:
             return None
         return ("grid", stage)
+    if kind == "chart":
+        return _chart_cue_picture(spec)
     return None
 
 
@@ -6914,6 +6928,136 @@ def _note_cue(spec: dict) -> tuple | None:
     return None
 
 
+_CHART_PARTS = (
+    "mixed", "sort", "rows", "title", "labels", "key", "read", "match",
+    "tie", "columns", "stack", "both", "sources", "build", "check",
+)
+_CHART_ALSO = {"sources", "build", "check"}
+_CHART_CUE_PARTS = {
+    "mixed", "groups", "rows", "columns", "key", "match", "tie", "both", "sources", "title",
+}
+
+
+def _chart_counts(raw):
+    """Three category counts, each from 0 to 6. None when the field is not that."""
+    if not isinstance(raw, (list, tuple)) or len(raw) != 3:
+        return None
+    values = []
+    for item in raw:
+        number = _as_int(item)
+        if number is None or not 0 <= number <= 6:
+            return None
+        values.append(number)
+    return tuple(values)
+
+
+def _chart_tie(counts) -> bool:
+    if counts.count(0) < 1:
+        return False
+    positive = [count for count in counts if count > 0]
+    return len(positive) >= 2 and len(set(positive)) == 1
+
+
+def _chart_cue_picture(spec: dict) -> tuple | None:
+    """A takeaway picture of cards or a pictogram. None when it is not that picture."""
+    if not isinstance(spec, dict):
+        return None
+    part = str(spec.get("part") or "").strip()
+    if part not in _CHART_CUE_PARTS:
+        return None
+    counts = _chart_counts(spec.get("counts"))
+    if counts is None:
+        return None
+    also = ()
+    if part == "sources":
+        also = _chart_counts(spec.get("also"))
+        if also is None or also == counts:
+            return None
+    elif "also" in spec:
+        return None
+    if part == "key" and 0 not in counts:
+        return None
+    if part == "match" and not (counts[0] > counts[1] >= 1):
+        return None
+    if part == "tie" and not _chart_tie(counts):
+        return None
+    focus = _as_int(spec.get("focus")) or 0
+    if focus not in {0, 1, 2}:
+        return None
+    if focus:
+        return ("chart", part, counts, also, focus)
+    return ("chart", part, counts, also)
+
+
+class Pictogram(SceneKind):
+    """Object cards and a one-to-one pictogram. Opt-in.
+
+    Symbols are equal circles. Category labels stay even when a count is 0.
+    The key's example circle is not a data item. ``note_value`` and
+    ``money_change`` are not used here.
+    """
+
+    name = "pictogram"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        part = str(beat.get("part") or "").strip()
+        if part not in _CHART_PARTS:
+            names = ", ".join(_CHART_PARTS)
+            return [f"pictogram part must be one of {names}."]
+        counts = _chart_counts(beat.get("counts"))
+        if counts is None:
+            return ["pictogram counts must be three integers from 0 to 6."]
+        focus = _as_int(beat.get("focus")) if "focus" in beat else 0
+        if focus is None or focus not in {0, 1, 2}:
+            return ["pictogram focus must be 0, 1, or 2."]
+        if part == "key" and 0 not in counts:
+            return ["pictogram key includes one empty category."]
+        if part == "match" and not (counts[0] > counts[1] >= 1):
+            return ["pictogram match needs more in the first category than the second."]
+        if part == "tie" and not _chart_tie(counts):
+            return ["pictogram tie needs two equal categories and one empty category."]
+        if part in _CHART_ALSO:
+            also = _chart_counts(beat.get("also"))
+            if also is None or also == counts:
+                return ["pictogram also must be a different triple of counts."]
+        elif "also" in beat:
+            return ["pictogram also is only for sources, build, and check."]
+        if sum(counts) == 0 and part not in _CHART_ALSO:
+            return ["pictogram needs at least one card."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        part = str(beat.get("part") or "").strip()
+        out = {
+            "title": _shape_heading(beat, lang, {
+                "en": "Pictogram",
+                "zh": "象形图",
+                "zh_hk": "象形圖",
+            }),
+            "part": part,
+            "lang": label_lang(lang),
+            "counts": list(_chart_counts(beat.get("counts")) or []),
+            "focus": _as_int(beat.get("focus")) or 0,
+        }
+        if part in _CHART_ALSO:
+            out["also"] = list(_chart_counts(beat.get("also")) or [])
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        part = str(beat.get("part") or "").strip()
+        params = {
+            "part": part,
+            "counts": list(_chart_counts(beat.get("counts")) or []),
+        }
+        if part in _CHART_ALSO:
+            params["also"] = list(_chart_counts(beat.get("also")) or [])
+        focus = _as_int(beat.get("focus"))
+        if focus:
+            params["focus"] = focus
+        return params
+
+
 register(ShapeLine())
 register(FlatShape())
 register(ShapeJoin())
@@ -6929,6 +7073,7 @@ register(CoinRow())
 register(MoneyChange())
 register(NoteValue())
 register(DayTime())
+register(Pictogram())
 register(LessonHook())
 register(LessonTakeaway())
 

@@ -1,0 +1,150 @@
+# P2-EVY-28. Mirrors MathQuiz path pictograms / lesson p2-buildcharts.
+# Two builders, two collections: rows 3, 1, 4 and columns 2, 4, 0.
+# https://github.com/kochiuyu/mathquiz p2-pictograms-data.js (id p2-buildcharts).
+# Speech is for P2: one short idea per sentence.
+id: P2-EVY-28
+title_en: Build and check both forms
+title_zh: 制作及核对两种图
+title_zh_hk: 製作及核對兩種圖
+duration_target_s: 61
+clock: own
+caption_lines: 2
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: charts
+  kind: rows
+  counts: [3, 1, 4]
+  grade: P2
+  seconds: 6
+  title_en: Build and check both forms
+  title_zh: 制作及核对两种图
+  title_zh_hk: 製作及核對兩種圖
+  s1_en: Count the cards before you draw.
+  s1_zh: 画图之前先数卡片。
+  s1_zh_hk: 畫圖之前先數卡片。
+
+- id: sources
+  visual: animated
+  scene: pictogram
+  part: sources
+  counts: [3, 1, 4]
+  also: [2, 4, 0]
+  seconds: 11
+  title_en: Two collections
+  title_zh: 两组卡片
+  title_zh_hk: 兩組卡片
+  s1_en: Count the cards before you draw.
+  s1_zh: 画图之前先数卡片。
+  s1_zh_hk: 畫圖之前先數卡片。
+  s2_en: One set is 3 pencils, 1 book and 4 balls.
+  s2_zh: 一组是3支铅笔、1本书、4个球。
+  s2_zh_hk: 一組係3支鉛筆、1本書、4個球。
+  s3_en: The other set is 2, 4 and 0.
+  s3_zh: 另一组是2、4和0。
+  s3_zh_hk: 另一組係2、4同0。
+
+- id: build
+  visual: animated
+  scene: pictogram
+  part: build
+  counts: [3, 1, 4]
+  also: [2, 4, 0]
+  seconds: 11
+  title_en: Add one circle
+  title_zh: 一次一个圆
+  title_zh_hk: 一次一個圓
+  s1_en: Add one circle in the right category.
+  s1_zh: 在正确的类别加上一个圆。
+  s1_zh_hk: 喺正確嘅類別加一個圓。
+  s2_en: The rows use 3, 1 and 4.
+  s2_zh: 横行用3、1和4。
+  s2_zh_hk: 橫行用3、1同4。
+  s3_en: The columns use 2, 4 and 0.
+  s3_zh: 竖列用2、4和0。
+  s3_zh_hk: 直欄用2、4同0。
+
+- id: check
+  visual: animated
+  scene: pictogram
+  part: check
+  counts: [3, 1, 4]
+  also: [2, 4, 0]
+  seconds: 11
+  title_en: Check both charts
+  title_zh: 核对两幅图
+  title_zh_hk: 核對兩幅圖
+  s1_en: Match every card to one circle.
+  s1_zh: 每张卡对上一个圆。
+  s1_zh_hk: 每張卡對上一個圓。
+  s2_en: An empty category still has its name.
+  s2_zh: 空的一类仍有名字。
+  s2_zh_hk: 空嘅一類仍然有個名。
+  s3_en: These two charts are different sets.
+  s3_zh: 这两幅图是不同的卡。
+  s3_zh_hk: 呢兩幅圖係唔同嘅卡。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: On paper
+  kicker_zh: 在纸上
+  kicker_zh_hk: 喺紙上
+  title_en: Draw both forms
+  title_zh: 画出两种图
+  title_zh_hk: 畫出兩種圖
+  step1_en: Your own title
+  step1_zh: 自己的标题
+  step1_zh_hk: 自己嘅標題
+  step2_en: Labels and a key
+  step2_zh: 标签和图例
+  step2_zh_hk: 標籤同圖例
+  step3_en: Explain a change
+  step3_zh: 说明改动
+  step3_zh_hk: 講明改動
+  s1_en: Draw both forms on paper.
+  s1_zh: 在纸上画出两种图。
+  s1_zh_hk: 喺紙上畫出兩種圖。
+  s2_en: Write your own title, labels and key.
+  s2_zh: 自己写标题、标签和图例。
+  s2_zh_hk: 自己寫標題、標籤同圖例。
+  s3_en: Say why if you change a circle.
+  s3_zh: 改了一个圆，就说原因。
+  s3_zh_hk: 改咗一個圓，就講原因。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: charts
+  shown: true
+  seconds: 12
+  title_en: Build and check both forms
+  title_zh: 制作及核对两种图
+  title_zh_hk: 製作及核對兩種圖
+  s1_en: Count 3, 1 and 4 before the rows.
+  s1_zh: 画横行前先数出3、1、4。
+  s1_zh_hk: 畫橫行前先數到3、1、4。
+  s2_en: The other cards are 2, 4 and 0.
+  s2_zh: 另一组卡是2、4和0。
+  s2_zh_hk: 另一組卡係2、4同0。
+  s3_en: Row circles line up from the left.
+  s3_zh: 横行的圆从左边对齐。
+  s3_zh_hk: 橫行嘅圓由左邊對齊。
+  s4_en: Column circles rise from the line.
+  s4_zh: 竖列的圆从底线升起。
+  s4_zh_hk: 直欄嘅圓由底線升起。
+  cues:
+  - kind: chart
+    part: groups
+    counts: [3, 1, 4]
+  - kind: chart
+    part: groups
+    counts: [2, 4, 0]
+  - kind: chart
+    part: rows
+    counts: [3, 1, 4]
+  - kind: chart
+    part: columns
+    counts: [2, 4, 0]

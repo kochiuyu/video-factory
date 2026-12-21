@@ -10,8 +10,8 @@ extend-exclude = [
 [tool.ruff.lint]
 select = ["E", "F", "W", "B", "UP"]
 ignore = [
-    # Legacy line length. Wrapping would mass-reformat slides.py, anim.py, and
-    # scene_registry.py.
+    # Legacy line length. Wrapping would mass-reformat slides, anim, and
+    # scene_registry.
     "E501",
     # Existing zip() calls rely on truncation. strict=True would change runtime.
     "B905",
@@ -28,8 +28,8 @@ ignore = [
 # Keep these large drawing modules intact. Style leftovers stay ignored here;
 # unused imports in the same files are still reported and were removed.
 "factory/slides/*.py" = ["E702", "E741", "F841", "B007", "B009"]
-"factory/anim.py" = ["F841", "B007", "B023"]
-"factory/scene_registry.py" = ["B007", "E702", "E741"]
+"factory/anim/*.py" = ["F841", "B007", "B023"]
+"factory/scene_registry/*.py" = ["B007", "E702", "E741"]
 
 [tool.mypy]
 python_version = "3.12"

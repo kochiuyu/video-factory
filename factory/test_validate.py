@@ -14,7 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import yaml
 
+from glyphs import on_screen_strings, scan_lesson
 from validate import (
+    beat_seconds_sum,
+    duration_sum_errors,
     fit_check_warnings,
     load_lesson,
     structure_warnings,
@@ -237,6 +240,221 @@ class FitCheck(unittest.TestCase):
             self.assertFalse((out / "lessons").exists())
             leftover = [path for path in out.rglob("*") if path.is_file()]
             self.assertEqual(leftover, [])
+
+
+def _mc_item(**extra):
+    item = {
+        "id": "Q1",
+        "type": "multiple_choice",
+        "question_en": "Why is the mean 350?",
+        "question_zh": "为什么平均数是350？",
+        "question_zh_hk": "點解平均數係350？",
+        "options_en": ["A: zeros", "B: midpoint", "C: every shop", "D: busiest"],
+        "options_zh": ["A: 零", "B: 中点", "C: 每家", "D: 最忙"],
+        "options_zh_hk": ["A: 零", "B: 中點", "C: 每間", "D: 最忙"],
+        "answer": "A",
+        "explanation_en": "Signed deviations add to zero.",
+        "explanation_zh": "带符号离差加起来等于零。",
+        "explanation_zh_hk": "帶符號離差加埋等於零。",
+    }
+    item.update(extra)
+    return item
+
+
+def _open_item(**extra):
+    item = {
+        "id": "Q1",
+        "type": "comprehension",
+        "en": "When does accrual record revenue?",
+        "zh": "权责发生制何时记录收入？",
+        "zh_hk": "權責發生制何時記錄收入？",
+        "answer_en": "When it is earned.",
+        "answer_zh": "在赚得时。",
+        "answer_zh_hk": "在賺得時。",
+    }
+    item.update(extra)
+    return item
+
+
+class HardenedStructure(unittest.TestCase):
+    def test_absent_quiz_stays_valid(self):
+        self.assertEqual(validate(_lesson(), glyphs=False), [])
+
+    def test_empty_quiz_list_stays_valid(self):
+        self.assertEqual(validate(_lesson(quiz=[]), glyphs=False), [])
+
+    def test_existing_quiz_shapes_are_accepted(self):
+        open_lesson = _lesson(quiz=[_open_item(), _open_item(id="Q2", type="transfer")])
+        mc_lesson = _lesson(quiz=[_mc_item()])
+        self.assertEqual(validate(open_lesson, glyphs=False), [])
+        self.assertEqual(validate(mc_lesson, glyphs=False), [])
+
+    def test_legacy_prompt_aliases_are_accepted(self):
+        lesson = _lesson(quiz=[{
+            "id": "Q1",
+            "type": "comprehension",
+            "prompt_en": "What is the mean?",
+            "prompt_zh": "什么是平均数？",
+        }])
+        self.assertEqual(validate(lesson, glyphs=False), [])
+
+    def test_invalid_quiz_shapes_are_errors(self):
+        cases = (
+            {"quiz": "Q1"},
+            {"quiz": {"id": "Q1"}},
+            {"quiz": ["Q1"]},
+            {"quiz": [_open_item(type="essay")]},
+            {"quiz": [_open_item(en="", zh="", zh_hk="")]},
+            {"quiz": [_mc_item(options_en="A")]},
+            {"quiz": [_mc_item(answer="")]},
+        )
+        for extra in cases:
+            errors = validate(_lesson(**extra), glyphs=False)
+            self.assertTrue(errors, extra)
+            self.assertTrue(any("quiz" in row for row in errors), (extra, errors))
+
+    def test_caption_lines_bounds(self):
+        for value in (1, 2, 3):
+            self.assertEqual(validate(_lesson(caption_lines=value), glyphs=False), [], value)
+        for value in (0, 4, True, False, 2.0, "2", "three"):
+            errors = validate(_lesson(caption_lines=value), glyphs=False)
+            self.assertTrue(
+                any("caption_lines must be an integer in 1..3" in row for row in errors),
+                (value, errors),
+            )
+
+    def test_caption_lines_omitted_or_blank_stays_valid(self):
+        self.assertEqual(validate(_lesson(), glyphs=False), [])
+        self.assertEqual(validate(_lesson(caption_lines=None), glyphs=False), [])
+        self.assertEqual(validate(_lesson(caption_lines=""), glyphs=False), [])
+
+    def test_filesystem_safe_beat_ids_are_accepted(self):
+        for bid in ("define", "A1", "hook.v2", "step_3", "Q-1"):
+            lesson = _lesson(beats=[_beat(id=bid)])
+            self.assertEqual(validate(lesson, glyphs=False), [], bid)
+
+    def test_unsafe_beat_ids_are_errors(self):
+        for bid in ("../etc", "foo/bar", "foo\\bar", "has space", ".hidden", "-lead", "", 12):
+            errors = validate(_lesson(beats=[_beat(id=bid)]), glyphs=False)
+            self.assertTrue(
+                any("filesystem-safe" in row for row in errors),
+                (bid, errors),
+            )
+
+    def test_duplicate_beat_ids_remain_warnings(self):
+        lesson = _lesson(beats=[_beat(id="invoice"), _beat(id="invoice")])
+        lesson["duration_target_s"] = 24
+        self.assertEqual(validate(lesson, glyphs=False), [])
+        warns = structure_warnings(lesson)
+        self.assertTrue(any("invoice" in row and "duplicated" in row for row in warns), warns)
+
+    def test_duration_sum_matches_prepare_short_tolerance(self):
+        close = _lesson(duration_target_s=20)
+        self.assertEqual(beat_seconds_sum(close), 12.0)
+        self.assertEqual(duration_sum_errors(close), [])
+        self.assertEqual(validate(close, glyphs=False), [])
+
+        edge = _lesson(duration_target_s=32)
+        self.assertEqual(duration_sum_errors(edge), [])
+        self.assertEqual(validate(edge, glyphs=False), [])
+
+        far = _lesson(duration_target_s=40)
+        errors = validate(far, glyphs=False)
+        self.assertTrue(any(row.startswith("Beat seconds") for row in errors), errors)
+        fatal = [row for row in errors if not row.startswith("Beat seconds")]
+        self.assertEqual(fatal, [])
+
+    def test_prepare_short_treats_duration_gap_as_a_note(self):
+        import build
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            lesson = _lesson(id="VAL-DUR", duration_target_s=40)
+            source = _write_lesson(root, lesson)
+            out = root / "out"
+            out.mkdir()
+            prepared, _out_dir, _cells, _theme, _tracks = build.prepare_short(
+                source,
+                out,
+                label_lang="en",
+                tts=False,
+                slides_only=True,
+                caption_preview=False,
+                wanted_cells=None,
+                match_titles=False,
+                theme_name=None,
+                report=None,
+            )
+            self.assertEqual(prepared["id"], "VAL-DUR")
+
+    def test_existing_lessons_and_quizzes_still_validate(self):
+        paths = sorted((ROOT / "lessons").rglob("*.yaml"))
+        self.assertGreaterEqual(len(paths), 619)
+        invalid = []
+        quiz_seen = 0
+        for path in paths:
+            lesson = load_lesson(path)
+            if lesson.get("quiz") is not None:
+                quiz_seen += 1
+            errors = validate(lesson, source=path)
+            if errors:
+                invalid.append((str(path.relative_to(ROOT)), errors[:4]))
+        self.assertGreater(quiz_seen, 0)
+        self.assertEqual(invalid, [])
+
+
+class ExpandedGlyphScan(unittest.TestCase):
+    def test_expanded_stems_and_table_cells_are_collected(self):
+        lesson = _lesson(beats=[_beat(
+            footer_en="Hold the total",
+            row3_en="Wednesday",
+            formula_tex=r"\bar{x} = 350",
+            step4_en="Divide by n",
+            claim_en="Use the equal share",
+            next_en="Read the spread next",
+            item1_en="Date the journal",
+            labels=["Shop A", "Shop B"],
+            span_en="420 - 310 = 110 cups",
+            c32_en="0.12",
+            c32_zh="联合",
+            lc11="left cell",
+            rc22_zh="右格",
+        )])
+        found = {loc for loc, _text in on_screen_strings(lesson)}
+        for loc in (
+            "define.footer_en",
+            "define.row3_en",
+            "define.formula_tex",
+            "define.step4_en",
+            "define.claim_en",
+            "define.next_en",
+            "define.item1_en",
+            "define.labels",
+            "define.span_en",
+            "define.c32_en",
+            "define.c32_zh",
+            "define.lc11",
+            "define.rc22_zh",
+        ):
+            self.assertIn(loc, found, found)
+
+    def test_unpaintable_glyph_in_expanded_field_is_an_error(self):
+        lesson = _lesson(beats=[_beat(footer_en="Hold \U0001F4A1 the total")])
+        errors = scan_lesson(lesson)
+        self.assertTrue(any("footer_en" in row and "glyphs" in row for row in errors), errors)
+
+    def test_table_cell_format_keys_are_not_scanned_as_text(self):
+        lesson = _lesson(beats=[_beat(c21_fmt="blank")])
+        found = {loc for loc, _text in on_screen_strings(lesson)}
+        self.assertNotIn("define.c21_fmt", found)
+
+    def test_existing_lessons_have_no_glyph_errors(self):
+        bad = []
+        for path in sorted((ROOT / "lessons").rglob("*.yaml")):
+            errors = scan_lesson(load_lesson(path))
+            if errors:
+                bad.append((str(path.relative_to(ROOT)), errors[:3]))
+        self.assertEqual(bad, [])
 
 
 if __name__ == "__main__":

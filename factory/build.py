@@ -285,8 +285,26 @@ def narration_word_times(audio_root: Path, spoken_lang: str, beat_id: str) -> li
     return list(found) if found else []
 
 
+def _stamp_mtime_from_source(src: Path, dest: Path) -> None:
+    """Keep padded-audio fingerprints stable across rebuilds.
+
+    Clip stamps hash size + mtime. Sweep deletes ``audio/padded/``, so the
+    next build rewrites those files. Copying the raw MP3 mtime keeps the
+    existing 16:9 clip stamp payload identical when speech did not change.
+    """
+    st = src.stat()
+    os.utime(dest, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+
 def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.is_file() and audio_ok(dest):
+        try:
+            if abs(probe_duration(dest) - float(seconds)) < 0.08:
+                _stamp_mtime_from_source(src, dest)
+                return dest
+        except (OSError, RuntimeError, ValueError):
+            pass
     tmp = dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.mp3")
     check_call(
         [
@@ -304,7 +322,9 @@ def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
             str(tmp),
         ]
     )
-    return atomic_replace(tmp, dest)
+    written = atomic_replace(tmp, dest)
+    _stamp_mtime_from_source(src, written)
+    return written
 
 
 def concat_audio(parts: list[Path], out_path: Path) -> Path:
@@ -374,7 +394,7 @@ def speech_breath_durations(raw: dict[str, list[float]], breath: float = OWN_BRE
 def capped_durations(raw: dict[str, list[float]], shared: list[float], cap: float | None) -> dict[str, list[float]]:
     if cap is None:
         return {lang: list(shared) for lang in raw}
-    return {lang: [min(d, r + cap) for r, d in zip(vals, shared)] for lang, vals in raw.items()}
+    return {lang: [min(d, r + cap) for r, d in _zip_eq(vals, shared, what=f"pad-cap {lang}")] for lang, vals in raw.items()}
 
 
 def hold_limits() -> tuple[float, float, bool]:
@@ -453,12 +473,21 @@ class StepClock:
         return dt
 
 
+def _zip_eq(*seqs, what: str):
+    """Zip beat-assembly sequences and fail fast on a length mismatch."""
+    lengths = [len(seq) for seq in seqs]
+    if len(set(lengths)) > 1:
+        raise ValueError(f"{what} lengths differ: {lengths}")
+    return zip(*seqs)
+
+
 def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
     """Drop build leftovers once the deliverables are on disk.
 
-    Keep cells, slides, caption previews, PDFs, quizzes, SRT, covers, and
-    the raw speech. Remove beat videos, caption overlays, padded audio,
-    bar frames, and concat lists. Set VF_KEEP_INTERMEDIATES=1 to skip.
+    Keep cells, slides, stamped beat clips, caption overlays, caption
+    previews, PDFs, quizzes, SRT, covers, and the raw speech. Remove
+    padded audio, bar frames, and concat lists. Set VF_KEEP_INTERMEDIATES=1
+    to skip.
     """
     if os.environ.get("VF_KEEP_INTERMEDIATES", "").strip().lower() in {"1", "true", "yes", "on"}:
         return
@@ -474,8 +503,6 @@ def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
         removed += 1
 
     if videos:
-        drop_tree(out_dir / "clips")
-        drop_tree(out_dir / "captions")
         drop_tree(out_dir / "audio" / "padded")
     drop_tree(out_dir / "preview" / "_bars")
     for path in out_dir.rglob("*"):
@@ -548,7 +575,7 @@ def check_holds_and_orphans(lesson, cells, lang_durations, durations, pages_fn) 
     fatal: list[str] = []
     frame = frame_size(lesson)
     for _name, (audio_lang, sub_lang, _slide) in cells.items():
-        for beat, dur in zip(lesson["beats"], lang_durations.get(audio_lang, durations)):
+        for beat, dur in _zip_eq(lesson["beats"], lang_durations.get(audio_lang, durations), what=f"holds {audio_lang}"):
             _pages, holds, plan, still_idx, _how = pages_fn(beat, dur, sub_lang, audio_lang, quiet=True)
             if plan != [0] and len(set(still_idx)) != len(plan):
                 key = ("count", audio_lang, sub_lang, beat["id"])
@@ -965,16 +992,16 @@ def _assemble_logged(
         tracks = load_audio_tracks(lesson, audio_root, audio_langs)
     clock.lap("speech")
     raw_len = {lang: [probe_duration(path) for path in parts] for lang, parts in tracks.items()}
-    durations = [max(values) for values in zip(*raw_len.values())]
+    durations = [max(values) for values in _zip_eq(*raw_len.values(), what="speech durations")]
     cap = pad_cap()
     if owns_speech_clock(lesson):
         lang_durations = speech_breath_durations(raw_len)
-        durations = [max(values) for values in zip(*lang_durations.values())]
+        durations = [max(values) for values in _zip_eq(*lang_durations.values(), what="speech clocks")]
         print(f"clock: own speech + {OWN_BREATH_S:.1f}s breath (no shared pad)")
         for lang, raws in raw_len.items():
             held = ", ".join(
                 f"{beat['id']} {raw:.1f}+{OWN_BREATH_S:.1f}s"
-                for beat, raw in zip(lesson["beats"], raws)
+                for beat, raw in _zip_eq(lesson["beats"], raws, what=f"clock {lang}")
             )
             print(f"clock: {lang} {held}")
     else:
@@ -987,7 +1014,7 @@ def _assemble_logged(
         pad_dir = audio_root / "padded" / lang
         padded[lang] = [
             pad_audio(src, duration, pad_dir / src.name)
-            for src, duration in zip(tracks[lang], lang_durations[lang])
+            for src, duration in _zip_eq(tracks[lang], lang_durations[lang], what=f"pad {lang}")
         ]
         concat_audio(padded[lang], audio_root / f"{lang}.mp3")
     tracks = padded
@@ -1050,9 +1077,9 @@ def _assemble_logged(
     def cues(spoken_lang: str, caption_lang: str) -> list[tuple[float, float, str]]:
         t = 0.0
         out = []
-        for beat, d in zip(lesson["beats"], lang_durations.get(spoken_lang, durations)):
+        for beat, d in _zip_eq(lesson["beats"], lang_durations.get(spoken_lang, durations), what=f"cues {spoken_lang}"):
             pages, holds, _plan, _idx, _how = beat_pages_and_holds(beat, d, caption_lang, spoken_lang)
-            for page, hold in zip(pages, holds):
+            for page, hold in _zip_eq(pages, holds, what=f"cue holds {beat['id']}"):
                 out.append((t, t + max(hold - 0.02, 0.35), page))
                 t += hold
         return out
@@ -1090,7 +1117,7 @@ def _assemble_logged(
         parts = tracks[audio_lang]
         pending: list[tuple] = []
         cell_durs = lang_durations.get(audio_lang, durations)
-        for i, (beat, dur, audio) in enumerate(zip(lesson["beats"], cell_durs, parts), start=1):
+        for i, (beat, dur, audio) in enumerate(_zip_eq(lesson["beats"], cell_durs, parts, what=f"beats {name}"), start=1):
             pages, holds, plan, still_idx, cap_time = beat_pages_and_holds(
                 beat, dur, sub_lang, audio_lang
             )
@@ -1138,7 +1165,7 @@ def _assemble_logged(
                 raise RuntimeError(f"Missing slide for {name}/{beat['id']}")
             stills = [base[min(k, len(base) - 1)] for k in still_idx]
             stamped: list[Path] = []
-            for j, (still, page) in enumerate(zip(stills, pages), start=1):
+            for j, (still, page) in enumerate(_zip_eq(stills, pages, what=f"captions {name}/{beat['id']}"), start=1):
                 dest = stamp_dir / f"{i:02d}_{beat['id']}_{j:02d}.png"
                 stamp_caption(still, page, dest, frame[0], frame[1])
                 stamped.append(dest)

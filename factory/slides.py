@@ -147,6 +147,63 @@ def write_stamp(folder: Path, stamp: str) -> None:
     (folder / ".stamp").write_text(stamp + "\n", encoding="utf-8")
 
 
+FIT_WARNINGS_NAME = ".fit-warnings.json"
+
+
+def write_fit_warnings(folder: Path, stamp: str, warnings) -> None:
+    """Save landscape-fit warnings beside `.stamp` so a warm reuse can replay them."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    payload = {"stamp": str(stamp), "warnings": [str(item) for item in (warnings or [])]}
+    (folder / FIT_WARNINGS_NAME).write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def read_fit_warnings(folder: Path, stamp: str) -> list[str] | None:
+    """Return cached warnings when the sidecar matches `.stamp`. None means measure."""
+    folder = Path(folder)
+    if not stamp_matches(folder, stamp):
+        return None
+    path = folder / FIT_WARNINGS_NAME
+    if not path.is_file():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(payload, dict) or str(payload.get("stamp") or "") != str(stamp):
+        return None
+    warnings = payload.get("warnings")
+    if not isinstance(warnings, list) or any(not isinstance(item, str) for item in warnings):
+        return None
+    return list(warnings)
+
+
+def cached_or_measure_fit_warnings(
+    folder: Path,
+    stamp: str,
+    lesson,
+    theme,
+    code,
+    second=None,
+    durations=None,
+    force: bool = False,
+) -> list[str]:
+    """Replay sidecar warnings on a matching stamp, otherwise measure and refresh."""
+    cached = read_fit_warnings(folder, stamp)
+    if cached is not None:
+        return cached
+    with capture_landscape_fit_warnings() as measured:
+        measure_landscape_fit(
+            lesson, theme, code, second, durations=durations, force=force,
+        )
+        warnings = list(measured)
+    write_fit_warnings(folder, stamp, warnings)
+    return warnings
+
+
 def beat_stamp(beat: dict, code: str, second, theme, stage) -> str:
     return digest_obj({"v": LAYOUT_VERSION, "beat": beat, "code": code, "second": second, "stage": stage, "flags": layout_flags(theme)})
 
@@ -6272,6 +6329,36 @@ def measure_landscape_fit(lesson, theme, code, second=None, durations=None, forc
             )
 
 
+def _paint_label(job) -> str:
+    beat, _lesson, index, _n, _lang, _theme, path, stage, _second = job
+    bid = (beat or {}).get("id") or index
+    if stage:
+        return f"beat={bid} stage={stage} ({Path(path).name})"
+    return f"beat={bid} ({Path(path).name})"
+
+
+def _paint_jobs(jobs, kind: str) -> None:
+    workers = _slide_workers()
+    print(f"slides: {kind} {len(jobs)} stills, {workers} workers")
+    if not jobs:
+        return
+    fails = []
+    if workers <= 1:
+        for job in jobs:
+            _path, err = _paint_one(job)
+            if err:
+                fails.append(f"{_paint_label(job)}: {err}")
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for job, (_path, err) in zip(jobs, pool.map(_paint_one, jobs)):
+                if err:
+                    fails.append(f"{_paint_label(job)}: {err}")
+    for msg in fails:
+        print("slides: fail", msg)
+    if fails:
+        raise RuntimeError(f"slides: {kind} failed: " + "; ".join(fails))
+
+
 def _paint_one(args):
     beat, lesson, index, n, lang, theme, path, stage, second = args
     try:
@@ -6297,21 +6384,7 @@ def render_lesson_slides(lesson, dest: Path, label_lang="en", theme=None, second
         path = dest / f"{i:02d}_{beat.get('id') or i}.png"
         paths.append(path)
         jobs.append((beat, lesson, i, n, label_lang, theme, path, None, second_lang))
-    workers = _slide_workers()
-    print(f"slides: paint {len(jobs)} stills, {workers} workers")
-    fails = []
-    if workers <= 1:
-        for job in jobs:
-            _, err = _paint_one(job)
-            if err:
-                fails.append(err)
-    else:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            for path, err in pool.map(_paint_one, jobs):
-                if err:
-                    fails.append(f"{path.name}: {err}")
-    for msg in fails:
-        print("slides: fail", msg)
+    _paint_jobs(jobs, "paint")
     print("slides: wrote", dest)
     return paths
 
@@ -6339,15 +6412,7 @@ def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, for
             path = dest / f"{i:02d}_{beat.get('id') or i}_s{st}.png"
             jobs.append((beat, lesson, i, n, code, theme, path, st, second_lang))
             written.append(path)
-    workers = _slide_workers()
-    print(f"slides: stage {len(jobs)} stills, {workers} workers")
-    if jobs:
-        if workers <= 1:
-            for job in jobs:
-                _paint_one(job)
-        else:
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                list(pool.map(_paint_one, jobs))
+    _paint_jobs(jobs, "stage")
     print("slides: wrote", dest)
     return written, holds_all
 

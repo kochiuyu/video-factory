@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import argparse
+import math
 import os
 import re
-import sys
 from pathlib import Path
 
 import yaml
 
 from glyphs import scan_lesson
-from langs import beat_text, has_hk_speech
+from langs import beat_text, has_hk_speech, label_code, script_langs
 from youtube import load_series_links, youtube_errors, youtube_warnings
+
+# Lesson format tokens accepted by slides.spec.frame_spec_for_lesson and
+# anim.frame_size. Empty / omitted stays on the default 16:9 landscape frame.
+ALLOWED_FORMATS = frozenset({"16:9", "9:16", "landscape", "portrait"})
+# slides render_beat treats only "focus" as a non-default layout.
+ALLOWED_SLIDE_STYLES = frozenset({"focus"})
 
 
 def _stem(beat: dict, name: str) -> str:
@@ -342,6 +349,104 @@ def load_lesson(path: Path) -> dict:
     return data
 
 
+def _optional_token(value: object) -> str:
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def _is_positive_seconds(value: object) -> bool:
+    """True for a positive int/float. Booleans are ints in Python and must fail."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    number = float(value)
+    return math.isfinite(number) and number > 0
+
+
+def structure_errors(lesson: dict) -> list[str]:
+    """Hard errors for format, slide_style, and beat seconds.
+
+    Duplicate beat IDs stay warnings: one legacy lesson still reuses an id.
+    """
+    errors: list[str] = []
+    fmt = _optional_token(lesson.get("format"))
+    if fmt and fmt.lower() not in ALLOWED_FORMATS:
+        errors.append(
+            f"format must be 16:9, 9:16, landscape, or portrait, not {lesson.get('format')!r}."
+        )
+    style = _optional_token(lesson.get("slide_style"))
+    if style and style.lower() not in ALLOWED_SLIDE_STYLES:
+        errors.append(f"slide_style must be focus or omitted, not {lesson.get('slide_style')!r}.")
+    for i, beat in enumerate(lesson.get("beats") or [], start=1):
+        if not isinstance(beat, dict) or "seconds" not in beat:
+            continue
+        if not _is_positive_seconds(beat.get("seconds")):
+            bid = beat.get("id", i)
+            errors.append(f"Beat {bid} seconds must be a positive number, not {beat.get('seconds')!r}.")
+    return errors
+
+
+def structure_warnings(lesson: dict) -> list[str]:
+    """Non-fatal structural notes. Duplicate beat IDs exist in one legacy YAML."""
+    warns: list[str] = []
+    seen: dict[str, int] = {}
+    for i, beat in enumerate(lesson.get("beats") or [], start=1):
+        if not isinstance(beat, dict) or "id" not in beat:
+            continue
+        key = str(beat.get("id"))
+        if key in seen:
+            warns.append(f"Beat id {beat.get('id')!r} is duplicated (beats {seen[key]} and {i}).")
+        else:
+            seen[key] = i
+    return warns
+
+
+def _close_image(image: object) -> None:
+    closer = getattr(image, "close", None)
+    if callable(closer):
+        closer()
+
+
+def fit_check_warnings(
+    lesson: dict,
+    theme: dict | None = None,
+    theme_name: str | None = None,
+) -> list[str]:
+    """Paint beat slides in memory and collect landscape / portrait fit warnings.
+
+    Never writes the lesson output directory, and never calls TTS, ffmpeg, or Manim.
+    """
+    from slides import capture_landscape_fit_warnings, render_beat, stage_plan
+    from theme import load_theme
+
+    paint_theme = theme if isinstance(theme, dict) else load_theme(theme_name)
+    codes = [label_code(lang) for lang in script_langs(lesson)]
+    beats = [beat for beat in (lesson.get("beats") or []) if isinstance(beat, dict)]
+    n = len(beats)
+    found: list[str] = []
+    with capture_landscape_fit_warnings() as captured:
+        for code in codes:
+            for i, beat in enumerate(beats, start=1):
+                if str(beat.get("visual") or "") == "animated":
+                    continue
+                image = render_beat(beat, lesson, i, n, lang_labels=code, theme=paint_theme)
+                _close_image(image)
+                seconds = beat.get("seconds")
+                dur = 20.0
+                if isinstance(seconds, (int, float)) and _is_positive_seconds(seconds):
+                    dur = float(seconds)
+                plan = stage_plan(beat, dur, force=False)
+                if plan == [0]:
+                    continue
+                for stage in plan:
+                    staged = render_beat(
+                        beat, lesson, i, n, lang_labels=code, theme=paint_theme, stage=stage,
+                    )
+                    _close_image(staged)
+        found.extend(captured)
+    return found
+
+
 def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None) -> list[str]:
     errors: list[str] = []
     for key in ("id", "title_en", "title_zh", "beats"):
@@ -353,6 +458,7 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
             errors.append(f"clock must be own or shared, not {lesson.get('clock')!r}.")
     beats = lesson.get("beats") or []
     errors.extend(youtube_errors(lesson))
+    errors.extend(structure_errors(lesson))
     if not beats:
         errors.append("No beats.")
         return errors
@@ -440,7 +546,9 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
                 still_checked = True
             for msg in still_image_problems(beat, still_yaml):
                 errors.append(f"Beat {bid} {msg}")
-        total += float(beat.get("seconds") or 0)
+        seconds = beat.get("seconds")
+        if isinstance(seconds, (int, float)) and _is_positive_seconds(seconds):
+            total += float(seconds)
     hk_beats = [has_hk_speech(beat) for beat in beats]
     if any(hk_beats) and not all(hk_beats):
         errors.append("Some beats have zh_hk and others do not; fill every beat.")
@@ -452,26 +560,42 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
     return errors
 
 
-def main() -> int:
-    if len(sys.argv) < 2:
-        print("Usage: validate.py LESSON.yaml", file=sys.stderr)
-        return 2
-    path = Path(sys.argv[1])
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="validate.py", description="Validate a lesson YAML.")
+    parser.add_argument("lesson", type=Path, help="Lesson YAML to validate.")
+    parser.add_argument(
+        "--fit-check",
+        action="store_true",
+        help="Paint beat slides in memory and report landscape/portrait fit warnings.",
+    )
+    args = parser.parse_args(argv)
+    path = args.lesson
     lesson = load_lesson(path)
     errors = validate(lesson, source=path)
     warns = text_length_warnings(lesson)
     warns.extend(youtube_warnings(lesson, None, load_series_links(path, str(lesson.get("id") or ""))))
     warns.extend(qa_warnings(lesson))
+    warns.extend(structure_warnings(lesson))
+    fit_warns: list[str] = []
+    if args.fit_check:
+        fit_warns = fit_check_warnings(lesson)
+        warns.extend(fit_warns)
     if errors:
         print("INVALID")
         for e in errors:
             print(" -", e)
         for w in warns:
             print(" ~ WARN", w)
+        if args.fit_check:
+            print(f"fit-check: {len(fit_warns)} warning(s)")
         return 1
     print("OK", lesson["id"], f"{len(lesson['beats'])} beats")
     for w in warns:
         print(" ~ WARN", w)
+    if args.fit_check:
+        print(f"fit-check: {len(fit_warns)} warning(s)")
+        for w in fit_warns:
+            print("fit-check:", w)
     return 0
 
 

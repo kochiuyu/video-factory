@@ -631,7 +631,19 @@ def preflight(source: Path, root: Path, *, report: BuildReport, **options) -> li
 
 def check_short(source: Path, root: Path, *, report: BuildReport, **options) -> None:
     keys = ("label_lang", "tts", "slides_only", "caption_preview", "wanted_cells", "match_titles", "theme_name")
-    prepare_short(source, root, report=report, **{key: options[key] for key in keys})
+    lesson, _out_dir, _cells, theme, _tracks = prepare_short(
+        source, root, report=report, **{key: options[key] for key in keys}
+    )
+    if options.get("fit_check"):
+        from validate import fit_check_warnings
+
+        warnings = fit_check_warnings(lesson, theme=theme)
+        print(f"fit-check: {len(warnings)} warning(s)")
+        for warning in warnings:
+            print("warn:", warning)
+            print("fit-check:", warning)
+            if report:
+                report.warn(warning)
 
 
 def build(
@@ -1143,6 +1155,11 @@ def main() -> None:
     p.add_argument("--no-tts", action="store_true", help="Do not call TTS; require existing MP3s.")
     p.add_argument("--force-tts", action="store_true", help="Regenerate all beat audio.")
     p.add_argument("--preflight", action="store_true", help="Check inputs without rendering or contacting a speech provider.")
+    p.add_argument(
+        "--fit-check",
+        action="store_true",
+        help="With --preflight, paint beat slides in memory and report landscape/portrait fit warnings.",
+    )
     p.add_argument("--slides-only", action="store_true", help="Paint PNGs and stop.")
     p.add_argument(
         "--caption-preview",
@@ -1215,6 +1232,8 @@ def main() -> None:
         help="Cap silence added after each beat per language, in seconds (e.g. 1.0). Same as VF_PAD_CAP.",
     )
     args = p.parse_args()
+    if args.fit_check and not args.preflight:
+        p.error("--fit-check requires --preflight")
     if args.strict_hold:
         os.environ["VF_STRICT_HOLD"] = "1"
     if args.pad_cap:
@@ -1273,15 +1292,17 @@ def main() -> None:
         if args.all:
             print(f"\n######## {path.name} ########")
         try:
+            run_opts = opts
             if args.preflight:
                 runner = preflight
+                run_opts = {**opts, "fit_check": bool(args.fit_check)}
             elif is_minicourse(path):
                 runner = build_minicourse
             elif is_module(path):
                 runner = build_module
             else:
                 runner = build
-            report.run(path, runner, args.out, **opts)
+            report.run(path, runner, args.out, **run_opts)
         except Exception as exc:  # noqa: BLE001
             print(f"FAILED {path.name}: {exc}", flush=True)
             failures.append(path.name)

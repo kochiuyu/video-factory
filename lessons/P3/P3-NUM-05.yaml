@@ -1,0 +1,135 @@
+# P3-NUM-05. Mirrors MathQuiz path numbers / lesson p3-comparefive.
+# Official titles: "Compare from the highest place" / "从最高位比较" / "從最高位比較".
+# 46152 and 46812: hundreds 1 < 8, so 46152 < 46812. 42617 < 46217.
+# Order 52710, 52170, 52701 from least to greatest: 52170, 52701, 52710.
+# https://github.com/kochiuyu/mathquiz p3-learn-data.js (id p3-comparefive, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-05
+title_en: Compare from the highest place
+title_zh: 从最高位比较
+title_zh_hk: 從最高位比較
+duration_target_s: 80
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: track
+  grade: P3
+  seconds: 8
+  title_en: Compare from the highest place
+  title_zh: 从最高位比较
+  title_zh_hk: 從最高位比較
+  s1_en: Which is smaller, 46152 or 46812?
+  s1_zh: 46152和46812，哪个小？
+  s1_zh_hk: 46152同46812，邊個細呀？
+
+- id: hundreds-differ
+  visual: animated
+  scene: number_blocks
+  mode: compare
+  a: 46152
+  b: 46812
+  symbol: true
+  seconds: 16
+  s1_en: 46152 and 46812. The ten-thousands match. The thousands match.
+  s1_zh: 46152和46812。万位相同。千位相同。
+  s1_zh_hk: 46152同46812。萬位相同。千位相同。
+  s2_en: The hundreds differ. 1 hundred is less than 8 hundreds.
+  s2_zh: 百位不同。1个百比8个百少。
+  s2_zh_hk: 百位唔同。1個百少過8個百。
+  s3_en: So 46152 < 46812. Lower places cannot change that.
+  s3_zh: 所以46152 < 46812。较低的数位不能改变这个结果。
+  s3_zh_hk: 所以46152 < 46812。較低嘅數位唔能夠改變呢個結果。
+
+- id: thousands-differ
+  visual: animated
+  scene: number_blocks
+  mode: compare
+  a: 42617
+  b: 46217
+  symbol: true
+  seconds: 16
+  s1_en: 42617 and 46217. The ten-thousands match.
+  s1_zh: 42617和46217。万位相同。
+  s1_zh_hk: 42617同46217。萬位相同。
+  s2_en: The thousands differ. 2 thousands are less than 6 thousands.
+  s2_zh: 千位不同。2个千比6个千少。
+  s2_zh_hk: 千位唔同。2個千少過6個千。
+  s3_en: So 42617 < 46217.
+  s3_zh: 所以42617 < 46217。
+  s3_zh_hk: 所以42617 < 46217。
+
+- id: three-numbers
+  visual: animated
+  scene: number_blocks
+  mode: order
+  a: 52170
+  b: 52701
+  n: 52710
+  seconds: 14
+  s1_en: Order 52710, 52170, and 52701 from least to greatest.
+  s1_zh: 把52710、52170、52701由小到大排列。
+  s1_zh_hk: 將52710、52170、52701由細到大排列。
+  s2_en: Compare each pair. Look at the first place that differs.
+  s2_zh: 两个两个比。看第一个不同的数位。
+  s2_zh_hk: 兩個兩個比。睇第一個唔同嘅數位。
+  s3_en: The order is 52170, 52701, 52710.
+  s3_zh: 次序是52170，52701，52710。
+  s3_zh_hk: 次序係52170、52701、52710。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Compare, then order
+  title_zh: 先比较再排列
+  title_zh_hk: 先比較再排列
+  step1_en: Compare from the highest place
+  step1_zh: 从最高位比起
+  step1_zh_hk: 由最高位比起
+  step2_en: Write <, >, or =
+  step2_zh: 写 < 、 > 或 =
+  step2_zh_hk: 寫 < 、 > 或 =
+  step3_en: Order three numbers
+  step3_zh: 给三个数排次序
+  step3_zh_hk: 將三個數排次序
+  s1_en: Make three five-digit cards. Let two of them share the first two digits.
+  s1_zh: 做三张五位数卡。其中两张的前两位相同。
+  s1_zh_hk: 做三張五位數卡。其中兩張嘅前兩位相同。
+  s2_en: Say which is smaller before you write a sign.
+  s2_zh: 先说出哪个小，再写符号。
+  s2_zh_hk: 先講出邊個細，再寫符號。
+  s3_en: Order the three cards. Name the place that decides.
+  s3_zh: 给三张卡排次序。说出决定结果的数位。
+  s3_zh_hk: 將三張卡排次序。講出決定結果嘅數位。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: track
+  seconds: 16
+  title_en: Compare from the highest place
+  title_zh: 从最高位比较
+  title_zh_hk: 從最高位比較
+  cues:
+  - kind: compare
+    a: 46152
+    b: 46812
+  - kind: compare
+    a: 42617
+    b: 46217
+  - kind: tiles
+    values: [52170, 52701, 52710]
+  s1_en: 46152 and 46812. The hundreds differ, so 46152 < 46812.
+  s1_zh: 46152和46812。百位不同，所以46152 < 46812。
+  s1_zh_hk: 46152同46812。百位唔同，所以46152 < 46812。
+  s2_en: 42617 and 46217. The thousands differ, so 42617 < 46217.
+  s2_zh: 42617和46217。千位不同，所以42617 < 46217。
+  s2_zh_hk: 42617同46217。千位唔同，所以42617 < 46217。
+  s3_en: "From least to greatest: 52170, 52701, 52710."
+  s3_zh: 由小到大是52170，52701，52710。
+  s3_zh_hk: 由細到大係52170、52701、52710。

@@ -158,7 +158,7 @@ def count_event(beat: dict) -> tuple[int, int] | None:
         mode = str(beat.get("mode") or "").strip()
         if mode == "tens":
             count = _as_int(beat.get("count"))
-            if count is None or not 0 <= count <= 9999:
+            if count is None or not 0 <= count <= 99999:
                 return None
             if (
                 beat.get("rows")
@@ -167,6 +167,11 @@ def count_event(beat: dict) -> tuple[int, int] | None:
                 or str(beat.get("focus") or "").strip()
             ):
                 return None
+            if count > 9999:
+                ten_thousands = count // 10000
+                if ten_thousands < 1:
+                    return None
+                return 0, ten_thousands
             if count > 999:
                 thousands = count // 1000
                 if thousands < 1:
@@ -186,14 +191,16 @@ def count_event(beat: dict) -> tuple[int, int] | None:
             step = _hop_step(beat)
             if start is None or end is None or step is None or start == end:
                 return None
-            if not (0 <= start <= 9999 and 0 <= end <= 9999):
+            if not (0 <= start <= 99999 and 0 <= end <= 99999):
                 return None
             span = abs(end - start)
             if step == 1 and span > 5:
                 return None
             if step == 100 and (span % 100 != 0 or not 1 <= span // 100 <= 7):
                 return None
-            if step not in {1, 100}:
+            if step == 1000 and (span % 1000 != 0 or not 1 <= span // 1000 <= 7):
+                return None
+            if step not in {1, 100, 1000}:
                 return None
             return 1, span // step + 1
         if mode == "groups":

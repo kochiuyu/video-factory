@@ -38,12 +38,19 @@ _PLACE_NAMES = {
     "zh": ["千", "百", "十", "个"],
     "zh_hk": ["千", "百", "十", "個"],
 }
+_FIVE_PLACE_NAMES = {
+    "en": ["10000", "1000", "100", "10", "1"],
+    "zh": ["万", "千", "百", "十", "个"],
+    "zh_hk": ["萬", "千", "百", "十", "個"],
+}
 _FOCUS_TITLES = {
+    "ten_thousands": {"en": "Ten-thousands place", "zh": "万位", "zh_hk": "萬位"},
     "thousands": {"en": "Thousands place", "zh": "千位", "zh_hk": "千位"},
     "hundreds": {"en": "Hundreds place", "zh": "百位", "zh_hk": "百位"},
     "tens": {"en": "Tens place", "zh": "十位", "zh_hk": "十位"},
     "ones": {"en": "Ones place", "zh": "个位", "zh_hk": "個位"},
 }
+_FOUR_FOCUS = {"thousands", "hundreds", "tens", "ones"}
 _ZERO_NOTE = {
     "en": "0 keeps the place",
     "zh": "0留在空位",
@@ -61,17 +68,20 @@ class NumberBlocks(SceneKind):
     """Tens bundles, a comparison, an order, a short hop, or equal groups.
 
     ``mode`` is ``tens``, ``numeral``, ``compare``, ``order``, ``hop``, or
-    ``groups``. ``tens`` draws ``count`` (0–9999). Up to 100 it is bundles of
+    ``groups``. ``tens`` draws ``count`` (0–99999). Up to 100 it is bundles of
     ten and the leftover ones, unchanged. From 101 to 999 it is
     hundred-squares, ten-rods, and ones, with a 0 mat for an empty place.
-    From 1000 it is thousands, hundreds, tens, and ones. ``rows: true`` with
+    From 1000 it is thousands, hundreds, tens, and ones. From 10000 it is
+    ten-thousands, thousands, hundreds, tens, and ones. ``rows: true`` with
     ``count: 100`` draws ten rows of ten squares instead of ten rods.
     ``exchange: true`` with ``count: 1000`` brings ten hundred-squares together
-    into one thousand. ``compare`` shows ``a`` and ``b`` from 0 to 9999.
-    ``symbol: true`` may set ``a == b`` and writes <, >, or =. ``order`` shows
-    ``a``, ``b``, and optional ``n`` and ``mark``, left to right, each from 0
-    to 9999. ``hop`` runs from ``start`` to ``end``. A step of 1 stays within
-    five steps. ``step: 100`` stays within seven steps. ``groups`` draws ``n``
+    into one thousand. ``exchange: true`` with ``count: 10000`` brings ten
+    thousand-cards together into one ten-thousand. ``compare`` shows ``a`` and
+    ``b`` from 0 to 99999. ``symbol: true`` may set ``a == b`` and writes <, >,
+    or =. ``order`` shows ``a``, ``b``, and optional ``n`` and ``mark``, left
+    to right, each from 0 to 99999. ``hop`` runs from ``start`` to ``end``. A
+    step of 1 stays within five steps. ``step: 100`` stays within seven steps.
+    ``step: 1000`` stays within seven thousands. ``groups`` draws ``n``
     boxes of ``a``. ``a`` is 2–5 with the total at most 20, or 20, 25, 50, or
     100 with no loose counters, or 200, 250, 500, or 1000 with no loose counters.
     """
@@ -83,37 +93,52 @@ class NumberBlocks(SceneKind):
         mode = str(beat.get("mode") or "").strip()
         if mode == "tens":
             count = _as_int(beat.get("count"))
-            if count is None or not 0 <= count <= 9999:
-                return ["number_blocks mode tens needs a count from 0 to 9999."]
+            if count is None or not 0 <= count <= 99999:
+                return ["number_blocks mode tens needs a count from 0 to 99999."]
             if beat.get("rows") and count != 100:
                 return ["number_blocks rows draws ten rows of ten, so count must be 100."]
             if beat.get("exchange"):
-                if count != 1000 or beat.get("rows") or "also" in beat or beat.get("focus"):
-                    return ["number_blocks exchange is ten hundreds making 1000."]
-                return []
+                if beat.get("rows") or "also" in beat or beat.get("focus"):
+                    return ["number_blocks exchange is ten hundreds making 1000, or ten thousands making 10000."]
+                if count == 1000:
+                    return []
+                if count == 10000:
+                    return []
+                return ["number_blocks exchange is ten hundreds making 1000, or ten thousands making 10000."]
             focus = str(beat.get("focus") or "").strip()
             if focus and focus not in _FOCUS_TITLES:
-                return ["number_blocks focus must be thousands, hundreds, tens, or ones."]
+                return ["number_blocks focus must be ten_thousands, thousands, hundreds, tens, or ones."]
             if focus and count < 1000:
                 return ["number_blocks focus is for a four-digit number."]
+            if focus == "ten_thousands" and count < 10000:
+                return ["number_blocks focus ten_thousands is for a five-digit number."]
+            if focus and count < 10000 and focus not in _FOUR_FOCUS:
+                return ["number_blocks focus is for a four-digit number."]
             also = _four_also(beat)
-            if "also" in beat and (also is None or not 1000 <= also <= 9999):
-                return ["number_blocks also must be a four-digit number."]
-            if also is not None and count < 1000:
-                return ["number_blocks also sits beside a four-digit count."]
+            if count >= 10000:
+                if "also" in beat and (also is None or not 1000 <= also <= 99999):
+                    return ["number_blocks also must be a four-digit or five-digit number."]
+            else:
+                if "also" in beat and (also is None or not 1000 <= also <= 9999):
+                    return ["number_blocks also must be a four-digit number."]
+                if also is not None and count < 1000:
+                    return ["number_blocks also sits beside a four-digit count."]
             return []
         if mode == "numeral":
             number = _as_int(beat.get("n"))
-            if number is None or not 1000 <= number <= 9999:
-                return ["number_blocks mode numeral needs n from 1000 to 9999."]
+            if number is None or not 1000 <= number <= 99999:
+                return ["number_blocks mode numeral needs n from 1000 to 99999."]
             also = _four_also(beat)
-            if "also" in beat and (also is None or not 1000 <= also <= 9999 or also == number):
+            if number >= 10000:
+                if "also" in beat and (also is None or not 1000 <= also <= 99999 or also == number):
+                    return ["number_blocks numeral also must be a different four-digit or five-digit number."]
+            elif "also" in beat and (also is None or not 1000 <= also <= 9999 or also == number):
                 return ["number_blocks numeral also must be a different four-digit number."]
             return []
         if mode == "compare":
             a, b = _as_int(beat.get("a")), _as_int(beat.get("b"))
-            if a is None or b is None or not (0 <= a <= 9999 and 0 <= b <= 9999):
-                return ["number_blocks mode compare needs a and b from 0 to 9999."]
+            if a is None or b is None or not (0 <= a <= 99999 and 0 <= b <= 99999):
+                return ["number_blocks mode compare needs a and b from 0 to 99999."]
             if a == b and not beat.get("symbol"):
                 return ["number_blocks mode compare needs two different numbers."]
             return []
@@ -121,18 +146,18 @@ class NumberBlocks(SceneKind):
             values = _block_values(beat)
             if len(values) < 2:
                 return ["number_blocks mode order needs a and b, and may add n and mark."]
-            if any(v is None or not 0 <= v <= 9999 for v in values):
-                return ["number_blocks mode order needs values from 0 to 9999."]
+            if any(v is None or not 0 <= v <= 99999 for v in values):
+                return ["number_blocks mode order needs values from 0 to 99999."]
             return []
         if mode == "hop":
             start, end = _as_int(beat.get("start")), _as_int(beat.get("end"))
             step = _hop_step(beat)
             if start is None or end is None:
                 return ["number_blocks mode hop needs integer start and end."]
-            if step is None or step not in {1, 100}:
-                return ["number_blocks hop step must be 1 or 100."]
-            if not (0 <= start <= 9999 and 0 <= end <= 9999):
-                return ["number_blocks mode hop needs start and end from 0 to 9999."]
+            if step is None or step not in {1, 100, 1000}:
+                return ["number_blocks hop step must be 1, 100, or 1000."]
+            if not (0 <= start <= 99999 and 0 <= end <= 99999):
+                return ["number_blocks mode hop needs start and end from 0 to 99999."]
             if start == end:
                 return ["number_blocks mode hop needs a different start and end."]
             span = abs(end - start)
@@ -140,6 +165,8 @@ class NumberBlocks(SceneKind):
                 return ["number_blocks mode hop stays within five steps, so the row stays readable."]
             if step == 100 and (span % 100 != 0 or not 1 <= span // 100 <= 7):
                 return ["number_blocks hop by 100 stays within seven steps."]
+            if step == 1000 and (span % 1000 != 0 or not 1 <= span // 1000 <= 7):
+                return ["number_blocks hop by 1000 stays within seven steps."]
             return []
         if mode == "groups":
             size, boxes, extra = _as_int(beat.get("a")), _as_int(beat.get("n")), _as_int(beat.get("b"))
@@ -199,8 +226,14 @@ class NumberBlocks(SceneKind):
             focus = str(beat.get("focus") or "").strip()
             if beat.get("rows"):
                 title = {"en": "One hundred", "zh": "一百", "zh_hk": "一百"}[code]
+            elif beat.get("exchange") and count == 10000:
+                title = {"en": "Ten thousands", "zh": "十个千", "zh_hk": "十個千"}[code]
             elif beat.get("exchange"):
                 title = {"en": "Ten hundreds", "zh": "十个百", "zh_hk": "十個百"}[code]
+            elif count > 9999:
+                title = _FOCUS_TITLES.get(focus, {}).get(code) or {
+                    "en": "Five places", "zh": "五个数位", "zh_hk": "五個數位",
+                }[code]
             elif count > 999:
                 title = _FOCUS_TITLES.get(focus, {}).get(code) or {
                     "en": "Four places", "zh": "四个数位", "zh_hk": "四個數位",
@@ -218,7 +251,11 @@ class NumberBlocks(SceneKind):
                 out["rows"] = True
             if beat.get("exchange"):
                 out["exchange"] = True
-            if int(beat.get("count") or 0) > 999 or beat.get("exchange"):
+            count_now = int(beat.get("count") or 0)
+            if count_now > 9999 or (beat.get("exchange") and count_now == 10000):
+                out["places"] = list(_FIVE_PLACE_NAMES.get(code, _FIVE_PLACE_NAMES["en"]))
+                out["zero_note"] = _ZERO_NOTE.get(code, _ZERO_NOTE["en"])
+            elif count_now > 999 or beat.get("exchange"):
                 out["places"] = list(_PLACE_NAMES.get(code, _PLACE_NAMES["en"]))
                 out["zero_note"] = _ZERO_NOTE.get(code, _ZERO_NOTE["en"])
             focus = str(beat.get("focus") or "").strip()
@@ -229,7 +266,10 @@ class NumberBlocks(SceneKind):
                 out["also"] = also
         elif mode == "numeral":
             out["n"] = int(beat.get("n"))
-            out["places"] = list(_PLACE_NAMES.get(code, _PLACE_NAMES["en"]))
+            if int(beat.get("n") or 0) >= 10000:
+                out["places"] = list(_FIVE_PLACE_NAMES.get(code, _FIVE_PLACE_NAMES["en"]))
+            else:
+                out["places"] = list(_PLACE_NAMES.get(code, _PLACE_NAMES["en"]))
             also = _four_also(beat)
             if also is not None:
                 out["also"] = also
@@ -238,7 +278,9 @@ class NumberBlocks(SceneKind):
             out["b"] = int(beat.get("b"))
             if beat.get("symbol"):
                 out["symbol"] = True
-            if int(beat.get("a") or 0) >= 1000 or int(beat.get("b") or 0) >= 1000:
+            if int(beat.get("a") or 0) >= 10000 or int(beat.get("b") or 0) >= 10000:
+                out["places"] = list(_FIVE_PLACE_NAMES.get(code, _FIVE_PLACE_NAMES["en"]))
+            elif int(beat.get("a") or 0) >= 1000 or int(beat.get("b") or 0) >= 1000:
                 out["places"] = list(_PLACE_NAMES.get(code, _PLACE_NAMES["en"]))
         elif mode == "order":
             out["values"] = _block_values(beat)

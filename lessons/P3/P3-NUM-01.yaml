@@ -1,0 +1,152 @@
+# P3-NUM-01. Mirrors MathQuiz path numbers / lesson p3-tenthousand.
+# Official titles: "Build ten thousand" / "组成一万" / "組成一萬".
+# Ten 1,000 cards make 10,000. In 42613 the 4 is worth 40000.
+# Together: the ten-thousands digit in 23418 is worth 20000; the ten-thousands digit of 76125 is 7.
+# https://github.com/kochiuyu/mathquiz p3-learn-data.js (id p3-tenthousand, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-01
+title_en: Build ten thousand
+title_zh: 组成一万
+title_zh_hk: 組成一萬
+duration_target_s: 94
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Build ten thousand
+  title_zh: 组成一万
+  title_zh_hk: 組成一萬
+  s1_en: How many 1,000 cards make 10,000?
+  s1_zh: 多少张1000的卡，可以组成10000？
+  s1_zh_hk: 幾多張1000嘅卡，先組成10000呀？
+
+- id: exchange
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 10000
+  exchange: true
+  seconds: 16
+  s1_en: Each card is worth 1,000.
+  s1_zh: 每张卡代表1000。
+  s1_zh_hk: 每張卡代表1000。
+  s2_en: Bring ten of those cards together.
+  s2_zh: 把十张这样的卡合在一起。
+  s2_zh_hk: 將十張咁嘅卡合埋一齊。
+  s3_en: They make 10,000. Swap them for one 10,000 card. The value stays the same.
+  s3_zh: 合起来就是10000。换成一张10000的卡，总值一样。
+  s3_zh_hk: 合埋就係10000。換成一張10000嘅卡，總值一樣。
+
+- id: forty-two-thousand
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 42613
+  focus: ten_thousands
+  seconds: 16
+  s1_en: In 42613, the first digit is 4.
+  s1_zh: 42613的第一个数字是4。
+  s1_zh_hk: 42613嘅第一個數字係4。
+  s2_en: It is in the ten-thousands place. Its value is 40000.
+  s2_zh: 它在万位。它的值是40000。
+  s2_zh_hk: 佢喺萬位。佢嘅值係40000。
+  s3_en: The digit 4 and the value 40000 are different ideas.
+  s3_zh: 数字4和值40000，是两回事。
+  s3_zh_hk: 數字4同值40000，係兩回事。
+
+- id: twenty-three-thousand
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 23418
+  focus: ten_thousands
+  seconds: 14
+  s1_en: In 23418, what is the ten-thousands digit worth?
+  s1_zh: 23418的万位数字，值是多少？
+  s1_zh_hk: 23418嘅萬位數字，值係幾多呀？
+  s2_en: The digit is 2. It is in the ten-thousands place.
+  s2_zh: 这个数字是2。它在万位。
+  s2_zh_hk: 呢個數字係2。佢喺萬位。
+  s3_en: Its value is 20000.
+  s3_zh: 它的值是20000。
+  s3_zh_hk: 佢嘅值係20000。
+
+- id: seventy-six-thousand
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 76125
+  focus: ten_thousands
+  seconds: 14
+  s1_en: What digit is in the ten-thousands place of 76125?
+  s1_zh: 76125的万位数字是什么？
+  s1_zh_hk: 76125嘅萬位數字係咩呀？
+  s2_en: Look at the first place. This asks for the digit, not its value.
+  s2_zh: 看第一个数位。这里问的是数字，不是它的值。
+  s2_zh_hk: 睇第一個數位。呢度問嘅係數字，唔係佢嘅值。
+  s3_en: The digit is 7.
+  s3_zh: 这个数字是7。
+  s3_zh_hk: 呢個數字係7。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Use real value cards
+  title_zh: 用真正的数值卡
+  title_zh_hk: 用真嘅數值卡
+  step1_en: Match ten 1,000 cards
+  step1_zh: 十张1000卡配成10000
+  step1_zh_hk: 十張1000卡配10000
+  step2_en: Build 42613
+  step2_zh: 摆出42613
+  step2_zh_hk: 砌42613
+  step3_en: Say each digit’s value
+  step3_zh: 说出每个数字的值
+  step3_zh_hk: 講出每個數字嘅值
+  s1_en: Match ten real 1,000 cards to one 10,000 card.
+  s1_zh: 用十张真正的1000卡，配成一张10000卡。
+  s1_zh_hk: 用十張真嘅1000卡，配成一張10000卡。
+  s2_en: Build 42613. Say what the 4 is worth.
+  s2_zh: 摆出42613。说说4的值。
+  s2_zh_hk: 砌42613。講下4嘅值。
+  s3_en: Point to a digit and say its value.
+  s3_zh: 指出一个数字，说出它的值。
+  s3_zh_hk: 指出一個數字，講出佢嘅值。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Build ten thousand
+  title_zh: 组成一万
+  title_zh_hk: 組成一萬
+  cues:
+  - kind: tens
+    count: 10000
+  - kind: tens
+    count: 42613
+  - kind: tens
+    count: 23418
+  - kind: tiles
+    values: [7]
+  s1_en: Ten 1,000 cards make 10,000. The value stays the same.
+  s1_zh: 十张1000的卡组成10000。总值一样。
+  s1_zh_hk: 十張1000嘅卡組成10000。總值一樣。
+  s2_en: In 42613, the 4 is worth 40000.
+  s2_zh: 42613的4，值是40000。
+  s2_zh_hk: 42613嘅4，值係40000。
+  s3_en: In 23418, the ten-thousands digit is worth 20000.
+  s3_zh: 23418的万位数字，值是20000。
+  s3_zh_hk: 23418嘅萬位數字，值係20000。
+  s4_en: In 76125, the ten-thousands digit is 7.
+  s4_zh: 76125的万位数字是7。
+  s4_zh_hk: 76125嘅萬位數字係7。

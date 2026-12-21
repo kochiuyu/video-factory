@@ -29,6 +29,7 @@ from validate import load_lesson, validate
 ROOT = Path(__file__).resolve().parents[1]
 P1 = ROOT / "lessons" / "P1"
 P2 = ROOT / "lessons" / "P2"
+P3 = ROOT / "lessons" / "P3"
 # Simplified forms whose traditional counterparts differ. Shared glyphs are omitted.
 LEAK = set(
     "凑个两还满这们边进绿圆东国学时间说话语对发经过门问为会后云块体从来里"
@@ -2590,6 +2591,204 @@ class SceneRegistryTest(unittest.TestCase):
             self.assertGreaterEqual(float(count.vf_answer.get_fill_opacity()), 0.9)
             self.assertEqual(len([dot for dot in count.vf_dots if inside(dot, count.vf_frame)]), 10)
             self.assertEqual(len([dot for dot in count.vf_dots if inside(dot, count.vf_frame2)]), 10)
+
+
+    def test_five_digit_blocks_stay_in_frame(self):
+        """Ten-thousand exchange, five places, hops across 10000, and five-digit compares stay readable."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from scene_registry import scene_spec
+
+        prepare_fonts()
+
+        def spoken(**extra):
+            row = {
+                "visual": "animated",
+                "s1_en": "One.",
+                "s2_en": "Two.",
+                "s3_en": "Three.",
+                "s1_zh": "一。",
+                "s2_zh": "二。",
+                "s3_zh": "三。",
+                "s1_zh_hk": "一。",
+                "s2_zh_hk": "二。",
+                "s3_zh_hk": "三。",
+            }
+            row.update(extra)
+            return row
+
+        def render(beat, w, h, lang="en"):
+            spec = scene_spec(beat, lang)
+            scene = _make_scene(spec, [0.3] * step_count(beat))
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def inside(scene, w, h, label):
+            fw = 8.0 * w / h
+            fh = 8.0
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            for mob in scene.mobjects:
+                self.assertGreaterEqual(float(mob.get_left()[0]), -fw / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_right()[0]), fw / 2 + 0.05, label)
+                self.assertGreaterEqual(float(mob.get_bottom()[1]), -fh / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_top()[1]), fh / 2 + 0.05, label)
+            if getattr(scene, "vf_title", None) is not None:
+                self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1, label)
+            if getattr(scene, "vf_number", None) is not None:
+                self.assertGreaterEqual(float(scene.vf_number.height) * unit, floor - 1, label)
+
+        samples = [
+            ("exchange", spoken(scene="number_blocks", mode="tens", count=10000, exchange=True)),
+            ("42613", spoken(scene="number_blocks", mode="tens", count=42613, focus="ten_thousands")),
+            ("50206", spoken(scene="number_blocks", mode="tens", count=50206)),
+            ("wrong", spoken(scene="number_blocks", mode="numeral", n=50206, also=5026)),
+            ("61042", spoken(scene="number_blocks", mode="numeral", n=61042)),
+            ("repair", spoken(scene="number_blocks", mode="numeral", n=40509, also=4509)),
+            ("ones", spoken(scene="number_blocks", mode="hop", start=9997, end=10001)),
+            ("thousands", spoken(scene="number_blocks", mode="hop", start=13250, end=9250, step=1000)),
+            ("lt", spoken(scene="number_blocks", mode="compare", a=46152, b=46812, symbol=True)),
+            ("order", spoken(scene="number_blocks", mode="order", a=52170, b=52701, n=52710)),
+            ("hook", spoken(
+                scene="lesson_hook", motif="ten_frame", grade="P3",
+                title_en="Build ten thousand", title_zh="组成一万", title_zh_hk="組成一萬",
+                s1_en="How many?", s1_zh="多少？", s1_zh_hk="幾多呀？",
+            )),
+        ]
+        for w, h in ((1920, 1080), (1080, 1920)):
+            for name, beat in samples:
+                scene = render(beat, w, h)
+                inside(scene, w, h, f"{name} {w}x{h}")
+                if name == "exchange":
+                    self.assertEqual(getattr(scene.vf_sign, "text", "").replace(" ", ""), "=")
+                    written = []
+
+                    def texts_under(mob, found):
+                        text = getattr(mob, "text", None)
+                        if text:
+                            found.append(str(text))
+                        children = list(getattr(mob, "mobjects", []) or []) + list(getattr(mob, "submobjects", []) or [])
+                        for sub in children:
+                            texts_under(sub, found)
+
+                    texts_under(scene, written)
+                    self.assertIn("10000", written)
+                    self.assertIn("1000", written)
+                if name == "42613":
+                    self.assertIsNotNone(scene.vf_focus)
+                    self.assertGreater(float(scene.vf_focus.get_stroke_opacity()), 0.9)
+                    self.assertEqual(scene.vf_picture.vf_counts, (4, 2, 6, 1, 3))
+                if name == "50206":
+                    self.assertEqual(scene.vf_picture.vf_counts, (5, 0, 2, 0, 6))
+                if name == "wrong":
+                    written = []
+
+                    def texts_under(mob, found):
+                        text = getattr(mob, "text", None)
+                        if text:
+                            found.append(str(text).replace(" ", ""))
+                        children = list(getattr(mob, "mobjects", []) or []) + list(getattr(mob, "submobjects", []) or [])
+                        for sub in children:
+                            texts_under(sub, found)
+
+                    texts_under(scene, written)
+                    # Digits are separate cells. Place headings such as 10000
+                    # are not part of the written number. The wrong record
+                    # stays four digits, not 05026.
+                    blob = "".join(text for text in written if len(text) == 1 and text.isdigit())
+                    self.assertIn("50206", blob)
+                    self.assertIn("5026", blob)
+                    self.assertNotIn("05026", blob)
+                if name == "lt":
+                    self.assertEqual(len(scene.vf_place_rings), 2)
+                    self.assertEqual(getattr(scene.vf_sign, "text", "").replace(" ", ""), "<")
+                if name == "hook":
+                    self.assertEqual(scene.vf_grade, "P3")
+
+        kept = render(
+            spoken(scene="lesson_hook", motif="ten_frame", title_en="Tens", title_zh="十", title_zh_hk="十",
+                   s1_en="How many?", s1_zh="多少？", s1_zh_hk="幾多呀？"),
+            1920, 1080, lang="zh",
+        )
+        self.assertEqual(kept.vf_grade, "小一")
+        older = render(
+            spoken(
+                scene="lesson_hook", motif="ten_frame", grade="P2",
+                title_en="Build a hundred", title_zh="建立一百的概念", title_zh_hk="建立一百的概念",
+                s1_en="How many?", s1_zh="多少？", s1_zh_hk="幾多呀？",
+            ),
+            1920, 1080, lang="zh",
+        )
+        self.assertEqual(older.vf_grade, "小二")
+        zh_hook = render(samples[-1][1], 1080, 1920, lang="zh")
+        self.assertEqual(zh_hook.vf_grade, "小三")
+
+        for lang in ("zh", "zh_hk"):
+            for w, h in ((1920, 1080), (1080, 1920)):
+                unit = h / 8.0
+                floor = 46 if w > h else 52
+                scene = render(samples[1][1], w, h, lang)
+                inside(scene, w, h, f"42613 {lang} {w}x{h}")
+                tens = [
+                    head for head in (getattr(scene, "vf_place_heads", []) or [])
+                    if getattr(head, "text", "") == "十位"
+                ]
+                self.assertTrue(tens, f"42613 {lang} {w}x{h}")
+                for head in tens:
+                    self.assertGreaterEqual(float(head.height) * unit, floor - 1, f"42613 {lang} {w}x{h}")
+
+        takeaway = spoken(
+            scene="lesson_takeaway",
+            motif="ten_frame",
+            title_en="Ten thousands",
+            title_zh="一万",
+            title_zh_hk="一萬",
+            cues=[
+                {"kind": "tens", "count": 10000},
+                {"kind": "tens", "count": 42613},
+                {"kind": "compare", "a": 46152, "b": 46812},
+            ],
+            s1_en="Ten 1,000 cards make 10,000.",
+            s2_en="In 42613, the 4 is worth 40000.",
+            s3_en="46152 is less than 46812.",
+            s1_zh="十张1000的卡组成10000。",
+            s2_zh="42613的4，值是40000。",
+            s3_zh="46152小于46812。",
+            s1_zh_hk="十張1000嘅卡組成10000。",
+            s2_zh_hk="42613嘅4，值係40000。",
+            s3_zh_hk="46152細過46812。",
+        )
+        for w, h in ((1920, 1080), (1080, 1920)):
+            scene = render(takeaway, w, h, "en")
+            inside(scene, w, h, f"takeaway {w}x{h}")
+            written = []
+
+            def texts_under(mob, found):
+                text = getattr(mob, "text", None)
+                if text:
+                    found.append(str(text))
+                children = list(getattr(mob, "mobjects", []) or []) + list(getattr(mob, "submobjects", []) or [])
+                for sub in children:
+                    texts_under(sub, found)
+
+            texts_under(scene, written)
+            self.assertIn("10000", written, f"takeaway {w}x{h}")
+            self.assertIn("42613", written, f"takeaway {w}x{h}")
 
 
     def test_reference_estimate_draws_trays_inside_both_frames(self):

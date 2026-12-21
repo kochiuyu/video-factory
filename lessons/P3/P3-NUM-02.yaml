@@ -1,0 +1,150 @@
+# P3-NUM-02. Mirrors MathQuiz path numbers / lesson p3-readfive.
+# Official titles: "Read, write and keep zero places" / "读写五位数与零占位" / "讀寫五位數與零佔位".
+# 50206 is fifty thousand two hundred and six. 5026 is the wrong record.
+# Together: 6, 1, 0, 4, 2 make 61042; repair 4509 to 40509.
+# https://github.com/kochiuyu/mathquiz p3-learn-data.js (id p3-readfive, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-02
+title_en: Read, write and keep zero places
+title_zh: 读写五位数与零占位
+title_zh_hk: 讀寫五位數與零佔位
+duration_target_s: 94
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: track
+  grade: P3
+  seconds: 8
+  title_en: Read, write and keep zero places
+  title_zh: 读写五位数与零占位
+  title_zh_hk: 讀寫五位數與零佔位
+  s1_en: How do we write 50206?
+  s1_zh: 50206怎么写？
+  s1_zh_hk: 50206點寫呀？
+
+- id: fifty-thousand
+  visual: animated
+  scene: number_blocks
+  mode: numeral
+  n: 50206
+  seconds: 16
+  s1_en: Read 50206. Fifty thousand two hundred and six.
+  s1_zh: 读出50206。五万零二百零六。
+  s1_zh_hk: 讀出50206。五萬零二百零六。
+  s2_en: 5 ten-thousands, 0 thousands, 2 hundreds, 0 tens, and 6 ones.
+  s2_zh: 5个万，0个千，2个百，0个十，6个一。
+  s2_zh_hk: 5個萬，0個千，2個百，0個十，6個一。
+  s3_en: Keep both zero places when you write 50206.
+  s3_zh: 写50206时，两个零位都要留下。
+  s3_zh_hk: 寫50206嗰陣，兩個零位都要留低。
+
+- id: wrong-record
+  visual: animated
+  scene: number_blocks
+  mode: numeral
+  n: 50206
+  also: 5026
+  seconds: 16
+  s1_en: A pupil wrote 5026 for that number.
+  s1_zh: 有同学把这个数写成5026。
+  s1_zh_hk: 有同學將呢個數寫成5026。
+  s2_en: The 5 has slipped into the thousands place.
+  s2_zh: 5落到了千位。
+  s2_zh_hk: 5跌咗落千位。
+  s3_en: Rebuild all five places. Write 50206.
+  s3_zh: 把五个数位重新写好。写成50206。
+  s3_zh_hk: 將五個數位重新寫好。寫成50206。
+
+- id: six-one-zero
+  visual: animated
+  scene: number_blocks
+  mode: tens
+  count: 61042
+  seconds: 14
+  s1_en: Write 6 ten-thousands, 1 thousand, 0 hundreds, 4 tens, and 2 ones.
+  s1_zh: 写出6个万，1个千，0个百，4个十，2个一。
+  s1_zh_hk: 寫出6個萬，1個千，0個百，4個十，2個一。
+  s2_en: The 0 keeps the hundreds place.
+  s2_zh: 0留在百位。
+  s2_zh_hk: 0留喺百位。
+  s3_en: The number is 61042.
+  s3_zh: 这个数是61042。
+  s3_zh_hk: 呢個數係61042。
+
+- id: repair
+  visual: animated
+  scene: number_blocks
+  mode: numeral
+  n: 40509
+  also: 4509
+  seconds: 14
+  s1_en: Forty thousand five hundred and nine was written as 4509.
+  s1_zh: 四万零五百零九被写成了4509。
+  s1_zh_hk: 四萬零五百零九寫成咗4509。
+  s2_en: The thousands place needs a 0.
+  s2_zh: 千位要写0。
+  s2_zh_hk: 千位要寫0。
+  s3_en: The correct record is 40509.
+  s3_zh: 正确的写法是40509。
+  s3_zh_hk: 正確嘅寫法係40509。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Read, then write
+  title_zh: 先读再写
+  title_zh_hk: 先讀再寫
+  step1_en: Read a five-digit card
+  step1_zh: 读出一张五位数卡
+  step1_zh_hk: 讀出一張五位數卡
+  step2_en: Write a number with zeros
+  step2_zh: 写一个带零的数
+  step2_zh_hk: 寫一個有零嘅數
+  step3_en: Ask an adult to dictate
+  step3_zh: 请成人听写
+  step3_zh_hk: 請大人聽寫
+  s1_en: Read a five-digit card aloud.
+  s1_zh: 把一张五位数卡读出来。
+  s1_zh_hk: 將一張五位數卡讀出嚟。
+  s2_en: Write a number that has zeros. Keep every place.
+  s2_zh: 写一个带零的数。每个数位都留下。
+  s2_zh_hk: 寫一個有零嘅數。每個數位都留低。
+  s3_en: Ask an adult for unseen dictation. Do not peek at the answer.
+  s3_zh: 请成人听写，不要先看答案。
+  s3_zh_hk: 請大人聽寫，唔好先睇答案。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: track
+  seconds: 16
+  title_en: Read, write and keep zero places
+  title_zh: 读写五位数与零占位
+  title_zh_hk: 讀寫五位數與零佔位
+  cues:
+  - kind: tens
+    count: 50206
+  - kind: tiles
+    values: [5026]
+  - kind: tens
+    count: 61042
+  - kind: tiles
+    values: [40509, 4509]
+  s1_en: 50206 is fifty thousand two hundred and six. Keep both zeros.
+  s1_zh: 50206是五万零二百零六。两个零都要留下。
+  s1_zh_hk: 50206係五萬零二百零六。兩個零都要留低。
+  s2_en: 5026 is the wrong record. The 5 slipped into the thousands place.
+  s2_zh: 5026是错误的写法。5落到了千位。
+  s2_zh_hk: 5026係錯嘅寫法。5跌咗落千位。
+  s3_en: 6, 1, 0, 4, and 2 make 61042.
+  s3_zh: 6、1、0、4、2组成61042。
+  s3_zh_hk: 6、1、0、4、2組成61042。
+  s4_en: Repair 4509. Write 40509.
+  s4_zh: 改正4509。写成40509。
+  s4_zh_hk: 改正4509。寫成40509。

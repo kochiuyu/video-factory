@@ -722,7 +722,13 @@ class LessonTakeaway(_Board):
 
     def _cue_place_compare(self, left: int, right: int, larger, latin: str, cjk: str):
         def card(number: int):
-            if int(number) >= 1000:
+            if int(number) >= 10000:
+                ten_thousands, rem = divmod(int(number), 10000)
+                thousands, rem = divmod(rem, 1000)
+                hundreds, rem = divmod(rem, 100)
+                tens, ones = divmod(rem, 10)
+                blocks = self._cue_five(ten_thousands, thousands, hundreds, tens, ones, latin, cjk)
+            elif int(number) >= 1000:
                 thousands, rem = divmod(int(number), 1000)
                 hundreds, rem = divmod(rem, 100)
                 tens, ones = divmod(rem, 10)
@@ -758,6 +764,16 @@ class LessonTakeaway(_Board):
         kind = picture[0] if picture else ""
         if kind == "rows":
             return self._cue_rows()
+        if kind == "five":
+            parts = (
+                int(picture[1]), int(picture[2]), int(picture[3]),
+                int(picture[4]), int(picture[5]),
+            )
+            # 10000 as a place picture is one card beside four 0 tiles.
+            # Draw ten thousand-cards and the digits instead.
+            if parts == (1, 0, 0, 0, 0):
+                return self._cue_labelled_ten_thousand(latin, cjk)
+            return self._cue_five(*parts, latin, cjk)
         if kind == "four":
             parts = (
                 int(picture[1]), int(picture[2]), int(picture[3]), int(picture[4]),
@@ -997,6 +1013,109 @@ class LessonTakeaway(_Board):
         group.vf_share = None
         group.vf_labelled_thousand = True
         return group
+
+    def _cue_labelled_ten_thousand(self, latin: str, cjk: str):
+        """Ten thousand-cards equal one ten-thousand, with the digits 10000."""
+
+        def card():
+            return RoundedRectangle(
+                width=0.16, height=0.12, corner_radius=0.02,
+                stroke_color=NAVY, stroke_width=1.2,
+                fill_color=GOLD, fill_opacity=1,
+            )
+
+        cards = VGroup(*[card() for _ in range(10)])
+        cards.arrange_in_grid(rows=2, cols=5, buff=0.02)
+        eq = styled("=", latin, cjk, 36)
+        one = RoundedRectangle(
+            width=0.42, height=0.28, corner_radius=0.04,
+            stroke_color=NAVY, stroke_width=1.6,
+            fill_color=GOLD, fill_opacity=1,
+        )
+        top = VGroup(cards, eq, one).arrange(RIGHT, buff=0.08)
+        num = styled("10000", latin, cjk, 42)
+        group = VGroup(top, num).arrange(DOWN, buff=0.06)
+        group.vf_share = None
+        group.vf_labelled_ten_thousand = True
+        return group
+
+
+    def _cue_five(
+        self,
+        ten_thousands: int,
+        thousands: int,
+        hundreds: int,
+        tens: int,
+        ones: int,
+        latin: str,
+        cjk: str,
+    ):
+        """A small five-place cue. An empty place is a 0, not a missing column."""
+
+        def mini_ten_thousand():
+            return RoundedRectangle(
+                width=0.2, height=0.14, corner_radius=0.03,
+                stroke_color=NAVY, stroke_width=1.4,
+                fill_color=GOLD, fill_opacity=1,
+            )
+
+        def mini_thousand():
+            front = RoundedRectangle(
+                width=0.2, height=0.2, corner_radius=0.03,
+                stroke_color=NAVY, stroke_width=1.4,
+                fill_color=GREEN, fill_opacity=1,
+            )
+            back = front.copy().shift(RIGHT * 0.035 + UP * 0.035)
+            return VGroup(back, front)
+
+        def mini_flat():
+            return RoundedRectangle(
+                width=0.16, height=0.16, corner_radius=0.03,
+                stroke_color=NAVY, stroke_width=1.3,
+                fill_color=GREEN, fill_opacity=1,
+            )
+
+        def zero():
+            glyph = Text("0", font=latin, font_size=22, color=NAVY)
+            mat = RoundedRectangle(
+                width=float(glyph.width) + 0.08,
+                height=float(glyph.height) + 0.06,
+                corner_radius=0.03,
+                stroke_color=NAVY, stroke_width=1.3,
+                fill_color=WHITE, fill_opacity=1,
+            )
+            glyph.move_to(mat)
+            return VGroup(mat, glyph)
+
+        specs = (
+            (ten_thousands, mini_ten_thousand),
+            (thousands, mini_thousand),
+            (hundreds, mini_flat),
+            (tens, lambda: self._cue_rod(0.07, 0.16)),
+            (ones, lambda: self._cue_cube(0.08)),
+        )
+        cols = []
+        for n, make in specs:
+            if int(n) <= 0:
+                cols.append(zero())
+                continue
+            bits = VGroup(*[make() for _ in range(int(n))])
+            used = min(3, int(n))
+            bits.arrange_in_grid(rows=(int(n) + used - 1) // used, cols=used, buff=0.02)
+            cols.append(bits)
+        places = VGroup(*cols).arrange(RIGHT, buff=0.04)
+        number = (
+            int(ten_thousands) * 10000
+            + int(thousands) * 1000
+            + int(hundreds) * 100
+            + int(tens) * 10
+            + int(ones)
+        )
+        num = styled(str(number), latin, cjk, 42)
+        group = VGroup(places, num).arrange(DOWN, buff=0.06)
+        group.vf_share = None
+        return group
+
 
     def _cue_four(self, thousands: int, hundreds: int, tens: int, ones: int, latin: str, cjk: str):
         """A small four-place cue. An empty place is a 0, not a missing column."""

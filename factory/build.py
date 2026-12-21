@@ -39,9 +39,11 @@ import os
 import shutil
 import sys
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -533,8 +535,8 @@ def load_audio_tracks(lesson: dict, audio_root: Path, required: list[str]) -> di
     `clock: shared` can pad across languages. The default clock times each
     loaded language on its own speech.
     """
-    tracks = {}
-    missing = []
+    tracks: dict[str, list[Path]] = {}
+    missing: list[str] = []
     for lang in script_langs(lesson):
         parts = [audio_root / lang / f"{beat['id']}.mp3" for beat in lesson["beats"]]
         unusable = [part for part in parts if not audio_ok(part)]
@@ -570,7 +572,7 @@ def check_holds_and_orphans(lesson, cells, lang_durations, durations, pages_fn) 
     from anim import frame_size
 
     warn, fail, strict = hold_limits()
-    seen: set = set()
+    seen: set[tuple[object, ...]] = set()
     msgs: list[str] = []
     fatal: list[str] = []
     frame = frame_size(lesson)
@@ -583,10 +585,10 @@ def check_holds_and_orphans(lesson, cells, lang_durations, durations, pages_fn) 
                     seen.add(key)
                     msgs.append(f"stills: {lesson['id']} {beat['id']} ({audio_lang}/{sub_lang}): {len(plan)} stages but captions reach {len(set(still_idx))} stills")
             for label, secs in still_holds(plan, still_idx, holds):
-                key = (audio_lang, beat["id"], label)
-                if secs <= warn or key in seen:
+                hold_key = (audio_lang, beat["id"], label)
+                if secs <= warn or hold_key in seen:
                     continue
-                seen.add(key)
+                seen.add(hold_key)
                 line = (
                     f"hold: {lesson['id']} beat {beat['id']} stage {label} ({audio_lang} voice) "
                     f"stays {secs:.1f}s on one still (> {warn:.0f}s); split that stage's script "
@@ -1407,6 +1409,7 @@ def main() -> None:
             print(f"\n######## {path.name} ########")
         try:
             run_opts = opts
+            runner: Callable[..., Any]
             if args.preflight:
                 runner = preflight
                 run_opts = {**opts, "fit_check": bool(args.fit_check)}

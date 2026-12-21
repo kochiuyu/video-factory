@@ -114,8 +114,8 @@ def render_caption_previews(
     durations = [float(beat.get("seconds") or 20) for beat in beats]
     plans: list[tuple[str, str, str, str | None, str]] = []
     if cells:
-        for name, (voice, _cap, slide) in cells.items():
-            code, second = bilingual_pair(voice, _cap, slide)
+        for name, (voice, _cap, slide_lang) in cells.items():
+            code, second = bilingual_pair(voice, _cap, slide_lang)
             slide_folder = code if not second else f"{code}+{second}"
             plans.append((name, voice, code, second, slide_folder))
     if not plans:

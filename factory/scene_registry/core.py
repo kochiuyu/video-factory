@@ -235,6 +235,9 @@ class SceneKind:
 
 
 REGISTRY: dict[str, SceneKind] = {}
+# Filled by scene_registry.__init__ after every kind is registered.
+SCENES: tuple[str, ...] = ()
+STEP_COUNTS: dict[str, int] = {}
 
 
 def register(kind: SceneKind) -> SceneKind:

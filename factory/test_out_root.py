@@ -186,10 +186,8 @@ class OutRoot(unittest.TestCase):
             old_out, old_err = sys.stdout, sys.stderr
             try:
                 build._attach_log(lesson, "ZZ-LOG", root)
-                for stream in (sys.stdout, sys.stderr):
-                    for handle in getattr(stream, "streams", [])[1:]:
-                        handle.close()
             finally:
+                build._detach_log()
                 sys.stdout, sys.stderr = old_out, old_err
             self.assertTrue((root / "last_build.log").is_file())
             self.assertTrue((lesson / "build.log").is_file())

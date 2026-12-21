@@ -266,7 +266,11 @@ def paint(lesson: dict, slide: str, speech: str) -> Image.Image:
 def write_cover(lesson_path: Path, slide: str, speech: str, dest: Path) -> Path:
     lesson = yaml.safe_load(lesson_path.read_text(encoding="utf-8"))
     dest.parent.mkdir(parents=True, exist_ok=True)
-    paint(lesson, slide, speech).save(dest, "PNG")
+    img = paint(lesson, slide, speech)
+    try:
+        img.save(dest, "PNG")
+    finally:
+        img.close()
     return dest
 
 

@@ -17,6 +17,7 @@ import time
 
 from langs import bilingual_pair, label_code, script_langs
 from mux import _caption_card, _caption_letters, caption_pages, stage_scripts
+from paths import default_worker_jobs
 from slides import (
     frame_spec_for_lesson,
     lesson_stamp,
@@ -29,11 +30,12 @@ from slides import (
 
 
 def _preview_workers() -> int:
-    raw = os.environ.get("VF_PREVIEW_JOBS") or os.environ.get("VF_CLIP_JOBS", "3")
+    default = default_worker_jobs()
+    raw = os.environ.get("VF_PREVIEW_JOBS") or os.environ.get("VF_CLIP_JOBS", default)
     try:
-        n = int(str(raw).strip() or "3")
+        n = int(str(raw).strip() or default)
     except ValueError:
-        n = 3
+        n = int(default)
     cpu = os.cpu_count() or 2
     return max(1, min(n, 4, cpu))
 

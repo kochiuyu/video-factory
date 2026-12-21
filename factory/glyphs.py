@@ -11,7 +11,7 @@ from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont
 
-from paths import cjk_bold, cjk_regular, extra_cjk, latin_bold, latin_regular
+from paths import cjk_bold, cjk_regular, extra_cjk, image_pixels, latin_bold, latin_regular
 
 ON_SCREEN_STEMS = (
     "title",
@@ -121,8 +121,11 @@ def _missing_ink(path: str) -> tuple[int, ...]:
     if font is None:
         return tuple()
     img = Image.new("L", (72, 72), 255)
-    ImageDraw.Draw(img).text((8, 8), "\ufffe", font=font, fill=0)
-    return tuple(img.getdata())
+    try:
+        ImageDraw.Draw(img).text((8, 8), "\ufffe", font=font, fill=0)
+        return tuple(image_pixels(img))
+    finally:
+        img.close()
 
 
 def _ink(path: str, ch: str) -> tuple[int, ...]:
@@ -130,8 +133,11 @@ def _ink(path: str, ch: str) -> tuple[int, ...]:
     if font is None:
         return tuple()
     img = Image.new("L", (72, 72), 255)
-    ImageDraw.Draw(img).text((8, 8), ch, font=font, fill=0)
-    return tuple(img.getdata())
+    try:
+        ImageDraw.Draw(img).text((8, 8), ch, font=font, fill=0)
+        return tuple(image_pixels(img))
+    finally:
+        img.close()
 
 
 @lru_cache(maxsize=8192)

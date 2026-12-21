@@ -86,6 +86,19 @@ def bundled_latin_bold() -> str:
     return str(p) if p.is_file() else ""
 
 
+def default_worker_jobs() -> str:
+    """Default paint and preview pool size. Windows stays at one worker."""
+    return "1" if os.name == "nt" else "3"
+
+
+def image_pixels(img):
+    """Flattened pixel sequence. Pillow 13+ prefers get_flattened_data()."""
+    getter = getattr(img, "get_flattened_data", None)
+    if callable(getter):
+        return getter()
+    return img.getdata()
+
+
 def _renders_latin(path: str) -> bool:
     if not path:
         return False
@@ -94,10 +107,13 @@ def _renders_latin(path: str) -> bool:
 
         font = ImageFont.truetype(path, 48)
         img = Image.new("RGB", (80, 80), "white")
-        draw = ImageDraw.Draw(img)
-        draw.text((4, 4), "Ag", font=font, fill="black")
-        # Reject empty/tofu: at least some dark pixels must appear.
-        return any(px[0] < 250 for px in img.getdata())
+        try:
+            draw = ImageDraw.Draw(img)
+            draw.text((4, 4), "Ag", font=font, fill="black")
+            # Reject empty/tofu: at least some dark pixels must appear.
+            return any(px[0] < 250 for px in image_pixels(img))
+        finally:
+            img.close()
     except Exception:
         return False
 

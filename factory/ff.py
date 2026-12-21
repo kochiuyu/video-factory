@@ -75,6 +75,18 @@ def run(args: list[str], **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, **kwargs)
 
 
+def ffmpeg_timeout(default: int = 180) -> int:
+    """Seconds before a wedged ffmpeg/ffprobe call is treated as failed."""
+    raw = os.environ.get("VF_FFMPEG_TIMEOUT")
+    if raw is None or not str(raw).strip():
+        return default
+    try:
+        value = int(str(raw).strip())
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
 def check_call(args: list[str], timeout: int = 180) -> None:
     try:
         proc = run(args, capture_output=True, text=True, timeout=timeout)
@@ -93,16 +105,31 @@ def audio_ok(path: Path) -> bool:
         if not path.is_file() or path.stat().st_size < 256:
             return False
         return probe_duration(path) > 0.05
-    except Exception:
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
         return False
 
 
-def probe_duration(path: Path) -> float:
-    proc = run(
-        ["-hide_banner", "-i", str(path)],
-        capture_output=True,
-        text=True,
-    )
+def probe_duration(path: Path, timeout: int | None = None) -> float:
+    limit = ffmpeg_timeout() if timeout is None else timeout
+    try:
+        proc = run(
+            ["-hide_banner", "-i", str(path)],
+            capture_output=True,
+            text=True,
+            timeout=limit,
+        )
+    except subprocess.TimeoutExpired as exc:
+        tail = ""
+        stderr = exc.stderr or ""
+        stdout = exc.stdout or ""
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode("utf-8", "replace")
+        if isinstance(stdout, bytes):
+            stdout = stdout.decode("utf-8", "replace")
+        captured = (stderr + stdout)[-2000:]
+        if captured:
+            tail = f"\n{captured}"
+        raise RuntimeError(f"ffmpeg timed out after {limit}s\n{path}{tail}") from exc
     text = (proc.stderr or "") + (proc.stdout or "")
     match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", text)
     if not match:

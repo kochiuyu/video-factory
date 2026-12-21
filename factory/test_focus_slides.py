@@ -11,6 +11,7 @@ from PIL import Image
 
 import focus_preview
 from mux import _caption_card, caption_safe_top
+from paths import image_pixels
 from slides import H, W, render_beat, stage_count
 from theme import load_theme
 from validate import load_lesson, validate
@@ -136,10 +137,10 @@ class DefaultRenderRegression(unittest.TestCase):
         theme = load_theme(None)
         first = render_beat(beat, lesson, index, len(lesson["beats"]), "zh", theme)
         second = render_beat(beat, lesson, index, len(lesson["beats"]), "zh", theme)
-        self.assertEqual(list(first.getdata()), list(second.getdata()))
+        self.assertEqual(list(image_pixels(first)), list(image_pixels(second)))
         focus = focus_preview.focus_preview_lesson(lesson)
         other = render_beat(focus["beats"][0], focus, 1, len(focus["beats"]), "zh", theme)
-        self.assertNotEqual(list(first.getdata()), list(other.getdata()))
+        self.assertNotEqual(list(image_pixels(first)), list(image_pixels(other)))
 
 
 class FocusOptIn(unittest.TestCase):
@@ -181,7 +182,7 @@ class FocusOptIn(unittest.TestCase):
         index, strong = _beat(focus, "arithmetic")
         before = render_beat(plain, lesson, _index, len(lesson["beats"]), "en", theme, stage=3)
         after = render_beat(strong, focus, index, len(focus["beats"]), "en", theme, stage=3)
-        self.assertNotEqual(list(before.getdata()), list(after.getdata()))
+        self.assertNotEqual(list(image_pixels(before)), list(image_pixels(after)))
         navy = (11, 31, 58)
         wash = (236, 228, 210)
         self.assertGreater(_count_color(after, navy), 40)

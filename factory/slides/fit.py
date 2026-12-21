@@ -159,15 +159,21 @@ def measure_landscape_fit(lesson, theme, code, second=None, durations=None, forc
     for i, beat in enumerate(beats, start=1):
         if str(beat.get("visual") or "") == "animated":
             continue
-        slides.render_beat(beat, lesson, i, n, lang_labels=code, theme=theme, second_lang=second)
-        if durations is None:
-            continue
-        dur = float(durations[i - 1]) if i - 1 < len(durations) else float(beat.get("seconds") or 20)
-        plan = slides.stage_plan(beat, dur, force=force)
-        if plan == [0]:
-            continue
-        for st in plan:
-            slides.render_beat(
-                beat, lesson, i, n, lang_labels=code, theme=theme,
-                stage=st, second_lang=second,
-            )
+        painted = slides.render_beat(beat, lesson, i, n, lang_labels=code, theme=theme, second_lang=second)
+        try:
+            if durations is None:
+                continue
+            dur = float(durations[i - 1]) if i - 1 < len(durations) else float(beat.get("seconds") or 20)
+            plan = slides.stage_plan(beat, dur, force=force)
+            if plan == [0]:
+                continue
+            for st in plan:
+                staged = slides.render_beat(
+                    beat, lesson, i, n, lang_labels=code, theme=theme,
+                    stage=st, second_lang=second,
+                )
+                if staged is not None:
+                    staged.close()
+        finally:
+            if painted is not None:
+                painted.close()

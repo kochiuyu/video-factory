@@ -1,0 +1,48 @@
+# Lint and gradual typing for the factory. Runtime still follows requirements.txt.
+
+[tool.ruff]
+target-version = "py312"
+src = ["factory"]
+extend-exclude = [
+    "factory/fixtures",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP"]
+ignore = [
+    # Legacy line length. Wrapping would mass-reformat slides.py, anim.py, and
+    # scene_registry.py.
+    "E501",
+    # Existing zip() calls rely on truncation. strict=True would change runtime.
+    "B905",
+    # docs/SETUP.md still supports Python 3.10; datetime.UTC is 3.11+.
+    "UP017",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# UTF-8 / sys.path boot runs before the remaining imports.
+"factory/app.py" = ["E402"]
+"factory/build.py" = ["E402"]
+"factory/contact_sheet.py" = ["E402"]
+"factory/xlsx_lesson.py" = ["E402"]
+# Keep these large drawing modules intact. Style leftovers stay ignored here;
+# unused imports in the same files are still reported and were removed.
+"factory/slides.py" = ["E702", "E741", "F841", "B007", "B009"]
+"factory/anim.py" = ["F841", "B007", "B023"]
+"factory/scene_registry.py" = ["B007", "E702", "E741"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+mypy_path = "factory"
+explicit_package_bases = true
+# Gradual baseline: type-check the listed modules only. Followed factory
+# imports stay silent until a later pass annotates the rest of the tree.
+follow_imports = "silent"
+files = [
+    "factory/cache.py",
+    "factory/build_report.py",
+    "factory/validate.py",
+    "factory/contact_sheet.py",
+    "factory/tts.py",
+]

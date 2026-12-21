@@ -74,7 +74,7 @@ def _rel_to_root(path: Path | str) -> str:
 from langs import beat_text, bilingual_pair, cells_for, is_tri, script_langs, selected_cells  # noqa: E402
 from build import write_cell_covers  # noqa: E402
 from modules import load_module, module_errors  # noqa: E402
-from catalog import existing_out_dir as lesson_out_dir, media_href, out_dir as new_out_dir, out_root  # noqa: E402
+from catalog import existing_out_dir as lesson_out_dir, media_href, out_root  # noqa: E402
 from quiz import export_lesson_quiz, export_module_quiz, merge_quiz_rows, quiz_fields, QUIZ_LANGS  # noqa: E402
 from pdfexport import export_preview_pdfs  # noqa: E402
 from bundle import COURSES, course_of, write_course_zip, write_ra_zip, write_sop  # noqa: E402
@@ -4389,7 +4389,7 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404, {"error": "not found"})
 
     def log_message(self, fmt: str, *args) -> None:
-        sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
+        sys.stderr.write(f"{self.address_string()} - {fmt % args}\n")
 
 
 def _parse_upload(content_type: str, raw: bytes) -> tuple[str, bytes]:

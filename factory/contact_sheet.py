@@ -36,6 +36,7 @@ import argparse
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -449,7 +450,7 @@ def write_lesson_sheets(
         if warning not in raw_warnings:
             raw_warnings.append(warning)
     cells = cells_for_sheets(lesson, wanted_cells, match_titles=match_titles, label_lang=label_lang)
-    manifest = {
+    manifest: dict[str, Any] = {
         "lesson_id": lesson_id,
         "source": str(yaml_path) if yaml_path else None,
         "output_dir": str(out_dir),

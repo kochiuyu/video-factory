@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 from glyphs import scan_lesson
-from langs import beat_text, has_hk_speech, stage_lines
+from langs import beat_text, has_hk_speech
 from youtube import load_series_links, youtube_errors, youtube_warnings
 
 
@@ -198,7 +198,15 @@ def text_length_warnings(lesson: dict) -> list[str]:
         bid = beat.get("id", i)
         vis = beat.get("visual")
 
-        def check(stem: str, budget_key: str, split_lines: bool = False, split_chips: bool = False):
+        def check(
+            stem: str,
+            budget_key: str,
+            split_lines: bool = False,
+            split_chips: bool = False,
+            *,
+            beat: dict = beat,
+            bid=bid,
+        ):
             lat, cjk_cap = TEXT_BUDGETS[budget_key]
             for sfx, cjk in _LANG_SFX:
                 raw = beat.get(f"{stem}{sfx}")
@@ -219,7 +227,8 @@ def text_length_warnings(lesson: dict) -> list[str]:
 
         check("title", "title")
         if vis in ("two_column", "pair", "pair_chart", "pair_box", "pair_slope", "coin", "mix", "redraw"):
-            check("left", "left"); check("right", "right")
+            check("left", "left")
+            check("right", "right")
         if vis == "steps":
             stack = _steps_rows(beat) >= 4
             for k in range(1, 7):
@@ -228,29 +237,36 @@ def text_length_warnings(lesson: dict) -> list[str]:
             for k in (1, 2, 3):
                 check(f"col{k}", "col")
         if vis in ("definition_card", "formula"):
-            check("formula", "formula", split_lines=True); check("gloss", "gloss")
+            check("formula", "formula", split_lines=True)
+            check("gloss", "gloss")
         if vis == "takeaway":
-            check("q1", "q1"); check("q2", "q2")
+            check("q1", "q1")
+            check("q2", "q2")
         if vis == "example":
-            check("setup", "setup"); check("result", "result")
+            check("setup", "setup")
+            check("result", "result")
         if vis == "whatis_definition":
             check("sentence", "sentence")
         if vis == "whatis_example":
-            check("body", "body"); check("stamp", "stamp")
+            check("body", "body")
+            check("stamp", "stamp")
         if vis == "whatis_contrast":
-            check("what", "what"); check("not", "not")
+            check("what", "what")
+            check("not", "not")
         if vis == "whatis_takeaway":
             check("rule", "rule")
         if vis == "module_open":
             for k in range(1, 6):
                 check(f"item{k}", "item")
         if vis == "module_close":
-            check("claim", "claim"); check("next", "next")
+            check("claim", "claim")
+            check("next", "next")
         if vis in ("rank_line", "freq_bars", "balance_line", "box_line", "dev_bars", "ratio_bars", "quad_scatter", "turns"):
             for stem in ("values", "labels", "days"):
                 check(stem, "chip", split_chips=True)
             for k in range(1, 7):
-                check(f"v{k}", "chip"); check(f"l{k}", "chip")
+                check(f"v{k}", "chip")
+                check(f"l{k}", "chip")
         if beat.get("footer_en") or beat.get("footer"):
             check("footer", "footer")
         if vis in ("rank_line", "box_line") and (beat.get("span_en") or beat.get("span_zh")):

@@ -79,7 +79,7 @@ def merge_quiz_rows(existing: list[dict], rows: list[dict]) -> list[dict]:
                             item.pop(alias, None)
                         continue
                 else:
-                    key = (f"answer_zh_cn" if lang == "zh" and f"answer_{lang}" not in original
+                    key = ("answer_zh_cn" if lang == "zh" and f"answer_{lang}" not in original
                            and "answer_zh_cn" in original else field)
                 item[key] = row[field]
         for stem in ("options", "explanation"):

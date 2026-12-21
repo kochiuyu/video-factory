@@ -17,9 +17,9 @@ from scene_registry import (
     column_calc_plan,
     column_hop_script,
     label_lang,
-    labels_for,
+    labels_for,  # noqa: F401  re-exported for tests and callers
     messy_spots,
-    scene_problems,
+    scene_problems,  # noqa: F401  re-exported for validate.py and tests
     scene_spec,
     ordinal_visits,
     schedule_marks,
@@ -2685,7 +2685,7 @@ def _scene_types() -> dict:
 
                 return hook_icon(labels or {}, write)
             if motif == "shapes":
-                from shape_draw import flat_picture, solid_picture, straight_line
+                from shape_draw import flat_picture, solid_picture
                 info = labels or {}
                 kind = str(info.get("kind") or "triangle")
                 if kind in {"prism", "cylinder", "pyramid", "cone", "sphere"}:

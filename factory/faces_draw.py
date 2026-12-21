@@ -375,7 +375,7 @@ def _leader(anchor, tag):
 
 def _flat_trace(family: str, n: int):
     """A stroke on a sheet of paper. It is flat, and it is not the solid."""
-    from manim import Circle, Polygon, RoundedRectangle, VGroup
+    from manim import RoundedRectangle, VGroup
 
     if family in {"cylinder", "cone", "sphere"}:
         from manim import Line

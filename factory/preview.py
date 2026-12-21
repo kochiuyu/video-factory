@@ -98,7 +98,7 @@ def render_caption_previews(
             unique.append(folder)
     plan_n = max(1, len(unique))
     plan_i = 0
-    for name, lang, code, second, folder in plans:
+    for _name, lang, code, second, folder in plans:
         if folder in done_folders:
             continue
         done_folders.add(folder)

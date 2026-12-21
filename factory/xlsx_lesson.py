@@ -16,7 +16,7 @@ _FACTORY = Path(__file__).resolve().parent
 sys.path.insert(0, str(_FACTORY))
 
 from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Alignment, Font, PatternFill, Protection
+from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 

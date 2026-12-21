@@ -37,7 +37,6 @@ import inspect
 import json
 import os
 import shutil
-import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -88,7 +87,6 @@ from slides import (  # noqa: E402
     lesson_stamp,
     list_slide_pngs,
     render_lesson_slides,
-    slice_durations,
     stage_plan,
     stamp_matches,
     stills_for_beat,
@@ -502,7 +500,7 @@ def check_holds_and_orphans(lesson, cells, lang_durations, durations, pages_fn) 
     seen: set = set()
     msgs: list[str] = []
     fatal: list[str] = []
-    for name, (audio_lang, sub_lang, _slide) in cells.items():
+    for _name, (audio_lang, sub_lang, _slide) in cells.items():
         for beat, dur in zip(lesson["beats"], lang_durations.get(audio_lang, durations)):
             _pages, holds, plan, still_idx, _how = pages_fn(beat, dur, sub_lang, audio_lang, quiet=True)
             if plan != [0] and len(set(still_idx)) != len(plan):

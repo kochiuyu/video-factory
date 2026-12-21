@@ -4,12 +4,23 @@
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 
 from ff import atomic_replace, check_call, concat_escape, probe_duration  # noqa: F401
 
 
+def _require_same_len(left, right, left_name: str, right_name: str) -> None:
+    if len(left) != len(right):
+        raise ValueError(
+            f"{left_name} and {right_name} lengths differ: {len(left)} != {len(right)}"
+        )
+
+
 def write_concat(slides: list[Path], durations: list[float], concat_path: Path) -> None:
+    if not slides:
+        raise ValueError("write_concat needs at least one slide")
+    _require_same_len(slides, durations, "slides", "durations")
     lines = []
     for slide, dur in zip(slides, durations):
         lines.append(f"file '{concat_escape(slide)}'")
@@ -1297,6 +1308,7 @@ def make_beat_clip(
     width, height = (1920, 1080) if size is None else (int(size[0]), int(size[1]))
     fit = slide_frame_filter(width, height)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    _require_same_len(slides, durations, "slides", "durations")
     pair = list(zip(slides, durations))
     if not pair:
         raise RuntimeError(f"no stills for {out_path}")
@@ -1381,7 +1393,12 @@ def concat_clips(clips: list[Path], out_path: Path) -> Path:
         raise ValueError("No beat clips to concatenate")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if len(clips) == 1:
-        return atomic_replace(clips[0], out_path) if clips[0] != out_path else clips[0]
+        src = clips[0]
+        if src.resolve() == out_path.resolve():
+            return out_path
+        tmp = out_path.with_suffix(".tmp.mp4")
+        shutil.copy2(src, tmp)
+        return atomic_replace(tmp, out_path)
     listing = out_path.with_suffix(".concat.txt")
     listing.write_text(
         "".join(f"file '{concat_escape(p)}'\n" for p in clips),

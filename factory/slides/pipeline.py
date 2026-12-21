@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import json
 import os
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from theme import load_theme
 
+from cache import stamp_ok, write_mark
 from paths import default_worker_jobs
 from slides.staging import (
     slice_durations,
     stage_plan,
 )
+from slides.stamps import beat_stamp
 
 
 
@@ -92,6 +95,30 @@ def render_lesson_slides(lesson, dest: Path, label_lang="en", theme=None, second
     return paths
 
 
+def _stage_plan_path(dest: Path) -> Path:
+    return dest / ".stage_plans.json"
+
+
+def _load_stage_plans(dest: Path) -> dict:
+    path = _stage_plan_path(dest)
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_stage_plans(dest: Path, plans: dict) -> None:
+    _stage_plan_path(dest).write_text(json.dumps(plans, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _staged_still_ready(path: Path, beat, code, second_lang, theme, stage, fmt) -> bool:
+    expected = beat_stamp(beat, code, second_lang, theme, stage, format=fmt)
+    return path.is_file() and stamp_ok(path, expected)
+
+
 def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, force: bool = False, second_lang=None):
     theme = theme or load_theme(None)
     dest = Path(dest)
@@ -101,6 +128,11 @@ def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, for
     written = []
     holds_all = []
     jobs = []
+    painted = []
+    fmt = lesson.get("format")
+    prev_plans = _load_stage_plans(dest)
+    next_plans = dict(prev_plans)
+    reused = 0
     for i, beat in enumerate(beats, start=1):
         if str(beat.get("visual") or "") == "animated":
             continue
@@ -108,13 +140,31 @@ def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, for
         plan = stage_plan(beat, dur, force=force)
         holds = slice_durations(dur, plan)
         holds_all.append(holds)
+        key = f"{i:02d}_{beat.get('id') or i}"
+        next_plans[key] = list(plan)
         if plan == [0]:
             written.append(dest / f"{i:02d}_{beat.get('id') or i}.png")
             continue
-        for st in plan:
-            path = dest / f"{i:02d}_{beat.get('id') or i}_s{st}.png"
+        staged_paths = [dest / f"{i:02d}_{beat.get('id') or i}_s{st}.png" for st in plan]
+        plan_unchanged = prev_plans.get(key) == list(plan)
+        stamps_ok = all(
+            _staged_still_ready(path, beat, code, second_lang, theme, st, fmt)
+            for path, st in zip(staged_paths, plan)
+        )
+        if plan_unchanged and stamps_ok:
+            written.extend(staged_paths)
+            reused += len(staged_paths)
+            continue
+        for st, path in zip(plan, staged_paths):
             jobs.append((beat, lesson, i, n, code, theme, path, st, second_lang))
+            painted.append((path, beat, st))
             written.append(path)
-    _paint_jobs(jobs, "stage")
+    if reused:
+        print("slides: reuse", dest, f"({reused} staged png)")
+    if jobs:
+        _paint_jobs(jobs, "stage")
+    for path, beat, st in painted:
+        write_mark(path, beat_stamp(beat, code, second_lang, theme, st, format=fmt))
+    _write_stage_plans(dest, next_plans)
     print("slides: wrote", dest)
     return written, holds_all

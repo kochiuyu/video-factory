@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import ExitStack
 from pathlib import Path
+from unittest import mock
 
 import yaml
 from PIL import Image
@@ -14,11 +18,18 @@ from PIL import Image
 from build import build
 from build_report import BuildReport
 from contact_sheet import (
+    COLS_DEFAULT,
     FIT_BORDER,
+    PORTRAIT_COLS_DEFAULT,
+    PORTRAIT_TILE_W,
+    TILE_W,
     compose_sheet,
+    extract_video_keyframe,
+    find_cached_animated_mp4,
     main as contact_main,
     parse_landscape_fit_warning,
     planned_tiles,
+    sheet_layout_for_lesson,
     write_lesson_sheets,
 )
 from slides import LANDSCAPE_FLOORS, render_lesson_slides, write_stage_slides
@@ -92,6 +103,58 @@ def _open_copy(path: Path) -> Image.Image:
         copied = image.convert("RGB")
         copied.load()
         return copied
+
+
+def _ffmpeg_available() -> bool:
+    return shutil.which("ffmpeg") is not None
+
+
+def _write_color_mp4(path: Path, color: str = "0xC82828", size: str = "320x180", seconds: float = 1.0) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        "-f", "lavfi", "-i", f"color=c={color}:s={size}:d={seconds}",
+        "-pix_fmt", "yuv420p", str(path),
+    ]
+    subprocess.run(cmd, check=True, capture_output=True)
+    return path
+
+
+def _forbid_engine_imports():
+    """Fail if contact-sheet work tries to import Manim, anim, or TTS."""
+    blocked = {"manim", "anim"}
+    preexisting = {name for name in ("manim", "anim", "tts") if name in sys.modules}
+    real_import = __import__
+
+    def guarded(name, globals=None, locals=None, fromlist=(), level=0):
+        root = str(name).split(".", 1)[0]
+        if root in blocked or str(name).startswith("manim."):
+            raise AssertionError(f"contact sheet imported {name}")
+        if root == "tts" and "tts" not in preexisting:
+            raise AssertionError(f"contact sheet imported {name}")
+        return real_import(name, globals, locals, fromlist, level)
+
+    return mock.patch("builtins.__import__", side_effect=guarded)
+
+
+def _assert_no_engine_side_effects(test: unittest.TestCase, before: set[str]) -> None:
+    if "manim" not in before:
+        test.assertNotIn("manim", sys.modules)
+        test.assertFalse(any(name.startswith("manim.") for name in sys.modules))
+    if "anim" not in before:
+        test.assertNotIn("anim", sys.modules)
+    if "tts" not in before:
+        test.assertNotIn("tts", sys.modules)
+
+
+def _engine_guard():
+    stack = ExitStack()
+    stack.enter_context(mock.patch("tts.synthesize", side_effect=AssertionError("TTS invoked")))
+    stack.enter_context(mock.patch("tts.synthesize_lesson", side_effect=AssertionError("TTS invoked")))
+    stack.enter_context(_forbid_engine_imports())
+    if "anim" in sys.modules:
+        stack.enter_context(mock.patch("anim.render_animated_clip", side_effect=AssertionError("Manim invoked")))
+    return stack
 
 
 class ContactSheetHelpers(unittest.TestCase):
@@ -356,6 +419,253 @@ class ContactSheetLayout(unittest.TestCase):
             stages = [tile["stage"] for tile in tiles if tile["beat"] == "define"]
             self.assertEqual(stages, sorted(stages))
             self.assertTrue(all(stage is not None for stage in stages))
+
+
+class ContactSheetAnimatedKeyframes(unittest.TestCase):
+    def _animated_lesson(self) -> dict:
+        lesson = _lesson()
+        lesson["beats"].append({
+            "id": "move",
+            "visual": "animated",
+            "scene": "ten_and_ones",
+            "count": 13,
+            "seconds": 8,
+            "s1_en": "Thirteen counters.",
+            "s1_zh": "十三个圆片。",
+        })
+        return lesson
+
+    def test_cached_mp4_keyframe_replaces_placeholder(self):
+        if not _ffmpeg_available():
+            self.skipTest("ffmpeg is required to synthesize a cached animated MP4")
+        lesson = self._animated_lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "lessons" / lesson["id"]
+            _paint(lesson, out_dir / "slides" / "en")
+            cache = out_dir / "anim" / "en" / "move-deadbeef.mp4"
+            _write_color_mp4(cache)
+            before = set(sys.modules)
+            with _engine_guard():
+                write_lesson_sheets(
+                    lesson, out_dir, wanted_cells=["en"], match_titles=True, out_root=root,
+                )
+            payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            tile = next(item for item in payload["cells"]["en"]["tiles"] if item["beat"] == "move")
+            self.assertFalse(tile["placeholder"])
+            self.assertTrue(str(tile["source"]).endswith("move-deadbeef.mp4"))
+            image = _open_copy(out_dir / "contact-sheets" / "en.png")
+            try:
+                box = tile["box"]
+                pixel = image.getpixel((box[0] + 20, box[1] + 20))
+                self.assertGreater(pixel[0], 140)
+                self.assertLess(pixel[1], 90)
+            finally:
+                image.close()
+            _assert_no_engine_side_effects(self, before)
+
+    def test_portrait_cache_path_is_used_for_9x16_lessons(self):
+        if not _ffmpeg_available():
+            self.skipTest("ffmpeg is required to synthesize a cached animated MP4")
+        lesson = self._animated_lesson()
+        lesson["format"] = "9:16"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "lessons" / lesson["id"]
+            cache = out_dir / "9x16" / "anim" / "en" / "move-cafebabe.mp4"
+            _write_color_mp4(cache, size="180x320")
+            found = find_cached_animated_mp4(
+                out_dir, lesson, beat_id="move", index=3, cell_name="en", lang_names=["en"],
+            )
+            self.assertEqual(found, cache)
+            with _engine_guard():
+                write_lesson_sheets(
+                    lesson, out_dir, wanted_cells=["en"], match_titles=True, out_root=root,
+                )
+            payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            tile = next(item for item in payload["cells"]["en"]["tiles"] if item["beat"] == "move")
+            self.assertFalse(tile["placeholder"])
+            self.assertIn("9x16", str(tile["source"]))
+
+    def test_missing_or_broken_mp4_falls_back_to_placeholder(self):
+        lesson = self._animated_lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "lessons" / lesson["id"]
+            _paint(lesson, out_dir / "slides" / "en")
+            with _engine_guard():
+                write_lesson_sheets(
+                    lesson, out_dir, wanted_cells=["en"], match_titles=True, out_root=root,
+                )
+            missing = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            tile = next(item for item in missing["cells"]["en"]["tiles"] if item["beat"] == "move")
+            self.assertTrue(tile["placeholder"])
+            broken = out_dir / "anim" / "en" / "move-broken.mp4"
+            broken.parent.mkdir(parents=True, exist_ok=True)
+            broken.write_bytes(b"not-an-mp4" * 40)
+            with mock.patch("contact_sheet.extract_video_keyframe", return_value=None):
+                with _engine_guard():
+                    write_lesson_sheets(
+                        lesson, out_dir, wanted_cells=["en"], match_titles=True, out_root=root,
+                    )
+            failed = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            tile = next(item for item in failed["cells"]["en"]["tiles"] if item["beat"] == "move")
+            self.assertTrue(tile["placeholder"])
+            self.assertIsNone(tile["source"])
+
+    def test_ffmpeg_unavailable_falls_back_without_raising(self):
+        lesson = self._animated_lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "lessons" / lesson["id"]
+            cache = out_dir / "anim" / "en" / "move-deadbeef.mp4"
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_bytes(b"fake-mp4-bytes" * 40)
+            before = set(sys.modules)
+            with mock.patch("contact_sheet._ffmpeg_available", return_value=False):
+                frame = extract_video_keyframe(cache)
+                self.assertIsNone(frame)
+                with _engine_guard():
+                    write_lesson_sheets(
+                        lesson, out_dir, wanted_cells=["en"], match_titles=True, out_root=root,
+                    )
+            payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            tile = next(item for item in payload["cells"]["en"]["tiles"] if item["beat"] == "move")
+            self.assertTrue(tile["placeholder"])
+            _assert_no_engine_side_effects(self, before)
+
+
+class ContactSheetPortraitLayout(unittest.TestCase):
+    def _portrait_lesson(self) -> dict:
+        lesson = _lesson()
+        lesson["id"] = "SHEET-PORT"
+        lesson["format"] = "9:16"
+        for index in range(3, 8):
+            lesson["beats"].append({
+                "id": f"card{index}",
+                "visual": "title_card",
+                "seconds": 8,
+                "title_en": f"Card {index}",
+                "title_zh": f"卡片{index}",
+                "en": "Portrait tile.",
+                "zh": "竖屏格子。",
+            })
+        return lesson
+
+    def test_portrait_tiles_defaults_and_cols_override(self):
+        lesson = self._portrait_lesson()
+        layout = sheet_layout_for_lesson(lesson)
+        self.assertTrue(layout.portrait)
+        self.assertEqual(layout.tile_w, PORTRAIT_TILE_W)
+        self.assertEqual(layout.cols, PORTRAIT_COLS_DEFAULT)
+        self.assertEqual((layout.frame_w, layout.frame_h), (1080, 1920))
+        self.assertGreater(layout.sample_h, layout.tile_w)
+        landscape = sheet_layout_for_lesson(_lesson())
+        self.assertFalse(landscape.portrait)
+        self.assertEqual(landscape.tile_w, TILE_W)
+        self.assertEqual(landscape.cols, COLS_DEFAULT)
+        self.assertEqual((landscape.frame_w, landscape.frame_h), (1920, 1080))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "lessons" / lesson["id"]
+            write_lesson_sheets(
+                lesson, out_dir, wanted_cells=["en"], match_titles=True,
+                render=True, stage_cards=False, out_root=root,
+            )
+            payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(payload["cols"], PORTRAIT_COLS_DEFAULT)
+            self.assertEqual(payload["tile_w"], PORTRAIT_TILE_W)
+            box = payload["cells"]["en"]["tiles"][0]["box"]
+            self.assertEqual(box[2] - box[0], PORTRAIT_TILE_W)
+            self.assertEqual(box[3] - box[1], layout.sample_h)
+            image = _open_copy(out_dir / "contact-sheets" / "en.png")
+            try:
+                expected_w = 16 * 2 + PORTRAIT_COLS_DEFAULT * PORTRAIT_TILE_W + (PORTRAIT_COLS_DEFAULT - 1) * 12
+                self.assertEqual(image.width, expected_w)
+            finally:
+                image.close()
+            write_lesson_sheets(
+                lesson, out_dir, wanted_cells=["en"], match_titles=True,
+                render=False, stage_cards=False, cols=2, out_root=root,
+            )
+            overridden = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(overridden["cols"], 2)
+            series = root / "series"
+            series.mkdir()
+            yaml_path = _write_yaml(series, lesson)
+            contact_main([
+                str(yaml_path), "--out", str(root / "cli"), "--cells", "en",
+                "--match-titles", "--cols", "3",
+            ])
+            cli_manifest = json.loads(
+                (root / "cli" / "lessons" / lesson["id"] / "contact-sheets" / "manifest.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(cli_manifest["cols"], 3)
+            self.assertFalse((root / "cli" / "index.json").exists())
+
+    def test_landscape_geometry_stays_backward_compatible(self):
+        lesson = _lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "lessons" / lesson["id"]
+            _paint(lesson, out_dir / "slides" / "en")
+            write_lesson_sheets(
+                lesson, out_dir, wanted_cells=["en"], match_titles=True, out_root=root,
+            )
+            payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(payload["cols"], COLS_DEFAULT)
+            self.assertEqual(payload["tile_w"], TILE_W)
+            box = payload["cells"]["en"]["tiles"][0]["box"]
+            self.assertEqual(box[2] - box[0], TILE_W)
+            self.assertEqual(box[3] - box[1], round(1080 * TILE_W / 1920))
+            image = _open_copy(out_dir / "contact-sheets" / "en.png")
+            try:
+                expected_w = 16 * 2 + COLS_DEFAULT * TILE_W + (COLS_DEFAULT - 1) * 12
+                self.assertEqual(image.width, expected_w)
+            finally:
+                image.close()
+
+
+class ContactSheetSeriesIndex(unittest.TestCase):
+    def test_series_directory_writes_index_json(self):
+        first = _lesson()
+        second = _lesson()
+        second["id"] = "SHEET-TWO"
+        second["format"] = "portrait"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            series = root / "series"
+            series.mkdir()
+            _write_yaml(series, first)
+            _write_yaml(series, second)
+            out_root = root / "out"
+            for lesson in (first, second):
+                out_dir = out_root / "lessons" / lesson["id"]
+                _paint(lesson, out_dir / "slides" / "en")
+            contact_main([str(series), "--out", str(out_root), "--cells", "en", "--match-titles"])
+            index_path = out_root / "index.json"
+            self.assertTrue(index_path.is_file())
+            payload = json.loads(index_path.read_text(encoding="utf-8"))
+            self.assertEqual(payload["kind"], "contact-sheet-index")
+            self.assertEqual(payload["lesson_count"], 2)
+            by_id = {row["lesson_id"]: row for row in payload["lessons"]}
+            self.assertEqual(set(by_id), {"SHEET-DEMO", "SHEET-TWO"})
+            demo = by_id["SHEET-DEMO"]
+            self.assertTrue(str(demo["source"]).endswith("SHEET-DEMO.yaml"))
+            self.assertEqual(demo["format"], "16:9")
+            self.assertEqual(demo["langs"], ["en"])
+            self.assertEqual(demo["beat_count"], 2)
+            self.assertEqual(demo["fit_warning_count"], 0)
+            self.assertTrue(demo["sheets"])
+            self.assertTrue(Path(demo["sheets"][0]).is_file())
+            portrait = by_id["SHEET-TWO"]
+            self.assertEqual(portrait["format"], "portrait")
+            self.assertEqual(portrait["beat_count"], 2)
+            yaml_only = root / "single"
+            yaml_only.mkdir()
+            yaml_path = _write_yaml(yaml_only, first)
+            contact_main([str(yaml_path), "--out", str(root / "single-out"), "--cells", "en", "--match-titles"])
+            self.assertFalse((root / "single-out" / "index.json").exists())
 
 
 if __name__ == "__main__":

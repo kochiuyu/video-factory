@@ -652,6 +652,7 @@ def build(
     pack_speeds: list[float] | None = None,
     pack_nocap: bool = False,
     write_pdfs: bool = True,
+    contact_sheet: bool = False,
     report: BuildReport | None = None,
 ) -> list[Path]:
     lesson, out_dir, cells, theme, tracks = prepare_short(
@@ -667,7 +668,7 @@ def build(
             caption_preview=caption_preview, progress_bar=progress_bar,
             stage_cards=stage_cards, experiment_pack=experiment_pack,
             pack_speeds=pack_speeds, pack_nocap=pack_nocap,
-            write_pdfs=write_pdfs, report=report,
+            write_pdfs=write_pdfs, contact_sheet=contact_sheet, report=report,
         )
 
 
@@ -692,6 +693,7 @@ def _assemble_lesson(
     pack_speeds: list[float] | None,
     pack_nocap: bool,
     write_pdfs: bool,
+    contact_sheet: bool,
     report: BuildReport | None,
 ) -> list[Path]:
     langs = list(dict.fromkeys(voice for voice, _, _ in cells.values()))
@@ -722,6 +724,7 @@ def _assemble_lesson(
         fallback = label_code(label_lang)
         codes = [(fallback, None)]
     slide_sets: dict[tuple[str, str | None], list[Path]] = {}
+    fit_warnings_all: list[str] = []
     preview_holds = [float(beat.get("seconds") or 12) for beat in lesson["beats"]]
     keep_folders = {code if not second else f"{code}+{second}" for code, second in codes}
     slides_root = out_dir / "slides"
@@ -773,12 +776,44 @@ def _assemble_lesson(
             print("warn:", warning)
             if report:
                 report.warn(warning)
-    slides = slide_sets[codes[0]]
+            if warning not in fit_warnings_all:
+                fit_warnings_all.append(warning)
+    slides = slide_sets[codes[0]] if codes and codes[0] in slide_sets else []
     jobs_path = write_narration_pack(lesson, out_dir)
     print("narration jobs:", jobs_path)
     clock.lap("slides")
+    if contact_sheet:
+        from contact_sheet import write_lesson_sheets
+
+        sheets = write_lesson_sheets(
+            lesson,
+            out_dir,
+            yaml_path=lesson_path,
+            wanted_cells=list(cells),
+            match_titles=match_titles,
+            label_lang=label_lang,
+            theme_name=(theme.get("id") if isinstance(theme, dict) else None),
+            render=False,
+            measure_fit=False,
+            stage_cards=stage_cards,
+            extra_warnings=fit_warnings_all,
+            out_root=out_root,
+        )
+        if report:
+            for path in sheets.get("written") or []:
+                artifact = Path(path)
+                if artifact.is_file():
+                    report.artifact(artifact, "contact_sheet")
+        clock.lap("contact sheet")
+    animated_only = bool(lesson.get("beats")) and all(
+        str(b.get("visual") or "") == "animated" for b in lesson["beats"]
+    )
     if (slides_only or caption_preview) and not any(slide_sets.values()):
-        if lesson.get("beats") and all(str(b.get("visual") or "") == "animated" for b in lesson["beats"]):
+        if animated_only and contact_sheet and slides_only:
+            print("slides-only: animated scenes have no slide stills; contact sheets used placeholders")
+            clock.total()
+            return []
+        if animated_only:
             raise RuntimeError(
                 "This lesson is animated scenes only. A full build (with Manim installed) writes the video. "
                 "--slides-only and --caption-preview paint slide stills, and this lesson has none."
@@ -1115,6 +1150,11 @@ def main() -> None:
         help="Paint slides and stamp caption bars; no TTS or mux.",
     )
     p.add_argument(
+        "--contact-sheet",
+        action="store_true",
+        help="After slides, write labelled contact-sheet PNGs and a JSON manifest. No extra TTS or mux.",
+    )
+    p.add_argument(
         "--cells",
         default="",
         help="Primary language (en, zh, hk) or primary+second for bilingual slides (en+zh, zh+en).",
@@ -1204,6 +1244,7 @@ def main() -> None:
         force_tts=args.force_tts,
         slides_only=args.slides_only,
         caption_preview=args.caption_preview,
+        contact_sheet=args.contact_sheet,
         wanted_cells=parse_wanted(args.cells),
         match_titles=args.match_titles,
         theme_name=args.theme,

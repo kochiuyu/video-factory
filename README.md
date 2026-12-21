@@ -92,6 +92,14 @@ Build one lesson (paint → speech → align → cells):
 python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en,zh,hk --match-titles
 ```
 
+Contact sheets are opt-in. They reuse existing slide PNGs and never call TTS:
+
+```bash
+python factory/contact_sheet.py lessons/STAT/STAT-M01-T02-MEAN.yaml --out out --cells en,zh
+python factory/contact_sheet.py lessons/STAT --out out --render --measure-fit
+python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --slides-only --contact-sheet --out out
+```
+
 Useful flags (see `python factory/build.py -h`):
 
 | Flag | Meaning |
@@ -101,6 +109,7 @@ Useful flags (see `python factory/build.py -h`):
 | `--preflight` | Check inputs and save a report without rendering or contacting TTS. Combine with `--no-tts` to check local narration. |
 | `--slides-only` | PNG stills only — no speech or mux |
 | `--caption-preview` | Stills + caption bars; no speech or mux |
+| `--contact-sheet` | After slides, write labelled QA grids under `lessons/<ID>/contact-sheets/` |
 | `--force-tts` | Regenerate all beat audio |
 | `--no-tts` | Require existing MP3s on the usual paths |
 | `--all` | Every YAML under `lessons/` with the same flags |

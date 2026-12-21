@@ -7,18 +7,22 @@ ink differs from a known missing character.
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont
 
 from paths import cjk_bold, cjk_regular, extra_cjk, image_pixels, latin_bold, latin_regular
 
+# Painted text stems. Language suffixes (_en / _zh / _zh_cn / _zh_hk) are
+# scanned with each stem. Table cells use c11 / lc11 / rc11 keys instead.
 ON_SCREEN_STEMS = (
     "title",
     "kicker",
     "gloss",
     "left",
     "right",
+    "mid",
     "setup",
     "result",
     "q1",
@@ -26,15 +30,32 @@ ON_SCREEN_STEMS = (
     "col1",
     "col2",
     "col3",
+    "col4",
+    "col5",
+    "col6",
     "step1",
     "step2",
     "step3",
+    "step4",
+    "step5",
+    "step6",
+    "ex1",
+    "ex2",
+    "ex3",
+    "ex4",
+    "ex5",
+    "ex6",
     "unit",
     "caption",
+    "caption_s1",
+    "caption_s2",
+    "caption_s3",
     "row_player",
     "col_player",
     "row1",
     "row2",
+    "row3",
+    "row4",
     "note",
     "values",
     "v1",
@@ -43,6 +64,26 @@ ON_SCREEN_STEMS = (
     "v4",
     "v5",
     "v6",
+    "l1",
+    "l2",
+    "l3",
+    "l4",
+    "l5",
+    "l6",
+    "labels",
+    "span",
+    "footer",
+    "formula_tex",
+    "claim",
+    "next",
+    "next_label",
+    "item1",
+    "item2",
+    "item3",
+    "item4",
+    "item5",
+    "tag",
+    "days",
     "sentence",
     "body",
     "stamp",
@@ -52,7 +93,12 @@ ON_SCREEN_STEMS = (
     "source",
 )
 
-ON_SCREEN_PLAIN = ("formula", "number", "kicker", "c11", "c12", "c21", "c22")
+ON_SCREEN_PLAIN = ("formula", "number", "kicker")
+
+# table_grid / series / payoff_matrix cells, plus pair mini-table lc* / rc*.
+# Language suffixes are included; format keys such as c21_fmt are not.
+_TABLE_CELL_KEY = re.compile(r"^(?:[lr])?c\d+(?:_(?:en|zh|zh_cn|zh_hk))?$")
+_LANG_SUFFIXES = ("", "_en", "_zh", "_zh_cn", "_zh_hk")
 
 # Only used when no face in the stack can paint the original mark.
 SAFE_AFTER_SANITIZE = {
@@ -206,24 +252,45 @@ def missing_chars(text: str) -> list[str]:
     return seen
 
 
+def _painted_texts(val: object) -> list[str]:
+    """Normalize a YAML scalar or chip list into painted strings."""
+    if val is None or isinstance(val, bool):
+        return []
+    if isinstance(val, (list, tuple)):
+        out: list[str] = []
+        for item in val:
+            out.extend(_painted_texts(item))
+        return out
+    text = str(val).strip()
+    return [text] if text else []
+
+
 def on_screen_strings(lesson: dict) -> list[tuple[str, str]]:
     rows: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add(loc: str, val: object) -> None:
+        for text in _painted_texts(val):
+            item = (loc, text)
+            if item not in seen:
+                seen.add(item)
+                rows.append(item)
+
     for stem in ("title_en", "title_zh", "title_zh_hk", "source", "source_en", "source_zh", "source_zh_hk"):
-        val = lesson.get(stem)
-        if isinstance(val, str) and val.strip():
-            rows.append((f"lesson.{stem}", val.strip()))
+        add(f"lesson.{stem}", lesson.get(stem))
     for i, beat in enumerate(lesson.get("beats") or [], start=1):
+        if not isinstance(beat, dict):
+            continue
         bid = beat.get("id") or i
         for key in ON_SCREEN_PLAIN:
-            val = beat.get(key)
-            if val is not None and str(val).strip():
-                rows.append((f"{bid}.{key}", str(val)))
+            add(f"{bid}.{key}", beat.get(key))
         for stem in ON_SCREEN_STEMS:
-            for suffix in ("", "_en", "_zh", "_zh_cn", "_zh_hk"):
+            for suffix in _LANG_SUFFIXES:
                 key = f"{stem}{suffix}"
-                val = beat.get(key)
-                if val is not None and str(val).strip():
-                    rows.append((f"{bid}.{key}", str(val)))
+                add(f"{bid}.{key}", beat.get(key))
+        for key, val in beat.items():
+            if _TABLE_CELL_KEY.match(str(key)):
+                add(f"{bid}.{key}", val)
     return rows
 
 

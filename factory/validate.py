@@ -18,6 +18,26 @@ from youtube import load_series_links, youtube_errors, youtube_warnings
 ALLOWED_FORMATS = frozenset({"16:9", "9:16", "landscape", "portrait"})
 # slides render_beat treats only "focus" as a non-default layout.
 ALLOWED_SLIDE_STYLES = frozenset({"focus"})
+# Beat ids become audio / slide filenames: no spaces, separators, or traversal.
+BEAT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+# SCHEMA: validate.py errors only when |sum(beat seconds) - duration_target_s| > 20.
+# prepare_short treats those "Beat seconds" lines as notes, not build failures.
+DURATION_SUM_TOLERANCE_S = 20.0
+ALLOWED_QUIZ_TYPES = frozenset({"multiple_choice", "comprehension", "transfer"})
+_QUIZ_PROMPT_KEYS = (
+    "en",
+    "zh",
+    "zh_cn",
+    "zh_hk",
+    "question_en",
+    "question_zh",
+    "question_zh_cn",
+    "question_zh_hk",
+    "prompt_en",
+    "prompt_zh",
+    "prompt_zh_cn",
+    "prompt_zh_hk",
+)
 
 
 def _stem(beat: dict, name: str) -> str:
@@ -363,8 +383,119 @@ def _is_positive_seconds(value: object) -> bool:
     return math.isfinite(number) and number > 0
 
 
+def beat_seconds_sum(lesson: dict) -> float:
+    """Sum of positive numeric beat seconds. Shared with the duration-target check."""
+    total = 0.0
+    for beat in lesson.get("beats") or []:
+        if not isinstance(beat, dict):
+            continue
+        seconds = beat.get("seconds")
+        if isinstance(seconds, (int, float)) and _is_positive_seconds(seconds):
+            total += float(seconds)
+    return total
+
+
+def duration_target_seconds(lesson: dict) -> float | None:
+    """Parsed duration_target_s, 0 when omitted, or None when the value is unusable."""
+    raw = lesson.get("duration_target_s")
+    if raw is None or raw == "":
+        return 0.0
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    number = float(raw)
+    if not math.isfinite(number):
+        return None
+    return number
+
+
+def duration_sum_errors(lesson: dict) -> list[str]:
+    """Hard error when beat seconds and duration_target_s differ by more than 20s.
+
+    The message prefix stays ``Beat seconds`` so prepare_short can keep treating
+    the gap as a build note, matching the historical CLI-vs-build split.
+    """
+    target = duration_target_seconds(lesson)
+    if target is None:
+        return [f"duration_target_s must be a number, not {lesson.get('duration_target_s')!r}."]
+    total = beat_seconds_sum(lesson)
+    if target and total and abs(total - target) > DURATION_SUM_TOLERANCE_S:
+        return [f"Beat seconds sum to {total}, target is {target}."]
+    return []
+
+
+def _quiz_has_prompt(item: dict) -> bool:
+    for key in _QUIZ_PROMPT_KEYS:
+        val = item.get(key)
+        if isinstance(val, str) and val.strip():
+            return True
+    return False
+
+
+def quiz_errors(lesson: dict) -> list[str]:
+    """Optional quiz block: absent / empty stays valid. Present items must be mappings."""
+    if "quiz" not in lesson or lesson.get("quiz") is None:
+        return []
+    quiz = lesson.get("quiz")
+    if not isinstance(quiz, list):
+        return [f"quiz must be a list of question mappings, not {type(quiz).__name__}."]
+    errors: list[str] = []
+    for i, item in enumerate(quiz, start=1):
+        loc = f"quiz[{i}]"
+        if not isinstance(item, dict):
+            errors.append(f"{loc} must be a mapping, not {type(item).__name__}.")
+            continue
+        qid = item.get("id") or i
+        loc = f"quiz {qid}"
+        raw_type = item.get("type")
+        qtype = str(raw_type).strip() if raw_type not in (None, "") else "comprehension"
+        if qtype not in ALLOWED_QUIZ_TYPES:
+            errors.append(
+                f"{loc} type must be multiple_choice, comprehension, or transfer, not {raw_type!r}."
+            )
+        if not _quiz_has_prompt(item):
+            errors.append(f"{loc} needs a prompt (en / zh / zh_hk or question_* / prompt_*).")
+        if qtype == "multiple_choice":
+            answer = item.get("answer")
+            if not (isinstance(answer, str) and answer.strip()) and not (
+                isinstance(answer, (int, float)) and not isinstance(answer, bool)
+            ):
+                errors.append(f"{loc} multiple_choice needs an answer key.")
+            for lang in ("en", "zh", "zh_hk"):
+                key = f"options_{lang}"
+                options = item.get(key)
+                if options is None and lang == "zh":
+                    options = item.get("options_zh_cn")
+                if not isinstance(options, list) or not options:
+                    errors.append(f"{loc} multiple_choice needs a non-empty {key} list.")
+    return errors
+
+
+def caption_lines_errors(lesson: dict) -> list[str]:
+    """Optional caption_lines must be an integer in 1..3 when set."""
+    if "caption_lines" not in lesson:
+        return []
+    raw = lesson.get("caption_lines")
+    if raw is None or raw == "":
+        return []
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw not in (1, 2, 3):
+        return [f"caption_lines must be an integer in 1..3, not {raw!r}."]
+    return []
+
+
+def beat_id_errors(beat: dict, index: int) -> list[str]:
+    if "id" not in beat:
+        return [f"Beat {index} has no id."]
+    bid = beat.get("id")
+    if not isinstance(bid, str) or not BEAT_ID_RE.match(bid):
+        return [
+            f"Beat {index} id must be filesystem-safe "
+            f"(^[A-Za-z0-9][A-Za-z0-9._-]*$), not {bid!r}."
+        ]
+    return []
+
+
 def structure_errors(lesson: dict) -> list[str]:
-    """Hard errors for format, slide_style, and beat seconds.
+    """Hard errors for format, slide_style, beat seconds, quiz, and caption_lines.
 
     Duplicate beat IDs stay warnings: one legacy lesson still reuses an id.
     """
@@ -377,6 +508,8 @@ def structure_errors(lesson: dict) -> list[str]:
     style = _optional_token(lesson.get("slide_style"))
     if style and style.lower() not in ALLOWED_SLIDE_STYLES:
         errors.append(f"slide_style must be focus or omitted, not {lesson.get('slide_style')!r}.")
+    errors.extend(caption_lines_errors(lesson))
+    errors.extend(quiz_errors(lesson))
     for i, beat in enumerate(lesson.get("beats") or [], start=1):
         if not isinstance(beat, dict) or "seconds" not in beat:
             continue
@@ -464,10 +597,11 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
         return errors
     still_yaml = None
     still_checked = False
-    total = 0.0
     for i, beat in enumerate(beats, start=1):
-        if "id" not in beat:
-            errors.append(f"Beat {i} has no id.")
+        if not isinstance(beat, dict):
+            errors.append(f"Beat {i} must be a mapping.")
+            continue
+        errors.extend(beat_id_errors(beat, i))
         if beat.get("visual") not in ALLOWED_VISUALS:
             errors.append(f"Beat {beat.get('id', i)} has unknown visual {beat.get('visual')!r}.")
         en = beat_text(beat, "en")
@@ -533,7 +667,8 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
             for msg in scene_problems(beat):
                 errors.append(f"Beat {bid} {msg}")
         else:
-            missing = [s for s in REQUIRED_STEMS.get(vis, ()) if not _stem(beat, s)]
+            stems = REQUIRED_STEMS.get(vis, ()) if isinstance(vis, str) else ()
+            missing = [s for s in stems if not _stem(beat, s)]
             if missing:
                 errors.append(f"Beat {bid} {vis} missing {', '.join(missing)}.")
         for msg in steps_stage_problems(beat):
@@ -546,15 +681,10 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
                 still_checked = True
             for msg in still_image_problems(beat, still_yaml):
                 errors.append(f"Beat {bid} {msg}")
-        seconds = beat.get("seconds")
-        if isinstance(seconds, (int, float)) and _is_positive_seconds(seconds):
-            total += float(seconds)
-    hk_beats = [has_hk_speech(beat) for beat in beats]
+    hk_beats = [has_hk_speech(beat) for beat in beats if isinstance(beat, dict)]
     if any(hk_beats) and not all(hk_beats):
         errors.append("Some beats have zh_hk and others do not; fill every beat.")
-    target = float(lesson.get("duration_target_s") or 0)
-    if target and total and abs(total - target) > 20:
-        errors.append(f"Beat seconds sum to {total}, target is {target}.")
+    errors.extend(duration_sum_errors(lesson))
     if glyphs:
         errors.extend(scan_lesson(lesson))
     return errors

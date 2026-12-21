@@ -405,13 +405,21 @@ class NumberBlocks(_Board):
 
 
     def _space_five_heads(self, pic):
-        """Slide later columns right when neighbouring headings would touch."""
+        """Slide later columns right when neighbouring headings would touch.
+
+        A narrow place, such as one ten-rod, still carries a heading wider
+        than the rod. The gap is measured between the headings themselves,
+        and it stays wide enough that 100 and 10 do not read as 10010.
+        Four-digit pictures do not call this.
+        """
         kinds = tuple(getattr(pic, "vf_kinds", None) or ())
         if len(kinds) < 5:
             return
         ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
         pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
         rows = (kinds[:3], kinds[3:]) if ph > pw else (kinds,)
+        # 0.22 matches the column gap and stays above 24px after a 1080p seat.
+        gap = 0.22
         for row in rows:
             for index in range(1, len(row)):
                 left = pic.vf_columns.get(row[index - 1])
@@ -428,7 +436,6 @@ class NumberBlocks(_Board):
                     float(right.get_left()[0]),
                     float(right_head.get_left()[0]) if right_head is not None else float(right.get_left()[0]),
                 )
-                gap = 0.08
                 if right_edge >= left_edge + gap:
                     continue
                 shift = left_edge + gap - right_edge

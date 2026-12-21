@@ -2791,6 +2791,110 @@ class SceneRegistryTest(unittest.TestCase):
             self.assertIn("42613", written, f"takeaway {w}x{h}")
 
 
+    def test_five_digit_place_headings_keep_a_clear_gap(self):
+        """46217 headings stay apart, including 100 beside a narrow 10."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from scene_registry import scene_spec
+
+        prepare_fonts()
+
+        def spoken(**extra):
+            row = {
+                "visual": "animated",
+                "s1_en": "One.",
+                "s2_en": "Two.",
+                "s3_en": "Three.",
+                "s1_zh": "一。",
+                "s2_zh": "二。",
+                "s3_zh": "三。",
+                "s1_zh_hk": "一。",
+                "s2_zh_hk": "二。",
+                "s3_zh_hk": "三。",
+            }
+            row.update(extra)
+            return row
+
+        def render(beat, w, h, lang):
+            spec = scene_spec(beat, lang)
+            scene = _make_scene(spec, [0.3] * step_count(beat))
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def pictures(scene):
+            found = []
+            seen = set()
+
+            def walk(mob):
+                if id(mob) in seen:
+                    return
+                seen.add(id(mob))
+                if len(getattr(mob, "vf_names", []) or []) >= 5 and getattr(mob, "vf_columns", None):
+                    found.append(mob)
+                children = list(getattr(mob, "submobjects", []) or []) + list(getattr(mob, "mobjects", []) or [])
+                for sub in children:
+                    walk(sub)
+
+            for mob in scene.mobjects:
+                walk(mob)
+            # A tens reveal can regroup the columns, so the picture itself
+            # may no longer sit under scene.mobjects. The scene still keeps it.
+            for pic in (getattr(scene, "vf_picture", None), getattr(scene, "vf_other", None)):
+                if pic is not None and pic not in found and getattr(pic, "vf_columns", None):
+                    if len(getattr(pic, "vf_names", []) or []) >= 5:
+                        found.append(pic)
+            return found
+
+        samples = [
+            spoken(scene="number_blocks", mode="tens", count=46217),
+            spoken(scene="number_blocks", mode="compare", a=42617, b=46217, symbol=True),
+        ]
+        for lang in ("en", "zh", "zh_hk"):
+            for w, h in ((1920, 1080), (1080, 1920)):
+                unit = h / 8.0
+                floor = 24
+                for beat in samples:
+                    scene = render(beat, w, h, lang)
+                    pics = pictures(scene)
+                    self.assertTrue(pics, f"{beat.get('mode')} {lang} {w}x{h}")
+                    kinds = ("ten_thousands", "thousands", "hundreds", "tens", "ones")
+                    rows = (kinds[:3], kinds[3:]) if h > w else (kinds,)
+                    for pic in pics:
+                        for row in rows:
+                            prev = None
+                            prev_name = ""
+                            for kind in row:
+                                column = pic.vf_columns[kind]
+                                head = getattr(column, "vf_head", None)
+                                self.assertIsNotNone(head, f"{kind} {lang} {w}x{h}")
+                                if prev is not None:
+                                    gap = float(head.get_left()[0]) - float(prev.get_right()[0])
+                                    self.assertGreaterEqual(
+                                        gap * unit,
+                                        floor,
+                                        f"{prev_name}->{getattr(head, 'text', kind)} {lang} {w}x{h}",
+                                    )
+                                prev = head
+                                prev_name = getattr(head, "text", kind)
+                        fw = 8.0 * w / h
+                        self.assertGreaterEqual(float(pic.get_left()[0]), -fw / 2 - 0.05)
+                        self.assertLessEqual(float(pic.get_right()[0]), fw / 2 + 0.05)
+
     def test_reference_estimate_draws_trays_inside_both_frames(self):
         """A reference tray, the recorded estimate, and the group count stay readable."""
         try:

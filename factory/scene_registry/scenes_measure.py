@@ -1,0 +1,492 @@
+"""Measure, coins, and day-time scenes."""
+
+from __future__ import annotations
+
+# Static imports for names ruff cannot see through _pull.
+from .core import (
+    SceneKind,
+    _as_int,
+    label_lang,
+)
+from .scenes_lesson import (
+    _boundary_time_problems,
+    _coin_values,
+    _digital_time_problems,
+    _event_mark_plan,
+    _event_opted,
+    _forward_time_problems,
+    _halves_time_problems,
+    _length_months,
+    _length_time_problems,
+    _opt_in_time_parameters,
+    _order_time_problems,
+    _period_time_problems,
+    _records_time_problems,
+    _span,
+    day_part_words,
+    minute_face_words,
+)
+from .scenes_shapes import _shape_heading
+
+
+from . import core as _core
+from . import scenes_count as _scenes_count
+from . import scenes_lesson as _scenes_lesson
+from . import layout as _layout
+from . import scenes_groups as _scenes_groups
+from . import scenes_place as _scenes_place
+from . import scenes_share as _scenes_share
+from . import scenes_shapes as _scenes_shapes
+
+def _pull(mod):
+    dest = globals()
+    for key, value in vars(mod).items():
+        if key.startswith('__') or value is None:
+            continue
+        dest.setdefault(key, value)
+
+_pull(_core)
+_pull(_scenes_count)
+_pull(_scenes_lesson)
+_pull(_layout)
+_pull(_scenes_groups)
+_pull(_scenes_place)
+_pull(_scenes_share)
+_pull(_scenes_shapes)
+
+
+_LENGTH_ACTIONS = {"look", "align", "match", "width", "ends"}
+_DISTANCE_ACTIONS = {"straight", "nearer", "route"}
+_WEEKDAY_NAMES = {
+    "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "zh": ["一", "二", "三", "四", "五", "六", "日"],
+    "zh_hk": ["一", "二", "三", "四", "五", "六", "日"],
+}
+
+
+def _unit_word(lang: str) -> str:
+    return "cm" if label_lang(lang) == "en" else "厘米"
+
+
+def _copy_ints(beat: dict, params: dict, keys: tuple[str, ...]) -> None:
+    for key in keys:
+        value = _as_int(beat.get(key))
+        if value is not None:
+            params[key] = value
+
+
+def _metre_problems(beat: dict, action: str) -> list[str]:
+    """Opt-in metre pictures. Other measure modes never reach this."""
+    if action not in {"strips", "joins", "scale", "parts", "records", "tools", "choices", "readings", "copies", "targets"}:
+        return ["measure_line metre action must be strips, joins, scale, parts, records, tools, choices, readings, copies, or targets."]
+    if beat.get("route") and action != "scale":
+        return ["measure_line route is only for a metre scale."]
+    if action == "strips" and _span(beat.get("n"), 1, 10) is None:
+        return ["measure_line strips n must be an integer from 1 to 10."]
+    if action == "scale":
+        if _span(beat.get("m"), 1, 8) is None:
+            return ["measure_line metre scale m must be an integer from 1 to 8."]
+        context = str(beat.get("context") or "object").strip()
+        if context not in {"object", "distance"}:
+            return ["measure_line metre scale context must be object or distance."]
+    if action == "parts":
+        if _span(beat.get("m"), 1, 9) is None or _span(beat.get("cm"), 0, 99) is None:
+            return ["measure_line parts need m from 1 to 9 and cm from 0 to 99."]
+    if action == "records":
+        bounds = (("am", 0, 9), ("ac", 0, 99), ("bm", 0, 9), ("bc", 0, 99))
+        if any(_span(beat.get(key), low, high) is None for key, low, high in bounds):
+            return ["measure_line records need am and bm from 0 to 9, and ac and bc from 0 to 99."]
+    if action == "readings":
+        left, right = _span(beat.get("a"), 1, 200), _span(beat.get("b"), 1, 200)
+        if left is None or right is None or left == right:
+            return ["measure_line readings need two different centimetre values from 1 to 200."]
+    if action == "copies":
+        unit, repeats = _span(beat.get("cm"), 10, 100), _span(beat.get("n"), 2, 6)
+        if unit is None or repeats is None or unit * repeats > 600:
+            return ["measure_line copies need cm from 10 to 100, repeated 2 to 6 times, totalling at most 600."]
+    return []
+
+
+class MeasureLine(SceneKind):
+    """Lengths, straight distances, equal units, and a centimetre scale.
+
+    Counters and shapes do not show a longer strip, a gap, or a scale.
+    ``mode`` is ``length``, ``distance``, ``units``, ``scale``, ``reference``,
+    ``tools``, or the opt-in ``metre``. Three spoken lines. ``metre`` is
+    omitted from the cache key unless a lesson sets it. Further metre actions
+    ``choices``, ``readings``, ``copies``, and ``targets`` are opt-in body
+    references. Omitting them leaves the other metre pictures unchanged.
+    """
+
+    name = "measure_line"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        action = str(beat.get("action") or "").strip()
+        if mode == "length":
+            if action not in _LENGTH_ACTIONS:
+                return ["measure_line length action must be look, align, match, width, or ends."]
+            left, right = _span(beat.get("a"), 1, 10), _span(beat.get("b"), 1, 10)
+            if left is None or right is None:
+                return ["measure_line length a and b must be integers from 1 to 10."]
+            if action == "match" and left != right:
+                return ["measure_line match needs two equal lengths."]
+            if action != "match" and left == right:
+                return ["measure_line needs two different lengths, except match."]
+            return []
+        if mode == "distance":
+            if action not in _DISTANCE_ACTIONS:
+                return ["measure_line distance action must be straight, nearer, or route."]
+            left, right = _span(beat.get("a"), 1, 10), _span(beat.get("b"), 1, 10)
+            if left is None or right is None or left == right:
+                return ["measure_line distance a and b must be different integers from 1 to 10."]
+            return []
+        if mode == "units":
+            if action not in {"cover", "more", "size"}:
+                return ["measure_line units action must be cover, more, or size."]
+            if action == "cover":
+                if _span(beat.get("count"), 1, 8) is None:
+                    return ["measure_line cover count must be an integer from 1 to 8."]
+                size = str(beat.get("size") or "small").strip()
+                if size not in {"small", "large"}:
+                    return ["measure_line cover size must be small or large."]
+            if action == "more":
+                low, high = _span(beat.get("low"), 1, 8), _span(beat.get("high"), 1, 8)
+                if low is None or high is None or low == high:
+                    return ["measure_line more needs two different counts from 1 to 8."]
+            return []
+        if mode == "scale":
+            if action not in {"one", "place", "spaces"}:
+                return ["measure_line scale action must be one, place, or spaces."]
+            if action == "place" and _span(beat.get("cm"), 1, 10) is None:
+                return ["measure_line place cm must be an integer from 1 to 10."]
+            if action == "spaces" and _span(beat.get("cm"), 2, 6) is None:
+                return ["measure_line spaces cm must be an integer from 2 to 6."]
+            return []
+        if mode == "reference":
+            if action not in {"span", "copies", "record"}:
+                return ["measure_line reference action must be span, copies, or record."]
+            if action == "span" and _span(beat.get("cm"), 1, 20) is None:
+                return ["measure_line span cm must be an integer from 1 to 20."]
+            if action in {"copies", "record"}:
+                unit, repeats = _span(beat.get("unit"), 1, 5), _span(beat.get("repeats"), 2, 5)
+                if unit is None or repeats is None or unit * repeats > 12:
+                    return ["measure_line copies need a unit of 1 to 5, repeated 2 to 5 times, totalling at most 12."]
+            return []
+        if mode == "tools":
+            return []
+        if mode == "metre":
+            return _metre_problems(beat, action)
+        return ["measure_line mode must be length, distance, units, scale, reference, tools, or metre."]
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        out = {
+            "title": _shape_heading(beat, lang, {
+                "en": "How long?",
+                "zh": "有多长？",
+                "zh_hk": "有幾長呀？",
+            }),
+            "mode": str(beat.get("mode") or "").strip(),
+            "action": str(beat.get("action") or "").strip(),
+            "lang": label_lang(lang),
+            "unit_word": _unit_word(lang),
+            "units": bool(beat.get("units")),
+        }
+        _copy_ints(beat, out, ("a", "b", "count", "low", "high", "cm", "unit", "repeats"))
+        size = str(beat.get("size") or "").strip()
+        if size:
+            out["size"] = size
+        if out["mode"] == "metre":
+            _copy_ints(beat, out, ("n", "m", "am", "ac", "bm", "bc"))
+            context = str(beat.get("context") or "").strip()
+            if out["action"] == "scale":
+                out["context"] = context or "object"
+            elif context:
+                out["context"] = context
+            if beat.get("route"):
+                out["route"] = True
+            if out["action"] == "readings":
+                out["example"] = True
+            if out["action"] == "copies" and beat.get("about"):
+                out["about"] = True
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        params = {
+            "mode": str(beat.get("mode") or "").strip(),
+            "action": str(beat.get("action") or "").strip(),
+        }
+        _copy_ints(beat, params, ("a", "b", "count", "low", "high", "cm", "unit", "repeats"))
+        size = str(beat.get("size") or "").strip()
+        if size:
+            params["size"] = size
+        if beat.get("units"):
+            params["units"] = True
+        if params["mode"] == "metre":
+            _copy_ints(beat, params, ("n", "m", "am", "ac", "bm", "bc"))
+            context = str(beat.get("context") or "").strip()
+            if params["action"] == "scale":
+                params["context"] = context or "object"
+            elif context:
+                params["context"] = context
+            if beat.get("route"):
+                params["route"] = True
+            if params["action"] == "readings":
+                params["example"] = True
+            if params["action"] == "copies" and beat.get("about"):
+                params["about"] = True
+        return params
+
+
+class CoinRow(SceneKind):
+    """Labelled Hong Kong coin tokens, a price, or an exchange.
+
+    The tokens are circles with a value printed on them. They are not
+    drawings of real coins. Three spoken lines.
+    """
+
+    name = "coin_row"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        part = str(beat.get("part") or "").strip()
+        if part not in {"show", "pair", "price", "total", "swap", "cent"}:
+            return ["coin_row part must be show, pair, price, total, swap, or cent."]
+        if part == "price":
+            prices = beat.get("prices")
+            if not isinstance(prices, list) or not 1 <= len(prices) <= 2:
+                return ["coin_row price needs one or two prices."]
+            if any(_span(item, 1, 10000) is None for item in prices):
+                return ["coin_row prices must be whole cents from 1 to 10000."]
+            return []
+        coins = _coin_values(beat.get("coins"))
+        if part == "show":
+            if coins is None or not 1 <= len(coins) <= 8:
+                return ["coin_row show needs one to eight Hong Kong coin values."]
+        elif part == "pair":
+            if coins is None or len(coins) != 2:
+                return ["coin_row pair needs two Hong Kong coin values."]
+        elif part == "total":
+            if coins is None or not 1 <= len(coins) <= 6:
+                return ["coin_row total needs one to six Hong Kong coin values."]
+        elif part == "cent":
+            if coins is None or len(coins) != 1:
+                return ["coin_row cent needs one Hong Kong coin value."]
+        elif part == "swap":
+            into = _coin_values(beat.get("into"))
+            if coins is None or into is None or len(coins) > 4 or len(into) > 6:
+                return ["coin_row swap needs a short row of coins and the coins they make."]
+        if part in {"show", "pair"}:
+            focus = _as_int(beat.get("focus"))
+            if focus is None:
+                focus = 0
+            count = len(beat.get("coins") or [])
+            if not 0 <= focus < count:
+                return ["coin_row focus must point at one coin."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        part = str(beat.get("part") or "").strip()
+        focus = _as_int(beat.get("focus"))
+        if focus is None:
+            focus = 0
+        out = {
+            "title": _shape_heading(beat, lang, {
+                "en": "How much?",
+                "zh": "是多少？",
+                "zh_hk": "係幾多呀？",
+            }),
+            "part": part,
+            "lang": label_lang(lang),
+            "focus": focus,
+            "coins": [int(item) for item in (beat.get("coins") or [])],
+        }
+        if part == "price":
+            out["prices"] = [int(item) for item in beat.get("prices") or []]
+        if part == "swap":
+            out["into"] = [int(item) for item in beat.get("into") or []]
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        part = str(beat.get("part") or "").strip()
+        params = {"part": part}
+        if beat.get("coins") is not None:
+            params["coins"] = [int(item) for item in beat.get("coins") or []]
+        if part == "price":
+            params["prices"] = [int(item) for item in beat.get("prices") or []]
+        if part == "swap":
+            params["into"] = [int(item) for item in beat.get("into") or []]
+        if part in {"show", "pair"}:
+            focus = _as_int(beat.get("focus"))
+            params["focus"] = 0 if focus is None else focus
+        return params
+
+
+class DayTime(SceneKind):
+    """A clock, hour hops, a week, the twelve months, or one calendar month.
+
+    The number track does not draw hands, and it does not continue from 12
+    back to 1. Three spoken lines. ``ticks: true`` on a clock allows minute
+    0 to 59 and draws sixty ticks. Omitting it keeps minute 0 or 30.
+
+    ``digital``, ``order``, ``records``, and ``forward`` are opt-in. They are
+    not drawn for a clock, a hop, a week, the months, or a calendar.
+
+    ``halves``, ``period``, ``boundary``, and ``length`` are further opt-in.
+    They stay out of the cache key until a lesson sets them. The minute-hand
+    angle is the same formula as every earlier clock.
+    """
+
+    name = "day_time"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        # Opt-in every-minute face. Hops stay on minute 0 or 30.
+        if beat.get("ticks") and mode != "clock":
+            return ["day_time ticks is only for a clock."]
+        if beat.get("blanks") and mode != "length":
+            return ["day_time blanks is only for a length grid."]
+        if _event_opted(beat) and mode != "length":
+            return ["day_time event marks are only for a length grid."]
+        if beat.get("fives") and not beat.get("ticks"):
+            return ["day_time fives is only for a ticks clock."]
+        if mode == "digital":
+            return _digital_time_problems(beat)
+        if mode == "order":
+            return _order_time_problems(beat)
+        if mode == "records":
+            return _records_time_problems(beat)
+        if mode == "forward":
+            return _forward_time_problems(beat)
+        if mode == "halves":
+            return _halves_time_problems(beat)
+        if mode == "period":
+            return _period_time_problems(beat)
+        if mode == "boundary":
+            return _boundary_time_problems(beat)
+        if mode == "length":
+            return _length_time_problems(beat)
+        if beat.get("period") or beat.get("face"):
+            return ["day_time period labels are only for mode period."]
+        if beat.get("months") not in (None, ""):
+            return ["day_time months list is only for a length calendar."]
+        if mode == "clock":
+            minute = _as_int(beat.get("minute"))
+            if beat.get("ticks"):
+                if _span(beat.get("hour"), 1, 12) is None or minute is None or not 0 <= minute <= 59:
+                    return ["day_time ticks clock needs an hour from 1 to 12 and a minute from 0 to 59."]
+            elif _span(beat.get("hour"), 1, 12) is None or minute not in {0, 30}:
+                return ["day_time clock needs an hour from 1 to 12 and minute 0 or 30."]
+            hand = str(beat.get("hand") or "hour").strip()
+            if hand not in {"hour", "minute"}:
+                return ["day_time hand must be hour or minute."]
+            return []
+        if mode == "hops":
+            minute = _as_int(beat.get("minute")) or 0
+            if _span(beat.get("start"), 1, 12) is None or _span(beat.get("steps"), 1, 4) is None:
+                return ["day_time hops need a start from 1 to 12 and 1 to 4 steps."]
+            if minute not in {0, 30}:
+                return ["day_time hops minute must be 0 or 30."]
+            return []
+        if mode in {"week", "months"}:
+            return []
+        if mode == "calendar":
+            import calendar as calendar_mod
+
+            year, month, day = _span(beat.get("year"), 2000, 2100), _span(beat.get("month"), 1, 12), _as_int(beat.get("day"))
+            if year is None or month is None or day is None:
+                return ["day_time calendar needs a year, a month, and a day."]
+            last = calendar_mod.monthrange(year, month)[1]
+            if not 1 <= day <= last:
+                return [f"day_time calendar day must be a real day of that month (1 to {last})."]
+            return []
+        return ["day_time mode must be clock, hops, week, months, calendar, halves, period, boundary, or length."]
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        import calendar as calendar_mod
+
+        code = label_lang(lang)
+        mode = str(beat.get("mode") or "").strip()
+        out = {
+            "title": _shape_heading(beat, lang, {
+                "en": "What time?",
+                "zh": "几点了？",
+                "zh_hk": "幾點呀？",
+            }),
+            "mode": mode,
+            "lang": code,
+            "days": list(_WEEKDAY_NAMES[code]),
+        }
+        _copy_ints(beat, out, ("hour", "minute", "start", "steps", "year", "month", "day"))
+        hand = str(beat.get("hand") or "").strip()
+        if hand:
+            out["hand"] = hand
+        if mode == "clock" and beat.get("ticks"):
+            out["ticks"] = True
+        if mode == "clock" and beat.get("fives"):
+            out["fives"] = True
+        if mode == "calendar":
+            year = int(out.get("year") or 0)
+            month = int(out.get("month") or 0)
+            if code == "en":
+                out["month_name"] = f"{calendar_mod.month_name[month]} {year}"
+            else:
+                out["month_name"] = f"{year}年{month}月"
+        if mode in {"digital", "order", "records", "forward"}:
+            out.update(minute_face_words(code))
+            if mode == "digital" and beat.get("pad"):
+                out["pad"] = True
+            if mode == "order":
+                out["part"] = str(beat.get("part") or "").strip()
+                _copy_ints(beat, out, ("a_hour", "a_minute", "b_hour", "b_minute", "mid_hour", "mid_minute"))
+            if mode == "records":
+                _copy_ints(beat, out, ("a", "b"))
+            if mode == "forward":
+                out["ask"] = str(beat.get("ask") or "").strip()
+                _copy_ints(beat, out, ("duration",))
+        if mode in {"halves", "period", "boundary", "length"}:
+            out.update(day_part_words(code))
+            if mode == "period":
+                out["period"] = str(beat.get("period") or "").strip()
+                out["face"] = str(beat.get("face") or "").strip()
+            if mode == "boundary":
+                out["part"] = str(beat.get("part") or "").strip()
+            if mode == "length":
+                out["part"] = str(beat.get("part") or "").strip()
+                if out["part"] == "grid":
+                    out["months"] = [[year, month] for year, month in (_length_months(beat) or [])]
+                    if beat.get("blanks"):
+                        out["blanks"] = True
+                    plan, _message = _event_mark_plan(beat)
+                    if plan:
+                        # ``day_one`` in the plan is a flag. The on-screen words stay a string.
+                        show_day_one = plan.get("day_one") is True
+                        out.update(plan)
+                        out["day_one"] = day_part_words(code)["day_one"]
+                        if show_day_one:
+                            out["show_day_one"] = True
+                else:
+                    _copy_ints(beat, out, ("year",))
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        if mode in {"digital", "order", "records", "forward", "halves", "period", "boundary", "length"}:
+            return _opt_in_time_parameters(beat, mode)
+        params = {"mode": mode}
+        _copy_ints(beat, params, ("hour", "minute", "start", "steps", "year", "month", "day"))
+        hand = str(beat.get("hand") or "").strip()
+        if hand:
+            params["hand"] = hand
+        if mode == "hops" and "minute" not in params:
+            params["minute"] = 0
+        if mode == "clock" and "hand" not in params:
+            params["hand"] = "hour"
+        if mode == "clock" and beat.get("ticks"):
+            params["ticks"] = True
+        if mode == "clock" and beat.get("fives"):
+            params["fives"] = True
+        return params
+

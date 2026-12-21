@@ -3,9 +3,10 @@ name: Animated scenes
 on:
   pull_request:
     paths:
-      - factory/anim.py
-      - factory/scene_registry.py
+      - factory/anim/**
+      - factory/scene_registry/**
       - factory/test_anim.py
+      - factory/test_anim_unit.py
       - factory/build.py
       - factory/validate.py
       - factory/slides/**
@@ -15,9 +16,10 @@ on:
   push:
     branches: [main]
     paths:
-      - factory/anim.py
-      - factory/scene_registry.py
+      - factory/anim/**
+      - factory/scene_registry/**
       - factory/test_anim.py
+      - factory/test_anim_unit.py
       - factory/build.py
       - factory/validate.py
       - factory/slides/**
@@ -47,4 +49,4 @@ jobs:
       - name: Install factory and optional Manim
         run: python -m pip install -r requirements.txt -r requirements-manim.txt
       - name: Animated-scene tests
-        run: python -m unittest discover -s factory -p test_anim.py
+        run: python -m unittest discover -s factory -p 'test_anim*.py'

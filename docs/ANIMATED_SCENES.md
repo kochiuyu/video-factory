@@ -31,7 +31,7 @@ Any beat may set `visual: animated`. A hook, a definition, a middle step, or a t
   s3_zh_hk: "十三等於十加三。"
 ```
 
-`scene` names a registered scene. The registry is `factory/scene_registry.py`. Each scene has a step count, a parameter check, and a per-language label table. `title_card` and `takeaway` are slide visuals, not registry scenes. A beat uses one or the other.
+`scene` names a registered scene. The registry is `factory/scene_registry/`. Each scene has a step count, a parameter check, and a per-language label table. `title_card` and `takeaway` are slide visuals, not registry scenes. A beat uses one or the other.
 
 The scenes are `one_ten`, `ten_and_ones`, `make_ten`, `count_objects`, `number_track`, `ordinal_row`, `pair_counters`, `part_whole`, `number_blocks`, `estimate_group`, `row_match`, `place_sum`, `column_calc`, `equal_groups`, `share_groups`, `shape_line`, `flat_shape`, `shape_join`, `solid_shape`, `solid_faces`, `shape_angle`, `shape_perp`, `shape_distance`, `shape_compass`, `object_place`, `measure_line`, `coin_row`, `money_change`, `note_value`, `day_time`, `pictogram`, `lesson_hook`, and `lesson_takeaway`.
 
@@ -74,9 +74,9 @@ The scenes are `one_ten`, `ten_and_ones`, `make_ten`, `count_objects`, `number_t
 
 Counters stay inside the safe margin for the whole motion, including the group they start in. That group is a grid with a gap, not a pile. In 9:16 the "one ten" label sits between the frame and the ones outside it.
 
-To add a scene: subclass `SceneKind` in `factory/scene_registry.py`, `register` it, draw it under the same name in `factory/anim.py`, and add its YAML here.
+To add a scene: subclass `SceneKind` in `factory/scene_registry/`, `register` it, draw it under the same name in `factory/anim/`, and add its YAML here.
 
-Speech is the factory's staged lines, one line per motion: `s1`, `s2`, and `s3` in English and 简体. `one_ten` also has `s4`, the short answer. If any `zh_hk` field is set, every Cantonese line for that scene is required, so a Cantonese voice is not handed Mandarin. Write the Cantonese the way it is spoken (`係`, `喺`, `仲`). On-screen labels come from the per-language table in `factory/scene_registry.py`: 简体 for `zh` (`凑成十`), 繁體 for `zh_hk` (`湊成十`).
+Speech is the factory's staged lines, one line per motion: `s1`, `s2`, and `s3` in English and 简体. `one_ten` also has `s4`, the short answer. If any `zh_hk` field is set, every Cantonese line for that scene is required, so a Cantonese voice is not handed Mandarin. Write the Cantonese the way it is spoken (`係`, `喺`, `仲`). On-screen labels come from the per-language table in `factory/scene_registry/`: 简体 for `zh` (`凑成十`), 繁體 for `zh_hk` (`湊成十`).
 
 Number sentences are plain text, not LaTeX, so a TeX install is not required.
 

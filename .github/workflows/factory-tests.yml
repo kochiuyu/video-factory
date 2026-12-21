@@ -38,7 +38,7 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt ruff mypy
       - run: ruff check factory/
-      - run: mypy factory/cache.py factory/build_report.py factory/validate.py factory/contact_sheet.py factory/tts.py
+      - run: mypy
       - name: Validate fixture YAML
         run: |
           status=0

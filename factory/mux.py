@@ -677,12 +677,12 @@ def split_beat_cues(
     pages = list(pages) if pages else caption_pages(text, frame_size=frame_size)
     if holds and len(holds) == len(pages):
         t = start
-        out = []
+        held: list[tuple[float, float, str]] = []
         for hold, page in zip(holds, pages):
             span = max(float(hold) - 0.02, 0.35)
-            out.append((t, t + span, page))
+            held.append((t, t + span, page))
             t += float(hold)
-        return out
+        return held
     usable = max(float(duration) - 0.05, 0.4 * len(pages))
     if len(pages) == 1:
         return [(start, start + usable, pages[0])]
@@ -860,10 +860,11 @@ def _caption_card(text: str, dest: Path, frame_w: int = 1920, frame_h: int = 108
         y = y0 + pad_y
         for ln in fitted:
             tw = mixed_length(draw, ln, size)
+            x: float
             if align == "left":
-                x = x0 + pad_x
+                x = float(x0 + pad_x)
             elif align == "right":
-                x = x0 + pill_w - pad_x - tw
+                x = float(x0 + pill_w - pad_x) - tw
             else:
                 x = x0 + (pill_w - tw) / 2
             draw_mixed(draw, (x, y), ln, size, (255, 255, 255, 255), False)
@@ -1185,7 +1186,7 @@ def stage_scripts(beat: dict, lang: str, n: int) -> list[str]:
             cols = 4
         cols = max(2, min(cols, n - 1))
         lead = _split_sentences(written[0]) or [written[0]]
-        buckets = [[] for _ in range(cols)]
+        buckets: list[list[str]] = [[] for _ in range(cols)]
         for i, sent in enumerate(lead):
             buckets[min(i, cols - 1)].append(sent)
         cells = [" ".join(bits) for bits in buckets]

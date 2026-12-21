@@ -10,6 +10,12 @@ on:
       - factory/build.py
       - factory/validate.py
       - factory/slides/**
+      - factory/mux.py
+      - factory/preview.py
+      - factory/ff.py
+      - factory/cache.py
+      - factory/tts.py
+      - factory/contact_sheet.py
       - requirements-manim.txt
       - examples/demo-ten-and-ones.yaml
       - .github/workflows/manim.yml
@@ -23,6 +29,12 @@ on:
       - factory/build.py
       - factory/validate.py
       - factory/slides/**
+      - factory/mux.py
+      - factory/preview.py
+      - factory/ff.py
+      - factory/cache.py
+      - factory/tts.py
+      - factory/contact_sheet.py
       - requirements-manim.txt
       - examples/demo-ten-and-ones.yaml
       - .github/workflows/manim.yml

@@ -5371,6 +5371,45 @@ class PackageFacadeTest(unittest.TestCase):
         self.assertTrue(callable(scene_registry.scene_problems))
         self.assertTrue(callable(scene_registry.labels_for))
 
+    def test_scene_registry_public_exports_and_order(self):
+        import scene_registry
+        from scene_registry import REGISTRY, SCENES
+
+        expected = (
+            "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
+            "ordinal_row", "pair_counters", "part_whole", "number_blocks",
+            "estimate_group", "row_match", "place_sum", "column_calc", "equal_groups",
+            "share_groups",
+            "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
+            "shape_perp", "shape_distance", "shape_compass", "object_place",
+            "measure_line", "coin_row", "money_change", "note_value", "day_time",
+            "pictogram",
+            "lesson_hook", "lesson_takeaway",
+        )
+        self.assertEqual(SCENES, expected)
+        self.assertEqual(tuple(REGISTRY), expected)
+        self.assertEqual(tuple(REGISTRY), SCENES)
+        self.assertEqual(
+            tuple(REGISTRY[name].name for name in SCENES),
+            expected,
+        )
+        for name in (
+            "REGISTRY",
+            "SCENES",
+            "STEP_COUNTS",
+            "register",
+            "step_count",
+            "labels_for",
+            "scene_spec",
+            "scene_problems",
+            "label_lang",
+            "schedule_marks",
+        ):
+            self.assertIn(name, scene_registry.__all__)
+            self.assertTrue(hasattr(scene_registry, name), name)
+        self.assertIs(REGISTRY, scene_registry.REGISTRY)
+        self.assertIs(SCENES, scene_registry.SCENES)
+
 
 def _close_images(*images) -> None:
     for image in images:

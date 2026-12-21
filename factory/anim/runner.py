@@ -144,48 +144,11 @@ def _make_scene(spec: dict, durs: list[float], marks: list | None = None):
 
 
 def _write_caption_overlay(text: str, dest: Path, frame: tuple[int, int]) -> Path:
+    """Paint one caption overlay with the shared mux card for this frame."""
+    from mux import _caption_card
+
     w, h = int(frame[0]), int(frame[1])
-    if (w, h) == (1920, 1080):
-        from mux import _caption_card
-
-        return _caption_card(text, dest)
-    from PIL import Image, ImageDraw
-
-    from mux import CAPTION_PAD_X, CAPTION_VERTICAL_PAD
-    from slides import draw_mixed, mixed_length
-
-    portrait = h > w
-    size = 42 if portrait or h >= 720 else max(18, int(42 * h / 1080))
-    if portrait:
-        pill_max = int(w * 0.86)
-        bottom = max(36, int(h * 0.03))
-    else:
-        pill_max = min(int(1180 * w / 1920), int(w * 0.86))
-        bottom = max(12, int(28 * h / 1080))
-    pad_x, pad_y = CAPTION_PAD_X, CAPTION_VERTICAL_PAD
-    max_w = max(80, pill_max - 2 * pad_x)
-    raw = (text or "").strip() or " "
-    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()] or [" "]
-    probe = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
-    while size > 16 and any(mixed_length(probe, ln, size) > max_w for ln in lines):
-        size -= 2
-    line_h = max(22, int(size * 1.28))
-    text_w = max(mixed_length(probe, ln, size) for ln in lines)
-    pill_w = int(min(pill_max, max(160, text_w + 2 * pad_x)))
-    pill_h = int(2 * pad_y + line_h * len(lines))
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    x0 = (w - pill_w) // 2
-    y0 = h - pill_h - bottom
-    draw.rounded_rectangle([x0, y0, x0 + pill_w, y0 + pill_h], radius=18, fill=(16, 15, 10, 184))
-    y = y0 + pad_y
-    for ln in lines:
-        tw = mixed_length(draw, ln, size)
-        draw_mixed(draw, (x0 + (pill_w - tw) / 2, y), ln, size, (255, 255, 255, 255), False)
-        y += line_h
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    img.save(dest)
-    return dest
+    return _caption_card(text, dest, w, h)
 
 
 def _mux(video, audio, pages, holds, dest, frame, fps, total, progress_bar: bool) -> None:

@@ -11,17 +11,15 @@ GOLD = "#E0A83A"
 WHITE = "#FFFFFF"
 
 def frame_size(lesson: dict | None) -> tuple[int, int]:
-    """Pixel size from the lesson. 16:9 unless the lesson opts into 9:16.
+    """Pixel size from the lesson. Same aliases as ``frame_spec_for_lesson``.
 
-    PR 23 owns phone slide layout. This only reads ``format`` when it is
-    already ``9:16`` and otherwise stays on the factory's 1920×1080 frame.
+    ``9:16`` and ``portrait`` (case-insensitive, whitespace-stripped) select
+    1080×1920. Anything else, including a missing format, stays 1920×1080.
     """
-    fmt = ""
-    if isinstance(lesson, dict):
-        fmt = str(lesson.get("format") or "").strip()
-    if fmt == "9:16":
-        return 1080, 1920
-    return 1920, 1080
+    from slides.spec import frame_spec_for_lesson
+
+    spec = frame_spec_for_lesson(lesson if isinstance(lesson, dict) else {})
+    return int(spec.width), int(spec.height)
 
 
 def anim_cache_dir(out_dir: Path, lesson: dict | None) -> Path:

@@ -156,40 +156,44 @@ def _greedy_caption_line(text: str, font, max_w: float) -> list[str]:
     body = (text or "").replace("\n", " ").strip()
     if not body:
         return [" "]
-    draw = ImageDraw.Draw(Image.new("RGB", (8, 8)))
-    lines: list[str] = []
-    if any("\u4e00" <= ch <= "\u9fff" for ch in body):
-        cur: list[str] = []
-        for tok in _cjk_tokens(body):
-            trial = "".join(cur + [tok])
-            if cur and draw.textlength(trial, font=font) > max_w:
-                cut = len(cur)
-                floor = max(1, int(len(cur) * 0.55))
-                for k in range(len(cur) - 1, floor - 1, -1):
-                    if cur[k - 1][-1:] in _BREAK_AFTER or cur[k - 1][-1:].isspace():
-                        cut = k
-                        break
-                lines.append("".join(cur[:cut]))
-                cur = cur[cut:] + [tok]
-                while len(cur) > 1 and draw.textlength("".join(cur), font=font) > max_w:
-                    lines.append("".join(cur[:-1]))
-                    cur = cur[-1:]
-            else:
-                cur.append(tok)
-        if cur:
-            lines.append("".join(cur))
-    else:
-        buf = ""
-        for word in body.split():
-            trial = (buf + " " + word).strip()
-            if buf and draw.textlength(trial, font=font) > max_w:
+    probe = Image.new("RGB", (8, 8))
+    try:
+        draw = ImageDraw.Draw(probe)
+        lines: list[str] = []
+        if any("\u4e00" <= ch <= "\u9fff" for ch in body):
+            cur: list[str] = []
+            for tok in _cjk_tokens(body):
+                trial = "".join(cur + [tok])
+                if cur and draw.textlength(trial, font=font) > max_w:
+                    cut = len(cur)
+                    floor = max(1, int(len(cur) * 0.55))
+                    for k in range(len(cur) - 1, floor - 1, -1):
+                        if cur[k - 1][-1:] in _BREAK_AFTER or cur[k - 1][-1:].isspace():
+                            cut = k
+                            break
+                    lines.append("".join(cur[:cut]))
+                    cur = cur[cut:] + [tok]
+                    while len(cur) > 1 and draw.textlength("".join(cur), font=font) > max_w:
+                        lines.append("".join(cur[:-1]))
+                        cur = cur[-1:]
+                else:
+                    cur.append(tok)
+            if cur:
+                lines.append("".join(cur))
+        else:
+            buf = ""
+            for word in body.split():
+                trial = (buf + " " + word).strip()
+                if buf and draw.textlength(trial, font=font) > max_w:
+                    lines.append(buf)
+                    buf = word
+                else:
+                    buf = trial
+            if buf:
                 lines.append(buf)
-                buf = word
-            else:
-                buf = trial
-        if buf:
-            lines.append(buf)
-    return lines or [body]
+        return lines or [body]
+    finally:
+        probe.close()
 
 
 # Balanced caption breaking ------------------------------------------------
@@ -382,23 +386,51 @@ def _wrap_caption_line(text: str, font, max_w: float, keep_units: bool = False) 
     body = (text or "").replace("\n", " ").strip()
     if not body:
         return [" "]
-    draw = ImageDraw.Draw(Image.new("RGB", (8, 8)))
-    units, cjk = _caption_units(body, keep_units)
-    out = balanced_cards(units, lambda s: draw.textlength(s, font=font), max_w, cjk)
-    if any(draw.textlength(p, font=font) > max_w for p in out if len(p) > 1) and len(out) > 0:
-        # a unit wider than a card (very long word): fall back to the legacy fill
-        return _greedy_caption_line(text, font, max_w)
-    return out or [body]
+    probe = Image.new("RGB", (8, 8))
+    try:
+        draw = ImageDraw.Draw(probe)
+        units, cjk = _caption_units(body, keep_units)
+        out = balanced_cards(units, lambda s: draw.textlength(s, font=font), max_w, cjk)
+        if any(draw.textlength(p, font=font) > max_w for p in out if len(p) > 1) and len(out) > 0:
+            # a unit wider than a card (very long word): fall back to the legacy fill
+            return _greedy_caption_line(text, font, max_w)
+        return out or [body]
+    finally:
+        probe.close()
 
 
-def caption_orphans(text: str) -> list[str]:
+def caption_wrap_width(
+    frame_size: tuple[int, int] | None = None,
+    max_width: float | None = None,
+) -> float:
+    """Inner caption-card width used to wrap a line.
+
+    Landscape stays ``CAPTION_PILL_MAX - 2 * CAPTION_PAD_X`` (1124 px). A
+    1080-wide portrait card uses the same pill math as ``_caption_card`` (960 px).
+    """
+    if max_width is not None:
+        return float(max_width)
+    frame_w = 1920 if frame_size is None else int(frame_size[0])
+    max_pill_w = (
+        CAPTION_PILL_MAX
+        if frame_w >= 1920
+        else max(280, min(CAPTION_PILL_MAX, frame_w - 64))
+    )
+    return float(max_pill_w - 2 * CAPTION_PAD_X)
+
+
+def caption_orphans(
+    text: str,
+    frame_size: tuple[int, int] | None = None,
+    max_width: float | None = None,
+) -> list[str]:
     """Sentences whose last caption card is short (<=2 EN words / <=3 CJK letters)."""
     size = int(os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT) or CAPTION_SIZE_DEFAULT)
     body = (text or "").replace("\n", " ").strip()
     if not body:
         return []
     font = _caption_font(body, max(24, min(72, size)))
-    max_w = CAPTION_PILL_MAX - 2 * CAPTION_PAD_X
+    max_w = caption_wrap_width(frame_size, max_width)
     bad = []
     for sent in _sentences(body):
         bits = [b for b in _wrap_caption_line(sent, font, max_w) if b.strip()]
@@ -453,8 +485,17 @@ def caption_lines_for(lesson: dict | None):
     return scope()
 
 
-def caption_pages(text: str, keep_units: bool = False) -> list[str]:
-    """Sentence-first cards. Default one line; extra wrap pieces become new cards."""
+def caption_pages(
+    text: str,
+    keep_units: bool = False,
+    frame_size: tuple[int, int] | None = None,
+    max_width: float | None = None,
+) -> list[str]:
+    """Sentence-first cards. Default one line; extra wrap pieces become new cards.
+
+    ``frame_size`` defaults to landscape ``(1920, 1080)`` so existing 16:9
+    callers keep the 1124 px wrap. Portrait ``(1080, 1920)`` wraps at 960 px.
+    """
     size = int(os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT) or CAPTION_SIZE_DEFAULT)
     size = max(24, min(72, size))
     max_lines = caption_line_count()
@@ -462,7 +503,7 @@ def caption_pages(text: str, keep_units: bool = False) -> list[str]:
     if not body:
         return [" "]
     font = _caption_font(body, size)
-    max_w = CAPTION_PILL_MAX - 2 * CAPTION_PAD_X
+    max_w = caption_wrap_width(frame_size, max_width)
     pages: list[str] = []
     for sent in _sentences(body, keep_units):
         bits = _wrap_caption_line(sent, font, max_w, keep_units)
@@ -619,9 +660,10 @@ def split_beat_cues(
     text: str,
     pages: list[str] | None = None,
     holds: list[float] | None = None,
+    frame_size: tuple[int, int] | None = None,
 ) -> list[tuple[float, float, str]]:
     """One cue per caption page, timed across the beat or given stage holds."""
-    pages = list(pages) if pages else caption_pages(text)
+    pages = list(pages) if pages else caption_pages(text, frame_size=frame_size)
     if holds and len(holds) == len(pages):
         t = start
         out = []
@@ -779,46 +821,50 @@ def _caption_card(text: str, dest: Path, frame_w: int = 1920, frame_h: int = 108
     frame_w, frame_h = int(frame_w), int(frame_h)
     pad_x, pad_y = CAPTION_PAD_X, CAPTION_VERTICAL_PAD
     # Landscape keeps the factory 1180 px pill. A 1080-wide phone card cannot.
-    max_pill_w = CAPTION_PILL_MAX if frame_w >= 1920 else max(280, min(CAPTION_PILL_MAX, frame_w - 64))
-    max_w = max_pill_w - 2 * pad_x
+    max_w = caption_wrap_width((frame_w, frame_h))
+    max_pill_w = max_w + 2 * pad_x
     from slides import draw_mixed, mixed_length
 
     raw = (text or "").strip() or " "
     given = [ln.strip() for ln in raw.splitlines() if ln.strip()] or [" "]
-    probe = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
-    fitted = list(given)
-    while size > 24:
-        if all(mixed_length(probe, ln, size) <= max_w for ln in fitted):
-            break
-        size -= 2
-        line_h = max(30, int(size * 1.28))
-    text_w = max(mixed_length(probe, ln, size) for ln in fitted)
-    pill_w = int(min(max_pill_w, max(280, text_w + 2 * pad_x)))
-    pill_h = int(2 * pad_y + line_h * len(fitted))
-    img = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    x0 = (frame_w - pill_w) // 2
-    y0 = frame_h - pill_h - CAPTION_BOTTOM_PAD
-    alpha = int(round(255 * opacity / 100))
-    draw.rounded_rectangle([x0, y0, x0 + pill_w, y0 + pill_h], radius=18, fill=(16, 15, 10, alpha))
-    y = y0 + pad_y
-    for ln in fitted:
-        tw = mixed_length(draw, ln, size)
-        if align == "left":
-            x = x0 + pad_x
-        elif align == "right":
-            x = x0 + pill_w - pad_x - tw
-        else:
-            x = x0 + (pill_w - tw) / 2
-        draw_mixed(draw, (x, y), ln, size, (255, 255, 255, 255), False)
-        y += line_h
-
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    probe_img = Image.new("RGBA", (8, 8))
+    img = None
     try:
+        probe = ImageDraw.Draw(probe_img)
+        fitted = list(given)
+        while size > 24:
+            if all(mixed_length(probe, ln, size) <= max_w for ln in fitted):
+                break
+            size -= 2
+            line_h = max(30, int(size * 1.28))
+        text_w = max(mixed_length(probe, ln, size) for ln in fitted)
+        pill_w = int(min(max_pill_w, max(280, text_w + 2 * pad_x)))
+        pill_h = int(2 * pad_y + line_h * len(fitted))
+        img = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        x0 = (frame_w - pill_w) // 2
+        y0 = frame_h - pill_h - CAPTION_BOTTOM_PAD
+        alpha = int(round(255 * opacity / 100))
+        draw.rounded_rectangle([x0, y0, x0 + pill_w, y0 + pill_h], radius=18, fill=(16, 15, 10, alpha))
+        y = y0 + pad_y
+        for ln in fitted:
+            tw = mixed_length(draw, ln, size)
+            if align == "left":
+                x = x0 + pad_x
+            elif align == "right":
+                x = x0 + pill_w - pad_x - tw
+            else:
+                x = x0 + (pill_w - tw) / 2
+            draw_mixed(draw, (x, y), ln, size, (255, 255, 255, 255), False)
+            y += line_h
+
+        dest.parent.mkdir(parents=True, exist_ok=True)
         img.save(dest)
+        return dest
     finally:
-        img.close()
-    return dest
+        probe_img.close()
+        if img is not None:
+            img.close()
 
 
 def _parse_srt(path: Path) -> list[tuple[float, float, str]]:
@@ -1155,6 +1201,7 @@ def pages_for_stages(
     chunks: list[str] | None = None,
     words: list[dict] | None = None,
     keep_units: bool = False,
+    frame_size: tuple[int, int] | None = None,
 ) -> tuple[list[str], list[float], list[int], str]:
     """Caption cards follow the spoken line across the whole beat.
 
@@ -1168,7 +1215,7 @@ def pages_for_stages(
     pages: list[str] = []
     stills: list[int] = []
     for i, chunk in enumerate(chunks):
-        bits = caption_pages(chunk, keep_units)
+        bits = caption_pages(chunk, keep_units, frame_size=frame_size)
         pages.extend(bits)
         stills.extend([i] * len(bits))
     src = _caption_letters(text or "".join(chunks))

@@ -496,10 +496,13 @@ def check_holds_and_orphans(lesson, cells, lang_durations, durations, pages_fn) 
     """C4b: warn when one still stays on screen > VF_HOLD_WARN (20 s); with
     VF_STRICT_HOLD=1 (or --strict-hold) fail above VF_HOLD_FAIL (30 s).
     Also warn about caption sentences that would end on a 1-2 word card."""
+    from anim import frame_size
+
     warn, fail, strict = hold_limits()
     seen: set = set()
     msgs: list[str] = []
     fatal: list[str] = []
+    frame = frame_size(lesson)
     for _name, (audio_lang, sub_lang, _slide) in cells.items():
         for beat, dur in zip(lesson["beats"], lang_durations.get(audio_lang, durations)):
             _pages, holds, plan, still_idx, _how = pages_fn(beat, dur, sub_lang, audio_lang, quiet=True)
@@ -524,7 +527,7 @@ def check_holds_and_orphans(lesson, cells, lang_durations, durations, pages_fn) 
     for code in sorted({sub for _a, sub, _s in cells.values()}):
         n = 0
         for beat in lesson["beats"]:
-            bad = caption_orphans(beat_text(beat, code))
+            bad = caption_orphans(beat_text(beat, code), frame_size=frame)
             n += len(bad)
             for row in bad[:1]:
                 msgs.append(f"orphan: {lesson['id']} {beat['id']} ({code}) last caption card is short: {row}")
@@ -921,6 +924,10 @@ def _assemble_lesson(
         print("stage stills:", out_dir / "slides" / folder)
     clock.lap("stage stills")
 
+    from anim import frame_size
+
+    frame = frame_size(lesson)
+
     def beat_pages_and_holds(
         beat: dict,
         dur: float,
@@ -938,20 +945,21 @@ def _assemble_lesson(
             from anim import pages_for_animated
 
             pages, holds, plan, still_idx, how = pages_for_animated(
-                beat, text, dur, sub_lang, words, keep_units
+                beat, text, dur, sub_lang, words, keep_units, frame_size=frame
             )
             if words and how != CAP_TIME_WORDS and not quiet:
                 print(f"caption timing: {spoken}/{beat['id']} word match failed; speech-weight")
             return pages, holds, plan, still_idx, how
         plan = stage_plan(beat, dur) if stage_cards else [0]
         if plan == [0]:
-            pages = caption_pages(text, keep_units)
+            pages = caption_pages(text, keep_units, frame_size=frame)
             holds, how = holds_for_pages(dur, pages, words)
             still_idx = [0] * max(1, len(pages))
         else:
             chunks = stage_scripts(beat, sub_lang, len(plan))
             pages, holds, still_idx, how = pages_for_stages(
-                text, dur, len(plan), chunks=chunks, words=words, keep_units=keep_units
+                text, dur, len(plan), chunks=chunks, words=words, keep_units=keep_units,
+                frame_size=frame,
             )
         if words and how != CAP_TIME_WORDS and not quiet:
             print(f"caption timing: {spoken}/{beat['id']} word match failed; speech-weight")
@@ -989,9 +997,6 @@ def _assemble_lesson(
     srt_dir.mkdir(parents=True, exist_ok=True)
     n_beats = len(lesson["beats"])
     n_cells = max(1, len(cells))
-    from anim import frame_size
-
-    frame = frame_size(lesson)
     for cell_i, (name, (audio_lang, sub_lang, slide_lang)) in enumerate(cells.items(), start=1):
         code, second = cell_slides.get(name, (slide_lang, None))
         folder = code if not second else f"{code}+{second}"

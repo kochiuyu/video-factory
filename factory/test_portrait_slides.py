@@ -199,7 +199,19 @@ class FrameSpecPortrait(unittest.TestCase):
         self.assertIs(frame_spec_for_lesson({"format": "16:9"}), LANDSCAPE_SPEC)
         self.assertIs(frame_spec_for_lesson({"format": "9:16"}), PORTRAIT_SPEC)
         self.assertIs(frame_spec_for_lesson({"format": "portrait"}), PORTRAIT_SPEC)
+        self.assertIs(frame_spec_for_lesson({"format": "PORTRAIT"}), PORTRAIT_SPEC)
+        self.assertIs(frame_spec_for_lesson({"format": " 9:16 "}), PORTRAIT_SPEC)
         self.assertEqual((PORTRAIT_SPEC.width, PORTRAIT_SPEC.height), (1080, 1920))
+        from anim import frame_size
+
+        self.assertEqual(frame_size({"format": "portrait"}), (1080, 1920))
+        self.assertEqual(frame_size({"format": "PORTRAIT"}), (1080, 1920))
+        self.assertEqual(frame_size({"format": "9:16"}), (1080, 1920))
+        self.assertEqual(
+            frame_size({"format": "portrait"}),
+            (frame_spec_for_lesson({"format": "portrait"}).width,
+             frame_spec_for_lesson({"format": "portrait"}).height),
+        )
         self.assertLess(PORTRAIT_SPEC.content_bottom, 1655)
         self.assertEqual(PORTRAIT_FLOORS["hook"], 64)
         self.assertIs(PORTRAIT_SPEC.floors, PORTRAIT_FLOORS)
@@ -274,6 +286,26 @@ class PortraitCoreVisuals(unittest.TestCase):
 
 
 class PortraitCaptions(unittest.TestCase):
+    def test_portrait_caption_wrap_uses_phone_inner_width(self):
+        from PIL import ImageDraw
+
+        from mux import _caption_font, caption_pages, caption_wrap_width
+
+        line = "Head office wants one number for four coffee shops."
+        font = _caption_font(line, 42)
+        probe = Image.new("RGB", (8, 8))
+        try:
+            width = ImageDraw.Draw(probe).textlength(line, font=font)
+        finally:
+            _close(probe)
+        self.assertEqual(caption_wrap_width((1920, 1080)), 1124)
+        self.assertEqual(caption_wrap_width((1080, 1920)), 960)
+        self.assertGreater(width, 960)
+        self.assertLessEqual(width, 1124)
+        self.assertEqual(caption_pages(line), caption_pages(line, frame_size=(1920, 1080)))
+        self.assertEqual(len(caption_pages(line, frame_size=(1920, 1080))), 1)
+        self.assertEqual(len(caption_pages(line, frame_size=(1080, 1920))), 2)
+
     def test_caption_card_and_preview_stamp_follow_the_frame(self):
         landscape_slide = portrait_slide = None
         stamped_land = stamped_port = None

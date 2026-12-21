@@ -221,7 +221,7 @@ def render_caption_previews(
             chunks = stage_scripts(beat, lang, len(slides_for))
             pages_all: list[str] = []
             for slide, chunk in zip(slides_for, chunks):
-                pages = caption_pages(chunk)
+                pages = caption_pages(chunk, frame_size=(frame_w, frame_h))
                 pages_all.extend(pages)
                 for i, page in enumerate(pages, start=1):
                     stem = slide.stem if len(pages) == 1 else f"{slide.stem}_c{i}"

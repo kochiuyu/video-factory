@@ -8,6 +8,8 @@ import textwrap
 import unittest
 from pathlib import Path
 
+from PIL import Image
+
 from anim import (
     ManimNotInstalled,
     anim_cache_dir,
@@ -311,11 +313,29 @@ class AnimatedTimingTest(unittest.TestCase):
         self.assertGreater(timed[-1], 4.0 - 3.40)
 
     def test_frame_and_cache_key(self):
+        from slides import frame_spec_for_lesson
+
         self.assertEqual(frame_size({}), (1920, 1080))
         self.assertEqual(frame_size({"format": "16:9"}), (1920, 1080))
         self.assertEqual(frame_size({"format": "9:16"}), (1080, 1920))
+        self.assertEqual(frame_size({"format": "portrait"}), (1080, 1920))
+        self.assertEqual(frame_size({"format": "PORTRAIT"}), (1080, 1920))
+        self.assertEqual(frame_size({"format": " Portrait "}), (1080, 1920))
+        self.assertEqual(frame_size({"format": " 9:16 "}), (1080, 1920))
+        for lesson in (
+            {},
+            {"format": "16:9"},
+            {"format": "landscape"},
+            {"format": "9:16"},
+            {"format": "portrait"},
+            {"format": "PORTRAIT"},
+            {"format": " 9:16 "},
+        ):
+            spec = frame_spec_for_lesson(lesson)
+            self.assertEqual(frame_size(lesson), (spec.width, spec.height), lesson)
         self.assertEqual(anim_cache_dir(Path("out"), {}), Path("out") / "anim")
         self.assertEqual(anim_cache_dir(Path("out"), {"format": "9:16"}), Path("out") / "9x16" / "anim")
+        self.assertEqual(anim_cache_dir(Path("out"), {"format": "portrait"}), Path("out") / "9x16" / "anim")
         spec = {"scene": "ten_and_ones", "count": 13, "lang": "en"}
         base = cache_key(spec, [1, 1, 1], "en", (1920, 1080), "0.19.2")
         self.assertNotEqual(base, cache_key(spec, [1, 1, 2], "en", (1920, 1080), "0.19.2"))
@@ -5350,6 +5370,150 @@ class PackageFacadeTest(unittest.TestCase):
         self.assertTrue(hasattr(anim, "_make_scene"))
         self.assertTrue(callable(scene_registry.scene_problems))
         self.assertTrue(callable(scene_registry.labels_for))
+
+
+def _close_images(*images) -> None:
+    for image in images:
+        if image is not None:
+            image.close()
+
+
+def _caption_text_width(text: str, size: int = 42) -> float:
+    from PIL import Image, ImageDraw
+
+    from mux import _caption_font
+
+    font = _caption_font(text, size)
+    probe = Image.new("RGB", (8, 8))
+    try:
+        return float(ImageDraw.Draw(probe).textlength(text, font=font))
+    finally:
+        probe.close()
+
+
+class PortraitFrameAndCaptionWrap(unittest.TestCase):
+    """Portrait aliases, frame-aware caption wrap, and shared overlay paint."""
+
+    LINE = "Head office wants one number for four coffee shops."
+
+    def test_caption_wrap_width_defaults_stay_landscape(self):
+        from mux import CAPTION_PAD_X, CAPTION_PILL_MAX, caption_wrap_width
+
+        landscape = CAPTION_PILL_MAX - 2 * CAPTION_PAD_X
+        self.assertEqual(landscape, 1124)
+        self.assertEqual(caption_wrap_width(), 1124)
+        self.assertEqual(caption_wrap_width((1920, 1080)), 1124)
+        self.assertEqual(caption_wrap_width((1080, 1920)), 960)
+
+    def test_mid_width_line_wraps_only_on_portrait(self):
+        from mux import caption_pages
+
+        width = _caption_text_width(self.LINE)
+        self.assertGreater(width, 960)
+        self.assertLessEqual(width, 1124)
+        landscape = caption_pages(self.LINE)
+        explicit = caption_pages(self.LINE, frame_size=(1920, 1080))
+        portrait = caption_pages(self.LINE, frame_size=(1080, 1920))
+        self.assertEqual(landscape, explicit)
+        self.assertEqual(len(landscape), 1)
+        self.assertEqual(len(portrait), 2)
+        self.assertEqual("".join(portrait).replace(" ", ""), self.LINE.replace(" ", ""))
+
+    def test_stat_m01_landscape_caption_pages_stay_unchanged(self):
+        from langs import beat_text
+        from mux import caption_pages
+        from validate import load_lesson
+
+        lessons = sorted((ROOT / "lessons" / "STAT").glob("STAT-M01-*.yaml"))
+        self.assertTrue(lessons)
+        for path in lessons:
+            lesson = load_lesson(path)
+            self.assertNotIn(str(lesson.get("format") or "").strip().lower(), {"9:16", "portrait"})
+            for beat in lesson["beats"]:
+                for lang in ("en", "zh", "zh_hk"):
+                    text = beat_text(beat, lang)
+                    if not text:
+                        continue
+                    default_pages = caption_pages(text)
+                    landscape_pages = caption_pages(text, frame_size=(1920, 1080))
+                    self.assertEqual(default_pages, landscape_pages, f"{path.name} {beat.get('id')} {lang}")
+
+    def test_portrait_clip_key_and_caption_stamp_use_phone_frame(self):
+        from anim import frame_size
+        from build import _clip_key
+        from cache import digest_obj, file_fingerprint
+        from mux import CAPTION_PILL_MAX, CAPTION_SIZE_DEFAULT, caption_line_count, stamp_caption
+
+        lesson = {"format": "portrait"}
+        frame = frame_size(lesson)
+        self.assertEqual(frame, (1080, 1920))
+        audio = Path("missing.mp3")
+        holds = [1.0]
+        landscape = _clip_key([], holds, audio, True, "on", size=(1920, 1080))
+        portrait = _clip_key([], holds, audio, True, "on", size=frame)
+        self.assertNotEqual(landscape, portrait)
+        self.assertEqual(portrait, _clip_key([], holds, audio, True, "on", size=(1080, 1920)))
+
+        land_slide = port_slide = None
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                land_path = root / "land-slide.png"
+                port_path = root / "port-slide.png"
+                dest_l = root / "land.png"
+                dest_p = root / "port.png"
+                land_slide = Image.new("RGB", (1920, 1080), (247, 244, 238))
+                port_slide = Image.new("RGB", frame, (247, 244, 238))
+                land_slide.save(land_path)
+                port_slide.save(port_path)
+                stamp_caption(land_path, "Mean", dest_l, 1920, 1080)
+                stamp_caption(port_path, "Mean", dest_p, frame[0], frame[1])
+                with Image.open(dest_l) as land_img:
+                    self.assertEqual(land_img.size, (1920, 1080))
+                with Image.open(dest_p) as port_img:
+                    self.assertEqual(port_img.size, (1080, 1920))
+                land_payload = {
+                    "slide": file_fingerprint(land_path),
+                    "text": "Mean",
+                    "size": os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT),
+                    "align": os.environ.get("VF_CAPTION_ALIGN", "center"),
+                    "lines": str(caption_line_count()),
+                    "pill": CAPTION_PILL_MAX,
+                    "opacity": os.environ.get("VF_CAPTION_OPACITY", "72"),
+                    "bar": os.environ.get("VF_CAPTION_BAR", ""),
+                    "v": "2026-09-19-mixed-caption",
+                }
+                self.assertNotIn("frame", land_payload)
+                self.assertEqual(
+                    (root / "land.png.stamp").read_text(encoding="utf-8").strip(),
+                    digest_obj(land_payload),
+                )
+                port_payload = dict(land_payload)
+                port_payload["slide"] = file_fingerprint(port_path)
+                port_payload["frame"] = [1080, 1920]
+                self.assertEqual(
+                    (root / "port.png.stamp").read_text(encoding="utf-8").strip(),
+                    digest_obj(port_payload),
+                )
+        finally:
+            _close_images(land_slide, port_slide)
+
+    def test_animated_caption_overlay_matches_shared_card(self):
+        from anim import _write_caption_overlay
+        from mux import _caption_card
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            land_overlay = _write_caption_overlay("Mean", root / "anim-land.png", (1920, 1080))
+            port_overlay = _write_caption_overlay("Mean", root / "anim-port.png", (1080, 1920))
+            land_card = _caption_card("Mean", root / "card-land.png", 1920, 1080)
+            port_card = _caption_card("Mean", root / "card-port.png", 1080, 1920)
+            self.assertEqual(Path(land_overlay).read_bytes(), Path(land_card).read_bytes())
+            self.assertEqual(Path(port_overlay).read_bytes(), Path(port_card).read_bytes())
+            with Image.open(land_overlay) as land_img:
+                self.assertEqual(land_img.size, (1920, 1080))
+            with Image.open(port_overlay) as port_img:
+                self.assertEqual(port_img.size, (1080, 1920))
 
 
 if __name__ == "__main__":

@@ -102,6 +102,7 @@ def build_minicourse(
     pack_nocap: bool = False,
     slides_only: bool = False,
     caption_preview: bool = False,
+    contact_sheet: bool = False,
     report: BuildReport | None = None,
 ) -> list[Path]:
     """Paint each short. Do not concatenate, and do not apply the six-lesson module cap."""
@@ -133,6 +134,7 @@ def build_minicourse(
         force_tts=force_tts,
         slides_only=slides_only,
         caption_preview=caption_preview,
+        contact_sheet=contact_sheet,
         wanted_cells=wanted_cells,
         match_titles=match_titles,
         theme_name=theme_name,
@@ -235,6 +237,7 @@ def build_module(
     pack_nocap: bool = False,
     slides_only: bool = False,
     caption_preview: bool = False,
+    contact_sheet: bool = False,
     report: BuildReport | None = None,
 ) -> list[Path]:
     from build import StepClock, build
@@ -259,6 +262,7 @@ def build_module(
         force_tts=force_tts,
         slides_only=slides_only,
         caption_preview=caption_preview,
+        contact_sheet=contact_sheet,
         wanted_cells=wanted_cells,
         match_titles=match_titles,
         theme_name=theme_name,

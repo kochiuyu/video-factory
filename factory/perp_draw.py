@@ -424,7 +424,7 @@ def distance_picture(labels: dict, write, floor: float, *, cue: bool = False):
             side = 1.0
         square = _square((px, 0), side, 0, 0, 1, 0.30 * fit)
     end_labels = []
-    for name, x, dot in zip(names, xs, dots):
+    for name, x, _mark in zip(names, xs, dots):
         label = _word(write, name, floor * (0.82 if cue else 1.0), NAVY)
         outward = -1.0 if x < px else 1.0
         if abs(x - px) < 1e-6:

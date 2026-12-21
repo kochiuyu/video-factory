@@ -549,7 +549,6 @@ def map_picture(labels: dict, write, floor: float, *, cue: bool = False):
     way = _vec((show_quarter + direction) % 4)
     reach = 1.05 if cue else min(1.05 * fit, half_w * 0.48, half_h * 0.48)
     p_at = _pt(o_at[0] + way[0] * reach, o_at[1] + way[1] * reach)
-    o_dot = _hub(o_at)
     from manim import Circle
 
     o_vis = Circle(radius=0.08, stroke_color=NAVY, stroke_width=3, fill_color=GREEN, fill_opacity=1)

@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import io
 import re
 from functools import lru_cache
@@ -65,7 +64,7 @@ def _hex(color) -> str:
     if isinstance(color, str) and color.startswith("#") and len(color) >= 7:
         return color[:7]
     if isinstance(color, (tuple, list)) and len(color) >= 3:
-        return "#{:02x}{:02x}{:02x}".format(int(color[0]), int(color[1]), int(color[2]))
+        return f"#{int(color[0]):02x}{int(color[1]):02x}{int(color[2]):02x}"
     return "#F7F1E3"
 
 

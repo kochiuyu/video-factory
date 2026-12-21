@@ -371,8 +371,6 @@ def _horizontal(counts, write, words: dict, floor: float, max_w: float, *, title
     label_w = max(float(name.width) for name in names)
     gap = max(0.1, floor * 0.28)
     title_block = _wrap_title(words["title"], write, floor, max_w) if title else None
-    title_h = float(title_block.height) + floor * 0.35 if title_block is not None else 0.0
-    key_h = floor * 2.4 if key else 0.0
     avail_w = max_w - label_w - gap * 2 - floor * 0.4
     widest = max(1, max(int(n) for n in counts))
     radius = (avail_w - (widest - 1) * gap) / (2 * widest)
@@ -453,7 +451,6 @@ def _vertical(counts, write, words: dict, floor: float, max_w: float, *, title: 
     # Names sit under the columns. The pitch has to clear the widest name.
     avail_w = max(label_w * 3 + gap * 4, max_w - floor * 0.4)
     pitch_room = avail_w / 3.0
-    tallest = max(1, max(int(n) for n in counts))
     radius = min(floor * 0.72, (pitch_room - gap) / 2.0, (label_w * 0.72) / 2.0)
     radius = max(floor * 0.36, radius)
     cell = radius * 2 + gap * 1.05
@@ -619,7 +616,6 @@ def _jumble(counts, floor: float, box):
     cards = _cards_for(counts, side)
     centre = box.get_center()
     for index, card in enumerate(cards):
-        angle = index * 0.7
         card.move_to(centre + RIGHT * ((index % 3) - 1) * side * 0.55 + UP * ((index % 4) - 1.5) * side * 0.42)
         card.rotate(0.12 * ((index % 5) - 2))
         card.set_z_index(3)

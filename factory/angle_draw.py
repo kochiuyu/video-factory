@@ -142,7 +142,7 @@ def _build_angle(
     end_length: float | None = None,
 ):
     """One opening. The arc radius ignores ``length``."""
-    from manim import Arc, Circle, DOWN, Line, Polygon, RIGHT, Sector, VGroup
+    from manim import Arc, Circle, Line, Polygon, Sector, VGroup
 
     units = ray_units(length, portrait)
     end_units = units if end_length is None else ray_units(end_length, portrait)

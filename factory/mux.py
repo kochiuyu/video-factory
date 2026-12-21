@@ -761,16 +761,13 @@ def mux_cell(
 
 def _caption_card(text: str, dest: Path) -> Path:
     """Full-frame transparent overlay with a compact caption chip at the bottom."""
-    from PIL import Image, ImageDraw, ImageFont
-
-    from paths import cjk_regular, latin_regular
+    from PIL import Image, ImageDraw
 
     import os
 
     size = int(os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT) or CAPTION_SIZE_DEFAULT)
     size = max(CAPTION_SIZE_MIN, min(CAPTION_SIZE_MAX, size))
     align = (os.environ.get("VF_CAPTION_ALIGN", "center") or "center").lower()
-    max_lines = min(CAPTION_LINES_MAX, caption_line_count())
     opacity = int(os.environ.get("VF_CAPTION_OPACITY", "72") or 72)
     opacity = max(30, min(90, opacity))
     line_h = max(30, int(size * 1.28))

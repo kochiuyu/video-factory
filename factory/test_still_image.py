@@ -280,7 +280,6 @@ class StillImageRender(unittest.TestCase):
         self.assertNotEqual(list(plain.getdata()), list(focus.getdata()))
 
     def test_chinese_title_is_painted_and_a_wide_picture_is_not_stretched(self):
-        theme = load_theme("cuhk-navy")
         english = _paint(_ready(), "en")
         chinese = _paint(_ready(), "zh")
         self.assertNotEqual(list(english.crop((60, 90, 900, 280)).getdata()), list(chinese.crop((60, 90, 900, 280)).getdata()))

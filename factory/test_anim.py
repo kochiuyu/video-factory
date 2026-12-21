@@ -14,10 +14,8 @@ from anim import (
     anim_cache_dir,
     cache_key,
     frame_size,
-    labels_for,
     pages_for_animated,
     require_manim,
-    scene_problems,
     step_durations,
 )
 from scene_registry import (
@@ -666,7 +664,7 @@ class AnimatedRenderTest(unittest.TestCase):
                     img = Image.open(shot).convert("RGB")
                     cream = (247, 244, 238)
 
-                    def near(px):
+                    def near(px, cream=cream):
                         return all(abs(px[i] - cream[i]) <= 10 for i in range(3))
 
                     width, height = img.size
@@ -770,8 +768,6 @@ class AnimatedRenderTest(unittest.TestCase):
         """The gold box sits on 9, then 10, then 11, then 12 as those words are spoken."""
         import subprocess
         import tempfile
-
-        from PIL import Image
 
         from anim import render_animated_clip
 
@@ -921,8 +917,6 @@ class AnimatedRenderTest(unittest.TestCase):
         """Count labels clear the pixel floor, the hook row is about twice as tall, and takeaway rows share a left edge."""
         import subprocess
         import tempfile
-
-        from PIL import Image
 
         from anim import render_animated_clip
 
@@ -1294,9 +1288,7 @@ class AnimatedRenderTest(unittest.TestCase):
         import subprocess
         import tempfile
 
-        from PIL import Image
-
-        from anim import render_animated_clip, takeaway_grid
+        from anim import render_animated_clip
 
         beat = {
             "id": "takeaway",
@@ -2067,7 +2059,6 @@ class SceneRegistryTest(unittest.TestCase):
             ("time", "hops", 11, 2, 0),
         )
         self.assertIsNone(takeaway_cue_picture({"kind": "coin", "coin": 3}))
-        hook = self._spoken(scene="lesson_hook", motif="measure", kind="ruler", title_en="Length", title_zh="长度", title_zh_hk="長度", s1_en="Which?", s1_zh="哪条？", s1_zh_hk="邊條？")
         # A hook has one spoken line. Extra lines are ignored by step count, but
         # scene_problems only requires the lines for that step.
         self.assertEqual(scene_problems({
@@ -7014,8 +7005,6 @@ class PairCountersTest(unittest.TestCase):
         import subprocess
         import tempfile
 
-        from PIL import Image
-
         from anim import render_animated_clip
 
         try:
@@ -7140,7 +7129,7 @@ class PairCountersTest(unittest.TestCase):
                     merged[-1] = (merged[-1][0], run[1])
                 else:
                     merged.append(run)
-            for (a0, a1), (b0, _b1) in zip(merged, merged[1:]):
+            for (_a0, a1), (b0, _b1) in zip(merged, merged[1:]):
                 gaps.append(b0 - a1 - 1)
         self.assertGreaterEqual(len(gaps), 1, f"{path.name} rows {rows}")
         return gaps
@@ -7519,7 +7508,7 @@ class PartWholeRenderTest(unittest.TestCase):
             dark_runs.append((x0, x - 1))
         pairs = 0
         used = set()
-        for i, (a0, a1) in enumerate(dark_runs):
+        for i, (_a0, a1) in enumerate(dark_runs):
             if i in used:
                 continue
             for j in range(i + 1, len(dark_runs)):
@@ -7711,7 +7700,7 @@ class PartWholeRenderTest(unittest.TestCase):
                     runs.append((x0, x - 1))
             pairs = 0
             used = set()
-            for i, (a0, a1) in enumerate(runs):
+            for i, (_a0, a1) in enumerate(runs):
                 if i in used:
                     continue
                 for j in range(i + 1, min(i + 4, len(runs))):
@@ -9776,8 +9765,6 @@ class ShapeQuadTest(unittest.TestCase):
         self.assertIsNone(takeaway_cue_picture({"kind": "grid", "stage": 4}))
 
     def test_geometry_matches_the_official_drawings(self):
-        import math
-
         from quad_draw import (
             construct_layout,
             corner_degrees,

@@ -4,8 +4,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
+from collections.abc import Callable
 from pathlib import Path
 from time import perf_counter
+from typing import Any
 from uuid import uuid4
 
 
@@ -14,9 +16,9 @@ class BuildReport:
         self.root = root.resolve()
         self.started = perf_counter()
         self.run_id = uuid4().hex
-        self.items = []
-        self.active = []
-        self.data = {
+        self.items: list[dict[str, Any]] = []
+        self.active: list[dict[str, Any]] = []
+        self.data: dict[str, Any] = {
             "schema_version": 1,
             "run_id": self.run_id,
             "started_at": datetime.now(timezone.utc).isoformat(),
@@ -26,11 +28,11 @@ class BuildReport:
         }
 
     @property
-    def item(self) -> dict:
+    def item(self) -> dict[str, Any]:
         return self.active[-1]
 
-    def run(self, source: Path, runner, *args, **kwargs):
-        row = {
+    def run(self, source: Path, runner: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+        row: dict[str, Any] = {
             "source": source.name,
             "source_sha256": None,
             "parent": self.item["source"] if self.active else None,

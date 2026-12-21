@@ -3,14 +3,13 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import os
 import re
 import threading
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -20,7 +19,7 @@ from PIL import Image, ImageColor, ImageDraw, ImageFont
 from glyphs import font_path_for_char, is_cjk, paints, sanitize
 from langs import field, field_native, label_code
 from paths import cjk_bold, cjk_regular, latin_bold, latin_regular
-from cache import digest_obj, stamp_ok, write_mark
+from cache import digest_obj
 from mux import caption_safe_top
 from theme import load_theme
 

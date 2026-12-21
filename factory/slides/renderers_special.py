@@ -1,0 +1,1015 @@
+"""What-is, focus, module, still-image, and special renderers."""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from pathlib import Path
+from PIL import (
+    Image,
+    ImageDraw,
+)
+from glyphs import (
+    is_cjk,
+    sanitize,
+)
+from langs import (
+    field,
+    field_native,
+    label_code,
+)
+from theme import load_theme
+from slides.spec import (
+    H,
+    SCALE,
+    W,
+    _FOCUS,
+    _SLIDE_BEAT,
+    _SLIDE_LANG,
+    _SLIDE_SECOND,
+)
+from slides.typography import (
+    _BREAK_AFTER,
+    _center,
+    _cjk_tokens,
+    _line_factor,
+    _split_pair,
+    draw_mixed,
+    field2,
+    fit_font,
+    font_for,
+    font_for_char,
+    mixed_length,
+    wrap,
+)
+from slides.canvas import (
+    _content_bottom,
+    _panel,
+    _title_card_top,
+    draw_focus_title,
+    draw_footer,
+    draw_kicker,
+    draw_title,
+    new_canvas,
+    resolve_kicker,
+)
+from slides.staging import _whatis_contrast_stages
+from slides.renderers_core import (
+    render_big_number,
+    render_definition,
+    render_example,
+    render_formula,
+    render_payoff_matrix,
+    render_series,
+    render_steps,
+    render_table_grid,
+    render_takeaway,
+    render_three_column,
+    render_title_card,
+    render_two_column,
+)
+from slides.renderers_charts import (
+    render_balance_line,
+    render_box_line,
+    render_coin,
+    render_dag,
+    render_dev_bars,
+    render_freq_bars,
+    render_mix,
+    render_pair,
+    render_pair_box,
+    render_pair_chart,
+    render_pair_slope,
+    render_quad_scatter,
+    render_rank_line,
+    render_ratio_bars,
+    render_redraw,
+    render_schematic_chart,
+    render_shrink,
+    render_turns,
+)
+
+_STILL_SUFFIXES = {".jpg", ".jpeg", ".png"}
+_STAGED_SPEECH = re.compile(r"^(?:s|stage)[1-9](?:_|$)")
+
+
+def _repo_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
+def _inside_repo(path: Path, root: Path) -> bool:
+    try:
+        path.resolve().relative_to(root.resolve())
+    except (ValueError, OSError):
+        return False
+    return True
+
+
+def lesson_yaml(lesson, source=None) -> Path | None:
+    """Lesson file used to resolve a still_image path.
+
+    `source` is the YAML a caller already has. `_yaml` is an in-memory hint
+    only — it is not a lesson field and is never written back. Otherwise the
+    id is looked up under lessons/.
+    """
+    if source:
+        path = Path(source)
+        if path.is_file():
+            return path.resolve()
+    if isinstance(lesson, dict):
+        raw = lesson.get("_yaml")
+        if raw:
+            path = Path(str(raw))
+            if path.is_file():
+                return path.resolve()
+        lid = str(lesson.get("id") or "").strip()
+        if lid:
+            from catalog import lesson_path
+
+            found = lesson_path(lid)
+            if found is not None and found.is_file():
+                return found.resolve()
+    return None
+
+
+def _still_url(text: str) -> bool:
+    raw = text.strip().lower()
+    return "://" in raw or raw.startswith("//")
+
+
+def _still_parent_ref(text: str) -> bool:
+    return any(part == ".." for part in Path(text).parts)
+
+
+def resolve_still_image(raw, yaml_path: Path | None = None, root: Path | None = None) -> tuple[Path | None, str]:
+    """Resolve `image` inside the repo.
+
+    A relative path is tried beside the lesson YAML, then from the repo root.
+    `..`, URLs, and anything that lands outside the repo are rejected.
+    """
+    root = (root or _repo_root()).resolve()
+    if not isinstance(raw, str):
+        return None, "still_image image must be a repo-local path."
+    text = raw.strip()
+    if not text:
+        return None, "still_image missing image."
+    if any(ch in text for ch in "\n\r\t\x00"):
+        return None, "still_image image must be a repo-local path."
+    if _still_url(text):
+        return None, "still_image image must be a repo-local path, not a URL."
+    if _still_parent_ref(text):
+        return None, "still_image image must stay inside the repo."
+    suffix = Path(text).suffix.lower()
+    if suffix not in _STILL_SUFFIXES:
+        return None, "still_image image must be a .jpg, .jpeg, or .png file."
+
+    candidate = Path(text)
+    if candidate.is_absolute():
+        try:
+            resolved = candidate.resolve()
+        except OSError:
+            return None, "still_image image must be a repo-local path."
+        if not _inside_repo(resolved, root):
+            return None, "still_image image must stay inside the repo."
+        if not resolved.is_file():
+            return None, "still_image image file was not found."
+        return resolved, ""
+
+    bases: list[Path] = []
+    if yaml_path is not None:
+        yaml = Path(yaml_path)
+        bases.append(yaml if yaml.is_dir() else yaml.resolve().parent)
+    bases.append(root)
+    saw_outside = False
+    saw_inside = False
+    for base in bases:
+        try:
+            resolved = (base / candidate).resolve()
+        except OSError:
+            return None, "still_image image must be a repo-local path."
+        if not _inside_repo(resolved, root):
+            saw_outside = True
+            continue
+        saw_inside = True
+        if resolved.is_file():
+            return resolved, ""
+    if saw_outside and not saw_inside:
+        return None, "still_image image must stay inside the repo."
+    return None, "still_image image file was not found."
+
+
+def still_image_problems(beat: dict, yaml_path: Path | None = None) -> list[str]:
+    """Authoring errors for one still_image beat. Empty when the beat is another visual."""
+    if beat.get("visual") != "still_image":
+        return []
+    problems: list[str] = []
+    if any(
+        isinstance(key, str) and _STAGED_SPEECH.match(key) and str(val or "").strip()
+        for key, val in beat.items()
+    ):
+        problems.append("still_image uses unstaged speech (en / zh / zh_hk), not s1_*.")
+    if "image" not in beat or beat.get("image") is None or (isinstance(beat.get("image"), str) and not str(beat.get("image")).strip()):
+        problems.append("still_image missing image.")
+        return problems
+    _path, err = resolve_still_image(beat.get("image"), yaml_path)
+    if err:
+        problems.append(err)
+    return problems
+
+
+def _contain_size(src_w: int, src_h: int, box_w: int, box_h: int) -> tuple[int, int]:
+    """One scale that fits the whole picture in the box. Nothing is cropped or stretched."""
+    src_w = max(1, int(src_w))
+    src_h = max(1, int(src_h))
+    box_w = max(1, int(box_w))
+    box_h = max(1, int(box_h))
+    scale = min(box_w / src_w, box_h / src_h)
+    dst_w = max(1, min(box_w, int(src_w * scale + 1e-6)))
+    dst_h = max(1, min(box_h, int(src_h * scale + 1e-6)))
+    return dst_w, dst_h
+
+
+def _agenda_items(beat, code, second=None) -> list[str]:
+    items = []
+    for i in range(1, 6):
+        line = field2(beat, f"item{i}", code, second)
+        if line:
+            items.append(line)
+    return items
+
+
+def _big_title_block(draw, primary, secondary, theme, top: int) -> int:
+    """Left-aligned unit title with its second language below. Returns the next y."""
+    font = fit_font(draw, primary, 92, W - 200, True, 56, 2, role="title")
+    size = int(getattr(font, "size", 92) or 92)
+    line_h = int(size * _line_factor(primary))
+    for ln in wrap(draw, primary, font, W - 200, True) or [primary]:
+        draw_mixed(draw, (80, top), ln, size, theme["navy"], True)
+        top += line_h
+    if secondary:
+        sub = secondary.split("\n", 1)[0]
+        sf = fit_font(draw, sub, 40, W - 200, False, 26, 1, role="title_sub")
+        ssz = int(getattr(sf, "size", 40) or 40)
+        top += 10
+        draw_mixed(draw, (80, top), sub, ssz, theme["muted"], False)
+        top += int(ssz * _line_factor(sub)) + 6
+    return top
+
+
+def render_module_open(draw, beat, lesson, code, theme, second=None) -> None:
+    title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
+    primary, secondary = _split_pair(title)
+    kicker = field2(beat, "kicker", code, second) or {"en": "OPEN", "zh": "开场", "zh_hk": "開場"}.get(code, "OPEN")
+    draw_mixed(draw, (80, 80), kicker, SCALE["kicker"], theme["gold"], True)
+    top = _big_title_block(draw, primary, secondary, theme, 160)
+    items = _agenda_items(beat, code, second)
+    dual = any(_split_pair(it)[1] for it in items)
+    room = _content_bottom() - (top + 16)
+    per = room // max(1, len(items))
+    main_sz = max(28, min(40, int(per * (0.42 if dual else 0.62))))
+    sub_sz = max(22, int(main_sz * 0.72))
+    for i, item in enumerate(items, start=1):
+        main, sub = _split_pair(item)
+        yy = top + 16
+        label = f"{i:02d}  "
+        draw_mixed(draw, (80, yy), label + main, main_sz, theme["navy"], True)
+        indent = 80 + mixed_length(draw, label, main_sz, True)
+        yy += int(main_sz * _line_factor(main)) + 4
+        if sub:
+            draw_mixed(draw, (indent, yy), sub, sub_sz, theme["muted"], False)
+            yy += int(sub_sz * _line_factor(sub))
+        top = yy + max(10, int(main_sz * 0.45))
+
+
+def render_module_close(draw, beat, lesson, code, theme, second=None) -> None:
+    title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
+    claim = field2(beat, "claim", code, second)
+    nxt = field2(beat, "next", code, second)
+    kicker = field2(beat, "kicker", code, second) or {"en": "CLOSE", "zh": "收束", "zh_hk": "收束"}.get(code, "CLOSE")
+    draw_mixed(draw, (80, 80), kicker, SCALE["kicker"], theme["gold"], True)
+    primary, secondary = _split_pair(title)
+    top = _big_title_block(draw, primary, secondary, theme, 160)
+    if claim:
+        _panel(draw, (64, top + 30, W - 64, top + 230), theme["navy"], theme)
+        cf = fit_font(draw, claim, 52, W - 180, True, 32, 3)
+        _center(draw, (100, top + 50, W - 100, top + 210), claim, cf, theme["white"], role="claim")
+        top += 250
+    if nxt:
+        label = field2(beat, "next_label", code, second) or {"en": "NEXT", "zh": "下一讲", "zh_hk": "下一講"}.get(code, "NEXT")
+        lab_main, lab_sub = _split_pair(label)
+        main, sub = _split_pair(nxt)
+        yy = min(top + 20, 900)
+        def _lab(t):
+            return "" if not t else (f"{t}：" if any(is_cjk(c) for c in t) else f"{t}: ")
+        head = _lab(lab_main)
+        nf = fit_font(draw, head + main, 32, W - 180, False, 22, 1)
+        nsz = int(getattr(nf, "size", 32) or 32)
+        draw_mixed(draw, (80, yy), head + main, nsz, theme["muted"], False)
+        if sub:
+            sub_head = _lab(lab_sub)
+            sf = fit_font(draw, sub_head + sub, 26, W - 180, False, 20, 1)
+            ssz = int(getattr(sf, "size", 26) or 26)
+            draw_mixed(draw, (80, yy + int(nsz * _line_factor(main)) + 8), sub_head + sub, ssz, theme["muted"], False)
+
+
+WHATIS_VISUALS = {
+    "whatis_title",
+    "whatis_definition",
+    "whatis_example",
+    "whatis_contrast",
+    "whatis_takeaway",
+}
+
+_WHATIS_ROLE = {
+    "whatis_definition": {"en": "DEFINITION", "zh": "定义", "zh_hk": "定義"},
+    "whatis_example": {"en": "EXAMPLE", "zh": "例子", "zh_hk": "例子"},
+    "whatis_takeaway": {"en": "TAKEAWAY", "zh": "要点", "zh_hk": "要點"},
+}
+
+_WHATIS_CONTRAST = {
+    "en": ("What it is", "What it is not"),
+    "zh": ("它是什么", "它不是什么"),
+    "zh_hk": ("佢係咩", "佢唔係咩"),
+}
+
+
+def _whatis_role(beat, visual, code, second) -> str:
+    """Small role label. A beat kicker replaces the default. Title has none."""
+    custom = resolve_kicker(beat, code)
+    other = resolve_kicker(beat, second) if second else ""
+    if custom or other:
+        if custom and custom.isascii():
+            custom = custom.upper()
+        if other and other.isascii():
+            other = other.upper()
+        if other and other != custom:
+            return f"{custom}\n{other}" if custom else other
+        return custom or other
+    table = _WHATIS_ROLE.get(visual) or {}
+    primary = table.get(code) or table.get("en") or ""
+    if not second:
+        return primary
+    extra = table.get(second) or ""
+    if extra and extra != primary:
+        return f"{primary}\n{extra}" if primary else extra
+    return primary
+
+
+def _whatis_source(beat, lesson, code, second) -> str:
+    return field2(beat, "source", code, second) or field2(lesson, "source", code, second)
+
+
+def _whatis_footer_text(beat, lesson, code, second) -> str:
+    """Mixed cards keep the primary source line. Both languages together do not fit."""
+    if second:
+        return field_native(beat, "source", code) or field_native(lesson, "source", code)
+    return _whatis_source(beat, lesson, code, second)
+
+
+def _draw_whatis_footer(draw, beat, lesson, code, theme, second, index, n) -> None:
+    if _FOCUS.get():
+        return
+    draw_footer(draw, _whatis_footer_text(beat, lesson, code, second), index, n, theme)
+
+
+def _contrast_head(code, second, which: int) -> str:
+    primary = (_WHATIS_CONTRAST.get(code) or _WHATIS_CONTRAST["en"])[which]
+    if not second:
+        return primary
+    extra = (_WHATIS_CONTRAST.get(second) or _WHATIS_CONTRAST["en"])[which]
+    if extra and extra != primary:
+        return f"{primary}\n{extra}"
+    return primary
+
+
+def _whatis_clear_field(draw, theme) -> None:
+    """Cream inside the navy rails. Body cards drop the blobs and the gold corner."""
+    draw.rectangle([18, 0, W - 18, H], fill=theme["bg"])
+
+
+def _whatis_split(text: str) -> tuple[str, str]:
+    primary, secondary = _split_pair(sanitize(text or ""))
+    return primary, secondary
+
+
+def _fit_whatis_lines(draw, text: str, max_w: int, cap: int, floor: int, max_lines: int, bold: bool):
+    """Largest size at or under cap. Does not shrink to reserve a second language."""
+    if not text:
+        return cap, []
+    size = int(cap)
+    floor = min(int(floor), size)
+    while size >= floor:
+        lines = _whatis_wrap(draw, text, size, max_w, bold) or [text]
+        widest = max((_whatis_length(draw, ln, size, bold) for ln in lines), default=0)
+        if len(lines) <= max_lines and widest <= max_w:
+            return size, lines
+        size -= 2
+    lines = _whatis_wrap(draw, text, floor, max_w, bold) or [text]
+    return floor, lines
+
+
+def _whatis_punct(ch: str) -> bool:
+    """Full-width punctuation. The bundled CJK face leaves a hole inside the em."""
+    if not ch or len(ch) != 1:
+        return False
+    code = ord(ch)
+    if not (0x3000 <= code <= 0x303F or 0xFF00 <= code <= 0xFF60):
+        return False
+    return unicodedata.category(ch).startswith("P")
+
+
+_PUNCT_FRAC: dict[str, tuple[float, float]] = {}
+
+
+def _punct_frac(ch: str) -> tuple[float, float]:
+    """Ink left and right edges as a fraction of the em, for the face that paints it."""
+    hit = _PUNCT_FRAC.get(ch)
+    if hit is not None:
+        return hit
+    size = 200
+    font = font_for_char(ch, size, True)
+    img = Image.new("L", (size + 24, size + 48), 255)
+    ImageDraw.Draw(img).text((8, 8), ch, font=font, fill=0)
+    px = img.load()
+    cols = [x for x in range(size + 24) if any(px[x, y] < 180 for y in range(size + 48))]
+    frac = (0.0, 1.0) if not cols else ((cols[0] - 8) / size, (cols[-1] - 8) / size)
+    _PUNCT_FRAC[ch] = frac
+    return frac
+
+
+def _whatis_pieces(text: str) -> list[tuple[str, bool]]:
+    out: list[tuple[str, bool]] = []
+    buf: list[str] = []
+
+    def flush() -> None:
+        if buf:
+            out.append(("".join(buf), False))
+            buf.clear()
+
+    raw = sanitize(text or "")
+    hang_dash = any(is_cjk(ch) for ch in raw)
+    i = 0
+    while i < len(raw):
+        ch = raw[i]
+        if hang_dash and ch in "—–":
+            flush()
+            j = i + 1
+            while j < len(raw) and raw[j] in "—–":
+                j += 1
+            out.append((raw[i:j], True))
+            i = j
+            continue
+        if _whatis_punct(ch):
+            flush()
+            out.append((ch, True))
+        else:
+            buf.append(ch)
+        i += 1
+    flush()
+    return out
+
+
+def _punct_shift_advance(ch: str, size: int) -> tuple[float, float]:
+    """Pull the ink toward the preceding character and do not keep the empty em."""
+    left, right = _punct_frac(ch[0])
+    # Leave a visible gap. 0.08em jammed the comma into the neighbouring character.
+    pad = 0.16 * size
+    ink = max(0.22 * size, (right - left) * size)
+    shift = max(0.0, left * size - pad)
+    if len(ch) > 1:
+        # A double dash is one rule, not two marks with a gap between them.
+        advance = -shift + ink * len(ch) + pad
+    else:
+        advance = pad + ink + pad
+    return shift, advance
+
+
+def _whatis_length(draw, text: str, size: int, bold: bool) -> float:
+    width = 0.0
+    for piece, punct in _whatis_pieces(text):
+        if punct:
+            _, advance = _punct_shift_advance(piece, size)
+            width += advance
+        else:
+            width += mixed_length(draw, piece, size, bold)
+    return width
+
+
+def _draw_whatis_text(draw, xy, text: str, size: int, fill, bold: bool = False) -> None:
+    x, y = xy
+    for piece, punct in _whatis_pieces(text):
+        if punct:
+            shift, advance = _punct_shift_advance(piece, size)
+            if len(piece) > 1:
+                ink = (advance + shift - 0.16 * size) / len(piece)
+                for i, ch in enumerate(piece):
+                    draw_mixed(draw, (x - shift + i * ink, y), ch, size, fill, bold)
+            else:
+                draw_mixed(draw, (x - shift, y), piece, size, fill, bold)
+            x += advance
+        else:
+            draw_mixed(draw, (x, y), piece, size, fill, bold)
+            x += mixed_length(draw, piece, size, bold)
+
+
+def _whatis_latin_units(text: str) -> list[str]:
+    """Words for a What-is line. A no-break space keeps a phrase in one unit.
+
+    The unit is painted with an ordinary space. Other visuals never call this.
+    """
+    units: list[str] = []
+    buf: list[str] = []
+    for ch in text:
+        if ch == "\u00a0":
+            buf.append(" ")
+        elif ch.isspace():
+            if buf:
+                units.append("".join(buf))
+                buf = []
+        else:
+            buf.append(ch)
+    if buf:
+        units.append("".join(buf))
+    return units
+
+
+def _whatis_wrap_latin(draw, text: str, size: int, max_w: int, bold: bool) -> list[str]:
+    words = _whatis_latin_units(text)
+    lines: list[str] = []
+    cur = ""
+    for word in words:
+        trial = word if not cur else cur + " " + word
+        if cur and mixed_length(draw, trial, size, bold) > max_w:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = trial
+    if cur:
+        lines.append(cur)
+    return lines or [text]
+
+
+def _whatis_wrap(draw, text: str, size: int, max_w: int, bold: bool) -> list[str]:
+    text = sanitize(text or "")
+    if not text:
+        return []
+    if "\n" in text:
+        lines: list[str] = []
+        for part in text.split("\n"):
+            lines.extend(_whatis_wrap(draw, part, size, max_w, bold) or ([part] if part else []))
+        return lines
+    if not any(is_cjk(ch) for ch in text):
+        # No-break spaces are opt-in. Plain text still uses the shared wrapper,
+        # so existing cards keep their line breaks.
+        if "\u00a0" in text:
+            return _whatis_wrap_latin(draw, text, size, max_w, bold) or [text]
+        return wrap(draw, text, font_for(text, size, bold), max_w, bold) or [text]
+    tokens = _cjk_tokens(text)
+    lines: list[str] = []
+    cur: list[str] = []
+    for tok in tokens:
+        trial = "".join(cur + [tok])
+        if cur and _whatis_length(draw, trial.rstrip(), size, bold) > max_w:
+            cut = len(cur)
+            floor = max(1, int(len(cur) * 0.55))
+            for k in range(len(cur) - 1, floor - 1, -1):
+                if cur[k - 1][-1:] in _BREAK_AFTER or cur[k - 1][-1:].isspace():
+                    cut = k
+                    break
+            lines.append("".join(cur[:cut]).strip())
+            cur = cur[cut:] + [tok]
+            while len(cur) > 1 and _whatis_length(draw, "".join(cur).rstrip(), size, bold) > max_w:
+                lines.append("".join(cur[:-1]).strip())
+                cur = cur[-1:]
+        else:
+            cur.append(tok)
+    if cur:
+        lines.append("".join(cur).strip())
+    return [ln for ln in lines if ln]
+
+
+def _paint_whatis_lines(draw, lines, x, y, size, fill, bold) -> int:
+    for ln in lines:
+        _draw_whatis_text(draw, (x, y), ln, size, fill, bold)
+        y += int(size * max(1.12, _line_factor(ln)))
+    return y
+
+
+def _paint_whatis_label(draw, label: str, theme, x: int, y: int) -> int:
+    primary, secondary = _whatis_split(label)
+    if not primary and not secondary:
+        return y
+    if primary:
+        _draw_whatis_text(draw, (x, y), primary, 30, theme["gold"], True)
+        y += int(30 * _line_factor(primary))
+    if secondary:
+        _draw_whatis_text(draw, (x, y), secondary, 24, theme["gold"], False)
+        y += int(24 * _line_factor(secondary))
+    y += 10
+    draw.rectangle([x, y, x + 84, y + 6], fill=theme["gold"])
+    return y + 28
+
+
+def _paint_whatis_prose(draw, text: str, x, y, max_w, theme, cap, floor, max_lines, bold=True) -> int:
+    """Navy prose. A second language, when present, sits under the primary at a smaller size."""
+    primary, secondary = _whatis_split(text)
+    size, lines = _fit_whatis_lines(draw, primary, max_w, cap, floor, max_lines, bold)
+    y = _paint_whatis_lines(draw, lines, x, y, size, theme["navy"], bold)
+    if secondary:
+        y += max(16, int(size * 0.28))
+        sub = max(32, int(size * 0.62))
+        sub_size, sub_lines = _fit_whatis_lines(draw, secondary, max_w, sub, 28, max_lines + 1, False)
+        y = _paint_whatis_lines(draw, sub_lines, x, y, sub_size, theme["navy"], False)
+    return y
+
+
+def _render_whatis_statement(draw, theme, role: str, text: str, cap: int, floor: int, max_lines: int) -> None:
+    _whatis_clear_field(draw, theme)
+    x = 96
+    max_w = W - 192
+    y = _paint_whatis_label(draw, role, theme, x, 80)
+    _paint_whatis_prose(draw, text, x, y + 8, max_w, theme, cap, floor, max_lines, bold=True)
+
+
+def _render_whatis_contrast(draw, beat, code, theme, second, stage=None) -> None:
+    """What it is, then What it is not. Same navy type on cream. No VS badge.
+
+    An authored stage sequence reveals that pair. The finished card (no stage)
+    still paints both lines, so an unstaged lesson does not change.
+    """
+    _whatis_clear_field(draw, theme)
+    x = 96
+    max_w = W - 192
+    cap, floor = 58, 48
+    show_what, show_not = _whatis_contrast_visible(beat, stage)
+    y = 56
+    blocks = []
+    if show_what:
+        blocks.append((0, "what"))
+    if show_not:
+        blocks.append((1, "not"))
+    for which, stem in blocks:
+        y = _paint_whatis_label(draw, _contrast_head(code, second, which), theme, x, y)
+        y = _paint_whatis_prose(
+            draw, field2(beat, stem, code, second), x, y + 4, max_w, theme, cap, floor, 4, bold=True,
+        )
+        y += 28
+
+
+def _render_whatis_example(draw, beat, code, theme, second) -> None:
+    """Large example sentence. The classroom stamp is a short line, not a filled bar."""
+    _whatis_clear_field(draw, theme)
+    x = 96
+    max_w = W - 192
+    role = _whatis_role(beat, "whatis_example", code, second)
+    y = _paint_whatis_label(draw, role, theme, x, 80)
+    _paint_whatis_prose(
+        draw, field2(beat, "body", code, second), x, y + 8, max_w, theme, 68, 56, 4, bold=True,
+    )
+    stamp = field2(beat, "stamp", code, second)
+    if not stamp:
+        return
+    primary, secondary = _whatis_split(stamp)
+    size, lines = _fit_whatis_lines(draw, primary, max_w, 36, 28, 2, False)
+    block = int(size * 1.2) * max(1, len(lines))
+    if secondary:
+        block += int(size * 0.7) * 2
+    y = _content_bottom() - 28 - block
+    draw.rectangle([x, y - 18, x + 84, y - 12], fill=theme["gold"])
+    _paint_whatis_prose(draw, stamp, x, y, max_w, theme, 36, 28, 2, bold=False)
+
+
+def _gold_rule_bottom(draw, theme) -> int:
+    img = getattr(draw, "_vf_img", None)
+    if img is None:
+        return 640
+    gold = theme["gold"]
+    px = img.load()
+    last = 0
+    x = W // 2
+    for y in range(160, H - 140):
+        if px[x, y] == gold:
+            last = y
+    return last or 640
+
+
+def _paint_centered_whatis(draw, text: str, theme, y: int, size: int) -> int:
+    lh = int(size * max(1.12, _line_factor(text)))
+    for ln in _whatis_wrap(draw, text, size, W - 240, True) or [text]:
+        tw = _whatis_length(draw, ln, size, True)
+        _draw_whatis_text(draw, ((W - tw) / 2, y), ln, size, theme["navy"], True)
+        y += lh
+    return y
+
+
+def _render_whatis_title(draw, beat, lesson, code, theme, second) -> None:
+    """Title card. English stays on the shared card. Chinese sits under it in navy."""
+    title = field_native(beat, "title", code) or field_native(lesson, "title", code) or ""
+    if not second and not any(_whatis_punct(ch) for ch in title):
+        render_title_card(draw, beat, lesson, code, theme, second=None)
+        return
+    if second and code == "en":
+        render_title_card(draw, beat, lesson, code, theme, second=None)
+        other = field_native(beat, "title", second) or field_native(lesson, "title", second)
+        if other:
+            _paint_centered_whatis(draw, other, theme, _gold_rule_bottom(draw, theme) + 36, 64)
+        return
+    max_w = W - 200
+    size, lines = _fit_whatis_lines(draw, title, max_w, SCALE["hook"], 88, 3, True)
+    top = _title_card_top(int(size * 1.08) * max(1, len(lines)) + 36)
+    for ln in lines:
+        tw = _whatis_length(draw, ln, size, True)
+        _draw_whatis_text(draw, ((W - tw) / 2, top), ln, size, theme["navy"], True)
+        top += int(size * 1.08)
+    draw.rectangle([(W - 140) / 2, top + 18, (W + 140) / 2, top + 26], fill=theme["gold"])
+    if not second:
+        return
+    other = field_native(beat, "title", second) or field_native(lesson, "title", second)
+    if other:
+        _paint_centered_whatis(draw, other, theme, top + 26 + 36, 64)
+
+
+def render_whatis(draw, beat, lesson, visual, code, theme, second, index, n, stage=None) -> None:
+    """Opt-in What-is cards. Existing visuals never enter this function."""
+    if visual == "whatis_title":
+        _render_whatis_title(draw, beat, lesson, code, theme, second)
+    elif visual == "whatis_definition":
+        _render_whatis_statement(
+            draw, theme, _whatis_role(beat, visual, code, second),
+            field2(beat, "sentence", code, second), 72, 60, 5,
+        )
+    elif visual == "whatis_example":
+        _render_whatis_example(draw, beat, code, theme, second)
+    elif visual == "whatis_contrast":
+        _render_whatis_contrast(draw, beat, code, theme, second, stage)
+    elif visual == "whatis_takeaway":
+        _render_whatis_statement(
+            draw, theme, _whatis_role(beat, visual, code, second),
+            field2(beat, "rule", code, second), 72, 56, 4,
+        )
+    _draw_whatis_footer(draw, beat, lesson, code, theme, second, index, n)
+
+
+def _open_still(path: Path, bg: tuple) -> Image.Image:
+    from PIL import ImageOps
+
+    with Image.open(path) as raw:
+        try:
+            art = ImageOps.exif_transpose(raw)
+        except Exception:
+            art = raw.copy()
+        art.load()
+    art = art.convert("RGBA")
+    plate = Image.new("RGBA", art.size, (int(bg[0]), int(bg[1]), int(bg[2]), 255))
+    return Image.alpha_composite(plate, art).convert("RGB")
+
+
+def _still_title_top(beat, code, second) -> int:
+    """Title sits under the kicker chip. Focus has no chip, so the title starts higher."""
+    if _FOCUS.get():
+        return 48
+    kicker = resolve_kicker(beat, code)
+    if second:
+        other = resolve_kicker(beat, second)
+        if other and other != kicker:
+            kicker = f"{kicker}  {other}" if kicker else other
+    return 112 if kicker else 64
+
+
+def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
+    """Navy title on the cream field, then a short gold underline.
+
+    Returns the y where the picture may start. No full-width band.
+    """
+    left = 64
+    max_w = W - 160
+    primary, secondary = _split_pair(title)
+    if not primary and not secondary:
+        return top
+    y = top
+    if primary:
+        cap = 50 if any(is_cjk(ch) for ch in primary) else 56
+        font = fit_font(draw, primary, cap, max_w, bold=True, min_size=32, max_lines=2, role="still_title")
+        size = int(getattr(font, "size", cap) or cap)
+        lines = (wrap(draw, primary, font, max_w, True) or [sanitize(primary)])[:2]
+        line_h = int(size * _line_factor(primary))
+        for ln in lines:
+            draw_mixed(draw, (left, y), ln, size, theme["navy"], bold=True)
+            y += line_h
+    if secondary:
+        y += 6
+        cap = 30 if any(is_cjk(ch) for ch in secondary) else 34
+        font = fit_font(draw, secondary, cap, max_w, bold=False, min_size=22, max_lines=2)
+        size = int(getattr(font, "size", cap) or cap)
+        lines = (wrap(draw, secondary, font, max_w, False) or [sanitize(secondary)])[:2]
+        line_h = int(size * _line_factor(secondary))
+        for ln in lines:
+            draw_mixed(draw, (left, y), ln, size, theme["navy"], bold=False)
+            y += line_h
+    y += 12
+    draw.rectangle([left, y, left + 168, y + 6], fill=theme["gold"])
+    return y + 6 + 18
+
+
+def _paint_muted_line(draw, text: str, x: int, y: int, max_w: int, theme: dict) -> None:
+    size = 28
+    label = re.sub(r"\s*\n\s*", "   ", sanitize(text or "")).strip()
+    if not label or max_w < 40:
+        return
+    while size >= 18 and mixed_length(draw, label, size, False) > max_w:
+        size -= 1
+    if mixed_length(draw, label, size, False) > max_w:
+        while label and mixed_length(draw, label + "…", size, False) > max_w:
+            label = label[:-1]
+        label = (label.rstrip() + "…") if label else ""
+    if label:
+        draw_mixed(draw, (x, y), label, size, theme["muted"], bold=False)
+
+
+def _still_note(beat, code, second) -> str:
+    """One muted line. caption_* wins; footer_* is the fallback."""
+    caption = field2(beat, "caption", code, second)
+    if caption:
+        return caption
+    return field2(beat, "footer", code, second)
+
+
+def _paste_contained(base: Image.Image, draw, art: Image.Image, box, theme: dict):
+    """Contain-fit art in box (x, y, w, h). The rounded frame hugs the picture."""
+    x0, y0, box_w, box_h = box
+    if box_w < 8 or box_h < 8 or art.width < 1 or art.height < 1:
+        return None
+    dst_w, dst_h = _contain_size(art.width, art.height, box_w, box_h)
+    x = int(x0 + (box_w - dst_w) // 2)
+    y = int(y0 + (box_h - dst_h) // 2)
+    resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+    frame = art.resize((dst_w, dst_h), resample).convert("RGBA")
+    radius = min(22, max(4, min(dst_w, dst_h) // 10))
+    mask = Image.new("L", (dst_w, dst_h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, dst_w - 1, dst_h - 1], radius=radius, fill=255)
+    base.paste(frame, (x, y), mask)
+    draw.rounded_rectangle(
+        [x, y, x + dst_w - 1, y + dst_h - 1],
+        radius=radius,
+        outline=theme["navy"],
+        width=4,
+    )
+    return x, y, dst_w, dst_h
+
+
+def render_still_image(draw, beat, code, y, theme, stage=None, second=None, lesson=None) -> None:
+    """Official still art. Compact navy title on cream, then the picture.
+
+    There is no navy title band, so the art stays large. The picture uses one
+    scale, stays centered, and is not cropped or stretched. `stage` is ignored.
+    """
+    del stage, y
+    holder = lesson or {}
+    title = field2(beat, "title", code, second) or field2(holder, "title", code, second)
+    top = _paint_compact_title(draw, title, theme, _still_title_top(beat, code, second))
+    note = _still_note(beat, code, second)
+    # Half the frame stroke stays inside the teaching area.
+    bottom = _content_bottom() - 2
+    reserve = 46 if note else 0
+    if reserve and bottom - top - reserve < 160:
+        reserve = 0
+        note = ""
+    left, right = 64, W - 64
+    box_h = bottom - reserve - top
+    path, err = resolve_still_image(beat.get("image"), lesson_yaml(holder))
+    if path is None:
+        raise ValueError(err or "still_image image file was not found.")
+    try:
+        art = _open_still(path, theme["bg"])
+    except OSError as exc:
+        raise ValueError(f"still_image image could not be read ({path.name}).") from exc
+    base = getattr(draw, "_vf_img", None)
+    placed = None
+    if base is not None and box_h >= 8:
+        placed = _paste_contained(base, draw, art, (left, top, right - left, box_h), theme)
+    if note and placed is not None:
+        frame_x, frame_y, _frame_w, frame_h = placed
+        cap_y = frame_y + frame_h + 12
+        if cap_y + 32 <= _content_bottom():
+            _paint_muted_line(draw, note, frame_x, cap_y, max(40, right - frame_x), theme)
+
+
+RENDERERS = {
+    "title_card": render_title_card,
+    "definition_card": render_definition,
+    "two_column": render_two_column,
+    "takeaway": render_takeaway,
+    "formula": render_formula,
+    "example": render_example,
+    "three_column": render_three_column,
+    "big_number": render_big_number,
+    "steps": render_steps,
+    "module_open": render_module_open,
+    "module_close": render_module_close,
+    "payoff_matrix": render_payoff_matrix,
+    "table_grid": render_table_grid,
+    "series": render_series,
+    "rank_line": render_rank_line,
+    "freq_bars": render_freq_bars,
+    "balance_line": render_balance_line,
+    "box_line": render_box_line,
+    "dev_bars": render_dev_bars,
+    "ratio_bars": render_ratio_bars,
+    "quad_scatter": render_quad_scatter,
+    "pair": render_pair,
+    "pair_chart": render_pair_chart,
+    "pair_box": render_pair_box,
+    "pair_slope": render_pair_slope,
+    "redraw": render_redraw,
+    "turns": render_turns,
+    "shrink": render_shrink,
+    "mix": render_mix,
+    "coin": render_coin,
+    "schematic_chart": render_schematic_chart,
+    "dag": render_dag,
+    "still_image": render_still_image,
+}
+
+
+def _whatis_contrast_visible(beat: dict, stage) -> tuple[bool, bool]:
+    """(show what, show not). An unstaged card shows the finished pair."""
+    n = _whatis_contrast_stages(beat)
+    if stage in (None, 0) or n < 2:
+        return True, True
+    st = int(stage)
+    if n == 2:
+        return True, st >= 2
+    if st <= 1:
+        return True, False
+    if st == 2:
+        return True, True
+    return False, True
+
+
+def render_beat(beat, lesson, index, n, lang_labels="en", theme=None, stage=None, second_lang=None):
+    theme = theme or load_theme(None)
+    focus = str(lesson.get("slide_style") or "").strip().lower() == "focus"
+    token = _FOCUS.set(focus)
+    beat_token = lang_token = second_token = None
+    try:
+        if focus:
+            theme = {**theme, "focus_layout": True, "blobs": False, "corner": False}
+        img, draw = new_canvas(theme)
+        visual = beat.get("visual", "definition_card")
+        code = label_code(lang_labels)
+        second = label_code(second_lang) if second_lang else None
+        if second == code:
+            second = None
+        beat_token = _SLIDE_BEAT.set(str(beat.get("id") or ""))
+        lang_token = _SLIDE_LANG.set(code or "")
+        second_token = _SLIDE_SECOND.set(second or "")
+        if visual in WHATIS_VISUALS:
+            render_whatis(draw, beat, lesson, visual, code, theme, second, index, n, stage)
+            return img
+        foot = field_native(lesson, "title", code) or field(lesson, "title", code) or lesson.get("id") or ""
+        if not focus:
+            draw_footer(draw, foot, index, n, theme)
+        if visual == "title_card":
+            render_title_card(draw, beat, lesson, code, theme, second=second)
+            return img
+        if visual == "module_open":
+            render_module_open(draw, beat, lesson, code, theme, second=second)
+            return img
+        if visual == "module_close":
+            render_module_close(draw, beat, lesson, code, theme, second=second)
+            return img
+        kicker = resolve_kicker(beat, code)
+        if second:
+            other_k = resolve_kicker(beat, second)
+            if other_k and other_k != kicker:
+                kicker = f"{kicker}  {other_k}" if kicker else other_k
+        if not focus:
+            draw_kicker(draw, kicker, theme)
+        if visual == "still_image":
+            # Compact title on the cream field. The navy title band would shrink the art.
+            renderer = RENDERERS.get(visual)
+            if renderer:
+                renderer(
+                    draw, beat, code, 0, theme,
+                    stage=None if not stage else stage,
+                    second=second,
+                    lesson=lesson,
+                )
+            return img
+        title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
+        y = draw_focus_title(draw, title, theme) if focus else draw_title(draw, title, theme)
+        renderer = RENDERERS.get(visual)
+        if renderer and renderer is not render_title_card:
+            renderer(draw, beat, code, y, theme, stage=None if not stage else stage, second=second)
+        elif beat.get("formula"):
+            render_formula(draw, beat, code, y, theme, stage=None if not stage else stage, second=second)
+        return img
+    finally:
+        if second_token is not None:
+            _SLIDE_SECOND.reset(second_token)
+        if lang_token is not None:
+            _SLIDE_LANG.reset(lang_token)
+        if beat_token is not None:
+            _SLIDE_BEAT.reset(beat_token)
+        _FOCUS.reset(token)

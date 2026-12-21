@@ -27,7 +27,7 @@ ignore = [
 "factory/xlsx_lesson.py" = ["E402"]
 # Keep these large drawing modules intact. Style leftovers stay ignored here;
 # unused imports in the same files are still reported and were removed.
-"factory/slides.py" = ["E702", "E741", "F841", "B007", "B009"]
+"factory/slides/*.py" = ["E702", "E741", "F841", "B007", "B009"]
 "factory/anim.py" = ["F841", "B007", "B023"]
 "factory/scene_registry.py" = ["B007", "E702", "E741"]
 

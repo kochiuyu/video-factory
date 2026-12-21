@@ -1,0 +1,170 @@
+"""Landscape fit floors, warning capture, and sidecar cache."""
+
+from __future__ import annotations
+
+import json
+import threading
+
+from contextlib import contextmanager
+from contextvars import ContextVar
+from pathlib import Path
+from theme import load_theme
+
+from slides.spec import (
+    LANDSCAPE_FLOORS,
+    _SLIDE_BEAT,
+    _SLIDE_LANG,
+    _SLIDE_SECOND,
+)
+from slides.stamps import stamp_matches
+
+_FIT_SINK: ContextVar[list | None] = ContextVar("vf_landscape_fit_warnings", default=None)
+# Slide paints run on a pool that does not copy context. The stack is the
+# sink those workers append to. The context var is the same list on this thread.
+_FIT_SINK_STACK: list[list[str]] = []
+_FIT_LOCK = threading.Lock()
+_SECONDARY_OF = {
+    "title": "title_sub",
+    "hook": "hook_sub",
+    "hook_bilingual": "hook_sub",
+    "number": "unit",
+    "formula": "caption",
+    "claim": "caption",
+    "body": "caption",
+}
+
+
+FIT_WARNINGS_NAME = ".fit-warnings.json"
+
+
+def write_fit_warnings(folder: Path, stamp: str, warnings) -> None:
+    """Save landscape-fit warnings beside `.stamp` so a warm reuse can replay them."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    payload = {"stamp": str(stamp), "warnings": [str(item) for item in (warnings or [])]}
+    (folder / FIT_WARNINGS_NAME).write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def read_fit_warnings(folder: Path, stamp: str) -> list[str] | None:
+    """Return cached warnings when the sidecar matches `.stamp`. None means measure."""
+    folder = Path(folder)
+    if not stamp_matches(folder, stamp):
+        return None
+    path = folder / FIT_WARNINGS_NAME
+    if not path.is_file():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(payload, dict) or str(payload.get("stamp") or "") != str(stamp):
+        return None
+    warnings = payload.get("warnings")
+    if not isinstance(warnings, list) or any(not isinstance(item, str) for item in warnings):
+        return None
+    return list(warnings)
+
+
+def cached_or_measure_fit_warnings(
+    folder: Path,
+    stamp: str,
+    lesson,
+    theme,
+    code,
+    second=None,
+    durations=None,
+    force: bool = False,
+) -> list[str]:
+    """Replay sidecar warnings on a matching stamp, otherwise measure and refresh."""
+    import slides
+
+    cached = read_fit_warnings(folder, stamp)
+    if cached is not None:
+        return cached
+    with capture_landscape_fit_warnings() as measured:
+        slides.measure_landscape_fit(
+            lesson, theme, code, second, durations=durations, force=force,
+        )
+        warnings = list(measured)
+    write_fit_warnings(folder, stamp, warnings)
+    return warnings
+
+
+def _secondary_role(role: str | None) -> str | None:
+    return _SECONDARY_OF.get(role or "")
+
+
+# Second line of a bilingual title or hook. Other roles name the slide language.
+_PAIR_SECONDARY = frozenset({"title_sub", "hook_sub"})
+
+
+def _fit_language(role: str) -> str:
+    if role in _PAIR_SECONDARY:
+        return _SLIDE_SECOND.get() or _SLIDE_LANG.get() or "?"
+    return _SLIDE_LANG.get() or "?"
+
+
+def _record_landscape_fit(role: str | None, size: int, lang: str | None = None) -> None:
+    """Note a landscape face that is under its readable floor. The face is unchanged."""
+    if not role:
+        return
+    floor = LANDSCAPE_FLOORS.get(role)
+    if floor is None or int(size) >= int(floor):
+        return
+    sink = _FIT_SINK.get()
+    if sink is None and _FIT_SINK_STACK:
+        sink = _FIT_SINK_STACK[-1]
+    if sink is None:
+        return
+    message = (
+        f"landscape fit: beat={_SLIDE_BEAT.get() or '?'} "
+        f"lang={lang or _fit_language(role)} role={role} size={int(size)} "
+        f"below readable floor {int(floor)}"
+    )
+    with _FIT_LOCK:
+        if message not in sink:
+            sink.append(message)
+
+
+@contextmanager
+def capture_landscape_fit_warnings():
+    """Collect landscape fit warnings from renders on this thread and its workers."""
+    sink: list[str] = []
+    _FIT_SINK_STACK.append(sink)
+    token = _FIT_SINK.set(sink)
+    try:
+        yield sink
+    finally:
+        _FIT_SINK.reset(token)
+        _FIT_SINK_STACK.pop()
+
+
+def measure_landscape_fit(lesson, theme, code, second=None, durations=None, force: bool = False) -> None:
+    """Paint each beat in memory so a reused slide folder still records fit warnings.
+
+    Nothing is written. Pass durations to include the same staged stills a fresh
+    paint would write. The faces are the ones that paint would draw.
+    """
+    import slides
+
+    theme = theme or load_theme(None)
+    beats = lesson.get("beats") or []
+    n = len(beats)
+    for i, beat in enumerate(beats, start=1):
+        if str(beat.get("visual") or "") == "animated":
+            continue
+        slides.render_beat(beat, lesson, i, n, lang_labels=code, theme=theme, second_lang=second)
+        if durations is None:
+            continue
+        dur = float(durations[i - 1]) if i - 1 < len(durations) else float(beat.get("seconds") or 20)
+        plan = slides.stage_plan(beat, dur, force=force)
+        if plan == [0]:
+            continue
+        for st in plan:
+            slides.render_beat(
+                beat, lesson, i, n, lang_labels=code, theme=theme,
+                stage=st, second_lang=second,
+            )

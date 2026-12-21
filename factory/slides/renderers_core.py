@@ -1,0 +1,1004 @@
+"""Core text, card, step, formula, example, and takeaway renderers."""
+
+from __future__ import annotations
+
+import re
+
+from glyphs import (
+    is_cjk,
+    sanitize,
+)
+from langs import field_native
+from slides import typography
+
+from slides.spec import (
+    DUAL,
+    SCALE,
+    W,
+    _FOCUS,
+)
+from slides.fit import _record_landscape_fit
+from slides.typography import (
+    _block_layout,
+    _body_bold,
+    _body_cap,
+    _center,
+    _font,
+    _line_factor,
+    _paint_block,
+    _shared_layouts,
+    _split_pair,
+    _tight_height,
+    draw_mixed,
+    field2,
+    fit_font,
+    font_for,
+    mixed_length,
+    same_math,
+    wrap,
+)
+from slides.canvas import (
+    _active_outline,
+    _blend,
+    _content_bottom,
+    _dim_ink,
+    _fill_h,
+    _legacy_reveal,
+    _paint_title_kicker,
+    _pair_reveal,
+    _panel,
+    _show,
+    _tag,
+    _title_card_top,
+    resolve_kicker,
+)
+
+
+
+def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
+    title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
+    primary, secondary = _split_pair(title)
+    max_w = W - 200
+    kicker = resolve_kicker(beat, code)
+    if second:
+        other = resolve_kicker(beat, second)
+        if other and other != kicker:
+            kicker = f"{kicker}  {other}" if kicker else other
+    kicker_label = ""
+    ksize = 0
+    if kicker:
+        kicker_label = kicker.upper() if kicker.isascii() else kicker
+        ksize = 26 if len(kicker_label) > 16 else 32
+    # Measure the block, then center it vertically on the slide.
+    if secondary:
+        # One line as large as 140 / 64 when it fits; otherwise the old two-line fit.
+        pf = fit_font(draw, primary, 140, max_w, True, 100, 1, role="hook_bilingual")
+        if len(wrap(draw, primary, pf, max_w, True) or [primary]) > 1 or mixed_length(draw, primary, int(getattr(pf, "size", 100)), True) > max_w:
+            pf = fit_font(draw, primary, DUAL["hook"][0], max_w, True, 64, 2, role="hook_bilingual")
+        main = int(getattr(pf, "size", 100) or 100)
+        p_lines = wrap(draw, primary, pf, max_w, True) or [primary]
+        sub_cap = max(DUAL["hook"][1], min(64, int(main * 0.46)))
+        sf = fit_font(draw, secondary, sub_cap, max_w, False, 40, 1, role="hook_sub")
+        if mixed_length(draw, secondary, int(getattr(sf, "size", 40)), False) > max_w:
+            sf = fit_font(draw, secondary, DUAL["hook"][1], max_w, False, 32, 2, role="hook_sub")
+        sub = int(getattr(sf, "size", 40) or 40)
+        s_lines = wrap(draw, secondary, sf, max_w, False) or [secondary]
+        block = 0
+        kicker_gap = 78 if kicker_label == "小一" else 56
+        if kicker_label:
+            block += kicker_gap
+        block += int(main * max(1.08, _line_factor(primary) - 0.08)) * len(p_lines) + 16
+        block += int(sub * 1.06) * len(s_lines)
+        block += 36  # gold bar
+        top = _title_card_top(block)
+        if kicker_label:
+            _paint_title_kicker(draw, kicker_label, ksize, top, theme["muted"])
+            top += kicker_gap
+        for ln in p_lines:
+            tw = mixed_length(draw, ln, main, True)
+            draw_mixed(draw, ((W - tw) / 2, top), ln, main, theme["navy"], True)
+            top += int(main * max(1.08, _line_factor(ln) - 0.08))
+        top += 16
+        for ln in s_lines:
+            tw = mixed_length(draw, ln, sub, False)
+            draw_mixed(draw, ((W - tw) / 2, top), ln, sub, theme["muted"], False)
+            top += int(sub * 1.06)
+    else:
+        font = fit_font(draw, primary, SCALE["hook"], max_w, True, 88, 3, role="hook")
+        size = int(getattr(font, "size", SCALE["hook"]) or SCALE["hook"])
+        lines = wrap(draw, primary, font, max_w, True) or [primary]
+        block = 0
+        kicker_gap = 78 if kicker_label == "小一" else 56
+        if kicker_label:
+            block += kicker_gap
+        block += int(size * 1.08) * len(lines)
+        block += 36  # gold bar
+        top = _title_card_top(block)
+        if kicker_label:
+            _paint_title_kicker(draw, kicker_label, ksize, top, theme["muted"])
+            top += kicker_gap
+        for ln in lines:
+            tw = mixed_length(draw, ln, size, True)
+            draw_mixed(draw, ((W - tw) / 2, top), ln, size, theme["navy"], True)
+            top += int(size * 1.08)
+    draw.rectangle([(W - 140) / 2, top + 18, (W + 140) / 2, top + 26], fill=theme["gold"])
+
+
+
+def _formula_lines(text: str) -> list[str]:
+    """Stack a pair of equations. Do not wrap one fence onto the next."""
+    raw = sanitize(text or "").strip()
+    if not raw:
+        return []
+    if "\n" in raw:
+        return [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    for sep in ("；", ";"):
+        if sep not in raw:
+            continue
+        parts = [part.strip(" ;；") for part in raw.split(sep)]
+        parts = [part for part in parts if part]
+        if len(parts) >= 2 and all("=" in part for part in parts):
+            return parts
+    return [raw]
+
+
+def _paint_formula_lines(draw, box, lines: list[str], fill, sub_lines=None, sub_fill=None) -> None:
+    """Stack equation lines, wrapped to the panel. Optional second-language lines sit
+    below in a smaller face, so a bilingual card never runs off the panel."""
+    x0, y0, x1, y1 = box
+    max_w = max(40, int(x1 - x0))
+    box_h = max(40, int(y1 - y0))
+    sub_lines = [ln for ln in (sub_lines or []) if ln]
+    sub_fill = sub_fill or fill
+    gap = 18
+    size = 80 if not sub_lines else 68
+    floor = 26
+
+    def layout(sz):
+        ssz = max(20, int(sz * 0.62))
+        pw = [wrap(draw, ln, font_for(ln, sz, True), max_w, True) or [ln] for ln in lines]
+        sw = [wrap(draw, ln, font_for(ln, ssz, False), max_w, False) or [ln] for ln in sub_lines]
+        p_rows = [r for grp in pw for r in grp]
+        s_rows = [r for grp in sw for r in grp]
+        widest = max([mixed_length(draw, r, sz, True) for r in p_rows] + [mixed_length(draw, r, ssz, False) for r in s_rows] + [0])
+        h = int(sz * 1.22) * len(p_rows) + gap * max(0, len(lines) - 1)
+        if s_rows:
+            h += 20 + int(ssz * 1.25) * len(s_rows) + gap // 2 * max(0, len(sub_lines) - 1)
+        return ssz, p_rows, s_rows, h, widest
+
+    while True:
+        ssz, p_rows, s_rows, total, widest = layout(size)
+        if (total <= box_h and widest <= max_w) or size <= floor:
+            break
+        size -= 2
+    _record_landscape_fit("formula", size)
+    ty = y0 + max(0, (box_h - total) / 2)
+    for ln in p_rows:
+        tw = mixed_length(draw, ln, size, True)
+        draw_mixed(draw, (x0 + (max_w - tw) / 2, ty), ln, size, fill, True)
+        ty += int(size * 1.22)
+    if s_rows:
+        ty += 20
+        for ln in s_rows:
+            tw = mixed_length(draw, ln, ssz, False)
+            draw_mixed(draw, (x0 + (max_w - tw) / 2, ty), ln, ssz, sub_fill, False)
+            ty += int(ssz * 1.25)
+
+
+def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    body = field_native(beat, "formula", code) or beat.get("formula") or field_native(beat, "title", code) or ""
+    gloss = field_native(beat, "gloss", code) or ""
+    other = field_native(beat, "formula", second) if second else ""
+    if other == body or (other and same_math(body, other)):
+        other = ""
+    gloss_other = field_native(beat, "gloss", second) if second else ""
+    if gloss_other == gloss or (gloss_other and same_math(gloss, gloss_other)):
+        gloss_other = ""
+    box_y = y + 12
+    box_h = _fill_h(box_y, 360)
+    _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
+    tag = {"en": "DEFINITION", "zh": "定义", "zh_hk": "定義"}.get(code, "DEFINITION")
+    if second:
+        ot = {"en": "DEFINITION", "zh": "定义", "zh_hk": "定義"}.get(second)
+        if ot and ot != tag:
+            tag = f"{tag}  {ot}"
+    _tag(draw, 108, box_y + 28, tag, theme)
+    reveal = bool(gloss) and (second or _show(stage, 2))
+    gtxt = (gloss if not (second and gloss_other) else gloss + "\n" + gloss_other) if gloss else ""
+    g_lay = _block_layout(draw, gtxt, W - 240, 150, 40 if gloss_other else 44, 24, 0.7, 2, role="caption") if gtxt else None
+    gloss_band = (g_lay["h"] + 48) if (reveal and g_lay) else 28
+    inner_bottom = box_y + box_h - gloss_band
+    tex, tex2 = localized_tex(beat, code, second)
+    try:
+        from mathtex import looks_like_tex
+    except Exception:
+        looks_like_tex = lambda _s: False  # noqa: E731
+    if not tex and looks_like_tex(body):
+        tex = body
+    if not tex2 and second and other and looks_like_tex(other):
+        tex2 = other
+    painted = False
+    # A two-equation card should stack. One formula_tex line would wrap the pair again.
+    # Judge that on the primary body only: a bilingual pair is not two equations.
+    if len(_formula_lines(body)) >= 2:
+        tex, tex2 = "", ""
+    box = (100, box_y + 70, W - 100, inner_bottom)
+    if _show(stage, 1) and (tex or tex2):
+        try:
+            from mathtex import paste_math
+
+            if tex and tex2:
+                mid = (box[1] + box[3]) // 2
+                painted = paste_math(draw, (box[0], box[1], box[2], mid - 6), tex, theme["bg"], 56)
+                painted = paste_math(draw, (box[0], mid + 6, box[2], box[3]), tex2, theme["bg"], 44) or painted
+            elif tex:
+                # formula_tex is language-neutral; the bilingual card shows it once, as mono does.
+                painted = paste_math(draw, box, tex, theme["bg"], 64)
+        except Exception:
+            painted = False
+    if _show(stage, 1) and body and not painted:
+        lines = _formula_lines(body)
+        sub = _formula_lines(other) if (second and other) else []
+        # Shared trailing arithmetic (e.g. "1,825 / 5 = 365") once on primary;
+        # secondary keeps the word-formula only, in the smaller gold face.
+        if lines and sub:
+            while sub and (sub[-1].strip() == lines[-1].strip() or same_math(sub[-1], lines[-1])):
+                sub = sub[:-1]
+                break
+        if len(lines) >= 2 or sub:
+            _paint_formula_lines(draw, box, lines, theme["bg"], sub_lines=sub, sub_fill=theme["gold"])
+        else:
+            ff = fit_font(draw, body, 84, W - 220, True, 36, 4, max(80, inner_bottom - box_y - 80))
+            _center(draw, box, body, ff, theme["bg"], role="formula")
+    if reveal and g_lay:
+        draw.line([(160, inner_bottom), (W - 160, inner_bottom)], fill=theme["gold"], width=2)
+        _paint_block(draw, (120, inner_bottom + 8, W - 120, box_y + box_h - 16), g_lay, theme["gold"], theme["bg"])
+
+
+def render_two_column(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    left_full = field2(beat, "left", code, second)
+    right_full = field2(beat, "right", code, second)
+    box_y = y + 8
+    avail = max(360, _content_bottom() - box_y)
+    mid = W // 2
+    pad_x = 56
+    inner_w = (mid - 40 - 64) - 2 * pad_x
+    dual = bool(second)
+    cap, floor = (72, 28) if dual else (84, 32)
+    cap = _body_cap(theme, cap, dual)
+    lays, block = _shared_layouts(draw, [left_full, right_full], inner_w, int((avail - 72) * 0.72), cap, floor, 0.62, 3, bold=_body_bold(theme), role="body")
+    panel_h = _tight_height(block, avail, 380, 0.56)
+    top = box_y + int((avail - panel_h) * 0.4)
+    bot = top + panel_h
+    left_on, right_on, vs_on, active = _pair_reveal(stage)
+    legacy = _legacy_reveal()
+    if active == 1 and lays[1]:
+        _active_outline(draw, (64, top, mid - 40, bot), theme)
+    elif active == 2:
+        _active_outline(draw, (mid + 40, top, W - 64, bot), theme)
+    draw.rounded_rectangle([64, top, mid - 40, bot], radius=24, fill=theme["navy"])
+    draw.rounded_rectangle([mid + 40, top, W - 64, bot], radius=24, fill=theme["emerald"])
+    if vs_on or (not legacy and right_on):
+        cy = top + panel_h // 2
+        draw.ellipse([mid - 44, cy - 44, mid + 44, cy + 44], fill=theme["gold"])
+        vf = _font(typography.FONT_LATIN_B, 28)
+        tw = draw.textlength("VS", font=vf)
+        draw.text((mid - tw / 2, cy - 16), "VS", font=vf, fill=theme["navy"])
+    if lays[0] and left_on:
+        _paint_block(draw, (64 + pad_x, top, mid - 40 - pad_x, bot), lays[0], theme["bg"], theme["gold"])
+    if lays[1] and right_on:
+        _paint_block(draw, (mid + 40 + pad_x, top, W - 64 - pad_x, bot), lays[1], theme["white"], theme["bg"])
+    elif lays[1] and not legacy:
+        quiet = _dim_ink(theme["emerald"], theme["white"])
+        _paint_block(draw, (mid + 40 + pad_x, top, W - 64 - pad_x, bot), lays[1], quiet, quiet)
+
+
+def render_takeaway(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    q1 = field2(beat, "q1", code, second)
+    q2 = field2(beat, "q2", code, second)
+    questions = [q for q in (q1, q2) if q]
+    box_y = y + 8
+    gap = 22
+    avail = max(200, _content_bottom() - box_y)
+    k = max(1, len(questions))
+    full = (avail - gap * (k - 1)) // k
+    text_l, text_r = 212, W - 104
+    dual = bool(second)
+    cap, floor = (60, 28) if dual else (68, 32)
+    cap = _body_cap(theme, cap, dual)
+    lays, block = _shared_layouts(draw, questions, text_r - text_l, full - 40, cap, floor, 0.66, 2, bold=_body_bold(theme), role="claim")
+    hbox = _tight_height(block, full, 200, 0.6)
+    total = hbox * k + gap * (k - 1)
+    start = box_y + int((avail - total) * 0.4)
+    fills = (theme["navy"], theme["emerald"])
+    for i, q in enumerate(questions):
+        top = start + i * (hbox + gap)
+        draw.rounded_rectangle([64, top, W - 64, top + hbox], radius=22, fill=fills[i % 2])
+        cy = top + hbox // 2
+        draw.ellipse([100, cy - 44, 188, cy + 44], fill=theme["gold"])
+        nf = _font(typography.FONT_LATIN_B, 36)
+        tw = draw.textlength(str(i + 1), font=nf)
+        draw.text((144 - tw / 2, cy - 22), str(i + 1), font=nf, fill=theme["navy"])
+        first_on, second_on, _verdict, _active = _pair_reveal(stage)
+        on = first_on if i == 0 else second_on
+        if lays[i] and on:
+            _paint_block(draw, (text_l, top, text_r, top + hbox), lays[i], theme["white"], theme["gold"] if i % 2 == 0 else theme["bg"])
+        elif lays[i] and not _legacy_reveal():
+            quiet = _dim_ink(fills[i % 2], theme["white"])
+            _paint_block(draw, (text_l, top, text_r, top + hbox), lays[i], quiet, quiet)
+
+
+def localized_tex(beat, code, second=None):
+    try:
+        from mathtex import tex_field
+        main = tex_field(beat, code)
+        other = tex_field(beat, second) if second else ""
+        if other == main:
+            other = ""
+        return main, other
+    except Exception:
+        return "", ""
+
+
+def render_formula(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    render_definition(draw, beat, code, y, theme, stage=stage, second=second)
+
+
+def _split_dual(text: str) -> tuple[str, str]:
+    raw = sanitize(text or "").strip()
+    if "\n" in raw:
+        a, b = raw.split("\n", 1)
+        return a.strip(), b.strip()
+    return raw, ""
+
+
+def _pair_tag(primary, second, other) -> str:
+    if second and other and other != primary:
+        return f"{primary}  {other}"
+    return primary
+
+
+def _paint_example_card(draw, box, fill, tag, lay, theme, show_body, dim_hidden=False):
+    x0, y0, x1, y1 = box
+    _panel(draw, box, fill, theme)
+    _tag(draw, x0 + 44, y0 + 20, tag, theme)
+    if not lay:
+        return
+    if not show_body:
+        if dim_hidden:
+            quiet = _dim_ink(fill, theme["bg"])
+            _paint_block(draw, (x0 + 44, y0 + 62, x1 - 40, y1 - 22), lay, quiet, quiet, align="left")
+        return
+    _paint_block(draw, (x0 + 44, y0 + 62, x1 - 40, y1 - 22), lay, theme["bg"], theme["gold"], align="left")
+
+
+def render_example(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    setup = field2(beat, "setup", code, second) or field2(beat, "left", code, second)
+    result = field2(beat, "result", code, second) or field2(beat, "right", code, second)
+    tags = {"en": ("SETUP", "RESULT"), "zh": ("设定", "结果"), "zh_hk": ("設定", "結果")}
+    lab_s, lab_r = tags.get(code, tags["en"])
+    other_s, other_r = tags.get(second or "", ("", ""))
+    box_y = y + 8
+    gap = 20
+    avail = max(380, _content_bottom() - box_y)
+    half = max(176, (avail - gap) // 2)
+    inner_w = W - 64 - 40 - (64 + 44)
+    dual = bool(second)
+    cap, floor = (56, 26) if dual else (64, 28)
+    cap = _body_cap(theme, cap, dual)
+    lays, block = _shared_layouts(draw, [setup, result], inner_w, half - 62 - 26, cap, floor, 0.64, 3, bold=_body_bold(theme), role="body")
+    card_h = _tight_height(block, half, 210, 0.62, 62)
+    total = 2 * card_h + gap
+    start = box_y + int((avail - total) * 0.4)
+    setup_on, result_on, _verdict, _active = _pair_reveal(stage)
+    dim = not _legacy_reveal()
+    _paint_example_card(draw, (64, start, W - 64, start + card_h), theme["navy"], _pair_tag(lab_s, second, other_s), lays[0], theme, setup_on, dim)
+    top = start + card_h + gap
+    _paint_example_card(draw, (64, top, W - 64, top + card_h), theme["emerald"], _pair_tag(lab_r, second, other_r), lays[1], theme, result_on, dim)
+
+
+def render_three_column(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    cols = [field2(beat, f"col{i}", code, second) for i in (1, 2, 3)]
+    if not any(cols):
+        cols = [field2(beat, "left", code, second), field2(beat, "mid", code, second), field2(beat, "right", code, second)]
+    box_y = y + 8
+    avail = max(360, _content_bottom() - box_y)
+    gap = 28
+    width = (W - 128 - 2 * gap) // 3
+    inner_w = width - 64
+    dual = bool(second)
+    cap, floor = (56, 26) if dual else (64, 28)
+    cap = _body_cap(theme, cap, dual)
+    lays, block = _shared_layouts(draw, cols, inner_w, avail - 100 - 40, cap, floor, 0.66, 5, bold=_body_bold(theme), role="body")
+    panel_h = _tight_height(block, avail, 400, 0.62, 100)
+    top = box_y + int((avail - panel_h) * 0.4)
+    fills = (theme["navy"], theme["ink"], theme["emerald"])
+    for i, text in enumerate(cols):
+        x0 = 64 + i * (width + gap)
+        draw.rounded_rectangle([x0, top, x0 + width, top + panel_h], radius=20, fill=fills[i % 3])
+        draw.ellipse([x0 + width / 2 - 28, top + 24, x0 + width / 2 + 28, top + 80], fill=theme["gold"])
+        nf = _font(typography.FONT_LATIN_B, SCALE["index"])
+        tw = draw.textlength(str(i + 1), font=nf)
+        draw.text((x0 + width / 2 - tw / 2, top + 38), str(i + 1), font=nf, fill=theme["navy"])
+        if lays[i] and _show(stage, i + 1):
+            _paint_block(draw, (x0 + 32, top + 96, x0 + width - 32, top + panel_h - 28), lays[i], theme["white"], theme["gold"])
+
+
+def render_big_number(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    number = field2(beat, "number", code, second) or field2(beat, "formula", code, second)
+    unit = field2(beat, "unit", code, second)
+    cap = field2(beat, "caption", code, second) or field2(beat, "gloss", code, second)
+    box_y = y + 8
+    box_h = _fill_h(box_y, 360)
+    _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
+    tag = {"en": "KEY NUMBER", "zh": "关键数字", "zh_hk": "關鍵數字"}.get(code, "KEY NUMBER")
+    _tag(draw, 108, box_y + 28, tag, theme)
+    nf = fit_font(draw, number or "", SCALE["number"], W - 240, True, 64, 1)
+    _center(draw, (100, box_y + 80, W - 100, box_y + box_h - 160), number or "", nf, theme["bg"], role="number")
+    if unit:
+        uf = fit_font(draw, unit, SCALE["unit"], W - 240, True, 28, 1)
+        _center(draw, (100, box_y + box_h - 150, W - 100, box_y + box_h - 90), unit, uf, theme["gold"], role="unit")
+    if cap:
+        cf = fit_font(draw, cap, SCALE["caption"], W - 240, False, 24, 2)
+        _center(draw, (100, box_y + box_h - 88, W - 100, box_y + box_h - 24), cap, cf, theme["white"], bold=False, role="caption")
+
+
+STEP_NUM_RE = re.compile(r"^\s*\d{1,2}\s*[.、)）．](?!\d)\s*")
+_EQ_MARKS = set("=≤≥<>÷×√∑∫≈≠±$\\^_")
+
+
+def strip_step_number(text: str) -> str:
+    """Drop a typed '1. ' / '2、' / '3) ' prefix from each language line, since the
+    row badge already shows the number. '0.80 × 5' is left alone."""
+    if not text:
+        return text
+    return "\n".join(STEP_NUM_RE.sub("", ln, count=1) if STEP_NUM_RE.match(ln) and STEP_NUM_RE.sub("", ln, count=1).strip() else ln for ln in str(text).split("\n"))
+
+
+def _looks_equation(text: str) -> bool:
+    return any(ch in _EQ_MARKS for ch in (text or ""))
+
+
+def render_calculation(draw, items, y, theme, stage) -> None:
+    """Four reserved rows. The third row is the result and stays visually stronger.
+
+    Row heights sum to the content area, including leftover pixels on the result,
+    so a later row cannot cross the caption line.
+    """
+    left, right = 96, W - 96
+    top = y + 12
+    gap = 14
+    weights = (1.0, 1.0, 1.55, 1.0)
+    room = _content_bottom() - top
+    space = room - gap * (len(items) - 1)
+    if space < 48 * len(items):
+        gap = 8
+        space = max(48 * len(items), room - gap * (len(items) - 1))
+    total_w = sum(weights)
+    heights = [int(space * weight / total_w) for weight in weights]
+    heights[2] += space - sum(heights)
+    for i, ((text, _), row_h) in enumerate(zip(items, heights)):
+        box = (left, top, right, top + row_h)
+        result = i == 2
+        if not _show(stage, i + 1):
+            draw.rounded_rectangle(box, radius=18, outline=theme["wash2"], width=3)
+        else:
+            fill = theme["navy"] if result else theme["wash"]
+            ink = theme["white"] if result else theme["navy"]
+            draw.rounded_rectangle(box, radius=18, fill=fill)
+            if result:
+                draw.rounded_rectangle(
+                    (left + 14, top + 14, left + 24, top + row_h - 14),
+                    radius=4,
+                    fill=theme["gold"],
+                )
+            shown = strip_step_number(text)
+            layout = _block_layout(
+                draw, shown, right - left - 88, max(36, row_h - 20),
+                64 if result else 46, 24, 0.68, 2, 1, role="body",
+            )
+            if layout:
+                _paint_block(
+                    draw, (left + 40, top + 6, right - 28, top + row_h - 6),
+                    layout, ink, theme["gold"] if result else theme["ink"],
+                )
+        top += row_h + gap
+
+
+def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    items = []
+    for i in range(1, 7):
+        text = field2(beat, f"step{i}", code, second)
+        ex = field2(beat, f"ex{i}", code, second)
+        if text:
+            items.append((text, ex))
+    layout_name = str(beat.get("layout") or "").strip().lower()
+    if layout_name == "calculation" and len(items) == 4:
+        render_calculation(draw, items, y, theme, stage)
+        return
+    as_rows = layout_name in ("rows", "stack")
+    if len(items) <= 3 and not as_rows:
+        steps = [text for text, _ex in items] + [""] * (3 - len(items))
+        box_y = y + 8
+        box_h = _fill_h(box_y, 360)
+        gap = 28
+        width = (W - 128 - 2 * gap) // 3
+        fills = (theme["navy"], theme.get("panel") or theme["navy"], theme["emerald"])
+        fonts = [fit_font(draw, t, SCALE["claim"], width - 48, True, 28, 5, box_h - 60) if t else None for t in steps]
+        for i, text in enumerate(steps):
+            x0 = 64 + i * (width + gap)
+            draw.rounded_rectangle([x0, box_y, x0 + width, box_y + box_h], radius=20, fill=fills[i % 3])
+            draw.rectangle([x0, box_y, x0 + 14, box_y + box_h], fill=theme["gold"])
+            if text and _show(stage, i + 1):
+                _center(draw, (x0 + 28, box_y + 36, x0 + width - 20, box_y + box_h - 24), text, fonts[i], theme["white"], role="claim")
+        return
+    box_y = y + 8
+    box_h = _fill_h(box_y, 360)
+    _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
+    # Each row has a number badge: a typed "1." in the text would repeat it.
+    items = [(strip_step_number(text), strip_step_number(ex) if ex else ex) for text, ex in items]
+    # Rows of equations stay centred; rows of sentences read from the left.
+    centre_rows = as_rows and all(_looks_equation(_split_pair(t)[0]) for t, _e in items if t)
+    gap = 12
+    row_h = (box_h - 28 - gap * (len(items) - 1)) // len(items)
+    bd = max(22, min(30, row_h // 4))
+    text_x = 100 + 2 * bd + 28
+    max_w = W - 88 - text_x - 28
+    any_second = any(_split_pair(t)[1] for t, _e in items)
+    any_ex = any(e for _t, e in items)
+    # Size the text to the row, not a fixed 28 px: about 48/34 px on a five-row bilingual stack.
+    budget = row_h - 16
+    if any_second:
+        base = int((budget - 4) / (1.18 + 0.72 * 1.08 + (0.62 * 1.1 if any_ex else 0)))
+    else:
+        base = int(budget / (1.08 + (0.62 * 1.1 if any_ex else 0)))
+    base = max(24, min(60 if not any_second else 56, base)) if not as_rows else max(24, min(80 if not any_second else 70, base))
+    base = max(24, min(base, _body_cap(theme, base, any_second)))
+    body_bold = _body_bold(theme)
+    for i, (text, ex) in enumerate(items):
+        y0 = box_y + 14 + i * (row_h + gap)
+        show = _show(stage, i + 1)
+        fill = theme["gold"] if show and stage not in (None, 0) and int(stage) == i + 1 else theme.get("panel") or theme["navy"]
+        ink = theme["navy"] if fill == theme["gold"] else theme["white"]
+        draw.rounded_rectangle([88, y0, W - 88, y0 + row_h], radius=16, fill=fill)
+        badge = str(i + 1)
+        draw.ellipse([100, y0 + row_h / 2 - bd, 100 + 2 * bd, y0 + row_h / 2 + bd], fill=theme["gold"] if fill != theme["gold"] else theme["navy"])
+        bf = fit_font(draw, badge, int(bd * 1.25), int(bd * 1.6), True, 20, 1)
+        _center(draw, (100, y0 + row_h / 2 - bd, 100 + 2 * bd, y0 + row_h / 2 + bd), badge, bf, theme["navy"] if fill != theme["gold"] else theme["gold"])
+        if show and text:
+            primary, secondary = _split_pair(text)
+            ex_primary, ex_secondary = _split_pair(ex or "")
+            second_ink = theme["gold"] if fill != theme["gold"] else theme["white"]
+            p_sz = base
+            while p_sz > 24 and mixed_length(draw, primary, p_sz, body_bold) > max_w:
+                p_sz -= 2
+            _record_landscape_fit("claim", p_sz)
+            s_sz = max(20, int(base * 0.72))
+            while secondary and s_sz > 18 and mixed_length(draw, secondary, s_sz, False) > max_w:
+                s_sz -= 2
+            e_sz = max(18, int(base * 0.55))
+            p_lh = int(p_sz * (1.18 if any(is_cjk(c) for c in primary) else 1.06))
+            block = p_lh
+            if secondary:
+                block += 4 + int(s_sz * 1.08)
+            if ex_primary:
+                block += 6 + int(e_sz * 1.1)
+            ty = y0 + max(6, (row_h - block) / 2)
+            tx = text_x
+            if centre_rows:
+                # short rows (an equation each): centre the block in the row
+                bw_ = max(mixed_length(draw, primary, p_sz, body_bold), mixed_length(draw, secondary, s_sz, False) if secondary else 0)
+                tx = max(text_x, (text_x + max_w + text_x) / 2 - bw_ / 2 - (text_x - 100) / 2)
+            draw_mixed(draw, (tx, ty), primary, p_sz, ink, body_bold)
+            ty += p_lh
+            if secondary:
+                ty += 4
+                draw_mixed(draw, (tx, ty), secondary, s_sz, second_ink, False)
+                ty += int(s_sz * 1.08)
+            if ex_primary:
+                ty += 6
+                line = ex_primary if not ex_secondary else f"{ex_primary}  ·  {ex_secondary}"
+                draw_mixed(draw, (text_x, ty), line, e_sz, second_ink, False)
+
+
+def _draw_pair_line(draw, xy, text, size, fill, second_fill, bold=True, max_w=900) -> int:
+    """Draw a bilingual field. Second language sits under the first, in its own colour."""
+    x, y = xy
+    primary, secondary = _split_pair(text)
+    if not primary and not secondary:
+        return y
+    main = size
+    draw_mixed(draw, (x, y), primary, main, fill, bold)
+    y += int(main * 1.05)
+    if secondary:
+        sub = max(16, int(size * 0.72))
+        y += 4
+        draw_mixed(draw, (x, y), secondary, sub, second_fill, False)
+        y += int(sub * 1.05)
+    return y
+
+
+def _cell_lit(highlight: str, key: str, row: int, col: int) -> bool:
+    """Gold a cell, a whole row (row1), a whole column (col2), or the grid (all)."""
+    h = (highlight or "").strip().lower()
+    if not h:
+        return False
+    if h in {"all", "*"}:
+        return True
+    if h == key:
+        return True
+    if h == f"row{row}":
+        return True
+    if h == f"col{col}":
+        return True
+    return False
+
+
+def _matrix_highlight(beat: dict, stage) -> str:
+    """Gold cell for this still. highlight_sN wins; else list; else single key."""
+    if stage not in (None, 0):
+        raw = beat.get(f"highlight_s{int(stage)}") or beat.get(f"highlight{int(stage)}")
+        if raw:
+            return str(raw).strip().lower()
+    if stage in (None, 0):
+        for n in (3, 2, 1):
+            raw = beat.get(f"highlight_s{n}") or beat.get(f"highlight{n}")
+            if raw:
+                return str(raw).strip().lower()
+    raw = beat.get("highlight")
+    if isinstance(raw, (list, tuple)):
+        keys = [str(x).strip().lower() for x in raw if x]
+        if not keys:
+            return ""
+        if stage in (None, 0):
+            return keys[-1]
+        return keys[min(max(int(stage) - 1, 0), len(keys) - 1)]
+    key = str(raw or "").strip().lower()
+    if not key:
+        return ""
+    if stage in (None, 0) or int(stage) >= 4:
+        return key
+    return ""
+
+
+def render_payoff_matrix(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    box_y = y + 8
+    box_h = _fill_h(box_y, 360)
+    _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
+    tag = {"en": "PAYOFFS", "zh": "报酬", "zh_hk": "報酬"}.get(code, "PAYOFFS")
+    if second:
+        other = {"en": "PAYOFFS", "zh": "报酬", "zh_hk": "報酬"}.get(second)
+        if other and other != tag:
+            tag = f"{tag}  {other}"
+    _tag(draw, 108, box_y + 22, tag, theme)
+    row_p = field2(beat, "row_player", code, second) or "Row"
+    col_p = field2(beat, "col_player", code, second) or "Col"
+    r1 = field2(beat, "row1", code, second) or "High"
+    r2 = field2(beat, "row2", code, second) or "Low"
+    c1 = field2(beat, "col1", code, second) or "High"
+    c2 = field2(beat, "col2", code, second) or "Low"
+    cells = [
+        [field2(beat, "c11", code, second), field2(beat, "c12", code, second)],
+        [field2(beat, "c21", code, second), field2(beat, "c22", code, second)],
+    ]
+    highlight = _matrix_highlight(beat, stage)
+    gutter, label_w = 18, 200
+    grid_top = box_y + 118
+    grid_left = 64 + label_w
+    grid_w = W - 64 - 36 - grid_left
+    grid_h = box_y + box_h - 24 - grid_top
+    cw = (grid_w - gutter) // 2
+    ch = (grid_h - gutter) // 2
+    tw = mixed_length(draw, col_p, 24, True)
+    draw_mixed(draw, (grid_left + (grid_w - tw) / 2, box_y + 48), col_p, 24, theme["gold"], True)
+    for j, lab in enumerate((c1, c2)):
+        x0 = grid_left + j * (cw + gutter)
+        tw = mixed_length(draw, lab, 26, True)
+        draw_mixed(draw, (x0 + (cw - tw) / 2, grid_top - 40), lab, 26, theme["bg"], True)
+    tw = mixed_length(draw, row_p, 22, True)
+    draw_mixed(draw, (80 + (label_w - 28 - tw) / 2, box_y + 48), row_p, 22, theme["gold"], True)
+    for i, lab in enumerate((r1, r2)):
+        y0 = grid_top + i * (ch + gutter)
+        tw = mixed_length(draw, lab, 28, True)
+        draw_mixed(draw, (80 + (label_w - 28 - tw) / 2, y0 + ch / 2 - 16), lab, 28, theme["bg"], True)
+    white = theme.get("white") or (247, 244, 238)
+    for i in range(2):
+        for j in range(2):
+            x0 = grid_left + j * (cw + gutter)
+            y0 = grid_top + i * (ch + gutter)
+            key = f"c{i + 1}{j + 1}"
+            fill = theme["gold"] if highlight == key else white
+            ink = theme["navy"] if fill != theme["gold"] else theme["navy"]
+            draw.rounded_rectangle([x0, y0, x0 + cw, y0 + ch], radius=18, fill=fill)
+            show = True
+            if stage not in (None, 0):
+                if stage <= 2:
+                    show = False
+                elif stage == 3:
+                    show = i == 0 and j == 0
+            val = cells[i][j] or ""
+            if show and val:
+                vf = fit_font(draw, val, 56, cw - 40, True, 28, 2, ch - 36)
+                _center(draw, (x0 + 16, y0 + 12, x0 + cw - 16, y0 + ch - 12), val, vf, ink)
+
+
+def _grid_dims(beat: dict) -> tuple[int, int]:
+    try:
+        rows = int(beat.get("rows") or 2)
+    except (TypeError, ValueError):
+        rows = 2
+    try:
+        cols = int(beat.get("cols") or 2)
+    except (TypeError, ValueError):
+        cols = 2
+    return max(2, min(rows, 4)), max(2, min(cols, 3))
+
+
+def _grid_band_text(beat, code, second) -> list[str]:
+    """Footer, stamp, and staged captions. The grid must clear the tallest one."""
+    texts = []
+    for stem in ("footer", "note", "stamp"):
+        text = field2(beat, stem, code, second)
+        if text:
+            texts.append(text)
+    for n in (1, 2, 3):
+        for stem in (f"caption_s{n}", f"footer_s{n}"):
+            text = field2(beat, stem, code, second)
+            if text:
+                texts.append(text)
+    return texts
+
+
+def _grid_foot(beat, code, second, rows: int, cols: int) -> int:
+    texts = _grid_band_text(beat, code, second)
+    cells = rows * cols
+    if not texts:
+        return 36 if cells >= 6 else 20
+    bilingual = any("\n" in text for text in texts)
+    foot = 112 if bilingual else 72
+    if cells >= 6:
+        foot += 20
+    return foot
+
+
+def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    """2x2 or 2x3 labeled grid. Stages: labels, cells, highlight+footer."""
+    rows, cols = _grid_dims(beat)
+    box_y = y + 8
+    box_h = _fill_h(box_y, 360)
+    _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
+    tag = {"en": "TABLE", "zh": "对照表", "zh_hk": "對照表"}.get(code, "TABLE")
+    if second:
+        other = {"en": "TABLE", "zh": "对照表", "zh_hk": "對照表"}.get(second)
+        if other and other != tag:
+            tag = f"{tag}  {other}"
+    _tag(draw, 108, box_y + 18, tag, theme)
+    footer = field2(beat, "footer", code, second) or field2(beat, "note", code, second)
+    stamp = field2(beat, "stamp", code, second)
+    highlight = _matrix_highlight(beat, stage)
+    label_w = 180 if rows >= 4 else 210
+    head_h = 36 if rows >= 4 else 46
+    grid_top = box_y + 64
+    grid_left = 64 + label_w
+    grid_right = W - 88
+    foot = _grid_foot(beat, code, second, rows, cols)
+    grid_bottom = box_y + box_h - foot
+    gutter = 10 if rows >= 4 else 14
+    cw = max(120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
+    heads = [field2(beat, f"col{j + 1}", code, second) or "" for j in range(cols)]
+    if any(_split_pair(h)[1] for h in heads):
+        head_h = 76 if rows < 4 else 64
+    avail = grid_bottom - grid_top - head_h - gutter * (rows - 1)
+    ch = max(56, avail // rows)
+    if ch > 220:
+        ch = 220
+        block = head_h + rows * ch + gutter * (rows - 1)
+        grid_top += max(0, (grid_bottom - grid_top - block) // 2)
+    white = theme.get("white") or (247, 244, 238)
+    for j, lab in enumerate(heads):
+        x0 = grid_left + j * (cw + gutter)
+        if lab:
+            hl = _block_layout(draw, lab, cw - 8, head_h - 8, 28 if rows < 4 else 24, 16, 0.78, 1, 1)
+            _paint_block(draw, (x0, grid_top + 4, x0 + cw, grid_top + head_h - 4), hl, theme["gold"], theme["bg"], valign="top")
+    for i in range(rows):
+        lab = field2(beat, f"row{i + 1}", code, second) or ""
+        y0 = grid_top + head_h + i * (ch + gutter)
+        if lab:
+            lf = fit_font(draw, lab, 26, label_w - 40, True, 18, 2, ch - 16)
+            _center(draw, (80, y0, 64 + label_w - 16, y0 + ch), lab, lf, theme["bg"])
+        for j in range(cols):
+            x0 = grid_left + j * (cw + gutter)
+            key = f"c{i + 1}{j + 1}"
+            val = field2(beat, key, code, second) or beat.get(key) or ""
+            val = str(val).strip()
+            lit = bool(highlight) and _cell_lit(highlight, key, i + 1, j + 1)
+            reveal = str(beat.get("reveal") or "").strip().lower()
+            show_val = _show(stage, 2)
+            if reveal in {"cols", "col", "columns"} and stage not in (None, 0):
+                show_val = int(stage) >= j + 2
+            _paint_cell(
+                draw, (x0, y0, x0 + cw, y0 + ch), val, theme,
+                lit=lit, fmt=_cell_fmt(beat, key), show=show_val,
+            )
+    caption = footer
+    if stage not in (None, 0):
+        caption = field2(beat, f"caption_s{int(stage)}", code, second) or field2(beat, f"footer_s{int(stage)}", code, second) or footer
+    band_top = grid_bottom + 8
+    band_bottom = box_y + box_h - 12
+    if stamp and (stage in (None, 0) or _show(stage, 3)):
+        sf = fit_font(draw, stamp, 26, W - 220, True, 18, 1)
+        _center(draw, (100, band_top, W - 100, band_top + 32), stamp, sf, theme["gold"])
+        band_top += 34
+    if caption and (stage in (None, 0) or _show(stage, 1)):
+        ff = fit_font(draw, caption, 28, W - 220, True, 20, 2)
+        _center(draw, (100, band_top, W - 100, band_bottom), caption, ff, theme["gold"])
+
+
+
+def _series_tag(beat, code, second) -> str:
+    """Panel tag from tag_* only. The kicker pill already names the card, so no
+    default tag is painted (the old fixed FIVE DAYS / 五日 is gone)."""
+    tag = field2(beat, "tag", code, second)
+    if not tag:
+        return ""
+    p, s2 = _split_pair(tag)
+    p = p.upper() if p.isascii() else p
+    s2 = s2.upper() if s2 and s2.isascii() else s2
+    return f"{p}  {s2}" if s2 else p
+
+
+def _series_rows(beat, code, second, cols: int) -> int:
+    """Hide row 2 when it has no label and no values."""
+    if str(beat.get("rows") or "").strip() == "1":
+        return 1
+    if field2(beat, "row2", code, second):
+        return 2
+    for j in range(cols):
+        key = f"c2{j + 1}"
+        if str(field2(beat, key, code, second) or beat.get(key) or "").strip():
+            return 2
+    return 1
+
+
+def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    """Up to two rows across up to six days.
+
+    Default: stage 2 fills row 1, stage 3 fills row 2 and the footer.
+    reveal: cells fills row 1 one cell at a time during stage 1, so a
+    spoken count is on the card while it is being named.
+    """
+    try:
+        cols = int(beat.get("cols") or 5)
+    except (TypeError, ValueError):
+        cols = 5
+    cols = max(2, min(cols, 6))
+    rows = _series_rows(beat, code, second, cols)
+    reveal_mode = str(beat.get("reveal") or "").strip().lower()
+    reveal = reveal_mode == "cells"
+    row_cells = reveal_mode == "row_cells"
+    first_row = reveal_mode == "first_row"
+    shown = cols
+    if (reveal or row_cells) and stage not in (None, 0):
+        shown = min(cols, max(1, int(stage)))
+    box_y = y + 8
+    box_h = _fill_h(box_y, 360)
+    _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
+    tag = _series_tag(beat, code, second)
+    if tag:
+        _tag(draw, 108, box_y + 18, tag, theme)
+    footer = field2(beat, "footer", code, second) or field2(beat, "note", code, second)
+    heads = [field2(beat, f"col{j + 1}", code, second) or f"{j + 1}" for j in range(cols)]
+    dual_head = any(_split_pair(h)[1] for h in heads)
+    row_labels = [field2(beat, f"row{i + 1}", code, second) or "" for i in range(rows)]
+    # Label column wide enough for the label at a readable size (36 / 26), capped.
+    need = 0
+    for r in row_labels:
+        p, s2 = _split_pair(r)
+        need = max(need, mixed_length(draw, p, 34, True), mixed_length(draw, s2, 25, False) if s2 else 0)
+    label_w = int(max(170, min(300, need + 44)))
+    head_h = 86 if dual_head else 52
+    grid_top = box_y + 66
+    grid_left = 64 + label_w
+    grid_right = W - 88
+    foot = (112 if "\n" in (footer or "") else 84) if footer else 36
+    grid_bottom = box_y + box_h - foot
+    gutter = 12
+    cw = max(110, (grid_right - grid_left - gutter * (cols - 1)) // cols)
+    avail = grid_bottom - grid_top - head_h - gutter
+    ch = max(72, avail // 2 - gutter // 2)
+    if rows == 1:
+        # One row: a slightly taller cell, and the header + row block centred between
+        # the tag and the footer, so there is no empty band above the footer.
+        ch = min(int(ch * 1.25), max(72, avail - 40))
+        grid_top = grid_top + max(0, (grid_bottom - grid_top - head_h - ch) // 2)
+    for j, lab in enumerate(heads):
+        x0 = grid_left + j * (cw + gutter)
+        p, s2 = _split_pair(lab)
+        pf = fit_font(draw, p, 32, cw - 8, True, 18, 1)
+        psz = int(getattr(pf, "size", 32) or 32)
+        tw = mixed_length(draw, p, psz, True)
+        draw_mixed(draw, (x0 + max(0, (cw - tw) / 2), grid_top + 4), p, psz, theme["gold"], True)
+        if s2:
+            sf = fit_font(draw, s2, 25, cw - 8, False, 16, 1)
+            ssz = int(getattr(sf, "size", 25) or 25)
+            tw = mixed_length(draw, s2, ssz, False)
+            draw_mixed(draw, (x0 + max(0, (cw - tw) / 2), grid_top + 8 + int(psz * 1.28)), s2, ssz, theme["bg"], False)
+    for i in range(rows):
+        lab = row_labels[i]
+        y0 = grid_top + head_h + i * (ch + gutter)
+        if lab:
+            ll = _block_layout(draw, lab, label_w - 40, ch - 12, 36, 20, 0.72, 2)
+            _paint_block(draw, (84, y0, 64 + label_w - 12, y0 + ch), ll, theme["bg"], theme["gold"])
+        for j in range(cols):
+            x0 = grid_left + j * (cw + gutter)
+            key = f"c{i + 1}{j + 1}"
+            val = str(field2(beat, key, code, second) or beat.get(key) or "").strip()
+            if row_cells:
+                show_val = i == 0 and (stage in (None, 0) or j < shown)
+            elif first_row and stage not in (None, 0):
+                show_val = i == 0 or _show(stage, 3)
+            elif reveal and stage not in (None, 0):
+                if i == 0:
+                    show_val = j < shown or int(stage) > cols
+                else:
+                    show_val = int(stage) > cols + 1
+            else:
+                show_val = stage in (None, 0) or _show(stage, i + 2)
+            box = (x0, y0, x0 + cw, y0 + ch)
+            if not show_val and (row_cells or first_row or _FOCUS.get()):
+                _dim_series_cell(draw, box, theme)
+            else:
+                _paint_cell(draw, box, val, theme, show=show_val)
+    if row_cells:
+        foot_on = False
+    elif first_row:
+        foot_on = stage in (None, 0) or _show(stage, 2)
+    else:
+        foot_on = stage in (None, 0) or (reveal and stage not in (None, 0) and int(stage) > cols + 1) or (not reveal and _show(stage, 3))
+    if footer and foot_on:
+        fl = _block_layout(draw, footer, W - 240, box_y + box_h - 12 - grid_bottom - 8, 38, 20, 0.66, 1, 1)
+        _paint_block(draw, (100, grid_bottom + 8, W - 100, box_y + box_h - 12), fl, theme["gold"], theme["bg"])
+
+
+def _cell_fmt(beat: dict, key: str) -> str:
+    """blank, mark, or quiet. Per-cell c11_fmt wins; else fmts: c21=blank, c13=mark."""
+    direct = str(beat.get(f"{key}_fmt") or "").strip().lower()
+    if direct:
+        return direct
+    raw = str(beat.get("fmts") or beat.get("cell_fmt") or "")
+    for part in raw.replace(";", ",").split(","):
+        if "=" not in part:
+            continue
+        name, kind = part.split("=", 1)
+        if name.strip().lower() == key:
+            return kind.strip().lower()
+    return ""
+
+
+def _dim_series_cell(draw, box, theme) -> None:
+    """Placeholder for a value that this stage has not spoken yet."""
+    x0, y0, x1, y1 = box
+    fill = _blend(theme["navy"], theme.get("white") or (247, 244, 238), 0.12)
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=16, fill=fill)
+
+
+def _paint_cell(draw, box, val, theme, lit=False, fmt="", show=True):
+    x0, y0, x1, y1 = box
+    white = theme.get("white") or (247, 244, 238)
+    fill = theme["gold"] if lit else white
+    if fmt == "blank" and not lit:
+        fill = theme.get("wash") or (232, 226, 214)
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=16, fill=fill)
+    if fmt == "mark" and not lit:
+        draw.rounded_rectangle([x0 + 4, y0 + 4, x1 - 4, y1 - 4], radius=12, outline=theme["gold"], width=4)
+    if fmt == "quiet" and not lit:
+        draw.rounded_rectangle([x0 + 3, y0 + 3, x1 - 3, y1 - 3], radius=12, outline=theme["muted"], width=2)
+    if not (val and show):
+        return
+    ink = theme["navy"]
+    if fmt == "blank" and not lit:
+        ink = theme["muted"]
+    if fmt == "quiet" and not lit:
+        ink = theme["muted"]
+    vf = fit_font(draw, val, 48, (x1 - x0) - 28, fmt != "quiet", 22, 2, (y1 - y0) - 24)
+    _center(draw, (x0 + 10, y0 + 8, x1 - 10, y1 - 8), val, vf, ink)

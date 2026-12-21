@@ -60,7 +60,7 @@ def cache_key(
     )
 
 
-def pages_for_animated(beat, text, dur, sub_lang, words, keep_units):
+def pages_for_animated(beat, text, dur, sub_lang, words, keep_units, frame_size=None):
     """Caption cards for an animated beat, one stage per authored step.
 
     This does not use ``stage_plan``. A short line still keeps every step,
@@ -71,7 +71,8 @@ def pages_for_animated(beat, text, dur, sub_lang, words, keep_units):
     n = step_count(beat)
     chunks = stage_scripts(beat, sub_lang, n)
     pages, holds, still_idx, how = pages_for_stages(
-        text, dur, n, chunks=chunks, words=words, keep_units=keep_units
+        text, dur, n, chunks=chunks, words=words, keep_units=keep_units,
+        frame_size=frame_size,
     )
     plan = list(range(1, n + 1))
     return pages, holds, plan, still_idx, how

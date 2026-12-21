@@ -1041,7 +1041,7 @@ def _assemble_lesson(
             stamped: list[Path] = []
             for j, (still, page) in enumerate(zip(stills, pages), start=1):
                 dest = stamp_dir / f"{i:02d}_{beat['id']}_{j:02d}.png"
-                stamp_caption(still, page, dest)
+                stamp_caption(still, page, dest, frame[0], frame[1])
                 stamped.append(dest)
                 _publish_caption_preview(dest, still, out_dir / "preview" / folder, j, len(pages))
             clip = clip_dir / f"{i:02d}_{beat['id']}.mp4"

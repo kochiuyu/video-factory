@@ -22,12 +22,15 @@ from langs import (
 from theme import load_theme
 from slides.spec import (
     H,
-    SCALE,
+    LIVE_SCALE as SCALE,
     W,
     _FOCUS,
     _SLIDE_BEAT,
     _SLIDE_LANG,
     _SLIDE_SECOND,
+    frame_is_portrait,
+    frame_spec_for_lesson,
+    use_frame,
 )
 from slides.typography import (
     _BREAK_AFTER,
@@ -789,8 +792,13 @@ def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
         return top
     y = top
     if primary:
-        cap = 50 if any(is_cjk(ch) for ch in primary) else 56
-        font = fit_font(draw, primary, cap, max_w, bold=True, min_size=32, max_lines=2, role="still_title")
+        if frame_is_portrait():
+            cap = 56 if any(is_cjk(ch) for ch in primary) else 64
+            still_min = 28
+        else:
+            cap = 50 if any(is_cjk(ch) for ch in primary) else 56
+            still_min = 32
+        font = fit_font(draw, primary, cap, max_w, bold=True, min_size=still_min, max_lines=2, role="still_title")
         size = int(getattr(font, "size", cap) or cap)
         lines = (wrap(draw, primary, font, max_w, True) or [sanitize(primary)])[:2]
         line_h = int(size * _line_factor(primary))
@@ -949,9 +957,11 @@ def _whatis_contrast_visible(beat: dict, stage) -> tuple[bool, bool]:
 
 def render_beat(beat, lesson, index, n, lang_labels="en", theme=None, stage=None, second_lang=None):
     theme = theme or load_theme(None)
-    focus = str(lesson.get("slide_style") or "").strip().lower() == "focus"
+    focus = str((lesson or {}).get("slide_style") or "").strip().lower() == "focus"
     token = _FOCUS.set(focus)
     beat_token = lang_token = second_token = None
+    frame_cm = use_frame(frame_spec_for_lesson(lesson))
+    frame_cm.__enter__()
     try:
         if focus:
             theme = {**theme, "focus_layout": True, "blobs": False, "corner": False}
@@ -1013,3 +1023,4 @@ def render_beat(beat, lesson, index, n, lang_labels="en", theme=None, stage=None
         if beat_token is not None:
             _SLIDE_BEAT.reset(beat_token)
         _FOCUS.reset(token)
+        frame_cm.__exit__(None, None, None)

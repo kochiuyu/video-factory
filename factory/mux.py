@@ -703,6 +703,7 @@ def mux_cell(
     out_path: Path,
     fontsdir: str,
     cues: list[tuple[float, float, str]] | None = None,
+    size: tuple[int, int] | None = None,
 ) -> Path:
     """Mux audio onto the silent master and burn captions via PNG overlays.
 
@@ -715,7 +716,11 @@ def mux_cell(
         cues = _parse_srt(srt)
     cap_dir = out_path.parent.parent / "captions" / out_path.stem
     cap_dir.mkdir(parents=True, exist_ok=True)
-    cards = [_caption_card(text, cap_dir / f"{i:02d}.png") for i, (*_, text) in enumerate(cues)]
+    frame_w, frame_h = (1920, 1080) if size is None else (int(size[0]), int(size[1]))
+    cards = [
+        _caption_card(text, cap_dir / f"{i:02d}.png", frame_w, frame_h)
+        for i, (*_, text) in enumerate(cues)
+    ]
     tmp = out_path.with_suffix(".tmp.mp4")
     cmd: list[str] = ["-y", "-i", str(silent), "-i", str(audio)]
     for card in cards:
@@ -759,7 +764,7 @@ def mux_cell(
     return atomic_replace(tmp, out_path)
 
 
-def _caption_card(text: str, dest: Path) -> Path:
+def _caption_card(text: str, dest: Path, frame_w: int = 1920, frame_h: int = 1080) -> Path:
     """Full-frame transparent overlay with a compact caption chip at the bottom."""
     from PIL import Image, ImageDraw
 
@@ -771,9 +776,10 @@ def _caption_card(text: str, dest: Path) -> Path:
     opacity = int(os.environ.get("VF_CAPTION_OPACITY", "72") or 72)
     opacity = max(30, min(90, opacity))
     line_h = max(30, int(size * 1.28))
-    frame_w, frame_h = 1920, 1080
+    frame_w, frame_h = int(frame_w), int(frame_h)
     pad_x, pad_y = CAPTION_PAD_X, CAPTION_VERTICAL_PAD
-    max_pill_w = CAPTION_PILL_MAX
+    # Landscape keeps the factory 1180 px pill. A 1080-wide phone card cannot.
+    max_pill_w = CAPTION_PILL_MAX if frame_w >= 1920 else max(280, min(CAPTION_PILL_MAX, frame_w - 64))
     max_w = max_pill_w - 2 * pad_x
     from slides import draw_mixed, mixed_length
 
@@ -808,7 +814,10 @@ def _caption_card(text: str, dest: Path) -> Path:
         y += line_h
 
     dest.parent.mkdir(parents=True, exist_ok=True)
-    img.save(dest)
+    try:
+        img.save(dest)
+    finally:
+        img.close()
     return dest
 
 
@@ -873,40 +882,72 @@ CLIP_A = [
 ]
 
 
-def stamp_caption(slide: Path, text: str, dest: Path) -> Path:
+def stamp_caption(
+    slide: Path,
+    text: str,
+    dest: Path,
+    frame_w: int | None = None,
+    frame_h: int | None = None,
+) -> Path:
     from PIL import Image
 
     import os
 
     from cache import digest_obj, file_fingerprint, stamp_ok, write_mark
 
-    key = digest_obj(
-        {
-            "slide": file_fingerprint(slide),
-            "text": text,
-            "size": os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT),
-            "align": os.environ.get("VF_CAPTION_ALIGN", "center"),
-            "lines": str(caption_line_count()),
-            "pill": CAPTION_PILL_MAX,
-            "opacity": os.environ.get("VF_CAPTION_OPACITY", "72"),
-            "bar": os.environ.get("VF_CAPTION_BAR", ""),
-            "v": "2026-09-19-mixed-caption",
-        }
-    )
+    if frame_w is None or frame_h is None:
+        with Image.open(slide) as probe:
+            slide_w, slide_h = probe.size
+        frame_w = int(frame_w or slide_w)
+        frame_h = int(frame_h or slide_h)
+    else:
+        frame_w, frame_h = int(frame_w), int(frame_h)
+
+    key_payload = {
+        "slide": file_fingerprint(slide),
+        "text": text,
+        "size": os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT),
+        "align": os.environ.get("VF_CAPTION_ALIGN", "center"),
+        "lines": str(caption_line_count()),
+        "pill": CAPTION_PILL_MAX,
+        "opacity": os.environ.get("VF_CAPTION_OPACITY", "72"),
+        "bar": os.environ.get("VF_CAPTION_BAR", ""),
+        "v": "2026-09-19-mixed-caption",
+    }
+    # Existing 16:9 caption stamps stay unchanged. Portrait cards add the frame.
+    if (frame_w, frame_h) != (1920, 1080):
+        key_payload["frame"] = [frame_w, frame_h]
+    key = digest_obj(key_payload)
     if stamp_ok(dest, key):
         return dest
 
     overlay_path = dest.with_name(dest.stem + "_bar.png")
-    bar = _caption_card(text, overlay_path)
-    base = Image.open(slide).convert("RGBA")
-    overlay = Image.open(bar).convert("RGBA")
-    if overlay.size != base.size:
-        overlay = overlay.resize(base.size)
-    base.alpha_composite(overlay)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    base.convert("RGB").save(dest, "PNG")
-    write_mark(dest, key)
-    return dest
+    bar = _caption_card(text, overlay_path, frame_w, frame_h)
+    opened_slide = Image.open(slide)
+    opened_bar = Image.open(bar)
+    try:
+        base = opened_slide.convert("RGBA")
+        overlay = opened_bar.convert("RGBA")
+    finally:
+        opened_slide.close()
+        opened_bar.close()
+    try:
+        if overlay.size != base.size:
+            resized = overlay.resize(base.size)
+            overlay.close()
+            overlay = resized
+        base.alpha_composite(overlay)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        rgb = base.convert("RGB")
+        try:
+            rgb.save(dest, "PNG")
+        finally:
+            rgb.close()
+        write_mark(dest, key)
+        return dest
+    finally:
+        base.close()
+        overlay.close()
 
 
 def page_speech_weight(page: str) -> float:

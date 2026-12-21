@@ -11,10 +11,11 @@ from pathlib import Path
 from theme import load_theme
 
 from slides.spec import (
-    LANDSCAPE_FLOORS,
     _SLIDE_BEAT,
     _SLIDE_LANG,
     _SLIDE_SECOND,
+    active_frame,
+    frame_is_portrait,
 )
 from slides.stamps import stamp_matches
 
@@ -111,7 +112,8 @@ def _record_landscape_fit(role: str | None, size: int, lang: str | None = None) 
     """Note a landscape face that is under its readable floor. The face is unchanged."""
     if not role:
         return
-    floor = LANDSCAPE_FLOORS.get(role)
+    floors = active_frame().floors
+    floor = floors.get(role)
     if floor is None or int(size) >= int(floor):
         return
     sink = _FIT_SINK.get()
@@ -119,8 +121,9 @@ def _record_landscape_fit(role: str | None, size: int, lang: str | None = None) 
         sink = _FIT_SINK_STACK[-1]
     if sink is None:
         return
+    kind = "portrait fit" if frame_is_portrait() else "landscape fit"
     message = (
-        f"landscape fit: beat={_SLIDE_BEAT.get() or '?'} "
+        f"{kind}: beat={_SLIDE_BEAT.get() or '?'} "
         f"lang={lang or _fit_language(role)} role={role} size={int(size)} "
         f"below readable floor {int(floor)}"
     )

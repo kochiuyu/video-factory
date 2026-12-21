@@ -227,7 +227,7 @@ def _fit_tile(image: Image.Image, width: int = TILE_W) -> Image.Image:
     return image.resize((width, height), Image.Resampling.LANCZOS)
 
 
-def placeholder_tile(label: str, size: tuple[int, int] = (W, H)) -> Image.Image:
+def placeholder_tile(label: str, size: tuple[int, int] = (int(W), int(H))) -> Image.Image:
     image = Image.new("RGB", size, PLACEHOLDER_BG)
     draw = ImageDraw.Draw(image)
     draw.rectangle([0, 0, size[0] - 1, size[1] - 1], outline=(160, 168, 180), width=8)

@@ -17,7 +17,15 @@ import time
 
 from langs import bilingual_pair, label_code, script_langs
 from mux import _caption_card, _caption_letters, caption_pages, stage_scripts
-from slides import lesson_stamp, list_slide_pngs, render_lesson_slides, stamp_matches, write_stamp, write_stage_slides
+from slides import (
+    frame_spec_for_lesson,
+    lesson_stamp,
+    list_slide_pngs,
+    render_lesson_slides,
+    stamp_matches,
+    write_stamp,
+    write_stage_slides,
+)
 
 
 def _preview_workers() -> int:
@@ -30,21 +38,46 @@ def _preview_workers() -> int:
     return max(1, min(n, 4, cpu))
 
 
-def _stamp_caption_frame(slide: Path, page: str, bar_path: Path, dest: Path) -> tuple[Path, str | None]:
+def _stamp_caption_frame(
+    slide: Path,
+    page: str,
+    bar_path: Path,
+    dest: Path,
+    frame_w: int = 1920,
+    frame_h: int = 1080,
+) -> tuple[Path, str | None]:
+    base = overlay = None
     try:
         if not slide.is_file():
             raise FileNotFoundError(slide)
-        bar = _caption_card(page, bar_path)
-        base = Image.open(slide).convert("RGBA")
-        overlay = Image.open(bar).convert("RGBA")
+        bar = _caption_card(page, bar_path, frame_w, frame_h)
+        opened_slide = Image.open(slide)
+        opened_bar = Image.open(bar)
+        try:
+            base = opened_slide.convert("RGBA")
+            overlay = opened_bar.convert("RGBA")
+        finally:
+            opened_slide.close()
+            opened_bar.close()
         if overlay.size != base.size:
-            overlay = overlay.resize(base.size)
+            resized = overlay.resize(base.size)
+            overlay.close()
+            overlay = resized
         base.paste(overlay, (0, 0), overlay)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        base.convert("RGB").save(dest, "PNG")
+        rgb = base.convert("RGB")
+        try:
+            rgb.save(dest, "PNG")
+        finally:
+            rgb.close()
         return dest, None
     except Exception as exc:  # noqa: BLE001
         return dest, f"{type(exc).__name__}: {exc}"
+    finally:
+        if overlay is not None:
+            overlay.close()
+        if base is not None:
+            base.close()
 
 
 def _beat_for_slide(path: Path, beats: list[dict]) -> dict | None:
@@ -71,6 +104,8 @@ def render_caption_previews(
     cells: dict[str, tuple[str, str, str]] | None = None,
 ) -> list[Path]:
     langs = list(langs) if langs else script_langs(lesson)
+    spec = frame_spec_for_lesson(lesson)
+    frame_w, frame_h = spec.width, spec.height
     beats = lesson["beats"]
     written: list[Path] = []
     failures: list[str] = []
@@ -162,7 +197,7 @@ def render_caption_previews(
         for stale in dest_dir.glob("*.png"):
             stale.unlink()
         cap_dir = out_dir / "preview" / "_bars" / lang
-        jobs: list[tuple[Path, str, Path, Path]] = []
+        jobs: list[tuple[Path, str, Path, Path, int, int]] = []
 
         def stage_num(path: Path) -> int:
             m = re.search(r"_s(\d+)$", path.stem)
@@ -190,7 +225,7 @@ def render_caption_previews(
                 pages_all.extend(pages)
                 for i, page in enumerate(pages, start=1):
                     stem = slide.stem if len(pages) == 1 else f"{slide.stem}_c{i}"
-                    jobs.append((slide, page, cap_dir / f"{stem}.png", dest_dir / f"{stem}.png"))
+                    jobs.append((slide, page, cap_dir / f"{stem}.png", dest_dir / f"{stem}.png", frame_w, frame_h))
             expected = "".join(chunks)
             if _caption_letters(expected) != _caption_letters("".join(pages_all)):
                 print(f"preview coverage miss {beat.get('id')} {lang}")

@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from theme import load_theme
 
+from paths import default_worker_jobs
 from slides.staging import (
     slice_durations,
     stage_plan,
@@ -16,11 +17,12 @@ from slides.staging import (
 
 
 def _slide_workers() -> int:
-    raw = os.environ.get("VF_SLIDE_JOBS") or os.environ.get("VF_PREVIEW_JOBS") or os.environ.get("VF_CLIP_JOBS", "3")
+    default = default_worker_jobs()
+    raw = os.environ.get("VF_SLIDE_JOBS") or os.environ.get("VF_PREVIEW_JOBS") or os.environ.get("VF_CLIP_JOBS", default)
     try:
-        n = int(str(raw).strip() or "3")
+        n = int(str(raw).strip() or default)
     except ValueError:
-        n = 3
+        n = int(default)
     return max(1, min(n, 4, os.cpu_count() or 2))
 
 
@@ -58,6 +60,7 @@ def _paint_one(args):
     import slides
 
     beat, lesson, index, n, lang, theme, path, stage, second = args
+    img = None
     try:
         img = slides.render_beat(beat, lesson, index, n, lang_labels=lang, theme=theme, stage=stage, second_lang=second)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -65,6 +68,9 @@ def _paint_one(args):
         return path, None
     except Exception as exc:
         return path, f"{type(exc).__name__}: {exc}"
+    finally:
+        if img is not None:
+            img.close()
 
 
 def render_lesson_slides(lesson, dest: Path, label_lang="en", theme=None, second_lang=None) -> list[Path]:

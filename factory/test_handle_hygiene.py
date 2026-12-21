@@ -1,0 +1,278 @@
+"""Windows-safe handle cleanup, probe timeouts, and worker defaults."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import warnings
+from pathlib import Path
+from unittest.mock import patch
+
+import yaml
+from PIL import Image
+
+import build
+import cover
+import ff
+import glyphs
+import paths
+from preview import _preview_workers
+from slides.fit import measure_landscape_fit
+from slides.pipeline import _paint_one, _slide_workers
+from theme import load_theme
+
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
+
+LESSON = {
+    "id": "HYGIENE-SLIDE",
+    "title_en": "Mean",
+    "title_zh": "均值",
+    "beats": [{
+        "id": "hook",
+        "visual": "title_card",
+        "seconds": 8,
+        "kicker_en": "STAT",
+        "title_en": "What the mean keeps",
+        "title_zh": "平均数留下什么",
+        "en": "The mean is a balance point.",
+        "zh": "平均数是平衡点。",
+    }],
+}
+
+
+def _closed(image: Image.Image) -> bool:
+    try:
+        image.load()
+    except ValueError:
+        return True
+    return False
+
+
+def _deprecation_messages(caught) -> list[str]:
+    hits = []
+    for item in caught:
+        if issubclass(item.category, DeprecationWarning) and "getdata" in str(item.message):
+            hits.append(str(item.message))
+    return hits
+
+
+class PixelHelperTests(unittest.TestCase):
+    def test_image_pixels_prefers_flattened_data_and_falls_back(self) -> None:
+        img = Image.new("RGB", (2, 1), (10, 20, 30))
+        try:
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                pixels = list(paths.image_pixels(img))
+            self.assertEqual(pixels, [(10, 20, 30), (10, 20, 30)])
+            self.assertEqual(_deprecation_messages(caught), [])
+        finally:
+            img.close()
+
+        class Legacy:
+            def getdata(self):
+                return [(1, 2, 3)]
+
+        self.assertEqual(list(paths.image_pixels(Legacy())), [(1, 2, 3)])
+
+
+class PaintHandleTests(unittest.TestCase):
+    def test_paint_fit_cover_and_probes_close_images_without_getdata_warnings(self) -> None:
+        theme = load_theme(None)
+        opened: list[Image.Image] = []
+        real_new = Image.new
+        real_open = Image.open
+
+        def track_new(*args, **kwargs):
+            image = real_new(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        def track_open(*args, **kwargs):
+            image = real_open(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            slide_path = root / "slides" / "01_hook.png"
+            cover_yaml = root / "lesson.yaml"
+            cover_yaml.write_text(yaml.safe_dump(LESSON, allow_unicode=True), encoding="utf-8")
+            cover_png = root / "covers" / "cover.png"
+            glyphs._missing_ink.cache_clear()
+            glyphs._font.cache_clear()
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                with patch("PIL.Image.new", side_effect=track_new), patch("PIL.Image.open", side_effect=track_open):
+                    path, err = _paint_one((
+                        LESSON["beats"][0], LESSON, 1, 1, "en", theme, slide_path, None, None,
+                    ))
+                    self.assertIsNone(err, err)
+                    self.assertTrue(path.is_file())
+                    measure_landscape_fit(LESSON, theme, "en")
+                    written = cover.write_cover(cover_yaml, "en", "en", cover_png)
+                    self.assertTrue(written.is_file())
+                    latin = paths.bundled_latin()
+                    self.assertTrue(latin)
+                    self.assertTrue(paths._renders_latin(latin))
+                    self.assertTrue(glyphs.paints(latin, "A"))
+                    self.assertTrue(glyphs._missing_ink(latin))
+            self.assertEqual(_deprecation_messages(caught), [])
+            leaked = [image for image in opened if not _closed(image)]
+            self.assertEqual(leaked, [], f"{len(leaked)} PIL image(s) stayed open")
+            self.assertTrue(slide_path.is_file())
+            self.assertTrue(cover_png.is_file())
+            self.assertTrue(FIXTURE.is_file())
+
+    def test_caption_card_probe_image_is_closed(self) -> None:
+        from mux import _caption_card
+
+        opened: list[Image.Image] = []
+        real_new = Image.new
+
+        def track_new(*args, **kwargs):
+            image = real_new(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "card.png"
+            with patch("PIL.Image.new", side_effect=track_new):
+                _caption_card("Mean", dest)
+            self.assertTrue(dest.is_file())
+            leaked = [image for image in opened if not _closed(image)]
+            self.assertEqual(leaked, [])
+
+
+class ProbeTimeoutTests(unittest.TestCase):
+    def test_probe_duration_timeout_raises_clear_error(self) -> None:
+        timeout = subprocess.TimeoutExpired(cmd=["ffmpeg", "-i", "clip.mp3"], timeout=7)
+        with patch.object(ff, "ffmpeg_exe", return_value="ffmpeg"), patch.object(
+            ff.subprocess, "run", side_effect=timeout,
+        ) as run:
+            with self.assertRaises(RuntimeError) as raised:
+                ff.probe_duration(Path("clip.mp3"), timeout=7)
+        self.assertIn("ffmpeg timed out after 7s", str(raised.exception))
+        self.assertEqual(run.call_args.kwargs.get("timeout"), 7)
+
+    def test_probe_duration_reads_env_timeout(self) -> None:
+        timeout = subprocess.TimeoutExpired(cmd=["ffmpeg"], timeout=9)
+        with patch.dict(os.environ, {"VF_FFMPEG_TIMEOUT": "9"}), patch.object(
+            ff, "ffmpeg_exe", return_value="ffmpeg",
+        ), patch.object(ff.subprocess, "run", side_effect=timeout) as run:
+            with self.assertRaises(RuntimeError) as raised:
+                ff.probe_duration(Path("clip.mp3"))
+        self.assertIn("ffmpeg timed out after 9s", str(raised.exception))
+        self.assertEqual(run.call_args.kwargs.get("timeout"), 9)
+
+    def test_audio_ok_returns_false_for_probe_errors_and_keeps_interrupts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "clip.mp3"
+            path.write_bytes(b"x" * 300)
+            with patch.object(ff, "probe_duration", side_effect=RuntimeError("bad probe")):
+                self.assertFalse(ff.audio_ok(path))
+            with patch.object(ff, "probe_duration", side_effect=OSError("locked")):
+                self.assertFalse(ff.audio_ok(path))
+            with patch.object(ff, "probe_duration", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    ff.audio_ok(path)
+            with patch.object(ff, "probe_duration", side_effect=SystemExit(2)):
+                with self.assertRaises(SystemExit):
+                    ff.audio_ok(path)
+            with patch.object(ff, "probe_duration", side_effect=TypeError("bug")):
+                with self.assertRaises(TypeError):
+                    ff.audio_ok(path)
+
+
+class WorkerDefaultTests(unittest.TestCase):
+    def _cleared_job_env(self) -> dict[str, str]:
+        env = {key: value for key, value in os.environ.items() if key not in {
+            "VF_SLIDE_JOBS", "VF_PREVIEW_JOBS", "VF_CLIP_JOBS",
+        }}
+        return env
+
+    def test_windows_defaults_to_one_worker_and_honors_env_override(self) -> None:
+        with patch.dict(os.environ, self._cleared_job_env(), clear=True), patch.object(
+            paths.os, "name", "nt",
+        ), patch("os.cpu_count", return_value=8):
+            self.assertEqual(paths.default_worker_jobs(), "1")
+            self.assertEqual(_slide_workers(), 1)
+            self.assertEqual(_preview_workers(), 1)
+        with patch.dict(os.environ, {**self._cleared_job_env(), "VF_SLIDE_JOBS": "3"}, clear=True), patch.object(
+            paths.os, "name", "nt",
+        ), patch("os.cpu_count", return_value=8):
+            self.assertEqual(_slide_workers(), 3)
+        with patch.dict(os.environ, {**self._cleared_job_env(), "VF_PREVIEW_JOBS": "2"}, clear=True), patch.object(
+            paths.os, "name", "nt",
+        ), patch("os.cpu_count", return_value=8):
+            self.assertEqual(_preview_workers(), 2)
+
+    def test_posix_defaults_stay_at_three_workers(self) -> None:
+        with patch.dict(os.environ, self._cleared_job_env(), clear=True), patch.object(
+            paths.os, "name", "posix",
+        ), patch("os.cpu_count", return_value=8):
+            self.assertEqual(paths.default_worker_jobs(), "3")
+            self.assertEqual(_slide_workers(), 3)
+            self.assertEqual(_preview_workers(), 3)
+
+
+class BuildLogCleanupTests(unittest.TestCase):
+    def test_attach_log_closes_handles_and_restores_streams(self) -> None:
+        previous = (sys.stdout, sys.stderr)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lesson = root / "lessons" / "ZZ-LOG"
+            try:
+                log_path = build._attach_log(lesson, "ZZ-LOG", root)
+                handles = list(build._LOG_HANDLES)
+                self.assertEqual(len(handles), 2)
+                self.assertTrue(all(not handle.closed for handle in handles))
+                self.assertIsNot(sys.stdout, previous[0])
+                self.assertTrue(log_path.is_file())
+                self.assertTrue((root / "last_build.log").is_file())
+            finally:
+                build._detach_log()
+            self.assertIs(sys.stdout, previous[0])
+            self.assertIs(sys.stderr, previous[1])
+            self.assertTrue(all(handle.closed for handle in handles))
+            self.assertEqual(build._LOG_HANDLES, [])
+            leftover = lesson / "build.log"
+            leftover.write_text(leftover.read_text(encoding="utf-8") + "closed\n", encoding="utf-8")
+
+    def test_in_process_slides_only_build_releases_log_handles(self) -> None:
+        previous = (sys.stdout, sys.stderr)
+        lesson = {
+            "id": "HYGIENE-BUILD",
+            "title_en": "Mean",
+            "title_zh": "均值",
+            "beats": [{
+                "id": "hook",
+                "visual": "title_card",
+                "seconds": 8,
+                "title_en": "Mean",
+                "title_zh": "均值",
+                "en": "A balance point.",
+                "zh": "平衡点。",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "lesson.yaml"
+            source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            try:
+                build.build(
+                    source, root, "en", tts=False, slides_only=True, wanted_cells=["en"],
+                    write_pdfs=False,
+                )
+            finally:
+                build._detach_log()
+            self.assertIs(sys.stdout, previous[0])
+            self.assertIs(sys.stderr, previous[1])
+            self.assertEqual(build._LOG_HANDLES, [])
+            log_path = root / "lessons" / "HYGIENE-BUILD" / "build.log"
+            self.assertTrue(log_path.is_file())
+            log_path.write_text(log_path.read_text(encoding="utf-8") + "closed\n", encoding="utf-8")

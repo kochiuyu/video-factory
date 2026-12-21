@@ -101,6 +101,9 @@ from validate import load_lesson, validate  # noqa: E402
 
 FONTSDIR = fonts_dir()
 
+_LOG_HANDLES: list = []
+_LOG_STREAMS: tuple | None = None
+
 
 def _preview_stem(still: Path, page_i: int, n_pages: int) -> str:
     stem = still.stem
@@ -213,22 +216,63 @@ class _Tee:
             stream.flush()
 
 
+def _close_log_handle(handle) -> None:
+    if handle is None:
+        return
+    try:
+        handle.flush()
+    except Exception:
+        pass
+    try:
+        handle.close()
+    except Exception:
+        pass
+
+
+def _detach_log() -> None:
+    """Restore stdout/stderr and close build log handles from `_attach_log`."""
+    global _LOG_STREAMS
+    handles = list(_LOG_HANDLES)
+    previous = _LOG_STREAMS
+    _LOG_HANDLES.clear()
+    _LOG_STREAMS = None
+    if previous is not None:
+        sys.stdout, sys.stderr = previous
+    for handle in handles:
+        _close_log_handle(handle)
+
+
 def _attach_log(out_dir: Path, lesson_id: str, root: Path | None = None) -> Path:
+    global _LOG_STREAMS
+    _detach_log()
     out_dir.mkdir(parents=True, exist_ok=True)
     lesson_log = out_dir / "build.log"
     latest = (Path(root) if root is not None else resolve_out_root()) / "last_build.log"
     latest.parent.mkdir(parents=True, exist_ok=True)
-    handle = lesson_log.open("a", encoding="utf-8")
-    latest_handle = latest.open("a", encoding="utf-8")
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-    header = f"\n===== {lesson_id}  {stamp} =====\n"
-    handle.write(header)
-    latest_handle.write(header)
-    sys.stdout = _Tee(sys.__stdout__, handle, latest_handle)
-    sys.stderr = _Tee(sys.__stderr__, handle, latest_handle)
-    print("log file:", lesson_log)
-    print("latest  :", latest)
-    return lesson_log
+    previous = (sys.stdout, sys.stderr)
+    handle = None
+    latest_handle = None
+    try:
+        handle = lesson_log.open("a", encoding="utf-8")
+        latest_handle = latest.open("a", encoding="utf-8")
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        header = f"\n===== {lesson_id}  {stamp} =====\n"
+        handle.write(header)
+        latest_handle.write(header)
+        sys.stdout = _Tee(previous[0], handle, latest_handle)
+        sys.stderr = _Tee(previous[1], handle, latest_handle)
+        _LOG_HANDLES[:] = [handle, latest_handle]
+        _LOG_STREAMS = previous
+        print("log file:", lesson_log)
+        print("latest  :", latest)
+        return lesson_log
+    except Exception:
+        sys.stdout, sys.stderr = previous
+        _LOG_HANDLES.clear()
+        _LOG_STREAMS = None
+        _close_log_handle(handle)
+        _close_log_handle(latest_handle)
+        raise
 
 
 def narration_word_times(audio_root: Path, spoken_lang: str, beat_id: str) -> list:
@@ -687,6 +731,44 @@ def build(
 
 
 def _assemble_lesson(
+    lesson_path: Path,
+    lesson: dict,
+    out_dir: Path,
+    cells: dict,
+    theme,
+    tracks,
+    out_root: Path,
+    *,
+    label_lang: str,
+    match_titles: bool,
+    tts: bool,
+    force_tts: bool,
+    slides_only: bool,
+    caption_preview: bool,
+    progress_bar: bool,
+    stage_cards: bool,
+    experiment_pack: bool,
+    pack_speeds: list[float] | None,
+    pack_nocap: bool,
+    write_pdfs: bool,
+    contact_sheet: bool,
+    report: BuildReport | None,
+) -> list[Path]:
+    try:
+        return _assemble_logged(
+            lesson_path, lesson, out_dir, cells, theme, tracks, out_root,
+            label_lang=label_lang, match_titles=match_titles,
+            tts=tts, force_tts=force_tts, slides_only=slides_only,
+            caption_preview=caption_preview, progress_bar=progress_bar,
+            stage_cards=stage_cards, experiment_pack=experiment_pack,
+            pack_speeds=pack_speeds, pack_nocap=pack_nocap,
+            write_pdfs=write_pdfs, contact_sheet=contact_sheet, report=report,
+        )
+    finally:
+        _detach_log()
+
+
+def _assemble_logged(
     lesson_path: Path,
     lesson: dict,
     out_dir: Path,

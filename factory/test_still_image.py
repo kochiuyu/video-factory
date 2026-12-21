@@ -9,6 +9,7 @@ from pathlib import Path
 from PIL import Image
 
 from mux import caption_safe_top
+from paths import image_pixels
 from slides import (
     CONTENT_BOTTOM,
     H,
@@ -277,17 +278,29 @@ class StillImageRender(unittest.TestCase):
         framed = _bbox(focus, lambda pixel: pixel in {RED, BLUE})
         self.assertIsNotNone(framed)
         self.assertLessEqual(framed[3], safe)
-        self.assertNotEqual(list(plain.getdata()), list(focus.getdata()))
+        self.assertNotEqual(list(image_pixels(plain)), list(image_pixels(focus)))
 
     def test_chinese_title_is_painted_and_a_wide_picture_is_not_stretched(self):
         english = _paint(_ready(), "en")
         chinese = _paint(_ready(), "zh")
-        self.assertNotEqual(list(english.crop((60, 90, 900, 280)).getdata()), list(chinese.crop((60, 90, 900, 280)).getdata()))
+        english_crop = english.crop((60, 90, 900, 280))
+        chinese_crop = chinese.crop((60, 90, 900, 280))
+        try:
+            self.assertNotEqual(list(image_pixels(english_crop)), list(image_pixels(chinese_crop)))
+        finally:
+            english_crop.close()
+            chinese_crop.close()
         bilingual = _paint(_ready(), "en", second="zh")
-        self.assertNotEqual(
-            list(english.crop((60, 100, 1100, 320)).getdata()),
-            list(bilingual.crop((60, 100, 1100, 320)).getdata()),
-        )
+        english_wide = english.crop((60, 100, 1100, 320))
+        bilingual_wide = bilingual.crop((60, 100, 1100, 320))
+        try:
+            self.assertNotEqual(
+                list(image_pixels(english_wide)),
+                list(image_pixels(bilingual_wide)),
+            )
+        finally:
+            english_wide.close()
+            bilingual_wide.close()
 
         with tempfile.TemporaryDirectory(dir=ROOT / "factory" / "fixtures") as tmp:
             wide_path = Path(tmp) / "wide.png"

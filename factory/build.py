@@ -83,15 +83,16 @@ from preview import render_caption_previews  # noqa: E402
 from pdfexport import export_preview_pdfs  # noqa: E402
 from slides import (  # noqa: E402
     apply_theme_fonts,
+    cached_or_measure_fit_warnings,
     capture_landscape_fit_warnings,
     lesson_stamp,
     list_slide_pngs,
-    measure_landscape_fit,
     render_lesson_slides,
     slice_durations,
     stage_plan,
     stamp_matches,
     stills_for_beat,
+    write_fit_warnings,
     write_stamp,
     write_stage_slides,
 )
@@ -742,11 +743,11 @@ def _assemble_lesson(
         with capture_landscape_fit_warnings() as fit_warnings:
             if stamp_matches(slide_dir, stamp):
                 slide_sets[(code, second)] = list_slide_pngs(slide_dir)
-                measure_landscape_fit(
-                    lesson, theme, code, second,
+                fit_warnings.extend(cached_or_measure_fit_warnings(
+                    slide_dir, stamp, lesson, theme, code, second,
                     durations=preview_holds if stage_cards else None,
                     force=True,
-                )
+                ))
                 print("slides: reuse", slide_dir, f"({len(slide_sets[(code, second)])} png)")
                 print(f"progress: slides {slide_i}/{len(codes)} {folder} reuse")
                 print(f"timing: slides {folder} {fmt_duration(time.perf_counter() - fold_t0)}")
@@ -769,6 +770,7 @@ def _assemble_lesson(
                         second_lang=second,
                     )
                 write_stamp(slide_dir, stamp)
+                write_fit_warnings(slide_dir, stamp, fit_warnings)
                 print("slides:", slide_dir, "bilingual" if second else "single")
                 print(f"progress: slides {slide_i}/{len(codes)} {folder}")
                 print(f"timing: slides {folder} {fmt_duration(time.perf_counter() - fold_t0)}")

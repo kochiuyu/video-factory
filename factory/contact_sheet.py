@@ -46,10 +46,13 @@ from slides import (
     H,
     W,
     apply_theme_fonts,
+    cached_or_measure_fit_warnings,
     capture_landscape_fit_warnings,
-    measure_landscape_fit,
+    lesson_stamp,
     render_lesson_slides,
     stage_count,
+    write_fit_warnings,
+    write_stamp,
     write_stage_slides,
 )
 from theme import load_theme
@@ -392,18 +395,27 @@ def _ensure_slides(
                 lesson, slide_dir, code, durations, theme=theme, force=True, second_lang=second,
             )
         warnings.extend(fit_warnings)
+    stamp = lesson_stamp(lesson, theme, code, second, stage_cards)
+    write_stamp(slide_dir, stamp)
+    write_fit_warnings(slide_dir, stamp, warnings)
     return warnings
 
 
-def _measure_fit(lesson: dict, theme: dict, code: str, second: str | None, stage_cards: bool) -> list[str]:
+def _measure_fit(
+    lesson: dict,
+    theme: dict,
+    code: str,
+    second: str | None,
+    stage_cards: bool,
+    slide_dir: Path,
+) -> list[str]:
     durations = [float(beat.get("seconds") or 20) for beat in lesson.get("beats") or []]
-    with capture_landscape_fit_warnings() as fit_warnings:
-        measure_landscape_fit(
-            lesson, theme, code, second,
-            durations=durations if stage_cards else None,
-            force=True,
-        )
-        return list(fit_warnings)
+    stamp = lesson_stamp(lesson, theme, code, second, stage_cards)
+    return cached_or_measure_fit_warnings(
+        slide_dir, stamp, lesson, theme, code, second,
+        durations=durations if stage_cards else None,
+        force=True,
+    )
 
 
 def write_lesson_sheets(
@@ -458,7 +470,7 @@ def write_lesson_sheets(
             lesson, slide_dir, code, second, theme, render=render, stage_cards=stage_cards,
         ))
         if measure_fit:
-            for warning in _measure_fit(lesson, theme, code, second, stage_cards):
+            for warning in _measure_fit(lesson, theme, code, second, stage_cards, slide_dir):
                 if warning not in cell_warnings:
                     cell_warnings.append(warning)
         parsed = [row for row in (parse_landscape_fit_warning(text) for text in cell_warnings) if row]

@@ -1032,6 +1032,8 @@ def invalidate_paint_cache(lid: str) -> None:
         mark = folder / ".stamp"
         if mark.is_file():
             mark.unlink(missing_ok=True)
+        for sidecar in folder.rglob(".fit-warnings.json"):
+            sidecar.unlink(missing_ok=True)
 
 
 _CELL_LAB = {

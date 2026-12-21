@@ -28,10 +28,12 @@ from paths import (
     latin_regular,
 )
 from slides.spec import (
-    DUAL,
-    SCALE,
+    LIVE_DUAL as DUAL,
+    LIVE_SCALE as SCALE,
     _SLIDE_LANG,
     _SLIDE_SECOND,
+    frame_is_portrait,
+    frame_scale,
 )
 from slides.fit import (
     _record_landscape_fit,
@@ -598,7 +600,12 @@ def typography_level(theme) -> int:
 def _body_cap(theme, cap: int, dual: bool) -> int:
     if typography_level(theme) < 2:
         return cap
-    title = DUAL["title"][0] if dual else TITLE_CAP_SINGLE
+    if dual:
+        title = DUAL["title"][0]
+    elif frame_is_portrait():
+        title = frame_scale()["title"]
+    else:
+        title = TITLE_CAP_SINGLE
     return min(int(cap), int(round(title * BODY_TO_TITLE)))
 
 

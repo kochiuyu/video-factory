@@ -22,6 +22,11 @@ def lesson_stamp(lesson, theme, code, second, stage_cards) -> str:
         "flags": layout_flags(theme),
         "beats": digest_obj(lesson.get("beats") or []),
     }
+    # Keep every existing 16:9 stamp byte-identical. Only a portrait lesson
+    # adds format, so a 9:16 rebuild cannot reuse a landscape cache.
+    fmt = str(lesson.get("format") or "").strip()
+    if fmt and fmt not in {"16:9", "landscape"}:
+        payload["format"] = fmt
     style = str(lesson.get("slide_style") or "").strip().lower()
     if style:
         payload["slide_style"] = style
@@ -48,8 +53,12 @@ def write_stamp(folder: Path, stamp: str) -> None:
     (folder / ".stamp").write_text(stamp + "\n", encoding="utf-8")
 
 
-def beat_stamp(beat: dict, code: str, second, theme, stage) -> str:
-    return digest_obj({"v": LAYOUT_VERSION, "beat": beat, "code": code, "second": second, "stage": stage, "flags": layout_flags(theme)})
+def beat_stamp(beat: dict, code: str, second, theme, stage, format=None) -> str:
+    payload = {"v": LAYOUT_VERSION, "beat": beat, "code": code, "second": second, "stage": stage, "flags": layout_flags(theme)}
+    fmt = str(format or "").strip()
+    if fmt and fmt not in {"16:9", "landscape"}:
+        payload["format"] = fmt
+    return digest_obj(payload)
 
 
 def layout_flags(theme=None) -> dict:

@@ -1,8 +1,8 @@
-"""Render language-neutral (or bilingual-label) 1920x1080 beat slides."""
+"""Render language-neutral (or bilingual-label) beat slides."""
 
 from __future__ import annotations
 
-from slides.spec import FrameSpec, LANDSCAPE_SPEC
+from slides.spec import FrameSpec, LANDSCAPE_SPEC, PORTRAIT_FLOORS, PORTRAIT_SPEC
 from slides.spec import (
     CONTENT_BOTTOM,
     DUAL,
@@ -14,6 +14,7 @@ from slides.spec import (
     _SLIDE_BEAT,
     _SLIDE_LANG,
     _SLIDE_SECOND,
+    frame_spec_for_lesson,
 )
 from slides.fit import (
     FIT_WARNINGS_NAME,
@@ -369,6 +370,9 @@ from slides.pipeline import (
 __all__ = [
     "FrameSpec",
     "LANDSCAPE_SPEC",
+    "PORTRAIT_FLOORS",
+    "PORTRAIT_SPEC",
+    "frame_spec_for_lesson",
     "BODY_TO_TITLE",
     "CONTENT_BOTTOM",
     "DUAL",

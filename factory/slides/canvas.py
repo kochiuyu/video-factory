@@ -25,11 +25,12 @@ from mux import caption_safe_top
 
 from slides.spec import (
     CONTENT_BOTTOM,
-    DUAL,
     H,
-    SCALE,
+    LIVE_DUAL as DUAL,
+    LIVE_SCALE as SCALE,
     W,
     _FOCUS,
+    frame_is_portrait,
 )
 from slides.typography import (
     _block_layout,
@@ -72,11 +73,15 @@ def resolve_kicker(beat: dict, code: str) -> str:
 
 
 def new_canvas(theme: dict):
-    img = Image.new("RGB", (W, H), theme["bg"])
+    img = Image.new("RGB", (int(W), int(H)), theme["bg"])
     draw = ImageDraw.Draw(img)
     if theme.get("blobs"):
-        draw.ellipse([-80, 720, 420, 1220], fill=theme["wash"])
-        draw.ellipse([1480, -180, 2100, 460], fill=theme["wash2"])
+        if frame_is_portrait():
+            draw.ellipse([-80, int(H) - 500, 420, int(H) + 80], fill=theme["wash"])
+            draw.ellipse([int(W) - 440, -180, int(W) + 180, 460], fill=theme["wash2"])
+        else:
+            draw.ellipse([-80, 720, 420, 1220], fill=theme["wash"])
+            draw.ellipse([1480, -180, 2100, 460], fill=theme["wash2"])
     if theme.get("corner"):
         draw.polygon([(W - 220, 0), (W, 0), (W, 220)], fill=theme["gold"])
     draw.rectangle([0, 0, 18, H], fill=theme["navy"])
@@ -132,7 +137,10 @@ def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
     primary, secondary = _split_pair(title)
     bar_gap = 22
     if not secondary:
-        cap = 84 if any(is_cjk(ch) for ch in primary) else SCALE["title"]
+        if frame_is_portrait():
+            cap = SCALE["title"]
+        else:
+            cap = 84 if any(is_cjk(ch) for ch in primary) else SCALE["title"]
         f = fit_font(draw, primary, cap, max_w, bold=True, min_size=48, max_lines=1, role="title")
         size = int(getattr(f, "size", cap) or cap)
         lines = (wrap(draw, primary, f, max_w, bold=True) or [sanitize(primary)])[:1]

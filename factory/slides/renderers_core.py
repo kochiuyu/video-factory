@@ -12,10 +12,11 @@ from langs import field_native
 from slides import typography
 
 from slides.spec import (
-    DUAL,
-    SCALE,
+    LIVE_DUAL as DUAL,
+    LIVE_SCALE as SCALE,
     W,
     _FOCUS,
+    frame_is_portrait,
 )
 from slides.fit import _record_landscape_fit
 from slides.typography import (
@@ -72,15 +73,20 @@ def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
     # Measure the block, then center it vertically on the slide.
     if secondary:
         # One line as large as 140 / 64 when it fits; otherwise the old two-line fit.
-        pf = fit_font(draw, primary, 140, max_w, True, 100, 1, role="hook_bilingual")
-        if len(wrap(draw, primary, pf, max_w, True) or [primary]) > 1 or mixed_length(draw, primary, int(getattr(pf, "size", 100)), True) > max_w:
-            pf = fit_font(draw, primary, DUAL["hook"][0], max_w, True, 64, 2, role="hook_bilingual")
-        main = int(getattr(pf, "size", 100) or 100)
+        hook_one = 96 if frame_is_portrait() else 140
+        hook_one_min = 64 if frame_is_portrait() else 100
+        hook_two_min = 48 if frame_is_portrait() else 64
+        hook_sub_min = 28 if frame_is_portrait() else 40
+        hook_sub_floor = 22 if frame_is_portrait() else 32
+        pf = fit_font(draw, primary, hook_one, max_w, True, hook_one_min, 1, role="hook_bilingual")
+        if len(wrap(draw, primary, pf, max_w, True) or [primary]) > 1 or mixed_length(draw, primary, int(getattr(pf, "size", hook_one_min)), True) > max_w:
+            pf = fit_font(draw, primary, DUAL["hook"][0], max_w, True, hook_two_min, 2, role="hook_bilingual")
+        main = int(getattr(pf, "size", hook_one_min) or hook_one_min)
         p_lines = wrap(draw, primary, pf, max_w, True) or [primary]
         sub_cap = max(DUAL["hook"][1], min(64, int(main * 0.46)))
-        sf = fit_font(draw, secondary, sub_cap, max_w, False, 40, 1, role="hook_sub")
-        if mixed_length(draw, secondary, int(getattr(sf, "size", 40)), False) > max_w:
-            sf = fit_font(draw, secondary, DUAL["hook"][1], max_w, False, 32, 2, role="hook_sub")
+        sf = fit_font(draw, secondary, sub_cap, max_w, False, hook_sub_min, 1, role="hook_sub")
+        if mixed_length(draw, secondary, int(getattr(sf, "size", hook_sub_min)), False) > max_w:
+            sf = fit_font(draw, secondary, DUAL["hook"][1], max_w, False, hook_sub_floor, 2, role="hook_sub")
         sub = int(getattr(sf, "size", 40) or 40)
         s_lines = wrap(draw, secondary, sf, max_w, False) or [secondary]
         block = 0
@@ -104,7 +110,8 @@ def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
             draw_mixed(draw, ((W - tw) / 2, top), ln, sub, theme["muted"], False)
             top += int(sub * 1.06)
     else:
-        font = fit_font(draw, primary, SCALE["hook"], max_w, True, 88, 3, role="hook")
+        hook_min = 48 if frame_is_portrait() else 88
+        font = fit_font(draw, primary, SCALE["hook"], max_w, True, hook_min, 3, role="hook")
         size = int(getattr(font, "size", SCALE["hook"]) or SCALE["hook"])
         lines = wrap(draw, primary, font, max_w, True) or [primary]
         block = 0
@@ -255,9 +262,56 @@ def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> No
         _paint_block(draw, (120, inner_bottom + 8, W - 120, box_y + box_h - 16), g_lay, theme["gold"], theme["bg"])
 
 
+def _render_two_column_portrait(draw, left_full, right_full, y, theme, stage, dual) -> None:
+    """Stack the two panels. A 1080-wide phone cannot hold them side by side."""
+    box_y = y + 8
+    avail = max(480, _content_bottom() - box_y)
+    pad_x = 48
+    gap = 72
+    inner_w = (W - 128) - 2 * pad_x
+    cap, floor = (56, 28) if dual else (64, 32)
+    cap = _body_cap(theme, cap, dual)
+    panel_budget = max(180, (avail - gap) // 2)
+    lays, block = _shared_layouts(
+        draw, [left_full, right_full], inner_w, int(panel_budget * 0.72),
+        cap, floor, 0.62, 4, bold=_body_bold(theme), role="body",
+    )
+    panel_h = _tight_height(block, panel_budget, 220, 0.56)
+    total = panel_h * 2 + gap
+    top = box_y + int((avail - total) * 0.35)
+    mid_y = top + panel_h + gap // 2
+    bot_top = top + panel_h + gap
+    left_on, right_on, vs_on, active = _pair_reveal(stage)
+    legacy = _legacy_reveal()
+    left_box = (64, top, W - 64, top + panel_h)
+    right_box = (64, bot_top, W - 64, bot_top + panel_h)
+    if active == 1 and lays[1]:
+        _active_outline(draw, left_box, theme)
+    elif active == 2:
+        _active_outline(draw, right_box, theme)
+    draw.rounded_rectangle(list(left_box), radius=24, fill=theme["navy"])
+    draw.rounded_rectangle(list(right_box), radius=24, fill=theme["emerald"])
+    if vs_on or (not legacy and right_on):
+        cx = W // 2
+        draw.ellipse([cx - 44, mid_y - 44, cx + 44, mid_y + 44], fill=theme["gold"])
+        vf = _font(typography.FONT_LATIN_B, 28)
+        tw = draw.textlength("VS", font=vf)
+        draw.text((cx - tw / 2, mid_y - 16), "VS", font=vf, fill=theme["navy"])
+    if lays[0] and left_on:
+        _paint_block(draw, (64 + pad_x, top, W - 64 - pad_x, top + panel_h), lays[0], theme["bg"], theme["gold"])
+    if lays[1] and right_on:
+        _paint_block(draw, (64 + pad_x, bot_top, W - 64 - pad_x, bot_top + panel_h), lays[1], theme["white"], theme["bg"])
+    elif lays[1] and not legacy:
+        quiet = _dim_ink(theme["emerald"], theme["white"])
+        _paint_block(draw, (64 + pad_x, bot_top, W - 64 - pad_x, bot_top + panel_h), lays[1], quiet, quiet)
+
+
 def render_two_column(draw, beat, code, y, theme, stage=None, second=None) -> None:
     left_full = field2(beat, "left", code, second)
     right_full = field2(beat, "right", code, second)
+    if frame_is_portrait():
+        _render_two_column_portrait(draw, left_full, right_full, y, theme, stage, bool(second))
+        return
     box_y = y + 8
     avail = max(360, _content_bottom() - box_y)
     mid = W // 2
@@ -401,6 +455,9 @@ def render_three_column(draw, beat, code, y, theme, stage=None, second=None) -> 
     cols = [field2(beat, f"col{i}", code, second) for i in (1, 2, 3)]
     if not any(cols):
         cols = [field2(beat, "left", code, second), field2(beat, "mid", code, second), field2(beat, "right", code, second)]
+    if frame_is_portrait():
+        _render_three_column_portrait(draw, cols, y, theme, stage, bool(second))
+        return
     box_y = y + 8
     avail = max(360, _content_bottom() - box_y)
     gap = 28
@@ -422,6 +479,34 @@ def render_three_column(draw, beat, code, y, theme, stage=None, second=None) -> 
         draw.text((x0 + width / 2 - tw / 2, top + 38), str(i + 1), font=nf, fill=theme["navy"])
         if lays[i] and _show(stage, i + 1):
             _paint_block(draw, (x0 + 32, top + 96, x0 + width - 32, top + panel_h - 28), lays[i], theme["white"], theme["gold"])
+
+
+def _render_three_column_portrait(draw, cols, y, theme, stage, dual) -> None:
+    box_y = y + 8
+    avail = max(480, _content_bottom() - box_y)
+    gap = 20
+    n = max(1, len(cols))
+    inner_w = W - 128 - 64
+    cap, floor = (48, 26) if dual else (56, 28)
+    cap = _body_cap(theme, cap, dual)
+    panel_budget = max(140, (avail - gap * (n - 1)) // n)
+    lays, block = _shared_layouts(
+        draw, cols, inner_w, max(80, panel_budget - 88), cap, floor, 0.66, 4,
+        bold=_body_bold(theme), role="body",
+    )
+    panel_h = _tight_height(block, panel_budget, 160, 0.62, 88)
+    total = panel_h * n + gap * (n - 1)
+    top = box_y + int((avail - total) * 0.35)
+    fills = (theme["navy"], theme["ink"], theme["emerald"])
+    for i, text in enumerate(cols):
+        y0 = top + i * (panel_h + gap)
+        draw.rounded_rectangle([64, y0, W - 64, y0 + panel_h], radius=20, fill=fills[i % 3])
+        draw.ellipse([88, y0 + 20, 144, y0 + 76], fill=theme["gold"])
+        nf = _font(typography.FONT_LATIN_B, SCALE["index"])
+        tw = draw.textlength(str(i + 1), font=nf)
+        draw.text((116 - tw / 2, y0 + 34), str(i + 1), font=nf, fill=theme["navy"])
+        if lays[i] and _show(stage, i + 1):
+            _paint_block(draw, (160, y0 + 16, W - 88, y0 + panel_h - 16), lays[i], theme["white"], theme["gold"])
 
 
 def render_big_number(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -516,7 +601,7 @@ def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
     if layout_name == "calculation" and len(items) == 4:
         render_calculation(draw, items, y, theme, stage)
         return
-    as_rows = layout_name in ("rows", "stack")
+    as_rows = layout_name in ("rows", "stack") or frame_is_portrait()
     if len(items) <= 3 and not as_rows:
         steps = [text for text, _ex in items] + [""] * (3 - len(items))
         box_y = y + 8

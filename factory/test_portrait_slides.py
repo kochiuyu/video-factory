@@ -307,8 +307,12 @@ class PortraitCaptions(unittest.TestCase):
                 self.assertIsNone(err_p)
                 stamped_land = Image.open(dest_l)
                 stamped_port = Image.open(dest_p)
-                self.assertEqual(stamped_land.size, (1920, 1080))
-                self.assertEqual(stamped_port.size, (1080, 1920))
+                try:
+                    self.assertEqual(stamped_land.size, (1920, 1080))
+                    self.assertEqual(stamped_port.size, (1080, 1920))
+                finally:
+                    _close(stamped_land, stamped_port)
+                    stamped_land = stamped_port = None
         finally:
             _close(landscape_slide, portrait_slide, stamped_land, stamped_port)
 

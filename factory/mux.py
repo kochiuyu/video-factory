@@ -814,7 +814,10 @@ def _caption_card(text: str, dest: Path, frame_w: int = 1920, frame_h: int = 108
         y += line_h
 
     dest.parent.mkdir(parents=True, exist_ok=True)
-    img.save(dest)
+    try:
+        img.save(dest)
+    finally:
+        img.close()
     return dest
 
 
@@ -920,14 +923,26 @@ def stamp_caption(
 
     overlay_path = dest.with_name(dest.stem + "_bar.png")
     bar = _caption_card(text, overlay_path, frame_w, frame_h)
-    base = Image.open(slide).convert("RGBA")
-    overlay = Image.open(bar).convert("RGBA")
+    opened_slide = Image.open(slide)
+    opened_bar = Image.open(bar)
+    try:
+        base = opened_slide.convert("RGBA")
+        overlay = opened_bar.convert("RGBA")
+    finally:
+        opened_slide.close()
+        opened_bar.close()
     try:
         if overlay.size != base.size:
-            overlay = overlay.resize(base.size)
+            resized = overlay.resize(base.size)
+            overlay.close()
+            overlay = resized
         base.alpha_composite(overlay)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        base.convert("RGB").save(dest, "PNG")
+        rgb = base.convert("RGB")
+        try:
+            rgb.save(dest, "PNG")
+        finally:
+            rgb.close()
         write_mark(dest, key)
         return dest
     finally:

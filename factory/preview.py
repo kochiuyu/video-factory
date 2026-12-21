@@ -51,13 +51,25 @@ def _stamp_caption_frame(
         if not slide.is_file():
             raise FileNotFoundError(slide)
         bar = _caption_card(page, bar_path, frame_w, frame_h)
-        base = Image.open(slide).convert("RGBA")
-        overlay = Image.open(bar).convert("RGBA")
+        opened_slide = Image.open(slide)
+        opened_bar = Image.open(bar)
+        try:
+            base = opened_slide.convert("RGBA")
+            overlay = opened_bar.convert("RGBA")
+        finally:
+            opened_slide.close()
+            opened_bar.close()
         if overlay.size != base.size:
-            overlay = overlay.resize(base.size)
+            resized = overlay.resize(base.size)
+            overlay.close()
+            overlay = resized
         base.paste(overlay, (0, 0), overlay)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        base.convert("RGB").save(dest, "PNG")
+        rgb = base.convert("RGB")
+        try:
+            rgb.save(dest, "PNG")
+        finally:
+            rgb.close()
         return dest, None
     except Exception as exc:  # noqa: BLE001
         return dest, f"{type(exc).__name__}: {exc}"

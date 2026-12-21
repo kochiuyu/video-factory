@@ -690,16 +690,14 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
     return errors
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="validate.py", description="Validate a lesson YAML.")
-    parser.add_argument("lesson", type=Path, help="Lesson YAML to validate.")
-    parser.add_argument(
-        "--fit-check",
-        action="store_true",
-        help="Paint beat slides in memory and report landscape/portrait fit warnings.",
-    )
-    args = parser.parse_args(argv)
-    path = args.lesson
+# Title-tag fixture: ids and YouTube fields only, no beats. It lives in
+# factory/fixtures/youtube_titles.yaml and is not a lesson. Directory walks
+# skip that filename, matching the old factory-tests.yml fixture loop.
+# An explicit path is still validated.
+SKIP_DIR_WALK_NAMES = frozenset({"youtube_titles.yaml"})
+
+
+def _load_and_check(path: Path, *, fit_check: bool) -> tuple[dict, list[str], list[str], list[str]]:
     lesson = load_lesson(path)
     errors = validate(lesson, source=path)
     warns = text_length_warnings(lesson)
@@ -707,26 +705,160 @@ def main(argv: list[str] | None = None) -> int:
     warns.extend(qa_warnings(lesson))
     warns.extend(structure_warnings(lesson))
     fit_warns: list[str] = []
-    if args.fit_check:
+    if fit_check:
         fit_warns = fit_check_warnings(lesson)
         warns.extend(fit_warns)
-    if errors:
-        print("INVALID")
-        for e in errors:
-            print(" -", e)
-        for w in warns:
-            print(" ~ WARN", w)
-        if args.fit_check:
-            print(f"fit-check: {len(fit_warns)} warning(s)")
-        return 1
-    print("OK", lesson["id"], f"{len(lesson['beats'])} beats")
-    for w in warns:
-        print(" ~ WARN", w)
-    if args.fit_check:
+    return lesson, errors, warns, fit_warns
+
+
+def _print_invalid(
+    header: str,
+    errors: list[str],
+    warns: list[str],
+    *,
+    fit_check: bool,
+    fit_warns: list[str],
+) -> None:
+    print(header)
+    for error in errors:
+        print(" -", error)
+    for warning in warns:
+        print(" ~ WARN", warning)
+    if fit_check:
         print(f"fit-check: {len(fit_warns)} warning(s)")
-        for w in fit_warns:
-            print("fit-check:", w)
+
+
+def _print_ok(
+    lesson: dict,
+    warns: list[str],
+    *,
+    fit_check: bool,
+    fit_warns: list[str],
+) -> None:
+    print("OK", lesson["id"], f"{len(lesson['beats'])} beats")
+    for warning in warns:
+        print(" ~ WARN", warning)
+    if fit_check:
+        print(f"fit-check: {len(fit_warns)} warning(s)")
+        for warning in fit_warns:
+            print("fit-check:", warning)
+
+
+def collect_yaml_targets(raw_paths: list[Path]) -> list[tuple[str, Path]]:
+    """Expand files and directories into ``("file"|"missing", path)`` targets.
+
+    Directories are walked recursively for ``*.yaml`` in sorted order.
+    ``youtube_titles.yaml`` is skipped on that walk only. The same resolved
+    path is kept once, in first-seen order.
+    """
+    targets: list[tuple[str, Path]] = []
+    seen: set[Path] = set()
+
+    def add(kind: str, path: Path) -> None:
+        key = path.resolve()
+        if key in seen:
+            return
+        seen.add(key)
+        targets.append((kind, path))
+
+    for raw in raw_paths:
+        path = Path(raw)
+        if path.is_dir():
+            found = sorted(item for item in path.rglob("*.yaml") if item.is_file())
+            for item in found:
+                if item.name in SKIP_DIR_WALK_NAMES:
+                    continue
+                add("file", item)
+            continue
+        if path.is_file():
+            add("file", path)
+            continue
+        add("missing", path)
+    return targets
+
+
+def _summary_line(checked: int, invalid: int) -> str:
+    return f"validated {checked} lesson YAML file(s), {invalid} INVALID"
+
+
+def _validate_one_legacy(path: Path, *, fit_check: bool) -> int:
+    """Single explicit file, no ``--quiet``: historical stdout and exit code."""
+    lesson, errors, warns, fit_warns = _load_and_check(path, fit_check=fit_check)
+    if errors:
+        _print_invalid("INVALID", errors, warns, fit_check=fit_check, fit_warns=fit_warns)
+        return 1
+    _print_ok(lesson, warns, fit_check=fit_check, fit_warns=fit_warns)
     return 0
+
+
+def _validate_batch(targets: list[tuple[str, Path]], *, quiet: bool, fit_check: bool) -> int:
+    """Check every target. One failure does not stop the rest."""
+    label_path = len(targets) > 1
+    invalid = 0
+    checked = 0
+    for kind, path in targets:
+        header = f"INVALID {path}" if label_path else "INVALID"
+        if kind == "missing":
+            _print_invalid(
+                header,
+                [f"No such file or directory: {path}"],
+                [],
+                fit_check=False,
+                fit_warns=[],
+            )
+            invalid += 1
+            continue
+        checked += 1
+        try:
+            lesson, errors, warns, fit_warns = _load_and_check(path, fit_check=fit_check)
+        except Exception as exc:  # noqa: BLE001 — keep going so one bad file cannot hide the rest
+            _print_invalid(header, [str(exc)], [], fit_check=False, fit_warns=[])
+            invalid += 1
+            continue
+        if errors:
+            _print_invalid(header, errors, warns, fit_check=fit_check, fit_warns=fit_warns)
+            invalid += 1
+            continue
+        if not quiet:
+            _print_ok(lesson, warns, fit_check=fit_check, fit_warns=fit_warns)
+    print(_summary_line(checked, invalid))
+    if invalid or checked == 0:
+        return 1
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="validate.py",
+        description="Validate lesson YAML files. A directory is walked recursively for *.yaml.",
+    )
+    parser.add_argument(
+        "paths",
+        nargs="+",
+        type=Path,
+        help="Lesson YAML file or directory. Directories are walked for *.yaml in sorted order; youtube_titles.yaml is skipped on that walk.",
+    )
+    parser.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="Suppress per-file OK lines. Still print INVALID details, then a summary. Exit 1 if any file is invalid or none are found.",
+    )
+    parser.add_argument(
+        "--fit-check",
+        action="store_true",
+        help="Paint beat slides in memory and report landscape/portrait fit warnings.",
+    )
+    args = parser.parse_args(argv)
+    # One explicit file and no --quiet keeps the historical stdout exactly:
+    # "OK <id> N beats" or "INVALID", warnings, and the same exit code.
+    if not args.quiet and len(args.paths) == 1 and not args.paths[0].is_dir():
+        return _validate_one_legacy(args.paths[0], fit_check=args.fit_check)
+    return _validate_batch(
+        collect_yaml_targets(args.paths),
+        quiet=args.quiet,
+        fit_check=args.fit_check,
+    )
 
 
 if __name__ == "__main__":

@@ -39,41 +39,9 @@ jobs:
       - run: python -m pip install -r requirements.txt ruff mypy
       - run: ruff check factory/
       - run: mypy
+      # One process per tree. Directory walks skip youtube_titles.yaml
+      # (title-tag fixture: ids and YouTube fields only, no beats).
       - name: Validate fixture YAML
-        run: |
-          status=0
-          for fixture in factory/fixtures/*.yaml; do
-            # Title-tag fixture: ids and YouTube fields only, no beats.
-            if [ "$(basename "$fixture")" = "youtube_titles.yaml" ]; then
-              echo "skip $fixture (YouTube title-tag fixture, not a lesson)"
-              continue
-            fi
-            python factory/validate.py "$fixture" || status=1
-          done
-          exit "$status"
+        run: python factory/validate.py --quiet factory/fixtures
       - name: Validate lesson YAML
-        run: |
-          python - <<'PY'
-          import subprocess
-          import sys
-          from pathlib import Path
-
-          # validate.py takes one lesson path. Walk every nested YAML; do not
-          # rely on shell globstar, which is off by default.
-          paths = sorted(Path("lessons").rglob("*.yaml"))
-          if not paths:
-              print("no lesson YAML found under lessons/")
-              sys.exit(1)
-          status = 0
-          invalid = 0
-          for path in paths:
-              proc = subprocess.run(
-                  [sys.executable, "factory/validate.py", str(path)],
-                  check=False,
-              )
-              if proc.returncode:
-                  status = 1
-                  invalid += 1
-          print(f"validated {len(paths)} lesson YAML file(s), {invalid} INVALID")
-          sys.exit(status)
-          PY
+        run: python factory/validate.py --quiet lessons

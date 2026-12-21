@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import io
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -20,6 +22,7 @@ from validate import (
     duration_sum_errors,
     fit_check_warnings,
     load_lesson,
+    main as validate_main,
     structure_warnings,
     validate,
 )
@@ -455,6 +458,98 @@ class ExpandedGlyphScan(unittest.TestCase):
             if errors:
                 bad.append((str(path.relative_to(ROOT)), errors[:3]))
         self.assertEqual(bad, [])
+
+
+def _run_main(argv: list[str]) -> tuple[int, str]:
+    buffer = io.StringIO()
+    with redirect_stdout(buffer):
+        code = validate_main(argv)
+    return code, buffer.getvalue()
+
+
+class BatchCli(unittest.TestCase):
+    def test_two_yaml_files_in_one_main_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = _write_lesson(root, _lesson(id="BATCH-ONE"))
+            second = _write_lesson(root, _lesson(id="BATCH-TWO"))
+            code, out = _run_main([str(first), str(second)])
+        self.assertEqual(code, 0, out)
+        self.assertLess(out.index("OK BATCH-ONE 1 beats"), out.index("OK BATCH-TWO 1 beats"))
+        self.assertIn("validated 2 lesson YAML file(s), 0 INVALID", out)
+        self.assertNotIn("INVALID", out.split("validated", 1)[0])
+
+    def test_directory_walk_is_recursive_and_sorted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            nested = [
+                root / "sub" / "nested" / "walk-c.yaml",
+                root / "sub" / "walk-a.yaml",
+                root / "walk-b.yaml",
+            ]
+            for path in nested:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                lesson = _lesson(id=path.stem)
+                path.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            code, out = _run_main([str(root)])
+        self.assertEqual(code, 0, out)
+        order = [out.index(f"OK {stem} 1 beats") for stem in ("walk-c", "walk-a", "walk-b")]
+        self.assertEqual(order, sorted(order), out)
+        self.assertIn("validated 3 lesson YAML file(s), 0 INVALID", out)
+
+    def test_directory_walk_skips_youtube_titles_yaml(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_lesson(root, _lesson(id="KEEP-LESSON"))
+            skipped = root / "youtube_titles.yaml"
+            skipped.write_text(
+                "id: YT-TITLE-FIXTURE\ntitle_en: Mean\ntitle_zh: mean\n",
+                encoding="utf-8",
+            )
+            nested = root / "nested"
+            nested.mkdir()
+            (nested / "youtube_titles.yaml").write_text(
+                "id: NESTED-YT\ntitle_en: Mean\ntitle_zh: mean\n",
+                encoding="utf-8",
+            )
+            code, out = _run_main([str(root)])
+            explicit, explicit_out = _run_main([str(skipped)])
+        self.assertEqual(code, 0, out)
+        self.assertIn("OK KEEP-LESSON 1 beats", out)
+        self.assertNotIn("YT-TITLE-FIXTURE", out)
+        self.assertNotIn("NESTED-YT", out)
+        self.assertIn("validated 1 lesson YAML file(s), 0 INVALID", out)
+        self.assertEqual(explicit, 1, explicit_out)
+        self.assertTrue(explicit_out.startswith("INVALID\n"), explicit_out)
+        self.assertNotIn("validated ", explicit_out)
+
+    def test_batch_failure_reports_invalid_and_continues(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bad = _write_lesson(root, _lesson(id="BAD-ONE", beats=[_beat(visual="not_a_visual")]))
+            good = _write_lesson(root, _lesson(id="GOOD-TWO"))
+            later = _write_lesson(root, _lesson(id="GOOD-THREE"))
+            code, out = _run_main([str(bad), str(good), str(later)])
+            quiet_code, quiet_out = _run_main(["--quiet", str(bad), str(good), str(later)])
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"INVALID {bad}", out)
+        self.assertIn("unknown visual", out)
+        self.assertLess(out.index(f"INVALID {bad}"), out.index("OK GOOD-TWO 1 beats"))
+        self.assertLess(out.index("OK GOOD-TWO 1 beats"), out.index("OK GOOD-THREE 1 beats"))
+        self.assertIn("validated 3 lesson YAML file(s), 1 INVALID", out)
+        self.assertEqual(quiet_code, 1, quiet_out)
+        self.assertIn(f"INVALID {bad}", quiet_out)
+        self.assertIn("unknown visual", quiet_out)
+        self.assertNotIn("OK GOOD-TWO", quiet_out)
+        self.assertNotIn("OK GOOD-THREE", quiet_out)
+        self.assertIn("validated 3 lesson YAML file(s), 1 INVALID", quiet_out)
+
+    def test_single_file_stdout_stays_ok_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write_lesson(Path(tmp), _lesson())
+            code, out = _run_main([str(path)])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out, "OK VAL-CHECK 1 beats\n")
 
 
 if __name__ == "__main__":

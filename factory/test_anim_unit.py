@@ -1563,6 +1563,86 @@ class SceneRegistryTest(unittest.TestCase):
             [("column", 206, 4), ("column", 364, 4), ("column", 213, 3), ("column", 305, 5)],
         )
 
+    def test_p3_grouping_story_and_estimate_lessons(self):
+        titles = {
+            "P3-NUM-09": ("Choose a helpful grouping", "选择方便的分组", "選擇方便的分組"),
+            "P3-NUM-10": ("Choose a calculation for the story", "为情境选择算式", "為情境選擇算式"),
+            "P3-NUM-11": ("Estimate, calculate and explain", "先估计，再计算和解释", "先估計，再計算和解釋"),
+        }
+        scenes = {
+            "P3-NUM-09": [
+                "lesson_hook", "equal_groups", "equal_groups", "steps", "steps",
+                "steps", "steps", "steps", "lesson_takeaway",
+            ],
+            "P3-NUM-10": [
+                "lesson_hook", "steps", "column_mul", "steps", "steps",
+                "column_mul", "column_mul", "steps", "lesson_takeaway",
+            ],
+            "P3-NUM-11": [
+                "lesson_hook", "number_blocks", "column_mul", "column_mul", "steps",
+                "steps", "steps", "steps", "column_mul", "lesson_takeaway",
+            ],
+        }
+        for name, title in titles.items():
+            lesson = load_lesson(P3 / f"{name}.yaml")
+            self.assertEqual(validate(lesson, glyphs=False, source=P3 / f"{name}.yaml"), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            kinds = [
+                item["scene"] if item.get("visual") == "animated" else item.get("visual")
+                for item in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes[name], name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        grouping = load_lesson(P3 / "P3-NUM-09.yaml")
+        self.assertEqual(
+            [(item.get("mode"), item.get("groups"), item.get("each"), item.get("action"))
+             for item in grouping["beats"] if item.get("scene") == "equal_groups"],
+            [("groups", 2, 3, None), ("sentence", 6, 5, "story")],
+        )
+        story = load_lesson(P3 / "P3-NUM-10.yaml")
+        packs = next(item for item in story["beats"] if item.get("id") == "five-packs")
+        self.assertEqual(packs.get("step1_en"), "Pack 24")
+        self.assertEqual(packs.get("step5_en"), "Pack 24")
+        self.assertEqual(
+            [(item.get("mode"), item.get("a"), item.get("b"))
+             for item in story["beats"] if item.get("scene") == "column_mul"],
+            [("column", 24, 5), ("column", 18, 4), ("column", 23, 5)],
+        )
+        estimate = load_lesson(P3 / "P3-NUM-11.yaml")
+        compared = next(item for item in estimate["beats"] if item.get("scene") == "number_blocks")
+        self.assertEqual((compared.get("mode"), compared.get("a"), compared.get("b"), compared.get("symbol")),
+                         ("compare", 297, 300, True))
+        self.assertEqual(
+            [(item.get("mode"), item.get("a"), item.get("b"))
+             for item in estimate["beats"] if item.get("scene") == "column_mul"],
+            [("column", 300, 3), ("column", 297, 3), ("column", 412, 2)],
+        )
+        self.assertEqual(column_mul_plan(24, 5)["product"], 120)
+        self.assertEqual(column_mul_plan(18, 4)["product"], 72)
+        self.assertEqual(column_mul_plan(23, 5)["product"], 115)
+        self.assertEqual(column_mul_plan(300, 3)["product"], 900)
+        self.assertEqual(column_mul_plan(297, 3)["product"], 891)
+        self.assertEqual(column_mul_plan(412, 2)["product"], 824)
+
     def test_count_objects_validation_and_timing(self):
         good = {
             "visual": "animated",

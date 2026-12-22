@@ -1,0 +1,251 @@
+# P3-NUM-11. Mirrors MathQuiz path multiply / lesson p3-estimateproducts.
+# Official titles: "Estimate, calculate and explain" / "先估计，再计算和解释" / "先估計，再計算和解釋".
+# 297 × 3 estimated by 300 × 3 = 900, exact 891, estimate is too high.
+# 408 × 2 estimated by 400 × 2 = 800, exact 816, estimate is below.
+# An estimate is not one single correct answer.
+# Together: 291 × 3 vs 300 × 3 is above; 2 × 412 = 824.
+# https://github.com/kochiuyu/mathquiz p3-multiply-data.js (id p3-estimateproducts, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-11
+title_en: Estimate, calculate and explain
+title_zh: 先估计，再计算和解释
+title_zh_hk: 先估計，再計算和解釋
+duration_target_s: 132
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Estimate, calculate and explain
+  title_zh: 先估计，再计算和解释
+  title_zh_hk: 先估計，再計算和解釋
+  s1_en: What is 297 times 3? First we estimate.
+  s1_zh: 297乘3是多少？我们先估计。
+  s1_zh_hk: 297乘3係幾多呀？我哋先估計。
+
+- id: near-three-hundred
+  visual: animated
+  scene: number_blocks
+  mode: compare
+  a: 297
+  b: 300
+  symbol: true
+  seconds: 12
+  s1_en: 297 is close to 300.
+  s1_zh: 297接近300。
+  s1_zh_hk: 297接近300。
+  s2_en: 297 is less than 300.
+  s2_zh: 297小于300。
+  s2_zh_hk: 297細過300。
+  s3_en: So we can estimate 297 times 3 with 300 times 3.
+  s3_zh: 所以297乘3可以用300乘3来估计。
+  s3_zh_hk: 所以297乘3可以用300乘3嚟估計。
+
+- id: estimate-nine-hundred
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 300
+  b: 3
+  seconds: 16
+  s1_en: Estimate with 300 times 3. Start with the ones.
+  s1_zh: 用300乘3来估计。从个位开始。
+  s1_zh_hk: 用300乘3嚟估計。由個位開始。
+  s2_en: 0 ones times 3 is 0. Write 0.
+  s2_zh: 0个一乘3是0。写0。
+  s2_zh_hk: 0個一乘3係0。寫0。
+  s3_en: 0 tens times 3 is 0. Write 0.
+  s3_zh: 0个十乘3是0。写0。
+  s3_zh_hk: 0個十乘3係0。寫0。
+  s4_en: 3 hundreds times 3 is 9 hundreds. 300 times 3 is 900.
+  s4_zh: 3个百乘3是9个百。300乘3是900。
+  s4_zh_hk: 3個百乘3係9個百。300乘3係900。
+
+- id: exact-eight-ninety-one
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 297
+  b: 3
+  seconds: 16
+  s1_en: Now the exact product. 297 times 3.
+  s1_zh: 现在算准确的积。297乘3。
+  s1_zh_hk: 而家計準確嘅積。297乘3。
+  s2_en: 7 times 3 is 21. Write 1. Carry 2 tens.
+  s2_zh: 7乘3是21。写1。进2个十。
+  s2_zh_hk: 7乘3係21。寫1。進2個十。
+  s3_en: 9 times 3, plus 2, is 29. Write 9. Carry 2 hundreds.
+  s3_zh: 9乘3再加2是29。写9。进2个百。
+  s3_zh_hk: 9乘3再加2係29。寫9。進2個百。
+  s4_en: 2 times 3, plus 2, is 8. 297 times 3 is 891.
+  s4_zh: 2乘3再加2是8。297乘3是891。
+  s4_zh_hk: 2乘3再加2係8。297乘3係891。
+
+- id: too-high
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Compare
+  kicker_zh: 比较
+  kicker_zh_hk: 比較
+  title_en: The estimate is too high
+  title_zh: 估计偏大
+  title_zh_hk: 估計偏大
+  step1_en: Estimate 900
+  step1_zh: 估计900
+  step1_zh_hk: 估計900
+  step2_en: Exact 891
+  step2_zh: 准确891
+  step2_zh_hk: 準確891
+  step3_en: 900 is more than 891
+  step3_zh: 900比891大
+  step3_zh_hk: 900大過891
+  s1_en: The estimate is 900. The exact product is 891.
+  s1_zh: 估计是900。准确的积是891。
+  s1_zh_hk: 估計係900。準確嘅積係891。
+  s2_en: 297 was raised to 300. The multiplier stays 3.
+  s2_zh: 297调大成300。乘数还是3。
+  s2_zh_hk: 297調大成300。乘數仲係3。
+  s3_en: So this estimate is too high.
+  s3_zh: 所以这个估计偏大。
+  s3_zh_hk: 所以呢個估計偏大。
+
+- id: four-oh-eight
+  visual: steps
+  layout: rows
+  seconds: 14
+  kicker_en: Another estimate
+  kicker_zh: 再估一题
+  kicker_zh_hk: 再估一題
+  title_en: 408 × 2
+  title_zh: 408 × 2
+  title_zh_hk: 408 × 2
+  step1_en: 408 is close to 400
+  step1_zh: 408接近400
+  step1_zh_hk: 408接近400
+  step2_en: 400 × 2 = 800
+  step2_zh: 400 × 2 = 800
+  step2_zh_hk: 400 × 2 = 800
+  step3_en: Exact 816. 800 is below.
+  step3_zh: 准确816。800偏小。
+  step3_zh_hk: 準確816。800偏細。
+  s1_en: 408 times 2. 408 is close to 400.
+  s1_zh: 408乘2。408接近400。
+  s1_zh_hk: 408乘2。408接近400。
+  s2_en: 400 times 2 is 800. That is the estimate.
+  s2_zh: 400乘2是800。这是估计。
+  s2_zh_hk: 400乘2係800。呢個係估計。
+  s3_en: The exact product is 816. 800 is below 816.
+  s3_zh: 准确的积是816。800比816小。
+  s3_zh_hk: 準確嘅積係816。800細過816。
+
+- id: not-one-answer
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Remember
+  kicker_zh: 记住
+  kicker_zh_hk: 記住
+  title_en: An estimate can differ
+  title_zh: 估计可以不同
+  title_zh_hk: 估計可以唔同
+  step1_en: Choose a nearby number
+  step1_zh: 选一个接近的数
+  step1_zh_hk: 揀一個接近嘅數
+  step2_en: Then calculate the exact product
+  step2_zh: 再算准确的积
+  step2_zh_hk: 再計準確嘅積
+  step3_en: Not one single correct estimate
+  step3_zh: 估计没有唯一答案
+  step3_zh_hk: 估計冇唯一答案
+  s1_en: Choose a nearby number and say why.
+  s1_zh: 选一个接近的数，并说出理由。
+  s1_zh_hk: 揀一個接近嘅數，並講出理由。
+  s2_en: Then calculate the exact product.
+  s2_zh: 然后再算准确的积。
+  s2_zh_hk: 然後再計準確嘅積。
+  s3_en: An estimate is not one single correct answer.
+  s3_zh: 估计不是只有一个正确的答案。
+  s3_zh_hk: 估計唔係得一個正確答案。
+
+- id: two-ninety-one
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Together
+  kicker_zh: 一起算
+  kicker_zh_hk: 一齊計
+  title_en: 291 × 3 and 300 × 3
+  title_zh: 291 × 3和300 × 3
+  title_zh_hk: 291 × 3同300 × 3
+  step1_en: 300 is larger than 291
+  step1_zh: 300比291大
+  step1_zh_hk: 300大過291
+  step2_en: The multiplier stays 3
+  step2_zh: 乘数还是3
+  step2_zh_hk: 乘數仲係3
+  step3_en: The estimate is above
+  step3_zh: 估计偏大
+  step3_zh_hk: 估計偏大
+  s1_en: For 291 times 3, use 300 times 3 as an estimate.
+  s1_zh: 291乘3，用300乘3来估计。
+  s1_zh_hk: 291乘3，用300乘3嚟估計。
+  s2_en: 300 is larger than 291. The multiplier stays 3.
+  s2_zh: 300比291大。乘数还是3。
+  s2_zh_hk: 300大過291。乘數仲係3。
+  s3_en: So this estimate is above the exact product.
+  s3_zh: 所以这个估计比准确的积大。
+  s3_zh_hk: 所以呢個估計大過準確嘅積。
+
+- id: four-twelve
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 412
+  b: 2
+  seconds: 16
+  s1_en: What is 2 times 412?
+  s1_zh: 2乘412是多少？
+  s1_zh_hk: 2乘412係幾多呀？
+  s2_en: 412 times 2 has the same product. 2 times 2 is 4. Write 4.
+  s2_zh: 412乘2的积相同。2乘2是4。写4。
+  s2_zh_hk: 412乘2嘅積相同。2乘2係4。寫4。
+  s3_en: 1 ten times 2 is 2 tens. Write 2.
+  s3_zh: 1个十乘2是2个十。写2。
+  s3_zh_hk: 1個十乘2係2個十。寫2。
+  s4_en: 4 hundreds times 2 is 8 hundreds. 2 times 412 is 824.
+  s4_zh: 4个百乘2是8个百。2乘412是824。
+  s4_zh_hk: 4個百乘2係8個百。2乘412係824。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Estimate, calculate and explain
+  title_zh: 先估计，再计算和解释
+  title_zh_hk: 先估計，再計算和解釋
+  cues:
+  - kind: tiles
+    values: [297, 300, 900, 891]
+  - kind: tiles
+    values: [408, 400, 800, 816]
+  - kind: tiles
+    values: [291, 3, 300]
+  - kind: tiles
+    values: [2, 412, 824]
+  s1_en: 297 times 3 is about 900. The exact product is 891. The estimate is too high.
+  s1_zh: 297乘3大约是900。准确的积是891。估计偏大。
+  s1_zh_hk: 297乘3大約係900。準確嘅積係891。估計偏大。
+  s2_en: 408 times 2 is about 800. The exact product is 816. The estimate is below.
+  s2_zh: 408乘2大约是800。准确的积是816。估计偏小。
+  s2_zh_hk: 408乘2大約係800。準確嘅積係816。估計偏細。
+  s3_en: For 291 times 3, 300 times 3 is above the exact product.
+  s3_zh: 291乘3时，300乘3的估计比准确的积大。
+  s3_zh_hk: 291乘3嗰陣，300乘3嘅估計大過準確嘅積。
+  s4_en: 2 times 412 is 824. An estimate is not one single correct answer.
+  s4_zh: 2乘412是824。估计不是只有一个正确的答案。
+  s4_zh_hk: 2乘412係824。估計唔係得一個正確答案。

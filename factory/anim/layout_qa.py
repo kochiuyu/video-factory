@@ -2,10 +2,14 @@
 
 Validates animated scene specs against 16:9 and 9:16 frames without rendering
 Manim movies. Importing this module does not import Manim.
+
+``python -m factory.anim.layout_qa --all`` sweeps every animated lesson.
 """
 
 from __future__ import annotations
 
+import argparse
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +25,31 @@ _TOP_PAD = 0.28
 _CAPTION_GAP = 0.12
 # settle() / _place_shape() may shrink a picture. Below this, labels miss the floor.
 _MIN_FIT_SCALE = 0.55
+_SKIP_YAML = frozenset({"youtube_titles.yaml"})
+
+
+def _factory_dir() -> Path:
+    return Path(__file__).resolve().parent.parent
+
+
+def _repo_root() -> Path:
+    return _factory_dir().parent
+
+
+def _prepare_sys_path() -> None:
+    """Factory imports expect ``factory/`` on ``sys.path``."""
+    for folder in (_factory_dir(), _repo_root()):
+        text = str(folder)
+        if text not in sys.path:
+            sys.path.insert(0, text)
+
+
+def covered_scenes() -> frozenset[str]:
+    """Registered animated scene names this offline probe estimates."""
+    _prepare_sys_path()
+    from scene_manifest import SCENE_NAMES
+
+    return frozenset(SCENE_NAMES)
 
 
 def _as_frame(frame: tuple[int, int] | list[int] | None) -> tuple[int, int]:
@@ -32,6 +61,7 @@ def _as_frame(frame: tuple[int, int] | list[int] | None) -> tuple[int, int]:
 
 def frame_geometry(frame: tuple[int, int] | list[int] | None = None) -> dict[str, Any]:
     """Caption-safe teaching box for one pixel frame. Does not import Manim."""
+    _prepare_sys_path()
     from mux import caption_safe_top
 
     width, height = _as_frame(frame)
@@ -69,6 +99,27 @@ def _fit_scale(est_w: float, est_h: float, box: dict[str, Any]) -> float:
     if est_h > safe_h > 0:
         scale = min(scale, safe_h / est_h)
     return scale
+
+
+def _pick(params: dict, labels: dict, key: str, default: Any = None) -> Any:
+    if key in params and params[key] not in (None, ""):
+        return params[key]
+    if key in labels and labels[key] not in (None, ""):
+        return labels[key]
+    return default
+
+
+def _as_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _as_list(value: Any) -> list[Any]:
+    if isinstance(value, list):
+        return value
+    return []
 
 
 def _count_objects_extent(count: int, mode: str) -> tuple[float, float]:
@@ -119,15 +170,58 @@ def _shape_line_extent(part: str, n: int, portrait: bool) -> tuple[float, float]
             return (3.4, 3.6)
         return (7.4, 2.2)
     if part == "links":
-        return (3.6, 3.2) if portrait else (5.2, 2.6)
+        # A tilted locked picture can fill the teaching room.
+        return (3.6, 4.0) if portrait else (5.4, 5.2)
     # routes: two points, a straight stroke, and a curve.
     if portrait:
         return (2.4, 3.4)
     return (3.0, 2.4)
 
 
+def _flat_shape_extent(part: str, items: list[Any], portrait: bool) -> tuple[float, float]:
+    part = str(part or "one")
+    n = max(1, len(items) or 1)
+    if part == "row":
+        if portrait:
+            # Stacked cards. Pictures shrink; labels stay at the floor.
+            return (3.2, min(5.6, 1.85 * n + 0.4))
+        return (2.6 * n + 0.4 * max(n - 1, 0), 3.2)
+    if part in {"outline", "sides", "check", "model", "build"}:
+        return (3.4, 4.4) if portrait else (6.0, 3.6)
+    return (2.8, 3.2)
+
+
+def _solid_shape_extent(part: str, items: list[Any], portrait: bool) -> tuple[float, float]:
+    part = str(part or "pair")
+    n = max(1, len(items) or 1)
+    if part == "stack":
+        return (3.0, 4.4)
+    if part == "turn" or n == 1:
+        return (2.8, 3.2)
+    if portrait:
+        return (2.8, min(5.4, 2.5 * n + 0.4))
+    return (2.7 * n + 0.7 * max(n - 1, 0), 2.8)
+
+
+def _object_place_extent(layout: str, items: list[Any], portrait: bool) -> tuple[float, float]:
+    layout = str(layout or "row")
+    n = max(1, len(items) or 2)
+    if layout == "column":
+        return (2.6, 5.0)
+    if layout == "depth":
+        return (2.8, 4.2)
+    if portrait:
+        return (2.6, min(5.6, 2.3 * n + 0.4))
+    return (2.2 * n + 0.42 * max(n - 1, 0), 2.6)
+
+
+def _board_extent(portrait: bool, land: tuple[float, float], port: tuple[float, float]) -> tuple[float, float]:
+    return port if portrait else land
+
+
 def estimate_scene_extent(spec: dict, frame: tuple[int, int] | list[int]) -> tuple[float, float]:
     """Conservative picture size in Manim units for one scene spec and frame."""
+    _prepare_sys_path()
     from scene_registry import group_columns, ordinal_columns, track_columns
 
     width, height = _as_frame(frame)
@@ -137,37 +231,37 @@ def estimate_scene_extent(spec: dict, frame: tuple[int, int] | list[int]) -> tup
     params = spec if isinstance(spec, dict) else {}
 
     if scene == "count_objects":
-        count = int(params.get("count") or labels.get("count") or 0)
-        mode = str(params.get("mode") or labels.get("mode") or "count")
+        count = _as_int(_pick(params, labels, "count"), 0)
+        mode = str(_pick(params, labels, "mode", "count") or "count")
         return _count_objects_extent(count, mode)
     if scene == "number_blocks":
-        count = int(params.get("count") or labels.get("count") or 0)
+        count = _as_int(_pick(params, labels, "count"), 0)
         return _number_blocks_extent(count, portrait)
     if scene == "number_track":
-        low = int(params.get("low") or labels.get("low") or 0)
-        high = int(params.get("high") or labels.get("high") or 20)
+        low = _as_int(_pick(params, labels, "low"), 0)
+        high = _as_int(_pick(params, labels, "high"), 20)
         span = max(1, high - low + 1)
         cols = track_columns(span, width, height)
         rows = max(1, (span + cols - 1) // cols)
         cell = 0.46
         return (cols * cell + 0.8, rows * cell + 1.6)
     if scene == "ordinal_row":
-        n = int(params.get("n") or labels.get("n") or 1)
-        cols = ordinal_columns(n, width, height, one_row=bool(params.get("one_row")))
+        n = _as_int(_pick(params, labels, "n"), 1)
+        cols = ordinal_columns(n, width, height, one_row=bool(_pick(params, labels, "one_row")))
         rows = max(1, (n + cols - 1) // cols)
         return (cols * 0.7 + 0.6, rows * 0.9 + 1.4)
     if scene == "equal_groups":
-        boxes = int(params.get("groups") or labels.get("groups") or 1)
-        size = int(params.get("each") or labels.get("each") or 1)
+        boxes = _as_int(_pick(params, labels, "groups"), 1)
+        size = _as_int(_pick(params, labels, "each"), 1)
         cols = group_columns(boxes, size, portrait)
         rows = max(1, (boxes + cols - 1) // cols)
         return (cols * 1.4 + 0.6, rows * 1.6 + 1.2)
     if scene == "shape_line":
-        part = str(params.get("part") or labels.get("part") or "marks")
-        n = int(params.get("n") or labels.get("n") or 3)
+        part = str(_pick(params, labels, "part", "marks") or "marks")
+        n = _as_int(_pick(params, labels, "n"), 3)
         return _shape_line_extent(part, n, portrait)
     if scene == "ten_and_ones":
-        count = int(params.get("count") or labels.get("count") or 10)
+        count = _as_int(_pick(params, labels, "count"), 10)
         if count >= 20 and portrait:
             return (3.2, 5.4)
         if count >= 20:
@@ -189,8 +283,86 @@ def estimate_scene_extent(spec: dict, frame: tuple[int, int] | list[int]) -> tup
         return (safe_w, rows_h + float(grid["heading_h"]))
     if scene == "lesson_hook":
         return (3.6, 3.2) if portrait else (5.0, 3.0)
-    # Other scenes settle into the caption-safe box. Use a modest default.
-    return (3.8, 3.2) if portrait else (6.0, 3.4)
+    if scene == "one_ten":
+        return _board_extent(portrait, (5.0, 3.2), (3.2, 4.0))
+    if scene == "make_ten":
+        b = _as_int(_pick(params, labels, "b"), 4)
+        if portrait:
+            return (3.4, 4.4 + 0.2 * max(0, b - 4))
+        return (6.2, 3.4)
+    if scene == "pair_counters":
+        n = _as_int(_pick(params, labels, "n"), 8)
+        slots = max(1, (n + 1) // 2)
+        if portrait:
+            cols = min(3, slots)
+            rows = max(1, (slots + cols - 1) // cols)
+            return (3.4, 1.3 * rows + 1.8)
+        cols = min(5, slots)
+        rows = max(1, (slots + cols - 1) // cols)
+        return (1.6 * cols + 1.2, 1.4 * rows + 1.8)
+    if scene == "part_whole":
+        return _board_extent(portrait, (7.2, 3.4), (3.4, 4.6))
+    if scene == "estimate_group":
+        count = _as_int(_pick(params, labels, "count"), 23)
+        if portrait:
+            return (3.5, 4.2 + (0.4 if count >= 20 else 0.0))
+        return (7.2, 3.4)
+    if scene == "row_match":
+        return _board_extent(portrait, (8.0, 3.2), (3.5, 4.2))
+    if scene == "place_sum":
+        return _board_extent(portrait, (7.6, 3.6), (3.5, 4.6))
+    if scene in {"column_calc", "column_mul", "column_div"}:
+        return _board_extent(portrait, (6.2, 4.2), (3.4, 5.0))
+    if scene == "share_groups":
+        groups = _as_int(_pick(params, labels, "groups"), 2)
+        if portrait:
+            return (3.5, min(5.4, 1.4 * max(groups, 2) + 2.0))
+        return (1.6 * max(groups, 2) + 2.4, 3.6)
+    if scene == "flat_shape":
+        part = str(_pick(params, labels, "part", "one") or "one")
+        items = _as_list(_pick(params, labels, "items", []))
+        return _flat_shape_extent(part, items, portrait)
+    if scene == "shape_join":
+        # Portrait separates the pieces vertically. Landscape keeps left/right.
+        return (2.6, 3.4) if portrait else (4.0, 2.4)
+    if scene == "solid_shape":
+        part = str(_pick(params, labels, "part", "pair") or "pair")
+        items = _as_list(_pick(params, labels, "items", []))
+        return _solid_shape_extent(part, items, portrait)
+    if scene == "solid_faces":
+        items = _as_list(_pick(params, labels, "items", []))
+        if portrait and len(items) > 1:
+            return (3.4, 5.2)
+        return _board_extent(portrait, (7.0, 3.4), (3.4, 4.2))
+    if scene == "shape_angle":
+        return _board_extent(portrait, (7.2, 3.6), (3.4, 4.6))
+    if scene == "shape_perp":
+        return _board_extent(portrait, (6.4, 3.6), (3.4, 4.4))
+    if scene == "shape_distance":
+        return _board_extent(portrait, (6.4, 3.6), (3.4, 4.4))
+    if scene == "shape_compass":
+        return _board_extent(portrait, (6.8, 3.8), (3.4, 4.6))
+    if scene == "object_place":
+        layout = str(_pick(params, labels, "layout", "row") or "row")
+        items = _as_list(_pick(params, labels, "items", []))
+        return _object_place_extent(layout, items, portrait)
+    if scene == "measure_line":
+        return _board_extent(portrait, (8.0, 3.4), (3.5, 4.4))
+    if scene == "coin_row":
+        return _board_extent(portrait, (8.0, 3.2), (3.5, 4.2))
+    if scene == "money_change":
+        return _board_extent(portrait, (7.5, 3.4), (3.5, 4.4))
+    if scene == "note_value":
+        part = str(_pick(params, labels, "part", "") or "")
+        if part == "tray":
+            return (3.5, 5.0) if portrait else (9.0, 4.8)
+        return _board_extent(portrait, (8.0, 3.6), (3.5, 4.6))
+    if scene == "day_time":
+        return _board_extent(portrait, (8.0, 4.0), (3.5, 4.8))
+    if scene == "pictogram":
+        return _board_extent(portrait, (8.0, 3.6), (3.5, 4.6))
+    # Unknown scenes are not assumed to fit.
+    return (12.0, 8.0) if portrait else (16.0, 8.0)
 
 
 def _speech_lines(beat: dict, lang: str, steps: int) -> list[str]:
@@ -209,6 +381,7 @@ def probe_beat(
     frame: tuple[int, int] | list[int] | None = None,
 ) -> list[str]:
     """Problems for one animated beat on one frame. Empty means caption-safe."""
+    _prepare_sys_path()
     from mux import caption_line_count, caption_pages
     from scene_registry import label_lang, scene_problems, scene_spec, step_count
 
@@ -252,6 +425,10 @@ def probe_beat(
     steps = step_count(beat)
     if steps < 1:
         problems.append(f"{where}: animated scene needs at least one step.")
+
+    scene = str(spec.get("scene") or beat.get("scene") or "")
+    if scene not in covered_scenes():
+        problems.append(f"{where}: scene {scene!r} has no offline geometry probe.")
 
     est_w, est_h = estimate_scene_extent(spec, (width, height))
     scale = _fit_scale(est_w, est_h, box)
@@ -307,9 +484,166 @@ def probe_lesson_path(
     langs: tuple[str, ...] | list[str] | None = None,
 ) -> list[str]:
     """Load a lesson YAML and run :func:`probe_lesson`."""
+    _prepare_sys_path()
     from validate import load_lesson
 
     lesson = load_lesson(Path(path))
     found = probe_lesson(lesson, frames=frames, langs=langs)
     lesson_id = str(lesson.get("id") or Path(path).stem)
     return [f"{lesson_id}: {row}" if not row.startswith(f"{lesson_id}:") else row for row in found]
+
+
+def iter_lesson_yamls(root: Path) -> list[Path]:
+    """Lesson YAML files under ``root``, skipping title-tag fixtures."""
+    if root.is_file():
+        return [root]
+    if not root.is_dir():
+        return []
+    found = []
+    for path in sorted(root.rglob("*.yaml")):
+        if path.is_file() and path.name not in _SKIP_YAML:
+            found.append(path)
+    return found
+
+
+def animated_lesson_paths(root: Path | None = None) -> list[Path]:
+    """YAML paths whose beats include at least one animated scene."""
+    _prepare_sys_path()
+    from validate import load_lesson
+
+    base = Path(root) if root is not None else _repo_root() / "lessons"
+    paths = []
+    for path in iter_lesson_yamls(base):
+        try:
+            lesson = load_lesson(path)
+        except (OSError, ValueError):
+            continue
+        beats = lesson.get("beats") if isinstance(lesson, dict) else None
+        if not isinstance(beats, list):
+            continue
+        if any(isinstance(beat, dict) and beat.get("visual") == "animated" for beat in beats):
+            paths.append(path)
+    return paths
+
+
+def corpus_inventory(root: Path | None = None) -> dict[str, Any]:
+    """Counts of animated lessons, beats, and scene names in the corpus."""
+    _prepare_sys_path()
+    from validate import load_lesson
+
+    lessons = 0
+    beats = 0
+    scenes: set[str] = set()
+    for path in animated_lesson_paths(root):
+        lesson = load_lesson(path)
+        lessons += 1
+        for beat in lesson.get("beats") or []:
+            if isinstance(beat, dict) and beat.get("visual") == "animated":
+                beats += 1
+                scene = str(beat.get("scene") or "")
+                if scene:
+                    scenes.add(scene)
+    return {"lessons": lessons, "beats": beats, "scenes": sorted(scenes)}
+
+
+def probe_paths(
+    paths: list[Path],
+    frames: tuple[tuple[int, int], ...] | list[tuple[int, int]] | None = None,
+    langs: tuple[str, ...] | list[str] | None = None,
+) -> tuple[int, list[str]]:
+    """Probe each YAML path. Returns ``(animated_lesson_count, problems)``."""
+    _prepare_sys_path()
+    from validate import load_lesson
+
+    problems: list[str] = []
+    animated = 0
+    seen: set[Path] = set()
+    for raw in paths:
+        path = Path(raw)
+        targets = iter_lesson_yamls(path) if path.is_dir() else [path]
+        if path.is_file() and not targets:
+            targets = [path]
+        if not path.exists():
+            problems.append(f"{path}: lesson path does not exist.")
+            continue
+        for target in targets:
+            key = target.resolve()
+            if key in seen:
+                continue
+            seen.add(key)
+            try:
+                lesson = load_lesson(target)
+            except (OSError, ValueError) as exc:
+                problems.append(f"{target}: {exc}")
+                continue
+            beats = lesson.get("beats") if isinstance(lesson, dict) else None
+            if not isinstance(beats, list):
+                continue
+            if not any(isinstance(beat, dict) and beat.get("visual") == "animated" for beat in beats):
+                continue
+            animated += 1
+            found = probe_lesson(lesson, frames=frames, langs=langs)
+            lesson_id = str(lesson.get("id") or target.stem)
+            problems.extend(
+                f"{lesson_id}: {row}" if not row.startswith(f"{lesson_id}:") else row
+                for row in found
+            )
+    return animated, problems
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m factory.anim.layout_qa",
+        description="Offline 16:9 and 9:16 caption-safe probe for animated lessons.",
+    )
+    parser.add_argument(
+        "paths",
+        nargs="*",
+        type=Path,
+        help="Lesson YAML files or directories. Omit when using --all.",
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Sweep every animated lesson under lessons/.",
+    )
+    parser.add_argument(
+        "--lessons-root",
+        type=Path,
+        default=None,
+        help="Root used by --all. Defaults to <repo>/lessons.",
+    )
+    parser.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="Print only the summary line.",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    _prepare_sys_path()
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    paths: list[Path] = list(args.paths)
+    if args.all:
+        root = Path(args.lessons_root) if args.lessons_root is not None else _repo_root() / "lessons"
+        paths.append(root)
+    if not paths:
+        parser.error("pass --all or one or more lesson paths")
+    animated, problems = probe_paths(paths)
+    if not args.quiet:
+        for row in problems:
+            sys.stdout.write(row + "\n")
+    sys.stdout.write(
+        f"{animated} animated lessons, {len(problems)} layout QA violations\n"
+    )
+    if animated == 0 and not problems:
+        sys.stdout.write("no animated lessons found\n")
+        return 1
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

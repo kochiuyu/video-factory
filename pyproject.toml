@@ -43,6 +43,7 @@ files = [
     "factory/cache.py",
     "factory/build_report.py",
     "factory/validate.py",
+    "factory/fit_check_pool.py",
     "factory/contact_sheet.py",
     "factory/tts.py",
     "factory/ff.py",

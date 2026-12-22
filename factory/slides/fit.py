@@ -321,7 +321,7 @@ def record_caption_collision(image) -> None:
     limit = int(CONTENT_BOTTOM)
     if safe >= limit:
         return
-    rgb = image.convert("RGB")
+    rgb, owned = _as_rgb(image)
     try:
         bg = rgb.getpixel((int(W) // 2, 8))
         px = rgb.load()
@@ -331,8 +331,15 @@ def record_caption_collision(image) -> None:
         hit = False
         top = max(0, int(safe))
         bottom = min(int(height), limit)
+        left = 28
+        right = width - 28
+        if bottom <= top or right <= left:
+            return
+        # A uniform band cannot trip the every-other-pixel scan below.
+        if not _band_differs_from(rgb, (left, top, right, bottom), bg):
+            return
         for yy in range(top, bottom):
-            for xx in range(28, width - 28, 2):
+            for xx in range(left, right, 2):
                 if px[xx, yy] != bg:
                     hit = True
                     break
@@ -350,7 +357,8 @@ def record_caption_collision(image) -> None:
         )
         _append_fit_warning(message)
     finally:
-        rgb.close()
+        if owned:
+            rgb.close()
 
 
 def _rgb_tuple(value: object) -> tuple[int, int, int] | None:
@@ -421,6 +429,34 @@ def _as_rgb(image):
     if getattr(image, "mode", None) == "RGB":
         return image, False
     return image.convert("RGB"), True
+
+
+def _band_differs_from(image, box: tuple[int, int, int, int], bg: object) -> bool:
+    """True when any pixel in box may differ from bg. False means a uniform match."""
+    sampled = _pixel_rgb(bg)
+    if sampled is None:
+        return True
+    crop = image.crop(box)
+    converted = None
+    try:
+        work = crop
+        if getattr(crop, "mode", None) != "RGB":
+            converted = crop.convert("RGB")
+            work = converted
+        extrema = work.getextrema()
+        if not isinstance(extrema, tuple) or len(extrema) < 3:
+            return True
+        for index in range(3):
+            channel = extrema[index]
+            if not isinstance(channel, tuple) or len(channel) < 2:
+                return True
+            if int(channel[0]) != sampled[index] or int(channel[1]) != sampled[index]:
+                return True
+        return False
+    finally:
+        crop.close()
+        if converted is not None:
+            converted.close()
 
 
 def _pixel_rgb(pixel) -> tuple[int, int, int] | None:

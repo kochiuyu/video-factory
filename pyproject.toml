@@ -85,4 +85,6 @@ files = [
     "factory/series_links.py",
     "factory/shape_draw.py",
     "factory/slides/__init__.py",
+    "factory/quiz.py",
+    "factory/perp_draw.py",
 ]

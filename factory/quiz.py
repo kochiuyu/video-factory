@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _pick(obj: dict, stem: str, lang: str) -> str:
+    keys: tuple[str, ...]
     if lang == "zh":
         keys = (f"{stem}_zh", f"{stem}_zh_cn", stem)
     elif lang == "zh_hk":

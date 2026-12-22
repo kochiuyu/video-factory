@@ -4,10 +4,15 @@
 from __future__ import annotations
 
 import csv
+import io
+import os
+import re
 import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
-from ff import atomic_replace, check_call, probe_duration, video_ok
+from ff import atomic_replace, check_call, ffmpeg_exe, probe_duration, video_ok
 
 DEFAULT_SPEEDS = (1.0, 1.25, 1.5, 2.0)
 VOICE_LABEL = {
@@ -22,6 +27,20 @@ SLIDE_LABEL = {
     "zh_cn": "zh",
     "zh_hk": "zhhk",
 }
+TREATMENT_FIELDS = [
+    "cell_id",
+    "file",
+    "lesson",
+    "voice",
+    "captions",
+    "slides",
+    "caption_mode",
+    "speed",
+    "duration_s",
+    "srt",
+    "source_cell",
+    "format",
+]
 
 
 def parse_speeds(raw: str | None) -> list[float]:
@@ -66,17 +85,116 @@ def describe_cell(name: str, triple: tuple[str, str, str] | None) -> dict:
     }
 
 
+def normalize_format(raw: object) -> str:
+    """Return 9:16 or 16:9. Missing / landscape values stay 16:9."""
+    fmt = str(raw or "").strip().lower()
+    if fmt in {"9:16", "portrait"}:
+        return "9:16"
+    return "16:9"
+
+
+def probe_frame_size(path: Path) -> tuple[int, int] | None:
+    """Read width x height from ffmpeg stderr. None when the file is not a video."""
+    if not path.is_file():
+        return None
+    try:
+        proc = subprocess.run(
+            [ffmpeg_exe(), "-i", str(path)],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    text = (proc.stderr or "") + (proc.stdout or "")
+    match = re.search(r"Video:.*?(\d{2,5})x(\d{2,5})", text)
+    if not match:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def format_for_video(path: Path, fallback: str = "16:9") -> str:
+    size = probe_frame_size(path)
+    if size is None:
+        return normalize_format(fallback)
+    width, height = size
+    return "9:16" if height > width else "16:9"
+
+
+def lesson_format(lesson_id: str, explicit: str | None = None) -> str:
+    if explicit:
+        return normalize_format(explicit)
+    try:
+        from catalog import MODULES, lesson_path
+        from validate import load_lesson
+    except Exception:
+        return "16:9"
+    path = lesson_path(lesson_id)
+    if path is None:
+        module = MODULES / f"{Path(str(lesson_id)).stem}.yaml"
+        path = module if module.is_file() else None
+    if path is None:
+        return "16:9"
+    try:
+        lesson = load_lesson(path)
+    except Exception:
+        return "16:9"
+    return normalize_format(lesson.get("format") if isinstance(lesson, dict) else "")
+
+
+def _atomic_write_bytes(dest: Path, data: bytes) -> Path:
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=str(dest.parent))
+    tmp = Path(tmp_name)
+    owned = True
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            owned = False
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, dest)
+        return dest
+    except Exception:
+        if owned:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
+def _atomic_write_text(dest: Path, text: str, encoding: str = "utf-8") -> Path:
+    return _atomic_write_bytes(dest, text.encode(encoding))
+
+
 def speed_copy(src: Path, dest: Path, speed: float) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     from cache import digest_obj, file_fingerprint, stamp_ok, write_mark
 
+    if not src.is_file():
+        raise FileNotFoundError(f"pack source missing: {src}")
     key = digest_obj({"src": file_fingerprint(src), "speed": round(float(speed), 4)})
     if stamp_ok(dest, key) and video_ok(dest):
         print(f"pack: reuse {dest.name}")
         return dest
     if abs(speed - 1.0) < 1e-6:
         if src.resolve() != dest.resolve():
-            shutil.copy2(src, dest)
+            tmp = dest.with_suffix(".tmp.mp4")
+            try:
+                shutil.copy2(src, tmp)
+                atomic_replace(tmp, dest)
+            finally:
+                try:
+                    tmp.unlink(missing_ok=True)
+                except OSError:
+                    pass
         write_mark(dest, key)
         return dest
     tmp = dest.with_suffix(".tmp.mp4")
@@ -118,8 +236,9 @@ def speed_copy(src: Path, dest: Path, speed: float) -> Path:
 def scale_srt(src: Path, dest: Path, speed: float) -> Path | None:
     if not src.is_file():
         return None
+    dest.parent.mkdir(parents=True, exist_ok=True)
     if abs(speed - 1.0) < 1e-6:
-        dest.write_bytes(src.read_bytes())
+        _atomic_write_bytes(dest, src.read_bytes())
         return dest
     text = src.read_text(encoding="utf-8")
 
@@ -141,8 +260,12 @@ def scale_srt(src: Path, dest: Path, speed: float) -> Path | None:
             lines.append(f"{shift(a.strip())} --> {shift(b.strip())}")
         else:
             lines.append(line)
-    dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    _atomic_write_text(dest, "\n".join(lines) + "\n")
     return dest
+
+
+def _sorted_sources(sources: list[Path]) -> list[Path]:
+    return sorted((Path(src) for src in sources), key=lambda path: path.name)
 
 
 def write_experiment_pack(
@@ -152,6 +275,7 @@ def write_experiment_pack(
     speeds: list[float] | None = None,
     *,
     sources: list[Path] | None = None,
+    lesson_format: str | None = None,
 ) -> Path:
     """Copy each built cell at each speed into out/<id>/pack/ plus treatments.csv."""
     speeds = [s for s in (speeds or list(DEFAULT_SPEEDS)) if 0.5 <= s <= 2.0]
@@ -159,11 +283,18 @@ def write_experiment_pack(
     pack_dir.mkdir(parents=True, exist_ok=True)
     cell_dir = out_dir / "cells"
     srt_dir = out_dir / "srt"
-    sources = sorted(cell_dir.glob("*.mp4")) if sources is None else sources
+    if sources is None:
+        sources = list(cell_dir.glob("*.mp4")) if cell_dir.is_dir() else []
+    sources = _sorted_sources(sources)
+    fallback_format = lesson_format if lesson_format else lesson_format_lookup(lesson_id)
     rows: list[dict] = []
-    total = max(1, len(sources) * max(1, len(speeds)))
+    present = [src for src in sources if src.is_file()]
+    total = max(1, len(present) * max(1, len(speeds)))
     done = 0
     for src in sources:
+        if not src.is_file():
+            print(f"pack: skip missing {src.name}")
+            continue
         raw = src.stem
         prefix = f"{lesson_id}_"
         name = raw[len(prefix) :] if raw.startswith(prefix) else raw
@@ -198,30 +329,40 @@ def write_experiment_pack(
                     "duration_s": f"{dur:.2f}",
                     "srt": srt_path,
                     "source_cell": src.name,
+                    "format": format_for_video(dest, fallback_format),
                 }
             )
     csv_path = pack_dir / "treatments.csv"
-    fields = [
-        "cell_id",
-        "file",
-        "lesson",
-        "voice",
-        "captions",
-        "slides",
-        "caption_mode",
-        "speed",
-        "duration_s",
-        "srt",
-        "source_cell",
-    ]
-    with csv_path.open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(rows)
+    buf = io.StringIO()
+    writer = csv.DictWriter(
+        buf,
+        fieldnames=TREATMENT_FIELDS,
+        extrasaction="ignore",
+        restval="",
+        quoting=csv.QUOTE_MINIMAL,
+        lineterminator="\n",
+    )
+    writer.writeheader()
+    writer.writerows(rows)
+    _atomic_write_text(csv_path, buf.getvalue(), encoding="utf-8")
     print(f"pack: wrote {len(rows)} treatments -> {csv_path}")
     return csv_path
 
 
+def lesson_format_lookup(lesson_id: str) -> str:
+    return lesson_format(lesson_id)
+
+
 def pack_videos(csv_path: Path) -> list[Path]:
+    if not csv_path.is_file():
+        return []
+    videos: list[Path] = []
     with csv_path.open(encoding="utf-8", newline="") as handle:
-        return [csv_path.parent / row["file"] for row in csv.DictReader(handle)]
+        for row in csv.DictReader(handle):
+            name = (row.get("file") or "").strip()
+            if not name:
+                continue
+            path = csv_path.parent / name
+            if path.is_file():
+                videos.append(path)
+    return videos

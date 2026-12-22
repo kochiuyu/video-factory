@@ -3015,7 +3015,7 @@ class SceneRegistryTest(unittest.TestCase):
             self.assertEqual(len(shown_boxes), 1)
             return shown_boxes[0]
 
-        for product_a, product_b, product in ((364, 4, 1456), (28, 4, 112), (206, 4, 824)):
+        for product_a, product_b, product in ((364, 4, 1456), (28, 4, 112), (305, 5, 1525), (206, 4, 824)):
             row = beat(mode="column", a=product_a, b=product_b)
             for w, h in ((1920, 1080), (1080, 1920)):
                 scene = render(row, w, h)
@@ -3066,6 +3066,54 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertGreater(seen.get("product", 0), 0.8)
         self.assertTrue(seen.get("places"))
         for opacity in seen["places"]:
+            self.assertLess(opacity, 0.1)
+
+        # 5 × 305 = 1525 names the product earlier in the last step than
+        # 364 × 4. Every product digit has to be fully written before that
+        # sentence, including the new leading 1.
+        row = beat(mode="column", a=305, b=5)
+        spec = scene_spec(row, "en")
+        scene = _make_scene(spec, [8.0] * step_count(row))
+        written = {"plays": 0, "ready": False}
+        original_play = scene.play
+        original_spend = scene.spend_each
+
+        def watch_spend(index, moves, original_spend=original_spend, written=written):
+            written["last"] = index == step_count(row) - 1
+            written["plays"] = 0
+            return original_spend(index, moves)
+
+        def watch_play(*args, original_play=original_play, scene=scene, written=written, **kwargs):
+            result = original_play(*args, **kwargs)
+            if written.get("last"):
+                written["plays"] += 1
+                if written["plays"] == 2:
+                    written["ready"] = all(
+                        float(digit.get_fill_opacity()) > 0.8
+                        for digit in scene.vf_answers.values()
+                    )
+                    written["box"] = float(scene.vf_product_box.get_stroke_opacity())
+                    written["places"] = [
+                        float(box.get_stroke_opacity()) for box in scene.vf_boxes.values()
+                    ]
+            return result
+
+        scene.spend_each = watch_spend
+        scene.play = watch_play
+        with tempconfig({
+            "pixel_width": 1920,
+            "pixel_height": 1080,
+            "frame_width": 8.0 * 1920 / 1080,
+            "frame_height": 8.0,
+            "frame_rate": 15,
+            "disable_caching": True,
+            "preview": False,
+            "write_to_movie": False,
+        }):
+            scene.render(preview=False)
+        self.assertTrue(written.get("ready"))
+        self.assertGreater(written.get("box", 0), 0.8)
+        for opacity in written.get("places") or []:
             self.assertLess(opacity, 0.1)
 
     def test_p3_multiply_takeaway_chips_keep_one_size(self):

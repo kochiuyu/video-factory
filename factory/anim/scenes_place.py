@@ -3763,35 +3763,60 @@ class ColumnMul(ColumnCalc):
             moves.append(highlight)
             answer = answers[place]
 
-            def write(answer=answer):
-                return answer.animate.set_opacity(1)
-
-            moves.append(write)
-            if info["carry"] and (place + 1) in carries:
-                carry = carries[place + 1]
-                home = homes[place + 1]
-
-                def fly(carry=carry, home=home):
-                    return carry.animate.move_to(home).set_opacity(1)
-
-                moves.append(fly)
-            if place == last_place:
+            if finishing:
+                # The product sentence can start just after halfway through
+                # this step. Write the last place, the carried digit, and the
+                # new leading digit together in the second move, then hold.
+                # Four equal moves put that write inside the first 41% of the
+                # step, before the product caption.
+                extras = []
                 for extra_place in range(len(places), width):
                     extra_mob = answers.get(extra_place)
-                    if extra_mob is None:
-                        continue
+                    if extra_mob is not None:
+                        extras.append(extra_mob)
+                carry = None
+                home = None
+                if info["carry"] and (place + 1) in carries:
+                    carry = carries[place + 1]
+                    home = homes[place + 1]
 
-                    def write_extra(extra_mob=extra_mob):
-                        return extra_mob.animate.set_opacity(1)
+                def write_finished(answer=answer, extras=tuple(extras), carry=carry, home=home):
+                    anims = [answer.animate.set_opacity(1)]
+                    if carry is not None:
+                        anims.append(carry.animate.move_to(home).set_opacity(1))
+                    for extra_mob in extras:
+                        anims.append(extra_mob.animate.set_opacity(1))
+                    return AnimationGroup(*anims)
 
-                    moves.append(write_extra)
-                if finishing:
-                    # Keep the same number of moves as the old box swap, so the
-                    # leading digit still finishes writing before the product caption.
-                    def hold_finished(done=product_box):
-                        return done.animate.set_stroke(opacity=1)
+                def hold_finished(done=product_box):
+                    return done.animate.set_stroke(opacity=1)
 
-                    moves.append(hold_finished)
+                moves.append(write_finished)
+                moves.append(hold_finished)
+                moves.append(hold_finished)
+            else:
+                def write(answer=answer):
+                    return answer.animate.set_opacity(1)
+
+                moves.append(write)
+                if info["carry"] and (place + 1) in carries:
+                    carry = carries[place + 1]
+                    home = homes[place + 1]
+
+                    def fly(carry=carry, home=home):
+                        return carry.animate.move_to(home).set_opacity(1)
+
+                    moves.append(fly)
+                if place == last_place:
+                    for extra_place in range(len(places), width):
+                        extra_mob = answers.get(extra_place)
+                        if extra_mob is None:
+                            continue
+
+                        def write_extra(extra_mob=extra_mob):
+                            return extra_mob.animate.set_opacity(1)
+
+                        moves.append(write_extra)
             self.spend_each(1 + place, moves)
             prev = product_box if place == last_place and product_box is not None else box
 

@@ -81,7 +81,16 @@ from pack import pack_videos, parse_speeds, write_experiment_pack  # noqa: E402
 from quiz import export_lesson_quiz  # noqa: E402
 from cover import font as cover_font, write_cover  # noqa: E402
 from build_report import BuildReport  # noqa: E402
-from cache import digest_obj, file_fingerprint, stamp_ok, write_mark  # noqa: E402
+from cache import audio_content_fingerprint, digest_obj, file_fingerprint, stamp_ok, write_mark  # noqa: E402
+from loudness import (  # noqa: E402
+    LoudnessPlan,
+    format_plan,
+    loudness_settings_mark,
+    loudness_settings_match,
+    master_padded_wavs,
+    plan_mark,
+    saved_plan_matches,
+)
 from preview import render_caption_previews  # noqa: E402
 from pdfexport import export_preview_pdfs  # noqa: E402
 from slides import (  # noqa: E402
@@ -154,7 +163,7 @@ def _clip_key(
     payload = {
         "stills": [file_fingerprint(p) for p in stills],
         "holds": [round(float(h), 3) for h in holds],
-        "audio": file_fingerprint(audio),
+        "audio": audio_content_fingerprint(audio),
         "bar": progress_bar,
         "cap": cap,
         "still_fade": os.environ.get("VF_STILL_FADE", "0.18"),
@@ -326,6 +335,12 @@ def _pad_pcm_mark() -> dict[str, int | str]:
     }
 
 
+def _pad_cache_mark() -> dict[str, int | str | float | bool]:
+    payload: dict[str, int | str | float | bool] = dict(_pad_pcm_mark())
+    payload.update(loudness_settings_mark())
+    return payload
+
+
 def _stamp_mtime_from_source(src: Path, dest: Path) -> None:
     """Keep padded-audio fingerprints stable across rebuilds.
 
@@ -352,9 +367,17 @@ def _write_pad_source_mark(src: Path, dest: Path, seconds: float) -> None:
         "size": st.st_size,
         "mtime_ns": st.st_mtime_ns,
         "seconds": _pad_seconds_key(seconds),
-        **_pad_pcm_mark(),
+        **_pad_cache_mark(),
     }
     _pad_source_mark(dest).write_text(json.dumps(payload, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _read_pad_source_mark(dest: Path) -> dict | None:
+    try:
+        saved = json.loads(_pad_source_mark(dest).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        return None
+    return saved if isinstance(saved, dict) else None
 
 
 def _pad_format_matches(saved: dict) -> bool:
@@ -362,18 +385,21 @@ def _pad_format_matches(saved: dict) -> bool:
     return all(saved.get(key) == value for key, value in mark.items())
 
 
+def _pad_loudness_settings_match(saved: dict) -> bool:
+    return loudness_settings_match(saved)
+
+
 def _pad_source_matches(src: Path, dest: Path, seconds: float | None = None) -> bool:
-    """True when the padded WAV was built from this exact source MP3 and PCM format."""
-    try:
-        saved = json.loads(_pad_source_mark(dest).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError, TypeError, ValueError):
-        return False
-    if not isinstance(saved, dict):
+    """True when the padded WAV matches this source MP3, PCM format, and loudness target."""
+    saved = _read_pad_source_mark(dest)
+    if saved is None:
         return False
     st = src.stat()
     if saved.get("size") != st.st_size or saved.get("mtime_ns") != st.st_mtime_ns:
         return False
     if not _pad_format_matches(saved):
+        return False
+    if not _pad_loudness_settings_match(saved):
         return False
     if seconds is None:
         return True
@@ -416,23 +442,27 @@ def drop_legacy_mp3_cache(wav_path: Path, *, keep: Path | None = None) -> None:
     )
 
 
-def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
+def pad_audio(src: Path, seconds: float, dest: Path, *, reuse: bool = True) -> Path:
     """Decode ``src`` once to PCM WAV and pad to ``seconds``.
 
     Reuse ``dest`` only when its duration matches, the PCM format stamp
-    still matches, and the source MP3 still has the size and mtime
-    recorded at pad time. A re-synthesized file, including one whose
-    mtime moved backward or whose size changed under the same mtime, is
-    padded again. A changed pad/hold length also rebuilds. The padded
-    file's mtime is copied from the source so clip stamps keep hashing
-    the same payload. Legacy ``.mp3`` padded files next to ``dest`` are
-    removed so cache lookup cannot pick them up.
+    still matches, the loudness target still matches, and the source MP3
+    still has the size and mtime recorded at pad time. A re-synthesized
+    file, including one whose mtime moved backward or whose size changed
+    under the same mtime, is padded again. A changed pad/hold length or
+    loudness target also rebuilds. The padded file's mtime is copied from
+    the source so clip stamps keep hashing the same payload. Legacy
+    ``.mp3`` padded files next to ``dest`` are removed so cache lookup
+    cannot pick them up. Pass ``reuse=False`` to force a fresh pad from
+    the source MP3, which language mastering uses when one beat changed
+    and every beat in that language must be measured again.
     """
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     drop_legacy_mp3_cache(dest, keep=src)
     reusable = (
-        dest.is_file()
+        reuse
+        and dest.is_file()
         and dest.suffix.lower() == ".wav"
         and _pad_source_matches(src, dest, seconds)
         and audio_ok(dest)
@@ -479,9 +509,9 @@ def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
 def concat_audio_key(parts: list[Path]) -> str:
     """Stamp payload for a joined narration track. Order is part of the key."""
     return digest_obj({
-        "parts": [file_fingerprint(p) for p in parts],
+        "parts": [audio_content_fingerprint(p) for p in parts],
         "join": "concat-audio",
-        **_pad_pcm_mark(),
+        **_pad_cache_mark(),
     })
 
 
@@ -523,6 +553,83 @@ def concat_audio(parts: list[Path], out_path: Path) -> Path:
         return written
     finally:
         _unlink_quiet(lst, tmp)
+
+
+def _pad_duration_matches(dest: Path, seconds: float) -> bool:
+    try:
+        return dest.is_file() and abs(probe_duration(dest) - float(seconds)) < PAD_REUSE_SLACK_S
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
+def language_master_ready(
+    sources: list[Path],
+    durations: list[float],
+    pads: list[Path],
+) -> bool:
+    """True when every padded beat is already mastered for the current target."""
+    if not sources or len(sources) != len(durations) or len(sources) != len(pads):
+        return False
+    gains: list[float] = []
+    for src, seconds, pad in zip(sources, durations, pads):
+        pad = Path(pad)
+        if not (
+            pad.is_file()
+            and pad.suffix.lower() == ".wav"
+            and _pad_source_matches(src, pad, seconds)
+            and audio_ok(pad)
+            and _pad_duration_matches(pad, seconds)
+        ):
+            return False
+        saved = _read_pad_source_mark(pad)
+        if saved is None or not saved_plan_matches(saved):
+            return False
+        try:
+            gains.append(float(saved["loudness_gain_db"]))
+        except (KeyError, TypeError, ValueError):
+            return False
+    return max(gains) - min(gains) < 0.0005
+
+
+def _write_pad_loudness_mark(dest: Path, plan: LoudnessPlan) -> None:
+    saved = _read_pad_source_mark(dest) or {}
+    saved.update(plan_mark(plan))
+    _pad_source_mark(dest).write_text(json.dumps(saved, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def master_language_pads(
+    sources: list[Path],
+    pads: list[Path],
+    lang: str,
+) -> list[Path]:
+    """Apply one loudness plan to every padded beat of ``lang``."""
+    plan = master_padded_wavs(pads)
+    print(f"{lang} {format_plan(plan)}")
+    for src, pad in zip(sources, pads):
+        _write_pad_loudness_mark(pad, plan)
+        _stamp_mtime_from_source(src, pad)
+    return pads
+
+
+def pad_language_narration(
+    sources: list[Path],
+    durations: list[float],
+    pad_dir: Path,
+    lang: str,
+) -> list[Path]:
+    """Pad, then master, one language. Reuse mastered WAVs when nothing changed."""
+    pads = [padded_wav_path(pad_dir, src) for src in sources]
+    ready = language_master_ready(sources, durations, pads)
+    pads = [
+        pad_audio(src, duration, dest, reuse=ready)
+        for src, duration, dest in _zip_eq(sources, durations, pads, what=f"pad {lang}")
+    ]
+    if ready:
+        for src, pad in zip(sources, pads):
+            _stamp_mtime_from_source(src, pad)
+        print(f"loudness: reuse {lang}")
+        return pads
+    return master_language_pads(sources, pads, lang)
 
 
 def _env_float(name: str) -> float | None:
@@ -1355,10 +1462,9 @@ def _assemble_logged(
     padded = {}
     for lang in langs:
         pad_dir = audio_root / "padded" / lang
-        padded[lang] = [
-            pad_audio(src, duration, padded_wav_path(pad_dir, src))
-            for src, duration in _zip_eq(tracks[lang], lang_durations[lang], what=f"pad {lang}")
-        ]
+        padded[lang] = pad_language_narration(
+            tracks[lang], lang_durations[lang], pad_dir, lang,
+        )
         concat_audio(padded[lang], concat_wav_path(audio_root, lang))
     tracks = padded
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from cache import digest_obj, file_fingerprint
+from cache import audio_content_fingerprint, digest_obj
 from scene_registry import label_lang, scene_spec, schedule_marks, step_count
 
 from .fonts import _manim_version
@@ -132,7 +132,7 @@ def animated_clip_key(
             "silent": cache_key(scene_spec(beat, label), durs, label, frame, _manim_version(), marks),
             "pages": list(pages),
             "holds": [round(float(h), 3) for h in holds],
-            "audio": file_fingerprint(Path(audio)),
+            "audio": audio_content_fingerprint(Path(audio)),
             "captions": bool(captions),
             "bar": bool(progress_bar),
             "fps": int(fps if fps is not None else clip_fps()),

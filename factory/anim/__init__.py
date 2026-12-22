@@ -8,11 +8,18 @@ from __future__ import annotations
 
 import json
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
-from cache import digest_obj, file_fingerprint
-from scene_registry import (
+# ``python -m factory.anim.layout_qa`` loads this package first. Factory
+# modules such as ``cache`` live on ``factory/``, not the repo root.
+_FACTORY_DIR = Path(__file__).resolve().parent.parent
+if str(_FACTORY_DIR) not in sys.path:
+    sys.path.insert(0, str(_FACTORY_DIR))
+
+from cache import digest_obj, file_fingerprint  # noqa: E402
+from scene_registry import (  # noqa: E402
     column_calc_plan,
     column_hop_script,
     column_div_plan,
@@ -31,15 +38,15 @@ from scene_registry import (
     track_slots,
 )
 
-from .cache import (
+from .cache import (  # noqa: E402
     _silent_path,
     animated_clip_key,
     cache_key,
     pages_for_animated,
     step_durations,
 )
-from .cues import _direction_takeaway_cue
-from .fonts import (
+from .cues import _direction_takeaway_cue  # noqa: E402
+from .fonts import (  # noqa: E402
     ManimNotInstalled,
     _FONTS,
     _manim_version,
@@ -48,17 +55,17 @@ from .fonts import (
     prepare_fonts,
     require_manim,
 )
-from .pool import manim_workers, render_silent_movies_batch
-from .runner import (
+from .pool import manim_workers, render_silent_movies_batch  # noqa: E402
+from .runner import (  # noqa: E402
     _make_scene,
     _mux,
     _render_silent,
     _write_caption_overlay,
     render_animated_clip,
 )
-from .scenes import _scene_types
-from .spec import CREAM, GOLD, GREEN, NAVY, WHITE, anim_cache_dir, frame_size
-from .takeaway import (
+from .scenes import _scene_types  # noqa: E402
+from .spec import CREAM, GOLD, GREEN, NAVY, WHITE, anim_cache_dir, frame_size  # noqa: E402
+from .takeaway import (  # noqa: E402
     TAKEAWAY_COLUMN_GAP_PX,
     TAKEAWAY_FONT_OF_ROW,
     TAKEAWAY_HEADING_BAND,

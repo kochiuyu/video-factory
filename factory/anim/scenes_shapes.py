@@ -20,6 +20,7 @@ from .primitives import (
     _play_face,
     _play_geometry,
     _play_route,
+    _safe_limits,
     _shape_name,
     _shape_title,
     styled,
@@ -41,6 +42,46 @@ def _pull(mod):
 
 _pull(_primitives)
 
+
+def _tall_frame() -> bool:
+    ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+    pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+    return ph > pw
+
+
+def _fit_portrait_cards(cards, *, card_buff: float = 0.16, stack_buff: float = 0.28):
+    """Stack named cards in a tall frame. Shrink pictures and keep labels at the floor."""
+    left, right, bot, top = _safe_limits()
+    max_w = (right - left) * 0.92
+    max_h = max(1.6, (top - bot) - 0.95)
+    floor = _ordinal_label_height()
+    for card in cards:
+        picture = card[0]
+        label = card[1] if len(card) > 1 else None
+        if label is not None and float(label.height) > 0 and float(label.height) < floor:
+            label.scale(floor / float(label.height))
+        if float(card.width) > max_w > 0 and float(picture.width) > 0:
+            picture.scale(max_w / float(card.width))
+        if label is not None:
+            card.arrange(DOWN, buff=card_buff)
+    body = VGroup(*cards).arrange(DOWN, buff=stack_buff)
+    if float(body.height) > max_h > 0:
+        pic_h = 0.0
+        label_h = stack_buff * max(len(cards) - 1, 0)
+        for card in cards:
+            pic_h += float(card[0].height)
+            if len(card) > 1:
+                label_h += float(card[1].height) + card_buff
+        room_pics = max_h - label_h
+        if pic_h > 0 and room_pics > 0.35:
+            factor = min(1.0, room_pics / pic_h)
+            if factor < 0.995:
+                for card in cards:
+                    card[0].scale(factor)
+                    if len(card) > 1:
+                        card.arrange(DOWN, buff=card_buff)
+                body = VGroup(*cards).arrange(DOWN, buff=stack_buff)
+    return body
 
 
 class ShapeAngle(_Board):
@@ -236,7 +277,10 @@ class FlatShape(_Board):
                 ).arrange(DOWN, buff=0.16)
                 card.set_opacity(0)
                 cards.append(card)
-            body = VGroup(*cards).arrange(RIGHT, buff=0.4)
+            if _tall_frame():
+                body = _fit_portrait_cards(cards, card_buff=0.16, stack_buff=0.28)
+            else:
+                body = VGroup(*cards).arrange(RIGHT, buff=0.4)
             _place_shape(self, title, body)
             self.vf_cards = cards
             self.vf_sides = [int(card[0].vf_sides) for card in cards]
@@ -400,8 +444,14 @@ class ShapeJoin(_Board):
         first, second = picture.vf_pieces
         first.vf_home = first.get_center()
         second.vf_home = second.get_center()
-        first.shift(LEFT * 0.85)
-        second.shift(RIGHT * 0.85)
+        # Landscape keeps the original left/right apart. A tall frame
+        # separates the pieces vertically so the pair stays inside the cap.
+        if _tall_frame():
+            first.shift(UP * 0.55)
+            second.shift(DOWN * 0.55)
+        else:
+            first.shift(LEFT * 0.85)
+            second.shift(RIGHT * 0.85)
         self.vf_pieces = picture.vf_pieces
         self.vf_edges = picture.vf_edges
         self.vf_sides = int(picture.vf_sides)
@@ -472,7 +522,10 @@ class SolidShape(_Board):
             return
         for card in cards[1:]:
             card.set_opacity(0)
-        body = VGroup(*cards).arrange(RIGHT, buff=0.7)
+        if _tall_frame():
+            body = _fit_portrait_cards(cards, card_buff=0.16, stack_buff=0.28)
+        else:
+            body = VGroup(*cards).arrange(RIGHT, buff=0.7)
         _place_shape(self, title, body)
         self.vf_kinds = kinds
         self.vf_cards = cards
@@ -517,6 +570,8 @@ class ObjectPlace(_Board):
             arrow.next_to(cards[0], DOWN, buff=0.16)
             body = VGroup(*cards, arrow)
             self.vf_arrow = arrow
+        elif _tall_frame():
+            body = _fit_portrait_cards(cards, card_buff=0.18, stack_buff=0.28)
         else:
             body = VGroup(*cards).arrange(RIGHT, buff=0.42)
         focus = int(labels.get("focus") or 0)

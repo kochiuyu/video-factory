@@ -1,0 +1,235 @@
+# P3-NUM-10. Mirrors MathQuiz path multiply / lesson p3-productstories.
+# Official titles: "Choose a calculation for the story" / "为情境选择算式" / "為情境選擇算式".
+# Five packs of 24 pencils: 5 × 24 = 120 pencils. The answer needs its unit.
+# Adding 5 and 24 would not count the groups. The site draws five packs labelled 24.
+# Together: 4 bags of 18 beads = 72; 5 packs of 23 cards = 115.
+# https://github.com/kochiuyu/mathquiz p3-multiply-data.js (id p3-productstories, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-10
+title_en: Choose a calculation for the story
+title_zh: 为情境选择算式
+title_zh_hk: 為情境選擇算式
+duration_target_s: 112
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Choose a calculation for the story
+  title_zh: 为情境选择算式
+  title_zh_hk: 為情境選擇算式
+  s1_en: Five packs of 24 pencils. How many pencils?
+  s1_zh: 五包铅笔，每包24枝。一共多少枝？
+  s1_zh_hk: 五包鉛筆，每包24枝。一共幾多枝呀？
+
+- id: five-packs
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: The story
+  kicker_zh: 情境
+  kicker_zh_hk: 情境
+  title_en: Five packs labelled 24
+  title_zh: 五包，每包写着24
+  title_zh_hk: 五包，每包寫住24
+  step1_en: Pack 24
+  step1_zh: 一包 24
+  step1_zh_hk: 一包 24
+  step2_en: Pack 24
+  step2_zh: 一包 24
+  step2_zh_hk: 一包 24
+  step3_en: Pack 24
+  step3_zh: 一包 24
+  step3_zh_hk: 一包 24
+  step4_en: Pack 24
+  step4_zh: 一包 24
+  step4_zh_hk: 一包 24
+  step5_en: Pack 24
+  step5_zh: 一包 24
+  step5_zh_hk: 一包 24
+  s1_en: Five packs. Each pack is labelled 24.
+  s1_zh: 五包。每包写着24。
+  s1_zh_hk: 五包。每包寫住24。
+  s2_en: The 5 counts the packs. The 24 counts pencils in one pack.
+  s2_zh: 5数的是包。24数的是一包里的铅笔。
+  s2_zh_hk: 5數嘅係包。24數嘅係一包入面嘅鉛筆。
+  s3_en: We do not draw 24 separate pencils.
+  s3_zh: 我们不画出24枝分开的铅笔。
+  s3_zh_hk: 我哋唔畫出24枝分開嘅鉛筆。
+  s4_en: We need all the pencils.
+  s4_zh: 我们要找全部铅笔。
+  s4_zh_hk: 我哋要搵全部鉛筆。
+  s5_en: Five equal groups of 24.
+  s5_zh: 就是五组24。
+  s5_zh_hk: 就係五組24。
+
+- id: twenty-four-five
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 24
+  b: 5
+  seconds: 14
+  s1_en: What is 5 times 24?
+  s1_zh: 5乘24是多少？
+  s1_zh_hk: 5乘24係幾多呀？
+  s2_en: 24 times 5 has the same product. 4 times 5 is 20. Write 0. Carry 2 tens.
+  s2_zh: 24乘5的积相同。4乘5是20。写0。进2个十。
+  s2_zh_hk: 24乘5嘅積相同。4乘5係20。寫0。進2個十。
+  s3_en: 2 times 5, plus 2, is 12. Write 2 and 1 hundred. 5 times 24 is 120.
+  s3_zh: 2乘5再加2是12。写2和1个百。5乘24是120。
+  s3_zh_hk: 2乘5再加2係12。寫2同1個百。5乘24係120。
+
+- id: with-unit
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: The answer
+  kicker_zh: 答案
+  kicker_zh_hk: 答案
+  title_en: Write the unit
+  title_zh: 写上单位
+  title_zh_hk: 寫上單位
+  step1_en: 5 × 24 = 120
+  step1_zh: 5 × 24 = 120
+  step1_zh_hk: 5 × 24 = 120
+  step2_en: 120 pencils
+  step2_zh: 120枝铅笔
+  step2_zh_hk: 120枝鉛筆
+  step3_en: The unit is pencils
+  step3_zh: 单位是枝
+  step3_zh_hk: 單位係枝
+  s1_en: 5 times 24 is 120.
+  s1_zh: 5乘24是120。
+  s1_zh_hk: 5乘24係120。
+  s2_en: The answer is 120 pencils.
+  s2_zh: 答案是120枝铅笔。
+  s2_zh_hk: 答案係120枝鉛筆。
+  s3_en: The answer needs its unit.
+  s3_zh: 答案要有单位。
+  s3_zh_hk: 答案要有單位。
+
+- id: not-plus
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Not this
+  kicker_zh: 不是这个
+  kicker_zh_hk: 唔係呢個
+  title_en: Do not add 5 and 24
+  title_zh: 不要把5和24相加
+  title_zh_hk: 唔好將5同24相加
+  step1_en: 5 + 24 = 29
+  step1_zh: 5 + 24 = 29
+  step1_zh_hk: 5 + 24 = 29
+  step2_en: 5 counts packs
+  step2_zh: 5数的是包
+  step2_zh_hk: 5數嘅係包
+  step3_en: 24 counts pencils in one pack
+  step3_zh: 24数的是一包的铅笔
+  step3_zh_hk: 24數嘅係一包嘅鉛筆
+  s1_en: 5 plus 24 is 29.
+  s1_zh: 5加24是29。
+  s1_zh_hk: 5加24係29。
+  s2_en: That mixes the number of packs with the number in one pack.
+  s2_zh: 这把包数和每包的枝数混在一起。
+  s2_zh_hk: 咁樣將包數同每包嘅枝數撈埋一齊。
+  s3_en: Adding 5 and 24 would not count the groups. Use 5 times 24.
+  s3_zh: 5加24没有数齐各组。要用5乘24。
+  s3_zh_hk: 5加24冇數齊各組。要用5乘24。
+
+- id: four-bags
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 18
+  b: 4
+  seconds: 14
+  s1_en: 4 bags, each with 18 beads. How many beads?
+  s1_zh: 4袋，每袋18个珠。一共多少个珠？
+  s1_zh_hk: 4袋，每袋18個珠。一共幾多個珠呀？
+  s2_en: 8 times 4 is 32. Write 2. Carry 3 tens.
+  s2_zh: 8乘4是32。写2。进3个十。
+  s2_zh_hk: 8乘4係32。寫2。進3個十。
+  s3_en: 1 times 4, plus 3, is 7. 4 times 18 is 72 beads.
+  s3_zh: 1乘4再加3是7。4乘18是72个珠。
+  s3_zh_hk: 1乘4再加3係7。4乘18係72個珠。
+
+- id: five-cards
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 23
+  b: 5
+  seconds: 14
+  s1_en: 5 packs, each with 23 cards. How many cards?
+  s1_zh: 5包，每包23张卡。一共多少张卡？
+  s1_zh_hk: 5包，每包23張卡。一共幾多張卡呀？
+  s2_en: 3 times 5 is 15. Write 5. Carry 1 ten.
+  s2_zh: 3乘5是15。写5。进1个十。
+  s2_zh_hk: 3乘5係15。寫5。進1個十。
+  s3_en: 2 times 5, plus 1, is 11. 5 times 23 is 115 cards.
+  s3_zh: 2乘5再加1是11。5乘23是115张卡。
+  s3_zh_hk: 2乘5再加1係11。5乘23係115張卡。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw the groups
+  title_zh: 先画出组
+  title_zh_hk: 先畫出組
+  step1_en: Draw five packs labelled 24
+  step1_zh: 画出五包，每包写24
+  step1_zh_hk: 畫出五包，每包寫24
+  step2_en: Write 5 × 24
+  step2_zh: 写出5 × 24
+  step2_zh_hk: 寫出5 × 24
+  step3_en: Give the answer with its unit
+  step3_zh: 答案要带单位
+  step3_zh_hk: 答案要帶單位
+  s1_en: Draw five packs. Label each pack 24.
+  s1_zh: 画出五包。每包写上24。
+  s1_zh_hk: 畫出五包。每包寫上24。
+  s2_en: Choose 5 times 24.
+  s2_zh: 选用5乘24。
+  s2_zh_hk: 選用5乘24。
+  s3_en: Write 120 pencils.
+  s3_zh: 写下120枝铅笔。
+  s3_zh_hk: 寫低120枝鉛筆。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Choose a calculation for the story
+  title_zh: 为情境选择算式
+  title_zh_hk: 為情境選擇算式
+  cues:
+  - kind: tiles
+    values: [5, 24, 120]
+  - kind: tiles
+    values: [5, 24, 29]
+  - kind: tiles
+    values: [4, 18, 72]
+  - kind: tiles
+    values: [5, 23, 115]
+  s1_en: Five packs of 24 pencils. 5 times 24 is 120 pencils.
+  s1_zh: 五包铅笔，每包24枝。5乘24是120枝铅笔。
+  s1_zh_hk: 五包鉛筆，每包24枝。5乘24係120枝鉛筆。
+  s2_en: 5 plus 24 is 29. That does not count the groups.
+  s2_zh: 5加24是29。这样没有数齐各组。
+  s2_zh_hk: 5加24係29。咁樣冇數齊各組。
+  s3_en: 4 bags of 18 beads. 4 times 18 is 72 beads.
+  s3_zh: 4袋珠，每袋18个。4乘18是72个珠。
+  s3_zh_hk: 4袋珠，每袋18個。4乘18係72個珠。
+  s4_en: 5 packs of 23 cards. 5 times 23 is 115 cards.
+  s4_zh: 5包卡，每包23张。5乘23是115张卡。
+  s4_zh_hk: 5包卡，每包23張。5乘23係115張卡。

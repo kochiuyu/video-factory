@@ -53,6 +53,9 @@ def cache_key(
             # Bump when a scene's motion changes but the spec does not, so a
             # cached silent clip cannot keep an old hop.
             "motion": 9,
+            # column_mul now finishes every product before the product sentence.
+            # Other scenes keep the same silent-clip key.
+            "column_finish": 1 if str(spec.get("scene") or "") == "column_mul" else 0,
             "lang": label_lang(lang),
             "frame": [int(frame[0]), int(frame[1])],
             "manim": str(manim_version),

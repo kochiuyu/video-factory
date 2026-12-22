@@ -1,0 +1,245 @@
+# P3-NUM-09. Mirrors MathQuiz path multiply / lesson p3-groupfactors.
+# Official titles: "Choose a helpful grouping" / "选择方便的分组" / "選擇方便的分組".
+# 2 trays × 3 cups × 5 counters = 30, counted as 6 × 5 or 2 × 15.
+# 4 × 15 × 5 as 60 × 5 or 4 × 75. Explain what the intermediate number means.
+# Together: 2 × 12 × 3 = 72; 3 × 14 × 2 = 84.
+# https://github.com/kochiuyu/mathquiz p3-multiply-data.js (id p3-groupfactors, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-09
+title_en: Choose a helpful grouping
+title_zh: 选择方便的分组
+title_zh_hk: 選擇方便的分組
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Choose a helpful grouping
+  title_zh: 选择方便的分组
+  title_zh_hk: 選擇方便的分組
+  s1_en: Two trays, three cups, five counters. How many?
+  s1_zh: 两个托盘，三杯，每杯五粒。一共多少粒？
+  s1_zh_hk: 兩個托盤，三杯，每杯五粒。一共幾多粒呀？
+
+- id: six-cups
+  visual: animated
+  scene: equal_groups
+  mode: groups
+  groups: 2
+  each: 3
+  seconds: 12
+  s1_en: Two trays. Three cups in each tray.
+  s1_zh: 两个托盘。每盘三杯。
+  s1_zh_hk: 兩個托盤。每盤三杯。
+  s2_en: Two groups counts the trays.
+  s2_zh: “两组”数的是托盘。
+  s2_zh_hk: 「兩組」數嘅係托盤。
+  s3_en: Three in each counts the cups in one tray. 2 times 3 is 6 cups.
+  s3_zh: “每组三个”数的是一盘的杯。2乘3是6杯。
+  s3_zh_hk: 「每組三個」數嘅係一盤嘅杯。2乘3係6杯。
+
+- id: thirty-counters
+  visual: animated
+  scene: equal_groups
+  mode: sentence
+  action: story
+  groups: 6
+  each: 5
+  left_en: 6 cups
+  left_zh: 6杯
+  left_zh_hk: 6杯
+  right_en: 5 counters each
+  right_zh: 每杯5粒
+  right_zh_hk: 每杯5粒
+  unit_en: 30 counters
+  unit_zh: 30粒圆片
+  unit_zh_hk: 30粒圓片
+  seconds: 14
+  s1_en: Six cups. Five counters in each cup.
+  s1_zh: 六杯。每杯五粒圆片。
+  s1_zh_hk: 六杯。每杯五粒圓片。
+  s2_en: 6 times 5 is 30.
+  s2_zh: 6乘5是30。
+  s2_zh_hk: 6乘5係30。
+  s3_en: That is 30 counters. The 6 means cups.
+  s3_zh: 一共30粒。6表示杯数。
+  s3_zh_hk: 一共30粒。6表示杯數。
+
+- id: tray-route
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Other grouping
+  kicker_zh: 另一种分组
+  kicker_zh_hk: 另一種分組
+  title_en: Count each tray first
+  title_zh: 先数每一盘
+  title_zh_hk: 先數每一盤
+  step1_en: 3 × 5 = 15 counters
+  step1_zh: 3 × 5 = 15粒
+  step1_zh_hk: 3 × 5 = 15粒
+  step2_en: 15 counters in one tray
+  step2_zh: 一盘有15粒
+  step2_zh_hk: 一盤有15粒
+  step3_en: 2 × 15 = 30 counters
+  step3_zh: 2 × 15 = 30粒
+  step3_zh_hk: 2 × 15 = 30粒
+  s1_en: Three cups of five make 15 counters in one tray.
+  s1_zh: 三杯各五粒，一盘有15粒。
+  s1_zh_hk: 三杯各五粒，一盤有15粒。
+  s2_en: The 15 means counters in one tray.
+  s2_zh: 15表示一盘里的圆片。
+  s2_zh_hk: 15表示一盤入面嘅圓片。
+  s3_en: 2 times 15 is 30. Both routes count the same 30 counters.
+  s3_zh: 2乘15是30。两种方法都在数相同的30粒。
+  s3_zh_hk: 2乘15係30。兩種方法都係數相同嘅30粒。
+
+- id: four-fifteen-five
+  visual: steps
+  layout: rows
+  seconds: 16
+  kicker_en: Two routes
+  kicker_zh: 两条路线
+  kicker_zh_hk: 兩條路線
+  title_en: 4 × 15 × 5
+  title_zh: 4 × 15 × 5
+  title_zh_hk: 4 × 15 × 5
+  step1_en: 4 × 15 = 60, then 60 × 5
+  step1_zh: 先4 × 15 = 60，再60 × 5
+  step1_zh_hk: 先4 × 15 = 60，再60 × 5
+  step2_en: 60 means 4 groups of 15
+  step2_zh: 60表示4组15
+  step2_zh_hk: 60表示4組15
+  step3_en: 15 × 5 = 75, then 4 × 75
+  step3_zh: 先15 × 5 = 75，再4 × 75
+  step3_zh_hk: 先15 × 5 = 75，再4 × 75
+  s1_en: First multiply 4 and 15. That is 60. Then 60 times 5 is 300.
+  s1_zh: 先算4乘15，得60。再算60乘5，得300。
+  s1_zh_hk: 先計4乘15，得60。再計60乘5，得300。
+  s2_en: The 60 means 4 groups of 15.
+  s2_zh: 60表示4组15。
+  s2_zh_hk: 60表示4組15。
+  s3_en: Or first 15 times 5 is 75. The 75 means 15 groups of 5. Then 4 times 75 is 300.
+  s3_zh: 也可以先算15乘5得75。75表示15组5。再算4乘75，也是300。
+  s3_zh_hk: 亦可以先計15乘5得75。75表示15組5。再計4乘75，都係300。
+
+- id: two-twelve-three
+  visual: steps
+  layout: rows
+  seconds: 14
+  kicker_en: Together
+  kicker_zh: 一起算
+  kicker_zh_hk: 一齊計
+  title_en: 2 × 12 × 3
+  title_zh: 2 × 12 × 3
+  title_zh_hk: 2 × 12 × 3
+  step1_en: 12 × 3 = 36
+  step1_zh: 12 × 3 = 36
+  step1_zh_hk: 12 × 3 = 36
+  step2_en: 36 means 12 groups of 3
+  step2_zh: 36表示12组3
+  step2_zh_hk: 36表示12組3
+  step3_en: 2 × 36 = 72
+  step3_zh: 2 × 36 = 72
+  step3_zh_hk: 2 × 36 = 72
+  s1_en: What is 2 times 12 times 3?
+  s1_zh: 2乘12乘3是多少？
+  s1_zh_hk: 2乘12乘3係幾多呀？
+  s2_en: First 12 times 3 is 36. The 36 means 12 groups of 3.
+  s2_zh: 先算12乘3得36。36表示12组3。
+  s2_zh_hk: 先計12乘3得36。36表示12組3。
+  s3_en: Then 2 times 36 is 72. 2 times 12 times 3 is 72.
+  s3_zh: 再算2乘36得72。2乘12乘3是72。
+  s3_zh_hk: 再計2乘36得72。2乘12乘3係72。
+
+- id: three-fourteen-two
+  visual: steps
+  layout: rows
+  seconds: 14
+  kicker_en: Together
+  kicker_zh: 一起算
+  kicker_zh_hk: 一齊計
+  title_en: 3 × 14 × 2
+  title_zh: 3 × 14 × 2
+  title_zh_hk: 3 × 14 × 2
+  step1_en: 14 × 2 = 28
+  step1_zh: 14 × 2 = 28
+  step1_zh_hk: 14 × 2 = 28
+  step2_en: 28 means 14 groups of 2
+  step2_zh: 28表示14组2
+  step2_zh_hk: 28表示14組2
+  step3_en: 3 × 28 = 84
+  step3_zh: 3 × 28 = 84
+  step3_zh_hk: 3 × 28 = 84
+  s1_en: What is 3 times 14 times 2?
+  s1_zh: 3乘14乘2是多少？
+  s1_zh_hk: 3乘14乘2係幾多呀？
+  s2_en: First 14 times 2 is 28. The 28 means 14 groups of 2.
+  s2_zh: 先算14乘2得28。28表示14组2。
+  s2_zh_hk: 先計14乘2得28。28表示14組2。
+  s3_en: Then 3 times 28 is 84. 3 times 14 times 2 is 84.
+  s3_zh: 再算3乘28得84。3乘14乘2是84。
+  s3_zh_hk: 再計3乘28得84。3乘14乘2係84。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Name the middle number
+  title_zh: 说出中间的数
+  title_zh_hk: 講出中間嘅數
+  step1_en: Count 6 cups, then 6 × 5
+  step1_zh: 先数6杯，再算6 × 5
+  step1_zh_hk: 先數6杯，再計6 × 5
+  step2_en: Or count 15 in each tray
+  step2_zh: 也可以先数每盘15粒
+  step2_zh_hk: 亦可以先數每盤15粒
+  step3_en: Say what the middle number counts
+  step3_zh: 说出中间的数在数什么
+  step3_zh_hk: 講出中間嘅數喺數咩
+  s1_en: Arrange two trays, six cups and 30 counters.
+  s1_zh: 摆好两个托盘、六杯和30粒圆片。
+  s1_zh_hk: 擺好兩個托盤、六杯同30粒圓片。
+  s2_en: Try both grouping routes.
+  s2_zh: 两种分组都试一试。
+  s2_zh_hk: 兩種分組都試下。
+  s3_en: Say what the middle number counts.
+  s3_zh: 说出中间的数在数什么。
+  s3_zh_hk: 講出中間嘅數喺數咩。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Choose a helpful grouping
+  title_zh: 选择方便的分组
+  title_zh_hk: 選擇方便的分組
+  cues:
+  - kind: tiles
+    values: [2, 3, 6, 5, 30]
+  - kind: tiles
+    values: [15, 2, 30]
+  - kind: tiles
+    values: [60, 5, 300, 75, 4]
+  - kind: tiles
+    values: [2, 12, 3, 72, 84]
+  s1_en: 2 trays, 3 cups and 5 counters make 30. First 6 cups, then 6 times 5.
+  s1_zh: 2盘、3杯、每杯5粒，一共30粒。先数6杯，再算6乘5。
+  s1_zh_hk: 2盤、3杯、每杯5粒，一共30粒。先數6杯，再計6乘5。
+  s2_en: Or 15 counters in each tray. 2 times 15 is 30. The 15 means one tray.
+  s2_zh: 也可以先数每盘15粒。2乘15是30。15表示一盘。
+  s2_zh_hk: 亦可以先數每盤15粒。2乘15係30。15表示一盤。
+  s3_en: 4 times 15 times 5 is 300. The 60 means 4 groups of 15. The 75 means 15 groups of 5.
+  s3_zh: 4乘15乘5是300。60表示4组15。75表示15组5。
+  s3_zh_hk: 4乘15乘5係300。60表示4組15。75表示15組5。
+  s4_en: 2 times 12 times 3 is 72. 3 times 14 times 2 is 84.
+  s4_zh: 2乘12乘3是72。3乘14乘2是84。
+  s4_zh_hk: 2乘12乘3係72。3乘14乘2係84。

@@ -3015,7 +3015,10 @@ class SceneRegistryTest(unittest.TestCase):
             self.assertEqual(len(shown_boxes), 1)
             return shown_boxes[0]
 
-        for product_a, product_b, product in ((364, 4, 1456), (28, 4, 112), (305, 5, 1525), (206, 4, 824)):
+        for product_a, product_b, product in (
+            (364, 4, 1456), (28, 4, 112), (305, 5, 1525), (206, 4, 824),
+            (18, 4, 72), (24, 5, 120), (23, 5, 115), (300, 3, 900), (297, 3, 891), (412, 2, 824),
+        ):
             row = beat(mode="column", a=product_a, b=product_b)
             for w, h in ((1920, 1080), (1080, 1920)):
                 scene = render(row, w, h)
@@ -3115,6 +3118,56 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertGreater(written.get("box", 0), 0.8)
         for opacity in written.get("places") or []:
             self.assertLess(opacity, 0.1)
+
+        # A product that stays inside the places of a used to write its last
+        # digit later in the last step, after the product sentence. 72, 900,
+        # 891 and 824 have to be fully written, inside the finished box, by
+        # the same early move that already finishes 120 and 115.
+        for product_a, product_b in ((18, 4), (300, 3), (297, 3), (412, 2), (24, 5), (23, 5)):
+            row = beat(mode="column", a=product_a, b=product_b)
+            spec = scene_spec(row, "en")
+            scene = _make_scene(spec, [8.0] * step_count(row))
+            written = {"plays": 0, "ready": False}
+            original_play = scene.play
+            original_spend = scene.spend_each
+
+            def watch_spend(index, moves, original_spend=original_spend, written=written, row=row):
+                written["last"] = index == step_count(row) - 1
+                written["plays"] = 0
+                return original_spend(index, moves)
+
+            def watch_play(*args, original_play=original_play, scene=scene, written=written, **kwargs):
+                result = original_play(*args, **kwargs)
+                if written.get("last"):
+                    written["plays"] += 1
+                    if written["plays"] == 2:
+                        written["ready"] = all(
+                            float(digit.get_fill_opacity()) > 0.8
+                            for digit in scene.vf_answers.values()
+                        )
+                        written["box"] = float(scene.vf_product_box.get_stroke_opacity())
+                        written["places"] = [
+                            float(box.get_stroke_opacity()) for box in scene.vf_boxes.values()
+                        ]
+                return result
+
+            scene.spend_each = watch_spend
+            scene.play = watch_play
+            with tempconfig({
+                "pixel_width": 1920,
+                "pixel_height": 1080,
+                "frame_width": 8.0 * 1920 / 1080,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            self.assertTrue(written.get("ready"), (product_a, product_b))
+            self.assertGreater(written.get("box", 0), 0.8, (product_a, product_b))
+            for opacity in written.get("places") or []:
+                self.assertLess(opacity, 0.1, (product_a, product_b))
 
     def test_p3_multiply_takeaway_chips_keep_one_size(self):
         """P3-NUM-08's last takeaway row keeps the same chip size as the rows above."""

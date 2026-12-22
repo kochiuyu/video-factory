@@ -10,6 +10,15 @@ from pathlib import Path
 from ff import atomic_replace, check_call, concat_escape, probe_duration  # noqa: F401
 
 
+def _unlink_quiet(*paths: Path) -> None:
+    """Remove ffmpeg scratch files. A missing path is already cleaned up."""
+    for path in paths:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def _require_same_len(left, right, left_name: str, right_name: str) -> None:
     if len(left) != len(right):
         raise ValueError(
@@ -67,29 +76,32 @@ def make_silent_master(
 ) -> Path:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     concat_path = out_path.with_suffix(".concat.txt")
-    write_concat(slides, durations, concat_path)
     tmp = out_path.with_suffix(".tmp.mp4")
-    cmd = ["-y", "-f", "concat", "-safe", "0", "-i", str(concat_path)]
-    bar_times = beat_durations or durations
-    if progress_bar and bar_times:
-        cmd += ["-filter_complex", beat_progress_graph(bar_times), "-map", "[vout2]"]
-    else:
-        cmd += ["-vf", f"fps={clip_fps()},format=yuv420p"]
-    cmd += [
-        "-c:v",
-        "libx264",
-        "-crf",
-        "20",
-        "-preset",
-        "medium",
-        "-threads",
-        "4",
-        "-movflags",
-        "+faststart",
-        str(tmp),
-    ]
-    check_call(cmd)
-    return atomic_replace(tmp, out_path)
+    try:
+        write_concat(slides, durations, concat_path)
+        cmd = ["-y", "-f", "concat", "-safe", "0", "-i", str(concat_path)]
+        bar_times = beat_durations or durations
+        if progress_bar and bar_times:
+            cmd += ["-filter_complex", beat_progress_graph(bar_times), "-map", "[vout2]"]
+        else:
+            cmd += ["-vf", f"fps={clip_fps()},format=yuv420p"]
+        cmd += [
+            "-c:v",
+            "libx264",
+            "-crf",
+            "20",
+            "-preset",
+            "medium",
+            "-threads",
+            "4",
+            "-movflags",
+            "+faststart",
+            str(tmp),
+        ]
+        check_call(cmd)
+        return atomic_replace(tmp, out_path)
+    finally:
+        _unlink_quiet(concat_path, tmp)
 
 
 def write_srt(cues: list[tuple[float, float, str]], path: Path) -> Path:
@@ -813,8 +825,11 @@ def mux_cell(
         "+faststart",
         str(tmp),
     ]
-    check_call(cmd)
-    return atomic_replace(tmp, out_path)
+    try:
+        check_call(cmd)
+        return atomic_replace(tmp, out_path)
+    finally:
+        _unlink_quiet(tmp)
 
 
 def _caption_card(text: str, dest: Path, frame_w: int = 1920, frame_h: int = 1080) -> Path:
@@ -980,16 +995,16 @@ def stamp_caption(
         return dest
 
     overlay_path = dest.with_name(dest.stem + "_bar.png")
-    bar = _caption_card(text, overlay_path, frame_w, frame_h)
-    opened_slide = Image.open(slide)
-    opened_bar = Image.open(bar)
+    opened_slide = None
+    opened_bar = None
+    base = None
+    overlay = None
     try:
+        bar = _caption_card(text, overlay_path, frame_w, frame_h)
+        opened_slide = Image.open(slide)
+        opened_bar = Image.open(bar)
         base = opened_slide.convert("RGBA")
         overlay = opened_bar.convert("RGBA")
-    finally:
-        opened_slide.close()
-        opened_bar.close()
-    try:
         if overlay.size != base.size:
             resized = overlay.resize(base.size)
             overlay.close()
@@ -1004,8 +1019,12 @@ def stamp_caption(
         write_mark(dest, key)
         return dest
     finally:
-        base.close()
-        overlay.close()
+        try:
+            for image in (opened_slide, opened_bar, base, overlay):
+                if image is not None:
+                    image.close()
+        finally:
+            _unlink_quiet(overlay_path)
 
 
 def page_speech_weight(page: str) -> float:
@@ -1318,74 +1337,77 @@ def make_beat_clip(
     total = max(sum(durations), 0.05)
     beat_fade = _env_seconds("VF_BEAT_FADE", 0.0, 0.5)
     concat_path = out_path.with_suffix(".concat.txt")
-    write_concat(slides, durations, concat_path)
     tmp = out_path.with_suffix(".tmp.mp4")
-    cmd: list[str] = [
-        "-y",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        str(concat_path),
-        "-i",
-        str(audio),
-    ]
-    extra = ""
-    vout = "vout2"
-    if beat_fade > 0 and total > 2 * beat_fade + 0.25:
-        start_out = max(total - beat_fade, beat_fade)
-        extra = (
-            f";[vout2]fade=t=in:st=0:d={beat_fade:.3f},"
-            f"fade=t=out:st={start_out:.3f}:d={beat_fade:.3f}[vout3]"
-        )
-        vout = "vout3"
-    fps = clip_fps()
-    if progress_bar:
-        graph = (
-            f"[0:v]fps={fps},{fit}[base];"
-            f"color=c=0xC4A35A@0.28:s={width}x8:d={total:.3f},format=rgba[rail];"
-            f"color=c=0xC4A35A:s={width}x8:d={total:.3f},format=rgba[gold];"
-            f"[base][rail]overlay=0:0[v0];"
-            f"[v0][gold]overlay=x='-{width}+{width}*t/{total:.3f}':y=0[vout2]"
-            f"{extra}"
-        )
-        cmd += ["-filter_complex", graph, "-map", f"[{vout}]", "-map", "1:a:0"]
-    elif extra:
-        cmd += [
-            "-filter_complex",
-            f"[0:v]fps={fps},{fit}[vout2]{extra}",
-            "-map",
-            f"[{vout}]",
-            "-map",
-            "1:a:0",
+    try:
+        write_concat(slides, durations, concat_path)
+        cmd: list[str] = [
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_path),
+            "-i",
+            str(audio),
         ]
-    else:
+        extra = ""
+        vout = "vout2"
+        if beat_fade > 0 and total > 2 * beat_fade + 0.25:
+            start_out = max(total - beat_fade, beat_fade)
+            extra = (
+                f";[vout2]fade=t=in:st=0:d={beat_fade:.3f},"
+                f"fade=t=out:st={start_out:.3f}:d={beat_fade:.3f}[vout3]"
+            )
+            vout = "vout3"
+        fps = clip_fps()
+        if progress_bar:
+            graph = (
+                f"[0:v]fps={fps},{fit}[base];"
+                f"color=c=0xC4A35A@0.28:s={width}x8:d={total:.3f},format=rgba[rail];"
+                f"color=c=0xC4A35A:s={width}x8:d={total:.3f},format=rgba[gold];"
+                f"[base][rail]overlay=0:0[v0];"
+                f"[v0][gold]overlay=x='-{width}+{width}*t/{total:.3f}':y=0[vout2]"
+                f"{extra}"
+            )
+            cmd += ["-filter_complex", graph, "-map", f"[{vout}]", "-map", "1:a:0"]
+        elif extra:
+            cmd += [
+                "-filter_complex",
+                f"[0:v]fps={fps},{fit}[vout2]{extra}",
+                "-map",
+                f"[{vout}]",
+                "-map",
+                "1:a:0",
+            ]
+        else:
+            cmd += [
+                "-vf",
+                f"fps={fps},{fit}",
+                "-map",
+                "0:v:0",
+                "-map",
+                "1:a:0",
+            ]
+        af = f"aresample=48000,aformat=channel_layouts=stereo,apad=pad_dur={total:.3f}"
+        if beat_fade > 0 and total > 2 * beat_fade + 0.25:
+            start_out = max(total - beat_fade, beat_fade)
+            af += f",afade=t=in:st=0:d={beat_fade:.3f},afade=t=out:st={start_out:.3f}:d={beat_fade:.3f}"
         cmd += [
-            "-vf",
-            f"fps={fps},{fit}",
-            "-map",
-            "0:v:0",
-            "-map",
-            "1:a:0",
+            "-af",
+            af,
+            *clip_v_args(),
+            *CLIP_A,
+            "-t",
+            f"{total:.3f}",
+            "-movflags",
+            "+faststart",
+            str(tmp),
         ]
-    af = f"aresample=48000,aformat=channel_layouts=stereo,apad=pad_dur={total:.3f}"
-    if beat_fade > 0 and total > 2 * beat_fade + 0.25:
-        start_out = max(total - beat_fade, beat_fade)
-        af += f",afade=t=in:st=0:d={beat_fade:.3f},afade=t=out:st={start_out:.3f}:d={beat_fade:.3f}"
-    cmd += [
-        "-af",
-        af,
-        *clip_v_args(),
-        *CLIP_A,
-        "-t",
-        f"{total:.3f}",
-        "-movflags",
-        "+faststart",
-        str(tmp),
-    ]
-    check_call(cmd)
-    return atomic_replace(tmp, out_path)
+        check_call(cmd)
+        return atomic_replace(tmp, out_path)
+    finally:
+        _unlink_quiet(concat_path, tmp)
 
 
 def concat_clips(clips: list[Path], out_path: Path) -> Path:
@@ -1398,46 +1420,52 @@ def concat_clips(clips: list[Path], out_path: Path) -> Path:
         if src.resolve() == out_path.resolve():
             return out_path
         tmp = out_path.with_suffix(".tmp.mp4")
-        shutil.copy2(src, tmp)
-        return atomic_replace(tmp, out_path)
+        try:
+            shutil.copy2(src, tmp)
+            return atomic_replace(tmp, out_path)
+        finally:
+            _unlink_quiet(tmp)
     listing = out_path.with_suffix(".concat.txt")
-    listing.write_text(
-        "".join(f"file '{concat_escape(p)}'\n" for p in clips),
-        encoding="utf-8",
-    )
     tmp = out_path.with_suffix(".tmp.mp4")
     try:
-        check_call(
-            [
-                "-y",
-                "-f",
-                "concat",
-                "-safe",
-                "0",
-                "-i",
-                str(listing),
-                "-c",
-                "copy",
-                "-movflags",
-                "+faststart",
-                str(tmp),
-            ]
+        listing.write_text(
+            "".join(f"file '{concat_escape(p)}'\n" for p in clips),
+            encoding="utf-8",
         )
-    except RuntimeError:
-        check_call(
-            [
-                "-y",
-                "-f",
-                "concat",
-                "-safe",
-                "0",
-                "-i",
-                str(listing),
-                *clip_v_args(),
-                *CLIP_A,
-                "-movflags",
-                "+faststart",
-                str(tmp),
-            ]
-        )
-    return atomic_replace(tmp, out_path)
+        try:
+            check_call(
+                [
+                    "-y",
+                    "-f",
+                    "concat",
+                    "-safe",
+                    "0",
+                    "-i",
+                    str(listing),
+                    "-c",
+                    "copy",
+                    "-movflags",
+                    "+faststart",
+                    str(tmp),
+                ]
+            )
+        except RuntimeError:
+            check_call(
+                [
+                    "-y",
+                    "-f",
+                    "concat",
+                    "-safe",
+                    "0",
+                    "-i",
+                    str(listing),
+                    *clip_v_args(),
+                    *CLIP_A,
+                    "-movflags",
+                    "+faststart",
+                    str(tmp),
+                ]
+            )
+        return atomic_replace(tmp, out_path)
+    finally:
+        _unlink_quiet(listing, tmp)

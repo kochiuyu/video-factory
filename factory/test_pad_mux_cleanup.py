@@ -1,0 +1,242 @@
+"""Padded-audio fingerprints and ffmpeg scratch-file cleanup."""
+
+from __future__ import annotations
+
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from PIL import Image
+
+import build
+from cache import file_fingerprint
+from mux import concat_clips, make_beat_clip, make_silent_master, mux_cell, stamp_caption
+
+
+def _set_mtime_ns(path: Path, mtime_ns: int) -> None:
+    os.utime(path, ns=(mtime_ns, mtime_ns))
+
+
+def _assert_clip_stamp_mtime(test: unittest.TestCase, src: Path, dest: Path) -> None:
+    """Clip keys hash the padded file's size and the source mtime copied onto it."""
+    test.assertEqual(dest.stat().st_mtime_ns, src.stat().st_mtime_ns)
+    test.assertEqual(file_fingerprint(dest)["mtime"], file_fingerprint(src)["mtime"])
+    test.assertNotEqual(file_fingerprint(dest)["size"], file_fingerprint(src)["size"])
+
+
+class PadAudioFingerprintTests(unittest.TestCase):
+    def test_reuses_cached_pad_when_source_size_and_mtime_match(self) -> None:
+        calls = {"n": 0}
+
+        def encode(args, timeout=180):
+            calls["n"] += 1
+            Path(args[-1]).write_bytes(b"padded-audio-body")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "beat.mp3"
+            dest = root / "padded" / "beat.mp3"
+            src.write_bytes(b"source-mp3-v1")
+            _set_mtime_ns(src, 1_700_000_000_000_000_000)
+            with (
+                patch("build.audio_ok", return_value=True),
+                patch("build.probe_duration", return_value=2.0),
+                patch("build.check_call", side_effect=encode),
+            ):
+                first = build.pad_audio(src, 2.0, dest)
+                _assert_clip_stamp_mtime(self, src, first)
+                cached = first.read_bytes()
+                second = build.pad_audio(src, 2.0, dest)
+            self.assertEqual(calls["n"], 1)
+            self.assertEqual(second, dest)
+            self.assertEqual(dest.read_bytes(), cached)
+            _assert_clip_stamp_mtime(self, src, dest)
+            self.assertFalse(dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.mp3").exists())
+
+    def test_repads_when_source_mtime_moves_backward_or_forward(self) -> None:
+        calls = {"n": 0}
+
+        def encode(args, timeout=180):
+            calls["n"] += 1
+            Path(args[-1]).write_bytes(f"pad-{calls['n']}".encode())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "beat.mp3"
+            dest = root / "padded" / "beat.mp3"
+            src.write_bytes(b"source-mp3-v1")
+            start = 1_700_000_000_000_000_000
+            _set_mtime_ns(src, start)
+            with (
+                patch("build.audio_ok", return_value=True),
+                patch("build.probe_duration", return_value=2.0),
+                patch("build.check_call", side_effect=encode),
+            ):
+                build.pad_audio(src, 2.0, dest)
+                _set_mtime_ns(src, start - 1_000_000_000)
+                build.pad_audio(src, 2.0, dest)
+                self.assertEqual(dest.read_bytes(), b"pad-2")
+                _assert_clip_stamp_mtime(self, src, dest)
+                _set_mtime_ns(src, start + 5_000_000_000)
+                build.pad_audio(src, 2.0, dest)
+            self.assertEqual(calls["n"], 3)
+            self.assertEqual(dest.read_bytes(), b"pad-3")
+            _assert_clip_stamp_mtime(self, src, dest)
+
+    def test_repads_when_size_changes_and_mtime_stays(self) -> None:
+        calls = {"n": 0}
+
+        def encode(args, timeout=180):
+            calls["n"] += 1
+            Path(args[-1]).write_bytes(f"pad-{calls['n']}-bytes".encode())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "beat.mp3"
+            dest = root / "padded" / "beat.mp3"
+            src.write_bytes(b"source-mp3-v1")
+            _set_mtime_ns(src, 1_700_000_100_000_000_000)
+            with (
+                patch("build.audio_ok", return_value=True),
+                patch("build.probe_duration", return_value=2.0),
+                patch("build.check_call", side_effect=encode),
+            ):
+                build.pad_audio(src, 2.0, dest)
+                stamped = src.stat().st_mtime_ns
+                src.write_bytes(b"source-mp3-v1-replaced")
+                _set_mtime_ns(src, stamped)
+                self.assertEqual(src.stat().st_mtime_ns, stamped)
+                self.assertNotEqual(src.stat().st_size, len(b"source-mp3-v1"))
+                build.pad_audio(src, 2.0, dest)
+            self.assertEqual(calls["n"], 2)
+            self.assertEqual(dest.read_bytes(), b"pad-2-bytes")
+            _assert_clip_stamp_mtime(self, src, dest)
+
+    def test_tmp_mp3_is_removed_when_ffmpeg_fails(self) -> None:
+        def fail(args, timeout=180):
+            Path(args[-1]).write_bytes(b"partial-mp3")
+            raise RuntimeError("ffmpeg failed")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "beat.mp3"
+            dest = root / "padded" / "beat.mp3"
+            src.write_bytes(b"source-mp3-v1")
+            scratch = dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.mp3")
+            with patch("build.check_call", side_effect=fail):
+                with self.assertRaises(RuntimeError) as caught:
+                    build.pad_audio(src, 1.5, dest)
+            self.assertIn("ffmpeg failed", str(caught.exception))
+            self.assertFalse(scratch.exists())
+            self.assertFalse(dest.exists())
+            self.assertEqual(list(dest.parent.glob("*.tmp.mp3")), [])
+
+
+class StampCaptionCleanupTests(unittest.TestCase):
+    def _slide(self, root: Path) -> Path:
+        path = root / "slide.png"
+        image = Image.new("RGB", (640, 360), (247, 244, 238))
+        try:
+            image.save(path)
+        finally:
+            image.close()
+        return path
+
+    def test_bar_png_removed_on_success_and_ffmpeg_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            slide = self._slide(root)
+            dest = root / "caption.png"
+            bar = dest.with_name(dest.stem + "_bar.png")
+            stamp_caption(slide, "Mean", dest, 640, 360)
+            self.assertTrue(dest.is_file())
+            self.assertTrue(dest.with_name(dest.name + ".stamp").is_file())
+            self.assertFalse(bar.exists())
+            with Image.open(dest) as stamped:
+                self.assertEqual(stamped.size, (640, 360))
+
+            def fail_composite(self, other):
+                raise RuntimeError("ffmpeg failed")
+
+            with patch.object(Image.Image, "alpha_composite", fail_composite):
+                with self.assertRaises(RuntimeError) as caught:
+                    stamp_caption(slide, "Mean again", root / "caption-fail.png", 640, 360)
+            self.assertIn("ffmpeg failed", str(caught.exception))
+            failed_bar = root / "caption-fail_bar.png"
+            self.assertFalse(failed_bar.exists())
+            self.assertFalse((root / "caption-fail.png").exists())
+
+
+def _fail_ffmpeg(args, timeout=180):
+    Path(args[-1]).write_bytes(b"partial-mp4")
+    raise RuntimeError("ffmpeg failed")
+
+
+def _ok_ffmpeg(args, timeout=180):
+    Path(args[-1]).write_bytes(b"joined-mp4")
+
+
+class MuxTempCleanupTests(unittest.TestCase):
+    def test_concat_clears_list_and_tmp_on_ffmpeg_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = root / "a.mp4"
+            second = root / "b.mp4"
+            first.write_bytes(b"clip-a")
+            second.write_bytes(b"clip-b")
+            dest = root / "cell.mp4"
+            with patch("mux.check_call", side_effect=_fail_ffmpeg):
+                with self.assertRaises(RuntimeError):
+                    concat_clips([first, second], dest)
+            self.assertFalse(dest.with_suffix(".concat.txt").exists())
+            self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
+            self.assertFalse(dest.exists())
+            self.assertTrue(first.is_file())
+            self.assertTrue(second.is_file())
+
+    def test_concat_clears_list_after_success_and_single_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = root / "a.mp4"
+            second = root / "b.mp4"
+            first.write_bytes(b"clip-a-bytes")
+            second.write_bytes(b"clip-b-bytes")
+            dest = root / "cell.mp4"
+            with patch("mux.check_call", side_effect=_ok_ffmpeg):
+                written = concat_clips([first, second], dest)
+            self.assertEqual(written.read_bytes(), b"joined-mp4")
+            self.assertFalse(dest.with_suffix(".concat.txt").exists())
+            self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
+
+            single = root / "single.mp4"
+            copied = concat_clips([first], single)
+            self.assertEqual(copied.read_bytes(), first.read_bytes())
+            self.assertFalse(single.with_suffix(".tmp.mp4").exists())
+            self.assertFalse(single.with_suffix(".concat.txt").exists())
+
+    def test_silent_master_and_beat_clip_clear_temps_on_ffmpeg_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            slide = root / "slide.png"
+            audio = root / "beat.mp3"
+            slide.write_bytes(b"png")
+            audio.write_bytes(b"mp3")
+            silent = root / "silent.mp4"
+            beat = root / "beat.mp4"
+            with patch("mux.check_call", side_effect=_fail_ffmpeg):
+                with self.assertRaises(RuntimeError):
+                    make_silent_master([slide], [1.0], silent, progress_bar=False)
+                with self.assertRaises(RuntimeError):
+                    make_beat_clip([slide], [1.0], audio, beat, progress_bar=False)
+                with self.assertRaises(RuntimeError):
+                    mux_cell(silent, audio, root / "none.srt", root / "cell.mp4", "", cues=[])
+            for path in (silent, beat, root / "cell.mp4"):
+                self.assertFalse(path.with_suffix(".concat.txt").exists(), path.name)
+                self.assertFalse(path.with_suffix(".tmp.mp4").exists(), path.name)
+                self.assertFalse(path.exists(), path.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

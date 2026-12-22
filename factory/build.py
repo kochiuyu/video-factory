@@ -298,9 +298,40 @@ def _stamp_mtime_from_source(src: Path, dest: Path) -> None:
     os.utime(dest, ns=(st.st_atime_ns, st.st_mtime_ns))
 
 
+def _pad_source_mark(dest: Path) -> Path:
+    """Sidecar next to a padded MP3 recording the source size and mtime."""
+    return dest.with_name(dest.name + ".src")
+
+
+def _write_pad_source_mark(src: Path, dest: Path) -> None:
+    st = src.stat()
+    payload = {"size": st.st_size, "mtime_ns": st.st_mtime_ns}
+    _pad_source_mark(dest).write_text(json.dumps(payload, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _pad_source_matches(src: Path, dest: Path) -> bool:
+    """True when the padded file was built from this exact source MP3."""
+    try:
+        saved = json.loads(_pad_source_mark(dest).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        return False
+    if not isinstance(saved, dict):
+        return False
+    st = src.stat()
+    return saved.get("size") == st.st_size and saved.get("mtime_ns") == st.st_mtime_ns
+
+
 def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
+    """Pad ``src`` to ``seconds``.
+
+    Reuse ``dest`` only when its duration matches and the source MP3 still
+    has the size and mtime recorded at pad time. A re-synthesized file,
+    including one whose mtime moved backward or whose size changed under
+    the same mtime, is padded again. The padded file's mtime is copied
+    from the source so clip stamps keep hashing the same payload.
+    """
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.is_file() and audio_ok(dest):
+    if dest.is_file() and _pad_source_matches(src, dest) and audio_ok(dest):
         try:
             if abs(probe_duration(dest) - float(seconds)) < 0.08:
                 _stamp_mtime_from_source(src, dest)
@@ -308,23 +339,30 @@ def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
         except (OSError, RuntimeError, ValueError):
             pass
     tmp = dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.mp3")
-    check_call(
-        [
-            "-y",
-            "-i",
-            str(src),
-            "-af",
-            f"apad=whole_dur={seconds:.3f}",
-            "-t",
-            f"{seconds:.3f}",
-            "-c:a",
-            "libmp3lame",
-            "-q:a",
-            "2",
-            str(tmp),
-        ]
-    )
-    written = atomic_replace(tmp, dest)
+    try:
+        check_call(
+            [
+                "-y",
+                "-i",
+                str(src),
+                "-af",
+                f"apad=whole_dur={seconds:.3f}",
+                "-t",
+                f"{seconds:.3f}",
+                "-c:a",
+                "libmp3lame",
+                "-q:a",
+                "2",
+                str(tmp),
+            ]
+        )
+        written = atomic_replace(tmp, dest)
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+    _write_pad_source_mark(src, written)
     _stamp_mtime_from_source(src, written)
     return written
 

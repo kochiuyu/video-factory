@@ -136,7 +136,9 @@ class AnimatedLayoutProbeTest(unittest.TestCase):
             self.assertEqual(box["portrait"], frame[1] > frame[0])
 
     def test_p1_num_01_and_p3_num_01_are_caption_safe_without_manim(self):
-        self.assertNotIn("manim", sys.modules)
+        # The manim workflow also runs test_anim.py, which may already have
+        # imported Manim. The subprocess test above is the import check.
+        loaded_before = "manim" in sys.modules
         for path in (P1_NUM_01, P3_NUM_01):
             lesson = load_lesson(path)
             problems = probe_lesson(
@@ -147,7 +149,8 @@ class AnimatedLayoutProbeTest(unittest.TestCase):
             self.assertEqual(problems, [], path.name)
             path_problems = probe_lesson_path(path)
             self.assertEqual(path_problems, [], path.name)
-        self.assertNotIn("manim", sys.modules)
+        if not loaded_before:
+            self.assertNotIn("manim", sys.modules)
 
     def test_shape_line_portrait_estimate_stacks_instead_of_shrinking(self):
         from anim.layout_qa import estimate_scene_extent

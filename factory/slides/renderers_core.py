@@ -21,23 +21,25 @@ from slides.spec import (
 )
 from slides.fit import _record_landscape_fit
 from slides.typography import (
-    _block_layout,
     _body_bold,
     _body_cap,
     _center,
     _font,
     _line_factor,
-    _paint_block,
-    _shared_layouts,
     _split_pair,
     _tight_height,
     draw_mixed,
     field2,
     fit_font,
+    fitted_pair_layout,
     font_for,
+    measure_pair,
     mixed_length,
+    paint_pair,
+    paint_pair_at,
     same_math,
     wrap,
+    _shared_layouts,
 )
 from slides.canvas import (
     _active_outline,
@@ -103,15 +105,19 @@ def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
         if kicker_label:
             _paint_title_kicker(draw, kicker_label, ksize, top, theme["muted"])
             top += kicker_gap
-        for ln in p_lines:
-            tw = mixed_length(draw, ln, main, True)
-            draw_mixed(draw, ((W - tw) / 2, top), ln, main, theme["navy"], True)
-            top += int(main * max(1.08, _line_factor(ln) - 0.08))
-        top += 16
-        for ln in s_lines:
-            tw = mixed_length(draw, ln, sub, False)
-            draw_mixed(draw, ((W - tw) / 2, top), ln, sub, theme["muted"], False)
-            top += int(sub * 1.06)
+        p_lh = int(main * max(1.08, _line_factor(primary) - 0.08))
+        s_lh = int(sub * 1.06)
+        pair_h = p_lh * len(p_lines) + 16 + s_lh * len(s_lines)
+        layout = fitted_pair_layout(
+            p_lines, s_lines, main, sub, p_lh, s_lh, 16, True,
+            role="hook_bilingual", primary=primary, secondary=secondary,
+        )
+        layout["h"] = int(pair_h)
+        paint_pair(
+            draw, (100, top, W - 100, top + pair_h), layout,
+            theme["navy"], theme["muted"], align="center", valign="top",
+        )
+        top += pair_h
     else:
         hook_min = 48 if frame_is_portrait() else 88
         font = fit_font(draw, primary, SCALE["hook"], max_w, True, hook_min, 3, role="hook")
@@ -127,10 +133,18 @@ def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
         if kicker_label:
             _paint_title_kicker(draw, kicker_label, ksize, top, theme["muted"])
             top += kicker_gap
-        for ln in lines:
-            tw = mixed_length(draw, ln, size, True)
-            draw_mixed(draw, ((W - tw) / 2, top), ln, size, theme["navy"], True)
-            top += int(size * 1.08)
+        line_h = int(size * 1.08)
+        pair_h = line_h * len(lines)
+        layout = fitted_pair_layout(
+            lines, [], size, 0, line_h, 0, 0, True,
+            role="hook", primary=primary, secondary="",
+        )
+        layout["h"] = int(pair_h)
+        paint_pair(
+            draw, (100, top, W - 100, top + pair_h), layout,
+            theme["navy"], theme["navy"], align="center", valign="top",
+        )
+        top += pair_h
     draw.rectangle([(W - 140) / 2, top + 18, (W + 140) / 2, top + 26], fill=theme["gold"])
 
 
@@ -182,17 +196,13 @@ def _paint_formula_lines(draw, box, lines: list[str], fill, sub_lines=None, sub_
             break
         size -= 2
     _record_landscape_fit("formula", size)
-    ty = y0 + max(0, (box_h - total) / 2)
-    for ln in p_rows:
-        tw = mixed_length(draw, ln, size, True)
-        draw_mixed(draw, (x0 + (max_w - tw) / 2, ty), ln, size, fill, True)
-        ty += int(size * 1.22)
-    if s_rows:
-        ty += 20
-        for ln in s_rows:
-            tw = mixed_length(draw, ln, ssz, False)
-            draw_mixed(draw, (x0 + (max_w - tw) / 2, ty), ln, ssz, sub_fill, False)
-            ty += int(ssz * 1.25)
+    layout = fitted_pair_layout(
+        p_rows, s_rows, size, ssz if s_rows else 0,
+        int(size * 1.22), int(ssz * 1.25) if s_rows else 0,
+        20 if s_rows else 0, True, role="formula",
+    )
+    layout["h"] = int(total)
+    paint_pair(draw, box, layout, fill, sub_fill, align="center", valign="center")
 
 
 def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -215,7 +225,7 @@ def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> No
     _tag(draw, 108, box_y + 28, tag, theme)
     reveal = bool(gloss) and (second or _show(stage, 2))
     gtxt = (gloss if not (second and gloss_other) else gloss + "\n" + gloss_other) if gloss else ""
-    g_lay = _block_layout(draw, gtxt, W - 240, 168, 40 if gloss_other else 44, readable_floor("caption"), 0.7, 2, role="caption") if gtxt else None
+    g_lay = measure_pair(draw, gtxt, W - 240, 168, 40 if gloss_other else 44, readable_floor("caption"), 0.7, 2, role="caption") if gtxt else None
     gloss_band = (g_lay["h"] + 48) if (reveal and g_lay) else 28
     inner_bottom = box_y + box_h - gloss_band
     tex, tex2 = localized_tex(beat, code, second)
@@ -262,7 +272,7 @@ def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> No
             _center(draw, box, body, ff, theme["bg"], role="formula")
     if reveal and g_lay:
         draw.line([(160, inner_bottom), (W - 160, inner_bottom)], fill=theme["gold"], width=2)
-        _paint_block(draw, (120, inner_bottom + 8, W - 120, box_y + box_h - 16), g_lay, theme["gold"], theme["bg"])
+        paint_pair(draw, (120, inner_bottom + 8, W - 120, box_y + box_h - 16), g_lay, theme["gold"], theme["bg"])
 
 
 def _render_two_column_portrait(draw, left_full, right_full, y, theme, stage, dual) -> None:
@@ -301,12 +311,12 @@ def _render_two_column_portrait(draw, left_full, right_full, y, theme, stage, du
         tw = draw.textlength("VS", font=vf)
         draw.text((cx - tw / 2, mid_y - 16), "VS", font=vf, fill=theme["navy"])
     if lays[0] and left_on:
-        _paint_block(draw, (64 + pad_x, top, W - 64 - pad_x, top + panel_h), lays[0], theme["bg"], theme["gold"])
+        paint_pair(draw, (64 + pad_x, top, W - 64 - pad_x, top + panel_h), lays[0], theme["bg"], theme["gold"])
     if lays[1] and right_on:
-        _paint_block(draw, (64 + pad_x, bot_top, W - 64 - pad_x, bot_top + panel_h), lays[1], theme["white"], theme["bg"])
+        paint_pair(draw, (64 + pad_x, bot_top, W - 64 - pad_x, bot_top + panel_h), lays[1], theme["white"], theme["bg"])
     elif lays[1] and not legacy:
         quiet = _dim_ink(theme["emerald"], theme["white"])
-        _paint_block(draw, (64 + pad_x, bot_top, W - 64 - pad_x, bot_top + panel_h), lays[1], quiet, quiet)
+        paint_pair(draw, (64 + pad_x, bot_top, W - 64 - pad_x, bot_top + panel_h), lays[1], quiet, quiet)
 
 
 def render_two_column(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -342,12 +352,12 @@ def render_two_column(draw, beat, code, y, theme, stage=None, second=None) -> No
         tw = draw.textlength("VS", font=vf)
         draw.text((mid - tw / 2, cy - 16), "VS", font=vf, fill=theme["navy"])
     if lays[0] and left_on:
-        _paint_block(draw, (64 + pad_x, top, mid - 40 - pad_x, bot), lays[0], theme["bg"], theme["gold"])
+        paint_pair(draw, (64 + pad_x, top, mid - 40 - pad_x, bot), lays[0], theme["bg"], theme["gold"])
     if lays[1] and right_on:
-        _paint_block(draw, (mid + 40 + pad_x, top, W - 64 - pad_x, bot), lays[1], theme["white"], theme["bg"])
+        paint_pair(draw, (mid + 40 + pad_x, top, W - 64 - pad_x, bot), lays[1], theme["white"], theme["bg"])
     elif lays[1] and not legacy:
         quiet = _dim_ink(theme["emerald"], theme["white"])
-        _paint_block(draw, (mid + 40 + pad_x, top, W - 64 - pad_x, bot), lays[1], quiet, quiet)
+        paint_pair(draw, (mid + 40 + pad_x, top, W - 64 - pad_x, bot), lays[1], quiet, quiet)
 
 
 def render_takeaway(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -379,10 +389,10 @@ def render_takeaway(draw, beat, code, y, theme, stage=None, second=None) -> None
         first_on, second_on, _verdict, _active = _pair_reveal(stage)
         on = first_on if i == 0 else second_on
         if lays[i] and on:
-            _paint_block(draw, (text_l, top, text_r, top + hbox), lays[i], theme["white"], theme["gold"] if i % 2 == 0 else theme["bg"])
+            paint_pair(draw, (text_l, top, text_r, top + hbox), lays[i], theme["white"], theme["gold"] if i % 2 == 0 else theme["bg"])
         elif lays[i] and not _legacy_reveal():
             quiet = _dim_ink(fills[i % 2], theme["white"])
-            _paint_block(draw, (text_l, top, text_r, top + hbox), lays[i], quiet, quiet)
+            paint_pair(draw, (text_l, top, text_r, top + hbox), lays[i], quiet, quiet)
 
 
 def localized_tex(beat, code, second=None):
@@ -402,11 +412,7 @@ def render_formula(draw, beat, code, y, theme, stage=None, second=None) -> None:
 
 
 def _split_dual(text: str) -> tuple[str, str]:
-    raw = sanitize(text or "").strip()
-    if "\n" in raw:
-        a, b = raw.split("\n", 1)
-        return a.strip(), b.strip()
-    return raw, ""
+    return _split_pair(text)
 
 
 def _pair_tag(primary, second, other) -> str:
@@ -424,9 +430,9 @@ def _paint_example_card(draw, box, fill, tag, lay, theme, show_body, dim_hidden=
     if not show_body:
         if dim_hidden:
             quiet = _dim_ink(fill, theme["bg"])
-            _paint_block(draw, (x0 + 44, y0 + 62, x1 - 40, y1 - 22), lay, quiet, quiet, align="left")
+            paint_pair(draw, (x0 + 44, y0 + 62, x1 - 40, y1 - 22), lay, quiet, quiet, align="left")
         return
-    _paint_block(draw, (x0 + 44, y0 + 62, x1 - 40, y1 - 22), lay, theme["bg"], theme["gold"], align="left")
+    paint_pair(draw, (x0 + 44, y0 + 62, x1 - 40, y1 - 22), lay, theme["bg"], theme["gold"], align="left")
 
 
 def render_example(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -481,7 +487,7 @@ def render_three_column(draw, beat, code, y, theme, stage=None, second=None) -> 
         tw = draw.textlength(str(i + 1), font=nf)
         draw.text((x0 + width / 2 - tw / 2, top + 38), str(i + 1), font=nf, fill=theme["navy"])
         if lays[i] and _show(stage, i + 1):
-            _paint_block(draw, (x0 + 32, top + 96, x0 + width - 32, top + panel_h - 28), lays[i], theme["white"], theme["gold"])
+            paint_pair(draw, (x0 + 32, top + 96, x0 + width - 32, top + panel_h - 28), lays[i], theme["white"], theme["gold"])
 
 
 def _render_three_column_portrait(draw, cols, y, theme, stage, dual) -> None:
@@ -509,7 +515,7 @@ def _render_three_column_portrait(draw, cols, y, theme, stage, dual) -> None:
         tw = draw.textlength(str(i + 1), font=nf)
         draw.text((116 - tw / 2, y0 + 34), str(i + 1), font=nf, fill=theme["navy"])
         if lays[i] and _show(stage, i + 1):
-            _paint_block(draw, (160, y0 + 16, W - 88, y0 + panel_h - 16), lays[i], theme["white"], theme["gold"])
+            paint_pair(draw, (160, y0 + 16, W - 88, y0 + panel_h - 16), lays[i], theme["white"], theme["gold"])
 
 
 def render_big_number(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -581,12 +587,12 @@ def render_calculation(draw, items, y, theme, stage) -> None:
                     fill=theme["gold"],
                 )
             shown = strip_step_number(text)
-            layout = _block_layout(
+            layout = measure_pair(
                 draw, shown, right - left - 88, max(36, row_h - 20),
                 64 if result else 46, readable_floor("body"), 0.68, 3, 2, role="body",
             )
             if layout:
-                _paint_block(
+                paint_pair(
                     draw, (left + 40, top + 6, right - 28, top + row_h - 6),
                     layout, ink, theme["gold"] if result else theme["ink"],
                 )
@@ -691,14 +697,18 @@ def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
                 # short rows (an equation each): centre the block in the row
                 bw_ = max(mixed_length(draw, primary, p_sz, body_bold), mixed_length(draw, secondary, s_sz, False) if secondary else 0)
                 tx = max(text_x, (text_x + max_w + text_x) / 2 - bw_ / 2 - (text_x - 100) / 2)
-            for ln in p_lines:
-                draw_mixed(draw, (tx, ty), ln, p_sz, ink, body_bold)
-                ty += p_lh
-            if secondary:
-                ty += 4
-                for ln in s_lines:
-                    draw_mixed(draw, (tx, ty), ln, s_sz, second_ink, False)
-                    ty += s_lh
+            pair_h = p_lh * max(1, len(p_lines)) + ((4 + s_lh * max(1, len(s_lines))) if secondary else 0)
+            layout = fitted_pair_layout(
+                p_lines, s_lines if secondary else [], p_sz, s_sz if secondary else 0,
+                p_lh, s_lh if secondary else 0, 4 if secondary else 0, body_bold,
+                role="claim", primary=primary, secondary=secondary,
+            )
+            layout["h"] = int(pair_h)
+            paint_pair(
+                draw, (tx, ty, tx + max_w, ty + pair_h), layout,
+                ink, second_ink, align="left", valign="top",
+            )
+            ty += pair_h
             if ex_primary:
                 ty += 6
                 line = ex_primary if not ex_secondary else f"{ex_primary}  ·  {ex_secondary}"
@@ -711,15 +721,11 @@ def _draw_pair_line(draw, xy, text, size, fill, second_fill, bold=True, max_w=90
     primary, secondary = _split_pair(text)
     if not primary and not secondary:
         return y
-    main = size
-    draw_mixed(draw, (x, y), primary, main, fill, bold)
-    y += int(main * 1.05)
-    if secondary:
-        sub = max(16, int(size * 0.72))
-        y += 4
-        draw_mixed(draw, (x, y), secondary, sub, second_fill, False)
-        y += int(sub * 1.05)
-    return y
+    painted = paint_pair_at(
+        draw, (x, y), text, max_w, size, fill, second_fill, bold=bold,
+        align="left", role="body", max_h=max(80, int(size * 3.2)), floor=16,
+    )
+    return y + max(painted, int(size * 1.05))
 
 
 def _cell_lit(highlight: str, key: str, row: int, col: int) -> bool:
@@ -794,22 +800,30 @@ def render_payoff_matrix(draw, beat, code, y, theme, stage=None, second=None) ->
     cw = (grid_w - gutter) // 2
     ch = (grid_h - gutter) // 2
     cap_floor = readable_floor("caption")
-    tw = mixed_length(draw, col_p, cap_floor, True)
-    draw_mixed(draw, (grid_left + (grid_w - tw) / 2, box_y + 48), col_p, cap_floor, theme["gold"], True)
+    paint_pair_at(
+        draw, (grid_left, box_y + 48), col_p, grid_w, cap_floor, theme["gold"], theme["bg"],
+        bold=True, align="center", role="caption", max_h=56, floor=cap_floor,
+    )
     for j, lab in enumerate((c1, c2)):
         x0 = grid_left + j * (cw + gutter)
         lf = fit_font(draw, lab, 32, cw - 8, True, readable_floor("body"), 2, role="body")
         lsz = int(getattr(lf, "size", 32) or 32)
-        tw = mixed_length(draw, lab, lsz, True)
-        draw_mixed(draw, (x0 + (cw - tw) / 2, grid_top - 40), lab, lsz, theme["bg"], True)
-    tw = mixed_length(draw, row_p, cap_floor, True)
-    draw_mixed(draw, (80 + (label_w - 28 - tw) / 2, box_y + 48), row_p, cap_floor, theme["gold"], True)
+        paint_pair_at(
+            draw, (x0, grid_top - 40), lab, cw, lsz, theme["bg"], theme["gold"],
+            bold=True, align="center", role="body", max_h=72, floor=readable_floor("body"),
+        )
+    paint_pair_at(
+        draw, (80, box_y + 48), row_p, label_w - 28, cap_floor, theme["gold"], theme["bg"],
+        bold=True, align="center", role="caption", max_h=56, floor=cap_floor,
+    )
     for i, lab in enumerate((r1, r2)):
         y0 = grid_top + i * (ch + gutter)
         lf = fit_font(draw, lab, 32, label_w - 28, True, readable_floor("body"), 2, role="body")
         lsz = int(getattr(lf, "size", 32) or 32)
-        tw = mixed_length(draw, lab, lsz, True)
-        draw_mixed(draw, (80 + (label_w - 28 - tw) / 2, y0 + ch / 2 - 16), lab, lsz, theme["bg"], True)
+        paint_pair_at(
+            draw, (80, y0 + ch / 2 - 16), lab, label_w - 28, lsz, theme["bg"], theme["gold"],
+            bold=True, align="center", role="body", max_h=72, floor=readable_floor("body"),
+        )
     white = theme.get("white") or (247, 244, 238)
     for i in range(2):
         for j in range(2):
@@ -923,8 +937,8 @@ def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> No
     for j, lab in enumerate(heads):
         x0 = grid_left + j * (cw + gutter)
         if lab:
-            hl = _block_layout(draw, lab, cw - 8, max(head_h - 8, 56), 28 if rows < 4 else 28, readable_floor("caption"), 0.78, 2, 2, role="caption")
-            _paint_block(draw, (x0, grid_top + 4, x0 + cw, grid_top + head_h - 4), hl, theme["gold"], theme["bg"], valign="top")
+            hl = measure_pair(draw, lab, cw - 8, max(head_h - 8, 56), 28 if rows < 4 else 28, readable_floor("caption"), 0.78, 2, 2, role="caption")
+            paint_pair(draw, (x0, grid_top + 4, x0 + cw, grid_top + head_h - 4), hl, theme["gold"], theme["bg"], valign="top")
     for i in range(rows):
         lab = field2(beat, f"row{i + 1}", code, second) or ""
         y0 = grid_top + head_h + i * (ch + gutter)
@@ -1039,30 +1053,21 @@ def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
         grid_top = grid_top + max(0, (grid_bottom - grid_top - head_h - ch) // 2)
     for j, lab in enumerate(heads):
         x0 = grid_left + j * (cw + gutter)
-        p, s2 = _split_pair(lab)
-        pf = fit_font(draw, p, 32, cw - 8, True, readable_floor("caption"), 2, role="caption")
-        psz = int(getattr(pf, "size", 32) or 32)
-        p_lines = wrap(draw, p, pf, cw - 8, bold=True) or [p]
-        yy = grid_top + 4
-        for ln in p_lines:
-            tw = mixed_length(draw, ln, psz, True)
-            draw_mixed(draw, (x0 + max(0, (cw - tw) / 2), yy), ln, psz, theme["gold"], True)
-            yy += int(psz * 1.18)
-        if s2:
-            sf = fit_font(draw, s2, 28, cw - 8, False, readable_floor("caption"), 2, role="caption")
-            ssz = int(getattr(sf, "size", 28) or 28)
-            s_lines = wrap(draw, s2, sf, cw - 8, bold=False) or [s2]
-            yy += 4
-            for ln in s_lines:
-                tw = mixed_length(draw, ln, ssz, False)
-                draw_mixed(draw, (x0 + max(0, (cw - tw) / 2), yy), ln, ssz, theme["bg"], False)
-                yy += int(ssz * 1.18)
+        if lab:
+            hl = measure_pair(
+                draw, lab, cw - 8, max(head_h - 8, 56), 32, readable_floor("caption"),
+                0.78, 2, 2, role="caption",
+            )
+            paint_pair(
+                draw, (x0, grid_top + 4, x0 + cw, grid_top + head_h - 4),
+                hl, theme["gold"], theme["bg"], valign="top",
+            )
     for i in range(rows):
         lab = row_labels[i]
         y0 = grid_top + head_h + i * (ch + gutter)
         if lab:
-            ll = _block_layout(draw, lab, label_w - 40, ch - 12, 36, readable_floor("body"), 0.72, 2, role="body")
-            _paint_block(draw, (84, y0, 64 + label_w - 12, y0 + ch), ll, theme["bg"], theme["gold"])
+            ll = measure_pair(draw, lab, label_w - 40, ch - 12, 36, readable_floor("body"), 0.72, 2, role="body")
+            paint_pair(draw, (84, y0, 64 + label_w - 12, y0 + ch), ll, theme["bg"], theme["gold"])
         for j in range(cols):
             x0 = grid_left + j * (cw + gutter)
             key = f"c{i + 1}{j + 1}"
@@ -1090,8 +1095,8 @@ def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
     else:
         foot_on = stage in (None, 0) or (reveal and stage not in (None, 0) and int(stage) > cols + 1) or (not reveal and _show(stage, 3))
     if footer and foot_on:
-        fl = _block_layout(draw, footer, W - 240, box_y + box_h - 12 - grid_bottom - 8, 38, readable_floor("caption"), 0.66, 2, 2, role="caption")
-        _paint_block(draw, (100, grid_bottom + 8, W - 100, box_y + box_h - 12), fl, theme["gold"], theme["bg"])
+        fl = measure_pair(draw, footer, W - 240, box_y + box_h - 12 - grid_bottom - 8, 38, readable_floor("caption"), 0.66, 2, 2, role="caption")
+        paint_pair(draw, (100, grid_bottom + 8, W - 100, box_y + box_h - 12), fl, theme["gold"], theme["bg"])
 
 
 def _cell_fmt(beat: dict, key: str) -> str:

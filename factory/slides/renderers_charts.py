@@ -7,16 +7,17 @@ import re
 
 from slides.spec import W, readable_floor
 from slides.typography import (
-    _block_layout as _block_layout_raw,
     _center as _center_raw,
-    _paint_block,
     _shared_layouts as _shared_layouts_raw,
     _split_pair,
     draw_mixed,
     field2,
     fit_font as _fit_font_raw,
     font_for,
+    measure_pair as _measure_pair_raw,
     mixed_length,
+    paint_pair,
+    paint_pair_at,
 )
 from slides.canvas import (
     _blend,
@@ -49,7 +50,7 @@ def _block_layout(
     sub_max_lines=2, bold=True, _shrinking=False, *, role="body",
 ):
     floor = max(int(floor), readable_floor(role, floor))
-    return _block_layout_raw(
+    return _measure_pair_raw(
         draw, text, max_w, max_h, cap, floor, sub_ratio, max(max_lines, 2),
         max(sub_max_lines, 2), bold, _shrinking, role=role,
     )
@@ -63,6 +64,20 @@ def _shared_layouts(
     return _shared_layouts_raw(
         draw, texts, max_w, max_h, cap, floor, sub_ratio, max(max_lines, 2),
         max(sub_max_lines, 2), bold, role=role,
+    )
+
+
+def _paint_chart_text(
+    draw, xy, text, max_w, size, fill, sub_fill=None, bold=True,
+    align="left", role="caption", max_h=88,
+):
+    """Paint a chart label through the shared bilingual pair path."""
+    if not text:
+        return 0
+    return paint_pair_at(
+        draw, xy, text, max_w, size, fill, sub_fill or fill,
+        bold=bold, align=align, role=role, max_h=max_h,
+        floor=readable_floor(role, 18),
     )
 
 
@@ -126,7 +141,7 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
             fill = gold if i == n - 1 else bg
             draw.rectangle([x, top, x + bw, ay0 - 1], fill=fill)
         if note and _show(stage, 3):
-            draw_mixed(draw, (ax0 + aw - 280, ay1 + 12), note, 32, gold, True)
+            _paint_chart_text(draw, (ax0 + aw - 280, ay1 + 12), note, 280, 32, gold, gold, True)
     elif kind == "scatter" and _show(stage, 2):
         raw = beat.get("points") or ""
         parsed = []
@@ -230,7 +245,7 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
             kx, ky = px(kink[1][0]), py(kink[1][1])
             draw.ellipse([kx - 8, ky - 8, kx + 8, ky + 8], fill=gold)
         if note and _show(stage, 3):
-            draw_mixed(draw, (ax0 + 16, ay1 + 12), note, 32, gold, True)
+            _paint_chart_text(draw, (ax0 + 16, ay1 + 12), note, max(240, aw - 32), 32, gold, gold, True)
     elif kind == "guesses" and _show(stage, 2):
         vals = _num_list(beat, "guesses", (340, 348, 352, 358, 365, 372, 378, 386, 390))
         mark = _num(beat, "mark", 365)
@@ -268,7 +283,7 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
             label = str(beat.get("mark") or int(mark))
             draw_mixed(draw, (gx(mark) - 18, cy - 42), label, 32, gold, True)
         if note and _show(stage, 3):
-            draw_mixed(draw, (ax0 + 16, ay1 + 12), note, 32, gold, True)
+            _paint_chart_text(draw, (ax0 + 16, ay1 + 12), note, max(240, aw - 32), 32, gold, gold, True)
     elif kind == "boxplot" and _show(stage, 2):
         mid = (ax0 + ax1) // 2
         box_w = 90
@@ -283,7 +298,7 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
             ox, oy = mid + 130, ay0 - int(ah * 0.90)
             draw.ellipse([ox - 8, oy - 8, ox + 8, oy + 8], fill=gold)
             if note:
-                draw_mixed(draw, (ox + 16, oy - 12), note, 32, gold, True)
+                _paint_chart_text(draw, (ox + 16, oy - 12), note, 360, 32, gold, gold, True)
     elif kind == "two_line" and _show(stage, 2):
         # comparison (emerald) and treated (bg), event at 0.55
         ev = ax0 + int(aw * 0.55)
@@ -318,9 +333,9 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
             draw.line([(x, y_obs), (x, y_cf)], fill=gold, width=4)
             dash = field2(beat, "dash", code, second)
             if dash:
-                draw_mixed(draw, (ev + 18, y_cf - 28), dash, 32, gold, True)
+                _paint_chart_text(draw, (ev + 18, y_cf - 28), dash, 280, 32, gold, gold, True)
             if note:
-                draw_mixed(draw, (ax0 + 16, ay1 + 36), note, 32, gold, True)
+                _paint_chart_text(draw, (ax0 + 16, ay1 + 36), note, max(240, aw - 32), 32, gold, gold, True)
     elif kind == "residual" and _show(stage, 2):
         raw = beat.get("points") or ""
         parsed = []
@@ -382,7 +397,7 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
             if _show(stage, 3):
                 draw.line([(ax0 + int(aw * 0.12), mid - 6), (ax0 + int(aw * 0.92), mid - 40)], fill=gold, width=3)
         if note and _show(stage, 3):
-            draw_mixed(draw, (ax0 + 16, ay1 + 12), note, 32, gold, True)
+            _paint_chart_text(draw, (ax0 + 16, ay1 + 12), note, max(240, aw - 32), 32, gold, gold, True)
 
 
 def _dag_nodes(beat, code, second=None) -> list[tuple[str, str]]:
@@ -501,7 +516,10 @@ def _mini_table(draw, beat, code, second, box, prefix, title_stem, rows, cols, s
     title = field2(beat, title_stem, code, second) or ""
     if title:
         tf = fit_font(draw, title, 32, x1 - x0 - 24, True, 32, 2)
-        draw_mixed(draw, (x0 + 12, y0 + 10), title, int(getattr(tf, "size", 32) or 32), theme["gold"], True)
+        _paint_chart_text(
+            draw, (x0 + 12, y0 + 10), title, x1 - x0 - 24,
+            int(getattr(tf, "size", 32) or 32), theme["gold"], theme["bg"], True,
+        )
     label_w = 188
     head_h = 48
     grid_top = y0 + 48
@@ -520,8 +538,9 @@ def _mini_table(draw, beat, code, second, box, prefix, title_stem, rows, cols, s
         if lab and show:
             lf = fit_font(draw, lab, 32, cw - 8, True, 32, 2)
             lsz = int(getattr(lf, "size", 32) or 32)
-            tw = mixed_length(draw, lab, lsz, True)
-            draw_mixed(draw, (cx + max(0, (cw - tw) / 2), grid_top), lab, lsz, theme["bg"], True)
+            _paint_chart_text(
+                draw, (cx, grid_top), lab, cw, lsz, theme["bg"], theme["gold"], True, align="center",
+            )
     for i in range(rows):
         lab = field2(beat, f"{prefix}row{i + 1}", code, second) or ""
         ry = grid_top + head_h + i * (ch + gutter)
@@ -644,13 +663,19 @@ def render_pair_chart(draw, beat, code, y, theme, stage=None, second=None) -> No
         show = stage in (None, 0) or int(stage) >= (1 if stem == "left" else 2)
         if title and show:
             tf = fit_font(draw, title, 26, x1 - x0 - 16, True, 18, 1)
-            draw_mixed(draw, (x0, inner_top), title, int(getattr(tf, "size", 24) or 24), theme["gold"], True)
+            _paint_chart_text(
+                draw, (x0, inner_top), title, x1 - x0 - 16,
+                int(getattr(tf, "size", 24) or 24), theme["gold"], theme["bg"], True,
+            )
         if show:
             _mini_hist(draw, (x0, inner_top + 40, x1, inner_bottom - 28), heights, theme, mark_last=True)
         cap = field2(beat, f"{stem}_note", code, second) or ""
         if cap and _show(stage, 3):
             cf = fit_font(draw, cap, 22, x1 - x0 - 8, False, 16, 1)
-            draw_mixed(draw, (x0, inner_bottom - 24), cap, int(getattr(cf, "size", 20) or 20), theme["gold"], False)
+            _paint_chart_text(
+                draw, (x0, inner_bottom - 24), cap, x1 - x0 - 8,
+                int(getattr(cf, "size", 20) or 20), theme["gold"], theme["bg"], False,
+            )
     if footer and _show(stage, 3):
         ff = fit_font(draw, footer, 26, W - 220, True, 18, 1, role="caption")
         _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
@@ -712,7 +737,7 @@ def render_pair_slope(draw, beat, code, y, theme, stage=None, second=None) -> No
         title = field2(beat, stem, code, second) or ""
         show = stage in (None, 0) or int(stage) >= (1 if stem == "left" else 2)
         if title and show:
-            draw_mixed(draw, (x0, inner_top), title, 32, theme["gold"], True)
+            _paint_chart_text(draw, (x0, inner_top), title, x1 - x0, 32, theme["gold"], theme["bg"], True)
         if show and points:
             _pair_cloud(draw, (x0, inner_top + 40, x1, inner_bottom - 8), points, fit, theme, _show(stage, 3) or stage in (None, 0))
     if footer and _show(stage, 3):
@@ -782,9 +807,7 @@ def render_pair_box(draw, beat, code, y, theme, stage=None, second=None) -> None
             _num(beat, "left_q3", 420), _num(beat, "left_hi", 500),
             left_flag if _show(stage, 3) else None,
         )
-        name = left.split("\n", 1)[0]
-        tw = mixed_length(draw, name, 32, True)
-        draw_mixed(draw, (620 - tw / 2, bottom + 8), name, 32, theme["gold"], True)
+        _paint_chart_text(draw, (500, bottom + 8), left, 240, 32, theme["gold"], theme["bg"], True, align="center")
     if show_right:
         _one_box(
             draw, 1180, scale, theme,
@@ -792,9 +815,7 @@ def render_pair_box(draw, beat, code, y, theme, stage=None, second=None) -> None
             _num(beat, "right_q3", 340), _num(beat, "right_hi", 360),
             right_flag if _show(stage, 3) else None,
         )
-        name = right.split("\n", 1)[0]
-        tw = mixed_length(draw, name, 32, True)
-        draw_mixed(draw, (1180 - tw / 2, bottom + 8), name, 32, theme["gold"], True)
+        _paint_chart_text(draw, (1060, bottom + 8), right, 240, 32, theme["gold"], theme["bg"], True, align="center")
     if footer and _show(stage, 3):
         ff = fit_font(draw, footer, 24, W - 280, True, 18, 2, role="caption")
         _center(draw, (140, box_y + box_h - foot_band - 4, W - 140, box_y + box_h - 10), footer, ff, theme["gold"], role="caption")
@@ -1327,7 +1348,7 @@ def render_rank_line(draw, beat, code, y, theme, stage=None, second=None) -> Non
                 )
             vy0 = chip_top + 8
             if lab_h and i < len(lab_lays) and lab_lays[i]:
-                _paint_block(
+                paint_pair(
                     draw,
                     (x + 10, chip_top + 14, x + chip_w - 10, chip_top + 14 + lab_h),
                     lab_lays[i],
@@ -1337,7 +1358,7 @@ def render_rank_line(draw, beat, code, y, theme, stage=None, second=None) -> Non
             if lab_h:
                 vy0 = chip_top + 14 + lab_h
             if val_lays[i]:
-                _paint_block(draw, (x + 10, vy0, x + chip_w - 10, chip_top + chip_h - 8), val_lays[i], theme["navy"], theme["muted"])
+                paint_pair(draw, (x + 10, vy0, x + chip_w - 10, chip_top + chip_h - 8), val_lays[i], theme["navy"], theme["muted"])
         if span and lit_on:
             lo, hi = span
             bx0 = centers[lo][0] + 6
@@ -1352,10 +1373,10 @@ def render_rank_line(draw, beat, code, y, theme, stage=None, second=None) -> Non
             if span_text:
                 th = span_h - 34
                 sl = _block_layout(draw, span_text, max(360, int(bx1 - bx0) - 20), th, 48, 22, 0.66, 1, 1)
-                _paint_block(draw, (bx0, by + tick + 12, bx1, by + tick + 12 + th), sl, theme["gold"], theme["bg"])
+                paint_pair(draw, (bx0, by + tick + 12, bx1, by + tick + 12 + th), sl, theme["gold"], theme["bg"])
     if footer and _show(stage, 3):
         fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
-        _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, theme["gold"], theme["bg"])
+        paint_pair(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, theme["gold"], theme["bg"])
 
 
 def render_redraw(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -1380,7 +1401,7 @@ def render_redraw(draw, beat, code, y, theme, stage=None, second=None) -> None:
         title = field2(beat, "left" if stem == "l" else "right", code, second) or ""
         show = stage in (None, 0) or int(stage) >= show_from
         if title and show:
-            draw_mixed(draw, (x0, inner_top), title.split("\n", 1)[0], 32, theme["gold"], True)
+            _paint_chart_text(draw, (x0, inner_top), title, x1 - x0, 32, theme["gold"], theme["bg"], True)
         chips = []
         for i in range(1, 4):
             lab = field2(beat, f"{stem}{i}", code, second)
@@ -1592,7 +1613,7 @@ def render_freq_bars(draw, beat, code, y, theme, stage=None, second=None) -> Non
         # label under axis always from stage 1
         if _show(stage, 1) and lab:
             ll = _block_layout(draw, lab, bar_w + 8, label_band - 12, 36, 32, 0.7, 2, 2)
-            _paint_block(draw, (x - 4, axis_y + 10, x + bar_w + 4, axis_y + label_band - 2), ll, theme["bg"], theme["gold"], valign="top")
+            paint_pair(draw, (x - 4, axis_y + 10, x + bar_w + 4, axis_y + label_band - 2), ll, theme["bg"], theme["gold"], valign="top")
         if show_bars:
             h = int(chart_h * (count / max_c)) if max_c else 0
             h = max(h, 8 if count > 0 else 4)
@@ -1610,7 +1631,7 @@ def render_freq_bars(draw, beat, code, y, theme, stage=None, second=None) -> Non
         x += bar_w + gap
     if footer and _show(stage, 3):
         fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
-        _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, theme["gold"], theme["bg"])
+        paint_pair(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, theme["gold"], theme["bg"])
 
 
 
@@ -1854,11 +1875,11 @@ def render_balance_line(draw, beat, code, y, theme, stage=None, second=None) -> 
             lab = labels[i] if i < len(labels) else ""
             if lab:
                 ll = _block_layout(draw, lab, lab_w, label_band - 6, 32, 32, 0.72, 2, 2)
-                _paint_block(draw, (cx - lab_w // 2, line_y - chip_h - 12 - label_band, cx + lab_w // 2, line_y - chip_h - 12), ll, theme["bg"], theme["gold"])
+                paint_pair(draw, (cx - lab_w // 2, line_y - chip_h - 12 - label_band, cx + lab_w // 2, line_y - chip_h - 12), ll, theme["bg"], theme["gold"])
             box = (cx - chip_w // 2, line_y - chip_h - 6, cx + chip_w // 2, line_y - 6)
             draw.rounded_rectangle(box, radius=16, fill=white)
             vl = _block_layout(draw, val, chip_w - 16, chip_h - 12, 46, 18, 0.6, 2)
-            _paint_block(draw, (box[0] + 6, box[1] + 4, box[2] - 6, box[3] - 4), vl, theme["navy"], theme["muted"])
+            paint_pair(draw, (box[0] + 6, box[1] + 4, box[2] - 6, box[3] - 4), vl, theme["navy"], theme["muted"])
             # tick (the fulcrum replaces it at the mean from stage 2)
             if _show(stage, 2) and mean is not None and abs(num - mean) < 1e-9:
                 continue
@@ -1904,13 +1925,13 @@ def render_balance_line(draw, beat, code, y, theme, stage=None, second=None) -> 
             ml = _block_layout(draw, mean_lab, min(room, 360), lab_h, 38, 20, 0.72, 1, 1)
             bw = max([mixed_length(draw, ln, ml["size"], ml["bold"]) for ln in ml["p"]] + [mixed_length(draw, ln, ml["ssz"], False) for ln in ml["s"]] + [1])
             x0 = mx + 38 if r_room >= l_room else int(mx - 38 - bw)
-            _paint_block(draw, (x0, lab_top, x0 + int(bw) + 2, lab_top + lab_h), ml, theme["gold"], theme["bg"], align="left", valign="top")
+            paint_pair(draw, (x0, lab_top, x0 + int(bw) + 2, lab_top + lab_h), ml, theme["gold"], theme["bg"], align="left", valign="top")
         elif not _show(stage, 3):
             ml = _block_layout(draw, mean_lab, 320, 84, 38, 18, 0.72, 1, 1)
-            _paint_block(draw, (mx - 160, base + 6, mx + 160, base + 90), ml, theme["gold"], theme["bg"], valign="top")
+            paint_pair(draw, (mx - 160, base + 6, mx + 160, base + 90), ml, theme["gold"], theme["bg"], valign="top")
         else:
             ml = _block_layout(draw, mean_lab, max(120, room), lab_h, 30, 14, 0.72, 1, 1)
-            _paint_block(draw, (mx + 38, lab_top, mx + 38 + max(120, room), lab_top + lab_h), ml, theme["gold"], theme["bg"], align="left", valign="top")
+            paint_pair(draw, (mx + 38, lab_top, mx + 38 + max(120, room), lab_top + lab_h), ml, theme["gold"], theme["bg"], align="left", valign="top")
 
     # stage 3: deviation chips + left/right pull panels
     if _show(stage, 3):
@@ -1969,8 +1990,8 @@ def render_balance_line(draw, beat, code, y, theme, stage=None, second=None) -> 
         draw.rounded_rectangle(right_box, radius=16, fill=theme["gold"])
         lw = left_box[2] - left_box[0] - 32
         pl, _h = _shared_layouts(draw, [left, right], lw, panel_h - 14, 40, 16, 0.66, 1, 1)
-        _paint_block(draw, (left_box[0] + 16, left_box[1], left_box[2] - 16, left_box[3]), pl[0], theme["navy"], theme["navy"])
-        _paint_block(draw, (right_box[0] + 16, right_box[1], right_box[2] - 16, right_box[3]), pl[1], theme["navy"], theme["navy"])
+        paint_pair(draw, (left_box[0] + 16, left_box[1], left_box[2] - 16, left_box[3]), pl[0], theme["navy"], theme["navy"])
+        paint_pair(draw, (right_box[0] + 16, right_box[1], right_box[2] - 16, right_box[3]), pl[1], theme["navy"], theme["navy"])
         # equals hint between panels
         eq = "="
         ef = fit_font(draw, eq, 36, 40, True, 24, 1)
@@ -1978,7 +1999,7 @@ def render_balance_line(draw, beat, code, y, theme, stage=None, second=None) -> 
 
     if footer and _show(stage, 3):
         fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
-        _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, theme["gold"], theme["bg"])
+        paint_pair(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, theme["gold"], theme["bg"])
 
 
 # ---------------------------------------------------------------- box_line
@@ -2295,10 +2316,10 @@ def render_box_line(draw, beat, code, y, theme, stage=None, second=None) -> None
         tw = max(520, int(bx1 - bx0) + 120)
         tx0 = max(100, min(W - 100 - tw, mid - tw / 2))
         sl = _block_layout(draw, span_text, tw, span_band, 46, 22, 0.66, 1, 1)
-        _paint_block(draw, (tx0, by + tick + 10, tx0 + tw, by + tick + 10 + span_band), sl, gold, theme["bg"])
+        paint_pair(draw, (tx0, by + tick + 10, tx0 + tw, by + tick + 10 + span_band), sl, gold, theme["bg"])
     if footer and lit3:
         fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
-        _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
+        paint_pair(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
 
 
 # ---------------------------------------------------------------- dev_bars
@@ -2562,7 +2583,7 @@ def render_dev_bars(draw, beat, code, y, theme, stage=None, second=None) -> None
     mtxt = _dev_pair_text(_DEV_MEAN, code, second, "{} = " + _box_fmt(mean))
     mean_h = 128 if "\n" in mtxt else 96
     ml = _block_layout(draw, mtxt, gut - 16, mean_h, 32, 32, 0.8, 2, 2)
-    _paint_block(draw, (96, zero_y - mean_h // 2, 96 + gut - 24, zero_y + mean_h // 2), ml, gold, gold, align="left")
+    paint_pair(draw, (96, zero_y - mean_h // 2, 96 + gut - 24, zero_y + mean_h // 2), ml, gold, gold, align="left")
     # stage plan
     power_stage = p > 1 and (_show(stage, 2) or not signed_first)
     ghost = p > 1 and not signed_first and not _show(stage, 2)  # muted, unlabelled
@@ -2633,7 +2654,7 @@ def render_dev_bars(draw, beat, code, y, theme, stage=None, second=None) -> None
     for i, cx in enumerate(centers):
         if labels[i]:
             ll = _block_layout(draw, labels[i], int(slot - 12), label_band - 6, 34, 32, 0.72, 2, 2)
-            _paint_block(draw, (cx - slot / 2 + 6, ly, cx + slot / 2 - 6, ly + label_band), ll, theme["bg"], gold, valign="top")
+            paint_pair(draw, (cx - slot / 2 + 6, ly, cx + slot / 2 - 6, ly + label_band), ll, theme["bg"], gold, valign="top")
         if sub_band:
             if p == 1:
                 sub = _box_fmt(raw_a[i])
@@ -2649,7 +2670,7 @@ def render_dev_bars(draw, beat, code, y, theme, stage=None, second=None) -> None
                 _center(draw, (cx - slot / 2 + 8, ly + label_band, cx + slot / 2 - 8, ly + label_band + sub_band), sub, sf, muted)
     if footer and _show(stage, 3):
         fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
-        _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
+        paint_pair(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
 
 
 # ---------------------------------------------------------------- ratio_bars
@@ -2819,10 +2840,10 @@ def render_ratio_bars(draw, beat, code, y, theme, stage=None, second=None) -> No
                 draw_mixed(draw, (bx + 26, mid - esz * 0.62), eq, esz, muted, True)
         if labels[i]:
             ll = _block_layout(draw, labels[i], int(slot * 0.9), label_band - 6, 36, 32, 0.7, 2, 2)
-            _paint_block(draw, (cx - slot * 0.45, base + 10, cx + slot * 0.45, base + 10 + label_band), ll, theme["bg"], gold, valign="top")
+            paint_pair(draw, (cx - slot * 0.45, base + 10, cx + slot * 0.45, base + 10 + label_band), ll, theme["bg"], gold, valign="top")
     if footer and _show(stage, 3):
         fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
-        _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
+        paint_pair(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
 
 
 # ---------------------------------------------------------------- quad_scatter
@@ -3072,7 +3093,7 @@ def render_quad_ruler(draw, beat, code, y, theme, stage=None, second=None) -> No
 
     if footer and _show(stage, 3):
         fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
-        _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
+        paint_pair(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
 
 
 
@@ -3166,10 +3187,10 @@ def render_quad_scatter(draw, beat, code, y, theme, stage=None, second=None) -> 
         _center(draw, (72, yy - 20, plot_l - 10, yy + 20), t, tf, white)
     if y_axis:
         yl = _block_layout(draw, y_axis, left_pad - 24, 108, 32, 32, 0.7, 2, 2)
-        _paint_block(draw, (72, plot_t - 2, plot_l - 10, plot_t + 106), yl, white, gold, valign="top")
+        paint_pair(draw, (72, plot_t - 2, plot_l - 10, plot_t + 106), yl, white, gold, valign="top")
     if x_axis:
         xl = _block_layout(draw, x_axis, plot_r - plot_l, axis_band - 6, 32, 28, 0.7, 2, 2, role="caption")
-        _paint_block(draw, (plot_l, plot_b + 10, plot_r, plot_b + 10 + axis_band - 6), xl, white, gold)
+        paint_pair(draw, (plot_l, plot_b + 10, plot_r, plot_b + 10 + axis_band - 6), xl, white, gold)
 
     # stage 2: mean cross-hairs + quadrant signs
     if _show(stage, 2):
@@ -3221,7 +3242,7 @@ def render_quad_scatter(draw, beat, code, y, theme, stage=None, second=None) -> 
             if ly0 < plot_t:
                 ly0 = yy + r + 6
                 ly1 = ly0 + lab_h
-            _paint_block(draw, (xx - 84, ly0, xx + 84, ly1), ll, gold if hot else white, gold)
+            paint_pair(draw, (xx - 84, ly0, xx + 84, ly1), ll, gold if hot else white, gold)
         if _show(stage, 3) and prods:
             pt = _quad_fmt(prods[i])
             pf = fit_font(draw, pt, 32, 190, True, 32, 1)
@@ -3240,4 +3261,4 @@ def render_quad_scatter(draw, beat, code, y, theme, stage=None, second=None) -> 
             _center(draw, (tx0, ty0, tx0 + 190, ty1), pt, pf, gold if hot else white)
     if footer and _show(stage, 3):
         fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
-        _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
+        paint_pair(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])

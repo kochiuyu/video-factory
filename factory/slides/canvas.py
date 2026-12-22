@@ -34,16 +34,17 @@ from slides.spec import (
     readable_floor,
 )
 from slides.typography import (
-    _block_layout,
     _line_factor,
-    _paint_block,
     _split_pair,
     draw_mixed,
     fit_font,
+    fitted_pair_layout,
     font_covers,
     font_for,
     font_for_char,
+    measure_pair,
     mixed_length,
+    paint_pair,
     wrap,
 )
 
@@ -171,20 +172,30 @@ def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
     draw.rectangle([0, y, W, y + band_h], fill=theme["navy"])
     draw.rectangle([0, y, 14, y + band_h], fill=theme["gold"])
     draw.rectangle([64, y + band_h - 14, 280, y + band_h - 8], fill=theme["gold"])
-    if secondary:
-        yy = y + max(16, (band_h - bar_gap - block) // 2)
-        for ln in lines:
-            draw_mixed(draw, (64, yy), ln, size, theme["bg"], bold=True)
-            yy += line_h
-        yy += 8
-        for ln in sub_lines:
-            draw_mixed(draw, (64, yy), ln, sub_size, theme["gold"], bold=False)
-            yy += sub_h
-    else:
-        yy = y + max(16, (band_h - bar_gap - block) // 2)
-        for ln in lines:
-            draw_mixed(draw, (64, yy), ln, size, theme["bg"], bold=True)
-            yy += line_h
+    yy = y + max(16, (band_h - bar_gap - block) // 2)
+    layout = fitted_pair_layout(
+        lines,
+        sub_lines,
+        size,
+        sub_size,
+        line_h,
+        sub_h if secondary else 0,
+        8 if secondary else 0,
+        True,
+        role="title",
+        primary=primary,
+        secondary=secondary,
+    )
+    layout["h"] = int(block)
+    paint_pair(
+        draw,
+        (64, yy, 64 + max_w, yy + block),
+        layout,
+        theme["bg"],
+        theme["gold"],
+        align="left",
+        valign="top",
+    )
     return y + band_h + 20
 
 
@@ -218,10 +229,10 @@ def draw_focus_title(draw, title: str, theme: dict) -> int:
     """Compact heading. The accent stays above the teaching area."""
     left, top, right = 64, 48, W - 64
     title_floor = readable_floor("title")
-    layout = _block_layout(draw, title, right - left, 188, 68, title_floor, 0.62, 2, 2, role="title")
+    layout = measure_pair(draw, title, right - left, 188, 68, title_floor, 0.62, 2, 2, role="title")
     bottom = top + 184
     if layout:
-        _paint_block(draw, (left, top, right, bottom), layout, theme["navy"], theme["muted"], align="left")
+        paint_pair(draw, (left, top, right, bottom), layout, theme["navy"], theme["muted"], align="left")
     draw.line((left, bottom + 8, right, bottom + 8), fill=theme["wash2"], width=3)
     return bottom + 22
 

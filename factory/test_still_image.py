@@ -205,6 +205,53 @@ class StillImageValidation(unittest.TestCase):
             finally:
                 _close(image)
 
+    def test_truncated_still_image_fails_validation(self):
+        self.assertEqual(validate(load_lesson(FIXTURE), glyphs=False, source=FIXTURE), [])
+        with tempfile.TemporaryDirectory(dir=ROOT / "factory" / "fixtures") as tmp:
+            folder = Path(tmp)
+            yaml_path = folder / "draft.yaml"
+            yaml_path.write_text("id: DRAFT\n", encoding="utf-8")
+
+            cut_png = folder / "cut.png"
+            cut_png.write_bytes(IMAGE.read_bytes()[:52])
+            png_lesson = _lesson(
+                [_beat(image="cut.png")],
+                _yaml=str(yaml_path),
+                id="STILL-DRAFT-NOT-A-LESSON",
+            )
+            errors = validate(png_lesson, glyphs=False, source=yaml_path)
+            self.assertTrue(any("could not be read" in err for err in errors), errors)
+            self.assertFalse(any("not found" in err for err in errors), errors)
+
+            cut_jpg = folder / "cut.jpg"
+            shot = Image.new("RGB", (12, 12), BLUE)
+            try:
+                shot.save(cut_jpg, "JPEG")
+            finally:
+                shot.close()
+            cut_jpg.write_bytes(cut_jpg.read_bytes()[:-10])
+            jpg_lesson = _lesson(
+                [_beat(image="cut.jpg")],
+                _yaml=str(yaml_path),
+                id="STILL-DRAFT-NOT-A-LESSON",
+            )
+            errors = validate(jpg_lesson, glyphs=False, source=yaml_path)
+            self.assertTrue(any("could not be read" in err for err in errors), errors)
+            self.assertFalse(any("not found" in err for err in errors), errors)
+
+            intact = folder / "intact.jpg"
+            shot = Image.new("RGB", (12, 12), BLUE)
+            try:
+                shot.save(intact, "JPEG")
+            finally:
+                shot.close()
+            intact_lesson = _lesson(
+                [_beat(image="intact.jpg")],
+                _yaml=str(yaml_path),
+                id="STILL-DRAFT-NOT-A-LESSON",
+            )
+            self.assertEqual(validate(intact_lesson, glyphs=False, source=yaml_path), [])
+
 
 class StillImageRender(unittest.TestCase):
     def test_contain_keeps_aspect_and_centers_without_a_navy_band(self):

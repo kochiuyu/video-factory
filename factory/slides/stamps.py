@@ -6,7 +6,7 @@ import os
 import threading
 
 from pathlib import Path
-from cache import digest_obj
+from cache import digest_obj, png_readable
 
 LAYOUT_VERSION = "2026-11-04-reveal-steps-type-v1"
 
@@ -229,11 +229,11 @@ def cached_slides_complete(
     stage_cards: bool,
     durations=None,
 ) -> bool:
-    """True when every expected base and staged PNG for this lesson is on disk."""
+    """True when every expected base and staged PNG for this lesson is readable."""
     expected = expected_cached_slides(
         folder, lesson, stage_cards=stage_cards, durations=durations,
     )
-    return all(path.is_file() for path in expected)
+    return all(png_readable(path) for path in expected)
 
 
 def stamp_cache_reusable(

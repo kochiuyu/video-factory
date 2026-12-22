@@ -334,6 +334,11 @@ def _unlink_png(path: Path) -> None:
     path.unlink()
 
 
+def _junk_png(path: Path) -> None:
+    """Replace a cached still with unreadable bytes. Close any PIL handle first."""
+    path.write_bytes(b"not-a-png")
+
+
 def _base_png_count(lesson: dict) -> int:
     return sum(
         1
@@ -404,6 +409,54 @@ class SlideCacheCompleteness(unittest.TestCase):
                 slide_dir, stamp, lesson, stage_cards=True, durations=holds,
             ))
             self.assertEqual(len(list_slide_pngs(slide_dir)), _base_png_count(lesson) - 1)
+
+    def test_matching_stamp_does_not_reuse_a_junk_base_png(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lesson, _source, _out, slide_dir = self._prepare(Path(tmp))
+            theme = load_theme("cuhk-navy")
+            stamp = lesson_stamp(lesson, theme, "en", None, True)
+            holds = [float(beat.get("seconds") or 12) for beat in lesson["beats"]]
+            junk = slide_dir / "02_why.png"
+            self.assertTrue(junk.is_file())
+            _assert_png(junk)
+            _junk_png(junk)
+            self.assertTrue(stamp_matches(slide_dir, stamp))
+            self.assertTrue(junk.is_file())
+            self.assertFalse(stamp_cache_reusable(
+                slide_dir, stamp, lesson, stage_cards=True, durations=holds,
+            ))
+
+    def test_slides_only_repaints_a_junk_base_png(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lesson, source, out, slide_dir = self._prepare(Path(tmp))
+            junk = slide_dir / "02_why.png"
+            self.assertTrue(junk.is_file())
+            _assert_png(junk)
+            _junk_png(junk)
+            log = self._build(source, out)
+            self.assertTrue(junk.is_file())
+            _assert_png(junk)
+            self.assertEqual(len(list_slide_pngs(slide_dir)), _base_png_count(lesson))
+            self.assertEqual(_slides_only_count(log), _base_png_count(lesson))
+            self.assertNotIn("progress: slides 1/1 en reuse", _last_build_log(log))
+            self.assertIn("slides: paint", _last_build_log(log))
+
+    def test_slides_only_repaints_a_junk_staged_png(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lesson, source, out, slide_dir = self._prepare(Path(tmp))
+            beat = lesson["beats"][1]
+            self.assertEqual(stage_plan(beat, 12.0, force=True), [1, 2, 3])
+            junk = slide_dir / "02_why_s2.png"
+            self.assertTrue(junk.is_file())
+            _assert_png(junk)
+            _junk_png(junk)
+            log = self._build(source, out)
+            self.assertTrue(junk.is_file())
+            _assert_png(junk)
+            self.assertEqual(len(list_slide_pngs(slide_dir)), _base_png_count(lesson))
+            self.assertEqual(_slides_only_count(log), _base_png_count(lesson))
+            self.assertNotIn("progress: slides 1/1 en reuse", _last_build_log(log))
+            self.assertIn("slides: paint", _last_build_log(log))
 
     def test_slides_only_repaints_a_deleted_base_png(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -649,6 +702,35 @@ class StageSlideRepaint(unittest.TestCase):
             self._freeze(staged)
             write_stage_slides(lesson, dest, "en", [12.0], theme=tinted, slide_style="compact")
             self._expect(staged, beat, tinted, plan, "compact", fresh=False)
+
+    def test_junk_staged_png_is_repainted_and_intact_stills_reuse(self):
+        lesson = _lesson()
+        beat = lesson["beats"][0]
+        theme = load_theme("cuhk-navy")
+        plan = stage_plan(beat, 12.0)
+        self.assertEqual(plan, [1, 2, 3])
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "slides"
+            write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
+            staged = [dest / f"01_vs_s{stage}.png" for stage in plan]
+            for path in staged:
+                _assert_png(path)
+            self._freeze(staged)
+            write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
+            self._expect(staged, beat, theme, plan, None, fresh=False)
+
+            junk = dest / "01_vs_s2.png"
+            mark = junk.with_name(junk.name + ".stamp")
+            stamp_before = mark.read_text(encoding="utf-8")
+            _junk_png(junk)
+            self.assertEqual(mark.read_text(encoding="utf-8"), stamp_before)
+            write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
+            _assert_png(junk)
+            self.assertNotEqual(int(junk.stat().st_mtime), 1_700_000_000)
+            for path in staged:
+                if path == junk:
+                    continue
+                _assert_png(path)
 
     def _freeze(self, paths) -> None:
         for path in paths:

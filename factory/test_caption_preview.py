@@ -199,6 +199,35 @@ class CaptionPreviewReuse(unittest.TestCase):
             self.assertIn("preview reuse en (1 png)", log)
             _assert_pngs_readable(self, second)
 
+    def test_junk_preview_frame_renders_again_and_intact_reuse_keeps_mtimes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            first, _ = _render(_mixed_lesson(), out_dir)
+            first_names = _names(first)
+            dest = out_dir / "preview" / "en"
+            frames = [dest / name for name in first_names]
+            _assert_pngs_readable(self, frames)
+            frozen = 1_700_000_000
+            for path in frames:
+                os.utime(path, (frozen, frozen))
+            second, reuse_log = _render(_mixed_lesson(), out_dir)
+            self.assertEqual(_names(second), first_names)
+            self.assertIn(f"preview reuse en ({len(first_names)} png)", reuse_log)
+            for path in frames:
+                self.assertEqual(int(path.stat().st_mtime), frozen, path.name)
+
+            junk = dest / first_names[-1]
+            stamp_before = (dest / ".stamp").read_text(encoding="utf-8")
+            junk.write_bytes(b"not-a-png")
+            self.assertEqual((dest / ".stamp").read_text(encoding="utf-8"), stamp_before)
+            third, log = _render(_mixed_lesson(), out_dir)
+            self.assertEqual(_names(third), first_names)
+            self.assertNotIn("preview reuse", log)
+            self.assertIn("preview stamp en:", log)
+            self.assertTrue(junk.is_file())
+            self.assertEqual((dest / ".stamp").read_text(encoding="utf-8"), stamp_before)
+            _assert_pngs_readable(self, third)
+
     def test_incomplete_preview_set_renders_again_and_rewrites_the_stamp(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp)

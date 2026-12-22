@@ -3,11 +3,13 @@
 The default cuhk-navy digest stays the historical payload so cached lessons
 are not repainted when nothing visual changed. A lesson with no source keeps
 the same beat stamps and staged reuse. VF_FONT_* overrides join the stamp
-only when the resolved face path actually changes.
+only when the resolved face path actually changes. A usable override also
+follows that face's file bytes, so rewriting the same path invalidates cache.
 """
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import sys
@@ -183,6 +185,11 @@ def _restore_font_overrides(saved: dict[str, str]) -> None:
 def _copy_font(src: str, dest: Path) -> Path:
     dest.write_bytes(Path(src).read_bytes())
     return dest
+
+
+def _rewrite_font(path: Path, payload: bytes) -> None:
+    """Replace font bytes in place. Callers must not hold the file open."""
+    path.write_bytes(payload)
 
 
 class LessonStampLegacyDigest(unittest.TestCase):
@@ -858,6 +865,11 @@ class LayoutFlagsFontOverrides(unittest.TestCase):
             "font_cjk_bold",
             "font_cjk_extra",
             "fontsdir",
+            "font_latin_sha256",
+            "font_latin_bold_sha256",
+            "font_cjk_sha256",
+            "font_cjk_bold_sha256",
+            "font_cjk_extra_sha256",
         ):
             self.assertNotIn(key, flags)
         self.assertEqual(lesson_stamp(lesson, loaded, "en", None, True), FIXTURE_STAMP)
@@ -899,6 +911,13 @@ class LayoutFlagsFontOverrides(unittest.TestCase):
                         flags = layout_flags(load_theme("cuhk-navy"))
                         self.assertIn(flag_key, flags)
                         self.assertEqual(flags[flag_key], value)
+                        self.assertNotIn("mtime", flags)
+                        self.assertNotIn("size", flags)
+                        if flag_key == "fontsdir":
+                            self.assertNotIn("fontsdir_sha256", flags)
+                        else:
+                            digest = hashlib.sha256(Path(value).read_bytes()).hexdigest()
+                            self.assertEqual(flags[f"{flag_key}_sha256"], digest)
                         lesson_got, beat_got = self._stamps()
                         self.assertNotEqual(lesson_got, lesson_base)
                         self.assertNotEqual(beat_got, beat_base)
@@ -943,11 +962,69 @@ class LayoutFlagsFontOverrides(unittest.TestCase):
                             "fontsdir",
                         ):
                             self.assertNotIn(key, flags)
+                            self.assertNotIn(f"{key}_sha256", flags)
                         lesson_got, beat_got = self._stamps()
                         self.assertEqual(lesson_got, lesson_base)
                         self.assertEqual(beat_got, beat_base)
                     finally:
                         os.environ.pop(env_key, None)
+
+    def test_rewriting_override_font_in_place_changes_lesson_and_beat_stamps(self):
+        from paths import latin_bold, latin_regular
+
+        lesson = load_lesson(FIXTURE)
+        lesson["_yaml"] = str(FIXTURE)
+        theme = load_theme("cuhk-navy")
+        lesson_base, beat_base = self._stamps()
+        first_bytes = Path(latin_regular()).read_bytes()
+        second_bytes = Path(latin_bold()).read_bytes()
+        self.assertNotEqual(first_bytes, second_bytes)
+        with tempfile.TemporaryDirectory() as tmp:
+            override = _copy_font(latin_regular(), Path(tmp) / "override-latin.ttf")
+            os.environ["VF_FONT_LATIN"] = str(override)
+            try:
+                flags = layout_flags(theme)
+                self.assertEqual(flags["font_latin"], str(override))
+                self.assertEqual(
+                    flags["font_latin_sha256"],
+                    hashlib.sha256(first_bytes).hexdigest(),
+                )
+                self.assertNotIn("mtime", flags)
+                self.assertNotIn("size", flags)
+                lesson_first, beat_first = self._stamps()
+                self.assertNotEqual(lesson_first, lesson_base)
+                self.assertNotEqual(beat_first, beat_base)
+
+                stamped_ns = override.stat().st_mtime_ns
+                _rewrite_font(override, first_bytes)
+                os.utime(override, ns=(stamped_ns, stamped_ns))
+                self.assertEqual(override.read_bytes(), first_bytes)
+                lesson_same, beat_same = self._stamps()
+                self.assertEqual(lesson_same, lesson_first)
+                self.assertEqual(beat_same, beat_first)
+
+                _rewrite_font(override, second_bytes)
+                flags_after = layout_flags(theme)
+                self.assertEqual(flags_after["font_latin"], str(override))
+                self.assertEqual(
+                    flags_after["font_latin_sha256"],
+                    hashlib.sha256(second_bytes).hexdigest(),
+                )
+                self.assertNotEqual(flags_after["font_latin_sha256"], flags["font_latin_sha256"])
+                lesson_second, beat_second = self._stamps()
+                self.assertNotEqual(lesson_second, lesson_first)
+                self.assertNotEqual(beat_second, beat_first)
+                self.assertEqual(self._stamps(), (lesson_second, beat_second))
+            finally:
+                os.environ.pop("VF_FONT_LATIN", None)
+            lesson_cleared, beat_cleared = self._stamps()
+            self.assertEqual(lesson_cleared, lesson_base)
+            self.assertEqual(beat_cleared, beat_base)
+            self.assertEqual(lesson_stamp(lesson, theme, "en", None, True), FIXTURE_STAMP)
+            self.assertEqual(
+                lesson_stamp(_lesson(), theme, "en", None, True),
+                _legacy_lesson_digest(_lesson(), theme, "en", None, True),
+            )
 
 
 def _save_solid(path: Path, size, color) -> None:

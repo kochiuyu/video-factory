@@ -84,6 +84,12 @@ def _paint(lesson, lang="en", focus=False, second=None):
     )
 
 
+def _close(*images):
+    for image in images:
+        if image is not None:
+            image.close()
+
+
 def _bbox(image, predicate):
     px = image.load()
     left, top, right, bottom = image.width, image.height, -1, -1
@@ -101,11 +107,15 @@ def _bbox(image, predicate):
 
 def _solid(path: Path, size, color, lower=None):
     image = Image.new("RGB", size, color)
-    if lower is not None:
-        half = size[1] // 2
-        band = Image.new("RGB", (size[0], size[1] - half), lower)
-        image.paste(band, (0, half))
-    image.save(path)
+    band = None
+    try:
+        if lower is not None:
+            half = size[1] // 2
+            band = Image.new("RGB", (size[0], size[1] - half), lower)
+            image.paste(band, (0, half))
+        image.save(path)
+    finally:
+        _close(band, image)
 
 
 class StillImageValidation(unittest.TestCase):
@@ -174,7 +184,11 @@ class StillImageValidation(unittest.TestCase):
             upper = folder / "shot.PNG"
             _solid(upper, (8, 8), RED)
             jpeg = folder / "shot.jpeg"
-            Image.new("RGB", (6, 6), BLUE).save(jpeg, "JPEG")
+            shot = Image.new("RGB", (6, 6), BLUE)
+            try:
+                shot.save(jpeg, "JPEG")
+            finally:
+                shot.close()
             for name in ("shot.PNG", "shot.jpeg"):
                 found, err = resolve_still_image(name, yaml_path)
                 self.assertEqual(err, "", name)
@@ -183,9 +197,13 @@ class StillImageValidation(unittest.TestCase):
             lesson = _lesson([_beat(image="pic.png")], _yaml=str(yaml_path), id="STILL-DRAFT-NOT-A-LESSON")
             errors = validate(lesson, glyphs=False, source=yaml_path)
             self.assertEqual(errors, [])
-            image = render_beat(lesson["beats"][0], lesson, 1, 1, "en", load_theme("cuhk-navy"))
-            self.assertIsNotNone(_bbox(image, lambda px: px == GREEN))
-            self.assertIsNone(_bbox(image, lambda px: px == RED))
+            image = None
+            try:
+                image = render_beat(lesson["beats"][0], lesson, 1, 1, "en", load_theme("cuhk-navy"))
+                self.assertIsNotNone(_bbox(image, lambda px: px == GREEN))
+                self.assertIsNone(_bbox(image, lambda px: px == RED))
+            finally:
+                _close(image)
 
 
 class StillImageRender(unittest.TestCase):
@@ -197,125 +215,145 @@ class StillImageRender(unittest.TestCase):
         self.assertAlmostEqual(wide / tall, 0.5, delta=0.02)
         self.assertEqual(_contain_size(80, 20, 1792, 700)[0], 1792)
 
-        image = _paint(_ready())
-        px = image.load()
-        self.assertEqual(image.size, (W, H))
-        self.assertEqual(px[8, 400], theme["navy"])
-        self.assertEqual(px[W - 40, 40], theme["gold"])
-        for y in range(48, 360):
-            self.assertNotEqual(px[1400, y], theme["navy"], y)
-            self.assertNotEqual(px[1700, y], theme["navy"], y)
+        image = None
+        band = None
+        try:
+            image = _paint(_ready())
+            px = image.load()
+            self.assertEqual(image.size, (W, H))
+            self.assertEqual(px[8, 400], theme["navy"])
+            self.assertEqual(px[W - 40, 40], theme["gold"])
+            for y in range(48, 360):
+                self.assertNotEqual(px[1400, y], theme["navy"], y)
+                self.assertNotEqual(px[1700, y], theme["navy"], y)
 
-        art = _bbox(image, lambda pixel: pixel in {RED, BLUE})
-        self.assertIsNotNone(art)
-        left, top, right, bottom = art
-        self.assertLessEqual(bottom, CONTENT_BOTTOM)
-        self.assertAlmostEqual((right - left) / (bottom - top), 0.5, delta=0.04)
-        self.assertAlmostEqual((left + right) / 2, W / 2, delta=8)
-        self.assertLess(right - left, W * 0.6)
-        mid_y = (top + bottom) // 2
-        self.assertNotIn(px[80, mid_y], {RED, BLUE})
-        self.assertNotIn(px[W - 80, mid_y], {RED, BLUE})
-        self.assertTrue(any(px[x, mid_y] == theme["navy"] for x in range(left, left - 8, -1)))
-        self.assertGreater(sum(1 for y in range(40, 96) for x in range(64, 200) if px[x, y] == theme["navy"]), 400)
-        self.assertTrue(any(
-            px[x, y] == theme["gold"]
-            for y in range(H - 140, H - 90)
-            for x in range(W - 220, W - 30)
-        ))
-        run = _gold_run(image, theme["gold"])
-        self.assertIsNotNone(run)
-        length, start, y = run
-        self.assertGreaterEqual(length, 150)
-        self.assertLessEqual(length, 190)
-        self.assertLess(start, 80)
-        self.assertNotEqual(px[600, y], theme["gold"])
-        self.assertEqual(px[960, 180], theme["bg"])
+            art = _bbox(image, lambda pixel: pixel in {RED, BLUE})
+            self.assertIsNotNone(art)
+            left, top, right, bottom = art
+            self.assertLessEqual(bottom, CONTENT_BOTTOM)
+            self.assertAlmostEqual((right - left) / (bottom - top), 0.5, delta=0.04)
+            self.assertAlmostEqual((left + right) / 2, W / 2, delta=8)
+            self.assertLess(right - left, W * 0.6)
+            mid_y = (top + bottom) // 2
+            self.assertNotIn(px[80, mid_y], {RED, BLUE})
+            self.assertNotIn(px[W - 80, mid_y], {RED, BLUE})
+            self.assertTrue(any(px[x, mid_y] == theme["navy"] for x in range(left, left - 8, -1)))
+            self.assertGreater(sum(1 for y in range(40, 96) for x in range(64, 200) if px[x, y] == theme["navy"]), 400)
+            self.assertTrue(any(
+                px[x, y] == theme["gold"]
+                for y in range(H - 140, H - 90)
+                for x in range(W - 220, W - 30)
+            ))
+            run = _gold_run(image, theme["gold"])
+            self.assertIsNotNone(run)
+            length, start, y = run
+            self.assertGreaterEqual(length, 150)
+            self.assertLessEqual(length, 190)
+            self.assertLess(start, 80)
+            self.assertNotEqual(px[600, y], theme["gold"])
+            self.assertEqual(px[960, 180], theme["bg"])
 
-        plain = {
-            "id": "OLD-LAYOUT",
-            "title_en": "Definition",
-            "title_zh": "定义",
-            "title_zh_hk": "定義",
-            "beats": [{
-                "id": "define",
-                "visual": "definition_card",
+            plain = {
+                "id": "OLD-LAYOUT",
                 "title_en": "Definition",
-                "formula_en": "A = B",
-                "en": "A line.",
-                "zh": "一行。",
-                "zh_hk": "一行。",
-            }],
-        }
-        band = render_beat(plain["beats"][0], plain, 1, 1, "en", theme)
-        self.assertEqual(band.getpixel((1400, 180)), theme["navy"])
+                "title_zh": "定义",
+                "title_zh_hk": "定義",
+                "beats": [{
+                    "id": "define",
+                    "visual": "definition_card",
+                    "title_en": "Definition",
+                    "formula_en": "A = B",
+                    "en": "A line.",
+                    "zh": "一行。",
+                    "zh_hk": "一行。",
+                }],
+            }
+            band = render_beat(plain["beats"][0], plain, 1, 1, "en", theme)
+            self.assertEqual(band.getpixel((1400, 180)), theme["navy"])
+        finally:
+            _close(image, band)
 
     def test_caption_sits_under_the_image_and_focus_keeps_its_chrome(self):
         theme = load_theme("cuhk-navy")
-        plain = _paint(_ready())
-        noted = _ready()
-        noted["beats"][0]["caption_en"] = "One tray left"
-        noted["beats"][0]["footer_en"] = "Footer should not replace the caption"
-        caption = _paint(noted)
-        art = _bbox(caption, lambda pixel: pixel in {RED, BLUE})
-        self.assertIsNotNone(art)
-        muted_plain = _count_between(plain, theme["muted"], 360, CONTENT_BOTTOM)
-        muted_caption = _count_between(caption, theme["muted"], art[3] + 2, CONTENT_BOTTOM)
-        self.assertEqual(muted_plain, 0)
-        self.assertGreater(muted_caption, 20)
-        self.assertLessEqual(art[3], CONTENT_BOTTOM)
+        plain = None
+        caption = None
+        focus = None
+        try:
+            plain = _paint(_ready())
+            noted = _ready()
+            noted["beats"][0]["caption_en"] = "One tray left"
+            noted["beats"][0]["footer_en"] = "Footer should not replace the caption"
+            caption = _paint(noted)
+            art = _bbox(caption, lambda pixel: pixel in {RED, BLUE})
+            self.assertIsNotNone(art)
+            muted_plain = _count_between(plain, theme["muted"], 360, CONTENT_BOTTOM)
+            muted_caption = _count_between(caption, theme["muted"], art[3] + 2, CONTENT_BOTTOM)
+            self.assertEqual(muted_plain, 0)
+            self.assertGreater(muted_caption, 20)
+            self.assertLessEqual(art[3], CONTENT_BOTTOM)
 
-        focus = _paint(_ready(), focus=True)
-        fx = focus.load()
-        self.assertEqual(fx[W - 40, 40], theme["bg"])
-        self.assertEqual(fx[8, 400], theme["navy"])
-        self.assertFalse(any(
-            fx[x, y] == theme["gold"]
-            for y in range(H - 140, H - 90)
-            for x in range(W - 220, W - 30)
-        ))
-        safe = caption_safe_top(H) - 16
-        framed = _bbox(focus, lambda pixel: pixel in {RED, BLUE})
-        self.assertIsNotNone(framed)
-        self.assertLessEqual(framed[3], safe)
-        self.assertNotEqual(list(image_pixels(plain)), list(image_pixels(focus)))
+            focus = _paint(_ready(), focus=True)
+            fx = focus.load()
+            self.assertEqual(fx[W - 40, 40], theme["bg"])
+            self.assertEqual(fx[8, 400], theme["navy"])
+            self.assertFalse(any(
+                fx[x, y] == theme["gold"]
+                for y in range(H - 140, H - 90)
+                for x in range(W - 220, W - 30)
+            ))
+            safe = caption_safe_top(H) - 16
+            framed = _bbox(focus, lambda pixel: pixel in {RED, BLUE})
+            self.assertIsNotNone(framed)
+            self.assertLessEqual(framed[3], safe)
+            self.assertNotEqual(list(image_pixels(plain)), list(image_pixels(focus)))
+        finally:
+            _close(plain, caption, focus)
 
     def test_chinese_title_is_painted_and_a_wide_picture_is_not_stretched(self):
-        english = _paint(_ready(), "en")
-        chinese = _paint(_ready(), "zh")
-        english_crop = english.crop((60, 90, 900, 280))
-        chinese_crop = chinese.crop((60, 90, 900, 280))
+        english = None
+        chinese = None
+        bilingual = None
+        english_crop = None
+        chinese_crop = None
+        english_wide = None
+        bilingual_wide = None
         try:
+            english = _paint(_ready(), "en")
+            chinese = _paint(_ready(), "zh")
+            english_crop = english.crop((60, 90, 900, 280))
+            chinese_crop = chinese.crop((60, 90, 900, 280))
             self.assertNotEqual(list(image_pixels(english_crop)), list(image_pixels(chinese_crop)))
-        finally:
-            english_crop.close()
-            chinese_crop.close()
-        bilingual = _paint(_ready(), "en", second="zh")
-        english_wide = english.crop((60, 100, 1100, 320))
-        bilingual_wide = bilingual.crop((60, 100, 1100, 320))
-        try:
+            bilingual = _paint(_ready(), "en", second="zh")
+            english_wide = english.crop((60, 100, 1100, 320))
+            bilingual_wide = bilingual.crop((60, 100, 1100, 320))
             self.assertNotEqual(
                 list(image_pixels(english_wide)),
                 list(image_pixels(bilingual_wide)),
             )
         finally:
-            english_wide.close()
-            bilingual_wide.close()
+            _close(
+                english_crop, chinese_crop, english_wide, bilingual_wide,
+                english, chinese, bilingual,
+            )
 
         with tempfile.TemporaryDirectory(dir=ROOT / "factory" / "fixtures") as tmp:
             wide_path = Path(tmp) / "wide.png"
             _solid(wide_path, (80, 20), GREEN)
             lesson = _ready()
             lesson["beats"][0]["image"] = str(wide_path.resolve())
-            image = _paint(lesson)
-            art = _bbox(image, lambda pixel: pixel == GREEN)
-            self.assertIsNotNone(art)
-            left, top, right, bottom = art
-            self.assertGreater(right - left, 1400)
-            self.assertLess(bottom - top, 600)
-            self.assertAlmostEqual((right - left) / (bottom - top), 4.0, delta=0.08)
-            self.assertNotEqual(image.getpixel((960, top - 12)), GREEN)
-            self.assertLessEqual(bottom, CONTENT_BOTTOM)
+            image = None
+            try:
+                image = _paint(lesson)
+                art = _bbox(image, lambda pixel: pixel == GREEN)
+                self.assertIsNotNone(art)
+                left, top, right, bottom = art
+                self.assertGreater(right - left, 1400)
+                self.assertLess(bottom - top, 600)
+                self.assertAlmostEqual((right - left) / (bottom - top), 4.0, delta=0.08)
+                self.assertNotEqual(image.getpixel((960, top - 12)), GREEN)
+                self.assertLessEqual(bottom, CONTENT_BOTTOM)
+            finally:
+                _close(image)
 
 
 def _gold_run(image, gold):

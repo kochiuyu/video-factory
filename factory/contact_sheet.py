@@ -6,6 +6,8 @@ and repaint when the lesson stamp is stale. Without render, read the PNGs
 already on disk. Never call TTS or mux video. Animated beats use a still
 when one exists, otherwise a keyframe from a cached MP4 already on disk,
 otherwise a placeholder tile. Keyframe extraction never starts Manim or TTS.
+``--captions`` / ``--with-captions`` stamps caption-bar previews and a
+caption-safe overlay on each tile so QA sheets show how captions sit on slides.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ force_utf8()
 
 import argparse
 import json
+import os
 import re
 import tempfile
 from dataclasses import dataclass
@@ -82,6 +85,7 @@ MUTED = (70, 80, 96)
 FIT_BORDER = (196, 72, 32)
 PLACEHOLDER_BG = (226, 230, 236)
 PLACEHOLDER_INK = (70, 80, 96)
+CAPTION_SAFE_OVERLAY = (196, 72, 32)
 FIT_RE = re.compile(
     r"(?:landscape|portrait) fit:\s*beat=(?P<beat>\S+)\s+lang=(?P<lang>\S+)\s+"
     r"role=(?P<role>\S+)\s+size=(?P<size>\d+)\s+below readable floor\s+(?P<floor>\d+)",
@@ -586,6 +590,114 @@ def _label_for(tile: dict) -> str:
     return f"{tile['index']:02d}  {beat}"
 
 
+def _active_caption_metrics() -> tuple[int, int]:
+    from mux import (
+        CAPTION_SIZE_DEFAULT,
+        CAPTION_SIZE_MAX,
+        CAPTION_SIZE_MIN,
+        caption_line_count,
+    )
+
+    raw = os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT) or CAPTION_SIZE_DEFAULT
+    try:
+        size = int(raw)
+    except (TypeError, ValueError):
+        size = int(CAPTION_SIZE_DEFAULT)
+    size = max(int(CAPTION_SIZE_MIN), min(int(CAPTION_SIZE_MAX), size))
+    return size, caption_line_count()
+
+
+def caption_preview_text(
+    lesson: dict,
+    beat: dict | None,
+    captions_lang: str,
+    *,
+    stage: int | None,
+    frame_size: tuple[int, int],
+) -> str:
+    """First caption page for this tile. Empty speech returns an empty string."""
+    if not isinstance(beat, dict):
+        return ""
+    from langs import beat_text
+    from mux import caption_pages, stage_scripts
+    from slides import stage_count
+
+    count = max(1, int(stage_count(beat) or 1))
+    if stage:
+        chunks = stage_scripts(beat, captions_lang, count)
+        index = min(max(int(stage) - 1, 0), max(0, len(chunks) - 1))
+        chunk = chunks[index] if chunks else ""
+    else:
+        chunk = beat_text(beat, captions_lang)
+    pages = caption_pages(chunk, frame_size=frame_size)
+    text = pages[0] if pages else ""
+    return str(text or "").strip()
+
+
+def overlay_caption_preview(
+    image: Image.Image,
+    text: str,
+    *,
+    frame_w: int,
+    frame_h: int,
+) -> Image.Image:
+    """Stamp a caption-safe overlay and, when speech exists, a caption-bar preview.
+
+    Returns a new RGB image. The caller still owns ``image``.
+    """
+    from mux import _caption_card, caption_safe_top
+
+    src: Image.Image | None = image.convert("RGB")
+    fitted: Image.Image | None = src
+    overlay = None
+    base = None
+    stamped = None
+    try:
+        assert src is not None
+        if src.size != (int(frame_w), int(frame_h)):
+            fitted = src.resize((int(frame_w), int(frame_h)), Image.Resampling.LANCZOS)
+            _close_image(src)
+            src = fitted
+        assert src is not None
+        size, lines = _active_caption_metrics()
+        safe = caption_safe_top(int(frame_h), size=size, lines=lines)
+        draw = ImageDraw.Draw(src)
+        y = max(0, min(int(frame_h) - 1, int(safe)))
+        draw.rectangle(
+            [8, y, int(frame_w) - 9, int(frame_h) - 9],
+            outline=CAPTION_SAFE_OVERLAY,
+            width=3,
+        )
+        body = str(text or "").strip()
+        if not body:
+            stamped = src
+            src = None
+            return stamped
+        with tempfile.TemporaryDirectory(prefix="vf-sheet-caption-") as tmp:
+            bar_path = Path(tmp) / "bar.png"
+            _caption_card(body, bar_path, int(frame_w), int(frame_h))
+            with Image.open(bar_path) as opened_bar:
+                overlay = opened_bar.convert("RGBA")
+                overlay.load()
+            assert src is not None
+            if overlay.size != src.size:
+                resized = overlay.resize(src.size)
+                _close_image(overlay)
+                overlay = resized
+            base = src.convert("RGBA")
+            base.paste(overlay, (0, 0), overlay)
+            stamped = base.convert("RGB")
+            stamped.load()
+        return stamped
+    finally:
+        _close_image(overlay)
+        _close_image(base)
+        if src is not None and src is not stamped:
+            _close_image(src)
+        if fitted is not None and fitted is not src and fitted is not stamped:
+            _close_image(fitted)
+
+
 def compose_sheet(
     title: str,
     tiles: list[dict],
@@ -770,6 +882,7 @@ def write_lesson_sheets(
     cols: int | None = None,
     extra_warnings: list[str] | None = None,
     out_root: Path | None = None,
+    captions: bool = False,
 ) -> dict:
     """Write one labelled grid per cell, plus a JSON manifest, into the lesson output folder."""
     out_dir = Path(out_dir)
@@ -788,6 +901,11 @@ def write_lesson_sheets(
     cells = cells_for_sheets(lesson, wanted_cells, match_titles=match_titles, label_lang=label_lang)
     layout = sheet_layout_for_lesson(lesson, cols)
     frame_size = (layout.frame_w, layout.frame_h)
+    beats_by_id = {
+        str(beat.get("id") or ""): beat
+        for beat in (lesson.get("beats") or [])
+        if isinstance(beat, dict)
+    }
     manifest: dict[str, Any] = {
         "lesson_id": lesson_id,
         "source": str(yaml_path) if yaml_path else None,
@@ -795,6 +913,7 @@ def write_lesson_sheets(
         "format": lesson_format_token(lesson),
         "render": bool(render),
         "measure_fit": bool(measure_fit),
+        "captions": bool(captions),
         "cols": layout.cols,
         "tile_w": layout.tile_w,
         "cells": {},
@@ -803,8 +922,46 @@ def write_lesson_sheets(
     }
     parsed_all: list[dict] = []
     written: list[Path] = []
-    for name, (voice, captions, slides) in cells.items():
-        code, second = bilingual_pair(voice, captions, slides)
+    if captions:
+        from mux import caption_lines_for
+
+        with caption_lines_for(lesson):
+            return _write_lesson_sheet_cells(
+                lesson, out_dir, dest, theme, cells, layout, frame_size,
+                beats_by_id, manifest, parsed_all, written,
+                raw_warnings=raw_warnings, render=render, measure_fit=measure_fit,
+                stage_cards=stage_cards, captions=captions, lesson_id=lesson_id,
+            )
+    return _write_lesson_sheet_cells(
+        lesson, out_dir, dest, theme, cells, layout, frame_size,
+        beats_by_id, manifest, parsed_all, written,
+        raw_warnings=raw_warnings, render=render, measure_fit=measure_fit,
+        stage_cards=stage_cards, captions=captions, lesson_id=lesson_id,
+    )
+
+
+def _write_lesson_sheet_cells(
+    lesson: dict,
+    out_dir: Path,
+    dest: Path,
+    theme: dict,
+    cells: dict[str, tuple[str, str, str]],
+    layout: SheetLayout,
+    frame_size: tuple[int, int],
+    beats_by_id: dict[str, dict],
+    manifest: dict[str, Any],
+    parsed_all: list[dict],
+    written: list[Path],
+    *,
+    raw_warnings: list[str],
+    render: bool,
+    measure_fit: bool,
+    stage_cards: bool,
+    captions: bool,
+    lesson_id: str,
+) -> dict:
+    for name, (voice, caption_lang, slides) in cells.items():
+        code, second = bilingual_pair(voice, caption_lang, slides)
         folder = slide_folder_name(code, second)
         slide_dir = out_dir / "slides" / folder
         cell_warnings = list(raw_warnings)
@@ -846,6 +1003,23 @@ def write_lesson_sheets(
                 else:
                     image = placeholder_tile(f"{spec['beat']}  missing slide", size=frame_size)
                     placeholder = True
+                caption_text = ""
+                if captions:
+                    caption_text = caption_preview_text(
+                        lesson,
+                        beats_by_id.get(str(spec["beat"])),
+                        caption_lang,
+                        stage=spec.get("stage"),
+                        frame_size=frame_size,
+                    )
+                    stamped = overlay_caption_preview(
+                        image,
+                        caption_text,
+                        frame_w=layout.frame_w,
+                        frame_h=layout.frame_h,
+                    )
+                    _close_image(image)
+                    image = stamped
                 hits = _warnings_for_tile(parsed, spec["beat"], langs)
                 tile = {
                     **spec,
@@ -864,8 +1038,11 @@ def write_lesson_sheets(
                     "placeholder": placeholder,
                     "source": source,
                     "landscape_fit": hits,
+                    "caption": caption_text,
                 })
             title = f"{lesson_id}   {name}   {folder}"
+            if captions:
+                title = f"{title}   captions"
             sheet, boxes = compose_sheet(
                 title,
                 drawn,
@@ -887,6 +1064,7 @@ def write_lesson_sheets(
                 parsed_all.append(row)
         manifest["cells"][name] = {
             "voice": voice,
+            "caption_lang": caption_lang,
             "slide_folder": folder,
             "sheet": sheet_name,
             "tiles": tiles_meta,
@@ -966,6 +1144,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Grid columns on each sheet. Default: 4 for 16:9, 6 for 9:16 / portrait.",
     )
+    parser.add_argument(
+        "--captions",
+        "--with-captions",
+        dest="captions",
+        action="store_true",
+        help="Stamp caption-bar previews and a caption-safe overlay on each tile. No TTS or mux.",
+    )
     return parser
 
 
@@ -993,6 +1178,7 @@ def main(argv: list[str] | None = None) -> int:
                 measure_fit=args.measure_fit,
                 stage_cards=not args.no_stage_cards,
                 cols=args.cols,
+                captions=args.captions,
                 out_root=root,
             )
             if series_run:

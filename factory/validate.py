@@ -23,6 +23,15 @@ BEAT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 # SCHEMA: validate.py errors only when |sum(beat seconds) - duration_target_s| > 20.
 # prepare_short treats those "Beat seconds" lines as notes, not build failures.
 DURATION_SUM_TOLERANCE_S = 20.0
+FIT_WARNING_PREFIXES = (
+    "landscape fit:",
+    "portrait fit:",
+    "landscape overflow:",
+    "portrait overflow:",
+    "landscape caption:",
+    "portrait caption:",
+)
+_STRICT_FIT_TRUE = frozenset({"1", "true", "yes", "on"})
 ALLOWED_QUIZ_TYPES = frozenset({"multiple_choice", "comprehension", "transfer"})
 _QUIZ_PROMPT_KEYS = (
     "en",
@@ -563,7 +572,7 @@ def fit_check_warnings(
     Paints each mono script language and every bilingual pair those scripts can
     form, including cells such as zh+en. Never writes the lesson output
     directory, and never calls TTS, ffmpeg, or Manim. Warnings do not fail
-    validation.
+    validation unless strict fit is enabled.
     """
     from slides import capture_landscape_fit_warnings, render_beat, stage_plan
     from slides.fit import fit_paint_targets
@@ -716,6 +725,20 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
 SKIP_DIR_WALK_NAMES = frozenset({"youtube_titles.yaml"})
 
 
+def env_flag_enabled(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in _STRICT_FIT_TRUE
+
+
+def strict_fit_requested(flag: bool = False) -> bool:
+    """True when ``--strict-fit`` or ``VF_STRICT_FIT=1`` asks for fail-on-warning."""
+    return bool(flag) or env_flag_enabled("VF_STRICT_FIT")
+
+
+def painted_fit_failures(warnings: list[str]) -> list[str]:
+    """Landscape / portrait fit, overflow, and caption warnings from ``--fit-check``."""
+    return [str(row) for row in warnings if str(row).startswith(FIT_WARNING_PREFIXES)]
+
+
 def _load_and_check(path: Path, *, fit_check: bool) -> tuple[dict, list[str], list[str], list[str]]:
     lesson = load_lesson(path)
     errors = validate(lesson, source=path)
@@ -763,6 +786,17 @@ def _print_ok(
             print("fit-check:", warning)
 
 
+def _print_strict_fit(header: str, fit_warns: list[str], warns: list[str]) -> None:
+    print(header)
+    for warning in fit_warns:
+        print(" -", warning)
+    for warning in warns:
+        if warning not in fit_warns:
+            print(" ~ WARN", warning)
+    print(f"fit-check: {len(fit_warns)} warning(s)")
+    print(f"strict-fit: {len(fit_warns)} warning(s)")
+
+
 def collect_yaml_targets(raw_paths: list[Path]) -> list[tuple[str, Path]]:
     """Expand files and directories into ``("file"|"missing", path)`` targets.
 
@@ -804,23 +838,34 @@ def _warning_totals_line(warning_count: int, warned_lessons: int) -> str:
     return f"warnings: {warning_count} in {warned_lessons} lesson(s)"
 
 
-def _validate_one_legacy(path: Path, *, fit_check: bool) -> int:
+def _validate_one_legacy(path: Path, *, fit_check: bool, strict_fit: bool = False) -> int:
     """Single explicit file, no ``--quiet``: historical stdout and exit code."""
     lesson, errors, warns, fit_warns = _load_and_check(path, fit_check=fit_check)
     if errors:
         _print_invalid("INVALID", errors, warns, fit_check=fit_check, fit_warns=fit_warns)
         return 1
+    failures = painted_fit_failures(fit_warns) if strict_fit else []
+    if failures:
+        _print_strict_fit("INVALID", failures, warns)
+        return 1
     _print_ok(lesson, warns, fit_check=fit_check, fit_warns=fit_warns)
     return 0
 
 
-def _validate_batch(targets: list[tuple[str, Path]], *, quiet: bool, fit_check: bool) -> int:
+def _validate_batch(
+    targets: list[tuple[str, Path]],
+    *,
+    quiet: bool,
+    fit_check: bool,
+    strict_fit: bool = False,
+) -> int:
     """Check every target. One failure does not stop the rest."""
     label_path = len(targets) > 1
     invalid = 0
     checked = 0
     warning_count = 0
     warned_lessons = 0
+    strict_failed = 0
     for kind, path in targets:
         header = f"INVALID {path}" if label_path else "INVALID"
         if kind == "missing":
@@ -847,6 +892,12 @@ def _validate_batch(targets: list[tuple[str, Path]], *, quiet: bool, fit_check: 
             _print_invalid(header, errors, warns, fit_check=fit_check, fit_warns=fit_warns)
             invalid += 1
             continue
+        failures = painted_fit_failures(fit_warns) if strict_fit else []
+        if failures:
+            strict_header = f"STRICT-FIT {path}" if label_path else "STRICT-FIT"
+            _print_strict_fit(strict_header, failures, warns)
+            strict_failed += 1
+            continue
         if not quiet:
             _print_ok(lesson, warns, fit_check=fit_check, fit_warns=fit_warns)
     print(_summary_line(checked, invalid))
@@ -854,7 +905,9 @@ def _validate_batch(targets: list[tuple[str, Path]], *, quiet: bool, fit_check: 
     # the warning count visible in CI without turning warnings into errors.
     if quiet:
         print(_warning_totals_line(warning_count, warned_lessons))
-    if invalid or checked == 0:
+    if strict_fit:
+        print(f"strict-fit: {strict_failed} lesson(s) failed")
+    if invalid or strict_failed or checked == 0:
         return 1
     return 0
 
@@ -881,15 +934,24 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Paint beat slides in memory and report landscape/portrait fit warnings.",
     )
+    parser.add_argument(
+        "--strict-fit",
+        action="store_true",
+        help="Fail validation when painted fit, overflow, or caption warnings remain. Implies --fit-check. Same as VF_STRICT_FIT=1.",
+    )
     args = parser.parse_args(argv)
+    strict_fit = strict_fit_requested(args.strict_fit)
+    fit_check = bool(args.fit_check) or strict_fit
     # One explicit file and no --quiet keeps the historical stdout exactly:
     # "OK <id> N beats" or "INVALID", warnings, and the same exit code.
+    # Strict fit is opt-in and may change the exit code when warnings remain.
     if not args.quiet and len(args.paths) == 1 and not args.paths[0].is_dir():
-        return _validate_one_legacy(args.paths[0], fit_check=args.fit_check)
+        return _validate_one_legacy(args.paths[0], fit_check=fit_check, strict_fit=strict_fit)
     return _validate_batch(
         collect_yaml_targets(args.paths),
         quiet=args.quiet,
-        fit_check=args.fit_check,
+        fit_check=fit_check,
+        strict_fit=strict_fit,
     )
 
 

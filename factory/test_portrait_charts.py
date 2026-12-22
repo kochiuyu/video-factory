@@ -468,6 +468,84 @@ class PortraitChartPaint(unittest.TestCase):
                         self._assert_clean(beat, lesson, code, second, (1080, 1920))
 
 
+class PortraitStatCubeAndDialFit(unittest.TestCase):
+    CASES = (
+        ("STAT/STAT-M01-T11-SKEW.yaml", "shape", "balance_line"),
+        ("STAT/STAT-M01-T11-SKEW.yaml", "cubes_a", "dev_bars"),
+        ("STAT/STAT-M01-T11-SKEW.yaml", "cubes_b", "dev_bars"),
+        ("STAT/STAT-M01-T12-KURT.yaml", "cubes", "dev_bars"),
+        ("STAT/STAT-M01-T15-RECAP.yaml", "dials", "table_grid"),
+        ("STAT/STAT-M01-T15-RECAP.yaml", "picture", "rank_line"),
+        ("STAT/STAT-M01-T15-RECAP.yaml", "assoc", "dag"),
+    )
+    LANGS = (
+        ("en", None),
+        ("zh", None),
+        ("zh_hk", None),
+        ("en", "zh"),
+        ("en", "zh_hk"),
+    )
+
+    def test_stat_m01_t11_t12_t15_portrait_charts_clear_body_width(self):
+        failures = []
+        checked = 0
+        for rel, beat_id, visual in self.CASES:
+            path = ROOT / "lessons" / rel
+            lesson = _portrait_lesson(load_lesson(path))
+            beat = next(item for item in lesson["beats"] if item.get("id") == beat_id)
+            self.assertEqual(beat.get("visual"), visual, f"{rel}:{beat_id}")
+            index = lesson["beats"].index(beat) + 1
+            n = len(lesson["beats"])
+            for code, second in self.LANGS:
+                checked += 1
+                image = None
+                try:
+                    with capture_landscape_fit_warnings() as warnings:
+                        image = render_beat(
+                            beat, lesson, index, n, code, _theme(), second_lang=second,
+                        )
+                    bad = [
+                        row for row in warnings
+                        if "overflow:" in row or "collision:" in row
+                    ]
+                    if image.size != (1080, 1920):
+                        failures.append(f"{path.name}:{beat_id} {code}+{second or '-'} size={image.size}")
+                    if bad:
+                        failures.append(f"{path.name}:{beat_id} {code}+{second or '-'} {bad}")
+                finally:
+                    _close(image)
+        self.assertEqual(checked, len(self.CASES) * len(self.LANGS))
+        self.assertEqual(failures, [])
+
+    def test_stat_m01_t11_t12_t15_landscape_charts_stay_clean(self):
+        failures = []
+        for rel, beat_id, visual in self.CASES:
+            path = ROOT / "lessons" / rel
+            lesson = load_lesson(path)
+            beat = next(item for item in lesson["beats"] if item.get("id") == beat_id)
+            self.assertEqual(beat.get("visual"), visual, f"{rel}:{beat_id}")
+            index = lesson["beats"].index(beat) + 1
+            n = len(lesson["beats"])
+            for code, second in (("en", None), ("en", "zh")):
+                image = None
+                try:
+                    with capture_landscape_fit_warnings() as warnings:
+                        image = render_beat(
+                            beat, lesson, index, n, code, _theme(), second_lang=second,
+                        )
+                    bad = [
+                        row for row in warnings
+                        if "overflow:" in row or "collision:" in row
+                    ]
+                    if image.size != (1920, 1080):
+                        failures.append(f"{path.name}:{beat_id} {code}+{second or '-'} size={image.size}")
+                    if bad:
+                        failures.append(f"{path.name}:{beat_id} landscape {code}+{second or '-'} {bad}")
+                finally:
+                    _close(image)
+        self.assertEqual(failures, [])
+
+
 class PortraitChartContactSheet(unittest.TestCase):
     def test_portrait_chart_lesson_uses_tall_contact_tiles(self):
         lesson = _portrait_lesson(load_lesson(ROOT / "factory" / "fixtures" / "freq_bars.yaml"))

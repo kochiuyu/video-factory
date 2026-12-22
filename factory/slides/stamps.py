@@ -13,6 +13,8 @@ LAYOUT_VERSION = "2026-11-04-reveal-steps-type-v1"
 
 # Documented face overrides. They join layout_flags only when the resolved
 # path differs from the no-override face, so a missing file keeps the stamp.
+# When that happens, the stamp also follows the override file bytes so an
+# in-place rewrite invalidates cached slides. Bundled and OS faces stay out.
 _FONT_OVERRIDE_ENVS = (
     "VF_FONT_LATIN",
     "VF_FONT_LATIN_BOLD",
@@ -355,22 +357,49 @@ def _font_faces_without_overrides() -> dict[str, str]:
         os.environ.update(saved)
 
 
+def _font_file_sha256(path: str) -> str | None:
+    """SHA-256 of a resolved override face. None when the path is not a file.
+
+    Checkout mtimes differ across machines, so the stamp follows font bytes
+    rather than size or mtime. The handle is closed before this returns.
+    """
+    if not path:
+        return None
+    target = Path(path)
+    if not target.is_file():
+        return None
+    try:
+        payload = target.read_bytes()
+    except OSError:
+        return None
+    return hashlib.sha256(payload).hexdigest()
+
+
 def _font_override_flags() -> dict[str, str]:
     """Resolved override paths that differ from the default faces.
 
     Empty when no override is set, or when a missing/unusable override falls
     back to the same path. Omitting the keys keeps the frozen cuhk-navy digest.
+    A usable face override also records that file's SHA-256 so replacing the
+    bytes at the same path invalidates the slide cache. ``fontsdir`` stays a
+    path: it is a directory, not a face file.
     """
     if not any(os.environ.get(key) for key in _FONT_OVERRIDE_ENVS):
         return {}
     with _FONT_RESOLVE_LOCK:
         current = _resolved_font_faces()
         baseline = _font_faces_without_overrides()
-    return {
-        key: path
-        for key, path in current.items()
-        if path != baseline.get(key)
-    }
+    flags: dict[str, str] = {}
+    for key, path in current.items():
+        if path == baseline.get(key):
+            continue
+        flags[key] = path
+        if key == "fontsdir":
+            continue
+        digest = _font_file_sha256(path)
+        if digest:
+            flags[f"{key}_sha256"] = digest
+    return flags
 
 
 def layout_flags(theme=None) -> dict:

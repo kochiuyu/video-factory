@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""1920x1080 YouTube covers. Topic, slide language, speech language."""
+"""YouTube covers. Topic, slide language, speech language.
+
+Default landscape stays 1920×1080. A lesson ``format`` of ``9:16`` or
+``portrait`` paints a 1080×1920 cover.
+"""
 
 from __future__ import annotations
 
 import argparse
 import os
 from pathlib import Path
+from typing import Any
 
 import yaml
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 W, H = 1920, 1080
+PORTRAIT_W, PORTRAIT_H = 1080, 1920
 
 NAVY = "#0B1F3A"
 GOLD = "#C4A35A"
@@ -168,28 +174,72 @@ def title_for(lesson: dict, slide: str) -> str:
     return "\n".join(lines) or lesson.get("id") or ""
 
 
-def _title_blocks(draw, raw: str) -> list[list[tuple[str, int]]]:
+def cover_size(
+    lesson: dict | None = None,
+    size: tuple[int, int] | None = None,
+    frame_spec: Any = None,
+) -> tuple[int, int]:
+    """Pixel size for a cover.
+
+    Explicit ``size`` or ``frame_spec`` wins. Otherwise the lesson format
+    selects 1080×1920 for ``9:16`` / ``portrait`` and 1920×1080 otherwise.
+    """
+    if size is not None:
+        return int(size[0]), int(size[1])
+    if frame_spec is not None:
+        return int(frame_spec.width), int(frame_spec.height)
+    from slides.spec import frame_spec_for_lesson
+
+    spec = frame_spec_for_lesson(lesson if isinstance(lesson, dict) else {})
+    return int(spec.width), int(spec.height)
+
+
+def _title_blocks(
+    draw,
+    raw: str,
+    wrap_w: int = 1680,
+    start_cjk: int = 112,
+    start_latin: int = 132,
+    min_fit: int = 64,
+    floor: int = 64,
+    max_lines: int = 2,
+    overflow_lines: int = 3,
+    floor_size: int = 120,
+) -> list[list[tuple[str, int]]]:
     """Fit every word, including the question mark, into two lines."""
     blocks: list[list[tuple[str, int]]] = []
     for block in [ln for ln in raw.split("\n") if ln.strip()]:
-        start = 112 if has_cjk(block) else 132
+        start = start_cjk if has_cjk(block) else start_latin
         chosen = None
-        for size in range(start, 63, -4):
+        for size in range(start, min_fit - 1, -4):
             face = font(size, cjk=has_cjk(block))
-            lines = wrap(draw, block, face, 1680)
-            if len(lines) <= 2:
+            lines = wrap(draw, block, face, wrap_w)
+            if len(lines) <= max_lines:
                 chosen = [(line, size) for line in lines]
                 break
         if chosen is None:
-            size = 64
+            size = floor
             face = font(size, cjk=has_cjk(block))
-            chosen = [(line, size) for line in wrap(draw, block, face, 1680)[:3]]
+            chosen = [(line, size) for line in wrap(draw, block, face, wrap_w)[:overflow_lines]]
         if chosen:
             blocks.append(chosen)
-    return blocks or [[(raw, 120)]]
+    return blocks or [[(raw, floor_size)]]
 
 
-def paint(lesson: dict, slide: str, speech: str) -> Image.Image:
+def paint(
+    lesson: dict,
+    slide: str,
+    speech: str,
+    size: tuple[int, int] | None = None,
+    frame_spec: Any = None,
+) -> Image.Image:
+    width, height = cover_size(lesson, size=size, frame_spec=frame_spec)
+    if height > width:
+        return _paint_portrait(lesson, slide, speech, width, height)
+    return _paint_landscape(lesson, slide, speech)
+
+
+def _paint_landscape(lesson: dict, slide: str, speech: str) -> Image.Image:
     img = Image.new("RGB", (W, H), NAVY)
     draw = ImageDraw.Draw(img)
     draw.rectangle((0, 0, 22, H), fill=GOLD)
@@ -263,10 +313,150 @@ def paint(lesson: dict, slide: str, speech: str) -> Image.Image:
     return img
 
 
-def write_cover(lesson_path: Path, slide: str, speech: str, dest: Path) -> Path:
+def _course_lines(lesson: dict, slide_key: str) -> list[str]:
+    lines = []
+    for code in _langs(slide_key):
+        if code in {"zh", "zh_cn"}:
+            lines.append(lesson.get("course_zh") or "商务统计")
+        elif code in {"hk", "zh_hk"}:
+            lines.append(lesson.get("course_zh_hk") or "商務統計")
+        else:
+            lines.append((lesson.get("course_en") or "Business Statistics").upper())
+    return lines or [(lesson.get("course_en") or "Business Statistics").upper()]
+
+
+def _speech_chip(slide: str, speech: str) -> tuple[str, str]:
+    speech_kind, speech_name = SPEECH.get(speech, ("SPEECH", speech))
+    parts = _langs(slide)
+    if len(parts) == 2 and not _legacy_lang_tag():
+        from langs import language_label
+
+        label = language_label(parts[0], parts[1], "chip")
+        if label and "：" not in label and not label.startswith("Speech:"):
+            speech_kind = {"en": "LANGUAGE", "zh": "语言", "zh_cn": "语言"}.get(parts[0], "語言")
+            speech_name = label
+    return speech_kind, speech_name
+
+
+def _paint_portrait(
+    lesson: dict,
+    slide: str,
+    speech: str,
+    width: int,
+    height: int,
+) -> Image.Image:
+    """Vertical 1080×1920 cover: stacked kicker, title, and language chip."""
+    img = Image.new("RGB", (width, height), NAVY)
+    draw = ImageDraw.Draw(img)
+    rail = 16
+    margin_x = 64
+    draw.rectangle((0, 0, rail, height), fill=GOLD)
+
+    lines = _course_lines(lesson, slide)
+    kicker_size = 32 if len(lines) > 1 else 40
+    y_kicker = 80
+    wrap_w = width - 2 * margin_x
+    for line in lines:
+        face = font(kicker_size, cjk=has_cjk(line))
+        for piece in wrap(draw, line, face, wrap_w):
+            draw_mixed(draw, (margin_x, y_kicker), piece, kicker_size, GOLD)
+            y_kicker += kicker_size + 10
+    kicker_bottom = y_kicker + 8
+
+    short = lesson.get("id", "")
+    from youtube import legacy_series, series_number
+
+    number = "" if legacy_series() else series_number(short)
+    if number:
+        short = f"{number} · {short}"
+    id_size = 28
+    while id_size > 20 and mixed_textlength(draw, short, id_size) > wrap_w:
+        id_size -= 2
+    short_w = mixed_textlength(draw, short, id_size)
+    id_y = kicker_bottom + 8
+    draw_mixed(draw, (width - margin_x - short_w, id_y), short, id_size, GOLD)
+    header_bottom = id_y + id_size + 36
+
+    blocks = _title_blocks(
+        draw,
+        title_for(lesson, slide),
+        wrap_w=wrap_w,
+        start_cjk=80,
+        start_latin=88,
+        min_fit=52,
+        floor=48,
+        max_lines=3,
+        overflow_lines=4,
+        floor_size=72,
+    )
+    mixed = len(blocks) > 1
+    gap, rule_gap = 18, 32
+    heights = [sum(size + gap for _, size in rows) - gap for rows in blocks]
+    block_h = sum(heights) + (rule_gap if mixed else 0)
+
+    speech_kind, speech_name = _speech_chip(slide, speech)
+    chip_h = 112
+    chip_max = wrap_w
+    need = mixed_textlength(draw, speech_kind, 26) + 24 + mixed_textlength(draw, speech_name, 36) + 80
+    chip_w = int(min(chip_max, max(min(640, chip_max), need)))
+    stacked_chip = need > chip_max
+    if stacked_chip:
+        chip_h = 148
+        chip_w = chip_max
+
+    footer_reserve = 96
+    stack_h = block_h + 40 + chip_h
+    available_top = header_bottom
+    available_bottom = height - footer_reserve
+    y = available_top + max(0, (available_bottom - available_top - stack_h) // 2)
+    if y + stack_h > available_bottom:
+        y = max(available_top, available_bottom - stack_h)
+
+    for bi, rows in enumerate(blocks):
+        for line, size in rows:
+            line_w = mixed_textlength(draw, line, size)
+            draw_mixed(draw, ((width - line_w) / 2, y), line, size, WHITE)
+            y += size + gap
+        if mixed and bi == 0:
+            rule_w = min(640, wrap_w)
+            draw.rectangle(((width - rule_w) / 2, y + 2, (width + rule_w) / 2, y + 8), fill=GOLD)
+            y += rule_gap
+
+    chip_y = min(y + 40, height - footer_reserve - chip_h)
+    x = (width - chip_w) / 2
+    draw.rounded_rectangle((x, chip_y, x + chip_w, chip_y + chip_h), radius=16, fill=CREAM)
+    if stacked_chip:
+        kind_w = mixed_textlength(draw, speech_kind, 26)
+        draw_mixed(draw, (x + (chip_w - kind_w) / 2, chip_y + 22), speech_kind, 26, GOLD)
+        name_size = 40
+        while name_size > 26 and mixed_textlength(draw, speech_name, name_size) > chip_w - 48:
+            name_size -= 2
+        name_w = mixed_textlength(draw, speech_name, name_size)
+        draw_mixed(draw, (x + (chip_w - name_w) / 2, chip_y + 70), speech_name, name_size, INK)
+    else:
+        kind_w = mixed_textlength(draw, speech_kind, 26)
+        name_size = 40
+        while name_size > 26 and mixed_textlength(draw, speech_name, name_size) > chip_w - kind_w - 80:
+            name_size -= 2
+        name_w = mixed_textlength(draw, speech_name, name_size)
+        row_w = kind_w + 24 + name_w
+        left = x + (chip_w - row_w) / 2
+        draw_mixed(draw, (left, chip_y + 36), speech_kind, 26, GOLD)
+        draw_mixed(draw, (left + kind_w + 24, chip_y + 30), speech_name, name_size, INK)
+    return img
+
+
+def write_cover(
+    lesson_path: Path,
+    slide: str,
+    speech: str,
+    dest: Path,
+    size: tuple[int, int] | None = None,
+    frame_spec: Any = None,
+) -> Path:
     lesson = yaml.safe_load(lesson_path.read_text(encoding="utf-8"))
     dest.parent.mkdir(parents=True, exist_ok=True)
-    img = paint(lesson, slide, speech)
+    img = paint(lesson, slide, speech, size=size, frame_spec=frame_spec)
     try:
         img.save(dest, "PNG")
     finally:

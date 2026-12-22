@@ -1,17 +1,28 @@
 #!/usr/bin/env python3
-"""Write slide + caption preview PNGs to A4-ish landscape PDFs for RA review."""
+"""Write slide + caption preview PNGs to frame-sized PDFs for RA review.
+
+Default landscape pages stay 1920×1080. A lesson ``format`` of ``9:16`` or
+``portrait``, or a portrait slide PNG, sizes banners and handout pages to
+1080×1920.
+"""
 
 from __future__ import annotations
 
 import hashlib
 import re
 from pathlib import Path
+from typing import Any
 
+import yaml
 from PIL import Image, ImageDraw
 
-from catalog import out_dir as lesson_out_dir
+from catalog import lesson_path, out_dir as lesson_out_dir
 from modules import load_module
-from slides import draw_mixed
+from slides import draw_mixed, mixed_length
+
+LANDSCAPE_SIZE = (1920, 1080)
+PORTRAIT_SIZE = (1080, 1920)
+PAGE_BG = "#F3EEE6"
 
 LANG_ORDER = ("en", "zh", "zh_cn", "zh_hk", "zh+en", "en+zh", "zh_hk+en", "en+zh_hk")
 LANG_LABEL = {
@@ -51,16 +62,79 @@ def _pngs(folder: Path) -> list[Path]:
     return []
 
 
-def _banner(title: str, subtitle: str) -> Image.Image:
-    img = Image.new("RGB", (1920, 1080), "#F3EEE6")
+def _as_size(size: tuple[int, int] | None) -> tuple[int, int] | None:
+    if size is None:
+        return None
+    return int(size[0]), int(size[1])
+
+
+def _banner(title: str, subtitle: str, size: tuple[int, int] = LANDSCAPE_SIZE) -> Image.Image:
+    width, height = int(size[0]), int(size[1])
+    if (width, height) == LANDSCAPE_SIZE:
+        img = Image.new("RGB", (1920, 1080), "#F3EEE6")
+        draw = ImageDraw.Draw(img)
+        draw.rectangle([0, 0, 18, 1080], fill="#0B1F3A")
+        draw.rectangle([1902, 0, 1920, 1080], fill="#0B1F3A")
+        draw.rectangle([0, 1062, 1920, 1080], fill="#0B1F3A")
+        draw.rectangle([0, 0, 1920, 160], fill="#0B1F3A")
+        draw_mixed(draw, (64, 40), title[:80], 64, "#F7F1E3", bold=True)
+        draw_mixed(draw, (64, 220), subtitle[:120], 36, "#0B1F3A", bold=False)
+        draw_mixed(draw, (64, 980), "Video factory preview pack", 28, "#5A6473", bold=False)
+        return img
+    return _portrait_banner(title, subtitle, width, height)
+
+
+def _wrap_banner_line(draw: ImageDraw.ImageDraw, text: str, size: int, width: int, bold: bool) -> list[str]:
+    words = text.split()
+    if not words:
+        return [text]
+    lines: list[str] = []
+    cur = ""
+    for word in words:
+        trial = word if not cur else f"{cur} {word}"
+        if mixed_length(draw, trial, size, bold) <= width:
+            cur = trial
+            continue
+        if cur:
+            lines.append(cur)
+        cur = word
+    if cur:
+        lines.append(cur)
+    return lines or [text]
+
+
+def _portrait_banner(title: str, subtitle: str, width: int, height: int) -> Image.Image:
+    img = Image.new("RGB", (width, height), PAGE_BG)
     draw = ImageDraw.Draw(img)
-    draw.rectangle([0, 0, 18, 1080], fill="#0B1F3A")
-    draw.rectangle([1902, 0, 1920, 1080], fill="#0B1F3A")
-    draw.rectangle([0, 1062, 1920, 1080], fill="#0B1F3A")
-    draw.rectangle([0, 0, 1920, 160], fill="#0B1F3A")
-    draw_mixed(draw, (64, 40), title[:80], 64, "#F7F1E3", bold=True)
-    draw_mixed(draw, (64, 220), subtitle[:120], 36, "#0B1F3A", bold=False)
-    draw_mixed(draw, (64, 980), "Video factory preview pack", 28, "#5A6473", bold=False)
+    rail = 16
+    header_h = 240
+    footer_h = 28
+    draw.rectangle([0, 0, rail, height], fill="#0B1F3A")
+    draw.rectangle([width - rail, 0, width, height], fill="#0B1F3A")
+    draw.rectangle([0, height - footer_h, width, height], fill="#0B1F3A")
+    draw.rectangle([0, 0, width, header_h], fill="#0B1F3A")
+    margin_x = 56
+    wrap_w = width - 2 * margin_x
+    title_size = 44
+    title_lines = _wrap_banner_line(draw, title[:80], title_size, wrap_w, True)[:3]
+    y = 40
+    for line in title_lines:
+        draw_mixed(draw, (margin_x, y), line, title_size, "#F7F1E3", bold=True)
+        y += 56
+    sub_size = 32
+    sub_lines = _wrap_banner_line(draw, subtitle[:120], sub_size, wrap_w, False)[:3]
+    y = header_h + 56
+    for line in sub_lines:
+        draw_mixed(draw, (margin_x, y), line, sub_size, "#0B1F3A", bold=False)
+        y += 44
+    draw_mixed(
+        draw,
+        (margin_x, height - 96),
+        "Video factory preview pack",
+        26,
+        "#5A6473",
+        bold=False,
+    )
     return img
 
 
@@ -72,6 +146,77 @@ def _to_rgb(path: Path) -> Image.Image:
         return rgb
     finally:
         im.close()
+
+
+def _handout_page(path: Path, size: tuple[int, int]) -> Image.Image:
+    """RGB page at ``size``. Matching slides stay unscaled; others letterbox."""
+    rgb = _to_rgb(path)
+    if rgb.size == size:
+        return rgb
+    canvas = Image.new("RGB", size, PAGE_BG)
+    src_w, src_h = rgb.size
+    dst_w, dst_h = size
+    scale = min(dst_w / src_w, dst_h / src_h)
+    new_w = max(1, int(round(src_w * scale)))
+    new_h = max(1, int(round(src_h * scale)))
+    fitted = rgb.resize((new_w, new_h), Image.Resampling.LANCZOS)
+    try:
+        canvas.paste(fitted, ((dst_w - new_w) // 2, (dst_h - new_h) // 2))
+    finally:
+        fitted.close()
+        rgb.close()
+    return canvas
+
+
+def _png_size(path: Path) -> tuple[int, int] | None:
+    try:
+        with Image.open(path) as im:
+            return int(im.size[0]), int(im.size[1])
+    except OSError:
+        return None
+
+
+def _load_lesson_dict(lid: str) -> dict | None:
+    path = lesson_path(lid)
+    if path is None or not path.is_file():
+        return None
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def resolve_export_frame(
+    lid: str,
+    lids: list[str] | None = None,
+    *,
+    lesson: dict | None = None,
+    size: tuple[int, int] | None = None,
+    frame_spec: Any = None,
+    sample_png: Path | None = None,
+) -> tuple[int, int]:
+    """Pick the PDF page size from explicit args, lesson format, or a PNG."""
+    explicit = _as_size(size)
+    if explicit is not None:
+        return explicit
+    if frame_spec is not None:
+        return int(frame_spec.width), int(frame_spec.height)
+    from slides.spec import frame_spec_for_lesson
+
+    if isinstance(lesson, dict):
+        spec = frame_spec_for_lesson(lesson)
+        return int(spec.width), int(spec.height)
+    for candidate in [lid, *(lids or [])]:
+        loaded = _load_lesson_dict(str(candidate))
+        if loaded is not None:
+            spec = frame_spec_for_lesson(loaded)
+            return int(spec.width), int(spec.height)
+    if sample_png is not None:
+        png_size = _png_size(sample_png)
+        if png_size == PORTRAIT_SIZE or (png_size is not None and png_size[1] > png_size[0]):
+            return PORTRAIT_SIZE
+    return LANDSCAPE_SIZE
 
 
 def _write_pdf(pages: list[Image.Image], dest: Path) -> Path | None:
@@ -161,7 +306,13 @@ def pdf_readable(path: Path) -> bool:
     return bool(re.match(rb"\d+\s+\d+\s+obj", marker))
 
 
-def _pdf_key(out_root: Path, lids: list[str], folder: str, root_name: str) -> str:
+def _pdf_key(
+    out_root: Path,
+    lids: list[str],
+    folder: str,
+    root_name: str,
+    frame: tuple[int, int] = LANDSCAPE_SIZE,
+) -> str:
     parts: list[str] = []
     for child in lids:
         for path in _pngs(lesson_out_dir(child, module=False, root=out_root) / root_name / folder):
@@ -171,10 +322,20 @@ def _pdf_key(out_root: Path, lids: list[str], folder: str, root_name: str) -> st
                 continue
             parts.append(f"{child}/{path.name}:{st.st_mtime_ns}:{st.st_size}")
     raw = "v2-cjk\n" + "\n".join(parts)
+    if frame != LANDSCAPE_SIZE:
+        raw += f"\nframe:{frame[0]}x{frame[1]}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
-def export_preview_pdfs(lid: str, out_root: Path, kinds: tuple[str, ...] = ("slides", "captions")) -> list[Path]:
+def export_preview_pdfs(
+    lid: str,
+    out_root: Path,
+    kinds: tuple[str, ...] = ("slides", "captions"),
+    *,
+    lesson: dict | None = None,
+    size: tuple[int, int] | None = None,
+    frame_spec: Any = None,
+) -> list[Path]:
     """Write slides PDFs, caption PDFs, or both."""
     lids = _member_ids(out_root, lid)
     langs = _folders_for(out_root, lids, "slides")
@@ -185,23 +346,38 @@ def export_preview_pdfs(lid: str, out_root: Path, kinds: tuple[str, ...] = ("sli
     dest_dir = lesson_out_dir(lid, root=out_root) / "pdf"
     dest_dir.mkdir(parents=True, exist_ok=True)
 
+    sample_png: Path | None = None
+    for folder in langs:
+        for child in lids:
+            files = _pngs(lesson_out_dir(child, module=False, root=out_root) / "slides" / folder)
+            if not files:
+                files = _pngs(lesson_out_dir(child, module=False, root=out_root) / "preview" / folder)
+            if files:
+                sample_png = files[0]
+                break
+        if sample_png is not None:
+            break
+    frame = resolve_export_frame(
+        lid, lids, lesson=lesson, size=size, frame_spec=frame_spec, sample_png=sample_png,
+    )
+
     def pack(folder: str, kind: str, title: str, root_name: str) -> None:
         label = LANG_LABEL.get(folder, folder)
-        pages: list[Image.Image] = [_banner(f"{lid}  ·  {label}", title)]
+        pages: list[Image.Image] = [_banner(f"{lid}  ·  {label}", title, frame)]
         total = 0
         for child in lids:
             files = _pngs(lesson_out_dir(child, module=False, root=out_root) / root_name / folder)
             if not files:
                 continue
-            pages.append(_banner(child, f"{title} · {label} · {len(files)} cards"))
-            pages.extend(_to_rgb(p) for p in files)
+            pages.append(_banner(child, f"{title} · {label} · {len(files)} cards", frame))
+            pages.extend(_handout_page(p, frame) for p in files)
             total += len(files)
         if total == 0:
             for im in pages:
                 im.close()
             return
         dest = dest_dir / f"{lid}_{folder.replace('+', '-')}_{kind}.pdf"
-        key = _pdf_key(out_root, lids, folder, root_name)
+        key = _pdf_key(out_root, lids, folder, root_name, frame)
         mark = dest.with_name(dest.name + ".stamp")
         if (
             dest.is_file()

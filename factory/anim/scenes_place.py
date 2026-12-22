@@ -2836,7 +2836,7 @@ class ColumnCalc(_Board):
 
     def _construct_columns(self, labels, op, values):
         step = _ordinal_label_height()
-        plan = column_calc_plan(op, values)
+        plan = column_calc_plan(op, values, bool(labels.get("wide")))
         width = int(plan["width"])
         places = list(plan["places"])
         widest = step * 0.7
@@ -3105,8 +3105,9 @@ class ColumnCalc(_Board):
         happens on the step that writes that digit.
         """
         step = _ordinal_label_height()
-        script = column_hop_script(values)
-        plan = column_calc_plan("sub", values)
+        wide = bool(labels.get("wide"))
+        script = column_hop_script(values, wide)
+        plan = column_calc_plan("sub", values, wide)
         width = int(plan["width"])
         widest = step * 0.7
         for text in ("12", "11", "10", "8", *(labels.get("headers") or [])):

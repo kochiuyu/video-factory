@@ -605,11 +605,22 @@ _COLUMN_HEADERS = {
     "zh": ("个", "十", "百"),
     "zh_hk": ("個", "十", "百"),
 }
+# Opt-in four-digit columns. Omitting wide keeps the three-place headers.
+_COLUMN_WIDE_HEADERS = {
+    "en": ("O", "T", "H", "Th"),
+    "zh": ("个", "十", "百", "千"),
+    "zh_hk": ("個", "十", "百", "千"),
+}
 # Opt-in. A lone 十 is a symmetric cross in Noto and reads as a plus.
 _COLUMN_PLACE_HEADERS = {
     "en": ("O", "T", "H"),
     "zh": ("个位", "十位", "百位"),
     "zh_hk": ("個位", "十位", "百位"),
+}
+_COLUMN_WIDE_PLACE_HEADERS = {
+    "en": ("O", "T", "H", "Th"),
+    "zh": ("个位", "十位", "百位", "千位"),
+    "zh_hk": ("個位", "十位", "百位", "千位"),
 }
 _COLUMN_TITLES = {
     "add": {"en": "Right to left", "zh": "从右往左", "zh_hk": "由右至左"},
@@ -655,6 +666,20 @@ def _column_lead(beat: dict) -> str:
     return str((beat or {}).get("lead") or "").strip()
 
 
+def _column_wide(beat: dict) -> bool:
+    """Four-digit columns. Absent or false keeps the 0–999 path."""
+    raw = (beat or {}).get("wide")
+    if raw is True:
+        return True
+    if isinstance(raw, str) and raw.strip().lower() in {"true", "yes", "1"}:
+        return True
+    return False
+
+
+def _column_cap(beat: dict) -> int:
+    return 9999 if _column_wide(beat) else 999
+
+
 def _chain_signs(beat: dict) -> str:
     raw = str((beat or {}).get("signs") or "").strip()
     raw = raw.replace("−", "-").replace("–", "-").replace(" ", "")
@@ -682,7 +707,7 @@ def chain_plan(values: list[int], signs: str) -> dict:
     }
 
 
-def column_hop_script(values: list[int]) -> list[dict]:
+def column_hop_script(values: list[int], wide: bool = False) -> list[dict]:
     """Spoken steps when subtraction uses ``pace: hops``.
 
     The first step only shows the columns. A borrow that skips a zero is
@@ -691,7 +716,7 @@ def column_hop_script(values: list[int]) -> list[dict]:
     next column stays on the step that writes that digit.
     """
     a, b = int(values[0]), int(values[1])
-    width = _column_width("sub", [a, b])
+    width = _column_width("sub", [a, b], wide)
     working = [(a // 10 ** place) % 10 for place in range(width)]
     taken = [(b // 10 ** place) % 10 for place in range(width)]
     steps: list[dict] = [{"kind": "show", "digits": list(working), "kept": a}]
@@ -767,14 +792,16 @@ def _helpful_join(values: list[int]) -> tuple[int, int] | None:
     return found
 
 
-def _column_width(op: str, values: list[int]) -> int:
+def _column_width(op: str, values: list[int], wide: bool = False) -> int:
+    if wide:
+        return 4
     if op == "sub":
         return 3 if values[0] >= 100 else 2
     biggest = max(list(values) + [sum(values)])
     return 3 if biggest >= 100 else 2
 
 
-def column_calc_plan(op: str, values: list[int]) -> dict:
+def column_calc_plan(op: str, values: list[int], wide: bool = False) -> dict:
     """Column steps for one valid ``column_calc``. Place 0 is the ones.
 
     Addition records the incoming carry, the digit to write, and the carry
@@ -802,7 +829,7 @@ def column_calc_plan(op: str, values: list[int]) -> dict:
             "total": pair_sum + rest,
             "places": [],
         }
-    width = _column_width(op, values)
+    width = _column_width(op, values, wide)
     if op == "sub":
         a, b = values[0], values[1]
         working = [(a // 10 ** place) % 10 for place in range(width)]
@@ -887,8 +914,9 @@ class ColumnCalc(SceneKind):
     a cross-zero exchange into one line per hop. ``heads: places`` writes
     个位 / 十位 / 百位. ``hold: rest`` adds one still line after the columns
     are written. ``lead: columns`` replaces the exchange heading on a
-    subtraction that does not borrow. Omitting these keeps the earlier
-    column drawing.
+    subtraction that does not borrow. ``wide: true`` opts into four-digit
+    columns up to 9999, with headers Th / H / T / O. Omitting these keeps
+    the earlier column drawing.
     """
 
     name = "column_calc"
@@ -899,18 +927,21 @@ class ColumnCalc(SceneKind):
         if op in {"pair", "chain"}:
             return 3
         values = _column_values(beat or {})
+        wide = _column_wide(beat or {})
+        cap = 9999 if wide else 999
         if (
             op == "sub"
             and _column_pace(beat) == "hops"
             and len(values) == 2
-            and 0 <= values[1] <= values[0] <= 999
+            and 0 <= values[1] <= values[0] <= cap
         ):
-            return len(column_hop_script(values))
+            return len(column_hop_script(values, wide))
         if op == "sub":
             top = values[0] if values else 0
-            return 1 + (3 if top >= 100 else 2) + self._extra_hold(beat, op)
+            places = 4 if wide else (3 if top >= 100 else 2)
+            return 1 + places + self._extra_hold(beat, op)
         if op == "add" and values:
-            return 1 + _column_width("add", values) + self._extra_hold(beat, op)
+            return 1 + _column_width("add", values, wide) + self._extra_hold(beat, op)
         return 3
 
     def _extra_hold(self, beat: dict, op: str) -> int:
@@ -933,6 +964,12 @@ class ColumnCalc(SceneKind):
             found.append("column_calc heads must be places.")
         hold = _column_hold(beat)
         lead = _column_lead(beat)
+        wide = _column_wide(beat)
+        cap = 9999 if wide else 999
+        if "wide" in beat and beat.get("wide") not in (True, False, None) and not (
+            isinstance(beat.get("wide"), str) and str(beat.get("wide")).strip().lower() in {"true", "false", "yes", "no", "1", "0", ""}
+        ):
+            found.append("column_calc wide must be true.")
         if hold and hold != "rest":
             found.append("column_calc hold must be rest.")
         elif hold == "rest" and (op not in {"add", "sub"} or pace == "hops"):
@@ -945,9 +982,9 @@ class ColumnCalc(SceneKind):
             lead == "columns"
             and op == "sub"
             and len(values) == 2
-            and 0 <= values[1] <= values[0] <= 999
+            and 0 <= values[1] <= values[0] <= cap
         ):
-            plan = column_calc_plan("sub", values)
+            plan = column_calc_plan("sub", values, wide)
             if any(place.get("exchange") for place in plan["places"]):
                 found.append("column_calc lead columns is for a subtraction that does not exchange.")
         if op not in _COLUMN_OPS:
@@ -960,6 +997,17 @@ class ColumnCalc(SceneKind):
         if op == "chain":
             if pace == "hops":
                 found.append("column_calc pace hops is for subtraction.")
+            if wide:
+                if len(values) != 3 or any(not 0 <= value <= 9999 for value in values):
+                    found.append("column_calc chain needs three numbers from 0 to 9999.")
+                signs = _chain_signs(beat)
+                if signs not in _CHAIN_SIGNS:
+                    found.append("column_calc chain signs must be +-, -+, ++, or --.")
+                elif len(values) == 3 and all(0 <= value <= 9999 for value in values):
+                    plan = chain_plan(values, signs)
+                    if not (0 <= plan["first"] <= 9999 and 0 <= plan["final"] <= 9999):
+                        found.append("column_calc chain keeps both results within 0 to 9999.")
+                return found
             if len(values) != 3 or any(not 0 <= value <= 999 for value in values):
                 found.append("column_calc chain needs three numbers from 0 to 999.")
             signs = _chain_signs(beat)
@@ -979,6 +1027,12 @@ class ColumnCalc(SceneKind):
         if pace == "hops" and op != "sub":
             found.append("column_calc pace hops is for subtraction.")
         if op == "add":
+            if wide:
+                if len(values) < 2 or any(not 0 <= value <= 9999 for value in values):
+                    found.append("column_calc addition needs two or three numbers from 0 to 9999.")
+                elif sum(values) > 9999:
+                    found.append("column_calc addition stays within 9999.")
+                return found
             if len(values) < 2 or any(not 0 <= value <= 999 for value in values):
                 found.append("column_calc addition needs two or three numbers from 0 to 999.")
             elif sum(values) > 999:
@@ -989,8 +1043,19 @@ class ColumnCalc(SceneKind):
                 found.append("column_calc subtraction uses two numbers.")
             else:
                 first, second = values
-                if not (0 <= second <= first <= 999):
+                if wide:
+                    if not (0 <= second <= first <= 9999):
+                        found.append("column_calc subtraction needs 0 <= b <= a <= 9999.")
+                elif not (0 <= second <= first <= 999):
                     found.append("column_calc subtraction needs 0 <= b <= a <= 999.")
+            return found
+        if wide:
+            if len(values) != 3 or any(not 0 <= value <= 9999 for value in values):
+                found.append("column_calc pair needs three numbers from 0 to 9999.")
+            elif sum(values) > 9999:
+                found.append("column_calc pair stays within 9999.")
+            elif _helpful_join(values) is None:
+                found.append("column_calc pair needs two numbers that make a ten.")
             return found
         if len(values) != 3 or any(not 0 <= value <= 999 for value in values):
             found.append("column_calc pair needs three numbers from 0 to 999.")
@@ -1005,7 +1070,7 @@ class ColumnCalc(SceneKind):
             return None
         if self.problems(dict(beat, op=op)):
             return None
-        return column_calc_plan(op, values)
+        return column_calc_plan(op, values, _column_wide(beat))
 
     def _chain_labels(self, beat: dict, code: str, values: list[int], signs: str) -> dict:
         title = _COLUMN_TITLES["chain"].get(code, _COLUMN_TITLES["chain"]["en"])
@@ -1020,12 +1085,15 @@ class ColumnCalc(SceneKind):
             "join": [],
             "signs": signs,
         }
+        cap = _column_cap(beat)
         if len(values) == 3 and signs in _CHAIN_SIGNS:
             plan = chain_plan(values, signs)
-            if 0 <= plan["first"] <= 999 and 0 <= plan["final"] <= 999:
+            if 0 <= plan["first"] <= cap and 0 <= plan["final"] <= cap:
                 out["first"] = plan["first"]
                 out["final"] = plan["final"]
                 out["total"] = plan["final"]
+        if _column_wide(beat):
+            out["wide"] = True
         for stem, fallback in (("tag1", "first"), ("tag2", "final")):
             trio = _column_trio(beat, stem)
             if all(trio):
@@ -1059,7 +1127,11 @@ class ColumnCalc(SceneKind):
         if plan is None:
             return out
         width = int(plan.get("width") or 0)
-        table = _COLUMN_PLACE_HEADERS if _column_heads(beat) == "places" else _COLUMN_HEADERS
+        wide = _column_wide(beat)
+        if wide:
+            table = _COLUMN_WIDE_PLACE_HEADERS if _column_heads(beat) == "places" else _COLUMN_WIDE_HEADERS
+        else:
+            table = _COLUMN_PLACE_HEADERS if _column_heads(beat) == "places" else _COLUMN_HEADERS
         names = table.get(code, table["en"])
         out["headers"] = [names[place] for place in range(width - 1, -1, -1)]
         out["width"] = width
@@ -1068,9 +1140,10 @@ class ColumnCalc(SceneKind):
         out["join"] = list(plan.get("join") or [])
         if op == "sub" and values:
             out["still"] = _COLUMN_STILL.get(code, _COLUMN_STILL["en"]).format(n=values[0])
-            if _column_pace(beat) == "hops" and len(values) == 2 and 0 <= values[1] <= values[0] <= 999:
+            cap = 9999 if wide else 999
+            if _column_pace(beat) == "hops" and len(values) == 2 and 0 <= values[1] <= values[0] <= cap:
                 out["pace"] = "hops"
-                out["script"] = column_hop_script(values)
+                out["script"] = column_hop_script(values, wide)
         if op == "pair":
             out["pair"] = list(plan["pair"])
             out["pair_sum"] = int(plan["pair_sum"])
@@ -1080,6 +1153,8 @@ class ColumnCalc(SceneKind):
             out["heads"] = "places"
         if self._extra_hold(beat, op):
             out["hold"] = "rest"
+        if wide:
+            out["wide"] = True
         return out
 
     def parameters(self, beat: dict) -> dict:
@@ -1093,7 +1168,7 @@ class ColumnCalc(SceneKind):
             if join is not None:
                 params["join"] = [join[0], join[1]]
         elif op in {"add", "sub"} and values and not self.problems(beat):
-            params["width"] = column_calc_plan(op, values)["width"]
+            params["width"] = column_calc_plan(op, values, _column_wide(beat))["width"]
         if _column_pace(beat) == "hops" and op == "sub":
             params["pace"] = "hops"
         if _column_heads(beat) == "places":
@@ -1102,6 +1177,8 @@ class ColumnCalc(SceneKind):
             params["hold"] = "rest"
         if _column_lead(beat) == "columns" and op == "sub":
             params["lead"] = "columns"
+        if _column_wide(beat):
+            params["wide"] = True
         return params
 
 
@@ -1564,6 +1641,246 @@ class ColumnDiv(SceneKind):
         if params["mode"] == "unfinished":
             params["q"] = int(beat.get("q"))
             params["r"] = int(beat.get("r"))
+        return params
+
+
+_MIXED_MODES = ("brackets", "twins", "compare", "priority", "products")
+_MIXED_TITLES = {
+    "brackets": {"en": "Brackets first", "zh": "先算括号", "zh_hk": "先計括號"},
+    "twins": {"en": "Two pairs of brackets", "zh": "两对括号", "zh_hk": "兩對括號"},
+    "compare": {"en": "Brackets change the answer", "zh": "括号改变答案", "zh_hk": "括號改變答案"},
+    "priority": {"en": "Multiply first", "zh": "先乘", "zh_hk": "先乘"},
+    "products": {"en": "Both products first", "zh": "先求两个积", "zh_hk": "先求兩個積"},
+}
+
+
+def _mixed_op(raw) -> str:
+    text = str(raw or "").strip().replace("−", "-").replace("–", "-").replace("*", "×").replace("x", "×")
+    if text in {"+", "-", "×"}:
+        return text
+    return ""
+
+
+def _mixed_apply(left: int, op: str, right: int) -> int | None:
+    if op == "+":
+        return left + right
+    if op == "-":
+        return left - right
+    if op == "×":
+        return left * right
+    return None
+
+
+def mixed_calc_plan(beat: dict) -> dict | None:
+    """Evaluate one mixed calculation. None when the beat is not ready."""
+    mode = str((beat or {}).get("mode") or "").strip()
+    a = _as_int((beat or {}).get("a"))
+    b = _as_int((beat or {}).get("b"))
+    c = _as_int((beat or {}).get("c"))
+    d = _as_int((beat or {}).get("d"))
+    if mode == "brackets":
+        inner = _mixed_op((beat or {}).get("inner") or "+")
+        outer = _mixed_op((beat or {}).get("outer") or "×")
+        group = str((beat or {}).get("group") or "left").strip() or "left"
+        if None in (a, b, c) or inner not in {"+", "-"} or outer not in {"+", "-", "×"}:
+            return None
+        if group not in {"left", "right"}:
+            return None
+        if group == "left":
+            mid = _mixed_apply(a, inner, b)
+            if mid is None or mid < 0:
+                return None
+            total = _mixed_apply(mid, outer, c)
+            tokens = ["(", str(a), inner, str(b), ")", outer, str(c)]
+            collapsed = [str(mid), outer, str(c)]
+        else:
+            mid = _mixed_apply(b, inner, c)
+            if mid is None or mid < 0:
+                return None
+            total = _mixed_apply(a, outer, mid)
+            tokens = [str(a), outer, "(", str(b), inner, str(c), ")"]
+            collapsed = [str(a), outer, str(mid)]
+        if total is None or total < 0:
+            return None
+        return {
+            "mode": mode,
+            "tokens": tokens,
+            "collapsed": collapsed,
+            "mid": mid,
+            "total": total,
+            "group": group,
+        }
+    if mode == "twins":
+        left = _mixed_op((beat or {}).get("left") or "+")
+        right = _mixed_op((beat or {}).get("right") or "+")
+        join = _mixed_op((beat or {}).get("join") or "×")
+        if None in (a, b, c, d) or left not in {"+", "-"} or right not in {"+", "-"} or join not in {"+", "-", "×"}:
+            return None
+        first = _mixed_apply(a, left, b)
+        second = _mixed_apply(c, right, d)
+        if first is None or second is None or first < 0 or second < 0:
+            return None
+        total = _mixed_apply(first, join, second)
+        if total is None or total < 0:
+            return None
+        return {
+            "mode": mode,
+            "tokens": ["(", str(a), left, str(b), ")", join, "(", str(c), right, str(d), ")"],
+            "collapsed": [str(first), join, str(second)],
+            "first": first,
+            "second": second,
+            "total": total,
+        }
+    if mode == "compare":
+        if None in (a, b, c):
+            return None
+        product = b * c
+        plain = a + product
+        grouped_mid = a + b
+        grouped = grouped_mid * c
+        if min(a, b, c, product, plain, grouped_mid, grouped) < 0:
+            return None
+        return {
+            "mode": mode,
+            "plain": [str(a), "+", str(b), "×", str(c)],
+            "plain_mid": [str(a), "+", str(product)],
+            "plain_total": plain,
+            "grouped": ["(", str(a), "+", str(b), ")", "×", str(c)],
+            "grouped_mid": [str(grouped_mid), "×", str(c)],
+            "grouped_total": grouped,
+            "product": product,
+            "sum": grouped_mid,
+        }
+    if mode == "priority":
+        op = _mixed_op((beat or {}).get("op") or "+")
+        if None in (a, b, c) or op not in {"+", "-"}:
+            return None
+        product = b * c
+        total = _mixed_apply(a, op, product)
+        if total is None or total < 0 or product < 0:
+            return None
+        return {
+            "mode": mode,
+            "tokens": [str(a), op, str(b), "×", str(c)],
+            "collapsed": [str(a), op, str(product)],
+            "product": product,
+            "total": total,
+            "op": op,
+        }
+    if mode == "products":
+        op = _mixed_op((beat or {}).get("op") or "-")
+        if None in (a, b, c, d) or op not in {"+", "-"}:
+            return None
+        first = a * b
+        second = c * d
+        total = _mixed_apply(first, op, second)
+        if total is None or total < 0:
+            return None
+        return {
+            "mode": mode,
+            "tokens": [str(a), "×", str(b), op, str(c), "×", str(d)],
+            "collapsed": [str(first), op, str(second)],
+            "first": first,
+            "second": second,
+            "total": total,
+            "op": op,
+        }
+    return None
+
+
+class MixedCalc(SceneKind):
+    """Step-by-step mixed calculations with brackets and multiply-first order.
+
+    ``mode`` is ``brackets``, ``twins``, ``compare``, ``priority``, or
+    ``products``. Three spoken lines. Brackets collapse the grouped amount
+    first. Compare shows the same numbers with and without brackets.
+    Priority multiplies before adding or subtracting, even when the product
+    is on the right. Products finds both products before combining them.
+    """
+
+    name = "mixed_calc"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        found: list[str] = []
+        mode = str(beat.get("mode") or "").strip()
+        if mode not in _MIXED_MODES:
+            found.append("mixed_calc mode must be brackets, twins, compare, priority, or products.")
+            return found
+        numbers = []
+        keys = ("a", "b", "c", "d") if mode in {"twins", "products"} else ("a", "b", "c")
+        for key in keys:
+            number = _as_int(beat.get(key))
+            if number is None or not 0 <= number <= 999:
+                found.append(f"mixed_calc needs {key} from 0 to 999.")
+            else:
+                numbers.append(number)
+        if mode == "brackets":
+            inner = _mixed_op(beat.get("inner") or "+")
+            outer = _mixed_op(beat.get("outer") or "×")
+            group = str(beat.get("group") or "left").strip() or "left"
+            if inner not in {"+", "-"}:
+                found.append("mixed_calc brackets inner must be + or -.")
+            if outer not in {"+", "-", "×"}:
+                found.append("mixed_calc brackets outer must be +, -, or ×.")
+            if group not in {"left", "right"}:
+                found.append("mixed_calc brackets group must be left or right.")
+        elif mode == "twins":
+            if _mixed_op(beat.get("left") or "+") not in {"+", "-"}:
+                found.append("mixed_calc twins left must be + or -.")
+            if _mixed_op(beat.get("right") or "+") not in {"+", "-"}:
+                found.append("mixed_calc twins right must be + or -.")
+            if _mixed_op(beat.get("join") or "×") not in {"+", "-", "×"}:
+                found.append("mixed_calc twins join must be +, -, or ×.")
+        elif mode == "priority":
+            if _mixed_op(beat.get("op") or "+") not in {"+", "-"}:
+                found.append("mixed_calc priority op must be + or -.")
+        elif mode == "products":
+            if _mixed_op(beat.get("op") or "-") not in {"+", "-"}:
+                found.append("mixed_calc products op must be + or -.")
+        if found:
+            return found
+        plan = mixed_calc_plan(beat)
+        if plan is None:
+            found.append("mixed_calc keeps every intermediate result at 0 or more.")
+            return found
+        totals = [plan.get("total"), plan.get("plain_total"), plan.get("grouped_total"), plan.get("product"), plan.get("mid")]
+        if any(value is not None and int(value) > 9999 for value in totals):
+            found.append("mixed_calc keeps every result within 9999.")
+        return found
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        mode = str(beat.get("mode") or "priority").strip()
+        if mode not in _MIXED_MODES:
+            mode = "priority"
+        title = _MIXED_TITLES[mode].get(code, _MIXED_TITLES[mode]["en"])
+        out = {"title": title, "mode": mode}
+        for key in ("a", "b", "c", "d"):
+            number = _as_int(beat.get(key))
+            if number is not None:
+                out[key] = number
+        for key in ("inner", "outer", "group", "left", "right", "join", "op"):
+            text = str(beat.get(key) or "").strip()
+            if text:
+                out[key] = _mixed_op(text) or text
+        plan = mixed_calc_plan(beat) if not self.problems(beat) else None
+        if plan is None:
+            return out
+        out.update(plan)
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        params: dict = {"mode": mode}
+        for key in ("a", "b", "c", "d"):
+            number = _as_int(beat.get(key))
+            if number is not None:
+                params[key] = number
+        for key in ("inner", "outer", "group", "left", "right", "join", "op"):
+            text = str(beat.get(key) or "").strip()
+            if text:
+                params[key] = _mixed_op(text) or text
         return params
 
 

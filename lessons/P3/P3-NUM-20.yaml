@@ -1,0 +1,161 @@
+# P3-NUM-20. Mirrors MathQuiz path mixed / lesson p3-mixedpriority.
+# Official titles: "Multiply before adding or subtracting" / "先乘后加减" / "先乘後加減".
+# 45 + 12 × 3 = 45 + 36 = 81. 24 × 3 − 16 × 2 = 72 − 32 = 40.
+# Together: 24 + 12 × 3 → 36, 60; 75 − 4 × 14 → 56 given away, 19 remain.
+# https://github.com/kochiuyu/mathquiz p3-mixed-data.js (id p3-mixedpriority, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-20
+title_en: Multiply before adding or subtracting
+title_zh: 先乘后加减
+title_zh_hk: 先乘後加減
+duration_target_s: 94
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Multiply before adding or subtracting
+  title_zh: 先乘后加减
+  title_zh_hk: 先乘後加減
+  s1_en: In 45 plus 12 times 3, do we add first or multiply first?
+  s1_zh: 45加12乘3，是先加还是先乘？
+  s1_zh_hk: 45加12乘3，係先加定先乘呀？
+
+- id: multiply-on-the-right
+  visual: animated
+  scene: mixed_calc
+  mode: priority
+  a: 45
+  b: 12
+  c: 3
+  op: "+"
+  seconds: 14
+  s1_en: After brackets, multiply before adding. The multiplication can sit on the right.
+  s1_zh: 括号之后，先乘再加。乘法可以在右边。
+  s1_zh_hk: 括號之後，先乘再加。乘法可以喺右邊。
+  s2_en: First find 12 times 3. That product is 36.
+  s2_zh: 先求12乘3。这个积是36。
+  s2_zh_hk: 先求12乘3。呢個積係36。
+  s3_en: Then 45 plus 36 is 81.
+  s3_zh: 再算45加36，得到81。
+  s3_zh_hk: 再計45加36，得到81。
+
+- id: two-products
+  visual: animated
+  scene: mixed_calc
+  mode: products
+  a: 24
+  b: 3
+  c: 16
+  d: 2
+  op: "-"
+  seconds: 14
+  s1_en: 24 times 3 minus 16 times 2. Find both products first.
+  s1_zh: 24乘3减16乘2。先求两个积。
+  s1_zh_hk: 24乘3減16乘2。先求兩個積。
+  s2_en: 24 times 3 is 72. 16 times 2 is 32.
+  s2_zh: 24乘3是72。16乘2是32。
+  s2_zh_hk: 24乘3係72。16乘2係32。
+  s3_en: Then 72 minus 32 is 40.
+  s3_zh: 再算72减32，得到40。
+  s3_zh_hk: 再計72減32，得到40。
+
+- id: together-add
+  visual: animated
+  scene: mixed_calc
+  mode: priority
+  a: 24
+  b: 12
+  c: 3
+  op: "+"
+  seconds: 14
+  s1_en: Together, calculate 24 plus 12 times 3.
+  s1_zh: 一起计算24加12乘3。
+  s1_zh_hk: 一齊計24加12乘3。
+  s2_en: First find the product. 12 times 3 is 36.
+  s2_zh: 先求积。12乘3是36。
+  s2_zh_hk: 先求積。12乘3係36。
+  s3_en: Then 24 plus 36 is 60.
+  s3_zh: 再算24加36，得到60。
+  s3_zh_hk: 再計24加36，得到60。
+
+- id: cards-story
+  visual: animated
+  scene: mixed_calc
+  mode: priority
+  a: 75
+  b: 4
+  c: 14
+  op: "-"
+  seconds: 16
+  s1_en: There are 75 cards. Four packs of 14 cards are given away.
+  s1_zh: 有75张卡。送出4包，每包14张。
+  s1_zh_hk: 有75張卡。送出4包，每包14張。
+  s2_en: First find 4 times 14. 56 cards are given away.
+  s2_zh: 先求4乘14。送出56张卡。
+  s2_zh_hk: 先求4乘14。送出56張卡。
+  s3_en: Then 75 minus 56 is 19. 19 cards remain.
+  s3_zh: 再算75减56，得到19。剩下19张卡。
+  s3_zh_hk: 再計75減56，得到19。剩低19張卡。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw groups and name each amount
+  title_zh: 画出各组，并说出每个量
+  title_zh_hk: 畫出各組，並講出每個量
+  step1_en: Draw groups and loose items
+  step1_zh: 画出成组和单个的物品
+  step1_zh_hk: 畫出成組同散放嘅物品
+  step2_en: Circle what you calculate first
+  step2_zh: 圈出先算的部分
+  step2_zh_hk: 圈出先計嘅部分
+  step3_en: Name each intermediate amount
+  step3_zh: 说出每一个中间量
+  step3_zh_hk: 講出每一個中間量
+  s1_en: Draw groups and loose items for a new story. The story does not name the operation.
+  s1_zh: 为一个新故事画出成组和单个的物品。故事里不写出运算名称。
+  s1_zh_hk: 為一個新故事畫出成組同散放嘅物品。故事入面唔寫出運算名稱。
+  s2_en: Choose an expression and circle what you calculate first.
+  s2_zh: 选出算式，并圈出先算的部分。
+  s2_zh_hk: 揀出算式，並圈出先計嘅部分。
+  s3_en: Name each intermediate quantity, and keep the unit with it.
+  s3_zh: 说出每一个中间量，并带上单位。
+  s3_zh_hk: 講出每一個中間量，並帶埋單位。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Multiply before adding or subtracting
+  title_zh: 先乘后加减
+  title_zh_hk: 先乘後加減
+  cues:
+  - kind: tiles
+    values: [45, 36, 81]
+  - kind: tiles
+    values: [72, 32, 40]
+  - kind: tiles
+    values: [24, 36, 60]
+  - kind: tiles
+    values: [75, 56, 19]
+  s1_en: 45 plus 12 times 3 is 45 plus 36, which is 81.
+  s1_zh: 45加12乘3是45加36，等于81。
+  s1_zh_hk: 45加12乘3係45加36，等於81。
+  s2_en: 24 times 3 minus 16 times 2 is 72 minus 32, which is 40.
+  s2_zh: 24乘3减16乘2是72减32，等于40。
+  s2_zh_hk: 24乘3減16乘2係72減32，等於40。
+  s3_en: 24 plus 12 times 3 is 24 plus 36, which is 60.
+  s3_zh: 24加12乘3是24加36，等于60。
+  s3_zh_hk: 24加12乘3係24加36，等於60。
+  s4_en: 75 minus 4 times 14 gives away 56 cards, and 19 cards remain.
+  s4_zh: 75减4乘14，送出56张卡，剩下19张卡。
+  s4_zh_hk: 75減4乘14，送出56張卡，剩低19張卡。

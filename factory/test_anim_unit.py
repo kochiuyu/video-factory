@@ -45,6 +45,7 @@ from scene_registry import (
     minute_face_words,
     day_part_words,
     column_hop_script,
+    column_calc_plan,
     column_div_plan,
     column_mul_plan,
     scene_spec,
@@ -533,7 +534,7 @@ class SceneRegistryTest(unittest.TestCase):
             [
                 "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
-                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "equal_groups",
+                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "equal_groups",
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
                 "shape_perp", "shape_distance", "shape_compass", "object_place",
@@ -1812,6 +1813,124 @@ class SceneRegistryTest(unittest.TestCase):
             takeaway_cue_picture(rem_takeaway["cues"][-1]),
             ("tiles", (79, 26, 1, 326, 81, 2), "split"),
         )
+
+    def test_column_calc_wide_is_opt_in_and_mixed_calc_orders_the_steps(self):
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s4_en": "Four.", "s5_en": "Five.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s4_zh": "四。", "s5_zh": "五。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+            "s4_zh_hk": "四。", "s5_zh_hk": "五。",
+        }
+
+        def column(**extra):
+            row = {"visual": "animated", "scene": "column_calc"}
+            row.update(extra)
+            n = step_count(row)
+            for key, value in spoken.items():
+                if int(key[1]) <= n:
+                    row[key] = value
+            return row
+
+        plain = column(op="add", a=248, b=176)
+        self.assertEqual(scene_problems(plain), [])
+        self.assertNotIn("wide", scene_spec(plain, "en"))
+        self.assertEqual(labels_for(plain, "en")["headers"], ["H", "T", "O"])
+        self.assertIn(
+            "column_calc addition stays within 999.",
+            scene_problems(column(op="add", a=600, b=600)),
+        )
+        self.assertIn(
+            "column_calc subtraction needs 0 <= b <= a <= 999.",
+            scene_problems(column(op="sub", a=4052, b=1768)),
+        )
+        wide_add = column(op="add", a=1256, b=2341, wide=True)
+        self.assertEqual(scene_problems(wide_add), [])
+        self.assertEqual(step_count(wide_add), 5)
+        self.assertEqual(labels_for(wide_add, "en")["headers"], ["Th", "H", "T", "O"])
+        self.assertEqual(labels_for(wide_add, "zh")["headers"], ["千", "百", "十", "个"])
+        self.assertEqual(labels_for(wide_add, "zh_hk")["headers"], ["千", "百", "十", "個"])
+        self.assertEqual(scene_spec(wide_add, "en")["wide"], True)
+        across = column_calc_plan("sub", [4052, 1768], True)
+        self.assertEqual(across["width"], 4)
+        self.assertEqual(across["total"], 2284)
+        self.assertEqual(
+            [(row["place"], row["new"]) for row in across["places"][1]["exchange"]],
+            [(3, 3), (2, 9), (1, 14)],
+        )
+        chained = column(op="chain", a=4052, b=1768, c=839, signs="-+", wide=True)
+        self.assertEqual(scene_problems(chained), [])
+        self.assertEqual(labels_for(chained, "en")["first"], 2284)
+        self.assertEqual(labels_for(chained, "en")["final"], 3123)
+
+        def mixed(**extra):
+            row = {
+                "visual": "animated", "scene": "mixed_calc",
+                "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+                "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+                "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+            }
+            row.update(extra)
+            return row
+
+        grouped = mixed(mode="brackets", a=18, b=6, c=3, inner="+", outer="×", group="left")
+        self.assertEqual(scene_problems(grouped), [])
+        self.assertEqual(labels_for(grouped, "en")["mid"], 24)
+        self.assertEqual(labels_for(grouped, "en")["total"], 72)
+        right = mixed(mode="brackets", a=48, b=16, c=8, inner="+", outer="-", group="right")
+        self.assertEqual(labels_for(right, "zh_hk")["total"], 24)
+        twins = mixed(mode="twins", a=2, b=3, c=4, d=2, left="+", right="+", join="×")
+        self.assertEqual(labels_for(twins, "en")["total"], 30)
+        compare = mixed(mode="compare", a=18, b=6, c=3)
+        self.assertEqual(labels_for(compare, "en")["plain_total"], 36)
+        self.assertEqual(labels_for(compare, "en")["grouped_total"], 72)
+        priority = mixed(mode="priority", a=45, b=12, c=3, op="+")
+        self.assertEqual(labels_for(priority, "zh")["product"], 36)
+        self.assertEqual(labels_for(priority, "zh")["total"], 81)
+        products = mixed(mode="products", a=24, b=3, c=16, d=2, op="-")
+        self.assertEqual(labels_for(products, "en")["total"], 40)
+        self.assertIn(
+            "mixed_calc mode must be brackets, twins, compare, priority, or products.",
+            scene_problems(mixed(mode="divide", a=8, b=2, c=2)),
+        )
+
+        titles = {
+            "P3-NUM-18": ("Add and subtract through four digits", "四位数加减", "四位數加減"),
+            "P3-NUM-19": ("Use brackets to say what comes first", "用括号表示先算什么", "用括號表示先算甚麼"),
+            "P3-NUM-20": ("Multiply before adding or subtracting", "先乘后加减", "先乘後加減"),
+        }
+        for name, title in titles.items():
+            lesson = load_lesson(P3 / f"{name}.yaml")
+            self.assertEqual(validate(lesson, glyphs=False, source=P3 / f"{name}.yaml"), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            self.assertIn("什么", lesson["title_zh"] if name == "P3-NUM-19" else "什么")
+            if name == "P3-NUM-19":
+                self.assertNotIn("甚么", lesson["title_zh"])
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+            takeaway = next(item for item in lesson["beats"] if item["id"] == "takeaway")
+            for cue in takeaway.get("cues") or []:
+                values = cue.get("values") or []
+                self.assertLessEqual(len(values), 4, name)
 
     def test_count_objects_validation_and_timing(self):
         good = {
@@ -5882,7 +6001,7 @@ class PackageFacadeTest(unittest.TestCase):
             [
                 "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
-                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "equal_groups",
+                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "equal_groups",
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
                 "shape_perp", "shape_distance", "shape_compass", "object_place",
@@ -5905,7 +6024,7 @@ class PackageFacadeTest(unittest.TestCase):
         expected = (
             "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
             "ordinal_row", "pair_counters", "part_whole", "number_blocks",
-            "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "equal_groups",
+            "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "equal_groups",
             "share_groups",
             "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
             "shape_perp", "shape_distance", "shape_compass", "object_place",

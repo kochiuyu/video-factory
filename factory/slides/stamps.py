@@ -3,11 +3,24 @@
 from __future__ import annotations
 
 import os
+import threading
 
 from pathlib import Path
 from cache import digest_obj
 
 LAYOUT_VERSION = "2026-11-04-reveal-steps-type-v1"
+
+# Documented face overrides. They join layout_flags only when the resolved
+# path differs from the no-override face, so a missing file keeps the stamp.
+_FONT_OVERRIDE_ENVS = (
+    "VF_FONT_LATIN",
+    "VF_FONT_LATIN_BOLD",
+    "VF_FONT_CJK",
+    "VF_FONT_CJK_BOLD",
+    "VF_FONT_CJK_EXTRA",
+    "VF_FONTSDIR",
+)
+_FONT_RESOLVE_LOCK = threading.Lock()
 
 # Colour and decoration keys that change painted pixels. They join a lesson
 # or beat stamp only when the theme differs from the resolved cuhk-navy defaults.
@@ -266,6 +279,57 @@ def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_s
     return digest_obj(payload)
 
 
+def _resolved_font_faces() -> dict[str, str]:
+    """Current Latin/CJK faces and fonts directory, after env overrides."""
+    from paths import (
+        cjk_bold,
+        cjk_regular,
+        extra_cjk,
+        fonts_dir,
+        latin_bold,
+        latin_regular,
+    )
+
+    return {
+        "font_latin": str(latin_regular() or ""),
+        "font_latin_bold": str(latin_bold() or ""),
+        "font_cjk": str(cjk_regular() or ""),
+        "font_cjk_bold": str(cjk_bold() or ""),
+        "font_cjk_extra": str(extra_cjk() or ""),
+        "fontsdir": str(fonts_dir() or ""),
+    }
+
+
+def _font_faces_without_overrides() -> dict[str, str]:
+    """Resolve faces as if VF_FONT_* and VF_FONTSDIR were unset."""
+    saved: dict[str, str] = {}
+    try:
+        for key in _FONT_OVERRIDE_ENVS:
+            if key in os.environ:
+                saved[key] = os.environ.pop(key)
+        return _resolved_font_faces()
+    finally:
+        os.environ.update(saved)
+
+
+def _font_override_flags() -> dict[str, str]:
+    """Resolved override paths that differ from the default faces.
+
+    Empty when no override is set, or when a missing/unusable override falls
+    back to the same path. Omitting the keys keeps the frozen cuhk-navy digest.
+    """
+    if not any(os.environ.get(key) for key in _FONT_OVERRIDE_ENVS):
+        return {}
+    with _FONT_RESOLVE_LOCK:
+        current = _resolved_font_faces()
+        baseline = _font_faces_without_overrides()
+    return {
+        key: path
+        for key, path in current.items()
+        if path != baseline.get(key)
+    }
+
+
 def layout_flags(theme=None) -> dict:
     """Env / theme switches that change pixels, so slide caches never mix them."""
     from slides.typography import typography_level
@@ -279,4 +343,5 @@ def layout_flags(theme=None) -> dict:
     }
     if t.get("focus_layout"):
         flags["focus_layout"] = True
+    flags.update(_font_override_flags())
     return flags

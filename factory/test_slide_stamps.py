@@ -1,8 +1,9 @@
-"""Slide stamps follow theme pixels, slide_style, and painted lesson source.
+"""Slide stamps follow theme pixels, slide_style, painted lesson source, and font overrides.
 
 The default cuhk-navy digest stays the historical payload so cached lessons
 are not repainted when nothing visual changed. A lesson with no source keeps
-the same beat stamps and staged reuse.
+the same beat stamps and staged reuse. VF_FONT_* overrides join the stamp
+only when the resolved face path actually changes.
 """
 
 from __future__ import annotations
@@ -38,6 +39,14 @@ from validate import load_lesson
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
 FIXTURE_STAMP = "b3001b527aa6d8d5f62f"
+_FONT_OVERRIDE_ENVS = (
+    "VF_FONT_LATIN",
+    "VF_FONT_LATIN_BOLD",
+    "VF_FONT_CJK",
+    "VF_FONT_CJK_BOLD",
+    "VF_FONT_CJK_EXTRA",
+    "VF_FONTSDIR",
+)
 
 
 def _beat() -> dict:
@@ -156,10 +165,31 @@ def _png_bytes(slide_dir: Path) -> dict[str, bytes]:
     return {path.name: path.read_bytes() for path in sorted(slide_dir.glob("*.png"))}
 
 
+def _pop_font_overrides() -> dict[str, str]:
+    saved: dict[str, str] = {}
+    for key in _FONT_OVERRIDE_ENVS:
+        if key in os.environ:
+            saved[key] = os.environ.pop(key)
+    return saved
+
+
+def _restore_font_overrides(saved: dict[str, str]) -> None:
+    for key in _FONT_OVERRIDE_ENVS:
+        os.environ.pop(key, None)
+    os.environ.update(saved)
+
+
+def _copy_font(src: str, dest: Path) -> Path:
+    dest.write_bytes(Path(src).read_bytes())
+    return dest
+
+
 class LessonStampLegacyDigest(unittest.TestCase):
     def test_default_cuhk_navy_matches_frozen_legacy_digest(self):
         os.environ.pop("VF_LEGACY_REVEAL", None)
         os.environ.pop("VF_TYPOGRAPHY", None)
+        saved_fonts = _pop_font_overrides()
+        self.addCleanup(_restore_font_overrides, saved_fonts)
         lesson = load_lesson(FIXTURE)
         loaded = load_theme("cuhk-navy")
         themes = (
@@ -712,6 +742,125 @@ class StageSlideLessonSource(unittest.TestCase):
                 self.assertNotEqual(stamped_at, 1_700_000_000, path.name)
             else:
                 self.assertEqual(stamped_at, 1_700_000_000, path.name)
+
+
+class LayoutFlagsFontOverrides(unittest.TestCase):
+    def setUp(self):
+        self._saved_fonts = _pop_font_overrides()
+        self.addCleanup(_restore_font_overrides, self._saved_fonts)
+        os.environ.pop("VF_LEGACY_REVEAL", None)
+        os.environ.pop("VF_TYPOGRAPHY", None)
+
+    def _stamps(self):
+        lesson = _lesson()
+        beat = lesson["beats"][0]
+        theme = load_theme("cuhk-navy")
+        return (
+            lesson_stamp(lesson, theme, "en", None, True),
+            beat_stamp(beat, "en", None, theme, 1),
+        )
+
+    def test_default_digest_matches_frozen_legacy_payload(self):
+        lesson = load_lesson(FIXTURE)
+        loaded = load_theme("cuhk-navy")
+        flags = layout_flags(loaded)
+        for key in (
+            "font_latin",
+            "font_latin_bold",
+            "font_cjk",
+            "font_cjk_bold",
+            "font_cjk_extra",
+            "fontsdir",
+        ):
+            self.assertNotIn(key, flags)
+        self.assertEqual(lesson_stamp(lesson, loaded, "en", None, True), FIXTURE_STAMP)
+        self.assertEqual(
+            lesson_stamp(lesson, loaded, "en", None, True),
+            _legacy_lesson_digest(lesson, loaded, "en", None, True),
+        )
+        beat = _beat()
+        self.assertEqual(
+            beat_stamp(beat, "en", None, loaded, 1),
+            _legacy_beat_digest(beat, "en", None, loaded, 1),
+        )
+
+    def test_each_usable_override_changes_lesson_and_beat_stamps(self):
+        from paths import cjk_regular, latin_bold, latin_regular
+
+        lesson_base, beat_base = self._stamps()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            latin = _copy_font(latin_regular(), root / "override-latin.ttf")
+            latin_b = _copy_font(latin_bold(), root / "override-latin-bold.ttf")
+            cjk = _copy_font(cjk_regular(), root / "override-cjk.ttf")
+            cjk_b = _copy_font(cjk_regular(), root / "override-cjk-bold.ttf")
+            extra = _copy_font(cjk_regular(), root / "override-cjk-extra.ttf")
+            fontsdir = root / "override-fonts"
+            fontsdir.mkdir()
+            cases = (
+                ("VF_FONT_LATIN", str(latin), "font_latin"),
+                ("VF_FONT_LATIN_BOLD", str(latin_b), "font_latin_bold"),
+                ("VF_FONT_CJK", str(cjk), "font_cjk"),
+                ("VF_FONT_CJK_BOLD", str(cjk_b), "font_cjk_bold"),
+                ("VF_FONT_CJK_EXTRA", str(extra), "font_cjk_extra"),
+                ("VF_FONTSDIR", str(fontsdir), "fontsdir"),
+            )
+            for env_key, value, flag_key in cases:
+                with self.subTest(env=env_key):
+                    os.environ[env_key] = value
+                    try:
+                        flags = layout_flags(load_theme("cuhk-navy"))
+                        self.assertIn(flag_key, flags)
+                        self.assertEqual(flags[flag_key], value)
+                        lesson_got, beat_got = self._stamps()
+                        self.assertNotEqual(lesson_got, lesson_base)
+                        self.assertNotEqual(beat_got, beat_base)
+                    finally:
+                        os.environ.pop(env_key, None)
+                    lesson_restored, beat_restored = self._stamps()
+                    self.assertEqual(lesson_restored, lesson_base)
+                    self.assertEqual(beat_restored, beat_base)
+                    self.assertEqual(lesson_restored, _legacy_lesson_digest(
+                        _lesson(), load_theme("cuhk-navy"), "en", None, True,
+                    ))
+
+    def test_missing_or_unusable_override_leaves_the_stamp_unchanged(self):
+        lesson_base, beat_base = self._stamps()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            junk = root / "not-a-font.ttf"
+            junk.write_text("not a font", encoding="utf-8")
+            missing = root / "missing.ttf"
+            missing_dir = root / "missing-fonts"
+            cases = (
+                ("VF_FONT_LATIN", str(missing)),
+                ("VF_FONT_LATIN", str(junk)),
+                ("VF_FONT_LATIN_BOLD", str(missing)),
+                ("VF_FONT_LATIN_BOLD", str(junk)),
+                ("VF_FONT_CJK", str(missing)),
+                ("VF_FONT_CJK_BOLD", str(missing)),
+                ("VF_FONT_CJK_EXTRA", str(missing)),
+                ("VF_FONTSDIR", str(missing_dir)),
+            )
+            for env_key, value in cases:
+                with self.subTest(env=env_key, value=Path(value).name):
+                    os.environ[env_key] = value
+                    try:
+                        flags = layout_flags(load_theme("cuhk-navy"))
+                        for key in (
+                            "font_latin",
+                            "font_latin_bold",
+                            "font_cjk",
+                            "font_cjk_bold",
+                            "font_cjk_extra",
+                            "fontsdir",
+                        ):
+                            self.assertNotIn(key, flags)
+                        lesson_got, beat_got = self._stamps()
+                        self.assertEqual(lesson_got, lesson_base)
+                        self.assertEqual(beat_got, beat_base)
+                    finally:
+                        os.environ.pop(env_key, None)
 
 
 if __name__ == "__main__":

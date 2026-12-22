@@ -26,6 +26,7 @@ from contact_sheet import (
     PORTRAIT_TILE_W,
     TILE_W,
     _ensure_slides,
+    collect_report_warnings,
     compose_sheet,
     extract_video_keyframe,
     find_cached_animated_mp4,
@@ -35,7 +36,14 @@ from contact_sheet import (
     sheet_layout_for_lesson,
     write_lesson_sheets,
 )
-from slides import LANDSCAPE_FLOORS, lesson_stamp, read_stamp, render_lesson_slides, write_stage_slides
+from slides import (
+    LANDSCAPE_FLOORS,
+    PORTRAIT_FLOORS,
+    lesson_stamp,
+    read_stamp,
+    render_lesson_slides,
+    write_stage_slides,
+)
 from theme import load_theme
 from validate import load_lesson
 
@@ -173,6 +181,38 @@ class ContactSheetHelpers(unittest.TestCase):
         self.assertEqual(row["floor"], 64)
         self.assertIsNone(parse_landscape_fit_warning("caption timing: fallback"))
 
+    def test_parse_portrait_fit_warning(self):
+        row = parse_landscape_fit_warning(
+            "portrait fit: beat=wide-title lang=en role=title size=40 below readable floor 52"
+        )
+        self.assertIsNotNone(row)
+        self.assertEqual(row["beat"], "wide-title")
+        self.assertEqual(row["lang"], "en")
+        self.assertEqual(row["role"], "title")
+        self.assertEqual(row["size"], 40)
+        self.assertEqual(row["floor"], 52)
+        self.assertEqual(
+            row["message"],
+            "portrait fit: beat=wide-title lang=en role=title size=40 below readable floor 52",
+        )
+
+    def test_collect_report_warnings_keeps_portrait_and_landscape(self):
+        landscape = "landscape fit: beat=define lang=en role=title size=48 below readable floor 64"
+        portrait = "portrait fit: beat=define lang=en role=title size=40 below readable floor 52"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reports = root / "reports"
+            reports.mkdir()
+            (reports / "run.json").write_text(json.dumps({
+                "items": [{
+                    "lesson_id": "SHEET-PORT",
+                    "source": "SHEET-PORT.yaml",
+                    "warnings": [portrait, landscape, "caption timing: fallback"],
+                }],
+            }), encoding="utf-8")
+            found = collect_report_warnings(root, "SHEET-PORT", "SHEET-PORT.yaml")
+            self.assertEqual(found, [portrait, landscape])
+
 
 class ContactSheetGeneration(unittest.TestCase):
     def test_sheet_from_rendered_slides_labels_beats_and_stages(self):
@@ -261,6 +301,46 @@ class ContactSheetGeneration(unittest.TestCase):
             finally:
                 image.close()
 
+    def test_portrait_fit_warning_highlights_tile_and_records_manifest(self):
+        lesson = _lesson()
+        lesson["id"] = "SHEET-PORT-FIT"
+        lesson["format"] = "9:16"
+        lesson["beats"][1]["title_en"] = LONG_TITLE
+        warning = (
+            f"portrait fit: beat=define lang=en role=title size=40 "
+            f"below readable floor {PORTRAIT_FLOORS['title']}"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "lessons" / lesson["id"]
+            _paint(lesson, out_dir / "slides" / "en")
+            reports = root / "reports"
+            reports.mkdir()
+            (reports / "run.json").write_text(json.dumps({
+                "items": [{
+                    "lesson_id": lesson["id"],
+                    "source": f"{lesson['id']}.yaml",
+                    "warnings": [warning],
+                }],
+            }), encoding="utf-8")
+            write_lesson_sheets(
+                lesson, out_dir, wanted_cells=["en"], match_titles=True, out_root=root,
+            )
+            payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            flagged = [tile for tile in payload["cells"]["en"]["tiles"] if tile["landscape_fit"]]
+            self.assertTrue(flagged, payload)
+            self.assertTrue(all(tile["beat"] == "define" for tile in flagged))
+            self.assertEqual(payload["landscape_fit_warnings"][0]["beat"], "define")
+            self.assertTrue(payload["landscape_fit_warnings"][0]["message"].startswith("portrait fit:"))
+            self.assertIn(warning, payload["cells"]["en"]["landscape_fit_warnings"])
+            image = _open_copy(out_dir / "contact-sheets" / "en.png")
+            try:
+                box = flagged[0]["box"]
+                pixel = image.getpixel((box[0] + 1, box[1] + 1))
+                self.assertEqual(pixel, FIT_BORDER)
+            finally:
+                image.close()
+
     def test_measure_fit_records_warning_without_a_prior_report(self):
         lesson = {
             "id": "FIT-WARN",
@@ -290,6 +370,53 @@ class ContactSheetGeneration(unittest.TestCase):
             self.assertTrue(any("beat=wide-title" in message and "role=title" in message for message in messages), messages)
             flagged = [tile for tile in payload["cells"]["en"]["tiles"] if tile["landscape_fit"]]
             self.assertTrue(flagged)
+
+    def test_measure_fit_records_portrait_warning_without_a_prior_report(self):
+        lesson = {
+            "id": "FIT-PORT",
+            "format": "9:16",
+            "title_en": "Fit",
+            "title_zh": "适配",
+            "beats": [{
+                "id": "wide-title",
+                "visual": "definition_card",
+                "seconds": 12,
+                "title_en": LONG_TITLE,
+                "title_zh": "均值",
+                "formula_en": "n = 1",
+                "formula_zh": "n = 1",
+                "en": "One line.",
+                "zh": "一行。",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "lessons" / lesson["id"]
+            write_lesson_sheets(
+                lesson, out_dir, wanted_cells=["en"], match_titles=True,
+                render=True, measure_fit=True, out_root=root,
+            )
+            payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            messages = [row["message"] for row in payload["landscape_fit_warnings"]]
+            self.assertTrue(
+                any(
+                    message.startswith("portrait fit:")
+                    and "beat=wide-title" in message
+                    and "role=title" in message
+                    for message in messages
+                ),
+                messages,
+            )
+            self.assertFalse(any(message.startswith("landscape fit:") for message in messages), messages)
+            flagged = [tile for tile in payload["cells"]["en"]["tiles"] if tile["landscape_fit"]]
+            self.assertTrue(flagged)
+            image = _open_copy(out_dir / "contact-sheets" / "en.png")
+            try:
+                box = flagged[0]["box"]
+                pixel = image.getpixel((box[0] + 1, box[1] + 1))
+                self.assertEqual(pixel, FIT_BORDER)
+            finally:
+                image.close()
 
     def test_animated_beat_uses_still_or_placeholder(self):
         lesson = _lesson()
@@ -882,6 +1009,39 @@ class ContactSheetSeriesIndex(unittest.TestCase):
             yaml_path = _write_yaml(yaml_only, first)
             contact_main([str(yaml_path), "--out", str(root / "single-out"), "--cells", "en", "--match-titles"])
             self.assertFalse((root / "single-out" / "index.json").exists())
+
+    def test_series_index_records_portrait_fit_warnings(self):
+        lesson = _lesson()
+        lesson["id"] = "SHEET-PORT-INDEX"
+        lesson["format"] = "9:16"
+        lesson["beats"][1]["title_en"] = LONG_TITLE
+        warning = (
+            f"portrait fit: beat=define lang=en role=title size=40 "
+            f"below readable floor {PORTRAIT_FLOORS['title']}"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            series = root / "series"
+            series.mkdir()
+            _write_yaml(series, lesson)
+            out_root = root / "out"
+            out_dir = out_root / "lessons" / lesson["id"]
+            _paint(lesson, out_dir / "slides" / "en")
+            reports = out_root / "reports"
+            reports.mkdir(parents=True)
+            (reports / "run.json").write_text(json.dumps({
+                "items": [{
+                    "lesson_id": lesson["id"],
+                    "source": f"{lesson['id']}.yaml",
+                    "warnings": [warning],
+                }],
+            }), encoding="utf-8")
+            contact_main([str(series), "--out", str(out_root), "--cells", "en", "--match-titles"])
+            payload = json.loads((out_root / "index.json").read_text(encoding="utf-8"))
+            row = payload["lessons"][0]
+            self.assertEqual(row["lesson_id"], lesson["id"])
+            self.assertEqual(row["fit_warnings"], [warning])
+            self.assertEqual(row["fit_warning_count"], 1)
 
 
 if __name__ == "__main__":

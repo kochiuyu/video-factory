@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 from scene_registry import label_lang
 
@@ -49,7 +50,7 @@ def prepare_fonts() -> tuple[str, str]:
     _FONTS = (latin, "Droid Sans Fallback" if "Droid Sans Fallback" in families else latin)
     package = sys.modules.get("anim")
     if package is not None:
-        package._FONTS = _FONTS
+        cast(Any, package)._FONTS = _FONTS
     return _FONTS
 
 

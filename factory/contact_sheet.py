@@ -87,7 +87,14 @@ FIT_RE = re.compile(
     r"role=(?P<role>\S+)\s+size=(?P<size>\d+)\s+below readable floor\s+(?P<floor>\d+)",
     re.IGNORECASE,
 )
-FIT_WARNING_PREFIXES = ("landscape fit:", "portrait fit:")
+FIT_WARNING_PREFIXES = (
+    "landscape fit:",
+    "portrait fit:",
+    "landscape overflow:",
+    "portrait overflow:",
+    "landscape caption:",
+    "portrait caption:",
+)
 HIDDEN_LESSON_DIRS = {"_inbox", "_attic", "_drafts"}
 
 

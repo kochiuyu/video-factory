@@ -143,7 +143,11 @@ def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
             cap = 84 if any(is_cjk(ch) for ch in primary) else SCALE["title"]
         f = fit_font(draw, primary, cap, max_w, bold=True, min_size=48, max_lines=1, role="title")
         size = int(getattr(f, "size", cap) or cap)
-        lines = (wrap(draw, primary, f, max_w, bold=True) or [sanitize(primary)])[:1]
+        wrapped = wrap(draw, primary, f, max_w, bold=True) or [sanitize(primary)]
+        lines = wrapped[:1]
+        if len(wrapped) > 1:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("title", "clipped", size)
         line_h = int(size * _line_factor(primary))
         band_h = max(132, 24 + line_h + bar_gap)
         sub_lines, sub_size = [], 0
@@ -151,11 +155,19 @@ def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
         main, sub = DUAL["title"]
         pf = fit_font(draw, primary, main, max_w, bold=True, min_size=40, max_lines=1, role="title")
         main = int(getattr(pf, "size", main) or main)
-        lines = (wrap(draw, primary, pf, max_w, bold=True) or [sanitize(primary)])[:1]
+        wrapped = wrap(draw, primary, pf, max_w, bold=True) or [sanitize(primary)]
+        lines = wrapped[:1]
+        if len(wrapped) > 1:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("title", "clipped", main)
         sub_cap = min(sub, int(main * 0.48))
         sf = fit_font(draw, secondary, sub_cap, max_w, bold=False, min_size=22, max_lines=1, role="title_sub")
         sub_size = int(getattr(sf, "size", sub_cap) or sub_cap)
-        sub_lines = (wrap(draw, secondary, sf, max_w, bold=False) or [sanitize(secondary)])[:1]
+        sub_wrapped = wrap(draw, secondary, sf, max_w, bold=False) or [sanitize(secondary)]
+        sub_lines = sub_wrapped[:1]
+        if len(sub_wrapped) > 1:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("title_sub", "clipped", sub_size)
         size = main
         line_h = int(main * _line_factor(primary))
         sub_h = int(sub_size * _line_factor(secondary))
@@ -208,7 +220,7 @@ def _title_card_top(block: int) -> int:
 def draw_focus_title(draw, title: str, theme: dict) -> int:
     """Compact heading. The accent stays above the teaching area."""
     left, top, right = 64, 48, W - 64
-    layout = _block_layout(draw, title, right - left, 148, 68, 38, 0.62, 2, 1)
+    layout = _block_layout(draw, title, right - left, 148, 68, 38, 0.62, 2, 1, role="title")
     bottom = top + 144
     if layout:
         _paint_block(draw, (left, top, right, bottom), layout, theme["navy"], theme["muted"], align="left")

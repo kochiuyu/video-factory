@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 
 from glyphs import scan_lesson
-from langs import beat_text, has_hk_speech, label_code, script_langs
+from langs import beat_text, has_hk_speech
 from youtube import load_series_links, youtube_errors, youtube_warnings
 
 # Lesson format tokens accepted by slides.spec.frame_spec_for_lesson and
@@ -560,22 +560,27 @@ def fit_check_warnings(
 ) -> list[str]:
     """Paint beat slides in memory and collect landscape / portrait fit warnings.
 
-    Never writes the lesson output directory, and never calls TTS, ffmpeg, or Manim.
+    Paints each mono script language and every bilingual pair those scripts can
+    form, including cells such as zh+en. Never writes the lesson output
+    directory, and never calls TTS, ffmpeg, or Manim. Warnings do not fail
+    validation.
     """
     from slides import capture_landscape_fit_warnings, render_beat, stage_plan
+    from slides.fit import fit_paint_targets
     from theme import load_theme
 
     paint_theme = theme if isinstance(theme, dict) else load_theme(theme_name)
-    codes = [label_code(lang) for lang in script_langs(lesson)]
     beats = [beat for beat in (lesson.get("beats") or []) if isinstance(beat, dict)]
     n = len(beats)
     found: list[str] = []
     with capture_landscape_fit_warnings() as captured:
-        for code in codes:
+        for code, second in fit_paint_targets(lesson):
             for i, beat in enumerate(beats, start=1):
                 if str(beat.get("visual") or "") == "animated":
                     continue
-                image = render_beat(beat, lesson, i, n, lang_labels=code, theme=paint_theme)
+                image = render_beat(
+                    beat, lesson, i, n, lang_labels=code, theme=paint_theme, second_lang=second,
+                )
                 _close_image(image)
                 seconds = beat.get("seconds")
                 dur = 20.0
@@ -586,7 +591,8 @@ def fit_check_warnings(
                     continue
                 for stage in plan:
                     staged = render_beat(
-                        beat, lesson, i, n, lang_labels=code, theme=paint_theme, stage=stage,
+                        beat, lesson, i, n, lang_labels=code, theme=paint_theme,
+                        stage=stage, second_lang=second,
                     )
                     _close_image(staged)
         found.extend(captured)

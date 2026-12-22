@@ -188,6 +188,7 @@ For each multiple-choice question:
 - [ ] Confirm the requested deliverables are present and nothing extra is embedded in the YAML.
 
 ## 15. Layout QA (warnings from validate.py / build.py)
+- [ ] **Painted fit.** `python factory/validate.py --fit-check <lesson.yaml>` paints mono script languages and bilingual cells such as `zh+en`. It reports `landscape fit` / `portrait fit` when a face is under the readable floor, `overflow` when text still exceeds the box after shrinking or lines are dropped, and `caption` when teaching pixels enter a raised caption chip. These lines are warnings. Validation still exits 0. The check stays offline: no TTS, ffmpeg, or Manim.
 - [ ] **Numbers → chart.** If both sides of a `two_column` carry numbers, use a chart. Examples: “Shop A 300 cups / Shop B 3,000 cups, SD 30 vs 150” → `ratio_bars` (`means: 300;3000`, `sds: 30;150`); “Small 40, Medium 280, Large 100 orders” → `freq_bars` (`counts: 40;280;100`); “five shops 280…420 cups, which is the middle?” → `rank_line`. Keep `two_column` for words vs words.
 - [ ] **Max hold.** No stage still stays > 20 s (build prints `warn: hold: …`; `VF_STRICT_HOLD=1` fails > 30 s). Split the long `s<n>_*` line.
 - [ ] **Caption orphans.** Build prints `warn: orphan: …` when a sentence ends on a 1–2 word / ≤3 character card. Target 0.

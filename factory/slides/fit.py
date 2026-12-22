@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 
 from contextlib import contextmanager
@@ -108,6 +109,27 @@ def _fit_language(role: str) -> str:
     return _SLIDE_LANG.get() or "?"
 
 
+def _fit_sink() -> list[str] | None:
+    sink = _FIT_SINK.get()
+    if sink is None and _FIT_SINK_STACK:
+        sink = _FIT_SINK_STACK[-1]
+    return sink
+
+
+def _append_fit_warning(message: str) -> None:
+    sink = _fit_sink()
+    if sink is None:
+        return
+    with _FIT_LOCK:
+        if message not in sink:
+            sink.append(message)
+
+
+def _fit_kind(noun: str) -> str:
+    frame = "portrait" if frame_is_portrait() else "landscape"
+    return f"{frame} {noun}"
+
+
 def _record_landscape_fit(role: str | None, size: int, lang: str | None = None) -> None:
     """Note a landscape face that is under its readable floor. The face is unchanged."""
     if not role:
@@ -116,20 +138,104 @@ def _record_landscape_fit(role: str | None, size: int, lang: str | None = None) 
     floor = floors.get(role)
     if floor is None or int(size) >= int(floor):
         return
-    sink = _FIT_SINK.get()
-    if sink is None and _FIT_SINK_STACK:
-        sink = _FIT_SINK_STACK[-1]
-    if sink is None:
+    if _fit_sink() is None:
         return
-    kind = "portrait fit" if frame_is_portrait() else "landscape fit"
     message = (
-        f"{kind}: beat={_SLIDE_BEAT.get() or '?'} "
+        f"{_fit_kind('fit')}: beat={_SLIDE_BEAT.get() or '?'} "
         f"lang={lang or _fit_language(role)} role={role} size={int(size)} "
         f"below readable floor {int(floor)}"
     )
-    with _FIT_LOCK:
-        if message not in sink:
-            sink.append(message)
+    _append_fit_warning(message)
+
+
+def _record_layout_overflow(
+    role: str | None,
+    reason: str,
+    size: int | None = None,
+    lang: str | None = None,
+) -> None:
+    """Note text that still overflows after shrinking, or lines that were dropped."""
+    if _fit_sink() is None:
+        return
+    role_name = role or "paint"
+    size_bit = f" size={int(size)}" if size is not None else ""
+    message = (
+        f"{_fit_kind('overflow')}: beat={_SLIDE_BEAT.get() or '?'} "
+        f"lang={lang or _fit_language(role_name)} role={role_name}{size_bit} "
+        f"reason={reason}"
+    )
+    _append_fit_warning(message)
+
+
+def fit_paint_targets(lesson) -> list[tuple[str, str | None]]:
+    """Mono script languages, then every bilingual pair those scripts can paint."""
+    from langs import label_code, script_langs
+
+    codes: list[str] = []
+    for lang in script_langs(lesson or {}):
+        code = label_code(lang)
+        if code not in codes:
+            codes.append(code)
+    targets: list[tuple[str, str | None]] = [(code, None) for code in codes]
+    for primary in codes:
+        for second in codes:
+            if second != primary:
+                targets.append((primary, second))
+    return targets
+
+
+def record_caption_collision(image) -> None:
+    """Warn when teaching pixels sit in the active caption chip's band.
+
+    Default landscape content ends at CONTENT_BOTTOM. Raising VF_CAPTION_SIZE
+    or VF_CAPTION_LINES lifts the caption chip into that band. The footer
+    below CONTENT_BOTTOM is ignored. Focus layout already keeps content clear.
+    """
+    if image is None or _fit_sink() is None:
+        return
+    from mux import CAPTION_SIZE_DEFAULT, caption_line_count, caption_safe_top
+    from slides.spec import CONTENT_BOTTOM, H, W, _FOCUS
+
+    raw_size = os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT) or CAPTION_SIZE_DEFAULT
+    try:
+        size = int(raw_size)
+    except (TypeError, ValueError):
+        size = int(CAPTION_SIZE_DEFAULT)
+    lines = caption_line_count()
+    safe = caption_safe_top(int(H), size=size, lines=lines)
+    limit = int(CONTENT_BOTTOM)
+    if safe >= limit:
+        return
+    rgb = image.convert("RGB")
+    try:
+        bg = rgb.getpixel((int(W) // 2, 8))
+        px = rgb.load()
+        if px is None:
+            return
+        width, height = rgb.size
+        hit = False
+        top = max(0, int(safe))
+        bottom = min(int(height), limit)
+        for yy in range(top, bottom):
+            for xx in range(28, width - 28, 2):
+                if px[xx, yy] != bg:
+                    hit = True
+                    break
+            if hit:
+                break
+        if not hit:
+            return
+        style = "focus" if _FOCUS.get() else "default"
+        message = (
+            f"{_fit_kind('caption')}: beat={_SLIDE_BEAT.get() or '?'} "
+            f"lang={_SLIDE_LANG.get() or '?'} role=caption "
+            f"content_bottom={limit} caption_safe_top={int(safe)} "
+            f"size={size} lines={lines} style={style} "
+            f"collides with caption area"
+        )
+        _append_fit_warning(message)
+    finally:
+        rgb.close()
 
 
 @contextmanager
@@ -161,6 +267,7 @@ def measure_landscape_fit(lesson, theme, code, second=None, durations=None, forc
             continue
         painted = slides.render_beat(beat, lesson, i, n, lang_labels=code, theme=theme, second_lang=second)
         try:
+            record_caption_collision(painted)
             if durations is None:
                 continue
             dur = float(durations[i - 1]) if i - 1 < len(durations) else float(beat.get("seconds") or 20)
@@ -173,6 +280,7 @@ def measure_landscape_fit(lesson, theme, code, second=None, durations=None, forc
                     stage=st, second_lang=second,
                 )
                 if staged is not None:
+                    record_caption_collision(staged)
                     staged.close()
         finally:
             if painted is not None:

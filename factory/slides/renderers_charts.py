@@ -7,14 +7,14 @@ import re
 
 from slides.spec import W
 from slides.typography import (
-    _block_layout,
-    _center,
+    _block_layout as _block_layout_raw,
+    _center as _center_raw,
     _paint_block,
-    _shared_layouts,
+    _shared_layouts as _shared_layouts_raw,
     _split_pair,
     draw_mixed,
     field2,
-    fit_font,
+    fit_font as _fit_font_raw,
     font_for,
     mixed_length,
 )
@@ -30,6 +30,37 @@ from slides.renderers_core import (
     _matrix_highlight,
     _paint_cell,
 )
+
+
+def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h=None, *, role="body"):
+    """Chart faces default to the body role so unroled shrinks stay measurable."""
+    return _fit_font_raw(
+        draw, text, size, max_w, bold, min_size, max_lines, max_h, role=role,
+    )
+
+
+def _center(draw, box, text, font, fill, bold: bool = True, *, role="body"):
+    return _center_raw(draw, box, text, font, fill, bold, role=role)
+
+
+def _block_layout(
+    draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_lines=3,
+    sub_max_lines=2, bold=True, _shrinking=False, *, role="body",
+):
+    return _block_layout_raw(
+        draw, text, max_w, max_h, cap, floor, sub_ratio, max_lines,
+        sub_max_lines, bold, _shrinking, role=role,
+    )
+
+
+def _shared_layouts(
+    draw, texts, max_w, max_h, cap, floor, sub_ratio, max_lines,
+    sub_max_lines=2, bold=True, role="body",
+):
+    return _shared_layouts_raw(
+        draw, texts, max_w, max_h, cap, floor, sub_ratio, max_lines,
+        sub_max_lines, bold, role=role,
+    )
 
 
 
@@ -51,12 +82,12 @@ def _axes(draw, box, theme, xlab, ylab) -> tuple[int, int, int, int]:
     draw.line([(ax0, ay0), (ax1, ay0)], fill=ink, width=3)
     draw.line([(ax0, ay0), (ax0, ay1)], fill=ink, width=3)
     if xlab:
-        xf = fit_font(draw, xlab, 22, ax1 - ax0, False, 16, 1)
-        _center(draw, (ax0, ay0 + 10, ax1, ay0 + 48), xlab, xf, theme["gold"], bold=False)
+        xf = fit_font(draw, xlab, 22, ax1 - ax0, False, 16, 1, role="caption")
+        _center(draw, (ax0, ay0 + 10, ax1, ay0 + 48), xlab, xf, theme["gold"], bold=False, role="caption")
     if ylab:
-        yf = fit_font(draw, ylab, 20, 200, False, 14, 2)
+        yf = fit_font(draw, ylab, 20, 200, False, 14, 2, role="caption")
         # vertical-ish label sitting left of the axis
-        _center(draw, (x0 + 8, ay1, ax0 - 8, ay0), ylab, yf, theme["gold"], bold=False)
+        _center(draw, (x0 + 8, ay1, ax0 - 8, ay0), ylab, yf, theme["gold"], bold=False, role="caption")
     return ax0, ay1, ax1, ay0
 
 
@@ -457,8 +488,8 @@ def render_dag(draw, beat, code, y, theme, stage=None, second=None) -> None:
             lf = fit_font(draw, lab, 26, 2 * r - 12, True, 16, 2, 2 * r - 16)
             _center(draw, (cx - r + 6, cy - r + 8, cx + r - 6, cy + r - 8), lab, lf, theme["navy"])
     if role and _show(stage, 3):
-        rf = fit_font(draw, role, 28, W - 220, True, 20, 1)
-        _center(draw, (100, box_y + box_h - 62, W - 100, box_y + box_h - 16), role, rf, theme["gold"])
+        rf = fit_font(draw, role, 28, W - 220, True, 20, 1, role="caption")
+        _center(draw, (100, box_y + box_h - 62, W - 100, box_y + box_h - 16), role, rf, theme["gold"], role="caption")
 
 
 def _mini_table(draw, beat, code, second, box, prefix, title_stem, rows, cols, stage, show_from, highlight, theme):
@@ -534,8 +565,8 @@ def render_pair(draw, beat, code, y, theme, stage=None, second=None) -> None:
     _mini_table(draw, beat, code, second, left_box, "l", "left", lrows, lcols, stage, 1, highlight, theme)
     _mini_table(draw, beat, code, second, right_box, "r", "right", rrows, rcols, stage, 2, highlight, theme)
     if footer and _show(stage, 3):
-        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1)
-        _center(draw, (100, box_y + box_h - 46, W - 100, box_y + box_h - 12), footer, ff, theme["gold"])
+        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1, role="caption")
+        _center(draw, (100, box_y + box_h - 46, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
 def _num_list(beat, key, default):
@@ -615,8 +646,8 @@ def render_pair_chart(draw, beat, code, y, theme, stage=None, second=None) -> No
             cf = fit_font(draw, cap, 22, x1 - x0 - 8, False, 16, 1)
             draw_mixed(draw, (x0, inner_bottom - 24), cap, int(getattr(cf, "size", 20) or 20), theme["gold"], False)
     if footer and _show(stage, 3):
-        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1)
-        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"])
+        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1, role="caption")
+        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
 def _pair_cloud(draw, box, points, fit, theme, show_line):
@@ -679,8 +710,8 @@ def render_pair_slope(draw, beat, code, y, theme, stage=None, second=None) -> No
         if show and points:
             _pair_cloud(draw, (x0, inner_top + 40, x1, inner_bottom - 8), points, fit, theme, _show(stage, 3) or stage in (None, 0))
     if footer and _show(stage, 3):
-        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1)
-        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"])
+        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1, role="caption")
+        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
 def _one_box(draw, cx, scale, theme, lo, q1, med, q3, hi, flag=None):
@@ -759,8 +790,8 @@ def render_pair_box(draw, beat, code, y, theme, stage=None, second=None) -> None
         tw = mixed_length(draw, name, 24, True)
         draw_mixed(draw, (1180 - tw / 2, bottom + 8), name, 24, theme["gold"], True)
     if footer and _show(stage, 3):
-        ff = fit_font(draw, footer, 24, W - 280, True, 18, 2)
-        _center(draw, (140, box_y + box_h - foot_band - 4, W - 140, box_y + box_h - 10), footer, ff, theme["gold"])
+        ff = fit_font(draw, footer, 24, W - 280, True, 18, 2, role="caption")
+        _center(draw, (140, box_y + box_h - foot_band - 4, W - 140, box_y + box_h - 10), footer, ff, theme["gold"], role="caption")
 
 
 def render_coin(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -790,8 +821,8 @@ def render_coin(draw, beat, code, y, theme, stage=None, second=None) -> None:
             _center(draw, box, label, fit_font(draw, label, 40, d - 48, True, 22, 2), ink)
         x += d + gap
     if footer and _show(stage, 3):
-        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1)
-        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"])
+        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1, role="caption")
+        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
 def render_mix(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -821,8 +852,8 @@ def render_mix(draw, beat, code, y, theme, stage=None, second=None) -> None:
         _center(draw, (ax0, cy + 130, mid - 16, cy + 186), left, fit_font(draw, left, 28, mid - ax0 - 40, True, 18, 1), theme["emerald"])
         _center(draw, (mid + 16, cy + 130, ax1, cy + 186), right, fit_font(draw, right, 28, ax1 - mid - 40, True, 18, 1), theme["bg"])
     if footer and _show(stage, 3):
-        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1)
-        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"])
+        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1, role="caption")
+        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
 def render_shrink(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -857,8 +888,8 @@ def render_shrink(draw, beat, code, y, theme, stage=None, second=None) -> None:
         draw.rectangle([ax0, cy - 14, end(pulled), cy + 14], fill=theme["emerald"])
         draw_mixed(draw, (end(pulled) + 12, cy + 20), str(beat.get("pulled") or int(pulled)), 22, theme["emerald"], True)
     if footer and _show(stage, 3):
-        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1)
-        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"])
+        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1, role="caption")
+        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
 def render_turns(draw, beat, code, y, theme, stage=None, second=None) -> None:
@@ -894,8 +925,8 @@ def render_turns(draw, beat, code, y, theme, stage=None, second=None) -> None:
         _center(draw, box, day, fit_font(draw, day, 36, chip_w - 24, True, 20, 1), ink)
         x += chip_w + gap
     if footer and _show(stage, 3):
-        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1)
-        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"])
+        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1, role="caption")
+        _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
 _RANK_SORTED = {"sorted", "sort", "asc", "ascending"}
@@ -1317,7 +1348,7 @@ def render_rank_line(draw, beat, code, y, theme, stage=None, second=None) -> Non
                 sl = _block_layout(draw, span_text, max(360, int(bx1 - bx0) - 20), th, 48, 22, 0.66, 1, 1)
                 _paint_block(draw, (bx0, by + tick + 12, bx1, by + tick + 12 + th), sl, theme["gold"], theme["bg"])
     if footer and _show(stage, 3):
-        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1)
+        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
         _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, theme["gold"], theme["bg"])
 
 
@@ -1361,8 +1392,8 @@ def render_redraw(draw, beat, code, y, theme, stage=None, second=None) -> None:
             lf = fit_font(draw, lab, 28, x1 - x0 - 36, True, 18, 1)
             _center(draw, (x0 + 12, ry, x1 - 20, ry + ch), lab, lf, ink)
     if footer and _show(stage, 3):
-        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1)
-        _center(draw, (100, box_y + box_h - 46, W - 100, box_y + box_h - 12), footer, ff, theme["gold"])
+        ff = fit_font(draw, footer, 26, W - 220, True, 18, 1, role="caption")
+        _center(draw, (100, box_y + box_h - 46, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
 
@@ -1572,7 +1603,7 @@ def render_freq_bars(draw, beat, code, y, theme, stage=None, second=None) -> Non
             draw.rounded_rectangle([x + 8, axis_y - 10, x + bar_w - 8, axis_y - 2], radius=6, fill=ink)
         x += bar_w + gap
     if footer and _show(stage, 3):
-        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1)
+        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
         _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, theme["gold"], theme["bg"])
 
 
@@ -1940,7 +1971,7 @@ def render_balance_line(draw, beat, code, y, theme, stage=None, second=None) -> 
         _center(draw, (mid - 20, py, mid + 20, py + panel_h), eq, ef, theme["bg"])
 
     if footer and _show(stage, 3):
-        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1)
+        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
         _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, theme["gold"], theme["bg"])
 
 
@@ -2259,7 +2290,7 @@ def render_box_line(draw, beat, code, y, theme, stage=None, second=None) -> None
         sl = _block_layout(draw, span_text, tw, span_band, 46, 22, 0.66, 1, 1)
         _paint_block(draw, (tx0, by + tick + 10, tx0 + tw, by + tick + 10 + span_band), sl, gold, theme["bg"])
     if footer and lit3:
-        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1)
+        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
         _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
 
 
@@ -2595,7 +2626,7 @@ def render_dev_bars(draw, beat, code, y, theme, stage=None, second=None) -> None
                 sf = fit_font(draw, sub, 30, int(slot - 16), True, 16, 1)
                 _center(draw, (cx - slot / 2 + 8, ly + label_band, cx + slot / 2 - 8, ly + label_band + sub_band), sub, sf, muted)
     if footer and _show(stage, 3):
-        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1)
+        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
         _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
 
 
@@ -2768,7 +2799,7 @@ def render_ratio_bars(draw, beat, code, y, theme, stage=None, second=None) -> No
             ll = _block_layout(draw, labels[i], int(slot * 0.9), label_band - 6, 36, 18, 0.7, 1, 1)
             _paint_block(draw, (cx - slot * 0.45, base + 10, cx + slot * 0.45, base + 10 + label_band), ll, theme["bg"], gold, valign="top")
     if footer and _show(stage, 3):
-        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1)
+        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
         _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
 
 
@@ -3017,7 +3048,7 @@ def render_quad_ruler(draw, beat, code, y, theme, stage=None, second=None) -> No
         _center(draw, (xx - 60, rail_y - 66, xx + 60, rail_y - 32), lab, lf, gold)
 
     if footer and _show(stage, 3):
-        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1)
+        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
         _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])
 
 
@@ -3184,5 +3215,5 @@ def render_quad_scatter(draw, beat, code, y, theme, stage=None, second=None) -> 
                 tx0 = plot_l + 4
             _center(draw, (tx0, ty0, tx0 + 110, ty1), pt, pf, gold if hot else white)
     if footer and _show(stage, 3):
-        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1)
+        fl = _block_layout(draw, footer, W - 240, foot - 24, 36, 20, 0.72, 1, 1, role="caption")
         _paint_block(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, gold, theme["bg"])

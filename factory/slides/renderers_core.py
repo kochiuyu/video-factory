@@ -255,7 +255,7 @@ def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> No
         if len(lines) >= 2 or sub:
             _paint_formula_lines(draw, box, lines, theme["bg"], sub_lines=sub, sub_fill=theme["gold"])
         else:
-            ff = fit_font(draw, body, 84, W - 220, True, 36, 4, max(80, inner_bottom - box_y - 80))
+            ff = fit_font(draw, body, 84, W - 220, True, 36, 4, max(80, inner_bottom - box_y - 80), role="formula")
             _center(draw, box, body, ff, theme["bg"], role="formula")
     if reveal and g_lay:
         draw.line([(160, inner_bottom), (W - 160, inner_bottom)], fill=theme["gold"], width=2)
@@ -518,13 +518,13 @@ def render_big_number(draw, beat, code, y, theme, stage=None, second=None) -> No
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
     tag = {"en": "KEY NUMBER", "zh": "关键数字", "zh_hk": "關鍵數字"}.get(code, "KEY NUMBER")
     _tag(draw, 108, box_y + 28, tag, theme)
-    nf = fit_font(draw, number or "", SCALE["number"], W - 240, True, 64, 1)
+    nf = fit_font(draw, number or "", SCALE["number"], W - 240, True, 64, 1, role="number")
     _center(draw, (100, box_y + 80, W - 100, box_y + box_h - 160), number or "", nf, theme["bg"], role="number")
     if unit:
-        uf = fit_font(draw, unit, SCALE["unit"], W - 240, True, 28, 1)
+        uf = fit_font(draw, unit, SCALE["unit"], W - 240, True, 28, 1, role="unit")
         _center(draw, (100, box_y + box_h - 150, W - 100, box_y + box_h - 90), unit, uf, theme["gold"], role="unit")
     if cap:
-        cf = fit_font(draw, cap, SCALE["caption"], W - 240, False, 24, 2)
+        cf = fit_font(draw, cap, SCALE["caption"], W - 240, False, 24, 2, role="caption")
         _center(draw, (100, box_y + box_h - 88, W - 100, box_y + box_h - 24), cap, cf, theme["white"], bold=False, role="caption")
 
 
@@ -609,7 +609,7 @@ def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
         gap = 28
         width = (W - 128 - 2 * gap) // 3
         fills = (theme["navy"], theme.get("panel") or theme["navy"], theme["emerald"])
-        fonts = [fit_font(draw, t, SCALE["claim"], width - 48, True, 28, 5, box_h - 60) if t else None for t in steps]
+        fonts = [fit_font(draw, t, SCALE["claim"], width - 48, True, 28, 5, box_h - 60, role="claim") if t else None for t in steps]
         for i, text in enumerate(steps):
             x0 = 64 + i * (width + gap)
             draw.rounded_rectangle([x0, box_y, x0 + width, box_y + box_h], radius=20, fill=fills[i % 3])
@@ -648,8 +648,8 @@ def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
         draw.rounded_rectangle([88, y0, W - 88, y0 + row_h], radius=16, fill=fill)
         badge = str(i + 1)
         draw.ellipse([100, y0 + row_h / 2 - bd, 100 + 2 * bd, y0 + row_h / 2 + bd], fill=theme["gold"] if fill != theme["gold"] else theme["navy"])
-        bf = fit_font(draw, badge, int(bd * 1.25), int(bd * 1.6), True, 20, 1)
-        _center(draw, (100, y0 + row_h / 2 - bd, 100 + 2 * bd, y0 + row_h / 2 + bd), badge, bf, theme["navy"] if fill != theme["gold"] else theme["gold"])
+        bf = fit_font(draw, badge, int(bd * 1.25), int(bd * 1.6), True, 20, 1, role="caption")
+        _center(draw, (100, y0 + row_h / 2 - bd, 100 + 2 * bd, y0 + row_h / 2 + bd), badge, bf, theme["navy"] if fill != theme["gold"] else theme["gold"], role="caption")
         if show and text:
             primary, secondary = _split_pair(text)
             ex_primary, ex_secondary = _split_pair(ex or "")
@@ -661,6 +661,15 @@ def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
             s_sz = max(20, int(base * 0.72))
             while secondary and s_sz > 18 and mixed_length(draw, secondary, s_sz, False) > max_w:
                 s_sz -= 2
+            if secondary:
+                from slides.spec import _SLIDE_SECOND, _SLIDE_LANG
+                _record_landscape_fit("caption", s_sz, lang=_SLIDE_SECOND.get() or _SLIDE_LANG.get() or "?")
+                if mixed_length(draw, secondary, s_sz, False) > max_w:
+                    from slides.fit import _record_layout_overflow
+                    _record_layout_overflow("caption", "width", s_sz, lang=_SLIDE_SECOND.get() or _SLIDE_LANG.get() or "?")
+            if mixed_length(draw, primary, p_sz, body_bold) > max_w:
+                from slides.fit import _record_layout_overflow
+                _record_layout_overflow("claim", "width", p_sz)
             e_sz = max(18, int(base * 0.55))
             p_lh = int(p_sz * (1.18 if any(is_cjk(c) for c in primary) else 1.06))
             block = p_lh
@@ -803,8 +812,8 @@ def render_payoff_matrix(draw, beat, code, y, theme, stage=None, second=None) ->
                     show = i == 0 and j == 0
             val = cells[i][j] or ""
             if show and val:
-                vf = fit_font(draw, val, 56, cw - 40, True, 28, 2, ch - 36)
-                _center(draw, (x0 + 16, y0 + 12, x0 + cw - 16, y0 + ch - 12), val, vf, ink)
+                vf = fit_font(draw, val, 56, cw - 40, True, 28, 2, ch - 36, role="claim")
+                _center(draw, (x0 + 16, y0 + 12, x0 + cw - 16, y0 + ch - 12), val, vf, ink, role="claim")
 
 
 def _grid_dims(beat: dict) -> tuple[int, int]:
@@ -883,14 +892,14 @@ def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> No
     for j, lab in enumerate(heads):
         x0 = grid_left + j * (cw + gutter)
         if lab:
-            hl = _block_layout(draw, lab, cw - 8, head_h - 8, 28 if rows < 4 else 24, 16, 0.78, 1, 1)
+            hl = _block_layout(draw, lab, cw - 8, head_h - 8, 28 if rows < 4 else 24, 16, 0.78, 1, 1, role="caption")
             _paint_block(draw, (x0, grid_top + 4, x0 + cw, grid_top + head_h - 4), hl, theme["gold"], theme["bg"], valign="top")
     for i in range(rows):
         lab = field2(beat, f"row{i + 1}", code, second) or ""
         y0 = grid_top + head_h + i * (ch + gutter)
         if lab:
-            lf = fit_font(draw, lab, 26, label_w - 40, True, 18, 2, ch - 16)
-            _center(draw, (80, y0, 64 + label_w - 16, y0 + ch), lab, lf, theme["bg"])
+            lf = fit_font(draw, lab, 26, label_w - 40, True, 18, 2, ch - 16, role="body")
+            _center(draw, (80, y0, 64 + label_w - 16, y0 + ch), lab, lf, theme["bg"], role="body")
         for j in range(cols):
             x0 = grid_left + j * (cw + gutter)
             key = f"c{i + 1}{j + 1}"
@@ -911,12 +920,12 @@ def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> No
     band_top = grid_bottom + 8
     band_bottom = box_y + box_h - 12
     if stamp and (stage in (None, 0) or _show(stage, 3)):
-        sf = fit_font(draw, stamp, 26, W - 220, True, 18, 1)
-        _center(draw, (100, band_top, W - 100, band_top + 32), stamp, sf, theme["gold"])
+        sf = fit_font(draw, stamp, 26, W - 220, True, 18, 1, role="caption")
+        _center(draw, (100, band_top, W - 100, band_top + 32), stamp, sf, theme["gold"], role="caption")
         band_top += 34
     if caption and (stage in (None, 0) or _show(stage, 1)):
-        ff = fit_font(draw, caption, 28, W - 220, True, 20, 2)
-        _center(draw, (100, band_top, W - 100, band_bottom), caption, ff, theme["gold"])
+        ff = fit_font(draw, caption, 28, W - 220, True, 20, 2, role="caption")
+        _center(draw, (100, band_top, W - 100, band_bottom), caption, ff, theme["gold"], role="caption")
 
 
 
@@ -999,12 +1008,12 @@ def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
     for j, lab in enumerate(heads):
         x0 = grid_left + j * (cw + gutter)
         p, s2 = _split_pair(lab)
-        pf = fit_font(draw, p, 32, cw - 8, True, 18, 1)
+        pf = fit_font(draw, p, 32, cw - 8, True, 18, 1, role="caption")
         psz = int(getattr(pf, "size", 32) or 32)
         tw = mixed_length(draw, p, psz, True)
         draw_mixed(draw, (x0 + max(0, (cw - tw) / 2), grid_top + 4), p, psz, theme["gold"], True)
         if s2:
-            sf = fit_font(draw, s2, 25, cw - 8, False, 16, 1)
+            sf = fit_font(draw, s2, 25, cw - 8, False, 16, 1, role="caption")
             ssz = int(getattr(sf, "size", 25) or 25)
             tw = mixed_length(draw, s2, ssz, False)
             draw_mixed(draw, (x0 + max(0, (cw - tw) / 2), grid_top + 8 + int(psz * 1.28)), s2, ssz, theme["bg"], False)
@@ -1012,7 +1021,7 @@ def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
         lab = row_labels[i]
         y0 = grid_top + head_h + i * (ch + gutter)
         if lab:
-            ll = _block_layout(draw, lab, label_w - 40, ch - 12, 36, 20, 0.72, 2)
+            ll = _block_layout(draw, lab, label_w - 40, ch - 12, 36, 20, 0.72, 2, role="body")
             _paint_block(draw, (84, y0, 64 + label_w - 12, y0 + ch), ll, theme["bg"], theme["gold"])
         for j in range(cols):
             x0 = grid_left + j * (cw + gutter)
@@ -1041,7 +1050,7 @@ def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
     else:
         foot_on = stage in (None, 0) or (reveal and stage not in (None, 0) and int(stage) > cols + 1) or (not reveal and _show(stage, 3))
     if footer and foot_on:
-        fl = _block_layout(draw, footer, W - 240, box_y + box_h - 12 - grid_bottom - 8, 38, 20, 0.66, 1, 1)
+        fl = _block_layout(draw, footer, W - 240, box_y + box_h - 12 - grid_bottom - 8, 38, 20, 0.66, 1, 1, role="caption")
         _paint_block(draw, (100, grid_bottom + 8, W - 100, box_y + box_h - 12), fl, theme["gold"], theme["bg"])
 
 
@@ -1085,5 +1094,5 @@ def _paint_cell(draw, box, val, theme, lit=False, fmt="", show=True):
         ink = theme["muted"]
     if fmt == "quiet" and not lit:
         ink = theme["muted"]
-    vf = fit_font(draw, val, 48, (x1 - x0) - 28, fmt != "quiet", 22, 2, (y1 - y0) - 24)
-    _center(draw, (x0 + 10, y0 + 8, x1 - 10, y1 - 8), val, vf, ink)
+    vf = fit_font(draw, val, 48, (x1 - x0) - 28, fmt != "quiet", 22, 2, (y1 - y0) - 24, role="claim")
+    _center(draw, (x0 + 10, y0 + 8, x1 - 10, y1 - 8), val, vf, ink, role="claim")

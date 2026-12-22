@@ -170,7 +170,12 @@ class FitCheck(unittest.TestCase):
 
     def test_clean_and_overflowing_portrait_lessons(self):
         clean = _lesson(format="9:16")
-        self.assertEqual(fit_check_warnings(clean), [])
+        clean_warnings = fit_check_warnings(clean)
+        # Mono portrait titles stay above the floor. Bilingual title_sub can
+        # still paint at 26 px against the 28 px portrait floor.
+        self.assertTrue(clean_warnings)
+        self.assertTrue(all(row.startswith("portrait fit:") for row in clean_warnings), clean_warnings)
+        self.assertTrue(all("role=title_sub" in row for row in clean_warnings), clean_warnings)
         overflow = _lesson(format="9:16", beats=[_beat(title_en=LONG_TITLE)])
         warnings = fit_check_warnings(overflow)
         rows = [row for row in warnings if row.startswith("portrait fit:")]

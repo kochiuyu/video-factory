@@ -38,6 +38,7 @@ from slides.spec import (
 )
 from slides.fit import (
     _record_landscape_fit,
+    _record_layout_overflow,
     _secondary_role,
 )
 
@@ -473,6 +474,23 @@ def _equations_fit(draw, text: str, size: int, max_w: int, bold: bool) -> bool:
     return True
 
 
+def _face_overflow_reasons(draw, text, font, max_w, bold, max_lines, max_h) -> list[str]:
+    size = int(getattr(font, "size", 32) or 32)
+    lines = wrap(draw, text, font, max_w, bold=bold) or ([text] if text else [])
+    widest = max((mixed_length(draw, ln, size, bold) for ln in lines), default=0)
+    tall = int(size * 1.18) * max(1, len(lines))
+    reasons: list[str] = []
+    if widest > max_w:
+        reasons.append("width")
+    if max_lines is not None and len(lines) > int(max_lines):
+        reasons.append("lines")
+    if max_h is not None and tall > max_h:
+        reasons.append("height")
+    if text and not _equations_fit(draw, text, size, max_w, bold):
+        reasons.append("equation")
+    return reasons
+
+
 def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h=None, *, role=None):
     text = sanitize(text or "")
     size = max(12, int(size))
@@ -480,7 +498,11 @@ def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h
     best = font_for(text, floor, bold=bold)
 
     def finish(font):
-        _record_landscape_fit(role, int(getattr(font, "size", size) or size))
+        drawn = int(getattr(font, "size", size) or size)
+        _record_landscape_fit(role, drawn)
+        reasons = _face_overflow_reasons(draw, text, font, max_w, bold, max_lines, max_h)
+        if reasons:
+            _record_layout_overflow(role, "+".join(reasons), drawn)
         return font
 
     while size >= floor:
@@ -536,44 +558,70 @@ def _center(draw, box, text, font, fill, bold: bool = True, *, role=None):
         line_h = int(size * 1.18)
         total = line_h * len(lines)
         ty = y0 + max(0, (box_h - total) / 2)
+        painted = 0
+        widest = 0.0
         for ln in lines:
             if ty + line_h > y1 + 4:
                 break
             tw = mixed_length(draw, ln, size, bold)
+            widest = max(widest, tw)
             draw_mixed(draw, (x0 + (max_w - tw) / 2, ty), ln, size, fill, bold)
             ty += line_h
+            painted += 1
+        if painted < len(lines):
+            _record_layout_overflow(role, "clipped", size)
+        elif widest > max_w:
+            _record_layout_overflow(role, "width", size)
+        elif total > box_h + 4:
+            _record_layout_overflow(role, "height", size)
         return
     given = int(getattr(font, "size", 24) or 24)
     # A bilingual line is capped at the claim pair. That cap is the designed
     # size, so a face that still fits there is not a shrink under the floor.
     main = min(given, DUAL["claim"][0])
     sub = max(18, min(DUAL["claim"][1], int(main * 0.72)))
-    p_font = fit_font(draw, primary, main, max_w, bold=True, min_size=24, max_lines=2)
+    second_role = _secondary_role(role)
+    p_font = fit_font(draw, primary, main, max_w, bold=True, min_size=24, max_lines=2, role=role)
     main_drawn = int(getattr(p_font, "size", main) or main)
     if main_drawn < main:
         _record_landscape_fit(role, main_drawn)
     main = main_drawn
     p_lines = wrap(draw, primary, p_font, max_w, bold=True) or [primary]
-    s_font = fit_font(draw, secondary, sub, max_w, bold=False, min_size=18, max_lines=2)
+    s_font = fit_font(draw, secondary, sub, max_w, bold=False, min_size=18, max_lines=2, role=second_role)
     sub_drawn = int(getattr(s_font, "size", sub) or sub)
+    second_lang = _SLIDE_SECOND.get() or _SLIDE_LANG.get() or "?"
     if sub_drawn < sub:
-        second_lang = _SLIDE_SECOND.get() or _SLIDE_LANG.get() or "?"
-        _record_landscape_fit(_secondary_role(role), sub_drawn, lang=second_lang)
+        _record_landscape_fit(second_role, sub_drawn, lang=second_lang)
     sub = sub_drawn
     s_lines = wrap(draw, secondary, s_font, max_w, bold=False) or [secondary]
     p_lh = int(main * max(1.12, _line_factor(primary) - 0.04))
-    block = p_lh * len(p_lines) + 10 + int(sub * 1.08) * len(s_lines)
+    s_lh = int(sub * 1.08)
+    block = p_lh * len(p_lines) + 10 + s_lh * len(s_lines)
     ty = y0 + max(0, (box_h - block) / 2)
+    widest = 0.0
+    overflow_clip = False
     for ln in p_lines:
+        if ty + p_lh > y1 + 4:
+            overflow_clip = True
         tw = mixed_length(draw, ln, main, True)
+        widest = max(widest, tw)
         draw_mixed(draw, (x0 + (max_w - tw) / 2, ty), ln, main, fill, True)
         ty += p_lh
     ty += 10
     gold = fill
     for ln in s_lines:
+        if ty + s_lh > y1 + 4:
+            overflow_clip = True
         tw = mixed_length(draw, ln, sub, False)
+        widest = max(widest, tw)
         draw_mixed(draw, (x0 + (max_w - tw) / 2, ty), ln, sub, gold, False)
-        ty += int(sub * 1.08)
+        ty += s_lh
+    if overflow_clip:
+        _record_layout_overflow(role, "clipped", main)
+    elif widest > max_w:
+        _record_layout_overflow(role, "width", main)
+    elif block > box_h + 4:
+        _record_layout_overflow(role, "height", main)
 
 
 def _line_factor(text: str) -> float:
@@ -640,6 +688,28 @@ def _block_layout(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_l
     def finish(lay):
         if not _shrinking:
             _record_landscape_fit(role, int(lay["size"]))
+            if lay.get("ssz"):
+                second_role = _secondary_role(role)
+                second_lang = None
+                if second_role:
+                    from slides.spec import _SLIDE_LANG as _lang, _SLIDE_SECOND as _second
+                    second_lang = _second.get() or _lang.get() or "?"
+                _record_landscape_fit(second_role or role, int(lay["ssz"]), lang=second_lang)
+            overflow = (
+                lay["w"] > max_w
+                or lay["h"] > max_h
+                or len(lay["p"]) > max_lines
+                or len(lay["s"]) > sub_max_lines
+            )
+            if overflow:
+                reasons = []
+                if lay["w"] > max_w:
+                    reasons.append("width")
+                if len(lay["p"]) > max_lines or len(lay["s"]) > sub_max_lines:
+                    reasons.append("lines")
+                if lay["h"] > max_h:
+                    reasons.append("height")
+                _record_layout_overflow(role, "+".join(reasons) or "box", int(lay["size"]))
         return lay
     while True:
         ssz = max(16, int(size * sub_ratio)) if secondary else 0
@@ -656,7 +726,7 @@ def _block_layout(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_l
             for alt in range(size - 2, lo - 1, -2):
                 a_ssz = max(16, int(alt * sub_ratio)) if secondary else 0
                 if _equations_fit(draw, primary, alt, max_w, bold) and (not secondary or _equations_fit(draw, secondary, a_ssz, max_w, False)):
-                    trial = _block_layout(draw, text, max_w, max_h, alt, alt, sub_ratio, max_lines, sub_max_lines, bold, _shrinking=True)
+                    trial = _block_layout(draw, text, max_w, max_h, alt, alt, sub_ratio, max_lines, sub_max_lines, bold, _shrinking=True, role=role)
                     if trial["w"] <= max_w and trial["h"] <= max_h:
                         return finish(trial)
                     break
@@ -667,7 +737,7 @@ def _block_layout(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_l
                 # one-word last line). Siblings then share the smaller size via min().
                 lo = max(floor, int(size * 0.82))
                 for alt in range(size - 2, lo - 1, -2):
-                    trial = _block_layout(draw, text, max_w, max_h, alt, alt, sub_ratio, len(p_lines) - 1, sub_max_lines, bold, _shrinking=True)
+                    trial = _block_layout(draw, text, max_w, max_h, alt, alt, sub_ratio, len(p_lines) - 1, sub_max_lines, bold, _shrinking=True, role=role)
                     if len(trial["p"]) < len(p_lines) and trial["w"] <= max_w and trial["h"] <= max_h:
                         return finish(trial)
             return finish(lay)
@@ -694,7 +764,8 @@ def _paint_block(draw, box, lay, fill, sub_fill=None, align="center", valign="ce
 def _shared_layouts(draw, texts, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines=2, bold=True, role=None):
     """Fit every text, then lay all of them out at the smallest fitted size so
     sibling panels share one type size."""
-    lays = [_block_layout(draw, t, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines, bold) if t else None for t in texts]
+    # Probe pass: do not record. The painted pass below records the shared size.
+    lays = [_block_layout(draw, t, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines, bold, _shrinking=True) if t else None for t in texts]
     sizes = [l["size"] for l in lays if l]
     if not sizes:
         return lays, 0

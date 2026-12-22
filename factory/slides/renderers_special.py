@@ -312,7 +312,7 @@ def render_module_close(draw, beat, lesson, code, theme, second=None) -> None:
     top = _big_title_block(draw, primary, secondary, theme, 160)
     if claim:
         _panel(draw, (64, top + 30, W - 64, top + 230), theme["navy"], theme)
-        cf = fit_font(draw, claim, 52, W - 180, True, 32, 3)
+        cf = fit_font(draw, claim, 52, W - 180, True, 32, 3, role="claim")
         _center(draw, (100, top + 50, W - 100, top + 210), claim, cf, theme["white"], role="claim")
         top += 250
     if nxt:
@@ -323,12 +323,12 @@ def render_module_close(draw, beat, lesson, code, theme, second=None) -> None:
         def _lab(t):
             return "" if not t else (f"{t}：" if any(is_cjk(c) for c in t) else f"{t}: ")
         head = _lab(lab_main)
-        nf = fit_font(draw, head + main, 32, W - 180, False, 22, 1)
+        nf = fit_font(draw, head + main, 32, W - 180, False, 22, 1, role="caption")
         nsz = int(getattr(nf, "size", 32) or 32)
         draw_mixed(draw, (80, yy), head + main, nsz, theme["muted"], False)
         if sub:
             sub_head = _lab(lab_sub)
-            sf = fit_font(draw, sub_head + sub, 26, W - 180, False, 20, 1)
+            sf = fit_font(draw, sub_head + sub, 26, W - 180, False, 20, 1, role="caption")
             ssz = int(getattr(sf, "size", 26) or 26)
             draw_mixed(draw, (80, yy + int(nsz * _line_factor(main)) + 8), sub_head + sub, ssz, theme["muted"], False)
 
@@ -413,8 +413,10 @@ def _whatis_split(text: str) -> tuple[str, str]:
     return primary, secondary
 
 
-def _fit_whatis_lines(draw, text: str, max_w: int, cap: int, floor: int, max_lines: int, bold: bool):
+def _fit_whatis_lines(draw, text: str, max_w: int, cap: int, floor: int, max_lines: int, bold: bool, *, role=None):
     """Largest size at or under cap. Does not shrink to reserve a second language."""
+    from slides.fit import _record_landscape_fit, _record_layout_overflow
+
     if not text:
         return cap, []
     size = int(cap)
@@ -423,9 +425,19 @@ def _fit_whatis_lines(draw, text: str, max_w: int, cap: int, floor: int, max_lin
         lines = _whatis_wrap(draw, text, size, max_w, bold) or [text]
         widest = max((_whatis_length(draw, ln, size, bold) for ln in lines), default=0)
         if len(lines) <= max_lines and widest <= max_w:
+            _record_landscape_fit(role, size)
             return size, lines
         size -= 2
     lines = _whatis_wrap(draw, text, floor, max_w, bold) or [text]
+    widest = max((_whatis_length(draw, ln, floor, bold) for ln in lines), default=0)
+    _record_landscape_fit(role, floor)
+    reasons = []
+    if widest > max_w:
+        reasons.append("width")
+    if len(lines) > max_lines:
+        reasons.append("lines")
+    if reasons:
+        _record_layout_overflow(role, "+".join(reasons), floor)
     return floor, lines
 
 
@@ -637,12 +649,12 @@ def _paint_whatis_label(draw, label: str, theme, x: int, y: int) -> int:
 def _paint_whatis_prose(draw, text: str, x, y, max_w, theme, cap, floor, max_lines, bold=True) -> int:
     """Navy prose. A second language, when present, sits under the primary at a smaller size."""
     primary, secondary = _whatis_split(text)
-    size, lines = _fit_whatis_lines(draw, primary, max_w, cap, floor, max_lines, bold)
+    size, lines = _fit_whatis_lines(draw, primary, max_w, cap, floor, max_lines, bold, role="body")
     y = _paint_whatis_lines(draw, lines, x, y, size, theme["navy"], bold)
     if secondary:
         y += max(16, int(size * 0.28))
         sub = max(32, int(size * 0.62))
-        sub_size, sub_lines = _fit_whatis_lines(draw, secondary, max_w, sub, 28, max_lines + 1, False)
+        sub_size, sub_lines = _fit_whatis_lines(draw, secondary, max_w, sub, 28, max_lines + 1, False, role="caption")
         y = _paint_whatis_lines(draw, sub_lines, x, y, sub_size, theme["navy"], False)
     return y
 
@@ -694,7 +706,7 @@ def _render_whatis_example(draw, beat, code, theme, second) -> None:
     if not stamp:
         return
     primary, secondary = _whatis_split(stamp)
-    size, lines = _fit_whatis_lines(draw, primary, max_w, 36, 28, 2, False)
+    size, lines = _fit_whatis_lines(draw, primary, max_w, 36, 28, 2, False, role="caption")
     block = int(size * 1.2) * max(1, len(lines))
     if secondary:
         block += int(size * 0.7) * 2
@@ -739,7 +751,7 @@ def _render_whatis_title(draw, beat, lesson, code, theme, second) -> None:
             _paint_centered_whatis(draw, other, theme, _gold_rule_bottom(draw, theme) + 36, 64)
         return
     max_w = W - 200
-    size, lines = _fit_whatis_lines(draw, title, max_w, SCALE["hook"], 88, 3, True)
+    size, lines = _fit_whatis_lines(draw, title, max_w, SCALE["hook"], 88, 3, True, role="hook")
     top = _title_card_top(int(size * 1.08) * max(1, len(lines)) + 36)
     for ln in lines:
         tw = _whatis_length(draw, ln, size, True)
@@ -846,7 +858,7 @@ def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
     if secondary:
         y += 6
         cap = 30 if any(is_cjk(ch) for ch in secondary) else 34
-        font = fit_font(draw, secondary, cap, max_w, bold=False, min_size=22, max_lines=2)
+        font = fit_font(draw, secondary, cap, max_w, bold=False, min_size=22, max_lines=2, role="title_sub")
         size = int(getattr(font, "size", cap) or cap)
         lines = (wrap(draw, secondary, font, max_w, False) or [sanitize(secondary)])[:2]
         line_h = int(size * _line_factor(secondary))
@@ -1013,6 +1025,7 @@ def render_beat(beat, lesson, index, n, lang_labels="en", theme=None, stage=None
     beat_token = lang_token = second_token = None
     frame_cm = use_frame(frame_spec_for_lesson(lesson))
     frame_cm.__enter__()
+    img = None
     try:
         if focus:
             theme = {**theme, "focus_layout": True, "blobs": False, "corner": False}
@@ -1067,6 +1080,9 @@ def render_beat(beat, lesson, index, n, lang_labels="en", theme=None, stage=None
             render_formula(draw, beat, code, y, theme, stage=None if not stage else stage, second=second)
         return img
     finally:
+        if img is not None:
+            from slides.fit import record_caption_collision
+            record_caption_collision(img)
         if second_token is not None:
             _SLIDE_SECOND.reset(second_token)
         if lang_token is not None:

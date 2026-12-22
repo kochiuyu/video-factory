@@ -1,0 +1,172 @@
+# P3-NUM-14. Mirrors MathQuiz path division / lesson p3-divisionremainders.
+# Official titles: "Remainders and a check" / "余数与验算" / "餘數與驗算".
+# 257 ÷ 6 = 42 remainder 5. Check 6 × 42 + 5 = 257. 41 remainder 11 is not finished.
+# Together: 79 ÷ 3 = 26 remainder 1; 326 ÷ 4 = 81 remainder 2.
+# https://github.com/kochiuyu/mathquiz p3-division-data.js (id p3-divisionremainders, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-14
+title_en: Remainders and a check
+title_zh: 余数与验算
+title_zh_hk: 餘數與驗算
+duration_target_s: 106
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Remainders and a check
+  title_zh: 余数与验算
+  title_zh_hk: 餘數與驗算
+  s1_en: What is 257 divided by 6?
+  s1_zh: 257除以6是多少？
+  s1_zh_hk: 257除以6係幾多呀？
+
+- id: two-fifty-seven
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 257
+  b: 6
+  seconds: 16
+  s1_en: Write 257 divided by 6. 2 hundreds is not enough for 6 groups.
+  s1_zh: 写出257除以6。2个百不够分给6组。
+  s1_zh_hk: 寫出257除以6。2個百唔夠分俾6組。
+  s2_en: 25 tens divided by 6 is 4. 1 ten is left. Write 4.
+  s2_zh: 25个十除以6是4。剩1个十。写4。
+  s2_zh_hk: 25個十除以6係4。剩1個十。寫4。
+  s3_en: Exchange 1 ten. 17 ones divided by 6 is 2 remainder 5. 257 divided by 6 is 42 remainder 5.
+  s3_zh: 把1个十换成10个一。17个一除以6是2余5。257除以6是42余5。
+  s3_zh_hk: 將1個十換成10個一。17個一除以6係2餘5。257除以6係42餘5。
+
+- id: check-257
+  visual: animated
+  scene: column_div
+  mode: check
+  a: 257
+  b: 6
+  seconds: 14
+  s1_en: 257 divided by 6 is 42 remainder 5.
+  s1_zh: 257除以6是42余5。
+  s1_zh_hk: 257除以6係42餘5。
+  s2_en: Check by multiplying. 6 times 42 is 252.
+  s2_zh: 用乘法验算。6乘42是252。
+  s2_zh_hk: 用乘法驗算。6乘42係252。
+  s3_en: 252 plus 5 is 257. The remainder 5 is smaller than 6.
+  s3_zh: 252加5是257。余数5小于6。
+  s3_zh_hk: 252加5係257。餘數5細過6。
+
+- id: not-finished
+  visual: animated
+  scene: column_div
+  mode: unfinished
+  a: 257
+  b: 6
+  q: 41
+  r: 11
+  seconds: 14
+  s1_en: 6 times 41 plus 11 is also 257.
+  s1_zh: 6乘41再加11也是257。
+  s1_zh_hk: 6乘41再加11都係257。
+  s2_en: But 11 is not smaller than 6. Each group can still get one more.
+  s2_zh: 但是11不小于6。每组还可以再分1个。
+  s2_zh_hk: 但係11唔細過6。每組仲可以再分1個。
+  s3_en: 41 remainder 11 is not finished. 42 remainder 5 is finished.
+  s3_zh: 41余11还没分完。42余5才是分完的。
+  s3_zh_hk: 41餘11仲未分完。42餘5先係分完。
+
+- id: seventy-nine
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 79
+  b: 3
+  seconds: 14
+  s1_en: What is 79 divided by 3?
+  s1_zh: 79除以3是多少？
+  s1_zh_hk: 79除以3係幾多呀？
+  s2_en: 7 tens divided by 3 is 2. 1 ten is left. Write 2.
+  s2_zh: 7个十除以3是2。剩1个十。写2。
+  s2_zh_hk: 7個十除以3係2。剩1個十。寫2。
+  s3_en: Exchange that ten. 19 ones divided by 3 is 6 remainder 1. 79 divided by 3 is 26 remainder 1.
+  s3_zh: 把这个十换掉。19个一除以3是6余1。79除以3是26余1。
+  s3_zh_hk: 將呢個十換走。19個一除以3係6餘1。79除以3係26餘1。
+
+- id: three-twenty-six
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 326
+  b: 4
+  seconds: 14
+  s1_en: What is 326 divided by 4?
+  s1_zh: 326除以4是多少？
+  s1_zh_hk: 326除以4係幾多呀？
+  s2_en: 3 hundreds is not enough. 32 tens divided by 4 is 8. Write 8.
+  s2_zh: 3个百不够分。32个十除以4是8。写8。
+  s2_zh_hk: 3個百唔夠分。32個十除以4係8。寫8。
+  s3_en: 6 ones divided by 4 is 1 remainder 2. 326 divided by 4 is 81 remainder 2.
+  s3_zh: 6个一除以4是1余2。326除以4是81余2。
+  s3_zh_hk: 6個一除以4係1餘2。326除以4係81餘2。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Divide, then check
+  title_zh: 先除，再验算
+  title_zh_hk: 先除，再驗算
+  step1_en: Write the quotient and remainder
+  step1_zh: 写出商和余数
+  step1_zh_hk: 寫出商同餘數
+  step2_en: Multiply back, then add the remainder
+  step2_zh: 乘回去，再加余数
+  step2_zh_hk: 乘返去，再加餘數
+  step3_en: The remainder must be smaller than 6
+  step3_zh: 余数必须小于6
+  step3_zh_hk: 餘數一定要細過6
+  s1_en: Share a new amount. Write the quotient and the remainder.
+  s1_zh: 平分一个新的数。写出商和余数。
+  s1_zh_hk: 平分一個新嘅數。寫出商同餘數。
+  s2_en: Multiply back and add the remainder.
+  s2_zh: 乘回去，再加上余数。
+  s2_zh_hk: 乘返去，再加埋餘數。
+  s3_en: Say why no more whole one can go to every group.
+  s3_zh: 说说为什么不能再给每组1个完整的一。
+  s3_zh_hk: 講下點解唔可以再俾每組1個完整嘅一。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Remainders and a check
+  title_zh: 余数与验算
+  title_zh_hk: 餘數與驗算
+  cues:
+  - kind: tiles
+    values: [257, 6, 42, 5]
+  - kind: tiles
+    values: [6, 42, 5, 257]
+  - kind: tiles
+    values: [41, 11]
+  - kind: tiles
+    values: [79, 26, 1, 326, 81, 2]
+    split: true
+  s1_en: 257 divided by 6 is 42 remainder 5. Each group gets 4 tens and 2 ones.
+  s1_zh: 257除以6是42余5。每组分到4个十和2个一。
+  s1_zh_hk: 257除以6係42餘5。每組分到4個十同2個一。
+  s2_en: "Check: 6 times 42 plus 5 is 257. The remainder is smaller than 6."
+  s2_zh: 验算：6乘42加5是257。余数小于6。
+  s2_zh_hk: 驗算：6乘42加5係257。餘數細過6。
+  s3_en: 41 remainder 11 is not finished. A matching total is not enough.
+  s3_zh: 41余11还没分完。只对上总数还不够。
+  s3_zh_hk: 41餘11仲未分完。只對上總數仲未夠。
+  s4_en: 79 divided by 3 is 26 remainder 1. 326 divided by 4 is 81 remainder 2.
+  s4_zh: 79除以3是26余1。326除以4是81余2。
+  s4_zh_hk: 79除以3係26餘1。326除以4係81餘2。

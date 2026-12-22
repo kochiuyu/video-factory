@@ -45,22 +45,25 @@ def cache_key(
     manim_version: str,
     marks: list | None = None,
 ) -> str:
-    return digest_obj(
-        {
-            "spec": spec,
-            "durations": [round(float(d), 3) for d in durations],
-            "marks": marks or [],
-            # Bump when a scene's motion changes but the spec does not, so a
-            # cached silent clip cannot keep an old hop.
-            "motion": 9,
-            # column_mul now finishes every product before the product sentence.
-            # Other scenes keep the same silent-clip key.
-            "column_finish": 1 if str(spec.get("scene") or "") == "column_mul" else 0,
-            "lang": label_lang(lang),
-            "frame": [int(frame[0]), int(frame[1])],
-            "manim": str(manim_version),
-        }
-    )
+    payload = {
+        "spec": spec,
+        "durations": [round(float(d), 3) for d in durations],
+        "marks": marks or [],
+        # Bump when a scene's motion changes but the spec does not, so a
+        # cached silent clip cannot keep an old hop.
+        "motion": 9,
+        # column_mul now finishes every product before the product sentence.
+        # Other scenes keep the same silent-clip key.
+        "column_finish": 1 if str(spec.get("scene") or "") == "column_mul" else 0,
+        "lang": label_lang(lang),
+        "frame": [int(frame[0]), int(frame[1])],
+        "manim": str(manim_version),
+    }
+    # column_div writes the finished quotient in the first move of the last
+    # step. Only that scene's silent-clip key changes.
+    if str(spec.get("scene") or "") == "column_div":
+        payload["column_div_finish"] = 1
+    return digest_obj(payload)
 
 
 def pages_for_animated(beat, text, dur, sub_lang, words, keep_units, frame_size=None):

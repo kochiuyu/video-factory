@@ -80,6 +80,7 @@ _REGISTER = {name: _NS[name] for name in (
     "PlaceSum",
     "ColumnCalc",
     "ColumnMul",
+    "ColumnDiv",
     "EqualGroups",
     "ShareGroups",
     "ShapeLine",
@@ -117,6 +118,7 @@ for _name in (
     "PlaceSum",
     "ColumnCalc",
     "ColumnMul",
+    "ColumnDiv",
     "EqualGroups",
     "ShareGroups",
     "ShapeLine",
@@ -162,6 +164,7 @@ globals()["scene_problems"] = api.scene_problems
 # objects, REGISTRY / SCENES order, keys, and labels stay unchanged.
 CoinRow = scenes_measure.CoinRow
 ColumnCalc = scenes_place.ColumnCalc
+ColumnDiv = scenes_place.ColumnDiv
 ColumnMul = scenes_place.ColumnMul
 CountObjects = scenes_count.CountObjects
 DEFAULT_TRACK_CUES = scenes_lesson.DEFAULT_TRACK_CUES
@@ -390,6 +393,7 @@ _unit_word = scenes_measure._unit_word
 _zero_problems = scenes_groups._zero_problems
 chain_plan = scenes_place.chain_plan
 column_calc_plan = scenes_place.column_calc_plan
+column_div_plan = scenes_place.column_div_plan
 column_mul_plan = scenes_place.column_mul_plan
 column_hop_script = scenes_place.column_hop_script
 count_event = scenes_groups.count_event
@@ -657,6 +661,7 @@ __all__ = [
     "_zero_problems",
     "chain_plan",
     "column_calc_plan",
+    "column_div_plan",
     "column_mul_plan",
     "column_hop_script",
     "count_event",

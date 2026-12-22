@@ -15,6 +15,7 @@ from cache import digest_obj, file_fingerprint
 from scene_registry import (
     column_calc_plan,
     column_hop_script,
+    column_div_plan,
     column_mul_plan,
     group_columns,
     label_lang,
@@ -114,6 +115,7 @@ __all__ = [
     "cjk_family",
     "column_calc_plan",
     "column_hop_script",
+    "column_div_plan",
     "column_mul_plan",
     "digest_obj",
     "file_fingerprint",

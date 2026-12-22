@@ -20,6 +20,7 @@ from manim import (
 from scene_registry import (
     column_calc_plan,
     column_hop_script,
+    column_div_plan,
     column_mul_plan,
     group_columns,
     messy_spots,
@@ -3818,4 +3819,421 @@ class ColumnMul(ColumnCalc):
                         moves.append(write_extra)
             self.spend_each(1 + place, moves)
             prev = product_box if place == last_place else box
+
+
+class ColumnDiv(ColumnCalc):
+    """Share by place, write a short-division quotient, check, or show an unfinished remainder."""
+
+    def construct(self):
+        labels = self.vf_labels
+        mode = str(labels.get("mode") or "column")
+        if mode == "check":
+            self._construct_check(labels)
+            return
+        if mode == "unfinished":
+            self._construct_unfinished(labels)
+            return
+        self._construct_div_columns(labels)
+
+    def _eq_row(self, tokens, step, accent=None):
+        accent = accent or set()
+        mobs = []
+        for index, token in enumerate(tokens):
+            color = GREEN if index in accent else NAVY
+            text = str(token)
+            if text in {"=", "+", "×", "÷", "−"}:
+                mobs.append(self._operator(text, step, 1.0, color))
+            else:
+                mobs.append(self._glyph(text, step, 1.0, color))
+        row = VGroup(*mobs)
+        ops = {"=", "+", "×", "÷", "−", ">"}
+        cursor = 0.0
+        for index, mob in enumerate(mobs):
+            if index:
+                prev = str(tokens[index - 1])
+                cur = str(tokens[index])
+                wordish = (prev not in ops and not prev.isdigit()) or (cur not in ops and not cur.isdigit())
+                cursor += step * (0.42 if wordish else 0.22)
+            mob.move_to([cursor + float(mob.width) / 2.0, 0, 0])
+            cursor += float(mob.width)
+        row.move_to([0, 0, 0])
+        row.vf_mobs = mobs
+        return row
+
+    def _wrap_label(self, text, step, scale, color, max_w):
+        text = str(text or "").strip()
+        if not text:
+            return self._glyph(" ", step, scale, color)
+        words = text.split()
+        if not words:
+            return self._glyph(text, step, scale, color)
+        lines = []
+        current = ""
+        for word in words:
+            trial = word if not current else current + " " + word
+            wide = float(self._glyph(trial, step, scale, color).width) > max_w
+            if wide and current:
+                lines.append(current)
+                current = word
+            else:
+                current = trial
+        if current:
+            lines.append(current)
+        if len(lines) == 1 and float(self._glyph(lines[0], step, scale, color).width) <= max_w:
+            return self._glyph(lines[0], step, scale, color)
+        mobs = [self._glyph(line, step, scale, color) for line in lines]
+        return VGroup(*mobs).arrange(DOWN, buff=step * 0.08)
+
+    def _div_fact(self, a, b, quotient, word, remainder, step, max_w):
+        tokens = [str(a), "÷", str(b), "=", str(quotient), word, str(remainder)]
+        row = self._eq_row(tokens, step, {4, 6})
+        if float(row.width) <= max_w:
+            row.vf_remainder = row.vf_mobs[6]
+            return row
+        top = self._eq_row([str(a), "÷", str(b), "=", str(quotient)], step, {4})
+        rem_word = self._glyph(str(word), step, 1.0, GREEN)
+        rem_digit = self._glyph(str(remainder), step, 1.0, GREEN)
+        bot = VGroup(rem_word, rem_digit).arrange(RIGHT, buff=step * 0.42)
+        block = VGroup(top, bot).arrange(DOWN, buff=step * 0.16)
+        block.vf_mobs = list(top.vf_mobs) + [rem_word, rem_digit]
+        block.vf_remainder = rem_digit
+        return block
+
+    def _construct_check(self, labels):
+        step = _ordinal_label_height()
+        a = int(labels.get("a") or 0)
+        b = int(labels.get("b") or 0)
+        plan = column_div_plan(a, b)
+        word = str(labels.get("remainder_word") or "remainder")
+        left, right, _bot, _top = _safe_limits()
+        max_w = (right - left) * 0.96
+        fact = self._div_fact(a, b, plan["quotient"], word, plan["remainder"], step, max_w)
+        times = self._eq_row(
+            [str(b), "×", str(plan["quotient"]), "=", str(plan["product"])],
+            step,
+            {4},
+        )
+        total = self._eq_row(
+            [str(plan["product"]), "+", str(plan["remainder"]), "=", str(plan["check"])],
+            step,
+            {4},
+        )
+        body = VGroup(fact, times, total)
+        body.arrange(DOWN, buff=step * 0.4)
+        title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+        title.next_to(body, UP, buff=0.26)
+        group = VGroup(title, body)
+        self._fit(group)
+        times.set_opacity(0)
+        total.set_opacity(0)
+        self.add(group)
+        self.vf_title = title
+        self.vf_grid = body
+        self.vf_fact = fact
+        self.vf_times = times
+        self.vf_total_eq = total
+        self.vf_total = int(plan["check"])
+        self.vf_answers = {0: fact.vf_mobs[4]}
+        self.vf_remainder = fact.vf_remainder
+        self.spend(0)
+        self.spend(1, times.animate.set_opacity(1))
+        self.spend_each(
+            2,
+            [
+                lambda: total.animate.set_opacity(1),
+                lambda: total.animate.set_opacity(1),
+                lambda: total.animate.set_opacity(1),
+                lambda: total.animate.set_opacity(1),
+            ],
+        )
+
+    def _construct_unfinished(self, labels):
+        step = _ordinal_label_height()
+        a = int(labels.get("a") or 0)
+        b = int(labels.get("b") or 0)
+        q = int(labels.get("q") or 0)
+        r = int(labels.get("r") or 0)
+        plan = column_div_plan(a, b)
+        word = str(labels.get("remainder_word") or "remainder")
+        claimed = self._eq_row(
+            [str(b), "×", str(q), "+", str(r), "=", str(a)],
+            step,
+            {6},
+        )
+        too_big = self._eq_row(
+            [str(r), ">", str(b)],
+            step,
+            {0},
+        )
+        left, right, _bot, _top = _safe_limits()
+        max_w = (right - left) * 0.96
+        finished = self._div_fact(a, b, plan["quotient"], word, plan["remainder"], step, max_w)
+        body = VGroup(claimed, too_big, finished)
+        body.arrange(DOWN, buff=step * 0.4)
+        title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+        title.next_to(body, UP, buff=0.26)
+        group = VGroup(title, body)
+        self._fit(group)
+        too_big.set_opacity(0)
+        finished.set_opacity(0)
+        self.add(group)
+        self.vf_title = title
+        self.vf_grid = body
+        self.vf_claimed = claimed
+        self.vf_too_big = too_big
+        self.vf_finished = finished
+        self.vf_total = int(plan["quotient"])
+        self.vf_answers = {0: finished.vf_mobs[4]}
+        self.vf_remainder = finished.vf_remainder
+        self.spend(0)
+        self.spend(1, too_big.animate.set_opacity(1))
+        # The finished quotient sentence is the last line. Write it at the
+        # start of that step, then hold, so the caption never sits over a
+        # pale or missing digit.
+        self.spend_each(
+            2,
+            [
+                lambda: finished.animate.set_opacity(1),
+                lambda: finished.animate.set_opacity(1),
+                lambda: finished.animate.set_opacity(1),
+                lambda: finished.animate.set_opacity(1),
+            ],
+        )
+
+    def _construct_div_columns(self, labels):
+        step = _ordinal_label_height()
+        a = int(labels.get("a") or 0)
+        b = int(labels.get("b") or 0)
+        plan = column_div_plan(a, b)
+        width = int(plan["width"])
+        mode = str(labels.get("mode") or "column")
+        widest = step * 0.7
+        for text in ("8", "0", *(labels.get("headers") or []), str(b), str(plan["remainder"])):
+            widest = max(widest, float(self._glyph(str(text), step, 1.0).width))
+        col = widest + step * 0.85
+        pitch = step * 1.58
+
+        def x_of(place):
+            return ((width - 1) / 2.0 - place) * col
+
+        header_names = list(labels.get("headers") or [])
+        by_place = {}
+        for index, place in enumerate(range(width - 1, -1, -1)):
+            by_place[place] = header_names[index] if index < len(header_names) else " "
+
+        header_y = 0.0
+        quot_y = -pitch
+        bar_y = -1.72 * pitch
+        top_y = -2.55 * pitch
+        left, right, _bot, _top = _safe_limits()
+        max_w = (right - left) * 0.96
+
+        headers = {}
+        for place in range(width):
+            mob = self._glyph(by_place[place], step, 1.0, self._HEADER)
+            mob.move_to([x_of(place), header_y, 0])
+            headers[place] = mob
+
+        top_digits = {}
+        for place in range(width):
+            digit = (a // 10 ** place) % 10
+            mob = self._glyph(str(digit), step, 1.0)
+            mob.move_to([x_of(place), top_y, 0])
+            top_digits[place] = mob
+
+        answers = {}
+        written = plan.get("written") or {}
+        for place in range(width):
+            digit = written.get(place)
+            if digit is None:
+                continue
+            mob = self._glyph(str(digit), step, 1.0, GREEN)
+            mob.move_to([x_of(place), quot_y, 0])
+            answers[place] = mob
+
+        divisor = self._glyph(str(b), step, 1.0)
+        left_x = x_of(width - 1) - widest / 2.0 - step * 1.15
+        divisor.move_to([left_x - step * 0.7, top_y, 0])
+        wall = Line(
+            [left_x, top_y + step * 0.72, 0],
+            [left_x, top_y - step * 0.72, 0],
+            color=NAVY,
+            stroke_width=5,
+        )
+        rule = Line(
+            [left_x, bar_y, 0],
+            [x_of(0) + widest / 2.0 + step * 0.22, bar_y, 0],
+            color=NAVY,
+            stroke_width=5,
+        )
+
+        word = str(labels.get("remainder_word") or "remainder")
+        rem_word = self._glyph(word, step, 0.92, GREEN)
+        rem_digit = self._glyph(str(plan["remainder"]), step, 1.0, GREEN)
+        rem_row = VGroup(rem_word, rem_digit).arrange(RIGHT, buff=step * 0.42)
+
+        notes = []
+        note_texts = list(labels.get("notes") or [])
+        written_steps = [step_info for step_info in plan["steps"] if step_info.get("write") is not None]
+        # Notes follow the written quotient places. A skipped leading place
+        # is folded into the first written place.
+        folded = []
+        pending = ""
+        note_i = 0
+        for step_info in plan["steps"]:
+            text = note_texts[note_i] if note_i < len(note_texts) else ""
+            note_i += 1
+            if step_info.get("write") is None:
+                pending = text
+                continue
+            if pending and text:
+                joiner = ". " if str(labels.get("remainder_word") or "") == "remainder" else "，"
+                if pending.endswith((".", "。", "，")):
+                    folded.append(pending + " " + text)
+                else:
+                    folded.append(pending + joiner + text)
+            else:
+                folded.append(text or pending)
+            pending = ""
+        if pending:
+            folded.append(pending)
+        for text in folded:
+            if str(text or "").strip():
+                notes.append(self._wrap_label(text, step, 0.92, GOLD, max_w))
+            else:
+                notes.append(None)
+
+        fact = self._div_fact(a, b, plan["quotient"], word, plan["remainder"], step, max_w)
+
+        columns = VGroup(
+            *headers.values(),
+            *answers.values(),
+            rule,
+            wall,
+            divisor,
+            *top_digits.values(),
+        )
+        rem_row.next_to(columns, DOWN, buff=step * 0.32)
+        rem_row.set_x(float(columns.get_center()[0]))
+
+        shown_notes = [note for note in notes if note is not None]
+        note_group = VGroup(*shown_notes) if shown_notes else None
+        if note_group is not None:
+            note_group.arrange(DOWN, buff=step * 0.12)
+            note_group.next_to(rem_row, DOWN, buff=step * 0.28)
+            note_group.set_x(0)
+            fact.next_to(note_group, DOWN, buff=step * 0.32)
+        else:
+            fact.next_to(rem_row, DOWN, buff=step * 0.32)
+        fact.set_x(0)
+
+        boxes = {}
+        for place, answer in answers.items():
+            members = [top_digits[place], answer]
+            box = SurroundingRectangle(VGroup(*members), color=GOLD, buff=step * 0.07, stroke_width=6)
+            box.set_fill(opacity=0)
+            boxes[place] = box
+
+        quot_box = SurroundingRectangle(VGroup(*answers.values()), color=GOLD, buff=step * 0.08, stroke_width=6)
+        quot_box.set_fill(opacity=0)
+
+        bits = (
+            list(headers.values())
+            + list(answers.values())
+            + [rule, wall, divisor, rem_row, fact, quot_box]
+            + ([note_group] if note_group is not None else [])
+            + list(top_digits.values())
+            + list(boxes.values())
+        )
+        grid = VGroup(*bits)
+        title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+        title.next_to(grid, UP, buff=0.24)
+        group = VGroup(title, grid)
+        self._fit(group)
+
+        for mob in list(answers.values()) + [rem_row, fact]:
+            mob.set_opacity(0)
+        for note in notes:
+            if note is not None:
+                note.set_opacity(0)
+        for box in boxes.values():
+            box.set_stroke(opacity=0)
+        quot_box.set_stroke(opacity=0)
+        self.add(group)
+        self.vf_title = title
+        self.vf_grid = grid
+        self.vf_headers = headers
+        self.vf_digits = top_digits
+        self.vf_answers = answers
+        self.vf_boxes = boxes
+        self.vf_quot_box = quot_box
+        self.vf_remainder = rem_digit
+        self.vf_rem_row = rem_row
+        self.vf_notes = notes
+        self.vf_fact = fact
+        self.vf_divisor = divisor
+        self.vf_total = int(plan["quotient"])
+        self.vf_width = width
+        self.vf_plan = plan
+        self.spend(0)
+
+        written_places = [step_info["place"] for step_info in written_steps]
+        last_place = written_places[-1] if written_places else 0
+        prev = None
+        for index, place in enumerate(written_places):
+            box = boxes[place]
+            answer = answers[place]
+            note = notes[index] if index < len(notes) else None
+            finishing = place == last_place
+            moves = []
+
+            def highlight(box=box, prev=prev):
+                anims = [box.animate.set_stroke(opacity=1)]
+                if prev is not None:
+                    anims.append(prev.animate.set_stroke(opacity=0))
+                return AnimationGroup(*anims)
+
+            if finishing:
+                # The finished-quotient sentence can start early in this step.
+                # Write the gold box, the last quotient digit, the remainder,
+                # the note, and the fact in the first move, then hold. Four
+                # equal moves put that write inside the first 25% of the step,
+                # before the caption names the finished quotient.
+                def highlight_and_write_finished(
+                    box=box, prev=prev, done=quot_box, answer=answer,
+                    rem=rem_row, fact=fact, note=note,
+                ):
+                    if prev is not None:
+                        prev.set_stroke(opacity=0)
+                    box.set_stroke(opacity=0)
+                    done.set_stroke(opacity=1)
+                    anims = [
+                        done.animate.set_stroke(opacity=1),
+                        answer.animate.set_opacity(1),
+                        rem.animate.set_opacity(1),
+                        fact.animate.set_opacity(1),
+                    ]
+                    if note is not None:
+                        anims.append(note.animate.set_opacity(1))
+                    return AnimationGroup(*anims)
+
+                def hold_finished(done=quot_box):
+                    return done.animate.set_stroke(opacity=1)
+
+                moves.append(highlight_and_write_finished)
+                moves.append(hold_finished)
+                moves.append(hold_finished)
+                moves.append(hold_finished)
+            else:
+                moves.append(highlight)
+
+                def write(answer=answer, note=note):
+                    anims = [answer.animate.set_opacity(1)]
+                    if note is not None:
+                        anims.append(note.animate.set_opacity(1))
+                    return AnimationGroup(*anims)
+
+                moves.append(write)
+            self.spend_each(1 + index, moves)
+            prev = quot_box if finishing else box
 

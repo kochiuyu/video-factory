@@ -1,0 +1,177 @@
+# P3-NUM-13. Mirrors MathQuiz path division / lesson p3-exchangequotient.
+# Official titles: "Exchange and keep zero places" / "交换并保留商的零位" / "交換並保留商的零位".
+# 72 ÷ 3 = 24. 432 ÷ 4 = 108, with 0 in the quotient tens place, not 18.
+# 156 ÷ 3: 1 hundred is not enough, so exchange to 15 tens. The quotient is 52.
+# Together: 78 ÷ 3 = 26 remainder 0; 615 ÷ 3 = 205 remainder 0.
+# https://github.com/kochiuyu/mathquiz p3-division-data.js (id p3-exchangequotient, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-13
+title_en: Exchange and keep zero places
+title_zh: 交换并保留商的零位
+title_zh_hk: 交換並保留商的零位
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Exchange and keep zero places
+  title_zh: 交换并保留商的零位
+  title_zh_hk: 交換並保留商的零位
+  s1_en: What is 72 divided by 3?
+  s1_zh: 72除以3是多少？
+  s1_zh_hk: 72除以3係幾多呀？
+
+- id: seventy-two
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 72
+  b: 3
+  seconds: 16
+  s1_en: Write 72 divided by 3. Start with the tens.
+  s1_zh: 写出72除以3。从十位开始。
+  s1_zh_hk: 寫出72除以3。由十位開始。
+  s2_en: 7 tens divided by 3 is 2 tens. 1 ten is left. Write 2.
+  s2_zh: 7个十除以3是2个十。剩1个十。写2。
+  s2_zh_hk: 7個十除以3係2個十。剩1個十。寫2。
+  s3_en: Exchange 1 ten for 10 ones. 12 ones divided by 3 is 4. 72 divided by 3 is 24 remainder 0.
+  s3_zh: 把1个十换成10个一。12个一除以3是4。72除以3是24余0。
+  s3_zh_hk: 將1個十換成10個一。12個一除以3係4。72除以3係24餘0。
+
+- id: four-thirty-two
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 432
+  b: 4
+  seconds: 18
+  s1_en: Write 432 divided by 4. Start with the hundreds.
+  s1_zh: 写出432除以4。从百位开始。
+  s1_zh_hk: 寫出432除以4。由百位開始。
+  s2_en: 4 hundreds divided by 4 is 1. Write 1.
+  s2_zh: 4个百除以4是1。写1。
+  s2_zh_hk: 4個百除以4係1。寫1。
+  s3_en: 3 tens cannot give each group a whole ten. Write 0 in the tens.
+  s3_zh: 3个十不够每组分到1个十。十位写0。
+  s3_zh_hk: 3個十唔夠每組分到1個十。十位寫0。
+  s4_en: Exchange 3 tens. 32 ones divided by 4 is 8. 432 divided by 4 is 108, not 18.
+  s4_zh: 把3个十换成30个一。32个一除以4是8。432除以4是108，不是18。
+  s4_zh_hk: 將3個十換成30個一。32個一除以4係8。432除以4係108，唔係18。
+
+- id: one-fifty-six
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 156
+  b: 3
+  seconds: 16
+  s1_en: What is 156 divided by 3? 1 hundred is not enough for 3 groups.
+  s1_zh: 156除以3是多少？1个百不够分给3组。
+  s1_zh_hk: 156除以3係幾多呀？1個百唔夠分俾3組。
+  s2_en: Exchange 1 hundred. 15 tens divided by 3 is 5. Write 5. The quotient starts at the tens.
+  s2_zh: 把1个百换成十。15个十除以3是5。写5。商从十位开始。
+  s2_zh_hk: 將1個百換成十。15個十除以3係5。寫5。商由十位開始。
+  s3_en: 6 ones divided by 3 is 2. 156 divided by 3 is 52 remainder 0. Keep every zero in a quotient.
+  s3_zh: 6个一除以3是2。156除以3是52余0。商里的零都要保留。
+  s3_zh_hk: 6個一除以3係2。156除以3係52餘0。商入面嘅零都要保留。
+
+- id: seventy-eight
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 78
+  b: 3
+  seconds: 14
+  s1_en: What is 78 divided by 3?
+  s1_zh: 78除以3是多少？
+  s1_zh_hk: 78除以3係幾多呀？
+  s2_en: 7 tens divided by 3 is 2. 1 ten is left. Write 2.
+  s2_zh: 7个十除以3是2。剩1个十。写2。
+  s2_zh_hk: 7個十除以3係2。剩1個十。寫2。
+  s3_en: Exchange that ten. 18 ones divided by 3 is 6. 78 divided by 3 is 26 remainder 0.
+  s3_zh: 把这个十换掉。18个一除以3是6。78除以3是26余0。
+  s3_zh_hk: 將呢個十換走。18個一除以3係6。78除以3係26餘0。
+
+- id: six-fifteen
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 615
+  b: 3
+  seconds: 18
+  s1_en: What is 615 divided by 3?
+  s1_zh: 615除以3是多少？
+  s1_zh_hk: 615除以3係幾多呀？
+  s2_en: 6 hundreds divided by 3 is 2. Write 2.
+  s2_zh: 6个百除以3是2。写2。
+  s2_zh_hk: 6個百除以3係2。寫2。
+  s3_en: 1 ten cannot give each group a whole ten. Write 0 in the tens.
+  s3_zh: 1个十不够每组分到1个十。十位写0。
+  s3_zh_hk: 1個十唔夠每組分到1個十。十位寫0。
+  s4_en: Exchange 1 ten. 15 ones divided by 3 is 5. 615 divided by 3 is 205 remainder 0.
+  s4_zh: 把1个十换成10个一。15个一除以3是5。615除以3是205余0。
+  s4_zh_hk: 將1個十換成10個一。15個一除以3係5。615除以3係205餘0。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Exchange, then keep the zero
+  title_zh: 先交换，再留下零
+  title_zh_hk: 先交換，再留低零
+  step1_en: Share 72 with place pieces
+  step1_zh: 用位值片平分72
+  step1_zh_hk: 用位值片平分72
+  step2_en: Exchange the leftover ten
+  step2_zh: 把剩下的十换掉
+  step2_zh_hk: 將剩低嘅十換走
+  step3_en: Write 108, and keep the 0
+  step3_zh: 写出108，留下0
+  step3_zh_hk: 寫出108，留低0
+  s1_en: Share 72 with place pieces. Show the exchange.
+  s1_zh: 用位值片平分72。做出交换。
+  s1_zh_hk: 用位值片平分72。做出交換。
+  s2_en: Then try 432 divided by 4.
+  s2_zh: 再试432除以4。
+  s2_zh_hk: 再試432除以4。
+  s3_en: Write 108. Explain why the tens place is 0.
+  s3_zh: 写出108。说说为什么十位是0。
+  s3_zh_hk: 寫出108。講下點解十位係0。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Exchange and keep zero places
+  title_zh: 交换并保留商的零位
+  title_zh_hk: 交換並保留商的零位
+  cues:
+  - kind: tiles
+    values: [72, 3, 24]
+  - kind: tiles
+    values: [432, 4, 108]
+  - kind: tiles
+    values: [156, 3, 52]
+  - kind: tiles
+    values: [78, 3, 26, 615, 3, 205]
+    split: true
+  s1_en: 72 divided by 3 is 24. Exchange the leftover ten into ones.
+  s1_zh: 72除以3是24。把剩下的十换成一。
+  s1_zh_hk: 72除以3係24。將剩低嘅十換成一。
+  s2_en: 432 divided by 4 is 108, not 18. Keep the 0 in the tens.
+  s2_zh: 432除以4是108，不是18。十位的0要保留。
+  s2_zh_hk: 432除以4係108，唔係18。十位嘅0要保留。
+  s3_en: 156 divided by 3 is 52. The quotient starts at the tens.
+  s3_zh: 156除以3是52。商从十位开始。
+  s3_zh_hk: 156除以3係52。商由十位開始。
+  s4_en: 78 divided by 3 is 26 remainder 0. 615 divided by 3 is 205 remainder 0.
+  s4_zh: 78除以3是26余0。615除以3是205余0。
+  s4_zh_hk: 78除以3係26餘0。615除以3係205餘0。

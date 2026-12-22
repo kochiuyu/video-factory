@@ -17,6 +17,7 @@ from scene_registry import (
     takeaway_cue_picture,
     column_calc_plan,
     column_hop_script,
+    column_div_plan,
     column_mul_plan,
     chain_plan,
     scene_spec,
@@ -3168,6 +3169,165 @@ class SceneRegistryTest(unittest.TestCase):
             self.assertGreater(written.get("box", 0), 0.8, (product_a, product_b))
             for opacity in written.get("places") or []:
                 self.assertLess(opacity, 0.1, (product_a, product_b))
+
+    def test_column_div_share_exchange_zero_and_remainder(self):
+        """Share, exchange, a zero quotient place, and a remainder stay readable."""
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.", "s4_en": "Four.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。", "s4_zh": "四。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。", "s4_zh_hk": "四。",
+        }
+
+        def beat(**extra):
+            row = {"visual": "animated", "scene": "column_div"}
+            row.update(extra)
+            n = step_count(row)
+            for key, value in spoken.items():
+                if int(key[1]) <= n:
+                    row[key] = value
+            return row
+
+        self.assertEqual(column_div_plan(68, 2)["quotient"], 34)
+        self.assertEqual(column_div_plan(72, 3)["quotient"], 24)
+        self.assertEqual(column_div_plan(432, 4)["written"][1], 0)
+        self.assertEqual(column_div_plan(257, 6)["remainder"], 5)
+        self.assertEqual(scene_problems(beat(mode="column", a=68, b=2)), [])
+        self.assertIn(
+            "share_groups mode must be share or group.",
+            scene_problems({
+                "visual": "animated", "scene": "share_groups", "mode": "column", "part": "fair",
+                "n": 12, "d": 3,
+                "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+                "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            }),
+        )
+
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render(row, w, h, lang="en"):
+            spec = scene_spec(row, lang)
+            scene = _make_scene(spec, [0.3] * step_count(row))
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def inside(scene, w, h, label):
+            fw = 8.0 * w / h
+            fh = 8.0
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            for mob in scene.mobjects:
+                self.assertGreaterEqual(float(mob.get_left()[0]), -fw / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_right()[0]), fw / 2 + 0.05, label)
+                self.assertGreaterEqual(float(mob.get_bottom()[1]), -fh / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_top()[1]), fh / 2 + 0.05, label)
+            if getattr(scene, "vf_title", None) is not None:
+                self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1, label)
+            for digit in (getattr(scene, "vf_answers", {}) or {}).values():
+                self.assertGreaterEqual(float(digit.height) * unit, floor - 1, label)
+            rem = getattr(scene, "vf_remainder", None)
+            if rem is not None:
+                self.assertGreaterEqual(float(rem.height) * unit, floor - 1, label)
+
+        samples = [
+            ("share", beat(mode="share", a=68, b=2)),
+            ("column68", beat(mode="column", a=68, b=2)),
+            ("exchange", beat(mode="column", a=72, b=3)),
+            ("zero", beat(mode="column", a=432, b=4)),
+            ("lead", beat(mode="column", a=156, b=3)),
+            ("remain", beat(mode="column", a=257, b=6)),
+            ("check", beat(mode="check", a=257, b=6)),
+            ("unfinished", beat(mode="unfinished", a=257, b=6, q=41, r=11)),
+            ("zh", beat(mode="column", a=432, b=4)),
+        ]
+        for name, row in samples:
+            lang = "zh" if name == "zh" else "en"
+            wide = render(row, 1920, 1080, lang)
+            inside(wide, 1920, 1080, name + " 16:9")
+            tall = render(row, 1080, 1920, lang)
+            inside(tall, 1080, 1920, name + " 9:16")
+
+        zero = render(beat(mode="column", a=432, b=4), 1920, 1080)
+        self.assertEqual(zero.vf_total, 108)
+        self.assertEqual(str(zero.vf_answers[1].text), "0")
+        remain = render(beat(mode="column", a=257, b=6), 1080, 1920)
+        self.assertEqual(remain.vf_total, 42)
+        self.assertEqual(str(remain.vf_remainder.text), "5")
+
+        def ready_digits(scene):
+            answers = getattr(scene, "vf_answers", {}) or {}
+            if not answers:
+                return False
+            if not all(float(digit.get_fill_opacity()) > 0.8 for digit in answers.values()):
+                return False
+            rem = getattr(scene, "vf_remainder", None)
+            if rem is not None and float(rem.get_fill_opacity()) <= 0.8:
+                return False
+            return True
+
+        for a, b in ((68, 2), (72, 3), (432, 4), (156, 3), (257, 6), (615, 3), (79, 3), (326, 4)):
+            row = beat(mode="column", a=a, b=b)
+            spec = scene_spec(row, "en")
+            scene = _make_scene(spec, [8.0] * step_count(row))
+            written = {"plays": 0, "ready": False}
+            original_play = scene.play
+            original_spend = scene.spend_each
+
+            def watch_spend(index, moves, original_spend=original_spend, written=written, row=row):
+                written["last"] = index == step_count(row) - 1
+                written["plays"] = 0
+                return original_spend(index, moves)
+
+            def watch_play(*args, original_play=original_play, scene=scene, written=written, **kwargs):
+                result = original_play(*args, **kwargs)
+                if written.get("last"):
+                    written["plays"] += 1
+                    if written["plays"] == 1:
+                        written["ready"] = ready_digits(scene)
+                        fact = getattr(scene, "vf_fact", None)
+                        written["fact"] = fact is None or float(fact.get_fill_opacity()) > 0.8
+                        rem_row = getattr(scene, "vf_rem_row", None)
+                        written["rem_row"] = rem_row is None or float(rem_row.get_fill_opacity()) > 0.8
+                        written["box"] = float(scene.vf_quot_box.get_stroke_opacity())
+                return result
+
+            scene.spend_each = watch_spend
+            scene.play = watch_play
+            with tempconfig({
+                "pixel_width": 1920,
+                "pixel_height": 1080,
+                "frame_width": 8.0 * 1920 / 1080,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            self.assertTrue(written.get("ready"), (a, b))
+            self.assertTrue(written.get("fact"), (a, b))
+            self.assertTrue(written.get("rem_row"), (a, b))
+            self.assertGreater(written.get("box", 0), 0.8, (a, b))
+            for digit in scene.vf_answers.values():
+                self.assertGreater(float(digit.get_fill_opacity()), 0.8, (a, b))
+            self.assertGreater(float(scene.vf_remainder.get_fill_opacity()), 0.8, (a, b))
 
     def test_p3_multiply_takeaway_chips_keep_one_size(self):
         """P3-NUM-08's last takeaway row keeps the same chip size as the rows above."""

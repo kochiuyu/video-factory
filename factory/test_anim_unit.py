@@ -45,6 +45,7 @@ from scene_registry import (
     minute_face_words,
     day_part_words,
     column_hop_script,
+    column_div_plan,
     column_mul_plan,
     scene_spec,
     ordinal_columns,
@@ -358,6 +359,15 @@ class AnimatedTimingTest(unittest.TestCase):
             cache_key(spec, [1, 1, 1], "en", (1920, 1080), "0.19.2"),
             base,
         )
+        div = {"scene": "column_div", "mode": "column", "a": 156, "b": 3, "lang": "en"}
+        self.assertNotEqual(
+            cache_key(div, [1, 1, 1], "en", (1920, 1080), "0.19.2"),
+            cache_key(dict(div, a=72), [1, 1, 1], "en", (1920, 1080), "0.19.2"),
+        )
+        self.assertEqual(
+            cache_key(column, [1, 1, 1], "en", (1920, 1080), "0.19.2"),
+            column_key,
+        )
 
     def test_takeaway_breaks_only_at_punctuation_or_spaces(self):
         from anim import takeaway_pieces
@@ -523,7 +533,7 @@ class SceneRegistryTest(unittest.TestCase):
             [
                 "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
-                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "equal_groups",
+                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "equal_groups",
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
                 "shape_perp", "shape_distance", "shape_compass", "object_place",
@@ -1649,6 +1659,159 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(column_mul_plan(300, 3)["product"], 900)
         self.assertEqual(column_mul_plan(297, 3)["product"], 891)
         self.assertEqual(column_mul_plan(412, 2)["product"], 824)
+
+    def test_column_div_and_p3_division_lessons(self):
+        share = column_div_plan(68, 2)
+        self.assertEqual(share["quotient"], 34)
+        self.assertEqual(share["remainder"], 0)
+        self.assertTrue(share["share_ok"])
+        self.assertEqual([row["write"] for row in share["steps"]], [3, 4])
+        exchange = column_div_plan(72, 3)
+        self.assertEqual(exchange["quotient"], 24)
+        self.assertEqual(exchange["steps"][0]["left"], 1)
+        self.assertEqual(exchange["steps"][1]["current"], 12)
+        zero = column_div_plan(432, 4)
+        self.assertEqual(zero["quotient"], 108)
+        self.assertEqual(zero["written"][1], 0)
+        self.assertEqual(zero["quot_digits"], 3)
+        lead = column_div_plan(156, 3)
+        self.assertEqual(lead["quotient"], 52)
+        self.assertIsNone(lead["written"][2])
+        rem = column_div_plan(257, 6)
+        self.assertEqual(rem["quotient"], 42)
+        self.assertEqual(rem["remainder"], 5)
+        self.assertEqual(rem["product"], 252)
+        self.assertEqual(rem["check"], 257)
+        self.assertEqual(column_div_plan(84, 2)["quotient"], 42)
+        self.assertEqual(column_div_plan(96, 3)["quotient"], 32)
+        self.assertEqual(column_div_plan(78, 3)["quotient"], 26)
+        self.assertEqual(column_div_plan(615, 3)["quotient"], 205)
+        self.assertEqual(column_div_plan(615, 3)["written"][1], 0)
+        self.assertEqual(column_div_plan(79, 3)["remainder"], 1)
+        self.assertEqual(column_div_plan(326, 4)["quotient"], 81)
+        self.assertEqual(column_div_plan(326, 4)["remainder"], 2)
+
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.", "s4_en": "Four.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。", "s4_zh": "四。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。", "s4_zh_hk": "四。",
+        }
+
+        def beat(**extra):
+            row = {"visual": "animated", "scene": "column_div"}
+            row.update(extra)
+            n = step_count(row)
+            for key, value in spoken.items():
+                if int(key[1]) <= n:
+                    row[key] = value
+            return row
+
+        self.assertEqual(scene_problems(beat(mode="share", a=68, b=2)), [])
+        self.assertEqual(step_count(beat(mode="share", a=68, b=2)), 3)
+        self.assertEqual(step_count(beat(mode="column", a=72, b=3)), 3)
+        self.assertEqual(step_count(beat(mode="column", a=432, b=4)), 4)
+        self.assertEqual(step_count(beat(mode="column", a=156, b=3)), 3)
+        self.assertEqual(step_count(beat(mode="column", a=257, b=6)), 3)
+        self.assertEqual(labels_for(beat(mode="column", a=432, b=4), "en")["headers"], ["H", "T", "O"])
+        self.assertEqual(labels_for(beat(mode="column", a=68, b=2), "zh")["headers"], ["十", "个"])
+        self.assertEqual(labels_for(beat(mode="share", a=68, b=2), "zh_hk")["title"], "平分十和個")
+        self.assertIn("column_div mode must be share, column, check, or unfinished.", scene_problems(beat(mode="times", a=68, b=2)))
+        self.assertIn("column_div needs a from 10 to 999.", scene_problems(beat(mode="column", a=4, b=3)))
+        self.assertIn("column_div needs b from 1 to 9.", scene_problems(beat(mode="column", a=68, b=12)))
+        self.assertIn("column_div share needs every place to divide with no leftover.", scene_problems(beat(mode="share", a=72, b=3)))
+        self.assertIn("column_div unfinished needs a remainder that is not smaller than b.", scene_problems(beat(mode="unfinished", a=257, b=6, q=42, r=5)))
+        self.assertEqual(scene_problems(beat(mode="unfinished", a=257, b=6, q=41, r=11)), [])
+        self.assertEqual(scene_problems({
+            "visual": "animated", "scene": "share_groups", "mode": "share", "part": "fair",
+            "n": 12, "d": 3,
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+        }), [])
+        self.assertNotIn("column_div", str(REGISTRY["column_mul"].problems({
+            "mode": "column", "a": 32, "b": 3,
+        })))
+
+        titles = {
+            "P3-NUM-12": ("Share tens and ones", "平分十和个", "平分十和個"),
+            "P3-NUM-13": ("Exchange and keep zero places", "交换并保留商的零位", "交換並保留商的零位"),
+            "P3-NUM-14": ("Remainders and a check", "余数与验算", "餘數與驗算"),
+        }
+        scenes = {
+            "P3-NUM-12": [
+                "lesson_hook", "column_div", "column_div", "steps",
+                "column_div", "column_div", "steps", "lesson_takeaway",
+            ],
+            "P3-NUM-13": [
+                "lesson_hook", "column_div", "column_div", "column_div",
+                "column_div", "column_div", "steps", "lesson_takeaway",
+            ],
+            "P3-NUM-14": [
+                "lesson_hook", "column_div", "column_div", "column_div",
+                "column_div", "column_div", "steps", "lesson_takeaway",
+            ],
+        }
+        for name, title in titles.items():
+            lesson = load_lesson(P3 / f"{name}.yaml")
+            self.assertEqual(validate(lesson, glyphs=False, source=P3 / f"{name}.yaml"), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            kinds = [
+                item["scene"] if item.get("visual") == "animated" else item.get("visual")
+                for item in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes[name], name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        share_lesson = load_lesson(P3 / "P3-NUM-12.yaml")
+        self.assertEqual(
+            [(item.get("mode"), item.get("a"), item.get("b"))
+             for item in share_lesson["beats"] if item.get("scene") == "column_div"],
+            [("share", 68, 2), ("column", 68, 2), ("column", 84, 2), ("column", 96, 3)],
+        )
+        hands_on = next(item for item in share_lesson["beats"] if item["id"] == "hands-on")
+        self.assertEqual(hands_on["step1_zh_hk"], "用十同一擺出68")
+        self.assertEqual(hands_on["s1_zh_hk"], "用十同一擺出68。")
+        self.assertNotIn("一般", hands_on["step1_zh_hk"] + hands_on["s1_zh_hk"])
+        exchange_lesson = load_lesson(P3 / "P3-NUM-13.yaml")
+        self.assertEqual(
+            [(item.get("mode"), item.get("a"), item.get("b"))
+             for item in exchange_lesson["beats"] if item.get("scene") == "column_div"],
+            [("column", 72, 3), ("column", 432, 4), ("column", 156, 3), ("column", 78, 3), ("column", 615, 3)],
+        )
+        rem_lesson = load_lesson(P3 / "P3-NUM-14.yaml")
+        self.assertEqual(
+            [(item.get("mode"), item.get("a"), item.get("b"), item.get("q"), item.get("r"))
+             for item in rem_lesson["beats"] if item.get("scene") == "column_div"],
+            [
+                ("column", 257, 6, None, None),
+                ("check", 257, 6, None, None),
+                ("unfinished", 257, 6, 41, 11),
+                ("column", 79, 3, None, None),
+                ("column", 326, 4, None, None),
+            ],
+        )
+        rem_takeaway = next(item for item in rem_lesson["beats"] if item["id"] == "takeaway")
+        self.assertEqual(
+            takeaway_cue_picture(rem_takeaway["cues"][-1]),
+            ("tiles", (79, 26, 1, 326, 81, 2), "split"),
+        )
 
     def test_count_objects_validation_and_timing(self):
         good = {
@@ -5719,7 +5882,7 @@ class PackageFacadeTest(unittest.TestCase):
             [
                 "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
-                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "equal_groups",
+                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "equal_groups",
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
                 "shape_perp", "shape_distance", "shape_compass", "object_place",
@@ -5742,7 +5905,7 @@ class PackageFacadeTest(unittest.TestCase):
         expected = (
             "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
             "ordinal_row", "pair_counters", "part_whole", "number_blocks",
-            "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "equal_groups",
+            "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "equal_groups",
             "share_groups",
             "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
             "shape_perp", "shape_distance", "shape_compass", "object_place",

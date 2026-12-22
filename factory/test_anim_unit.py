@@ -6,7 +6,10 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -5686,6 +5689,119 @@ class PortraitFrameAndCaptionWrap(unittest.TestCase):
                 self.assertEqual(land_img.size, (1920, 1080))
             with Image.open(port_overlay) as port_img:
                 self.assertEqual(port_img.size, (1080, 1920))
+
+
+class SilentCacheReuseTest(unittest.TestCase):
+    """Silent Manim cache reuse must reject unreadable files without importing Manim."""
+
+    def _write_movie(self, dest: Path, frame: tuple[int, int], seconds: float = 0.4) -> None:
+        from ff import check_call
+
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        w, h = int(frame[0]), int(frame[1])
+        check_call(
+            [
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                f"color=c=black:s={w}x{h}:d={seconds:.3f}",
+                "-pix_fmt",
+                "yuv420p",
+                str(dest),
+            ],
+            timeout=60,
+        )
+
+    def _write_audio(self, dest: Path, seconds: float = 0.4) -> None:
+        from ff import check_call
+
+        check_call(
+            [
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "anullsrc=r=48000:cl=stereo",
+                "-t",
+                f"{seconds:.3f}",
+                "-c:a",
+                "pcm_s16le",
+                str(dest),
+            ],
+            timeout=60,
+        )
+
+    def _render(self, beat, audio, dest, cache, frame):
+        from anim import render_animated_clip
+
+        pages = ["Thirteen counters.", "One ten.", "Ten plus three."]
+        holds = [0.4 / len(pages)] * len(pages)
+        return render_animated_clip(
+            beat,
+            {},
+            label_lang_code="en",
+            holds=holds,
+            still_idx=list(range(len(pages))),
+            pages=pages,
+            audio=audio,
+            dest=dest,
+            cache_dir=cache,
+            captions=False,
+            progress_bar=False,
+            frame=frame,
+            fps=10,
+        )
+
+    def test_unreadable_silent_cache_rerenders_and_valid_movie_reuses(self):
+        from ff import probe_duration
+
+        beat = dict(THIRTEEN)
+        frame = (320, 180)
+        manim_version = "0.0-test"
+
+        def fake_render(_beat, _spec, _durs, _marks, frame_px, _fps, dest):
+            self._write_movie(Path(dest), frame_px)
+
+        with tempfile.TemporaryDirectory(prefix="vf-silent-cache-") as tmp:
+            root = Path(tmp)
+            audio = root / "silent.wav"
+            cache = root / "anim"
+            dest = root / "clip.mp4"
+            self._write_audio(audio)
+            with (
+                patch("anim.runner.require_manim"),
+                patch("anim.runner._manim_version", return_value=manim_version),
+                patch("anim.runner._render_silent", side_effect=fake_render) as render,
+            ):
+                first_log = StringIO()
+                with redirect_stdout(first_log):
+                    self._render(beat, audio, dest, cache, frame)
+                self.assertEqual(render.call_count, 1)
+                self.assertIn("anim: render thirteen", first_log.getvalue())
+                silent = next((cache / "en").glob("thirteen-*.mp4"))
+                self.assertGreaterEqual(silent.stat().st_size, 256)
+                self.assertGreater(probe_duration(silent), 0)
+                first_mtime = silent.stat().st_mtime_ns
+
+                reuse_log = StringIO()
+                with redirect_stdout(reuse_log):
+                    self._render(beat, audio, dest, cache, frame)
+                self.assertEqual(render.call_count, 1)
+                self.assertIn(f"anim: reuse {silent.name}", reuse_log.getvalue())
+                self.assertNotIn("anim: render thirteen", reuse_log.getvalue())
+                self.assertEqual(silent.stat().st_mtime_ns, first_mtime)
+
+                silent.write_bytes(b"not-a-movie-" + b"x" * 256)
+                self.assertGreaterEqual(silent.stat().st_size, 256)
+                junk_log = StringIO()
+                with redirect_stdout(junk_log):
+                    self._render(beat, audio, dest, cache, frame)
+                self.assertEqual(render.call_count, 2)
+                self.assertIn("anim: render thirteen", junk_log.getvalue())
+                self.assertNotIn("anim: reuse", junk_log.getvalue())
+                self.assertGreater(probe_duration(silent), 0)
+                self.assertNotEqual(silent.read_bytes()[:12], b"not-a-movie-")
 
 
 if __name__ == "__main__":

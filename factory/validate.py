@@ -522,9 +522,11 @@ def structure_errors(lesson: dict) -> list[str]:
     errors.extend(caption_lines_errors(lesson))
     errors.extend(quiz_errors(lesson))
     for i, beat in enumerate(lesson.get("beats") or [], start=1):
-        if not isinstance(beat, dict) or "seconds" not in beat:
+        if not isinstance(beat, dict):
             continue
-        if not _is_positive_seconds(beat.get("seconds")):
+        # SCHEMA requires beat seconds. An omitted key used to skip this check,
+        # so a lesson whose beats had no seconds still validated.
+        if "seconds" not in beat or not _is_positive_seconds(beat.get("seconds")):
             bid = beat.get("id", i)
             errors.append(f"Beat {bid} seconds must be a positive number, not {beat.get('seconds')!r}.")
     return errors

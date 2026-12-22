@@ -118,6 +118,49 @@ def _folders_for(out_root: Path, lids: list[str], kind: str) -> list[str]:
     return found
 
 
+def pdf_readable(path: Path) -> bool:
+    """True when ``path`` is a complete PDF with a reachable xref.
+
+    Existence and a matching stamp are not enough: truncated or junk bytes
+    must not count as a reusable preview PDF. The handle is closed before
+    this returns, including on Windows.
+    """
+    if not path.is_file():
+        return False
+    try:
+        with path.open("rb") as fh:
+            header = fh.read(8)
+            if not header.startswith(b"%PDF-"):
+                return False
+            fh.seek(0, 2)
+            size = fh.tell()
+            if size < 32:
+                return False
+            fh.seek(0)
+            data = fh.read()
+    except OSError:
+        return False
+    eof = data.rfind(b"%%EOF")
+    if eof < 0:
+        return False
+    start = data.rfind(b"startxref", 0, eof)
+    if start < 0:
+        return False
+    token = data[start + len(b"startxref"):eof].strip().split()
+    if not token:
+        return False
+    try:
+        offset = int(token[0])
+    except ValueError:
+        return False
+    if offset < 0 or offset >= size:
+        return False
+    marker = data[offset:offset + 32].lstrip()
+    if marker.startswith(b"xref"):
+        return True
+    return bool(re.match(rb"\d+\s+\d+\s+obj", marker))
+
+
 def _pdf_key(out_root: Path, lids: list[str], folder: str, root_name: str) -> str:
     parts: list[str] = []
     for child in lids:
@@ -160,7 +203,12 @@ def export_preview_pdfs(lid: str, out_root: Path, kinds: tuple[str, ...] = ("sli
         dest = dest_dir / f"{lid}_{folder.replace('+', '-')}_{kind}.pdf"
         key = _pdf_key(out_root, lids, folder, root_name)
         mark = dest.with_name(dest.name + ".stamp")
-        if dest.is_file() and mark.is_file() and mark.read_text(encoding="utf-8").strip() == key:
+        if (
+            dest.is_file()
+            and mark.is_file()
+            and mark.read_text(encoding="utf-8").strip() == key
+            and pdf_readable(dest)
+        ):
             written.append(dest)
             print(f"pdf: reuse {dest.name}")
             for im in pages:

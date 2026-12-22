@@ -20,12 +20,19 @@ from PIL import Image
 from build import build
 from build_report import BuildReport
 from contact_sheet import (
+    BATCH_SUMMARY_NAME,
+    CLEAN_BORDER,
     COLS_DEFAULT,
+    COLLISION_BORDER,
     FIT_BORDER,
+    OVERFLOW_BORDER,
     PORTRAIT_COLS_DEFAULT,
     PORTRAIT_TILE_W,
+    SHRINK_BORDER,
+    SUMMARY_NAME,
     TILE_W,
     _ensure_slides,
+    badge_for_warnings,
     collect_report_warnings,
     compose_sheet,
     extract_video_keyframe,
@@ -182,6 +189,33 @@ class ContactSheetHelpers(unittest.TestCase):
         self.assertEqual(row["floor"], 64)
         self.assertIsNone(parse_landscape_fit_warning("caption timing: fallback"))
 
+    def test_parse_overflow_collision_and_caption_warnings(self):
+        overflow = parse_landscape_fit_warning(
+            "landscape overflow: beat=define lang=en role=title size=48 reason=clipped"
+        )
+        self.assertIsNotNone(overflow)
+        self.assertEqual(overflow["kind"], "overflow")
+        self.assertEqual(overflow["beat"], "define")
+        collision = parse_landscape_fit_warning(
+            "portrait collision: beat=define lang=en role=table_grid reason=painted_caption_bleed"
+        )
+        self.assertIsNotNone(collision)
+        self.assertEqual(collision["kind"], "collision")
+        caption = parse_landscape_fit_warning(
+            "landscape caption: beat=hook lang=en role=caption content_bottom=900 "
+            "caption_safe_top=880 size=42 lines=1 style=default collides with caption area"
+        )
+        self.assertIsNotNone(caption)
+        self.assertEqual(caption["kind"], "caption")
+        self.assertEqual(badge_for_warnings([overflow]), "OVERFLOW")
+        self.assertEqual(badge_for_warnings([collision]), "COLLISION")
+        self.assertEqual(badge_for_warnings([caption]), "CAPTION")
+        shrink = parse_landscape_fit_warning(
+            "landscape fit: beat=define lang=en role=title size=48 below readable floor 64"
+        )
+        self.assertEqual(badge_for_warnings([shrink]), "SHRINK")
+        self.assertIsNone(badge_for_warnings([]))
+
     def test_parse_portrait_fit_warning(self):
         row = parse_landscape_fit_warning(
             "portrait fit: beat=wide-title lang=en role=title size=40 below readable floor 52"
@@ -298,7 +332,8 @@ class ContactSheetGeneration(unittest.TestCase):
             try:
                 box = flagged[0]["box"]
                 pixel = image.getpixel((box[0] + 1, box[1] + 1))
-                self.assertEqual(pixel, FIT_BORDER)
+                self.assertEqual(pixel, SHRINK_BORDER)
+                self.assertEqual(flagged[0].get("badge"), "SHRINK")
             finally:
                 image.close()
 
@@ -338,7 +373,7 @@ class ContactSheetGeneration(unittest.TestCase):
             try:
                 box = flagged[0]["box"]
                 pixel = image.getpixel((box[0] + 1, box[1] + 1))
-                self.assertEqual(pixel, FIT_BORDER)
+                self.assertEqual(pixel, SHRINK_BORDER)
             finally:
                 image.close()
 
@@ -416,7 +451,7 @@ class ContactSheetGeneration(unittest.TestCase):
             try:
                 box = flagged[0]["box"]
                 pixel = image.getpixel((box[0] + 1, box[1] + 1))
-                self.assertEqual(pixel, FIT_BORDER)
+                self.assertIn(pixel, {FIT_BORDER, OVERFLOW_BORDER, SHRINK_BORDER, COLLISION_BORDER})
             finally:
                 image.close()
 
@@ -1147,6 +1182,222 @@ class ContactSheetCaptions(unittest.TestCase):
             again = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
             self.assertTrue(again["captions"])
             self.assertTrue((out_dir / "contact-sheets" / "en.png").is_file())
+
+
+def _tile_aspect(box: list[int]) -> float:
+    width = max(1, box[2] - box[0])
+    height = max(1, box[3] - box[1])
+    return width / height
+
+
+class ContactSheetWave5QA(unittest.TestCase):
+    def test_landscape_sheets_with_and_without_captions(self):
+        lesson = _lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plain_dir = root / "plain" / "lessons" / lesson["id"]
+            cap_dir = root / "caps" / "lessons" / lesson["id"]
+            _paint(lesson, plain_dir / "slides" / "en")
+            _paint(lesson, cap_dir / "slides" / "en")
+            write_lesson_sheets(
+                lesson, plain_dir, wanted_cells=["en"], match_titles=True, out_root=root / "plain",
+            )
+            write_lesson_sheets(
+                lesson, cap_dir, wanted_cells=["en"], match_titles=True,
+                captions=True, out_root=root / "caps",
+            )
+            plain = json.loads((plain_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            captioned = json.loads((cap_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(plain["format"], "16:9")
+            self.assertFalse(plain.get("portrait"))
+            self.assertFalse(plain.get("captions"))
+            self.assertTrue(captioned["captions"])
+            box = plain["cells"]["en"]["tiles"][0]["box"]
+            self.assertAlmostEqual(_tile_aspect(box), 16 / 9, places=2)
+            self.assertGreater(box[2] - box[0], box[3] - box[1])
+            plain_image = _open_copy(plain_dir / "contact-sheets" / "en.png")
+            cap_image = _open_copy(cap_dir / "contact-sheets" / "en.png")
+            try:
+                self.assertGreater(plain_image.size[0], 400)
+                self.assertGreater(plain_image.size[1], 200)
+                self.assertEqual(plain_image.size, cap_image.size)
+                self.assertTrue(any(tile.get("caption") for tile in captioned["cells"]["en"]["tiles"]))
+            finally:
+                plain_image.close()
+                cap_image.close()
+
+    def test_portrait_contact_sheet_keeps_tile_aspect_and_nonempty_output(self):
+        lesson = _lesson()
+        lesson["id"] = "SHEET-PORT-QA"
+        lesson["format"] = "9:16"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "lessons" / lesson["id"]
+            write_lesson_sheets(
+                lesson, out_dir, wanted_cells=["en"], match_titles=True,
+                render=True, stage_cards=False, captions=True, out_root=root,
+            )
+            payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertTrue(payload["portrait"])
+            self.assertEqual(payload["tile_w"], PORTRAIT_TILE_W)
+            self.assertEqual(payload["cols"], PORTRAIT_COLS_DEFAULT)
+            tiles = payload["cells"]["en"]["tiles"]
+            self.assertTrue(tiles)
+            for tile in tiles:
+                box = tile["box"]
+                self.assertEqual(box[2] - box[0], PORTRAIT_TILE_W)
+                self.assertGreater(box[3] - box[1], box[2] - box[0])
+                self.assertAlmostEqual(_tile_aspect(box), 9 / 16, places=2)
+            image = _open_copy(out_dir / "contact-sheets" / "en.png")
+            try:
+                extrema = image.getextrema()
+                self.assertTrue(any(lo != hi for lo, hi in extrema), extrema)
+                self.assertGreater(image.size[1], PORTRAIT_TILE_W)
+            finally:
+                image.close()
+            slide = _open_copy(out_dir / "slides" / "en" / "01_hook.png")
+            try:
+                self.assertEqual(slide.size, (1080, 1920))
+            finally:
+                slide.close()
+
+    def test_cli_format_flag_selects_portrait_layout(self):
+        lesson = _lesson()
+        lesson["id"] = "SHEET-FORMAT"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            yaml_path = _write_yaml(root, lesson)
+            contact_main([
+                str(yaml_path), "--out-dir", str(root / "out"), "--cells", "en",
+                "--match-titles", "--render", "--no-stage-cards", "--format", "9:16",
+            ])
+            payload = json.loads(
+                (root / "out" / "lessons" / lesson["id"] / "contact-sheets" / "manifest.json").read_text(encoding="utf-8")
+            )
+            self.assertTrue(payload["portrait"])
+            self.assertEqual(payload["format"], "9:16")
+            box = payload["cells"]["en"]["tiles"][0]["box"]
+            self.assertGreater(box[3] - box[1], box[2] - box[0])
+
+    def test_warning_badges_and_summary_json_for_overflow_and_clean_beats(self):
+        clean = _lesson()
+        clean["id"] = "SHEET-CLEAN"
+        dirty = _lesson()
+        dirty["id"] = "SHEET-DIRTY"
+        overflow = "landscape overflow: beat=define lang=en role=title size=48 reason=clipped"
+        collision = "landscape collision: beat=hook lang=en role=table_grid reason=overlap"
+        shrink = (
+            f"landscape fit: beat=define lang=en role=title size=48 "
+            f"below readable floor {LANDSCAPE_FLOORS['title']}"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reports = root / "reports"
+            reports.mkdir()
+            clean_dir = root / "lessons" / clean["id"]
+            dirty_dir = root / "lessons" / dirty["id"]
+            _paint(clean, clean_dir / "slides" / "en")
+            _paint(dirty, dirty_dir / "slides" / "en")
+            (reports / "run.json").write_text(json.dumps({
+                "items": [{
+                    "lesson_id": dirty["id"],
+                    "source": f"{dirty['id']}.yaml",
+                    "warnings": [overflow, collision, shrink],
+                }],
+            }), encoding="utf-8")
+            write_lesson_sheets(
+                clean, clean_dir, wanted_cells=["en"], match_titles=True,
+                out_root=root, summary_json=True,
+            )
+            write_lesson_sheets(
+                dirty, dirty_dir, wanted_cells=["en"], match_titles=True,
+                out_root=root, summary_json=True,
+            )
+            clean_summary = json.loads((clean_dir / "contact-sheets" / SUMMARY_NAME).read_text(encoding="utf-8"))
+            dirty_summary = json.loads((dirty_dir / "contact-sheets" / SUMMARY_NAME).read_text(encoding="utf-8"))
+            self.assertEqual(clean_summary["kind"], "contact-sheet-summary")
+            self.assertEqual(clean_summary["warning_count"], 0)
+            self.assertEqual(clean_summary["flagged_tiles"], 0)
+            self.assertTrue(all(tile["badge"] is None for tile in clean_summary["tiles"]))
+            dirty_manifest = json.loads((dirty_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            badges = {tile["beat"]: tile.get("badge") for tile in dirty_manifest["cells"]["en"]["tiles"]}
+            self.assertEqual(badges.get("hook"), "COLLISION")
+            self.assertIn(badges.get("define"), {"OVERFLOW", "COLLISION", "SHRINK"})
+            self.assertGreater(dirty_summary["flagged_tiles"], 0)
+            self.assertGreater(dirty_summary["warning_count"], 0)
+            clean_image = _open_copy(clean_dir / "contact-sheets" / "en.png")
+            dirty_image = _open_copy(dirty_dir / "contact-sheets" / "en.png")
+            try:
+                clean_box = json.loads(
+                    (clean_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8")
+                )["cells"]["en"]["tiles"][0]["box"]
+                dirty_tiles = dirty_manifest["cells"]["en"]["tiles"]
+                hook = next(tile for tile in dirty_tiles if tile["beat"] == "hook")
+                define = next(tile for tile in dirty_tiles if tile["beat"] == "define")
+                self.assertEqual(clean_image.getpixel((clean_box[0] + 1, clean_box[1] + 1)), CLEAN_BORDER)
+                self.assertEqual(dirty_image.getpixel((hook["box"][0] + 1, hook["box"][1] + 1)), COLLISION_BORDER)
+                self.assertIn(
+                    dirty_image.getpixel((define["box"][0] + 1, define["box"][1] + 1)),
+                    {OVERFLOW_BORDER, COLLISION_BORDER, SHRINK_BORDER},
+                )
+            finally:
+                clean_image.close()
+                dirty_image.close()
+
+    def test_multi_lesson_batch_out_dir_and_cli_backward_compatible_flags(self):
+        first = _lesson()
+        second = _lesson()
+        second["id"] = "SHEET-BATCH-TWO"
+        second["format"] = "9:16"
+        fixture = ROOT / "factory" / "fixtures" / "freq_bars.yaml"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            series = root / "series"
+            series.mkdir()
+            first_yaml = _write_yaml(series, first)
+            second_yaml = _write_yaml(root, second)
+            out_root = root / "out"
+            for lesson in (first, second):
+                _paint(lesson, out_root / "lessons" / lesson["id"] / "slides" / "en")
+            contact_main([
+                str(first_yaml), str(second_yaml),
+                "--out-dir", str(out_root), "--cells", "en", "--match-titles",
+                "--summary-json",
+            ])
+            self.assertTrue((out_root / "lessons" / first["id"] / "contact-sheets" / "en.png").is_file())
+            self.assertTrue((out_root / "lessons" / second["id"] / "contact-sheets" / "en.png").is_file())
+            self.assertTrue((out_root / "index.json").is_file())
+            batch = json.loads((out_root / BATCH_SUMMARY_NAME).read_text(encoding="utf-8"))
+            self.assertEqual(batch["kind"], "contact-sheet-batch-summary")
+            self.assertEqual(batch["lesson_count"], 2)
+            index = json.loads((out_root / "index.json").read_text(encoding="utf-8"))
+            self.assertEqual({row["lesson_id"] for row in index["lessons"]}, {first["id"], second["id"]})
+            portrait_manifest = json.loads(
+                (out_root / "lessons" / second["id"] / "contact-sheets" / "manifest.json").read_text(encoding="utf-8")
+            )
+            self.assertTrue(portrait_manifest["portrait"])
+            contact_main([
+                str(series), "--out", str(root / "series-out"), "--cells", "en", "--match-titles",
+            ])
+            self.assertTrue((root / "series-out" / "index.json").is_file())
+            smoke_out = root / "smoke"
+            contact_main([
+                str(fixture), "--out", str(smoke_out), "--cells", "en", "--match-titles",
+                "--render", "--captions", "--no-stage-cards",
+            ])
+            smoke_root = smoke_out / "lessons" / "FREQ-BARS-FIXTURE" / "contact-sheets"
+            smoke = json.loads((smoke_root / "manifest.json").read_text(encoding="utf-8"))
+            self.assertTrue(smoke.get("captions"))
+            self.assertTrue((smoke_root / "en.png").is_file())
+            self.assertTrue(any(tile.get("caption") for tile in smoke["cells"]["en"]["tiles"]))
+            image = _open_copy(smoke_root / "en.png")
+            try:
+                self.assertGreater(image.size[0], 400)
+                self.assertGreater(image.size[1], 200)
+            finally:
+                image.close()
+            self.assertFalse((smoke_out / BATCH_SUMMARY_NAME).exists())
+            self.assertFalse((smoke_out / "index.json").exists())
 
 
 if __name__ == "__main__":

@@ -8,6 +8,10 @@ when one exists, otherwise a keyframe from a cached MP4 already on disk,
 otherwise a placeholder tile. Keyframe extraction never starts Manim or TTS.
 ``--captions`` / ``--with-captions`` stamps caption-bar previews and a
 caption-safe overlay on each tile so QA sheets show how captions sit on slides.
+Portrait 9:16 lessons (or ``--format 9:16``) use tall tiles and extra columns.
+Painted-layout fit, overflow, collision, and caption warnings badge the matching
+tiles. ``--summary-json`` writes a machine-readable sidecar. Multiple YAML
+paths, a series folder, or ``--out-dir`` write one sheet per lesson.
 """
 
 from __future__ import annotations
@@ -64,18 +68,22 @@ from slides import (
     write_stage_slides,
 )
 from theme import load_theme
-from validate import load_lesson
+from validate import load_lesson, painted_fit_failures
 
 
 SHEET_DIR_NAME = "contact-sheets"
 MANIFEST_NAME = "manifest.json"
 INDEX_NAME = "index.json"
+SUMMARY_NAME = "summary.json"
+BATCH_SUMMARY_NAME = "contact-sheet-summary.json"
 TILE_W = 384
 PORTRAIT_TILE_W = 216
 LABEL_H = 36
+PORTRAIT_LABEL_H = 32
 GAP = 12
 PAD = 16
 HEAD_H = 64
+PORTRAIT_HEAD_H = 56
 COLS_DEFAULT = 4
 PORTRAIT_COLS_DEFAULT = 6
 MIN_MP4_BYTES = 256
@@ -83,9 +91,15 @@ BG = (247, 244, 238)
 INK = (11, 31, 58)
 MUTED = (70, 80, 96)
 FIT_BORDER = (196, 72, 32)
+OVERFLOW_BORDER = FIT_BORDER
+COLLISION_BORDER = (160, 32, 32)
+SHRINK_BORDER = (196, 140, 32)
+CLEAN_BORDER = (46, 125, 82)
 PLACEHOLDER_BG = (226, 230, 236)
 PLACEHOLDER_INK = (70, 80, 96)
 CAPTION_SAFE_OVERLAY = (196, 72, 32)
+PORTRAIT_FORMATS = frozenset({"9:16", "portrait"})
+LANDSCAPE_FORMATS = frozenset({"16:9", "landscape"})
 FIT_RE = re.compile(
     r"(?:landscape|portrait) fit:\s*beat=(?P<beat>\S+)\s+lang=(?P<lang>\S+)\s+"
     r"role=(?P<role>\S+)\s+size=(?P<size>\d+)\s+below readable floor\s+(?P<floor>\d+)",
@@ -96,6 +110,16 @@ OVERFLOW_RE = re.compile(
     r"role=(?P<role>\S+)\s+size=(?P<size>\d+)\s+reason=(?P<reason>\S+)",
     re.IGNORECASE,
 )
+COLLISION_RE = re.compile(
+    r"(?:landscape|portrait) collision:\s*beat=(?P<beat>\S+)\s+lang=(?P<lang>\S+)\s+"
+    r"role=(?P<role>\S+)\s+reason=(?P<reason>\S+)",
+    re.IGNORECASE,
+)
+CAPTION_RE = re.compile(
+    r"(?:landscape|portrait) caption:\s*beat=(?P<beat>\S+)\s+lang=(?P<lang>\S+)\s+"
+    r"role=(?P<role>\S+)",
+    re.IGNORECASE,
+)
 FIT_WARNING_PREFIXES = (
     "landscape fit:",
     "portrait fit:",
@@ -103,13 +127,16 @@ FIT_WARNING_PREFIXES = (
     "portrait overflow:",
     "landscape caption:",
     "portrait caption:",
+    "landscape collision:",
+    "portrait collision:",
 )
 HIDDEN_LESSON_DIRS = {"_inbox", "_attic", "_drafts"}
+BADGE_PRIORITY = ("COLLISION", "OVERFLOW", "SHRINK", "CAPTION")
 
 
 @dataclass(frozen=True)
 class SheetLayout:
-    """Tile geometry for one lesson contact sheet."""
+    """Tile geometry and typography for one lesson contact sheet."""
 
     tile_w: int
     cols: int
@@ -117,6 +144,12 @@ class SheetLayout:
     frame_h: int
     sample_h: int
     portrait: bool
+    label_h: int = LABEL_H
+    head_h: int = HEAD_H
+    title_size: int = 26
+    label_size: int = 16
+    badge_size: int = 16
+    format_token: str = "16:9"
 
 
 def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -127,11 +160,26 @@ def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
 
 
 def _is_fit_warning(text: str) -> bool:
-    return str(text or "").startswith(FIT_WARNING_PREFIXES)
+    value = str(text or "")
+    return value.startswith(FIT_WARNING_PREFIXES) or bool(painted_fit_failures([value]))
+
+
+def _warning_kind(text: str) -> str:
+    lowered = str(text or "").lower()
+    if "collision:" in lowered:
+        return "collision"
+    if "overflow:" in lowered:
+        return "overflow"
+    if "caption:" in lowered:
+        return "caption"
+    return "fit"
 
 
 def parse_landscape_fit_warning(message: str) -> dict | None:
-    """Parse a landscape or portrait fit or overflow warning. Unknown text returns None."""
+    """Parse a landscape or portrait fit, overflow, collision, or caption warning.
+
+    Unknown text returns None.
+    """
     text = str(message or "")
     match = FIT_RE.search(text)
     if match:
@@ -142,18 +190,77 @@ def parse_landscape_fit_warning(message: str) -> dict | None:
             "role": match.group("role"),
             "size": int(match.group("size")),
             "floor": int(match.group("floor")),
+            "kind": "fit",
         }
     match = OVERFLOW_RE.search(text)
-    if not match:
-        return None
-    return {
-        "message": text.strip(),
-        "beat": match.group("beat"),
-        "lang": match.group("lang"),
-        "role": match.group("role"),
-        "size": int(match.group("size")),
-        "reason": match.group("reason"),
-    }
+    if match:
+        return {
+            "message": text.strip(),
+            "beat": match.group("beat"),
+            "lang": match.group("lang"),
+            "role": match.group("role"),
+            "size": int(match.group("size")),
+            "reason": match.group("reason"),
+            "kind": "overflow",
+        }
+    match = COLLISION_RE.search(text)
+    if match:
+        return {
+            "message": text.strip(),
+            "beat": match.group("beat"),
+            "lang": match.group("lang"),
+            "role": match.group("role"),
+            "reason": match.group("reason"),
+            "kind": "collision",
+        }
+    match = CAPTION_RE.search(text)
+    if match:
+        return {
+            "message": text.strip(),
+            "beat": match.group("beat"),
+            "lang": match.group("lang"),
+            "role": match.group("role"),
+            "kind": "caption",
+        }
+    if _is_fit_warning(text):
+        beat_match = re.search(r"\bbeat=(\S+)", text)
+        lang_match = re.search(r"\blang=(\S+)", text)
+        role_match = re.search(r"\brole=(\S+)", text)
+        return {
+            "message": text.strip(),
+            "beat": beat_match.group(1) if beat_match else "?",
+            "lang": lang_match.group(1) if lang_match else "?",
+            "role": role_match.group(1) if role_match else "layout",
+            "kind": _warning_kind(text),
+        }
+    return None
+
+
+def badge_for_warnings(hits: list[dict] | None) -> str | None:
+    """Compact tile badge for painted-layout warnings. None means the tile is clean."""
+    kinds = {str(row.get("kind") or _warning_kind(str(row.get("message") or ""))) for row in (hits or []) if isinstance(row, dict)}
+    if "collision" in kinds or "caption" in kinds:
+        return "COLLISION" if "collision" in kinds else "CAPTION"
+    if "overflow" in kinds:
+        return "OVERFLOW"
+    if "fit" in kinds:
+        return "SHRINK"
+    if hits:
+        return "SHRINK"
+    return None
+
+
+def badge_style(badge: str | None) -> tuple[tuple[int, int, int], str]:
+    token = str(badge or "")
+    if token == "COLLISION":
+        return COLLISION_BORDER, "COLLISION"
+    if token == "OVERFLOW":
+        return OVERFLOW_BORDER, "OVERFLOW"
+    if token == "CAPTION":
+        return COLLISION_BORDER, "CAPTION"
+    if token == "SHRINK":
+        return SHRINK_BORDER, "SHRINK"
+    return CLEAN_BORDER, ""
 
 
 def collect_report_warnings(out_root: Path, lesson_id: str, source_name: str | None = None) -> list[str]:
@@ -296,26 +403,99 @@ def _close_image(image: Image.Image | None) -> None:
         pass
 
 
-def _fit_tile(image: Image.Image, width: int = TILE_W) -> Image.Image:
-    height = max(1, round(image.height * width / max(1, image.width)))
-    return image.resize((width, height), Image.Resampling.LANCZOS)
+def _fit_tile(image: Image.Image, width: int = TILE_W, height: int | None = None) -> Image.Image:
+    """Scale a still into the tile. Contain-fit when a target height is given so frames are never squashed."""
+    src_w = max(1, int(image.width))
+    src_h = max(1, int(image.height))
+    if height is None:
+        fitted_h = max(1, round(src_h * width / src_w))
+        return image.resize((max(1, int(width)), fitted_h), Image.Resampling.LANCZOS)
+    scale = min(max(1, int(width)) / src_w, max(1, int(height)) / src_h)
+    fitted_w = max(1, round(src_w * scale))
+    fitted_h = max(1, round(src_h * scale))
+    return image.resize((fitted_w, fitted_h), Image.Resampling.LANCZOS)
 
 
-def sheet_layout_for_lesson(lesson: dict | None, cols: int | None = None) -> SheetLayout:
+def normalize_format_token(value: str | None) -> str | None:
+    token = str(value or "").strip()
+    if not token:
+        return None
+    lowered = token.lower()
+    if token in PORTRAIT_FORMATS or lowered == "portrait":
+        return "9:16"
+    if token in LANDSCAPE_FORMATS or lowered == "landscape":
+        return "16:9"
+    return token
+
+
+def apply_format_override(lesson: dict, format_override: str | None) -> dict:
+    token = normalize_format_token(format_override)
+    if not token or not isinstance(lesson, dict):
+        return lesson
+    updated = dict(lesson)
+    updated["format"] = token
+    return updated
+
+
+def sample_slide_size(out_dir: Path | None) -> tuple[int, int] | None:
+    """Read the first slide PNG size so a 9:16 still can drive portrait layout."""
+    if out_dir is None:
+        return None
+    slides = Path(out_dir) / "slides"
+    if not slides.is_dir():
+        return None
+    for path in sorted(slides.rglob("*.png")):
+        try:
+            with Image.open(path) as image:
+                return int(image.width), int(image.height)
+        except Exception:
+            continue
+    return None
+
+
+def sheet_layout_for_lesson(
+    lesson: dict | None,
+    cols: int | None = None,
+    *,
+    format_override: str | None = None,
+    sample_size: tuple[int, int] | None = None,
+) -> SheetLayout:
     """Landscape stays 384px / 4 columns. Portrait uses narrower tiles and more columns."""
-    spec = frame_spec_for_lesson(lesson if isinstance(lesson, dict) else {})
+    payload = dict(lesson) if isinstance(lesson, dict) else {}
+    override = normalize_format_token(format_override)
+    if override:
+        payload["format"] = override
+    spec = frame_spec_for_lesson(payload)
     portrait = int(spec.height) > int(spec.width)
+    frame_w, frame_h = int(spec.width), int(spec.height)
+    if (
+        not portrait
+        and not override
+        and sample_size is not None
+        and int(sample_size[1]) > int(sample_size[0])
+    ):
+        portrait = True
+        frame_w, frame_h = int(sample_size[0]), int(sample_size[1])
     tile_w = PORTRAIT_TILE_W if portrait else TILE_W
     default_cols = PORTRAIT_COLS_DEFAULT if portrait else COLS_DEFAULT
     use_cols = default_cols if cols is None else max(1, int(cols))
-    sample_h = max(1, round(int(spec.height) * tile_w / max(1, int(spec.width))))
+    sample_h = max(1, round(frame_h * tile_w / max(1, frame_w)))
+    token = "9:16" if portrait else (normalize_format_token(payload.get("format")) or "16:9")
+    if portrait:
+        token = "9:16"
     return SheetLayout(
         tile_w=tile_w,
         cols=use_cols,
-        frame_w=int(spec.width),
-        frame_h=int(spec.height),
+        frame_w=frame_w,
+        frame_h=frame_h,
         sample_h=sample_h,
         portrait=portrait,
+        label_h=PORTRAIT_LABEL_H if portrait else LABEL_H,
+        head_h=PORTRAIT_HEAD_H if portrait else HEAD_H,
+        title_size=22 if portrait else 26,
+        label_size=14 if portrait else 16,
+        badge_size=13 if portrait else 16,
+        format_token=token,
     )
 
 
@@ -663,10 +843,12 @@ def overlay_caption_preview(
         safe = caption_safe_top(int(frame_h), size=size, lines=lines)
         draw = ImageDraw.Draw(src)
         y = max(0, min(int(frame_h) - 1, int(safe)))
+        inset = max(4, round(int(frame_w) * 8 / 1920))
+        stroke = max(2, round(min(int(frame_w), int(frame_h)) * 3 / 1080))
         draw.rectangle(
-            [8, y, int(frame_w) - 9, int(frame_h) - 9],
+            [inset, y, int(frame_w) - inset - 1, int(frame_h) - inset - 1],
             outline=CAPTION_SAFE_OVERLAY,
-            width=3,
+            width=stroke,
         )
         body = str(text or "").strip()
         if not body:
@@ -706,49 +888,82 @@ def compose_sheet(
     tile_w: int = TILE_W,
     frame_w: int = 1920,
     frame_h: int = 1080,
+    layout: SheetLayout | None = None,
+    badges: bool = True,
 ) -> tuple[Image.Image, list[dict]]:
     """Draw a labelled grid. Returns the sheet and tile boxes for the manifest."""
+    if layout is not None:
+        cols = layout.cols
+        tile_w = layout.tile_w
+        frame_w = layout.frame_w
+        frame_h = layout.frame_h
+        sample_h = layout.sample_h
+        label_h = layout.label_h
+        head_h = layout.head_h
+        title_size = layout.title_size
+        label_size = layout.label_size
+        badge_size = layout.badge_size
+    else:
+        cols = max(1, int(cols))
+        tile_w = max(1, int(tile_w))
+        sample_h = max(1, round(int(frame_h) * tile_w / max(1, int(frame_w))))
+        portrait = int(frame_h) > int(frame_w)
+        label_h = PORTRAIT_LABEL_H if portrait else LABEL_H
+        head_h = PORTRAIT_HEAD_H if portrait else HEAD_H
+        title_size = 22 if portrait else 26
+        label_size = 14 if portrait else 16
+        badge_size = 13 if portrait else 16
     cols = max(1, int(cols))
     tile_w = max(1, int(tile_w))
-    sample_h = max(1, round(int(frame_h) * tile_w / max(1, int(frame_w))))
     rows = max(1, (len(tiles) + cols - 1) // cols) if tiles else 1
     width = PAD * 2 + cols * tile_w + (cols - 1) * GAP
-    height = HEAD_H + PAD + rows * (sample_h + LABEL_H + GAP)
+    height = head_h + PAD + rows * (sample_h + label_h + GAP)
     sheet = Image.new("RGB", (width, height), BG)
     draw = ImageDraw.Draw(sheet)
-    draw.text((PAD, 18), title, font=_font(26), fill=INK)
+    draw.text((PAD, 18), title, font=_font(title_size), fill=INK)
     boxes = []
     for i, tile in enumerate(tiles):
         row, col = divmod(i, cols)
         x = PAD + col * (tile_w + GAP)
-        y = HEAD_H + row * (sample_h + LABEL_H + GAP)
+        y = head_h + row * (sample_h + label_h + GAP)
         image = tile["image"]
-        thumb = _fit_tile(image, tile_w)
+        thumb = _fit_tile(image, tile_w, sample_h)
         fitted = thumb
-        if thumb.height != sample_h:
+        if thumb.size != (tile_w, sample_h):
             canvas = Image.new("RGB", (tile_w, sample_h), BG)
-            canvas.paste(thumb, (0, max(0, (sample_h - thumb.height) // 2)))
+            paste_x = max(0, (tile_w - thumb.width) // 2)
+            paste_y = max(0, (sample_h - thumb.height) // 2)
+            canvas.paste(thumb, (paste_x, paste_y))
             _close_image(thumb)
             fitted = canvas
         sheet.paste(fitted, (x, y))
         _close_image(fitted)
-        flagged = bool(tile.get("landscape_fit"))
-        if flagged:
-            draw.rectangle([x, y, x + tile_w - 1, y + sample_h - 1], outline=FIT_BORDER, width=6)
-            badge = "FIT"
-            font = _font(16)
-            bw = draw.textbbox((0, 0), badge, font=font)
+        hits = tile.get("landscape_fit") or []
+        badge = badge_for_warnings(hits if isinstance(hits, list) else [])
+        flagged = bool(badge)
+        if badges and flagged:
+            color, label_badge = badge_style(badge)
+            draw.rectangle([x, y, x + tile_w - 1, y + sample_h - 1], outline=color, width=6)
+            font = _font(badge_size)
+            bw = draw.textbbox((0, 0), label_badge, font=font)
             badge_w = (bw[2] - bw[0]) + 12
             badge_h = (bw[3] - bw[1]) + 8
-            draw.rectangle([x + tile_w - badge_w - 8, y + 8, x + tile_w - 8, y + 8 + badge_h], fill=FIT_BORDER)
-            draw.text((x + tile_w - badge_w - 2, y + 10), badge, font=font, fill=(255, 255, 255))
+            badge_x = max(x + 4, x + tile_w - badge_w - 8)
+            draw.rectangle([badge_x, y + 8, x + tile_w - 8, y + 8 + badge_h], fill=color)
+            draw.text((badge_x + 6, y + 10), label_badge, font=font, fill=(255, 255, 255))
         elif tile.get("placeholder"):
             draw.rectangle([x, y, x + tile_w - 1, y + sample_h - 1], outline=(160, 168, 180), width=2)
+        elif badges:
+            draw.rectangle([x, y, x + tile_w - 1, y + sample_h - 1], outline=CLEAN_BORDER, width=2)
         label = tile.get("label") or _label_for(tile)
-        draw.text((x, y + sample_h + 8), label, font=_font(16), fill=INK if not flagged else FIT_BORDER)
+        label_color = INK
+        if flagged and badges:
+            label_color = badge_style(badge)[0]
+        draw.text((x, y + sample_h + 8), label, font=_font(label_size), fill=label_color)
         boxes.append({
             "label": label,
             "box": [x, y, x + tile_w, y + sample_h],
+            "badge": badge,
         })
     return sheet, boxes
 
@@ -814,6 +1029,68 @@ def lesson_format_token(lesson: dict | None) -> str:
         return "16:9"
     fmt = str(lesson.get("format") or "").strip()
     return fmt or "16:9"
+
+
+def _warning_messages(rows: list[Any]) -> list[str]:
+    messages = []
+    for row in rows or []:
+        if isinstance(row, dict):
+            messages.append(str(row.get("message") or row))
+        else:
+            messages.append(str(row))
+    return messages
+
+
+def lesson_summary_payload(manifest: dict, layout: SheetLayout | None = None) -> dict[str, Any]:
+    """Machine-readable per-lesson QA summary for ``--summary-json``."""
+    tiles = []
+    flagged = 0
+    for cell, info in (manifest.get("cells") or {}).items():
+        if not isinstance(info, dict):
+            continue
+        for tile in info.get("tiles") or []:
+            if not isinstance(tile, dict):
+                continue
+            hits = tile.get("landscape_fit") or []
+            badge = badge_for_warnings(hits if isinstance(hits, list) else [])
+            if badge:
+                flagged += 1
+            tiles.append({
+                "cell": cell,
+                "index": tile.get("index"),
+                "beat": tile.get("beat"),
+                "stage": tile.get("stage"),
+                "label": tile.get("label"),
+                "badge": badge,
+                "warnings": _warning_messages(hits if isinstance(hits, list) else []),
+            })
+    warnings = manifest.get("landscape_fit_warnings") or []
+    payload = {
+        "kind": "contact-sheet-summary",
+        "lesson_id": manifest.get("lesson_id"),
+        "source": manifest.get("source"),
+        "format": manifest.get("format"),
+        "portrait": bool(layout.portrait) if layout is not None else str(manifest.get("format") or "") in PORTRAIT_FORMATS,
+        "cols": manifest.get("cols"),
+        "tile_w": manifest.get("tile_w"),
+        "sample_h": layout.sample_h if layout is not None else None,
+        "captions": bool(manifest.get("captions")),
+        "sheets": list(manifest.get("sheets") or []),
+        "warning_count": len(warnings),
+        "flagged_tiles": flagged,
+        "fit_warnings": _warning_messages(warnings if isinstance(warnings, list) else []),
+        "tiles": tiles,
+        "output_dir": manifest.get("output_dir"),
+    }
+    return payload
+
+
+def write_summary_json(path: Path, payload: dict[str, Any]) -> Path:
+    dest = Path(path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"contact-sheet: {dest}")
+    return dest
 
 
 def series_index_entry(
@@ -883,8 +1160,12 @@ def write_lesson_sheets(
     extra_warnings: list[str] | None = None,
     out_root: Path | None = None,
     captions: bool = False,
+    format_override: str | None = None,
+    summary_json: bool = False,
+    badges: bool = True,
 ) -> dict:
     """Write one labelled grid per cell, plus a JSON manifest, into the lesson output folder."""
+    lesson = apply_format_override(lesson, format_override)
     out_dir = Path(out_dir)
     dest = out_dir / SHEET_DIR_NAME
     dest.mkdir(parents=True, exist_ok=True)
@@ -894,12 +1175,14 @@ def write_lesson_sheets(
     lesson_id = str(lesson.get("id") or (yaml_path.stem if yaml_path else out_dir.name))
     source_name = yaml_path.name if yaml_path else f"{lesson_id}.yaml"
     report_root = Path(out_root) if out_root is not None else out_dir.parent.parent
-    raw_warnings = list(extra_warnings or [])
+    raw_warnings = painted_fit_failures(list(extra_warnings or []))
     for warning in collect_report_warnings(report_root, lesson_id, source_name):
         if warning not in raw_warnings:
             raw_warnings.append(warning)
     cells = cells_for_sheets(lesson, wanted_cells, match_titles=match_titles, label_lang=label_lang)
-    layout = sheet_layout_for_lesson(lesson, cols)
+    layout = sheet_layout_for_lesson(
+        lesson, cols, format_override=format_override, sample_size=sample_slide_size(out_dir),
+    )
     frame_size = (layout.frame_w, layout.frame_h)
     beats_by_id = {
         str(beat.get("id") or ""): beat
@@ -916,6 +1199,8 @@ def write_lesson_sheets(
         "captions": bool(captions),
         "cols": layout.cols,
         "tile_w": layout.tile_w,
+        "sample_h": layout.sample_h,
+        "portrait": layout.portrait,
         "cells": {},
         "landscape_fit_warnings": [],
         "sheets": [],
@@ -926,18 +1211,29 @@ def write_lesson_sheets(
         from mux import caption_lines_for
 
         with caption_lines_for(lesson):
-            return _write_lesson_sheet_cells(
+            manifest = _write_lesson_sheet_cells(
                 lesson, out_dir, dest, theme, cells, layout, frame_size,
                 beats_by_id, manifest, parsed_all, written,
                 raw_warnings=raw_warnings, render=render, measure_fit=measure_fit,
                 stage_cards=stage_cards, captions=captions, lesson_id=lesson_id,
+                badges=badges,
             )
-    return _write_lesson_sheet_cells(
-        lesson, out_dir, dest, theme, cells, layout, frame_size,
-        beats_by_id, manifest, parsed_all, written,
-        raw_warnings=raw_warnings, render=render, measure_fit=measure_fit,
-        stage_cards=stage_cards, captions=captions, lesson_id=lesson_id,
-    )
+    else:
+        manifest = _write_lesson_sheet_cells(
+            lesson, out_dir, dest, theme, cells, layout, frame_size,
+            beats_by_id, manifest, parsed_all, written,
+            raw_warnings=raw_warnings, render=render, measure_fit=measure_fit,
+            stage_cards=stage_cards, captions=captions, lesson_id=lesson_id,
+            badges=badges,
+        )
+    if summary_json:
+        summary_path = write_summary_json(dest / SUMMARY_NAME, lesson_summary_payload(manifest, layout))
+        written_paths = [str(path) for path in (manifest.get("written") or [])]
+        if str(summary_path) not in written_paths:
+            written_paths.append(str(summary_path))
+        manifest["written"] = written_paths
+        manifest["summary"] = str(summary_path)
+    return manifest
 
 
 def _write_lesson_sheet_cells(
@@ -959,6 +1255,7 @@ def _write_lesson_sheet_cells(
     stage_cards: bool,
     captions: bool,
     lesson_id: str,
+    badges: bool = True,
 ) -> dict:
     for name, (voice, caption_lang, slides) in cells.items():
         code, second = bilingual_pair(voice, caption_lang, slides)
@@ -972,6 +1269,7 @@ def _write_lesson_sheet_cells(
             for warning in _measure_fit(lesson, theme, code, second, stage_cards, slide_dir):
                 if warning not in cell_warnings:
                     cell_warnings.append(warning)
+        cell_warnings = painted_fit_failures(cell_warnings)
         parsed = [row for row in (parse_landscape_fit_warning(text) for text in cell_warnings) if row]
         langs = {code, label_code(voice), folder}
         if second:
@@ -1038,6 +1336,7 @@ def _write_lesson_sheet_cells(
                     "placeholder": placeholder,
                     "source": source,
                     "landscape_fit": hits,
+                    "badge": badge_for_warnings(hits),
                     "caption": caption_text,
                 })
             title = f"{lesson_id}   {name}   {folder}"
@@ -1050,9 +1349,12 @@ def _write_lesson_sheet_cells(
                 tile_w=layout.tile_w,
                 frame_w=layout.frame_w,
                 frame_h=layout.frame_h,
+                layout=layout,
+                badges=badges,
             )
             for meta, box in zip(tiles_meta, boxes):
                 meta["box"] = box["box"]
+                meta["badge"] = box.get("badge")
             sheet.save(sheet_path, "PNG")
         finally:
             _close_image(sheet)
@@ -1111,6 +1413,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--out",
+        "--out-dir",
+        dest="out",
         type=Path,
         default=None,
         help="Lesson output root. Default: $VF_OUT if set, otherwise <Downloads>/video-factory-out.",
@@ -1151,6 +1455,23 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Stamp caption-bar previews and a caption-safe overlay on each tile. No TTS or mux.",
     )
+    parser.add_argument(
+        "--format",
+        dest="format",
+        choices=("16:9", "9:16", "landscape", "portrait"),
+        default=None,
+        help="Override lesson frame format for layout and painting. Default: lesson format or 16:9.",
+    )
+    parser.add_argument(
+        "--summary-json",
+        action="store_true",
+        help="Write a machine-readable JSON summary sidecar next to each lesson and at the output root.",
+    )
+    parser.add_argument(
+        "--no-badges",
+        action="store_true",
+        help="Skip warning and clean-tile borders. Manifest warnings are still recorded.",
+    )
     return parser
 
 
@@ -1160,9 +1481,12 @@ def main(argv: list[str] | None = None) -> int:
     print("output root:", root)
     jobs = resolve_inputs(args.paths)
     series_run = any(is_series_directory(path) for path in args.paths)
+    batch_run = series_run or len(jobs) > 1
     wanted = parse_wanted(args.cells)
     failures = []
     index_entries: list[dict[str, Any]] = []
+    summaries: list[dict[str, Any]] = []
+    write_summary = bool(args.summary_json)
     for job in jobs:
         try:
             lesson, out_dir, yaml_path = _job_lesson_and_out(job, root)
@@ -1180,17 +1504,35 @@ def main(argv: list[str] | None = None) -> int:
                 cols=args.cols,
                 captions=args.captions,
                 out_root=root,
+                format_override=args.format,
+                summary_json=write_summary,
+                badges=not args.no_badges,
             )
-            if series_run:
+            if batch_run or write_summary:
                 index_entries.append(series_index_entry(
                     lesson, manifest, yaml_path=yaml_path, out_dir=out_dir,
                 ))
+            if write_summary:
+                layout = sheet_layout_for_lesson(
+                    apply_format_override(lesson, args.format),
+                    args.cols,
+                    format_override=args.format,
+                    sample_size=sample_slide_size(out_dir),
+                )
+                summaries.append(lesson_summary_payload(manifest, layout))
         except Exception as exc:  # noqa: BLE001
             label = job.get("yaml") or job.get("out_dir") or job
             print(f"FAILED {label}: {exc}", flush=True)
             failures.append(str(label))
-    if series_run:
+    if batch_run:
         write_series_index(root, index_entries)
+    if write_summary:
+        write_summary_json(root / BATCH_SUMMARY_NAME, {
+            "kind": "contact-sheet-batch-summary",
+            "output_root": str(root),
+            "lesson_count": len(summaries),
+            "lessons": summaries,
+        })
     if failures:
         raise SystemExit(f"{len(failures)} contact sheet job(s) failed: {', '.join(failures)}")
     return 0

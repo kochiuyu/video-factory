@@ -109,11 +109,17 @@ class DiscoveryAndLoadingTests(unittest.TestCase):
             self.assertEqual(found, [])
             _write(folder / "b.yaml", "id: B\n")
             _write(folder / "A.yaml", "id: A\n")
-            _write(folder / "a.yaml", "id: a\n")
+            # Case-insensitive volumes treat A.yaml and a.yaml as one file.
+            case_sensitive = not (folder / "a.yaml").exists()
+            expected = ["A.yaml", "b.yaml"]
+            if case_sensitive:
+                _write(folder / "a.yaml", "id: a\n")
+                expected = ["A.yaml", "a.yaml", "b.yaml"]
             _write(folder / "skip.yml", "id: YML\n")
             with patch("modules.MODULES", folder):
                 found = list_modules()
-            self.assertEqual([path.name for path in found], ["A.yaml", "a.yaml", "b.yaml"])
+            self.assertEqual([path.name for path in found], expected)
+            self.assertEqual(found, sorted(found, key=lambda path: (path.name, path.as_posix())))
 
     def test_load_module_reads_mapping_and_records_path(self) -> None:
         data = load_module(GAME_M01)
@@ -326,8 +332,9 @@ class StampAndSrtHelperTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="vf-mod-srt-") as tmp:
             first = Path(tmp) / "a.srt"
             second = Path(tmp) / "b.srt"
-            first.write_text("1\r\n00:00:00,000 --> 00:00:01,000\r\nOne\r\n", encoding="utf-8")
-            second.write_text("1\n00:00:00,000 --> 00:00:01,250\nTwo\n", encoding="utf-8")
+            # Bytes keep the CRLF fixture intact on Windows text-mode writes.
+            first.write_bytes(b"1\r\n00:00:00,000 --> 00:00:01,000\r\nOne\r\n")
+            second.write_bytes(b"1\n00:00:00,000 --> 00:00:01,250\nTwo\n")
             dest = Path(tmp) / "out" / "en.srt"
             written = _concat_srts([(first, 1.0), (second, 1.25)], dest)
             self.assertEqual(written, dest)

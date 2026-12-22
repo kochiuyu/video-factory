@@ -41,7 +41,8 @@ jobs:
             lessons/LAE/LAE-M01-IN.yaml \
             lessons/P1/P1-EVY-01.yaml \
             lessons/P2/P2-EVY-01.yaml \
-            lessons/P3/P3-NUM-01.yaml
+            lessons/P3/P3-NUM-01.yaml \
+            lessons/GAME/GAME-M01-PO.yaml
       - name: Strict table_grid collision check
         run: |
           python -m unittest factory.test_collision_qa.CorpusTableGridCollision -q

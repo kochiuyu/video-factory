@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any
 import re
 import unicodedata
 from contextlib import contextmanager
@@ -114,7 +115,7 @@ def _inside_repo(path: Path, root: Path) -> bool:
     return True
 
 
-def lesson_yaml(lesson, source=None) -> Path | None:
+def lesson_yaml(lesson: Any, source: Any = None) -> Path | None:
     """Lesson file used to resolve a still_image path.
 
     `source` is the YAML a caller already has. `_yaml` is an in-memory hint
@@ -150,7 +151,7 @@ def _still_parent_ref(text: str) -> bool:
     return any(part == ".." for part in Path(text).parts)
 
 
-def resolve_still_image(raw, yaml_path: Path | None = None, root: Path | None = None) -> tuple[Path | None, str]:
+def resolve_still_image(raw: Any, yaml_path: Path | None = None, root: Path | None = None) -> tuple[Path | None, str]:
     """Resolve `image` inside the repo.
 
     A relative path is tried beside the lesson YAML, then from the repo root.
@@ -222,7 +223,7 @@ def _still_image_opens(path: Path) -> bool:
         return False
 
 
-def still_image_problems(beat: dict, yaml_path: Path | None = None) -> list[str]:
+def still_image_problems(beat: dict[str, Any], yaml_path: Path | None = None) -> list[str]:
     """Authoring errors for one still_image beat. Empty when the beat is another visual."""
     if beat.get("visual") != "still_image":
         return []
@@ -255,7 +256,7 @@ def _contain_size(src_w: int, src_h: int, box_w: int, box_h: int) -> tuple[int, 
     return dst_w, dst_h
 
 
-def _agenda_items(beat, code, second=None) -> list[str]:
+def _agenda_items(beat: dict[str, Any], code: str, second: str | None = None) -> list[str]:
     items = []
     for i in range(1, 6):
         line = field2(beat, f"item{i}", code, second)
@@ -264,12 +265,12 @@ def _agenda_items(beat, code, second=None) -> list[str]:
     return items
 
 
-def _big_title_block(draw, primary, secondary, theme, top: int) -> int:
+def _big_title_block(draw: Any, primary: str, secondary: str, theme: dict[str, Any], top: int) -> int:
     """Left-aligned unit title with its second language below. Returns the next y."""
     font = fit_font(draw, primary, 92, W - 200, True, 64 if not frame_is_portrait() else 52, 2, role="title")
     size = int(getattr(font, "size", 92) or 92)
     line_h = int(size * _line_factor(primary))
-    p_lines = wrap(draw, primary, font, W - 200, True) or [primary]
+    p_lines = wrap(draw, primary, font, int(W) - 200, True) or [primary]
     s_lines: list[str] = []
     ssz = 0
     s_lh = 0
@@ -278,7 +279,7 @@ def _big_title_block(draw, primary, secondary, theme, top: int) -> int:
         sub = secondary.split("\n", 1)[0]
         sf = fit_font(draw, sub, 40, W - 200, False, 32 if not frame_is_portrait() else 28, 2, role="title_sub")
         ssz = int(getattr(sf, "size", 40) or 40)
-        s_lines = wrap(draw, sub, sf, W - 200, False) or [sub]
+        s_lines = wrap(draw, sub, sf, int(W) - 200, False) or [sub]
         s_lh = int(ssz * _line_factor(sub))
         gap = 10
     block = line_h * len(p_lines) + ((gap + s_lh * len(s_lines) + 6) if s_lines else 0)
@@ -302,11 +303,11 @@ def _module_open_floor() -> int:
     return min(int(_content_bottom()), max(0, int(safe) - 4))
 
 
-def _agenda_row(draw, item, index: int, main_sz: int, sub_sz: int) -> dict:
+def _agenda_row(draw: Any, item: str, index: int, main_sz: int, sub_sz: int) -> dict:
     main, sub = _split_pair(item)
     label = f"{index:02d}  "
     indent = 80 + mixed_length(draw, label, main_sz, True)
-    max_w = int(W) - indent - 80
+    max_w = int(int(W) - indent - 80)
     main_lines = wrap(draw, main, font_for(main, main_sz, True), max_w, True) or [main]
     p_lh = int(main_sz * _line_factor(main)) + 4
     s_lh = int(sub_sz * _line_factor(sub)) if sub else 0
@@ -331,7 +332,7 @@ def _agenda_needed(rows: list[dict], gap: int, lead: int) -> int:
     return lead + sum(int(row["pair_h"]) for row in rows) + (len(rows) - 1) * (gap + lead)
 
 
-def render_module_open(draw, beat, lesson, code, theme, second=None) -> None:
+def render_module_open(draw: Any, beat: dict[str, Any], lesson: dict[str, Any], code: str, theme: dict[str, Any], second: str | None = None) -> None:
     title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
     primary, secondary = _split_pair(title)
     kicker = field2(beat, "kicker", code, second) or {"en": "OPEN", "zh": "开场", "zh_hk": "開場"}.get(code, "OPEN")
@@ -387,16 +388,16 @@ def render_module_open(draw, beat, lesson, code, theme, second=None) -> None:
 
 
 @contextmanager
-def _portrait_table_label_fit():
+def _portrait_table_label_fit() -> Any:
     """Give 9:16 table cells the width short row labels do not need."""
     if not frame_is_portrait():
         yield
         return
     original = renderers_core._table_label_width
 
-    def fitted(draw, row_labs, rows: int, cols: int) -> int:
+    def fitted(draw: Any, row_labs: Any, rows: int, cols: int) -> int:
         body_floor = readable_floor("body")
-        need = 0
+        need: float = 0
         for lab in row_labs:
             primary, secondary = _split_pair(lab)
             for token in (primary or "").split() or [primary]:
@@ -417,7 +418,7 @@ def _portrait_table_label_fit():
         renderers_core._table_label_width = original
 
 
-def render_table_grid_fitted(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_table_grid_fitted(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     with _portrait_table_label_fit():
         render_table_grid(draw, beat, code, y, theme, stage=stage, second=second)
 
@@ -426,7 +427,7 @@ def _close_next_label(text: str) -> str:
     return "" if not text else (f"{text}：" if any(is_cjk(c) for c in text) else f"{text}: ")
 
 
-def _close_next_layout(draw, beat, code, second) -> tuple[int, list, list, int, int]:
+def _close_next_layout(draw: Any, beat: dict[str, Any], code: str, second: str | None) -> tuple[int, list, list, int, int]:
     """Measure wrapped NEXT lines. Returns height, primary lines, secondary lines, sizes."""
     nxt = field2(beat, "next", code, second)
     if not nxt:
@@ -453,7 +454,7 @@ def _close_next_layout(draw, beat, code, second) -> tuple[int, list, list, int, 
     return height, lines, sub_lines, nsz, ssz
 
 
-def _paint_close_next_portrait(draw, beat, code, theme, second, top: int, safe: int) -> None:
+def _paint_close_next_portrait(draw: Any, beat: dict[str, Any], code: str, theme: dict[str, Any], second: str | None, top: int, safe: int) -> None:
     """Wrapped NEXT line stacked above the portrait caption-safe floor."""
     height, lines, sub_lines, nsz, ssz = _close_next_layout(draw, beat, code, second)
     if not lines:
@@ -483,7 +484,7 @@ def _paint_close_next_portrait(draw, beat, code, theme, second, top: int, safe: 
         yy += sub_h
 
 
-def _render_module_close_portrait(draw, beat, lesson, code, theme, second=None) -> None:
+def _render_module_close_portrait(draw: Any, beat: dict[str, Any], lesson: dict[str, Any], code: str, theme: dict[str, Any], second: str | None = None) -> None:
     """Portrait close card: title, claim panel, then NEXT, all above caption-safe."""
     title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
     claim = field2(beat, "claim", code, second)
@@ -515,7 +516,7 @@ def _render_module_close_portrait(draw, beat, lesson, code, theme, second=None) 
         _paint_close_next_portrait(draw, beat, code, theme, second, top, safe)
 
 
-def render_module_close(draw, beat, lesson, code, theme, second=None) -> None:
+def render_module_close(draw: Any, beat: dict[str, Any], lesson: dict[str, Any], code: str, theme: dict[str, Any], second: str | None = None) -> None:
     if frame_is_portrait():
         _render_module_close_portrait(draw, beat, lesson, code, theme, second)
         return
@@ -538,7 +539,7 @@ def render_module_close(draw, beat, lesson, code, theme, second=None) -> None:
         lab_main, lab_sub = _split_pair(label)
         main, sub = _split_pair(nxt)
         yy = min(top + 20, 900)
-        def _lab(t):
+        def _lab(t: str) -> str:
             return "" if not t else (f"{t}：" if any(is_cjk(c) for c in t) else f"{t}: ")
         head = _lab(lab_main)
         nf = fit_font(draw, head + main, 32, W - 180, False, 28, 2, role="caption")
@@ -572,7 +573,7 @@ _WHATIS_CONTRAST = {
 }
 
 
-def _whatis_role(beat, visual, code, second) -> str:
+def _whatis_role(beat: dict[str, Any], visual: str, code: str, second: str | None) -> str:
     """Small role label. A beat kicker replaces the default. Title has none."""
     custom = resolve_kicker(beat, code)
     other = resolve_kicker(beat, second) if second else ""
@@ -594,24 +595,24 @@ def _whatis_role(beat, visual, code, second) -> str:
     return primary
 
 
-def _whatis_source(beat, lesson, code, second) -> str:
+def _whatis_source(beat: dict[str, Any], lesson: dict[str, Any], code: str, second: str | None) -> str:
     return field2(beat, "source", code, second) or field2(lesson, "source", code, second)
 
 
-def _whatis_footer_text(beat, lesson, code, second) -> str:
+def _whatis_footer_text(beat: dict[str, Any], lesson: dict[str, Any], code: str, second: str | None) -> str:
     """Mixed cards keep the primary source line. Both languages together do not fit."""
     if second:
         return field_native(beat, "source", code) or field_native(lesson, "source", code)
     return _whatis_source(beat, lesson, code, second)
 
 
-def _draw_whatis_footer(draw, beat, lesson, code, theme, second, index, n) -> None:
+def _draw_whatis_footer(draw: Any, beat: dict[str, Any], lesson: dict[str, Any], code: str, theme: dict[str, Any], second: str | None, index: int, n: int) -> None:
     if _FOCUS.get():
         return
     draw_footer(draw, _whatis_footer_text(beat, lesson, code, second), index, n, theme)
 
 
-def _contrast_head(code, second, which: int) -> str:
+def _contrast_head(code: str, second: str | None, which: int) -> str:
     primary = (_WHATIS_CONTRAST.get(code) or _WHATIS_CONTRAST["en"])[which]
     if not second:
         return primary
@@ -621,7 +622,7 @@ def _contrast_head(code, second, which: int) -> str:
     return primary
 
 
-def _whatis_clear_field(draw, theme) -> None:
+def _whatis_clear_field(draw: Any, theme: dict[str, Any]) -> None:
     """Cream inside the navy rails. Body cards drop the blobs and the gold corner."""
     draw.rectangle([18, 0, W - 18, H], fill=theme["bg"])
 
@@ -635,7 +636,7 @@ def _whatis_line_step(size: int, text: str) -> int:
     return int(size * max(1.12, _line_factor(text)))
 
 
-def _whatis_block_h(lines, size: int) -> int:
+def _whatis_block_h(lines: Any, size: int) -> int:
     return sum(_whatis_line_step(size, ln) for ln in (lines or []))
 
 
@@ -646,7 +647,7 @@ def _whatis_frame() -> tuple[int, int, int]:
     return 96, int(W) - 192, int(_content_bottom())
 
 
-def _fit_whatis_lines(draw, text: str, max_w: int, cap: int, floor: int, max_lines: int, bold: bool, *, role=None, max_h=None):
+def _fit_whatis_lines(draw: Any, text: str, max_w: int, cap: int, floor: int, max_lines: int, bold: bool, *, role: str | None = None, max_h: int | None = None) -> tuple[int, list[str]]:
     """Largest size at or under cap. Does not shrink to reserve a second language."""
     from slides.fit import _record_landscape_fit, _record_layout_overflow
 
@@ -702,7 +703,15 @@ def _punct_frac(ch: str) -> tuple[float, float]:
     try:
         ImageDraw.Draw(img).text((8, 8), ch, font=font, fill=0)
         px = img.load()
-        cols = [x for x in range(size + 24) if any(px[x, y] < 180 for y in range(size + 48))]
+        cols: list[int] = []
+        if px is not None:
+            for x in range(size + 24):
+                for y in range(size + 48):
+                    val = px[x, y]
+                    ink = val[0] if isinstance(val, tuple) else val
+                    if ink is not None and float(ink) < 180:
+                        cols.append(x)
+                        break
         frac = (0.0, 1.0) if not cols else ((cols[0] - 8) / size, (cols[-1] - 8) / size)
     finally:
         img.close()
@@ -757,7 +766,7 @@ def _punct_shift_advance(ch: str, size: int) -> tuple[float, float]:
     return shift, advance
 
 
-def _whatis_length(draw, text: str, size: int, bold: bool) -> float:
+def _whatis_length(draw: Any, text: str, size: int, bold: bool) -> float:
     width = 0.0
     for piece, punct in _whatis_pieces(text):
         if punct:
@@ -768,7 +777,7 @@ def _whatis_length(draw, text: str, size: int, bold: bool) -> float:
     return width
 
 
-def _draw_whatis_text(draw, xy, text: str, size: int, fill, bold: bool = False) -> None:
+def _draw_whatis_text(draw: Any, xy: Any, text: str, size: int, fill: Any, bold: bool = False) -> None:
     x, y = xy
     for piece, punct in _whatis_pieces(text):
         if punct:
@@ -806,7 +815,7 @@ def _whatis_latin_units(text: str) -> list[str]:
     return units
 
 
-def _whatis_wrap_latin(draw, text: str, size: int, max_w: int, bold: bool) -> list[str]:
+def _whatis_wrap_latin(draw: Any, text: str, size: int, max_w: int, bold: bool) -> list[str]:
     words = _whatis_latin_units(text)
     lines: list[str] = []
     cur = ""
@@ -822,7 +831,7 @@ def _whatis_wrap_latin(draw, text: str, size: int, max_w: int, bold: bool) -> li
     return lines or [text]
 
 
-def _whatis_wrap(draw, text: str, size: int, max_w: int, bold: bool) -> list[str]:
+def _whatis_wrap(draw: Any, text: str, size: int, max_w: int, bold: bool) -> list[str]:
     text = sanitize(text or "")
     if not text:
         return []
@@ -838,7 +847,7 @@ def _whatis_wrap(draw, text: str, size: int, max_w: int, bold: bool) -> list[str
             return _whatis_wrap_latin(draw, text, size, max_w, bold) or [text]
         return wrap(draw, text, font_for(text, size, bold), max_w, bold) or [text]
     tokens = _cjk_tokens(text)
-    lines: list[str] = []
+    wrapped: list[str] = []
     cur: list[str] = []
     for tok in tokens:
         trial = "".join(cur + [tok])
@@ -849,26 +858,26 @@ def _whatis_wrap(draw, text: str, size: int, max_w: int, bold: bool) -> list[str
                 if cur[k - 1][-1:] in _BREAK_AFTER or cur[k - 1][-1:].isspace():
                     cut = k
                     break
-            lines.append("".join(cur[:cut]).strip())
+            wrapped.append("".join(cur[:cut]).strip())
             cur = cur[cut:] + [tok]
             while len(cur) > 1 and _whatis_length(draw, "".join(cur).rstrip(), size, bold) > max_w:
-                lines.append("".join(cur[:-1]).strip())
+                wrapped.append("".join(cur[:-1]).strip())
                 cur = cur[-1:]
         else:
             cur.append(tok)
     if cur:
-        lines.append("".join(cur).strip())
-    return [ln for ln in lines if ln]
+        wrapped.append("".join(cur).strip())
+    return [ln for ln in wrapped if ln]
 
 
-def _paint_whatis_lines(draw, lines, x, y, size, fill, bold) -> int:
+def _paint_whatis_lines(draw: Any, lines: Any, x: Any, y: Any, size: int, fill: Any, bold: bool) -> int:
     for ln in lines:
         _draw_whatis_text(draw, (x, y), ln, size, fill, bold)
         y += int(size * max(1.12, _line_factor(ln)))
     return y
 
 
-def _paint_whatis_label(draw, label: str, theme, x: int, y: int) -> int:
+def _paint_whatis_label(draw: Any, label: str, theme: dict[str, Any], x: int, y: int) -> int:
     primary, secondary = _whatis_split(label)
     if not primary and not secondary:
         return y
@@ -896,15 +905,13 @@ def _whatis_room_below(y: int) -> int:
     return max(80, _whatis_teaching_bottom() - int(y) - gap)
 
 
-def _whatis_floor_lines(draw, text: str, size: int, max_w: int, bold: bool) -> int:
+def _whatis_floor_lines(draw: Any, text: str, size: int, max_w: int, bold: bool) -> int:
     if not text:
         return 0
     return len(_whatis_wrap(draw, text, int(size), max_w, bold) or [text])
 
 
-def _whatis_grow_line_budget(
-    draw, text: str, max_w: int, floor: int, max_lines: int, bold: bool, avail_h: int,
-) -> int:
+def _whatis_grow_line_budget(draw: Any, text: str, max_w: int, floor: int, max_lines: int, bold: bool, avail_h: int) -> int:
     """Keep the authored line cap when the floor wrap already fits.
 
     Long takeaways and bilingual bands spend leftover vertical room on extra
@@ -926,7 +933,7 @@ def _whatis_grow_line_budget(
     return max(int(max_lines), height_lines)
 
 
-def _paint_whatis_prose(draw, text: str, x, y, max_w, theme, cap, floor, max_lines, bold=True, max_h=None) -> int:
+def _paint_whatis_prose(draw: Any, text: str, x: Any, y: Any, max_w: Any, theme: dict[str, Any], cap: int, floor: int, max_lines: int, bold: bool = True, max_h: int | None = None) -> int:
     """Navy prose. A second language, when present, sits under the primary at a smaller size."""
     primary, secondary = _whatis_split(text)
     room = int(max_h) if max_h is not None else _whatis_room_below(y)
@@ -982,7 +989,7 @@ def _portrait_whatis_lines(avail: int, floor: int, minimum: int) -> int:
     return max(int(minimum), int(avail) // step)
 
 
-def _render_whatis_statement(draw, theme, role: str, text: str, cap: int, floor: int, max_lines: int) -> None:
+def _render_whatis_statement(draw: Any, theme: dict[str, Any], role: str, text: str, cap: int, floor: int, max_lines: int) -> None:
     _whatis_clear_field(draw, theme)
     if frame_is_portrait():
         x, max_w, safe = _whatis_frame()
@@ -1001,7 +1008,7 @@ def _render_whatis_statement(draw, theme, role: str, text: str, cap: int, floor:
     _paint_whatis_prose(draw, text, x, y + 8, max_w, theme, cap, floor, max_lines, bold=True)
 
 
-def _render_whatis_contrast(draw, beat, code, theme, second, stage=None) -> None:
+def _render_whatis_contrast(draw: Any, beat: dict[str, Any], code: str, theme: dict[str, Any], second: str | None, stage: int | None = None) -> None:
     """What it is, then What it is not. Same navy type on cream. No VS badge.
 
     An authored stage sequence reveals that pair. The finished card (no stage)
@@ -1041,7 +1048,7 @@ def _render_whatis_contrast(draw, beat, code, theme, second, stage=None) -> None
         y += gap
 
 
-def _whatis_stamp_block(draw, stamp: str, max_w: int) -> int:
+def _whatis_stamp_block(draw: Any, stamp: str, max_w: int) -> int:
     primary, secondary = _whatis_split(stamp)
     size, lines = _fit_whatis_lines(draw, primary, max_w, 36, 28, 2 if not frame_is_portrait() else 3, False, role="caption")
     block = int(size * 1.2) * max(1, len(lines))
@@ -1050,7 +1057,7 @@ def _whatis_stamp_block(draw, stamp: str, max_w: int) -> int:
     return block
 
 
-def _render_whatis_example(draw, beat, code, theme, second) -> None:
+def _render_whatis_example(draw: Any, beat: dict[str, Any], code: str, theme: dict[str, Any], second: str | None) -> None:
     """Large example sentence. The classroom stamp is a short line, not a filled bar."""
     _whatis_clear_field(draw, theme)
     portrait = frame_is_portrait()
@@ -1093,7 +1100,7 @@ def _render_whatis_example(draw, beat, code, theme, second) -> None:
     )
 
 
-def _gold_rule_bottom(draw, theme) -> int:
+def _gold_rule_bottom(draw: Any, theme: dict[str, Any]) -> int:
     img = getattr(draw, "_vf_img", None)
     if img is None:
         return 640
@@ -1107,7 +1114,7 @@ def _gold_rule_bottom(draw, theme) -> int:
     return last or 640
 
 
-def _paint_centered_whatis(draw, text: str, theme, y: int, size: int) -> int:
+def _paint_centered_whatis(draw: Any, text: str, theme: dict[str, Any], y: int, size: int) -> int:
     lh = int(size * max(1.12, _line_factor(text)))
     max_w = int(W) - (160 if frame_is_portrait() else 240)
     safe = int(_content_bottom()) - 24 if frame_is_portrait() else None
@@ -1122,7 +1129,7 @@ def _paint_centered_whatis(draw, text: str, theme, y: int, size: int) -> int:
     return y
 
 
-def _render_whatis_title(draw, beat, lesson, code, theme, second) -> None:
+def _render_whatis_title(draw: Any, beat: dict[str, Any], lesson: dict[str, Any], code: str, theme: dict[str, Any], second: str | None) -> None:
     """Title card. English stays on the shared card. Chinese sits under it in navy."""
     title = field_native(beat, "title", code) or field_native(lesson, "title", code) or ""
     if not second and not any(_whatis_punct(ch) for ch in title):
@@ -1157,7 +1164,7 @@ def _render_whatis_title(draw, beat, lesson, code, theme, second) -> None:
         _paint_centered_whatis(draw, other, theme, top + 26 + 36, sub)
 
 
-def render_whatis(draw, beat, lesson, visual, code, theme, second, index, n, stage=None) -> None:
+def render_whatis(draw: Any, beat: dict[str, Any], lesson: dict[str, Any], visual: str, code: str, theme: dict[str, Any], second: str | None, index: int, n: int, stage: int | None = None) -> None:
     """Opt-in What-is cards. Existing visuals never enter this function."""
     if visual == "whatis_title":
         _render_whatis_title(draw, beat, lesson, code, theme, second)
@@ -1210,7 +1217,7 @@ def _open_still(path: Path, bg: tuple) -> Image.Image:
                 _close_image(handle)
 
 
-def _still_title_top(beat, code, second) -> int:
+def _still_title_top(beat: dict[str, Any], code: str, second: str | None) -> int:
     """Title sits under the kicker chip. Focus has no chip, so the title starts higher."""
     if _FOCUS.get():
         return 48
@@ -1222,7 +1229,7 @@ def _still_title_top(beat, code, second) -> int:
     return 112 if kicker else 64
 
 
-def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
+def _paint_compact_title(draw: Any, title: str, theme: dict[str, Any], top: int) -> int:
     """Navy title on the cream field, then a short gold underline.
 
     Returns the y where the picture may start. No full-width band.
@@ -1279,7 +1286,7 @@ def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
     return y + 6 + 18
 
 
-def _paint_muted_line(draw, text: str, x: int, y: int, max_w: int, theme: dict) -> None:
+def _paint_muted_line(draw: Any, text: str, x: int, y: int, max_w: int, theme: dict[str, Any]) -> None:
     label = sanitize(text or "").strip()
     if not label or max_w < 40:
         return
@@ -1293,7 +1300,7 @@ def _paint_muted_line(draw, text: str, x: int, y: int, max_w: int, theme: dict) 
         yy += int(size * 1.18)
 
 
-def _still_note(beat, code, second) -> str:
+def _still_note(beat: dict[str, Any], code: str, second: str | None) -> str:
     """One muted line. caption_* wins; footer_* is the fallback."""
     caption = field2(beat, "caption", code, second)
     if caption:
@@ -1301,7 +1308,7 @@ def _still_note(beat, code, second) -> str:
     return field2(beat, "footer", code, second)
 
 
-def _paste_contained(base: Image.Image, draw, art: Image.Image, box, theme: dict):
+def _paste_contained(base: Image.Image, draw: Any, art: Image.Image, box: Any, theme: dict[str, Any]) -> Any:
     """Contain-fit art in box (x, y, w, h). The rounded frame hugs the picture."""
     x0, y0, box_w, box_h = box
     if box_w < 8 or box_h < 8 or art.width < 1 or art.height < 1:
@@ -1333,7 +1340,7 @@ def _paste_contained(base: Image.Image, draw, art: Image.Image, box, theme: dict
                 _close_image(handle)
 
 
-def render_still_image(draw, beat, code, y, theme, stage=None, second=None, lesson=None) -> None:
+def render_still_image(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None, lesson: dict[str, Any] | None=None) -> None:
     """Official still art. Compact navy title on cream, then the picture.
 
     There is no navy title band, so the art stays large. The picture uses one
@@ -1374,7 +1381,7 @@ def render_still_image(draw, beat, code, y, theme, stage=None, second=None, less
         _close_image(art)
 
 
-RENDERERS = {
+RENDERERS: dict[str, Any] = {
     "title_card": render_title_card,
     "definition_card": render_definition,
     "two_column": render_two_column,
@@ -1411,7 +1418,7 @@ RENDERERS = {
 }
 
 
-def _whatis_contrast_visible(beat: dict, stage) -> tuple[bool, bool]:
+def _whatis_contrast_visible(beat: dict[str, Any], stage: int | None) -> tuple[bool, bool]:
     """(show what, show not). An unstaged card shows the finished pair."""
     n = _whatis_contrast_stages(beat)
     if stage in (None, 0) or n < 2:
@@ -1426,8 +1433,18 @@ def _whatis_contrast_visible(beat: dict, stage) -> tuple[bool, bool]:
     return False, True
 
 
-def render_beat(beat, lesson, index, n, lang_labels="en", theme=None, stage=None, second_lang=None):
+def render_beat(
+    beat: dict[str, Any],
+    lesson: dict[str, Any] | None,
+    index: int,
+    n: int,
+    lang_labels: str = "en",
+    theme: dict[str, Any] | None = None,
+    stage: int | None = None,
+    second_lang: str | None = None,
+) -> Image.Image:
     theme = theme or load_theme(None)
+    lesson = lesson or {}
     focus = str((lesson or {}).get("slide_style") or "").strip().lower() == "focus"
     token = _FOCUS.set(focus)
     beat_token = lang_token = second_token = None

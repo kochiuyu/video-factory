@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any
 import re
 from dataclasses import dataclass
 
@@ -59,7 +60,7 @@ from slides.canvas import (
 )
 
 
-def _portrait_force_wrap(draw, text, size, max_w, bold) -> list[str]:
+def _portrait_force_wrap(draw: Any, text: str, size: int, max_w: int, bold: bool) -> list[str]:
     """Wrap portrait copy, including equation lines that landscape keeps intact."""
     raw = sanitize(text or "")
     if not raw:
@@ -88,21 +89,7 @@ def _portrait_force_wrap(draw, text, size, max_w, bold) -> list[str]:
     return out or [raw]
 
 
-def _portrait_pair_layout(
-    draw,
-    text,
-    max_w,
-    max_h,
-    cap,
-    floor,
-    *,
-    sub_ratio=0.66,
-    max_lines=4,
-    sub_max_lines=3,
-    bold=True,
-    role="body",
-    record=True,
-):
+def _portrait_pair_layout(draw: Any, text: str, max_w: int, max_h: int, cap: int, floor: int, *, sub_ratio: float = 0.66, max_lines: int = 4, sub_max_lines: int = 3, bold: bool = True, role: str = 'body', record: bool = True) -> Any:
     """Fit a bilingual pair into a portrait box, wrapping overflow equations."""
     primary, secondary = _split_pair(text)
     if not primary and not secondary:
@@ -114,7 +101,7 @@ def _portrait_pair_layout(
     second_role = {"claim": "caption", "body": "caption", "formula": "caption", "title": "title_sub"}.get(role, role)
     s_floor = readable_floor(second_role, 16) if secondary else 0
 
-    def build(sz, sub_sz=None):
+    def build(sz: int, sub_sz: int | None = None) -> tuple[Any, ...]:
         ssz = 0
         if secondary:
             ssz = max(s_floor, int(sub_sz if sub_sz is not None else sz * sub_ratio))
@@ -180,7 +167,7 @@ def _portrait_pair_layout(
     return layout
 
 
-def _portrait_shared_layouts(draw, texts, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines=3, bold=True, role="body"):
+def _portrait_shared_layouts(draw: Any, texts: Any, max_w: int, max_h: int, cap: int, floor: int, sub_ratio: float, max_lines: int, sub_max_lines: int = 3, bold: bool = True, role: str = 'body') -> Any:
     lays = [
         _portrait_pair_layout(
             draw, text, max_w, max_h, cap, floor,
@@ -204,7 +191,7 @@ def _portrait_shared_layouts(draw, texts, max_w, max_h, cap, floor, sub_ratio, m
     return lays, max(lay["h"] for lay in lays if lay)
 
 
-def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
+def render_title_card(draw: Any, beat: dict[str, Any], lesson: dict[str, Any], code: str, theme: dict[str, Any], second: str | None = None) -> None:
     title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
     primary, secondary = _split_pair(title)
     max_w = W - 200
@@ -314,7 +301,7 @@ def _formula_lines(text: str) -> list[str]:
     return [raw]
 
 
-def _paint_formula_lines(draw, box, lines: list[str], fill, sub_lines=None, sub_fill=None) -> None:
+def _paint_formula_lines(draw: Any, box: Any, lines: list[str], fill: Any, sub_lines: list[str] | None = None, sub_fill: Any = None) -> None:
     """Stack equation lines, wrapped to the panel. Optional second-language lines sit
     below in a smaller face, so a bilingual card never runs off the panel."""
     x0, y0, x1, y1 = box
@@ -329,7 +316,7 @@ def _paint_formula_lines(draw, box, lines: list[str], fill, sub_lines=None, sub_
         size = 80 if not sub_lines else 68
     floor = readable_floor("formula")
 
-    def layout(sz):
+    def _formula_block(sz: int) -> tuple[Any, ...]:
         ssz = max(20, int(sz * 0.62))
         if frame_is_portrait():
             pw = [_portrait_force_wrap(draw, ln, sz, max_w, True) or [ln] for ln in lines]
@@ -346,7 +333,7 @@ def _paint_formula_lines(draw, box, lines: list[str], fill, sub_lines=None, sub_
         return ssz, p_rows, s_rows, h, widest
 
     while True:
-        ssz, p_rows, s_rows, total, widest = layout(size)
+        ssz, p_rows, s_rows, total, widest = _formula_block(size)
         if (total <= box_h and widest <= max_w) or size <= floor:
             break
         size -= 2
@@ -367,7 +354,7 @@ def _paint_formula_lines(draw, box, lines: list[str], fill, sub_lines=None, sub_
     paint_pair(draw, box, layout, fill, sub_fill, align="center", valign="center")
 
 
-def _render_definition_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def _render_definition_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     body = field_native(beat, "formula", code) or beat.get("formula") or field_native(beat, "title", code) or ""
     gloss = field_native(beat, "gloss", code) or ""
     other = field_native(beat, "formula", second) if second else ""
@@ -398,7 +385,8 @@ def _render_definition_portrait(draw, beat, code, y, theme, stage=None, second=N
     try:
         from mathtex import looks_like_tex
     except Exception:
-        looks_like_tex = lambda _s: False  # noqa: E731
+        def looks_like_tex(text: str) -> bool:
+            return False
     if not tex and looks_like_tex(body):
         tex = body
     if not tex2 and second and other and looks_like_tex(other):
@@ -442,7 +430,7 @@ def _render_definition_portrait(draw, beat, code, y, theme, stage=None, second=N
         paint_pair(draw, (120, inner_bottom + 10, W - 120, panel_bottom - 18), g_lay, theme["gold"], theme["bg"])
 
 
-def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_definition(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     if frame_is_portrait():
         _render_definition_portrait(draw, beat, code, y, theme, stage=stage, second=second)
         return
@@ -472,7 +460,8 @@ def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> No
     try:
         from mathtex import looks_like_tex
     except Exception:
-        looks_like_tex = lambda _s: False  # noqa: E731
+        def looks_like_tex(text: str) -> bool:
+            return False
     if not tex and looks_like_tex(body):
         tex = body
     if not tex2 and second and other and looks_like_tex(other):
@@ -515,7 +504,7 @@ def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> No
         paint_pair(draw, (120, inner_bottom + 8, W - 120, box_y + box_h - 16), g_lay, theme["gold"], theme["bg"])
 
 
-def _render_two_column_portrait(draw, left_full, right_full, y, theme, stage, dual) -> None:
+def _render_two_column_portrait(draw: Any, left_full: str, right_full: str, y: int, theme: dict[str, Any], stage: int | None, dual: bool) -> None:
     """Stack the two panels. A 1080-wide phone cannot hold them side by side."""
     box_y = y + 8
     avail = max(480, _content_bottom() - box_y)
@@ -561,7 +550,7 @@ def _render_two_column_portrait(draw, left_full, right_full, y, theme, stage, du
         paint_pair(draw, (64 + pad_x, bot_top, W - 64 - pad_x, bot_top + panel_h), lays[1], quiet, quiet)
 
 
-def render_two_column(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_two_column(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     left_full = field2(beat, "left", code, second)
     right_full = field2(beat, "right", code, second)
     if frame_is_portrait():
@@ -602,7 +591,7 @@ def render_two_column(draw, beat, code, y, theme, stage=None, second=None) -> No
         paint_pair(draw, (mid + 40 + pad_x, top, W - 64 - pad_x, bot), lays[1], quiet, quiet)
 
 
-def _render_takeaway_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def _render_takeaway_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     q1 = field2(beat, "q1", code, second)
     q2 = field2(beat, "q2", code, second)
     questions = [q for q in (q1, q2) if q]
@@ -643,7 +632,7 @@ def _render_takeaway_portrait(draw, beat, code, y, theme, stage=None, second=Non
             paint_pair(draw, (text_l, top, text_r, bot), lays[i], quiet, quiet)
 
 
-def render_takeaway(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_takeaway(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     if frame_is_portrait():
         _render_takeaway_portrait(draw, beat, code, y, theme, stage=stage, second=second)
         return
@@ -681,7 +670,7 @@ def render_takeaway(draw, beat, code, y, theme, stage=None, second=None) -> None
             paint_pair(draw, (text_l, top, text_r, top + hbox), lays[i], quiet, quiet)
 
 
-def localized_tex(beat, code, second=None):
+def localized_tex(beat: dict[str, Any], code: str, second: str | None = None) -> tuple[str, str]:
     try:
         from mathtex import tex_field
         main = tex_field(beat, code)
@@ -693,7 +682,7 @@ def localized_tex(beat, code, second=None):
         return "", ""
 
 
-def render_formula(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_formula(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     render_definition(draw, beat, code, y, theme, stage=stage, second=second)
 
 
@@ -701,13 +690,13 @@ def _split_dual(text: str) -> tuple[str, str]:
     return _split_pair(text)
 
 
-def _pair_tag(primary, second, other) -> str:
+def _pair_tag(primary: str, second: str | None, other: str) -> str:
     if second and other and other != primary:
         return f"{primary}  {other}"
     return primary
 
 
-def _paint_example_card(draw, box, fill, tag, lay, theme, show_body, dim_hidden=False):
+def _paint_example_card(draw: Any, box: Any, fill: Any, tag: Any, lay: Any, theme: dict[str, Any], show_body: bool, dim_hidden: bool = False) -> None:
     x0, y0, x1, y1 = box
     _panel(draw, box, fill, theme)
     _tag(draw, x0 + 44, y0 + 20, tag, theme)
@@ -721,7 +710,7 @@ def _paint_example_card(draw, box, fill, tag, lay, theme, show_body, dim_hidden=
     paint_pair(draw, (x0 + 44, y0 + 62, x1 - 40, y1 - 22), lay, theme["bg"], theme["gold"], align="left")
 
 
-def _render_example_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def _render_example_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     setup = field2(beat, "setup", code, second) or field2(beat, "left", code, second)
     result = field2(beat, "result", code, second) or field2(beat, "right", code, second)
     tags = {"en": ("SETUP", "RESULT"), "zh": ("设定", "结果"), "zh_hk": ("設定", "結果")}
@@ -751,7 +740,7 @@ def _render_example_portrait(draw, beat, code, y, theme, stage=None, second=None
     _paint_example_card(draw, (64, top, W - 64, min(top + card_h, _content_bottom())), theme["emerald"], _pair_tag(lab_r, second, other_r), lays[1], theme, result_on, dim)
 
 
-def render_example(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_example(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     if frame_is_portrait():
         _render_example_portrait(draw, beat, code, y, theme, stage=stage, second=second)
         return
@@ -779,7 +768,7 @@ def render_example(draw, beat, code, y, theme, stage=None, second=None) -> None:
     _paint_example_card(draw, (64, top, W - 64, top + card_h), theme["emerald"], _pair_tag(lab_r, second, other_r), lays[1], theme, result_on, dim)
 
 
-def render_three_column(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_three_column(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     cols = [field2(beat, f"col{i}", code, second) for i in (1, 2, 3)]
     if not any(cols):
         cols = [field2(beat, "left", code, second), field2(beat, "mid", code, second), field2(beat, "right", code, second)]
@@ -809,7 +798,7 @@ def render_three_column(draw, beat, code, y, theme, stage=None, second=None) -> 
             paint_pair(draw, (x0 + 32, top + 96, x0 + width - 32, top + panel_h - 28), lays[i], theme["white"], theme["gold"])
 
 
-def _render_three_column_portrait(draw, cols, y, theme, stage, dual) -> None:
+def _render_three_column_portrait(draw: Any, cols: Any, y: int, theme: dict[str, Any], stage: int | None, dual: bool) -> None:
     box_y = y + 8
     avail = max(480, _content_bottom() - box_y)
     gap = 20
@@ -839,7 +828,7 @@ def _render_three_column_portrait(draw, cols, y, theme, stage, dual) -> None:
             paint_pair(draw, (160, y0 + 16, W - 88, y0 + panel_h - 16), lays[i], theme["white"], theme["gold"])
 
 
-def _render_big_number_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def _render_big_number_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     number = field2(beat, "number", code, second) or field2(beat, "formula", code, second)
     unit = field2(beat, "unit", code, second)
     cap = field2(beat, "caption", code, second) or field2(beat, "gloss", code, second)
@@ -879,7 +868,7 @@ def _render_big_number_portrait(draw, beat, code, y, theme, stage=None, second=N
         paint_pair(draw, (100, group_top, W - 100, min(group_top + cap_lay["h"], panel_bottom - 16)), cap_lay, theme["white"], theme["bg"])
 
 
-def render_big_number(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_big_number(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     if frame_is_portrait():
         _render_big_number_portrait(draw, beat, code, y, theme, stage=stage, second=second)
         return
@@ -917,7 +906,7 @@ def _looks_equation(text: str) -> bool:
     return any(ch in _EQ_MARKS for ch in (text or ""))
 
 
-def _render_calculation_portrait(draw, items, y, theme, stage) -> None:
+def _render_calculation_portrait(draw: Any, items: Any, y: int, theme: dict[str, Any], stage: int | None) -> None:
     left, right = 80, W - 80
     top = y + 12
     gap = 16
@@ -959,7 +948,7 @@ def _render_calculation_portrait(draw, items, y, theme, stage) -> None:
         top += row_h + gap
 
 
-def render_calculation(draw, items, y, theme, stage) -> None:
+def render_calculation(draw: Any, items: Any, y: int, theme: dict[str, Any], stage: int | None) -> None:
     """Four reserved rows. The third row is the result and stays visually stronger.
 
     Row heights sum to the content area, including leftover pixels on the result,
@@ -1008,7 +997,7 @@ def render_calculation(draw, items, y, theme, stage) -> None:
         top += row_h + gap
 
 
-def _render_steps_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def _render_steps_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     items = []
     for i in range(1, 7):
         text = field2(beat, f"step{i}", code, second)
@@ -1062,7 +1051,7 @@ def _render_steps_portrait(draw, beat, code, y, theme, stage=None, second=None) 
                     draw_mixed(draw, (text_x, y0 + 8 + lay["h"] + 6), line, e_sz, second_ink, False)
 
 
-def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_steps(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     if frame_is_portrait():
         _render_steps_portrait(draw, beat, code, y, theme, stage=stage, second=second)
         return
@@ -1203,7 +1192,7 @@ def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
                 draw_mixed(draw, (text_x, ty), line, e_sz, second_ink, False)
 
 
-def _claim_lines_fit(draw, text, size, max_w, bold) -> bool:
+def _claim_lines_fit(draw: Any, text: str, size: int, max_w: int, bold: bool) -> bool:
     """True when every wrapped line of `text` stays inside `max_w` at `size`."""
     if not text:
         return True
@@ -1211,7 +1200,7 @@ def _claim_lines_fit(draw, text, size, max_w, bold) -> bool:
     return all(mixed_length(draw, line, size, bold) <= max_w for line in lines)
 
 
-def _steps_columns_fit(draw, items, width, box_h) -> bool:
+def _steps_columns_fit(draw: Any, items: Any, width: int, box_h: int) -> bool:
     """Keep the three-column steps card only when each claim fits at the floor."""
     max_w = max(40, int(width) - 48)
     max_h = max(40, int(box_h) - 60)
@@ -1223,7 +1212,7 @@ def _steps_columns_fit(draw, items, width, box_h) -> bool:
             return False
         if secondary and not _claim_lines_fit(draw, secondary, s_floor, max_w, False):
             return False
-        need = 0
+        need: float = 0
         if primary:
             p_lines = wrap(draw, primary, font_for(primary, floor, True), max_w, bold=True) or [primary]
             p_lh = int(floor * (1.24 if any(is_cjk(ch) for ch in primary) else 1.12))
@@ -1237,7 +1226,7 @@ def _steps_columns_fit(draw, items, width, box_h) -> bool:
     return True
 
 
-def _draw_pair_line(draw, xy, text, size, fill, second_fill, bold=True, max_w=900) -> int:
+def _draw_pair_line(draw: Any, xy: Any, text: str, size: int, fill: Any, second_fill: Any, bold: bool = True, max_w: int = 900) -> int:
     """Draw a bilingual field. Second language sits under the first, in its own colour."""
     x, y = xy
     primary, secondary = _split_pair(text)
@@ -1266,7 +1255,7 @@ def _cell_lit(highlight: str, key: str, row: int, col: int) -> bool:
     return False
 
 
-def _matrix_highlight(beat: dict, stage) -> str:
+def _matrix_highlight(beat: dict[str, Any], stage: int | None) -> str:
     """Gold cell for this still. highlight_sN wins; else list; else single key."""
     if stage not in (None, 0):
         raw = beat.get(f"highlight_s{int(stage)}") or beat.get(f"highlight{int(stage)}")
@@ -1293,7 +1282,7 @@ def _matrix_highlight(beat: dict, stage) -> str:
     return ""
 
 
-def _quiet_pair_layout(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.72, max_lines=3, sub_max_lines=2):
+def _quiet_pair_layout(draw: Any, text: str, max_w: int, max_h: int, cap: int, floor: int, role: str, sub_ratio: float = 0.72, max_lines: int = 3, sub_max_lines: int = 2) -> Any:
     """Measure a pair without recording fit or overflow. Geometry uses this."""
     if not text:
         return None
@@ -1304,17 +1293,17 @@ def _quiet_pair_layout(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.7
     )
 
 
-def _quiet_pair_h(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.72, max_lines=3, sub_max_lines=2) -> int:
+def _quiet_pair_h(draw: Any, text: str, max_w: int, max_h: int, cap: int, floor: int, role: str, sub_ratio: float = 0.72, max_lines: int = 3, sub_max_lines: int = 2) -> int:
     lay = _quiet_pair_layout(draw, text, max_w, max_h, cap, floor, role, sub_ratio, max_lines, sub_max_lines)
     return int(lay["h"]) if lay else 0
 
 
-def _quiet_pair_w(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.72, max_lines=3, sub_max_lines=2) -> int:
+def _quiet_pair_w(draw: Any, text: str, max_w: int, max_h: int, cap: int, floor: int, role: str, sub_ratio: float = 0.72, max_lines: int = 3, sub_max_lines: int = 2) -> int:
     lay = _quiet_pair_layout(draw, text, max_w, max_h, cap, floor, role, sub_ratio, max_lines, sub_max_lines)
     return int(lay["w"]) if lay else 0
 
 
-def _paint_measured_pair(draw, box, text, cap, floor, role, fill, sub_fill, *, bold=True, align="center", valign="center", sub_ratio=0.72, max_lines=3, sub_max_lines=2) -> None:
+def _paint_measured_pair(draw: Any, box: Any, text: str, cap: int, floor: int, role: str, fill: Any, sub_fill: Any, *, bold: bool = True, align: str = 'center', valign: str = 'center', sub_ratio: float = 0.72, max_lines: int = 3, sub_max_lines: int = 2) -> None:
     if not text:
         return
     x0, y0, x1, y1 = box
@@ -1360,10 +1349,10 @@ class PayoffMatrixGeometry:
     row_tops: tuple[int, ...]
 
 
-def _payoff_label_width(draw, row_labs, row_player: str) -> int:
+def _payoff_label_width(draw: Any, row_labs: Any, row_player: str) -> int:
     body_floor = readable_floor("body")
     cap_floor = readable_floor("caption")
-    need = 0
+    need: float = 0
     for lab in row_labs:
         primary, secondary = _split_pair(lab)
         if primary:
@@ -1383,7 +1372,7 @@ def _payoff_label_width(draw, row_labs, row_player: str) -> int:
     return int(max(200, min(360, need + 48)))
 
 
-def _payoff_matrix_geometry(draw, beat, code, y, second=None) -> PayoffMatrixGeometry:
+def _payoff_matrix_geometry(draw: Any, beat: dict[str, Any], code: str, y: int, second: str | None = None) -> PayoffMatrixGeometry:
     """Collision-safe payoff_matrix boxes. Header pairs stay above the cells."""
     box_y = int(y) + 8
     content_bottom = int(_content_bottom())
@@ -1532,7 +1521,7 @@ def _payoff_matrix_geometry(draw, beat, code, y, second=None) -> PayoffMatrixGeo
     )
 
 
-def render_payoff_matrix(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_payoff_matrix(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     geom = _payoff_matrix_geometry(draw, beat, code, y, second)
     _panel(draw, geom.panel, theme["navy"], theme)
     tag = {"en": "PAYOFFS", "zh": "报酬", "zh_hk": "報酬"}.get(code, "PAYOFFS")
@@ -1597,7 +1586,7 @@ def render_payoff_matrix(draw, beat, code, y, theme, stage=None, second=None) ->
                 _center(draw, (x0 + 16, y0 + 12, x1 - 16, y1 - 12), val, vf, ink, role="claim")
 
 
-def _grid_dims(beat: dict) -> tuple[int, int]:
+def _grid_dims(beat: dict[str, Any]) -> tuple[int, int]:
     try:
         rows = int(beat.get("rows") or 2)
     except (TypeError, ValueError):
@@ -1609,7 +1598,7 @@ def _grid_dims(beat: dict) -> tuple[int, int]:
     return max(2, min(rows, 4)), max(2, min(cols, 3))
 
 
-def _grid_band_text(beat, code, second) -> list[str]:
+def _grid_band_text(beat: dict[str, Any], code: str, second: str | None) -> list[str]:
     """Footer, stamp, and staged captions. The grid must clear the tallest one."""
     texts = []
     for stem in ("footer", "note", "stamp"):
@@ -1624,7 +1613,7 @@ def _grid_band_text(beat, code, second) -> list[str]:
     return texts
 
 
-def _grid_foot(beat, code, second, rows: int, cols: int) -> int:
+def _grid_foot(beat: dict[str, Any], code: str, second: str | None, rows: int, cols: int) -> int:
     texts = _grid_band_text(beat, code, second)
     cells = rows * cols
     if not texts:
@@ -1668,7 +1657,7 @@ class TableGridGeometry:
     label_boxes: tuple[tuple[int, int, int, int], ...]
 
 
-def _pair_block_h(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.72, max_lines=3, sub_max_lines=2) -> int:
+def _pair_block_h(draw: Any, text: str, max_w: int, max_h: int, cap: int, floor: int, role: str, sub_ratio: float = 0.72, max_lines: int = 3, sub_max_lines: int = 2) -> int:
     if not text:
         return 0
     lay = measure_pair(
@@ -1679,7 +1668,7 @@ def _pair_block_h(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.72, ma
     return int(lay["h"])
 
 
-def _table_cell_values(beat, code, second, rows: int, cols: int) -> list[str]:
+def _table_cell_values(beat: dict[str, Any], code: str, second: str | None, rows: int, cols: int) -> list[str]:
     values = []
     for i in range(rows):
         for j in range(cols):
@@ -1690,12 +1679,12 @@ def _table_cell_values(beat, code, second, rows: int, cols: int) -> list[str]:
     return values
 
 
-def _table_dual_cells(beat, code, second, rows: int, cols: int) -> bool:
+def _table_dual_cells(beat: dict[str, Any], code: str, second: str | None, rows: int, cols: int) -> bool:
     return any(_split_pair(val)[1] for val in _table_cell_values(beat, code, second, rows, cols))
 
 
-def _table_token_width(draw, text, size: int, bold: bool, cols: int = 2) -> int:
-    need = 0
+def _table_token_width(draw: Any, text: str, size: int, bold: bool, cols: int = 2) -> int:
+    need: float = 0
     primary, secondary = _split_pair(text)
     if frame_is_portrait():
         # Three portrait columns cannot keep every short phrase on one line
@@ -1718,30 +1707,30 @@ def _table_token_width(draw, text, size: int, bold: bool, cols: int = 2) -> int:
     return int(need)
 
 
-def _table_claim_min_width(draw, beat, code, second, rows: int, cols: int) -> int:
+def _table_claim_min_width(draw: Any, beat: dict[str, Any], code: str, second: str | None, rows: int, cols: int) -> int:
     floor = readable_floor("claim")
-    need = 0
+    need: float = 0
     for val in _table_cell_values(beat, code, second, rows, cols):
         need = max(need, _table_token_width(draw, val, floor, True, cols))
     pad = 10
     return int(need + pad)
 
 
-def _table_head_min_width(draw, heads, cols: int) -> int:
+def _table_head_min_width(draw: Any, heads: Any, cols: int) -> int:
     """Keep each header token inside the column at the caption floor."""
     floor = readable_floor("caption")
-    need = 0
+    need: float = 0
     for lab in heads:
         if lab:
             need = max(need, _table_token_width(draw, lab, floor, True, cols))
     return int(need + 10) if need else 0
 
 
-def _table_claim_min_height(draw, beat, code, second, rows: int, cols: int, inner_w: int) -> int:
+def _table_claim_min_height(draw: Any, beat: dict[str, Any], code: str, second: str | None, rows: int, cols: int, inner_w: int) -> int:
     floor = readable_floor("claim")
     max_lines = 6 if frame_is_portrait() else 4
     sub_lines = 4 if frame_is_portrait() else 2
-    need = 0
+    need: float = 0
     for val in _table_cell_values(beat, code, second, rows, cols):
         need = max(
             need,
@@ -1752,10 +1741,10 @@ def _table_claim_min_height(draw, beat, code, second, rows: int, cols: int, inne
     return int(need)
 
 
-def _table_label_floor_width(draw, row_labs) -> int:
+def _table_label_floor_width(draw: Any, row_labs: Any) -> int:
     body_floor = readable_floor("body")
     cap_floor = readable_floor("caption")
-    need = 0
+    need: float = 0
     for lab in row_labs:
         primary, secondary = _split_pair(lab)
         if primary:
@@ -1771,9 +1760,9 @@ def _table_label_floor_width(draw, row_labs) -> int:
     return int(need)
 
 
-def _table_label_width(draw, row_labs, rows: int, cols: int) -> int:
+def _table_label_width(draw: Any, row_labs: Any, rows: int, cols: int) -> int:
     body_floor = readable_floor("body")
-    need = 0
+    need: float = 0
     for lab in row_labs:
         primary, secondary = _split_pair(lab)
         for token in (primary or "").split() or [primary]:
@@ -1795,7 +1784,7 @@ def _table_label_width(draw, row_labs, rows: int, cols: int) -> int:
     return int(max(min_label, min(max_label, need + 56)))
 
 
-def _table_head_heights(draw, heads, cw: int, dual_head: bool, rows: int) -> tuple[int, int]:
+def _table_head_heights(draw: Any, heads: Any, cw: int, dual_head: bool, rows: int) -> tuple[int, int]:
     preferred = 120 if dual_head else (80 if rows >= 4 else 72)
     floor = readable_floor("caption")
     max_lines = 4 if frame_is_portrait() else 2
@@ -1812,7 +1801,7 @@ def _table_head_heights(draw, heads, cw: int, dual_head: bool, rows: int) -> tup
     return preferred, min(preferred, measured) if need else preferred
 
 
-def _table_foot_need(draw, beat, code, second) -> int:
+def _table_foot_need(draw: Any, beat: dict[str, Any], code: str, second: str | None) -> int:
     texts = _grid_band_text(beat, code, second)
     if not texts:
         return 20
@@ -1838,7 +1827,7 @@ def _table_foot_need(draw, beat, code, second) -> int:
     return max(need + tallest, 72 if any("\n" in text for text in texts) else 56)
 
 
-def _table_grid_geometry(draw, beat, code, y, second=None) -> TableGridGeometry:
+def _table_grid_geometry(draw: Any, beat: dict[str, Any], code: str, y: int, second: str | None = None) -> TableGridGeometry:
     """Collision-safe table_grid boxes. Row bottoms never enter the footer band."""
     rows, cols = _grid_dims(beat)
     box_y = int(y) + 8
@@ -1861,7 +1850,7 @@ def _table_grid_geometry(draw, beat, code, y, second=None) -> TableGridGeometry:
         _table_claim_min_width(draw, beat, code, second, rows, cols),
         _table_head_min_width(draw, heads, cols),
     )
-    label_token = 0
+    label_token: float = 0
     body_floor = readable_floor("body")
     cap_floor = readable_floor("caption")
     portrait_wrap = 160 if cols <= 2 else 140
@@ -2068,7 +2057,7 @@ def _table_grid_geometry(draw, beat, code, y, second=None) -> TableGridGeometry:
     )
 
 
-def _paint_table_cell(draw, box, val, theme, lit=False, fmt="", show=True) -> None:
+def _paint_table_cell(draw: Any, box: Any, val: Any, theme: dict[str, Any], lit: bool = False, fmt: str = '', show: bool = True) -> None:
     """Paint one table_grid cell. Bilingual values use the shared pair path."""
     x0, y0, x1, y1 = box
     white = theme.get("white") or (247, 244, 238)
@@ -2109,7 +2098,7 @@ def _paint_table_cell(draw, box, val, theme, lit=False, fmt="", show=True) -> No
     )
 
 
-def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_table_grid(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """2x2 or 2x3 labeled grid. Stages: labels, cells, highlight+footer."""
     geom = _table_grid_geometry(draw, beat, code, y, second)
     record_table_collision(geom)
@@ -2184,7 +2173,7 @@ def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> No
 
 
 
-def _series_tag(beat, code, second) -> str:
+def _series_tag(beat: dict[str, Any], code: str, second: str | None) -> str:
     """Panel tag from tag_* only. The kicker pill already names the card, so no
     default tag is painted (the old fixed FIVE DAYS / 五日 is gone)."""
     tag = field2(beat, "tag", code, second)
@@ -2196,7 +2185,7 @@ def _series_tag(beat, code, second) -> str:
     return f"{p}  {s2}" if s2 else p
 
 
-def _series_rows(beat, code, second, cols: int) -> int:
+def _series_rows(beat: dict[str, Any], code: str, second: str | None, cols: int) -> int:
     """Hide row 2 when it has no label and no values."""
     if str(beat.get("rows") or "").strip() == "1":
         return 1
@@ -2242,7 +2231,7 @@ class SeriesGeometry:
     label_boxes: tuple[tuple[int, int, int, int], ...]
 
 
-def _series_cols(beat) -> int:
+def _series_cols(beat: dict[str, Any]) -> int:
     try:
         cols = int(beat.get("cols") or 5)
     except (TypeError, ValueError):
@@ -2250,9 +2239,9 @@ def _series_cols(beat) -> int:
     return max(2, min(cols, 6))
 
 
-def _series_label_need(draw, row_labels) -> int:
+def _series_label_need(draw: Any, row_labels: Any) -> int:
     body_floor = readable_floor("body")
-    need = 0
+    need: float = 0
     for lab in row_labels:
         primary, secondary = _split_pair(lab)
         if primary:
@@ -2267,11 +2256,11 @@ def _series_label_need(draw, row_labels) -> int:
     return int(need)
 
 
-def _series_label_floor_width(draw, row_labels) -> int:
+def _series_label_floor_width(draw: Any, row_labels: Any) -> int:
     """Narrowest label column that still holds wrapped row labels."""
     body_floor = readable_floor("body")
     cap_floor = readable_floor("caption")
-    need = 0
+    need: float = 0
     for lab in row_labels:
         primary, secondary = _split_pair(lab)
         if primary:
@@ -2288,9 +2277,9 @@ def _series_label_floor_width(draw, row_labels) -> int:
     return int(need)
 
 
-def _series_claim_need(draw, beat, code, second, rows: int, cols: int) -> int:
+def _series_claim_need(draw: Any, beat: dict[str, Any], code: str, second: str | None, rows: int, cols: int) -> int:
     floor = readable_floor("claim")
-    need = 0
+    need: float = 0
     for i in range(rows):
         for j in range(cols):
             key = f"c{i + 1}{j + 1}"
@@ -2305,9 +2294,9 @@ def _series_claim_need(draw, beat, code, second, rows: int, cols: int) -> int:
     return int(need)
 
 
-def _series_wrap_claim_need(draw, beat, code, second, rows: int, cols: int, max_w: int) -> int:
+def _series_wrap_claim_need(draw: Any, beat: dict[str, Any], code: str, second: str | None, rows: int, cols: int, max_w: int) -> int:
     floor = readable_floor("claim")
-    need = 0
+    need: float = 0
     for i in range(rows):
         for j in range(cols):
             key = f"c{i + 1}{j + 1}"
@@ -2333,7 +2322,7 @@ def _series_wrap_claim_need(draw, beat, code, second, rows: int, cols: int, max_
     return int(need)
 
 
-def _series_geometry(draw, beat, code, y, second=None) -> SeriesGeometry:
+def _series_geometry(draw: Any, beat: dict[str, Any], code: str, y: int, second: str | None = None) -> SeriesGeometry:
     """Collision-safe series boxes for 16:9 landscape and 9:16 portrait."""
     cols = _series_cols(beat)
     rows = _series_rows(beat, code, second, cols)
@@ -2530,7 +2519,7 @@ def _series_geometry(draw, beat, code, y, second=None) -> SeriesGeometry:
     )
 
 
-def _paint_series_cell(draw, box, val, theme, show=True, pad=10) -> None:
+def _paint_series_cell(draw: Any, box: Any, val: Any, theme: dict[str, Any], show: bool = True, pad: int = 10) -> None:
     """Paint one series value. Narrow portrait cells wrap the claim."""
     x0, y0, x1, y1 = box
     white = theme.get("white") or (247, 244, 238)
@@ -2571,7 +2560,7 @@ def _paint_series_cell(draw, box, val, theme, show=True, pad=10) -> None:
     _center(draw, (x0 + pad, y0 + 6, x1 - pad, y1 - 6), val, vf, ink, role="claim")
 
 
-def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_series(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Up to two rows across up to six days.
 
     Default: stage 2 fills row 1, stage 3 fills row 2 and the footer.
@@ -2650,7 +2639,7 @@ def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
         )
 
 
-def _cell_fmt(beat: dict, key: str) -> str:
+def _cell_fmt(beat: dict[str, Any], key: str) -> str:
     """blank, mark, or quiet. Per-cell c11_fmt wins; else fmts: c21=blank, c13=mark."""
     direct = str(beat.get(f"{key}_fmt") or "").strip().lower()
     if direct:
@@ -2665,14 +2654,14 @@ def _cell_fmt(beat: dict, key: str) -> str:
     return ""
 
 
-def _dim_series_cell(draw, box, theme) -> None:
+def _dim_series_cell(draw: Any, box: Any, theme: dict[str, Any]) -> None:
     """Placeholder for a value that this stage has not spoken yet."""
     x0, y0, x1, y1 = box
     fill = _blend(theme["navy"], theme.get("white") or (247, 244, 238), 0.12)
     draw.rounded_rectangle([x0, y0, x1, y1], radius=16, fill=fill)
 
 
-def _paint_cell(draw, box, val, theme, lit=False, fmt="", show=True):
+def _paint_cell(draw: Any, box: Any, val: Any, theme: dict[str, Any], lit: bool = False, fmt: str = '', show: bool = True) -> None:
     x0, y0, x1, y1 = box
     white = theme.get("white") or (247, 244, 238)
     fill = theme["gold"] if lit else white

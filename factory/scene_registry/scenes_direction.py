@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 # Static imports for names ruff cannot see through _pull.
 from .core import (
     SceneKind,
@@ -21,7 +23,7 @@ from . import scenes_share as _scenes_share
 from . import scenes_shapes as _scenes_shapes
 from . import scenes_measure as _scenes_measure
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith('__') or value is None:
@@ -45,7 +47,7 @@ def _angle_int(beat: dict, key: str, default: int | None = None) -> int | None:
     return _as_int(beat.get(key))
 
 
-def _angle_opening(value, name: str) -> tuple[int | None, str]:
+def _angle_opening(value: Any, name: str) -> tuple[int | None, str]:
     number = _as_int(value)
     if number is None or not 15 <= number <= 170:
         return None, f"shape_angle {name} must be a whole number from 15 to 170."
@@ -73,7 +75,7 @@ class ShapeAngle(SceneKind):
             openings = beat.get("openings")
             if not isinstance(openings, list) or len(openings) != 3:
                 return ["shape_angle kinds needs three openings."]
-            found = []
+            found: list[str] = []
             for index, opening in enumerate(openings, start=1):
                 _number, message = _angle_opening(opening, f"opening {index}")
                 if message:
@@ -129,7 +131,7 @@ class ShapeAngle(SceneKind):
             "right": {"en": "Right", "zh": "直角", "zh_hk": "直角"}[label_lang(lang)],
             "obtuse": {"en": "Obtuse", "zh": "钝角", "zh_hk": "鈍角"}[label_lang(lang)],
         }
-        out = {
+        out: dict[str, Any] = {
             "title": _shape_heading(beat, lang, titles.get(mode) or titles["one"]),
             "mode": mode,
             "a": _angle_int(beat, "a", 60) or 60,
@@ -143,7 +145,8 @@ class ShapeAngle(SceneKind):
             out["b"] = _angle_int(beat, "b", out["a"]) or out["a"]
             lengths = beat.get("lengths")
             if isinstance(lengths, list) and len(lengths) == 2:
-                out["lengths"] = [int(_as_int(item) or out["length"]) for item in lengths]
+                length_raw: Any = out["length"]
+                out["lengths"] = [int(_as_int(item) or length_raw) for item in lengths]
             else:
                 out["lengths"] = [out["length"], out["length"]]
         if mode == "kinds":
@@ -166,7 +169,7 @@ class ShapeAngle(SceneKind):
 
     def parameters(self, beat: dict) -> dict:
         face = self.labels(beat, "en")
-        kept = {
+        kept: dict[str, Any] = {
             "mode": face["mode"],
             "a": face["a"],
             "turn": face["turn"],
@@ -243,7 +246,7 @@ class ShapePerp(SceneKind):
 
     def parameters(self, beat: dict) -> dict:
         face = self.labels(beat, "en")
-        kept = {"mode": face["mode"], "reference": face["reference"]}
+        kept: dict[str, Any] = {"mode": face["mode"], "reference": face["reference"]}
         if face["mode"] == "cross":
             kept["turn"] = face["turn"]
         return kept
@@ -395,7 +398,7 @@ class ShapeCompass(SceneKind):
                 "model": {"en": "Use the N arrow", "zh": "用N找方位", "zh_hk": "用N搵方位"},
                 "start": {"en": "Where you start", "zh": "从哪里看起", "zh_hk": "由邊度睇起"},
             }
-        out = {
+        out: dict[str, Any] = {
             "title": _shape_heading(beat, lang, titles.get(part) or titles[next(iter(titles))]),
             "mode": mode,
             "part": part,
@@ -415,7 +418,7 @@ class ShapeCompass(SceneKind):
         face = self.labels(beat, "en")
         if face["mode"] == "route":
             return {"mode": "route", "part": face["part"]}
-        kept = {"mode": face["mode"], "part": face["part"], "turn": face["turn"]}
+        kept: dict[str, Any] = {"mode": face["mode"], "part": face["part"], "turn": face["turn"]}
         if face["mode"] == "map":
             kept["direction"] = face["direction"]
             if face["part"] == "start":

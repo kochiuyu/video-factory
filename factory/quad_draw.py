@@ -10,6 +10,7 @@ plain numbers, so a test can check lengths and corners without rendering.
 from __future__ import annotations
 
 import math
+from typing import Any
 
 NAVY = "#0B1F3A"
 GOLD = "#E0A83A"
@@ -36,7 +37,7 @@ def _rot(x: float, y: float, deg: float) -> tuple[float, float]:
     return (x * c - y * s, x * s + y * c)
 
 
-def _hyp(a, b) -> float:
+def _hyp(a: Any, b: Any) -> float:
     return math.hypot(b[0] - a[0], b[1] - a[1])
 
 
@@ -47,7 +48,7 @@ def _norm(x: float, y: float) -> tuple[float, float]:
     return (x / length, y / length)
 
 
-def _cubic(p0, p1, p2, p3, t: float) -> tuple[float, float]:
+def _cubic(p0: Any, p1: Any, p2: Any, p3: Any, t: float) -> tuple[float, float]:
     u = 1.0 - t
     return (
         u ** 3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
@@ -55,15 +56,15 @@ def _cubic(p0, p1, p2, p3, t: float) -> tuple[float, float]:
     )
 
 
-def _cubic_points(p0, p1, p2, p3, steps: int = 24) -> list[tuple[float, float]]:
+def _cubic_points(p0: Any, p1: Any, p2: Any, p3: Any, steps: int = 24) -> list[tuple[float, float]]:
     return [_cubic(p0, p1, p2, p3, i / steps) for i in range(steps + 1)]
 
 
-def _poly_length(points) -> float:
+def _poly_length(points: Any) -> float:
     return sum(_hyp(a, b) for a, b in zip(points, points[1:]))
 
 
-def link_routes(turn: float = 0.0) -> dict:
+def link_routes(turn: float = 0.0) -> dict[str, Any]:
     """Three paths between the same P and Q, then the whole drawing turned.
 
     Route 0 is the straight segment, route 1 is the bent path, route 2 is
@@ -119,11 +120,11 @@ def parallelogram(w: float, h: float, angle: float, turn: float = 0.0) -> list[t
     return [_rot(x - cx, y - cy, turn) for x, y in raw]
 
 
-def side_lengths(points) -> list[float]:
+def side_lengths(points: Any) -> list[float]:
     return [_hyp(points[i], points[(i + 1) % len(points)]) for i in range(len(points))]
 
 
-def corner_degrees(points) -> list[float]:
+def corner_degrees(points: Any) -> list[float]:
     """Interior angle at each vertex, in degrees, for a convex polygon."""
     found = []
     n = len(points)
@@ -144,10 +145,10 @@ def shares_vertex(left: int, right: int) -> bool:
 
 
 def outline_points() -> list[tuple[float, float]]:
-    return [tuple(p) for p in _OUTLINE]
+    return [(float(p[0]), float(p[1])) for p in _OUTLINE]
 
 
-def outline_is_indented(points=None) -> bool:
+def outline_is_indented(points: Any | None = None) -> bool:
     """One corner turns the other way, so the outline is closed and indented."""
     pts = list(points or outline_points())
     signs = []
@@ -180,7 +181,7 @@ def _room() -> tuple[float, float]:
     return cap * 0.97, room_h * 0.97
 
 
-def _fit_word(write, text: str, floor: float, color: str = NAVY):
+def _fit_word(write: Any, text: str, floor: float, color: str = NAVY) -> Any:
     mob = write(str(text))
     height = float(mob.height)
     if floor > 0 and height > 0 and height < floor:
@@ -190,11 +191,11 @@ def _fit_word(write, text: str, floor: float, color: str = NAVY):
     return mob
 
 
-def _pt(x: float, y: float):
+def _pt(x: float, y: float) -> tuple[float, float, float]:
     return (float(x), float(y), 0.0)
 
 
-def _span(points) -> tuple[float, float]:
+def _span(points: Any) -> tuple[float, float]:
     xs = [p[0] for p in points]
     ys = [p[1] for p in points]
     return max(xs) - min(xs), max(ys) - min(ys)
@@ -231,7 +232,7 @@ def quad_scale(floor: float) -> float:
     return max(0.004, usable / _QUAD_SPAN)
 
 
-def _blank():
+def _blank() -> Any:
     from manim import VGroup
 
     board = VGroup()
@@ -269,7 +270,7 @@ def _blank():
     return board
 
 
-def _line(start, end, color=NAVY, width=8):
+def _line(start: Any, end: Any, color: str = NAVY, width: int = 8) -> Any:
     from manim import Line
     from manim.constants import CapStyleType
 
@@ -279,7 +280,7 @@ def _line(start, end, color=NAVY, width=8):
     return mob
 
 
-def _dot(point, radius=0.07, fill=GREEN):
+def _dot(point: Any, radius: float = 0.07, fill: str = GREEN) -> Any:
     from manim import Circle
 
     dot = Circle(
@@ -294,13 +295,13 @@ def _dot(point, radius=0.07, fill=GREEN):
     return dot
 
 
-def _hits(mob, ax, ay, bx, by, pad=0.02) -> bool:
+def _hits(mob: Any, ax: float, ay: float, bx: float, by: float, pad: float = 0.02) -> bool:
     left = float(mob.get_left()[0]) - pad
     right = float(mob.get_right()[0]) + pad
     bottom = float(mob.get_bottom()[1]) - pad
     top = float(mob.get_top()[1]) + pad
 
-    def inside(x, y):
+    def inside(x: float, y: float) -> bool:
         return left <= x <= right and bottom <= y <= top
 
     if inside(ax, ay) or inside(bx, by):
@@ -323,7 +324,7 @@ def _hits(mob, ax, ay, bx, by, pad=0.02) -> bool:
     return False
 
 
-def _clear(mob, blockers, others) -> bool:
+def _clear(mob: Any, blockers: Any, others: Any) -> bool:
     for ax, ay, bx, by in blockers:
         if _hits(mob, ax, ay, bx, by, 0.06):
             return False
@@ -340,7 +341,7 @@ def _clear(mob, blockers, others) -> bool:
     return True
 
 
-def _seat(mob, origin, direction, blockers, others) -> None:
+def _seat(mob: Any, origin: Any, direction: Any, blockers: Any, others: Any) -> None:
     ux, uy = direction
     reach0 = max(float(mob.width), float(mob.height)) * 0.55 + 0.18
     # Prefer the requested side. If that side stays crowded, use the other.
@@ -353,14 +354,14 @@ def _seat(mob, origin, direction, blockers, others) -> None:
             reach += 0.12
 
 
-def _polyline_segments(points) -> list[tuple[float, float, float, float]]:
+def _polyline_segments(points: Any) -> list[tuple[float, float, float, float]]:
     found = []
     for a, b in zip(points, points[1:]):
         found.append((a[0], a[1], b[0], b[1]))
     return found
 
 
-def links_picture(labels: dict, write, floor: float):
+def links_picture(labels: dict[str, Any], write: Any, floor: float) -> Any:
     """Three connections. The straight one is named by ``which`` and marked last."""
     from manim import VGroup
 
@@ -371,7 +372,7 @@ def links_picture(labels: dict, write, floor: float):
     scale = link_scale(floor)
     board = _blank()
 
-    def xy(point):
+    def xy(point: Any) -> tuple[float, float]:
         return (point[0] * scale, point[1] * scale)
 
     p, q = xy(geo["P"]), xy(geo["Q"])
@@ -395,7 +396,7 @@ def links_picture(labels: dict, write, floor: float):
     blockers = []
     for pts in polylines:
         blockers.extend(_polyline_segments(pts))
-    placed = []
+    placed: list[Any] = []
     # P and Q go on first, so a path letter cannot sit on either point.
     for name, point, direction in (
         ("P", p, _rot(-1, 0, turn)),
@@ -442,7 +443,7 @@ def links_picture(labels: dict, write, floor: float):
     return board
 
 
-def _length_bars(board, labels, write, floor, letters, which, lengths):
+def _length_bars(board: Any, labels: dict[str, Any], write: Any, floor: float, letters: Any, which: int, lengths: Any) -> Any:
     """Three horizontal bars. The straight path's bar is the short one."""
     from manim import DOWN, LEFT, RIGHT, Rectangle, VGroup
 
@@ -488,7 +489,7 @@ def _length_bars(board, labels, write, floor, letters, which, lengths):
     return [group]
 
 
-def outline_picture(labels: dict, write, floor: float):
+def outline_picture(labels: dict[str, Any], write: Any, floor: float) -> Any:
     """Four segments close the official indented outline. The last line marks it closed."""
     scale = quad_scale(floor)
     pts = [(x * scale, y * scale) for x, y in outline_points()]
@@ -510,7 +511,7 @@ def outline_picture(labels: dict, write, floor: float):
     return board
 
 
-def _ticks_on(start, end, count: int, length: float = 0.16):
+def _ticks_on(start: Any, end: Any, count: int, length: float = 0.16) -> Any:
     from manim import VGroup
 
     dx, dy = end[0] - start[0], end[1] - start[1]
@@ -529,7 +530,7 @@ def _ticks_on(start, end, count: int, length: float = 0.16):
     return group
 
 
-def _corner_square(origin, u, v, size: float, color=CREAM):
+def _corner_square(origin: Any, u: Any, v: Any, size: float, color: str = CREAM) -> Any:
     from manim import Polygon, VGroup
 
     o = _pt(*origin)
@@ -545,7 +546,7 @@ def _corner_square(origin, u, v, size: float, color=CREAM):
     return group
 
 
-def _tick_segments(ticks) -> list[tuple[float, float, float, float]]:
+def _tick_segments(ticks: Any) -> list[tuple[float, float, float, float]]:
     found = []
     for group in ticks:
         for mark in group:
@@ -556,7 +557,7 @@ def _tick_segments(ticks) -> list[tuple[float, float, float, float]]:
     return found
 
 
-def _check_segments(checks) -> list[tuple[float, float, float, float]]:
+def _check_segments(checks: Any) -> list[tuple[float, float, float, float]]:
     found = []
     for mark in checks:
         origin = mark.vf_origin
@@ -575,7 +576,7 @@ def _check_segments(checks) -> list[tuple[float, float, float, float]]:
     return found
 
 
-def _unit_pair(points, index: int) -> tuple[tuple[float, float], tuple[float, float]]:
+def _unit_pair(points: Any, index: int) -> tuple[tuple[float, float], tuple[float, float]]:
     cur = points[index]
     nxt = points[(index + 1) % 4]
     prev = points[(index - 1) % 4]
@@ -584,9 +585,9 @@ def _unit_pair(points, index: int) -> tuple[tuple[float, float], tuple[float, fl
     return u, v
 
 
-def _seat_letters(board, write, floor, points, blockers):
+def _seat_letters(board: Any, write: Any, floor: float, points: Any, blockers: Any) -> Any:
     letters = {}
-    placed = []
+    placed: list[Any] = []
     centroid = (
         sum(p[0] for p in points) / len(points),
         sum(p[1] for p in points) / len(points),
@@ -603,7 +604,7 @@ def _seat_letters(board, write, floor, points, blockers):
     return letters
 
 
-def _shared_dots(points, left, right, color):
+def _shared_dots(points: Any, left: Any, right: Any, color: str) -> Any:
     """A dot on each corner where a side in ``left`` meets a side in ``right``."""
     dots = []
     seen = set()
@@ -619,7 +620,7 @@ def _shared_dots(points, left, right, color):
     return dots
 
 
-def _neighbour_recolor(highlight, also) -> list[int]:
+def _neighbour_recolor(highlight: Any, also: Any) -> list[int]:
     """Highlighted sides that join the neighbour colour on the last line.
 
     A highlighted side that shares a corner with an ``also`` side is the side
@@ -635,7 +636,7 @@ def _neighbour_recolor(highlight, also) -> list[int]:
     return others
 
 
-def _side_copies(points, indexes, color, width=12):
+def _side_copies(points: Any, indexes: Any, color: str, width: int = 12) -> Any:
     copies = []
     for index in indexes:
         edge = _line(points[index], points[(index + 1) % 4], color, width)
@@ -643,7 +644,7 @@ def _side_copies(points, indexes, color, width=12):
     return copies
 
 
-def sides_picture(labels: dict, write, floor: float):
+def sides_picture(labels: dict[str, Any], write: Any, floor: float) -> Any:
     """Labelled ABCD. Highlighted sides arrive, then the same drawing may turn."""
     from manim import Dot
 
@@ -713,7 +714,7 @@ def sides_picture(labels: dict, write, floor: float):
     return board
 
 
-def check_picture(labels: dict, write, floor: float):
+def check_picture(labels: dict[str, Any], write: Any, floor: float) -> Any:
     """Equal-side ticks, then right-angle marks. A turn rotates the same drawing."""
     from manim import Dot
 
@@ -778,7 +779,7 @@ def check_picture(labels: dict, write, floor: float):
     return board
 
 
-def model_picture(labels: dict, write, floor: float):
+def model_picture(labels: dict[str, Any], write: Any, floor: float) -> Any:
     """Equal strips at a pushed angle, then a repair that keeps those lengths."""
     w = float(labels.get("w") or 110)
     h = float(labels.get("h") or 110)
@@ -858,18 +859,18 @@ def model_picture(labels: dict, write, floor: float):
     return board
 
 
-def _remember(figure, points) -> None:
+def _remember(figure: Any, points: Any) -> None:
     figure.vf_corners[:] = points
     figure.vf_lengths[:] = side_lengths(points)
     figure.vf_angles[:] = corner_degrees(points)
 
 
-def repair_animation(figure):
+def repair_animation(figure: Any) -> Any:
     """Open the pushed strips to right angles. Side lengths stay w and h."""
     from manim import Animation
 
     class _Repair(Animation):
-        def __init__(self, mob):
+        def __init__(self, mob: Any) -> None:
             super().__init__(mob)
             self.figure = mob
 
@@ -881,16 +882,16 @@ def repair_animation(figure):
     return _Repair(figure)
 
 
-def push_animation(figure):
+def push_animation(figure: Any) -> Any:
     """Slant a right-angled model. Side lengths stay w and h."""
     from manim import Animation
 
     class _Push(Animation):
-        def __init__(self, mob):
+        def __init__(self, mob: Any) -> None:
             super().__init__(mob)
             self.figure = mob
 
-        def begin(self):
+        def begin(self) -> None:
             # The set square belongs on the right angle. The slant moves that
             # corner away, so the mark is gone for the whole push.
             self.figure.vf_misfit.set_opacity(0)
@@ -906,22 +907,22 @@ def push_animation(figure):
     return _Push(figure)
 
 
-def _set_square(mark, corners) -> None:
+def _set_square(mark: Any, corners: Any) -> None:
     poly = mark[0]
     pts = [_pt(*corner) for corner in corners]
     poly.set_points_as_corners([*pts, pts[0]])
 
 
-def model_turn_animation(figure):
+def model_turn_animation(figure: Any) -> Any:
     """Turn the slanted model. The corner stays wrong."""
     from manim import Animation
 
     class _Turn(Animation):
-        def __init__(self, mob):
+        def __init__(self, mob: Any) -> None:
             super().__init__(mob)
             self.figure = mob
 
-        def begin(self):
+        def begin(self) -> None:
             poly = self.figure.vf_misfit[0]
             self.rest = [(float(v[0]), float(v[1])) for v in poly.get_vertices()]
             place = self.figure.vf_place
@@ -949,7 +950,7 @@ def model_turn_animation(figure):
 _GRID_STEP = 30.0
 
 
-def construct_layout() -> dict:
+def construct_layout() -> dict[str, Any]:
     """The 6-by-3 dot-grid drawing, centred, before it is scaled to the frame."""
     step = _GRID_STEP
     dots = [(i * step, j * step) for i in range(-1, 8) for j in range(-1, 6)]
@@ -965,7 +966,7 @@ def construct_layout() -> dict:
     cx = (min(xs) + max(xs)) / 2.0
     cy = (min(ys) + max(ys)) / 2.0
 
-    def shift(point):
+    def shift(point: Any) -> tuple[float, float]:
         return (point[0] - cx, point[1] - cy)
 
     return {
@@ -989,11 +990,11 @@ def construct_scale(floor: float) -> float:
     return min(usable_w / span[0], usable_h / span[1])
 
 
-def _scaled(points, scale: float):
+def _scaled(points: Any, scale: float) -> Any:
     return [(x * scale, y * scale) for x, y in points]
 
 
-def construct_picture(labels: dict, write, floor: float):
+def construct_picture(labels: dict[str, Any], write: Any, floor: float) -> Any:
     """Dot grid, then AB, then the right-angled sides, then CD.
 
     ``stage`` is 1, 2, or 3. The hidden parts stay in the picture so every
@@ -1074,7 +1075,7 @@ def construct_picture(labels: dict, write, floor: float):
     return board
 
 
-def quad_takeaway(picture, write, floor: float = 0.28):
+def quad_takeaway(picture: Any, write: Any, floor: float = 0.28) -> Any:
     """A small end-state cue. An unknown picture is an error."""
     kind = picture[0]
     if kind == "links":
@@ -1088,7 +1089,7 @@ def quad_takeaway(picture, write, floor: float = 0.28):
     raise ValueError(f"takeaway cue fell back to the default: {picture!r}")
 
 
-def _links_cue(straight: int, turn: float, short: bool, write, floor: float):
+def _links_cue(straight: int, turn: float, short: bool, write: Any, floor: float) -> Any:
     from manim import DOWN, LEFT, RIGHT, Rectangle, VGroup
 
     geo = link_routes(turn)
@@ -1096,7 +1097,7 @@ def _links_cue(straight: int, turn: float, short: bool, write, floor: float):
     p = (geo["P"][0] * scale, geo["P"][1] * scale)
     q = (geo["Q"][0] * scale, geo["Q"][1] * scale)
 
-    def xy(point):
+    def xy(point: Any) -> tuple[float, float]:
         return (point[0] * scale, point[1] * scale)
 
     straight_stroke = _line(p, q, GOLD, 6)
@@ -1127,7 +1128,7 @@ def _links_cue(straight: int, turn: float, short: bool, write, floor: float):
     return body
 
 
-def _outline_cue(floor: float):
+def _outline_cue(floor: float) -> Any:
     from manim import VGroup
 
     scale = 0.01
@@ -1140,7 +1141,7 @@ def _outline_cue(floor: float):
     return body
 
 
-def _quad_cue(picture, write, floor: float):
+def _quad_cue(picture: Any, write: Any, floor: float) -> Any:
     from manim import VGroup
 
     w, h, angle, turn = picture[1], picture[2], picture[3], picture[4]
@@ -1184,7 +1185,7 @@ def _quad_cue(picture, write, floor: float):
     return body
 
 
-def _grid_cue(stage: int, write, floor: float):
+def _grid_cue(stage: int, write: Any, floor: float) -> Any:
     """The construction stage the lesson just showed, at cue size."""
     from manim import Polygon, VGroup
 

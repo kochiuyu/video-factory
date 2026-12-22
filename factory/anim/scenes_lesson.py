@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from manim import (
     AnimationGroup,
     Circle,
@@ -56,7 +58,7 @@ from .takeaway import (
 
 from . import primitives as _primitives
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith("__") or key == "_pull":
@@ -70,7 +72,7 @@ _pull(_primitives)
 class LessonHook(_Board):
     """The title arrives, then the lesson's objects, with the opening question."""
 
-    def construct(self):
+    def construct(self) -> None:
         labels = self.vf_labels
         latin, cjk = self.vf_fonts
         motif = str(labels.get("motif") or "counters")
@@ -184,7 +186,7 @@ class LessonHook(_Board):
         if rest > frame / 2:
             self.wait(rest)
 
-    def _fit_hook_title(self, title, raw: str, latin: str, cjk: str, cap: float):
+    def _fit_hook_title(self, title: Any, raw: str, latin: str, cjk: str, cap: float) -> Any:
         """Keep a money-hook title at its type size, wrapping English that is wider than the frame."""
         if cap <= 0 or float(title.width) <= cap:
             return title
@@ -197,6 +199,7 @@ class LessonHook(_Board):
                 block = VGroup(left, right).arrange(DOWN, buff=0.08)
                 if best is None or float(block.width) < best[0]:
                     best = (float(block.width), block)
+            assert best is not None
             title = best[1]
         # A Chinese note title such as 兑换$10、$20、$50及$100纸币 has no spaces.
         # Break after a comma so each amount stays on one line. Titles that
@@ -213,7 +216,7 @@ class LessonHook(_Board):
             title.scale(cap / float(title.width))
         return title
 
-    def _layout_money_hook(self, kicker, title, cue, labels, latin: str, cjk: str):
+    def _layout_money_hook(self, kicker: Any, title: Any, cue: Any, labels: Any, latin: str, cjk: str) -> Any:
         """Pin the grade and title, then grow the coin picture into the open band."""
         left, right, bot, top = _safe_limits()
         cap = (right - left) * 0.92
@@ -234,7 +237,7 @@ class LessonHook(_Board):
         self.vf_cue = cue
         return kicker, title, cue
 
-    def _layout_parts_hook(self, kicker, title, cue, grade: str, latin: str, cjk: str):
+    def _layout_parts_hook(self, kicker: Any, title: Any, cue: Any, grade: str, latin: str, cjk: str) -> Any:
         """Portrait parts hook. Title stays at least the takeaway floor.
 
         One line is used when it can fill the safe width and still clear
@@ -276,7 +279,7 @@ class LessonHook(_Board):
             group.shift(DOWN * (float(group.get_top()[1]) - top_lim))
         return kicker, title, cue
 
-    def _parts_hook_title(self, text: str, latin: str, cjk: str, cap: float, floor_h: float, force_wrap: bool = False):
+    def _parts_hook_title(self, text: str, latin: str, cjk: str, cap: float, floor_h: float, force_wrap: bool = False) -> Any:
         raw = (text or "").strip() or " "
         one = styled(raw, latin, cjk, 54)
         if float(one.width) <= 0:
@@ -294,6 +297,7 @@ class LessonHook(_Board):
                 wider = max(float(left.width), float(right.width))
                 if best is None or wider < best[0]:
                     best = (wider, left, right)
+            assert best is not None
             _wider, left, right = best
             block = VGroup(left, right).arrange(DOWN, buff=0.1)
             line_h = max(float(left.height), float(right.height), 0.01)
@@ -313,7 +317,7 @@ class LessonHook(_Board):
             one.scale(cap / float(one.width))
         return one
 
-    def _hook_cue(self, motif: str, latin: str, cjk: str, labels: dict | None = None):
+    def _hook_cue(self, motif: str, latin: str, cjk: str, labels: dict | None = None) -> Any:
         if motif == "ordinal":
             info = labels or {}
             n = max(1, int(info.get("n") or 6))
@@ -361,7 +365,7 @@ class LessonHook(_Board):
             }
             picture = icons.get((motif, kind), icons[(motif, "length" if motif == "measure" else "coin" if motif == "money" else "clock")])
 
-            def write(text, size=28, latin=latin, cjk=cjk):
+            def write(text: Any, size: Any = 28, latin: Any = latin, cjk: Any = cjk) -> Any:
                 return styled(str(text), latin, cjk, size)
 
             # A tall frame cannot grow three coins in a row. Stack the
@@ -380,7 +384,7 @@ class LessonHook(_Board):
         if motif == "charts":
             from pictogram_draw import hook_icon
 
-            def write(text, size=32, latin=latin, cjk=cjk):
+            def write(text: Any, size: Any = 32, latin: Any = latin, cjk: Any = cjk) -> Any:
                 return styled(str(text), latin, cjk, size)
 
             return hook_icon(labels or {}, write)
@@ -412,7 +416,7 @@ class LessonHook(_Board):
             if kind == "rose":
                 from compass_draw import rose_icon
 
-                def write(text, size=36, latin=latin, cjk=cjk):
+                def write(text: Any, size: Any = 36, latin: Any = latin, cjk: Any = cjk) -> Any:
                     return styled(str(text), latin, cjk, size)
 
                 return rose_icon(write)
@@ -425,7 +429,7 @@ class LessonHook(_Board):
 class LessonTakeaway(_Board):
     """Each spoken line fades in beside a small cue. Earlier lines stay."""
 
-    def construct(self):
+    def construct(self) -> None:
         labels = self.vf_labels
         latin, cjk = self.vf_fonts
         motif = str(labels.get("motif") or "counters")
@@ -470,7 +474,7 @@ class LessonTakeaway(_Board):
         for index in range(1, len(rows)):
             self.spend(index, FadeIn(rows[index]))
 
-    def _open_takeaway(self, title, row, labels):
+    def _open_takeaway(self, title: Any, row: Any, labels: Any) -> None:
         """Fade the first row, unless this takeaway asks to be there at once."""
         if labels.get("shown"):
             self.add(title, row)
@@ -497,7 +501,7 @@ class LessonTakeaway(_Board):
             size = floor_size
         return max(12, int(round(size)))
 
-    def _place_heading(self, heading, grid: dict, fit: bool = False) -> None:
+    def _place_heading(self, heading: Any, grid: dict, fit: bool = False) -> None:
         """Same heading size in every language: the probe title sets the scale."""
         latin = self.vf_fonts[0]
         ref = Text(TAKEAWAY_HEADING_PROBE, font=latin, font_size=48, color=NAVY)
@@ -537,7 +541,7 @@ class LessonTakeaway(_Board):
         self._clear_heading_bar(heading, grid)
         self._placed_heading = heading
 
-    def _clear_heading_bar(self, heading, grid: dict) -> None:
+    def _clear_heading_bar(self, heading: Any, grid: dict) -> None:
         """In 9:16, keep a two-line heading under the gold progress bar.
 
         The bar is 8px at the top of the frame. A heading that already
@@ -562,7 +566,7 @@ class LessonTakeaway(_Board):
         if drop > 0:
             heading.shift(DOWN * drop)
 
-    def _wrap_heading(self, text: str, latin: str, width: float, height: float, floor_h: float):
+    def _wrap_heading(self, text: str, latin: str, width: float, height: float, floor_h: float) -> Any:
         words = text.split()
         best = None
         for cut in range(1, len(words)):
@@ -571,6 +575,7 @@ class LessonTakeaway(_Board):
             wide = max(float(top.width), float(bot.width))
             if best is None or wide < best[0]:
                 best = (wide, top, bot)
+        assert best is not None
         group = VGroup(best[1], best[2]).arrange(DOWN, buff=0.08)
         fit = min(width / float(group.width), height / float(group.height))
         line_h = float(best[1].height) * fit
@@ -581,7 +586,7 @@ class LessonTakeaway(_Board):
         group.scale(fit)
         return group
 
-    def _wrap_money_heading(self, text: str, font: str, width: float, height: float, floor_h: float):
+    def _wrap_money_heading(self, text: str, font: str, width: float, height: float, floor_h: float) -> Any:
         """Break a long note title after a comma. Titles without $ and 、 never call this."""
         marks = [index for index, ch in enumerate(text) if ch in "、，"]
         cut = min(marks, key=lambda index: abs(index - len(text) / 2))
@@ -597,7 +602,7 @@ class LessonTakeaway(_Board):
         group.scale(fit)
         return group
 
-    def _cue_rod(self, width: float, height: float):
+    def _cue_rod(self, width: float, height: float) -> Any:
         return RoundedRectangle(
             width=width, height=height,
             corner_radius=min(0.08, height * 0.16),
@@ -605,7 +610,7 @@ class LessonTakeaway(_Board):
             fill_color=GREEN, fill_opacity=1,
         )
 
-    def _cue_cube(self, side: float):
+    def _cue_cube(self, side: float) -> Any:
         return RoundedRectangle(
             width=side, height=side,
             corner_radius=side * 0.18,
@@ -613,7 +618,7 @@ class LessonTakeaway(_Board):
             fill_color=GOLD, fill_opacity=1,
         )
 
-    def _cue_bundles(self, rods: int, ones: int):
+    def _cue_bundles(self, rods: int, ones: int) -> Any:
         """Green ten-rods and gold one-cubes at one size.
 
         A rod is tall. A cube is a small square, much smaller than a rod.
@@ -653,7 +658,7 @@ class LessonTakeaway(_Board):
         group.vf_rod_group = rods_g
         return group
 
-    def _cue_rows(self):
+    def _cue_rows(self) -> Any:
         cell = 0.07
         rows = []
         for _r in range(10):
@@ -668,7 +673,7 @@ class LessonTakeaway(_Board):
             rows.append(row)
         return VGroup(*rows).arrange(DOWN, buff=0.008)
 
-    def _cue_places(self, hundreds: int, tens: int, ones: int, latin: str, cjk: str):
+    def _cue_places(self, hundreds: int, tens: int, ones: int, latin: str, cjk: str) -> Any:
         side = 0.32
         flats = VGroup(*[
             RoundedRectangle(
@@ -688,7 +693,7 @@ class LessonTakeaway(_Board):
         if ones:
             cubes.arrange(RIGHT, buff=0.03)
 
-        def zero():
+        def zero() -> Any:
             glyph = Text("0", font=latin, font_size=28, color=NAVY)
             mat = RoundedRectangle(
                 width=float(glyph.width) + 0.12,
@@ -720,8 +725,8 @@ class LessonTakeaway(_Board):
         group.vf_rod_group = None
         return group
 
-    def _cue_place_compare(self, left: int, right: int, larger, latin: str, cjk: str):
-        def card(number: int):
+    def _cue_place_compare(self, left: int, right: int, larger: Any, latin: str, cjk: str) -> Any:
+        def card(number: int) -> Any:
             if int(number) >= 10000:
                 ten_thousands, rem = divmod(int(number), 10000)
                 thousands, rem = divmod(rem, 1000)
@@ -763,30 +768,30 @@ class LessonTakeaway(_Board):
         pair.vf_share = None
         return pair
 
-    def _line_cue(self, picture, latin: str, cjk: str):
+    def _line_cue(self, picture: Any, latin: str, cjk: str) -> Any:
         """Draw one named takeaway picture. An unknown picture is an error."""
         kind = picture[0] if picture else ""
         if kind == "rows":
             return self._cue_rows()
         if kind == "five":
-            parts = (
+            five_parts = (
                 int(picture[1]), int(picture[2]), int(picture[3]),
                 int(picture[4]), int(picture[5]),
             )
             # 10000 as a place picture is one card beside four 0 tiles.
             # Draw ten thousand-cards and the digits instead.
-            if parts == (1, 0, 0, 0, 0):
+            if five_parts == (1, 0, 0, 0, 0):
                 return self._cue_labelled_ten_thousand(latin, cjk)
-            return self._cue_five(*parts, latin, cjk)
+            return self._cue_five(*five_parts, latin, cjk)
         if kind == "four":
-            parts = (
+            four_parts = (
                 int(picture[1]), int(picture[2]), int(picture[3]), int(picture[4]),
             )
             # 1000 as a place picture is one block beside three big 0 tiles.
             # Draw ten hundreds and the digits instead.
-            if parts == (1, 0, 0, 0):
+            if four_parts == (1, 0, 0, 0):
                 return self._cue_labelled_thousand(latin, cjk)
-            return self._cue_four(*parts, latin, cjk)
+            return self._cue_four(*four_parts, latin, cjk)
         if kind == "places":
             return self._cue_places(int(picture[1]), int(picture[2]), int(picture[3]), latin, cjk)
         if kind == "tens":
@@ -815,7 +820,7 @@ class LessonTakeaway(_Board):
         if kind in {"links", "outline", "quad", "grid"}:
             from quad_draw import quad_takeaway
 
-            def write(text, size=28, latin=latin, cjk=cjk):
+            def write(text: Any, size: Any = 28, latin: Any = latin, cjk: Any = cjk) -> Any:
                 return styled(str(text), latin, cjk, size)
 
             return quad_takeaway(picture, write, _ordinal_label_height() * 0.72)
@@ -826,7 +831,7 @@ class LessonTakeaway(_Board):
         if kind in {"cross", "construct", "constructs", "distance", "rose", "map", "face", "route"}:
             lang = getattr(self, "vf_lang", "en")
 
-            def write(text, size=28, latin=latin, cjk=cjk):
+            def write(text: Any, size: Any = 28, latin: Any = latin, cjk: Any = cjk) -> Any:
                 return styled(str(text), latin, cjk, size)
 
             return _direction_takeaway_cue(picture, write, lang)
@@ -835,7 +840,7 @@ class LessonTakeaway(_Board):
 
             lang = getattr(self, "vf_lang", "en")
 
-            def write(text, size=28, latin=latin, cjk=cjk):
+            def write(text: Any, size: Any = 28, latin: Any = latin, cjk: Any = cjk) -> Any:
                 return styled(str(text), latin, cjk, size)
 
             return everyday_icon(picture, write, lang)
@@ -844,13 +849,13 @@ class LessonTakeaway(_Board):
 
             lang = getattr(self, "vf_lang", "en")
 
-            def write(text, size=28, latin=latin, cjk=cjk):
+            def write(text: Any, size: Any = 28, latin: Any = latin, cjk: Any = cjk) -> Any:
                 return styled(str(text), latin, cjk, size)
 
             return chart_cue(picture, write, lang)
         raise ValueError(f"takeaway cue fell back to the default: {picture!r}")
 
-    def _compare_card(self, number: int, latin: str, cjk: str, mark: str, larger):
+    def _compare_card(self, number: int, latin: str, cjk: str, mark: str, larger: Any) -> Any:
         """One number, every ten-rod and every one-cube, at the shared unit size."""
         tens, ones = divmod(int(number), 10)
         bundles = self._cue_bundles(tens, ones)
@@ -880,7 +885,7 @@ class LessonTakeaway(_Board):
             body.vf_mark_target = bundles.vf_rod_group
         return body
 
-    def _cue_pair(self, left: int, right: int, mark: str, larger, latin: str, cjk: str):
+    def _cue_pair(self, left: int, right: int, mark: str, larger: Any, latin: str, cjk: str) -> Any:
         pair = VGroup(
             self._compare_card(left, latin, cjk, mark, larger),
             self._compare_card(right, latin, cjk, mark, larger),
@@ -889,7 +894,7 @@ class LessonTakeaway(_Board):
         pair.vf_share = None
         return pair
 
-    def _open_rod_ring_gap(self, card, need: float) -> None:
+    def _open_rod_ring_gap(self, card: Any, need: float) -> None:
         """Keep the ten-rod outline off the digits and off the one-cubes."""
         number = card.vf_number
         rods = card.vf_rod_group
@@ -907,7 +912,7 @@ class LessonTakeaway(_Board):
             for cube in card.vf_cubes:
                 cube.shift(RIGHT * shift)
 
-    def _fit_compare_cards(self, group, vis_w: float, vis_h: float) -> None:
+    def _fit_compare_cards(self, group: Any, vis_w: float, vis_h: float) -> None:
         """Same block size on both numbers, then a gap that stays 40px at 1080p.
 
         The gold ring is added after that scale, so its padding is in final
@@ -919,7 +924,7 @@ class LessonTakeaway(_Board):
         left, right = group.vf_compare_cards
         tens = left.vf_mark_target is left.vf_rod_group
 
-        def _opened(card) -> tuple[float, float]:
+        def _opened(card: Any) -> tuple[float, float]:
             """Extra width and height inserted after the scale, in final units."""
             if not tens:
                 return 0.0, 0.0
@@ -946,7 +951,7 @@ class LessonTakeaway(_Board):
                 card.add(ring)
                 card.vf_highlight = ring
 
-    def _cue_tiles(self, values, latin: str, split: bool = False):
+    def _cue_tiles(self, values: Any, latin: str, split: bool = False) -> Any:
         tiles = VGroup()
         for value in values:
             num = Text(str(value), font=latin, font_size=48, color=NAVY)
@@ -974,7 +979,7 @@ class LessonTakeaway(_Board):
         tiles.arrange(RIGHT, buff=gap)
         return tiles
 
-    def _cue_pair_box(self):
+    def _cue_pair_box(self) -> Any:
         dots = VGroup(counter(GREEN, 0.1), counter(GREEN, 0.1)).arrange(RIGHT, buff=0.05)
         frame = RoundedRectangle(
             width=float(dots.width) + 0.16,
@@ -986,7 +991,7 @@ class LessonTakeaway(_Board):
         dots.move_to(frame)
         return VGroup(frame, dots)
 
-    def _cue_pairs(self, boxes: int, extra: int):
+    def _cue_pairs(self, boxes: int, extra: int) -> Any:
         group = VGroup(*[self._cue_pair_box() for _ in range(boxes)])
         if boxes > 4:
             group.arrange_in_grid(rows=2, cols=3, buff=0.1)
@@ -1000,14 +1005,14 @@ class LessonTakeaway(_Board):
         loose = VGroup(dot, ring)
         return VGroup(group, loose).arrange(RIGHT, buff=0.14)
 
-    def _cue_labelled_thousand(self, latin: str, cjk: str):
+    def _cue_labelled_thousand(self, latin: str, cjk: str) -> Any:
         """Ten hundred-squares equal one thousand, with the digits 1000.
 
         A four-place cue of 1000 is one block beside three large 0 tiles,
         which reads as 000. This cue does not draw those tiles.
         """
 
-        def flat():
+        def flat() -> Any:
             return RoundedRectangle(
                 width=0.12, height=0.12, corner_radius=0.02,
                 stroke_color=NAVY, stroke_width=1.2,
@@ -1031,10 +1036,10 @@ class LessonTakeaway(_Board):
         group.vf_labelled_thousand = True
         return group
 
-    def _cue_labelled_ten_thousand(self, latin: str, cjk: str):
+    def _cue_labelled_ten_thousand(self, latin: str, cjk: str) -> Any:
         """Ten thousand-cards equal one ten-thousand, with the digits 10000."""
 
-        def card():
+        def card() -> Any:
             return RoundedRectangle(
                 width=0.16, height=0.12, corner_radius=0.02,
                 stroke_color=NAVY, stroke_width=1.2,
@@ -1067,17 +1072,17 @@ class LessonTakeaway(_Board):
         latin: str,
         cjk: str,
         labelled: bool = True,
-    ):
+    ) -> Any:
         """A small five-place cue. An empty place is a 0, not a missing column."""
 
-        def mini_ten_thousand():
+        def mini_ten_thousand() -> Any:
             return RoundedRectangle(
                 width=0.2, height=0.14, corner_radius=0.03,
                 stroke_color=NAVY, stroke_width=1.4,
                 fill_color=GOLD, fill_opacity=1,
             )
 
-        def mini_thousand():
+        def mini_thousand() -> Any:
             front = RoundedRectangle(
                 width=0.2, height=0.2, corner_radius=0.03,
                 stroke_color=NAVY, stroke_width=1.4,
@@ -1086,14 +1091,14 @@ class LessonTakeaway(_Board):
             back = front.copy().shift(RIGHT * 0.035 + UP * 0.035)
             return VGroup(back, front)
 
-        def mini_flat():
+        def mini_flat() -> Any:
             return RoundedRectangle(
                 width=0.16, height=0.16, corner_radius=0.03,
                 stroke_color=NAVY, stroke_width=1.3,
                 fill_color=GREEN, fill_opacity=1,
             )
 
-        def zero():
+        def zero() -> Any:
             glyph = Text("0", font=latin, font_size=22, color=NAVY)
             mat = RoundedRectangle(
                 width=float(glyph.width) + 0.08,
@@ -1138,10 +1143,10 @@ class LessonTakeaway(_Board):
         return group
 
 
-    def _cue_four(self, thousands: int, hundreds: int, tens: int, ones: int, latin: str, cjk: str):
+    def _cue_four(self, thousands: int, hundreds: int, tens: int, ones: int, latin: str, cjk: str) -> Any:
         """A small four-place cue. An empty place is a 0, not a missing column."""
 
-        def mini_thousand():
+        def mini_thousand() -> Any:
             front = RoundedRectangle(
                 width=0.2, height=0.2, corner_radius=0.03,
                 stroke_color=NAVY, stroke_width=1.4,
@@ -1150,14 +1155,14 @@ class LessonTakeaway(_Board):
             back = front.copy().shift(RIGHT * 0.035 + UP * 0.035)
             return VGroup(back, front)
 
-        def mini_flat():
+        def mini_flat() -> Any:
             return RoundedRectangle(
                 width=0.16, height=0.16, corner_radius=0.03,
                 stroke_color=NAVY, stroke_width=1.3,
                 fill_color=GREEN, fill_opacity=1,
             )
 
-        def zero():
+        def zero() -> Any:
             glyph = Text("0", font=latin, font_size=22, color=NAVY)
             mat = RoundedRectangle(
                 width=float(glyph.width) + 0.08,
@@ -1188,8 +1193,8 @@ class LessonTakeaway(_Board):
         group.vf_share = None
         return group
 
-    def _cue_place_tray(self, size: int):
-        def flat():
+    def _cue_place_tray(self, size: int) -> Any:
+        def flat() -> Any:
             return RoundedRectangle(
                 width=0.11, height=0.11, corner_radius=0.02,
                 stroke_color=NAVY, stroke_width=1,
@@ -1225,7 +1230,7 @@ class LessonTakeaway(_Board):
         models.move_to(pad)
         return VGroup(pad, models)
 
-    def _cue_group_box(self, size: int):
+    def _cue_group_box(self, size: int) -> Any:
         """One box of equal counters. Five sit as three and two."""
         if int(size) in {200, 250, 500, 1000}:
             return self._cue_place_tray(int(size))
@@ -1255,7 +1260,7 @@ class LessonTakeaway(_Board):
         dots.move_to(frame)
         return VGroup(frame, dots)
 
-    def _cue_groups(self, size: int, boxes: int, extra: int):
+    def _cue_groups(self, size: int, boxes: int, extra: int) -> Any:
         """Boxes of the same size, plus any loose counters beside them."""
         group = VGroup(*[self._cue_group_box(size) for _ in range(boxes)])
         group.arrange(RIGHT, buff=0.08)
@@ -1267,13 +1272,13 @@ class LessonTakeaway(_Board):
         ring.set_fill(opacity=0)
         return VGroup(group, VGroup(loose_dots, ring)).arrange(RIGHT, buff=0.12)
 
-    def _cue_dots(self, count: int):
+    def _cue_dots(self, count: int) -> Any:
         dots = VGroup(*[counter(GREEN, 0.12) for _ in range(count)])
         cols = 6 if count > 6 else count
         dots.arrange_in_grid(rows=(count + cols - 1) // cols, cols=cols, buff=0.08)
         return dots
 
-    def _cue_vis(self, grid: dict, portrait: bool, compared: bool):
+    def _cue_vis(self, grid: dict, portrait: bool, compared: bool) -> Any:
         """The picture box for one takeaway row.
 
         A comparison uses more of a portrait cell so the blocks stay
@@ -1290,7 +1295,7 @@ class LessonTakeaway(_Board):
         vis_w = max(0.4, float(grid["vis_w"]) - 2.0 * gutter)
         return vis_w, vis_h, TAKEAWAY_PORTRAIT_VISUAL
 
-    def _layout_takeaway(self, heading, cues, lines, latin: str, cjk: str, text_fit: float = 0.96, fit_heading: bool = False) -> list:
+    def _layout_takeaway(self, heading: Any, cues: Any, lines: Any, latin: str, cjk: str, text_fit: float = 0.96, fit_heading: bool = False) -> list:
         """Put each cue and its sentence into an equal row cell."""
         pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
         ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
@@ -1377,7 +1382,7 @@ class LessonTakeaway(_Board):
         self._match_split_chips(rows, grid, lines, latin, cjk)
         return rows
 
-    def _one_line_takeaway(self, text: str, word, latin: str, cjk: str, grid: dict):
+    def _one_line_takeaway(self, text: str, word: Any, latin: str, cjk: str, grid: dict) -> Any:
         """One line of the spoken sentence, no smaller than the laid-out line.
 
         Returns None when that line would be shorter than the sentence already
@@ -1407,7 +1412,7 @@ class LessonTakeaway(_Board):
             return None
         return drawn
 
-    def _first_chip_height(self, cue) -> float:
+    def _first_chip_height(self, cue: Any) -> float:
         """Height of the first numeral chip under a tiles cue, or 0."""
         stack = [cue]
         while stack:
@@ -1418,7 +1423,7 @@ class LessonTakeaway(_Board):
             stack[0:0] = kids
         return 0.0
 
-    def _match_split_chips(self, rows, grid, lines, latin: str, cjk: str) -> None:
+    def _match_split_chips(self, rows: Any, grid: Any, lines: Any, latin: str, cjk: str) -> None:
         """Keep an opt-in split chip row at the size of the other tile rows.
 
         A six-chip line is scaled down to fit its cell. Two lines of three
@@ -1495,7 +1500,7 @@ class LessonTakeaway(_Board):
                 if float(cue.get_bottom()[1]) < float(cell["bottom"]) + 0.02:
                     cue.shift(UP * ((float(cell["bottom"]) + 0.02) - float(cue.get_bottom()[1])))
 
-    def _drop_rows_below_title(self, heading, rows, grid) -> None:
+    def _drop_rows_below_title(self, heading: Any, rows: Any, grid: Any) -> None:
         """Portrait only, and only a cue that opts in with ``vf_title_clearance``.
 
         A two-line title can sit on that picture. The cue moves down until a
@@ -1560,7 +1565,7 @@ class LessonTakeaway(_Board):
                 return ok[0][2]
         return pieces
 
-    def _line_group(self, text: str, latin: str, cjk: str, size: int, width: float, portrait: bool):
+    def _line_group(self, text: str, latin: str, cjk: str, size: int, width: float, portrait: bool) -> Any:
         """Keep a line whole when it fits. Otherwise break on a sentence or a word.
 
         Chinese breaks only at punctuation. English breaks at a sentence
@@ -1603,14 +1608,14 @@ class LessonTakeaway(_Board):
         self._stack_lines(group, portrait)
         return group
 
-    def _stack_lines(self, group, portrait: bool) -> None:
+    def _stack_lines(self, group: Any, portrait: bool) -> None:
         """Portrait centres each line. Landscape keeps a left edge."""
         if portrait:
             group.arrange(DOWN, buff=0.06)
         else:
             group.arrange(DOWN, buff=0.06, aligned_edge=LEFT)
 
-    def _counted_recap(self, title, lines, latin: str, cjk: str) -> None:
+    def _counted_recap(self, title: Any, lines: Any, latin: str, cjk: str) -> None:
         """Four ideas: light five, a big 5, move into a circle, an empty tray."""
         import math
 
@@ -1691,7 +1696,7 @@ class LessonTakeaway(_Board):
         self._move_into_circle(2, words[2], still, movers, targets)
         self.spend(3, FadeIn(rows[3]))
 
-    def _move_into_circle(self, index: int, words, still, movers, targets) -> None:
+    def _move_into_circle(self, index: int, words: Any, still: Any, movers: Any, targets: Any) -> None:
         total = 0.0
         durs = getattr(self, "vf_durations", []) or []
         if 0 <= index < len(durs):
@@ -1714,12 +1719,12 @@ class LessonTakeaway(_Board):
         if rest > frame / 2:
             self.wait(rest)
 
-    def _ten_recap(self, title, lines, latin: str, cjk: str) -> None:
+    def _ten_recap(self, title: Any, lines: Any, latin: str, cjk: str) -> None:
         """Four ideas, one frame size: one ten, thirteen, twenty, then the ones."""
         dim = "#D5D0C6"
         line_strings = [str(line) for line in list(lines)[:4]]
 
-        def filled():
+        def filled() -> Any:
             frame = ten_cells()
             cell = frame[0]
             radius = min(float(cell.width), float(cell.height)) * 0.30
@@ -1728,7 +1733,7 @@ class LessonTakeaway(_Board):
                 dot.move_to(box)
             return frame, dots
 
-        def beside(frame, color: str):
+        def beside(frame: Any, color: str) -> Any:
             cell = frame[0]
             radius = min(float(cell.width), float(cell.height)) * 0.30
             dots = VGroup(*[counter(color, radius) for _ in range(3)])
@@ -1736,7 +1741,7 @@ class LessonTakeaway(_Board):
             dots.next_to(frame, RIGHT, buff=0.18)
             return dots
 
-        def number(label: str, anchor):
+        def number(label: str, anchor: Any) -> Any:
             num = Text(str(label), font=latin, font_size=54, color=NAVY)
             num.next_to(anchor, RIGHT, buff=0.14)
             num.set_y(float(anchor.get_y()))
@@ -1776,7 +1781,7 @@ class LessonTakeaway(_Board):
         )
         self.spend_marked(3, lights, counted, intro=intro)
 
-    def _ordinal_recap(self, title, lines, latin: str, cjk: str) -> None:
+    def _ordinal_recap(self, title: Any, lines: Any, latin: str, cjk: str) -> None:
         """How many, the place from the left, the place from the right, then both."""
         info = self.vf_labels
         n = max(1, int(info.get("n") or 6))
@@ -1826,7 +1831,7 @@ class LessonTakeaway(_Board):
         for index in range(1, len(rows)):
             self.spend(index, FadeIn(rows[index]))
 
-    def _pair_recap(self, title, lines, latin: str, cjk: str) -> None:
+    def _pair_recap(self, title: Any, lines: Any, latin: str, cjk: str) -> None:
         """Even, odd, a pair of two, and — when set — that count in two rows of pairs."""
         info = self.vf_labels
         even = int(info.get("n") or 8)
@@ -1884,7 +1889,7 @@ class LessonTakeaway(_Board):
         for index in range(1, len(rows)):
             self.spend(index, FadeIn(rows[index]))
 
-    def _heading_that_fits(self, heading, latin: str, cjk: str, n: int):
+    def _heading_that_fits(self, heading: Any, latin: str, cjk: str, n: int) -> Any:
         """Keep a parts heading inside the safe width at the shared size.
 
         English wraps onto two centred lines when one line would cross the
@@ -1903,7 +1908,7 @@ class LessonTakeaway(_Board):
         text = str(self.vf_labels.get("title") or "")
         words = text.split()
 
-        def too_wide(mob) -> bool:
+        def too_wide(mob: Any) -> bool:
             return float(mob.width) * scale > limit
 
         if len(words) >= 2 and too_wide(heading):
@@ -1914,6 +1919,7 @@ class LessonTakeaway(_Board):
                 wider = max(float(left.width), float(right.width))
                 if best is None or wider < best[0]:
                     best = (wider, left, right)
+            assert best is not None
             block = VGroup(best[1], best[2]).arrange(DOWN, buff=0.06)
             if not too_wide(block) and float(block.height) * scale <= band * 0.92:
                 return block
@@ -1924,7 +1930,7 @@ class LessonTakeaway(_Board):
             heading.scale((band * 0.92) / (float(heading.height) * scale))
         return heading
 
-    def _part_recap(self, title, lines, latin: str, cjk: str) -> None:
+    def _part_recap(self, title: Any, lines: Any, latin: str, cjk: str) -> None:
         """Each bond is two coloured parts, or one green whole."""
         title = self._heading_that_fits(title, latin, cjk, len(lines))
         info = self.vf_labels
@@ -1972,7 +1978,7 @@ class LessonTakeaway(_Board):
         for index in range(1, len(rows)):
             self.spend(index, FadeIn(rows[index]))
 
-    def _layout_ordinal_portrait(self, heading, cues, boards, lines, latin: str, cjk: str) -> list:
+    def _layout_ordinal_portrait(self, heading: Any, cues: Any, boards: Any, lines: Any, latin: str, cjk: str) -> list:
         """Portrait ordinal rows share one size, about 80% of the safe width."""
         pw = int(getattr(config, "pixel_width", 0) or 0) or 1080
         ph = int(getattr(config, "pixel_height", 0) or 0) or 1920

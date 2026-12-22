@@ -101,7 +101,7 @@ def _fit_scale(est_w: float, est_h: float, box: dict[str, Any]) -> float:
     return scale
 
 
-def _pick(params: dict, labels: dict, key: str, default: Any = None) -> Any:
+def _pick(params: dict[str, Any], labels: dict[str, Any], key: str, default: Any = None) -> Any:
     if key in params and params[key] not in (None, ""):
         return params[key]
     if key in labels and labels[key] not in (None, ""):
@@ -219,7 +219,7 @@ def _board_extent(portrait: bool, land: tuple[float, float], port: tuple[float, 
     return port if portrait else land
 
 
-def estimate_scene_extent(spec: dict, frame: tuple[int, int] | list[int]) -> tuple[float, float]:
+def estimate_scene_extent(spec: dict[str, Any], frame: tuple[int, int] | list[int]) -> tuple[float, float]:
     """Conservative picture size in Manim units for one scene spec and frame."""
     _prepare_sys_path()
     from scene_registry import group_columns, ordinal_columns, track_columns
@@ -227,8 +227,9 @@ def estimate_scene_extent(spec: dict, frame: tuple[int, int] | list[int]) -> tup
     width, height = _as_frame(frame)
     portrait = height > width
     scene = str((spec or {}).get("scene") or "")
-    labels = spec.get("labels") if isinstance(spec.get("labels"), dict) else {}
-    params = spec if isinstance(spec, dict) else {}
+    raw_labels = spec.get("labels") if isinstance(spec, dict) else None
+    labels: dict[str, Any] = raw_labels if isinstance(raw_labels, dict) else {}
+    params: dict[str, Any] = spec if isinstance(spec, dict) else {}
 
     if scene == "count_objects":
         count = _as_int(_pick(params, labels, "count"), 0)
@@ -365,9 +366,9 @@ def estimate_scene_extent(spec: dict, frame: tuple[int, int] | list[int]) -> tup
     return (12.0, 8.0) if portrait else (16.0, 8.0)
 
 
-def _speech_lines(beat: dict, lang: str, steps: int) -> list[str]:
+def _speech_lines(beat: dict[str, Any], lang: str, steps: int) -> list[str]:
     suffix = {"en": "en", "zh": "zh", "zh_hk": "zh_hk"}.get(lang, "en")
-    lines = []
+    lines: list[str] = []
     for index in range(1, max(1, int(steps)) + 1):
         text = str(beat.get(f"s{index}_{suffix}") or "").strip()
         if text:
@@ -376,7 +377,7 @@ def _speech_lines(beat: dict, lang: str, steps: int) -> list[str]:
 
 
 def probe_beat(
-    beat: dict,
+    beat: dict[str, Any],
     lang: str = "en",
     frame: tuple[int, int] | list[int] | None = None,
 ) -> list[str]:
@@ -419,7 +420,8 @@ def probe_beat(
         return problems
 
     spec = scene_spec(beat, lang)
-    labels = spec.get("labels") if isinstance(spec.get("labels"), dict) else {}
+    raw_labels = spec.get("labels") if isinstance(spec, dict) else None
+    labels: dict[str, Any] = raw_labels if isinstance(raw_labels, dict) else {}
     if not labels:
         problems.append(f"{where}: scene spec has no labels.")
     steps = step_count(beat)
@@ -454,7 +456,7 @@ def probe_beat(
 
 
 def probe_lesson(
-    lesson: dict,
+    lesson: dict[str, Any],
     frames: tuple[tuple[int, int], ...] | list[tuple[int, int]] | None = None,
     langs: tuple[str, ...] | list[str] | None = None,
 ) -> list[str]:
@@ -499,7 +501,7 @@ def iter_lesson_yamls(root: Path) -> list[Path]:
         return [root]
     if not root.is_dir():
         return []
-    found = []
+    found: list[Path] = []
     for path in sorted(root.rglob("*.yaml")):
         if path.is_file() and path.name not in _SKIP_YAML:
             found.append(path)
@@ -512,7 +514,7 @@ def animated_lesson_paths(root: Path | None = None) -> list[Path]:
     from validate import load_lesson
 
     base = Path(root) if root is not None else _repo_root() / "lessons"
-    paths = []
+    paths: list[Path] = []
     for path in iter_lesson_yamls(base):
         try:
             lesson = load_lesson(path)

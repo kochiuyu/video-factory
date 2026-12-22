@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from manim import (
     AnimationGroup,
     Circle,
@@ -38,7 +40,7 @@ from .spec import (
 
 from . import primitives as _primitives
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith("__") or key == "_pull":
@@ -56,7 +58,7 @@ class EqualGroups(_Board):
     those glyphs are not stretched into bars.
     """
 
-    def construct(self):
+    def construct(self) -> None:
         labels = self.vf_labels
         latin, cjk = self.vf_fonts
         ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
@@ -65,9 +67,9 @@ class EqualGroups(_Board):
         mode = str(labels.get("mode") or "")
         self.vf_mode = mode
         self.vf_action = str(labels.get("action") or "")
-        self.vf_equations = []
+        self.vf_equations: list[Any] = []
         self.vf_track = None
-        self.vf_dots = []
+        self.vf_dots: list[Any] = []
         if mode == "groups":
             self._labelled(labels, latin, cjk, portrait)
         elif mode == "unequal":
@@ -89,23 +91,23 @@ class EqualGroups(_Board):
         else:
             self._facts(labels, latin, cjk, portrait)
 
-    def _label(self, text, latin, cjk, scale=1.0):
+    def _label(self, text: Any, latin: Any, cjk: Any, scale: Any = 1.0) -> Any:
         glyph = styled(str(text) if str(text).strip() else " ", latin, cjk, 64)
         target = _ordinal_label_height() * scale
         if float(glyph.height) > 0:
             glyph.scale(target / float(glyph.height))
         return glyph
 
-    def _limits(self):
+    def _limits(self) -> Any:
         left, right, bot, top = _safe_limits()
         return left, right, bot, top, right - left, top - bot
 
-    def _fit_width(self, mob, max_w):
+    def _fit_width(self, mob: Any, max_w: Any) -> Any:
         if float(mob.width) > max_w > 0 and float(mob.width) > 0:
             mob.scale(max_w / float(mob.width))
         return mob
 
-    def _equation(self, tokens, latin):
+    def _equation(self, tokens: Any, latin: Any) -> Any:
         line = equation([str(tok) for tok in tokens], latin, 48)
         digit = next((glyph for glyph in line if str(getattr(glyph, "text", "")).isdigit()), None)
         target = _ordinal_label_height()
@@ -114,7 +116,7 @@ class EqualGroups(_Board):
         self.vf_equations.append(line)
         return line
 
-    def _seat(self, title, picture, footer):
+    def _seat(self, title: Any, picture: Any, footer: Any) -> Any:
         left, right, bot, top, max_w, _max_h = self._limits()
         cx = (left + right) / 2.0
         self._fit_width(title, max_w * 0.96)
@@ -152,7 +154,7 @@ class EqualGroups(_Board):
         px = 46 if portrait else 40
         return max(0.07, min(0.16, (px / unit) / 2.0))
 
-    def _tray(self, count: int, radius: float):
+    def _tray(self, count: int, radius: float) -> Any:
         cols = count if count <= 5 else 5
         rows = (count + cols - 1) // cols
         dots = [counter(GREEN, radius) for _ in range(count)]
@@ -174,7 +176,7 @@ class EqualGroups(_Board):
         group.move_to(pad)
         return pad, dots
 
-    def _tray_row(self, counts, radius: float, portrait: bool):
+    def _tray_row(self, counts: Any, radius: float, portrait: bool) -> Any:
         blocks = []
         dots = []
         pads = []
@@ -199,24 +201,24 @@ class EqualGroups(_Board):
             )
         return row, dots, pads, blocks
 
-    def _ring(self, mob, color=GOLD):
+    def _ring(self, mob: Any, color: Any = GOLD) -> Any:
         ring = SurroundingRectangle(mob, color=color, buff=0.08, stroke_width=5)
         ring.set_fill(opacity=0)
         ring.set_stroke(opacity=0)
         ring.set_z_index(4)
         return ring
 
-    def _hide(self, *mobs):
+    def _hide(self, *mobs: Any) -> None:
         for mob in mobs:
             if mob is None:
                 continue
             mob.set_opacity(0)
 
-    def _on(self, mob):
+    def _on(self, mob: Any) -> Any:
         # FadeIn keeps a hidden mobject hidden: its target is the current opacity.
         return mob.animate.set_opacity(1)
 
-    def _labelled(self, labels, latin, cjk, portrait):
+    def _labelled(self, labels: Any, latin: Any, cjk: Any, portrait: Any) -> None:
         counts = [int(n) for n in labels.get("counts") or []]
         title = self._label(labels.get("title") or "", latin, cjk)
         groups_label = self._label(labels.get("groups_label") or "", latin, cjk)
@@ -234,14 +236,14 @@ class EqualGroups(_Board):
         self.vf_each_label = each_label
         self.spend(0, self._on(title), self._on(row))
 
-        def show_groups(groups_ring=groups_ring, groups_label=groups_label):
+        def show_groups(groups_ring: Any = groups_ring, groups_label: Any = groups_label) -> Any:
             groups_ring.set_stroke(opacity=1)
             groups_ring.set_fill(opacity=0)
             return groups_label.animate.set_opacity(1)
 
         self.spend(1, show_groups())
 
-        def show_each(groups_ring=groups_ring, each_ring=each_ring, each_label=each_label):
+        def show_each(groups_ring: Any = groups_ring, each_ring: Any = each_ring, each_label: Any = each_label) -> Any:
             groups_ring.set_stroke(opacity=0.35)
             each_ring.set_stroke(opacity=1)
             each_ring.set_fill(opacity=0)
@@ -249,7 +251,7 @@ class EqualGroups(_Board):
 
         self.spend(2, show_each())
 
-    def _unequal(self, labels, latin, cjk, portrait):
+    def _unequal(self, labels: Any, latin: Any, cjk: Any, portrait: Any) -> None:
         counts = [int(n) for n in labels.get("counts") or []]
         title = self._label(labels.get("title") or "", latin, cjk)
         total = self._label(str(labels.get("total") or ""), latin, cjk)
@@ -277,7 +279,7 @@ class EqualGroups(_Board):
         self.spend(1, self._on(total))
         self.spend(2, self._on(note))
 
-    def _rearrange(self, labels, latin, cjk, portrait):
+    def _rearrange(self, labels: Any, latin: Any, cjk: Any, portrait: Any) -> None:
         counts = [int(n) for n in labels.get("counts") or []]
         target = [int(n) for n in labels.get("target") or []]
         moves = [int(n) for n in labels.get("moves") or []]
@@ -330,7 +332,7 @@ class EqualGroups(_Board):
         self.spend(1, AnimationGroup(*anims))
         self.spend(2, self._on(done))
 
-    def _sentence(self, labels, latin, cjk, portrait):
+    def _sentence(self, labels: Any, latin: Any, cjk: Any, portrait: Any) -> None:
         counts = [int(n) for n in labels.get("counts") or []]
         title = self._label(labels.get("title") or "", latin, cjk)
         row, dots, _pads, _blocks = self._tray_row(counts, self._dot_radius(portrait), portrait)
@@ -380,7 +382,7 @@ class EqualGroups(_Board):
         self.vf_product_num = product_num
         self.spend(0, self._on(title), self._on(row), self._on(added))
 
-        def show_times(ring=ring, times=times, word=word):
+        def show_times(ring: Any = ring, times: Any = times, word: Any = word) -> Any:
             ring.set_stroke(opacity=1)
             ring.set_fill(opacity=0)
             return AnimationGroup(self._on(times), self._on(word))
@@ -388,7 +390,7 @@ class EqualGroups(_Board):
         self.spend(1, show_times())
         self.spend(2, self._on(product), self._on(product_num))
 
-    def _array_metrics(self, rows, cols, portrait):
+    def _array_metrics(self, rows: Any, cols: Any, portrait: Any) -> Any:
         _left, _right, _bot, _top, max_w, max_h = self._limits()
         span = max(int(rows), int(cols))
         room = min(max_w * 0.72, max_h * 0.42)
@@ -398,7 +400,7 @@ class EqualGroups(_Board):
             dx = min(dx, max_w * 0.78 / max(span, 1))
         return dx
 
-    def _grid_spots(self, rows, cols, dx, mapping=None):
+    def _grid_spots(self, rows: Any, cols: Any, dx: Any, mapping: Any = None) -> Any:
         width = (cols - 1) * dx
         height = (rows - 1) * dx
         spots = []
@@ -408,7 +410,7 @@ class EqualGroups(_Board):
                 spots.append((cc * dx - width / 2.0, -(rr * dx - height / 2.0)))
         return spots
 
-    def _array(self, labels, latin, cjk, portrait):
+    def _array(self, labels: Any, latin: Any, cjk: Any, portrait: Any) -> None:
         rows = int(labels.get("rows") or 2)
         cols = int(labels.get("cols") or 2)
         action = str(labels.get("action") or "count")
@@ -437,7 +439,7 @@ class EqualGroups(_Board):
         else:
             self._array_count(labels, latin, cjk, rows, cols, dots, title)
 
-    def _array_count(self, labels, latin, cjk, rows, cols, dots, title):
+    def _array_count(self, labels: Any, latin: Any, cjk: Any, rows: Any, cols: Any, dots: Any, title: Any) -> None:
         row_bands = []
         for r in range(rows):
             band = self._ring(VGroup(*dots[r * cols:(r + 1) * cols]))
@@ -469,8 +471,8 @@ class EqualGroups(_Board):
         self.vf_col_bands = col_bands
         self.spend(0, self._on(title), self._on(VGroup(*dots)), self._on(rows_label), self._on(in_row))
 
-        def light_rows(band):
-            def go(band=band):
+        def light_rows(band: Any) -> Any:
+            def go(band: Any = band) -> Any:
                 band.set_stroke(opacity=1)
                 band.set_fill(opacity=0)
                 return band.animate.set_stroke(opacity=1)
@@ -480,7 +482,7 @@ class EqualGroups(_Board):
         for index, band in enumerate(row_bands):
             glyph = row_totals[index] if index < len(row_totals) else None
 
-            def go(band=band, glyph=glyph, prior=row_totals[:index]):
+            def go(band: Any = band, glyph: Any = glyph, prior: Any = row_totals[:index]) -> Any:
                 band.set_stroke(opacity=1)
                 band.set_fill(opacity=0)
                 anims = []
@@ -497,7 +499,7 @@ class EqualGroups(_Board):
         else:
             self.spend_each(1, row_moves)
 
-        def light_cols():
+        def light_cols() -> None:
             for band in row_bands:
                 band.set_stroke(opacity=0.2)
 
@@ -505,7 +507,7 @@ class EqualGroups(_Board):
         for index, band in enumerate(col_bands):
             glyph = col_totals[index] if index < len(col_totals) else None
 
-            def go(band=band, glyph=glyph, prior=col_totals[:index], index=index):
+            def go_col(band: Any = band, glyph: Any = glyph, prior: Any = col_totals[:index], index: Any = index) -> Any:
                 if index == 0:
                     for old in row_bands:
                         old.set_stroke(opacity=0.15)
@@ -520,7 +522,7 @@ class EqualGroups(_Board):
                     anims.append(FadeOut(old))
                 return AnimationGroup(*anims) if anims else band.animate.set_stroke(opacity=1)
 
-            col_moves.append(go)
+            col_moves.append(go_col)
         marks = self.marks_for(2)
         intro = [self._on(cols_label), self._on(in_col)]
         if marks and len(marks) == len(col_moves):
@@ -528,8 +530,8 @@ class EqualGroups(_Board):
         else:
             self.spend_each(2, intro + col_moves)
 
-    def _array_turn(self, labels, latin, cjk, rows, cols, dx, dots, title, radius):
-        def mapping(r, c, rows=rows):
+    def _array_turn(self, labels: Any, latin: Any, cjk: Any, rows: Any, cols: Any, dx: Any, dots: Any, title: Any, radius: Any) -> None:
+        def mapping(r: Any, c: Any, rows: Any = rows) -> Any:
             return c, rows - 1 - r
 
         turned = self._grid_spots(cols, rows, dx, mapping)
@@ -587,7 +589,7 @@ class EqualGroups(_Board):
         self.spend(1, AnimationGroup(*anims))
         self.spend(2, self._on(times), self._on(swap), self._on(same))
 
-    def _array_pair(self, labels, latin, cjk, rows, cols, dots, title):
+    def _array_pair(self, labels: Any, latin: Any, cjk: Any, rows: Any, cols: Any, dots: Any, title: Any) -> None:
         row_band = self._ring(VGroup(*dots[:cols]))
         picture = VGroup(*dots, row_band)
         rows_label = self._label(labels.get("rows_label") or "", latin, cjk)
@@ -602,7 +604,7 @@ class EqualGroups(_Board):
         self.add(title, picture, footer)
         self.spend(0, self._on(title), self._on(VGroup(*dots)))
 
-        def show_labels(row_band=row_band, rows_label=rows_label, in_row=in_row):
+        def show_labels(row_band: Any = row_band, rows_label: Any = rows_label, in_row: Any = in_row) -> Any:
             row_band.set_stroke(opacity=1)
             row_band.set_fill(opacity=0)
             return AnimationGroup(self._on(rows_label), self._on(in_row))
@@ -610,7 +612,7 @@ class EqualGroups(_Board):
         self.spend(1, show_labels())
         self.spend(2, self._on(times), self._on(swap), self._on(same))
 
-    def _story(self, labels, latin, cjk, title, row, dots, ring):
+    def _story(self, labels: Any, latin: Any, cjk: Any, title: Any, row: Any, dots: Any, ring: Any) -> None:
         groups_label = self._label(labels.get("groups_label") or "", latin, cjk)
         each_label = self._label(labels.get("each_label") or "", latin, cjk)
         times = self._equation(labels.get("times_tokens") or [], latin)
@@ -629,7 +631,7 @@ class EqualGroups(_Board):
         self.vf_part2 = each_label
         self.spend(0, self._on(title), self._on(row), self._on(groups_label), self._on(each_label))
 
-        def show_times(ring=ring, times=times):
+        def show_times(ring: Any = ring, times: Any = times) -> Any:
             ring.set_stroke(opacity=1)
             ring.set_fill(opacity=0)
             return times.animate.set_opacity(1)
@@ -637,7 +639,7 @@ class EqualGroups(_Board):
         self.spend(1, show_times())
         self.spend(2, self._on(swap), self._on(unit))
 
-    def _array_parts(self, labels, latin, cjk, rows, cols, dx, dots, title, radius):
+    def _array_parts(self, labels: Any, latin: Any, cjk: Any, rows: Any, cols: Any, dx: Any, dots: Any, title: Any, radius: Any) -> None:
         k = int(labels.get("k") or 1)
         for r in range(k, rows):
             for c in range(cols):
@@ -697,14 +699,14 @@ class EqualGroups(_Board):
         anims.append(self._on(swap))
         self.spend(2, AnimationGroup(*anims))
 
-    def _split_dx(self, rows, cols, portrait):
+    def _split_dx(self, rows: Any, cols: Any, portrait: Any) -> Any:
         _left, _right, _bot, _top, max_w, max_h = self._limits()
         room_w = max_w * (0.78 if portrait else 0.42)
         room_h = max_h * (0.50 if portrait else 0.46)
         dx = min(room_w / max(int(cols), 1), room_h / max(int(rows), 1))
         return min(0.46, max(0.20, dx))
 
-    def _cross_over(self, mob):
+    def _cross_over(self, mob: Any) -> Any:
         cx, cy, _cz = [float(v) for v in mob.get_center()]
         w = max(float(mob.width) * 0.42, 0.16)
         h = max(float(mob.height) * 0.55, 0.12)
@@ -714,7 +716,7 @@ class EqualGroups(_Board):
         mark.set_z_index(6)
         return mark
 
-    def _split(self, labels, latin, cjk, portrait):
+    def _split(self, labels: Any, latin: Any, cjk: Any, portrait: Any) -> None:
         rows = int(labels.get("rows") or 2)
         cols = int(labels.get("cols") or 2)
         keep = int(labels.get("keep") or 1)
@@ -768,7 +770,7 @@ class EqualGroups(_Board):
             self.vf_cross = cross
             self.spend(0, self._on(title), self._on(first), self._on(second), self._on(start))
 
-            def take_away(cross=cross, dash=dash, second=second, note=note, whole=whole):
+            def take_away(cross: Any = cross, dash: Any = dash, second: Any = second, note: Any = note, whole: Any = whole) -> Any:
                 for dot in second:
                     dot.set_opacity(0.38)
                 cross.set_opacity(1)
@@ -807,7 +809,7 @@ class EqualGroups(_Board):
         self.spend(1, AnimationGroup(*show))
         self.spend(2, self._on(fact))
 
-    def _neighbour(self, labels, latin, cjk, portrait):
+    def _neighbour(self, labels: Any, latin: Any, cjk: Any, portrait: Any) -> None:
         groups = int(labels.get("groups") or 2)
         more = int(labels.get("more") or 1)
         each = int(labels.get("each") or 2)
@@ -853,7 +855,7 @@ class EqualGroups(_Board):
         self.spend(1, AnimationGroup(*show))
         self.spend(2, self._on(nxt))
 
-    def _facts(self, labels, latin, cjk, portrait):
+    def _facts(self, labels: Any, latin: Any, cjk: Any, portrait: Any) -> None:
         groups = int(labels.get("groups") or 2)
         more = int(labels.get("more") or 0)
         each = int(labels.get("each") or 2)
@@ -911,7 +913,7 @@ class EqualGroups(_Board):
             show.append(self._on(tag))
         self.spend(2, AnimationGroup(*show))
 
-    def _array_fact(self, labels, latin, cjk, dots, title):
+    def _array_fact(self, labels: Any, latin: Any, cjk: Any, dots: Any, title: Any) -> None:
         """One array and one product. The swapped order stays on a later beat."""
         row_band = self._ring(VGroup(*dots))
         picture = VGroup(*dots, row_band)
@@ -925,7 +927,7 @@ class EqualGroups(_Board):
         self.add(title, picture, footer)
         self.spend(0, self._on(title), self._on(VGroup(*dots)))
 
-        def show_labels(row_band=row_band, rows_label=rows_label, in_row=in_row):
+        def show_labels(row_band: Any = row_band, rows_label: Any = rows_label, in_row: Any = in_row) -> Any:
             row_band.set_stroke(opacity=1)
             row_band.set_fill(opacity=0)
             return AnimationGroup(self._on(rows_label), self._on(in_row))
@@ -933,7 +935,7 @@ class EqualGroups(_Board):
         self.spend(1, show_labels())
         self.spend(2, self._on(times))
 
-    def _array_story(self, labels, latin, cjk, dots, title):
+    def _array_story(self, labels: Any, latin: Any, cjk: Any, dots: Any, title: Any) -> None:
         """The array, what each factor counts, both orders, and the unit."""
         groups_label = self._label(labels.get("groups_label") or "", latin, cjk)
         each_label = self._label(labels.get("each_label") or "", latin, cjk)
@@ -953,7 +955,7 @@ class EqualGroups(_Board):
         self.spend(1, self._on(times))
         self.spend(2, self._on(swap), self._on(unit))
 
-    def _empty_tray(self, word, latin, cjk):
+    def _empty_tray(self, word: Any, latin: Any, cjk: Any) -> Any:
         label = self._label(word, latin, cjk)
         pad = RoundedRectangle(
             width=max(float(label.width) + 0.4, 1.15),
@@ -970,7 +972,7 @@ class EqualGroups(_Board):
         label.move_to(pad)
         return VGroup(pad, label), label
 
-    def _block_row(self, blocks, portrait: bool):
+    def _block_row(self, blocks: Any, portrait: bool) -> Any:
         cols = len(blocks)
         if portrait and len(blocks) >= 4:
             cols = 2
@@ -985,7 +987,7 @@ class EqualGroups(_Board):
             )
         return row
 
-    def _zero(self, labels, latin, cjk, portrait):
+    def _zero(self, labels: Any, latin: Any, cjk: Any, portrait: Any) -> None:
         """n empty trays, or a clear empty stage when no trays are taken."""
         groups = int(labels.get("groups") or 0)
         action = str(labels.get("action") or "")
@@ -1037,14 +1039,14 @@ class EqualGroups(_Board):
         self.spend(1, self._on(would))
         self.spend(2, self._on(times))
 
-    def _table_grid(self, cells, portrait: bool):
+    def _table_grid(self, cells: Any, portrait: bool) -> Any:
         n = len(cells)
         if portrait or n >= 4:
             return VGroup(*cells).arrange(DOWN, buff=0.16)
         # A wide gap keeps 6 × 7 from running into 7 × 6.
         return VGroup(*cells).arrange(RIGHT, buff=0.72)
 
-    def _table(self, labels, latin, cjk, portrait):
+    def _table(self, labels: Any, latin: Any, cjk: Any, portrait: Any) -> None:
         """A few fact cells: blank products, a swapped pair, or a short track."""
         title = self._label(labels.get("title") or "", latin, cjk)
         action = str(labels.get("action") or "track")
@@ -1116,7 +1118,7 @@ class EqualGroups(_Board):
             ring = self._ring(VGroup(*cell_mobs[:2])) if len(cell_mobs) >= 2 else self._ring(grid)
             self.add(ring)
 
-            def show_pair(ring=ring, same=same):
+            def show_pair(ring: Any = ring, same: Any = same) -> Any:
                 ring.set_stroke(opacity=1)
                 ring.set_fill(opacity=0)
                 return same.animate.set_opacity(1)
@@ -1151,7 +1153,7 @@ class EqualGroups(_Board):
 class MoneyChange(_Board):
     """Dollars and cents, with one dollar renamed as 100 cents."""
 
-    def construct(self):
+    def construct(self) -> None:
         labels = self.vf_labels
         latin, cjk = self.vf_fonts
         self.vf_part = str(labels.get("part") or "")
@@ -1195,21 +1197,21 @@ class MoneyChange(_Board):
         else:
             self.spend(2)
 
-    def _money_text(self, text, latin, cjk):
+    def _money_text(self, text: Any, latin: Any, cjk: Any) -> Any:
         glyph = styled(str(text) if str(text).strip() else " ", latin, cjk, 48)
         target = _ordinal_label_height()
         if float(glyph.height) > 0:
             glyph.scale(target / float(glyph.height))
         return glyph
 
-    def _money_gap(self, line) -> float:
+    def _money_gap(self, line: Any) -> float:
         """English words take a real space. Chinese units stay close to the digits."""
         step = _ordinal_label_height()
         if str(line.get("unit_gap") or "") == "word":
             return step * 0.62
         return 0.08
 
-    def _money_operator(self, sign, latin):
+    def _money_operator(self, sign: Any, latin: Any) -> Any:
         """A minus or equals at the digit size. Do not stretch a thin bar up to the cap height."""
         step = _ordinal_label_height()
         mark = "−" if sign in {"-", "−", "–"} else sign
@@ -1224,7 +1226,7 @@ class MoneyChange(_Board):
             glyph.scale_to_fit_width(float(equals.width))
         return glyph
 
-    def _money_amount(self, line, latin, cjk):
+    def _money_amount(self, line: Any, latin: Any, cjk: Any) -> Any:
         """One line when it fits. Otherwise dollars, then cents, so the floor holds."""
         gap = self._money_gap(line)
         sign = str(line.get("sign") or "").strip()
@@ -1236,7 +1238,7 @@ class MoneyChange(_Board):
         cent_box = self._money_chip(cents, gold=bool(line.get("gold")))
         operator = sign in {"-", "−", "–", "=", "+"}
 
-        def sign_mob():
+        def sign_mob() -> Any:
             if operator:
                 return self._money_operator(sign, latin)
             return self._money_text(sign, latin, cjk)
@@ -1286,7 +1288,7 @@ class MoneyChange(_Board):
         row.vf_sign = sign_piece if operator else None
         return row
 
-    def _money_chip(self, glyph, gold: bool):
+    def _money_chip(self, glyph: Any, gold: bool) -> Any:
         if not gold:
             return glyph
         pad = RoundedRectangle(
@@ -1303,7 +1305,7 @@ class MoneyChange(_Board):
         chip.vf_cents = glyph
         return chip
 
-    def _money_seat(self, title, picture):
+    def _money_seat(self, title: Any, picture: Any) -> None:
         left, right, bot, top = _safe_limits()
         max_w = (right - left) * 0.96
         max_h = (top - bot) * 0.96
@@ -1327,7 +1329,7 @@ class ShareGroups(_Board):
     ``read`` is opt-in. With it omitted, this is the batch-9 drawing.
     """
 
-    def construct(self):
+    def construct(self) -> None:
         if str((self.vf_labels or {}).get("read") or "").strip():
             self._construct_read()
             return
@@ -1405,14 +1407,14 @@ class ShareGroups(_Board):
             reveal.append(equation.animate.set_opacity(1))
         self.spend(2, *reveal)
 
-    def _share_text(self, text, latin, cjk):
+    def _share_text(self, text: Any, latin: Any, cjk: Any) -> Any:
         glyph = styled(str(text) if str(text).strip() else " ", latin, cjk, 48)
         target = _ordinal_label_height()
         if float(glyph.height) > 0:
             glyph.scale(target / float(glyph.height))
         return glyph
 
-    def _share_seat(self, title, picture, footer):
+    def _share_seat(self, title: Any, picture: Any, footer: Any) -> None:
         left, right, bot, top = _safe_limits()
         cx = (left + right) / 2
         max_w = (right - left) * 0.96
@@ -1430,10 +1432,10 @@ class ShareGroups(_Board):
             picture.scale(max_w / float(picture.width))
         picture.move_to([cx, (room_top + room_bot) / 2, 0])
 
-    def _dot(self, radius):
+    def _dot(self, radius: Any) -> Any:
         return counter(GREEN, radius)
 
-    def _tray_box(self, width, height):
+    def _tray_box(self, width: Any, height: Any) -> Any:
         box = RoundedRectangle(
             width=width,
             height=height,
@@ -1446,7 +1448,7 @@ class ShareGroups(_Board):
         box.set_z_index(1)
         return box
 
-    def _ring_at(self, points, radius, color=GOLD):
+    def _ring_at(self, points: Any, radius: Any, color: Any = GOLD) -> Any:
         xs = [point[0] for point in points]
         ys = [point[1] for point in points]
         pad = radius * 0.9
@@ -1462,7 +1464,7 @@ class ShareGroups(_Board):
         rect.set_z_index(4)
         return rect
 
-    def _slots(self, count, radius):
+    def _slots(self, count: Any, radius: Any) -> Any:
         cols = 2 if count >= 4 else count
         if count == 3:
             cols = 3
@@ -1480,7 +1482,7 @@ class ShareGroups(_Board):
         height = (rows - 1) * gap + radius * 2 + radius * 1.4
         return spots, width, height
 
-    def _pile(self, dots, radius, portrait):
+    def _pile(self, dots: Any, radius: Any, portrait: Any) -> None:
         cols = 4 if portrait else 6
         if len(dots) < cols:
             cols = max(1, len(dots))
@@ -1494,18 +1496,18 @@ class ShareGroups(_Board):
                 0,
             ])
 
-    def _shift_pair(self, upper, lower, portrait):
+    def _shift_pair(self, upper: Any, lower: Any, portrait: Any) -> Any:
         if portrait:
             lower.next_to(upper, DOWN, buff=0.2)
         else:
             lower.next_to(upper, RIGHT, buff=0.28)
         return VGroup(upper, lower)
 
-    def _anchor(self):
+    def _anchor(self) -> Any:
         mark = Circle(radius=0.001, stroke_width=0, stroke_opacity=0, fill_opacity=0)
         return mark
 
-    def _share_picture(self, total, trays, each, left, radius, portrait):
+    def _share_picture(self, total: Any, trays: Any, each: Any, left: Any, radius: Any, portrait: Any) -> Any:
         """Empty trays, a pile, and anchors the counters move onto."""
         boxes = []
         homes = []
@@ -1559,14 +1561,14 @@ class ShareGroups(_Board):
         self.vf_dots = dots
         self.vf_trays = boxes
         self.vf_loose = dots[trays * each:]
-        self.vf_rings = []
+        self.vf_rings: list[Any] = []
         self.vf_loose_box = loose_ring
         self.vf_late = [loose_ring] if loose_ring is not None else []
         self.vf_round = list(enumerate(round_homes))
         self.vf_rest = [(trays + index, mark) for index, mark in enumerate(rest_homes)]
         return picture
 
-    def _group_picture(self, total, groups, size, left, radius, portrait, columns=None, loose_buff=None, cluster_buff=None):
+    def _group_picture(self, total: Any, groups: Any, size: Any, left: Any, radius: Any, portrait: Any, columns: Any = None, loose_buff: Any = None, cluster_buff: Any = None) -> Any:
         """A pile, then rings around full groups. Loose counters stay outside.
 
         The extra arguments are for an opt-in remainder picture. Omit them
@@ -1631,7 +1633,7 @@ class ShareGroups(_Board):
         self.vf_rest = list(enumerate(homes))
         return picture
 
-    def _construct_read(self):
+    def _construct_read(self) -> None:
         """Opt-in division pictures. The batch-9 path does not call this."""
         labels = self.vf_labels
         latin, cjk = self.vf_fonts
@@ -1691,7 +1693,7 @@ class ShareGroups(_Board):
             else:
                 self.spend(index)
 
-    def _read_line(self, text, latin, cjk):
+    def _read_line(self, text: Any, latin: Any, cjk: Any) -> Any:
         """One label at the floor height.
 
         A Chinese line that also contains ÷, ×, or = keeps those signs in
@@ -1701,11 +1703,11 @@ class ShareGroups(_Board):
         cjk_text = any("\u4e00" <= ch <= "\u9fff" for ch in raw)
         if not cjk_text or not any(ch in "÷×=+−" for ch in raw):
             return self._share_text(raw, latin, cjk)
-        runs = []
-        buf = []
+        runs: list[Any] = []
+        buf: list[str] = []
         op_run = None
 
-        def flush():
+        def flush() -> None:
             nonlocal buf, op_run
             if not buf:
                 return
@@ -1730,7 +1732,7 @@ class ShareGroups(_Board):
         target = _ordinal_label_height()
         ops = set("÷×=+−")
 
-        def _is_op(glyph):
+        def _is_op(glyph: Any) -> Any:
             face = str(getattr(glyph, "text", "") or "")
             return bool(face) and set(face) <= ops
 
@@ -1752,7 +1754,7 @@ class ShareGroups(_Board):
         row.arrange(RIGHT, buff=0.05)
         return row
 
-    def _read_block(self, text, latin, cjk, max_w):
+    def _read_block(self, text: Any, latin: Any, cjk: Any, max_w: Any) -> Any:
         """One label at the floor height.
 
         A remainder fact stays one line when it fits. If it must wrap, the
@@ -1764,7 +1766,7 @@ class ShareGroups(_Board):
             return line
         words = raw.split(" ")
 
-        def stacked(cut):
+        def stacked(cut: Any) -> Any:
             top = self._read_line(" ".join(words[:cut]), latin, cjk)
             bot = self._read_line(" ".join(words[cut:]), latin, cjk)
             if float(top.width) <= max_w and float(bot.width) <= max_w:
@@ -1803,7 +1805,7 @@ class ShareGroups(_Board):
         block.arrange(DOWN, buff=0.06)
         return block
 
-    def _read_footer(self, labels, latin, cjk, max_w):
+    def _read_footer(self, labels: Any, latin: Any, cjk: Any, max_w: Any) -> Any:
         steps = list(labels.get("steps") or [[], [], []])
         while len(steps) < 3:
             steps.append([])
@@ -1824,7 +1826,7 @@ class ShareGroups(_Board):
             mob.set_opacity(0)
         return footer, reveals
 
-    def _read_seat(self, title, picture, footer):
+    def _read_seat(self, title: Any, picture: Any, footer: Any) -> None:
         """Seat the picture between the title and the footer. Do not shrink the words."""
         left, right, bot, top = _safe_limits()
         cx = (left + right) / 2
@@ -1840,8 +1842,8 @@ class ShareGroups(_Board):
             picture.scale(max_w / float(picture.width))
         picture.move_to([cx, (room_top + room_bot) / 2, 0])
 
-    def _read_motions(self, motion):
-        packs = [[], [], []]
+    def _read_motions(self, motion: Any) -> Any:
+        packs: list[list[Any]] = [[], [], []]
         if motion == "share":
             packs[0] = [
                 self.vf_dots[index].animate.move_to(mark.get_center())
@@ -1930,7 +1932,7 @@ class ShareGroups(_Board):
             )
         return packs
 
-    def _empty_share(self, trays, radius, portrait):
+    def _empty_share(self, trays: Any, radius: Any, portrait: Any) -> Any:
         boxes = [self._tray_box(radius * 5.2, radius * 4.2) for _ in range(max(0, trays))]
         row = VGroup(*boxes) if boxes else VGroup(self._anchor())
         if portrait and trays >= 4:
@@ -1947,7 +1949,7 @@ class ShareGroups(_Board):
         self.vf_loose_box = None
         return row
 
-    def _none_group(self, total, radius, portrait):
+    def _none_group(self, total: Any, radius: Any, portrait: Any) -> Any:
         dots = [self._dot(radius) for _ in range(max(0, total))]
         if dots:
             self._pile(dots, radius, portrait)
@@ -1963,7 +1965,7 @@ class ShareGroups(_Board):
         self.vf_loose_box = None
         return VGroup(*dots) if dots else VGroup(self._anchor())
 
-    def _ones_picture(self, count, radius, portrait):
+    def _ones_picture(self, count: Any, radius: Any, portrait: Any) -> Any:
         cols = 3 if portrait else 4
         cols = max(1, min(cols, max(1, count)))
         rows = (count + cols - 1) // cols
@@ -2002,7 +2004,7 @@ class ShareGroups(_Board):
         self.vf_loose_box = None
         return VGroup(grid, pile, *rings, *dots)
 
-    def _read_groups(self, total, groups, size, left, radius, portrait):
+    def _read_groups(self, total: Any, groups: Any, size: Any, left: Any, radius: Any, portrait: Any) -> Any:
         """Named groups in one row on 16:9. The batch-9 picture is not this path."""
         columns = groups if groups <= 4 or not portrait else 2
         if portrait and groups >= 4:
@@ -2014,7 +2016,7 @@ class ShareGroups(_Board):
             cluster_buff=radius * 4.6,
         )
 
-    def _open_picture(self, total, groups, size, left, radius, portrait):
+    def _open_picture(self, total: Any, groups: Any, size: Any, left: Any, radius: Any, portrait: Any) -> Any:
         picture = self._read_groups(total, groups, size, left, radius, portrait)
         loose = left + size
         spots, _width, _height = self._slots(loose, radius)
@@ -2029,7 +2031,7 @@ class ShareGroups(_Board):
         self.vf_open_marks = marks
         return picture
 
-    def _array_picture(self, rows, cols, radius, portrait):
+    def _array_picture(self, rows: Any, cols: Any, radius: Any, portrait: Any) -> Any:
         rows = max(1, int(rows))
         cols = max(1, int(cols))
         gap = radius * 2.8
@@ -2077,7 +2079,7 @@ class ShareGroups(_Board):
         self.vf_loose_box = None
         return VGroup(grid, pile, *row_rings, *col_rings, *dots)
 
-    def _mini_groups(self, total, size, radius, portrait):
+    def _mini_groups(self, total: Any, size: Any, radius: Any, portrait: Any) -> Any:
         if total <= 0 or size <= 0:
             mark = self._anchor()
             return VGroup(mark), [], [], []
@@ -2139,7 +2141,7 @@ class ShareGroups(_Board):
         pieces.extend([pile, *dots])
         return VGroup(*pieces), dots, homes, rings
 
-    def _pair_sides(self, labels, radius, portrait):
+    def _pair_sides(self, labels: Any, radius: Any, portrait: Any) -> Any:
         total = int(labels.get("n") or 0)
         size = int(labels.get("d") or 1)
         other = labels.get("also") or [0, 1]
@@ -2161,26 +2163,26 @@ class ShareGroups(_Board):
         self.vf_loose_box = None
         return left, right
 
-    def _pair_picture(self, labels, radius, portrait):
+    def _pair_picture(self, labels: Any, radius: Any, portrait: Any) -> Any:
         """16:9 keeps the two questions side by side. 9:16 is seated apart."""
         left, right = self._pair_sides(labels, radius, portrait)
         right.next_to(left, RIGHT, buff=1.15)
         return VGroup(left, right)
 
-    def _reserve_homes(self, group, homes, radius):
+    def _reserve_homes(self, group: Any, homes: Any, radius: Any) -> None:
         for mark in homes:
             pin = Circle(radius=radius, color=CREAM, stroke_width=0, fill_opacity=0)
             pin.set_stroke(opacity=0)
             pin.move_to(mark.get_center())
             group.add(pin)
 
-    def _fit_slot(self, mob, slot_h, max_w):
+    def _fit_slot(self, mob: Any, slot_h: Any, max_w: Any) -> None:
         if slot_h > 0 and float(mob.height) > slot_h:
             mob.scale(slot_h / float(mob.height))
         if max_w > 0 and float(mob.width) > max_w:
             mob.scale(max_w / float(mob.width))
 
-    def _construct_pair_portrait(self, labels, radius, title, footer, reveals, max_w):
+    def _construct_pair_portrait(self, labels: Any, radius: Any, title: Any, footer: Any, reveals: Any, max_w: Any) -> None:
         """Each question gets its own picture and fact, with a divider between them.
 
         The two loose counters must not read as a remainder of the first question.
@@ -2211,7 +2213,7 @@ class ShareGroups(_Board):
         self._fit_slot(right, room * 0.38, max_w)
         y = room_top
 
-        def drop(mob):
+        def drop(mob: Any) -> None:
             nonlocal y
             mob.move_to([cx, y - float(mob.height) / 2, 0])
             y = float(mob.get_bottom()[1]) - gap
@@ -2240,7 +2242,7 @@ class ShareGroups(_Board):
             else:
                 self.spend(index)
 
-    def _seats_picture(self, total, size, radius, portrait):
+    def _seats_picture(self, total: Any, size: Any, radius: Any, portrait: Any) -> Any:
         quotient, remainder = divmod(int(total), int(size))
         tables = []
         homes = []

@@ -21,6 +21,7 @@ import json
 import os
 import re
 from pathlib import Path
+from typing import Any
 
 from langs import is_tri, language_label, parse_cell, slide_folder
 from series_links import atomic_write_text, series_links_issues, youtube_url_kind
@@ -55,7 +56,7 @@ def legacy_series() -> bool:
     return os.environ.get("VF_LEGACY_YT_SERIES", "").strip() not in {"", "0", "false", "no"}
 
 
-def series_parts(lesson_id: str):
+def series_parts(lesson_id: str) -> tuple[str, int, int] | None:
     """``STAT-M01-T09-CV`` -> ``("STAT", 1, 9)``. Odd ids give ``None``."""
     m = _SERIES_ID.match(str(lesson_id or "").strip())
     if not m:
@@ -74,7 +75,7 @@ def series_number(lesson_id: str) -> str:
 
 # Course word in the title prefix, by course code and speech voice key.
 # Unknown course (or voice) -> the course code itself.
-COURSE_WORDS = {
+COURSE_WORDS: dict[str, dict[str, str]] = {
     "STAT": {"en": "STAT", "zh": "统计", "zh_hk": "統計"},
 }
 
@@ -97,10 +98,10 @@ def series_prefix(lesson_id: str, voice: str = "en") -> str:
 # ---------------------------------------------------------------------------
 # Module title from minicourses/<COURSE>-M<mm>.yaml (title_en / _zh / _zh_hk).
 # ---------------------------------------------------------------------------
-_MODULE_CACHE: dict = {}
+_MODULE_CACHE: dict[str, dict[str, str]] = {}
 
 
-def _minicourse_dirs(lesson_path=None) -> list[Path]:
+def _minicourse_dirs(lesson_path: str | Path | None = None) -> list[Path]:
     dirs: list[Path] = []
     env = os.environ.get("VF_MINICOURSES", "").strip()
     if env:
@@ -110,7 +111,8 @@ def _minicourse_dirs(lesson_path=None) -> list[Path]:
         for parent in Path(lesson_path).resolve().parents:
             dirs.append(parent / "minicourses")
     dirs.append(Path(__file__).resolve().parent.parent / "minicourses")  # repo root
-    seen, out = set(), []
+    seen: set[Path] = set()
+    out: list[Path] = []
     for d in dirs:
         if d not in seen:
             seen.add(d)
@@ -118,7 +120,7 @@ def _minicourse_dirs(lesson_path=None) -> list[Path]:
     return out
 
 
-def module_titles(lesson_id: str, lesson_path=None) -> dict:
+def module_titles(lesson_id: str, lesson_path: str | Path | None = None) -> dict[str, str]:
     """``{"en": ..., "zh": ..., "zh_hk": ...}`` (non-empty only); ``{}`` when
     the minicourse file is missing, broken or has no title."""
     key = _module_key(lesson_id)
@@ -136,7 +138,7 @@ def module_titles(lesson_id: str, lesson_path=None) -> dict:
                 data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
             except Exception:
                 data = {}
-            titles = {}
+            titles: dict[str, str] = {}
             if isinstance(data, dict):
                 for voice, field in (("en", "title_en"), ("zh", "title_zh"), ("zh_hk", "title_zh_hk")):
                     value = data.get(field)
@@ -147,7 +149,12 @@ def module_titles(lesson_id: str, lesson_path=None) -> dict:
     return {}
 
 
-def module_title(lesson_id: str, voice: str, titles: dict | None = None, lesson_path=None) -> str:
+def module_title(
+    lesson_id: str,
+    voice: str,
+    titles: dict[str, Any] | None = None,
+    lesson_path: str | Path | None = None,
+) -> str:
     """Module title in the speech language. ``zh_hk`` falls back to ``zh``."""
     if titles is None:
         titles = module_titles(lesson_id, lesson_path)
@@ -158,7 +165,7 @@ def module_title(lesson_id: str, voice: str, titles: dict | None = None, lesson_
 
 
 # Slide-script names. Speech labels are separate: English / 普通话 / 粵語.
-_SLIDE_LABEL = {
+_SLIDE_LABEL: dict[str, str] = {
     "en": "English",
     "zh": "简体",
     "zh_hk": "繁體",
@@ -177,7 +184,7 @@ def _voice_and_second(cell: str) -> tuple[str, str | None]:
     return voice, second
 
 
-def base_title(lesson: dict, voice: str) -> str:
+def base_title(lesson: dict[str, Any], voice: str) -> str:
     """Cover title for the speech language. Traditional falls back to 简体."""
     if voice == "zh_hk":
         return str(lesson.get("title_zh_hk") or lesson.get("title_zh") or "").strip()
@@ -186,7 +193,7 @@ def base_title(lesson: dict, voice: str) -> str:
     return str(lesson.get("title_en") or "").strip()
 
 
-def youtube_title(lesson: dict, cell: str) -> str:
+def youtube_title(lesson: dict[str, Any], cell: str) -> str:
     """Base title plus a language tag.
 
     Mono cells name the speech language only. Mixed cells name speech and
@@ -201,7 +208,7 @@ def youtube_title(lesson: dict, cell: str) -> str:
     )
 
 
-def unprefixed_title(lesson: dict, cell: str) -> str:
+def unprefixed_title(lesson: dict[str, Any], cell: str) -> str:
     """Base title plus language tag, without the series prefix."""
     voice, second = _voice_and_second(cell)
     base = base_title(lesson, voice)
@@ -239,7 +246,7 @@ def _description_key(voice: str) -> str:
     return "description_en"
 
 
-def description_body(lesson: dict, cell: str) -> str:
+def description_body(lesson: dict[str, Any], cell: str) -> str:
     """Description of the primary speech language. Missing text is empty."""
     block = lesson.get("youtube")
     if not isinstance(block, dict):
@@ -251,7 +258,7 @@ def description_body(lesson: dict, cell: str) -> str:
     return normalize_description(raw)
 
 
-_SERIES_WORDS = {
+_SERIES_WORDS: dict[str, tuple[str, str, str, str, str, str]] = {
     # voice: (series, lesson fmt with total, lesson fmt, prev, next, playlist)
     "en": ("Series: ", "Lesson {t}/{n}", "Lesson {t}", "Previous: ", "Next: ", "Playlist: "),
     "zh": ("系列：", "第 {t}/{n} 课", "第 {t} 课", "上一课：", "下一课：", "播放列表："),
@@ -267,19 +274,21 @@ def _voice_key(voice: str) -> str:
     return "en"
 
 
-def load_series_links(lesson_path=None, lesson_id: str = "") -> dict:
+def load_series_links(lesson_path: str | Path | None = None, lesson_id: str = "") -> dict[str, Any]:
     """Links file plus, when the file gives no total, a total counted from
     ``<COURSE>-M<mm>-T*.yaml`` siblings of the lesson."""
     data = _read_series_links(lesson_path)
     key = _module_key(lesson_id)
     if key and lesson_path is not None:
-        entry = data.get(key) if isinstance(data.get(key), dict) else {}
+        raw = data.get(key)
+        entry = raw if isinstance(raw, dict) else {}
         if not isinstance(entry.get("total"), int):
             count = len(list(Path(lesson_path).parent.glob(f"{key}-T*.yaml")))
             if count:
                 data = dict(data, **{key: dict(entry, total=count)})
     if key and lesson_path is not None:
-        entry = data.get(key) if isinstance(data.get(key), dict) else {}
+        raw = data.get(key)
+        entry = raw if isinstance(raw, dict) else {}
         if not isinstance(entry.get("module_title"), dict):
             titles = module_titles(lesson_id, lesson_path)
             if titles:
@@ -287,10 +296,10 @@ def load_series_links(lesson_path=None, lesson_id: str = "") -> dict:
     return data
 
 
-def _read_series_links(lesson_path=None) -> dict:
+def _read_series_links(lesson_path: str | Path | None = None) -> dict[str, Any]:
     """Read ``series_links.json`` (or .yaml). ``VF_SERIES_LINKS`` wins, then
     the lesson's folder. Missing or broken file -> ``{}``."""
-    candidates = []
+    candidates: list[Path] = []
     env = os.environ.get("VF_SERIES_LINKS", "").strip()
     if env:
         candidates.append(Path(env))
@@ -319,14 +328,14 @@ def _module_key(lesson_id: str) -> str:
     return f"{parts[0]}-M{parts[1]:02d}" if parts else ""
 
 
-def series_info(lesson: dict, cell: str, links: dict | None = None) -> dict:
+def series_info(lesson: dict[str, Any], cell: str, links: dict[str, Any] | None = None) -> dict[str, Any]:
     """``total``, ``prev``, ``next``, ``playlist`` for one cell (same mix only).
 
     Lesson ``youtube.series`` (``prev_url_<cell>`` etc., ``total``) wins over
     the links file. Unknown values are left out, never blank.
     """
     lid = str(lesson.get("id") or "")
-    info: dict = {}
+    info: dict[str, Any] = {}
     entry = (links or {}).get(_module_key(lid)) or {}
     if isinstance(entry, dict):
         if isinstance(entry.get("total"), int):
@@ -357,7 +366,12 @@ def series_info(lesson: dict, cell: str, links: dict | None = None) -> dict:
     return info
 
 
-def series_header(lesson: dict, cell: str, total: int | None = None, titles: dict | None = None) -> str:
+def series_header(
+    lesson: dict[str, Any],
+    cell: str,
+    total: int | None = None,
+    titles: dict[str, Any] | None = None,
+) -> str:
     """``Series: STAT M01 · <module title> · English · Lesson 09/15`` in the
     speech language. ``titles`` comes from the links dict (``load_series_links``);
     otherwise the repo-root ``minicourses/`` file is read. No title -> omitted."""
@@ -375,7 +389,7 @@ def series_header(lesson: dict, cell: str, total: int | None = None, titles: dic
     return sanitize_youtube_text(f"{words[0]}{course} M{module:02d}{mpart} · {label} · {lesson_part}")
 
 
-def series_block(lesson: dict, cell: str, links: dict | None = None) -> str:
+def series_block(lesson: dict[str, Any], cell: str, links: dict[str, Any] | None = None) -> str:
     info = series_info(lesson, cell, links)
     header = series_header(lesson, cell, info.get("total"), info.get("module_title"))
     if not header:
@@ -389,7 +403,7 @@ def series_block(lesson: dict, cell: str, links: dict | None = None) -> str:
     return sanitize_youtube_text("\n".join(lines))
 
 
-def description_for_cell(lesson: dict, cell: str, links: dict | None = None) -> str:
+def description_for_cell(lesson: dict[str, Any], cell: str, links: dict[str, Any] | None = None) -> str:
     """Series block (unless legacy), a blank line, then the speech-language body."""
     body = description_body(lesson, cell)
     block = series_block(lesson, cell, links)
@@ -411,7 +425,7 @@ def sidecar_text(title: str, description: str) -> str:
     return f"{safe_title}\n\n"
 
 
-def _uses_hk(lesson: dict) -> bool:
+def _uses_hk(lesson: dict[str, Any]) -> bool:
     if str(lesson.get("title_zh_hk") or "").strip():
         return True
     beats = lesson.get("beats")
@@ -420,7 +434,7 @@ def _uses_hk(lesson: dict) -> bool:
     return False
 
 
-def cells_to_check(lesson: dict) -> list[str]:
+def cells_to_check(lesson: dict[str, Any]) -> list[str]:
     """Mono cells, plus mixed pairs, for length checks."""
     names = ["en", "zh"]
     if _uses_hk(lesson):
@@ -433,7 +447,7 @@ def cells_to_check(lesson: dict) -> list[str]:
     return out
 
 
-def title_issue(lesson: dict, cell: str) -> tuple[str, str]:
+def title_issue(lesson: dict[str, Any], cell: str) -> tuple[str, str]:
     """``ok``, ``warn``, or ``error`` for one cell's YouTube title.
 
     Over 100 characters is an error for a mono cell whose base title still
@@ -458,7 +472,7 @@ def title_issue(lesson: dict, cell: str) -> tuple[str, str]:
     return "error", message
 
 
-def youtube_errors(lesson: dict) -> list[str]:
+def youtube_errors(lesson: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     raw = lesson.get("youtube", None)
     if raw is not None:
@@ -549,7 +563,7 @@ def _chapter_rows_from_text(text: str) -> list[tuple[str, str]]:
     return rows
 
 
-def chapter_rows(lesson: dict, description: str = "") -> list[tuple[str, str]]:
+def chapter_rows(lesson: dict[str, Any], description: str = "") -> list[tuple[str, str]]:
     """Chapter rows from ``youtube.chapters`` or timestamp lines in the description."""
     block = lesson.get("youtube")
     raw = block.get("chapters") if isinstance(block, dict) else None
@@ -578,7 +592,7 @@ def chapter_rows(lesson: dict, description: str = "") -> list[tuple[str, str]]:
     return []
 
 
-def chapter_issues(lesson: dict, description: str = "", *, label: str = "") -> list[str]:
+def chapter_issues(lesson: dict[str, Any], description: str = "", *, label: str = "") -> list[str]:
     """Start at 0:00, strictly increasing timestamps, and non-empty titles."""
     rows = chapter_rows(lesson, description)
     if not rows:
@@ -610,20 +624,20 @@ def chapter_issues(lesson: dict, description: str = "", *, label: str = "") -> l
     return issues
 
 
-def lesson_format(lesson: dict) -> str:
+def lesson_format(lesson: dict[str, Any]) -> str:
     return str(lesson.get("format") or "").strip().lower()
 
 
-def is_portrait_lesson(lesson: dict) -> bool:
+def is_portrait_lesson(lesson: dict[str, Any]) -> bool:
     return lesson_format(lesson) in PORTRAIT_FORMATS
 
 
-def shorts_issues(lesson: dict, cell: str, title: str, description: str) -> list[str]:
+def shorts_issues(lesson: dict[str, Any], cell: str, title: str, description: str) -> list[str]:
     """Portrait / 9:16 Shorts metadata. Landscape 16:9 lessons stay unchanged."""
     fmt = lesson_format(lesson)
     tagged = bool(_SHORTS_TAG.search(title) or _SHORTS_TAG.search(description))
     if fmt in PORTRAIT_FORMATS:
-        issues = []
+        issues: list[str] = []
         if not tagged:
             issues.append(
                 f"Portrait 9:16 YouTube metadata for {cell} should include #Shorts"
@@ -639,9 +653,9 @@ def shorts_issues(lesson: dict, cell: str, title: str, description: str) -> list
 
 
 def sidecar_issues(
-    lesson: dict,
+    lesson: dict[str, Any],
     cell: str,
-    links: dict | None = None,
+    links: dict[str, Any] | None = None,
 ) -> list[str]:
     """Title, description, chapter, and Shorts checks for one sidecar."""
     issues: list[str] = []
@@ -664,7 +678,7 @@ def sidecar_issues(
     return issues
 
 
-def _language_limit_warnings(lesson: dict) -> list[str]:
+def _language_limit_warnings(lesson: dict[str, Any]) -> list[str]:
     warnings: list[str] = []
     block = lesson.get("youtube")
     if isinstance(block, dict):
@@ -699,7 +713,7 @@ def _language_limit_warnings(lesson: dict) -> list[str]:
     return warnings
 
 
-def _series_url_warnings(lesson: dict) -> list[str]:
+def _series_url_warnings(lesson: dict[str, Any]) -> list[str]:
     block = lesson.get("youtube")
     series = block.get("series") if isinstance(block, dict) else None
     if not isinstance(series, dict):
@@ -715,7 +729,11 @@ def _series_url_warnings(lesson: dict) -> list[str]:
     return warnings
 
 
-def youtube_warnings(lesson: dict, cells=None, links: dict | None = None) -> list[str]:
+def youtube_warnings(
+    lesson: dict[str, Any],
+    cells: Any = None,
+    links: dict[str, Any] | None = None,
+) -> list[str]:
     """Title-length warnings. ``cells`` limits the check to a build selection."""
     if cells is None:
         names = cells_to_check(lesson)
@@ -778,7 +796,12 @@ def youtube_warnings(lesson: dict, cells=None, links: dict | None = None) -> lis
     return warnings
 
 
-def write_youtube_sidecars(lesson: dict, cells: dict, out_dir: Path, links: dict | None = None) -> list[Path]:
+def write_youtube_sidecars(
+    lesson: dict[str, Any],
+    cells: dict[str, Any],
+    out_dir: Path,
+    links: dict[str, Any] | None = None,
+) -> list[Path]:
     """Write ``<id>_<cell>.youtube.txt`` beside each requested cell MP4."""
     folder = Path(out_dir) / "cells"
     folder.mkdir(parents=True, exist_ok=True)

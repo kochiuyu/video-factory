@@ -11,8 +11,11 @@ from unittest.mock import patch
 from PIL import Image
 
 import build
+import pack
+from anim.runner import _mux
 from cache import file_fingerprint
 from mux import concat_clips, make_beat_clip, make_silent_master, mux_cell, stamp_caption
+from preview import _stamp_caption_frame
 
 
 def _set_mtime_ns(path: Path, mtime_ns: int) -> None:
@@ -236,6 +239,150 @@ class MuxTempCleanupTests(unittest.TestCase):
                 self.assertFalse(path.with_suffix(".concat.txt").exists(), path.name)
                 self.assertFalse(path.with_suffix(".tmp.mp4").exists(), path.name)
                 self.assertFalse(path.exists(), path.name)
+
+
+class ConcatAudioCleanupTests(unittest.TestCase):
+    def test_concat_audio_clears_list_and_tmp_on_ffmpeg_failure(self) -> None:
+        def fail(args, timeout=180):
+            Path(args[-1]).write_bytes(b"partial-mp3")
+            raise RuntimeError("ffmpeg failed")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = root / "a.mp3"
+            second = root / "b.mp3"
+            first.write_bytes(b"part-a")
+            second.write_bytes(b"part-b")
+            dest = root / "joined.mp3"
+            dest.write_bytes(b"previous-joined-audio")
+            with patch("build.check_call", side_effect=fail):
+                with self.assertRaises(RuntimeError) as caught:
+                    build.concat_audio([first, second], dest)
+            self.assertIn("ffmpeg failed", str(caught.exception))
+            self.assertFalse(dest.with_suffix(".concat.txt").exists())
+            self.assertFalse(dest.with_suffix(".tmp.mp3").exists())
+            self.assertEqual(dest.read_bytes(), b"previous-joined-audio")
+            self.assertTrue(first.is_file())
+            self.assertTrue(second.is_file())
+
+    def test_concat_audio_clears_list_after_success(self) -> None:
+        def encode(args, timeout=180):
+            Path(args[-1]).write_bytes(b"joined-mp3")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = root / "a.mp3"
+            second = root / "b.mp3"
+            first.write_bytes(b"part-a")
+            second.write_bytes(b"part-b")
+            dest = root / "joined.mp3"
+            with patch("build.check_call", side_effect=encode):
+                written = build.concat_audio([first, second], dest)
+            self.assertEqual(written.read_bytes(), b"joined-mp3")
+            self.assertFalse(dest.with_suffix(".concat.txt").exists())
+            self.assertFalse(dest.with_suffix(".tmp.mp3").exists())
+
+
+class SpeedCopyCleanupTests(unittest.TestCase):
+    def test_speed_copy_clears_tmp_on_ffmpeg_failure(self) -> None:
+        def fail(args, timeout=180):
+            Path(args[-1]).write_bytes(b"partial-mp4")
+            raise RuntimeError("ffmpeg failed")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "cell.mp4"
+            dest = root / "cell-fast.mp4"
+            src.write_bytes(b"source-mp4")
+            dest.write_bytes(b"previous-speed-copy")
+            with patch("pack.check_call", side_effect=fail):
+                with self.assertRaises(RuntimeError) as caught:
+                    pack.speed_copy(src, dest, 1.25)
+            self.assertIn("ffmpeg failed", str(caught.exception))
+            self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
+            self.assertEqual(dest.read_bytes(), b"previous-speed-copy")
+            self.assertTrue(src.is_file())
+
+    def test_speed_one_copies_then_reuses_stamp(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "cell.mp4"
+            dest = root / "pack" / "cell.mp4"
+            src.write_bytes(b"source-mp4-bytes")
+            copied = pack.speed_copy(src, dest, 1.0)
+            self.assertEqual(copied, dest)
+            self.assertEqual(dest.read_bytes(), src.read_bytes())
+            self.assertTrue(dest.with_name(dest.name + ".stamp").is_file())
+            self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
+            dest.write_bytes(b"kept-reuse-bytes")
+            reused = pack.speed_copy(src, dest, 1.0)
+            self.assertEqual(reused, dest)
+            self.assertEqual(dest.read_bytes(), b"kept-reuse-bytes")
+            self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
+
+
+class AnimMuxCleanupTests(unittest.TestCase):
+    def test_mux_clears_tmp_on_ffmpeg_failure(self) -> None:
+        def fail(args, timeout=180):
+            Path(args[-1]).write_bytes(b"partial-mp4")
+            raise RuntimeError("ffmpeg failed")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            video = root / "silent.mp4"
+            audio = root / "beat.mp3"
+            dest = root / "clip.mp4"
+            video.write_bytes(b"silent-mp4")
+            audio.write_bytes(b"beat-mp3")
+            dest.write_bytes(b"previous-clip")
+            with patch("ff.check_call", side_effect=fail):
+                with self.assertRaises(RuntimeError) as caught:
+                    _mux(video, audio, ["Mean"], [1.0], dest, (640, 360), 15, 1.0, False)
+            self.assertIn("ffmpeg failed", str(caught.exception))
+            self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
+            self.assertEqual(dest.read_bytes(), b"previous-clip")
+            self.assertFalse((root / f".cap-{dest.stem}").exists())
+
+
+class PreviewStampCleanupTests(unittest.TestCase):
+    def _slide(self, root: Path) -> Path:
+        path = root / "slide.png"
+        image = Image.new("RGB", (640, 360), (247, 244, 238))
+        try:
+            image.save(path)
+        finally:
+            image.close()
+        return path
+
+    def test_bar_path_removed_on_success_and_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            slide = self._slide(root)
+            dest = root / "caption.png"
+            bar = root / "caption-bar.png"
+            written, err = _stamp_caption_frame(slide, "Mean", bar, dest, 640, 360)
+            self.assertIsNone(err)
+            self.assertEqual(written, dest)
+            self.assertTrue(dest.is_file())
+            self.assertFalse(bar.exists())
+            with Image.open(dest) as stamped:
+                self.assertEqual(stamped.size, (640, 360))
+
+            fail_dest = root / "caption-fail.png"
+            fail_bar = root / "caption-fail-bar.png"
+
+            def fail_paste(self, other, box=None, mask=None):
+                raise RuntimeError("stamp failed")
+
+            with patch.object(Image.Image, "paste", fail_paste):
+                failed, fail_err = _stamp_caption_frame(
+                    slide, "Mean again", fail_bar, fail_dest, 640, 360
+                )
+            self.assertEqual(failed, fail_dest)
+            self.assertIsNotNone(fail_err)
+            self.assertIn("stamp failed", fail_err or "")
+            self.assertFalse(fail_bar.exists())
+            self.assertFalse(fail_dest.exists())
 
 
 if __name__ == "__main__":

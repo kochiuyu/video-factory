@@ -80,33 +80,39 @@ def speed_copy(src: Path, dest: Path, speed: float) -> Path:
         write_mark(dest, key)
         return dest
     tmp = dest.with_suffix(".tmp.mp4")
-    check_call(
-        [
-            "-y",
-            "-i",
-            str(src),
-            "-filter:v",
-            f"setpts=PTS/{speed:.4f}",
-            "-filter:a",
-            f"atempo={speed:.4f}",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "20",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "160k",
-            "-movflags",
-            "+faststart",
-            str(tmp),
-        ]
-    )
-    out = atomic_replace(tmp, dest)
-    write_mark(out, key)
-    return out
+    try:
+        check_call(
+            [
+                "-y",
+                "-i",
+                str(src),
+                "-filter:v",
+                f"setpts=PTS/{speed:.4f}",
+                "-filter:a",
+                f"atempo={speed:.4f}",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-crf",
+                "20",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "160k",
+                "-movflags",
+                "+faststart",
+                str(tmp),
+            ]
+        )
+        out = atomic_replace(tmp, dest)
+        write_mark(out, key)
+        return out
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def scale_srt(src: Path, dest: Path, speed: float) -> Path | None:

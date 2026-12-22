@@ -367,27 +367,39 @@ def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
     return written
 
 
+def _unlink_quiet(*paths: Path) -> None:
+    """Remove ffmpeg scratch files. A missing path is already cleaned up."""
+    for path in paths:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def concat_audio(parts: list[Path], out_path: Path) -> Path:
     lst = out_path.with_suffix(".concat.txt")
-    lst.write_text("".join(f"file '{concat_escape(p)}'\n" for p in parts), encoding="utf-8")
     tmp = out_path.with_suffix(".tmp.mp3")
-    check_call(
-        [
-            "-y",
-            "-f",
-            "concat",
-            "-safe",
-            "0",
-            "-i",
-            str(lst),
-            "-c:a",
-            "libmp3lame",
-            "-q:a",
-            "2",
-            str(tmp),
-        ]
-    )
-    return atomic_replace(tmp, out_path)
+    try:
+        lst.write_text("".join(f"file '{concat_escape(p)}'\n" for p in parts), encoding="utf-8")
+        check_call(
+            [
+                "-y",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(lst),
+                "-c:a",
+                "libmp3lame",
+                "-q:a",
+                "2",
+                str(tmp),
+            ]
+        )
+        return atomic_replace(tmp, out_path)
+    finally:
+        _unlink_quiet(lst, tmp)
 
 
 def _env_float(name: str) -> float | None:

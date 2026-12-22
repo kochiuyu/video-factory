@@ -38,7 +38,8 @@ from validate import load_lesson
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
-FIXTURE_STAMP = "b3001b527aa6d8d5f62f"
+FIXTURE_IMAGE = ROOT / "factory" / "fixtures" / "still_image.png"
+FIXTURE_STAMP = "9dc3a228f7bd3e855a35"
 _FONT_OVERRIDE_ENVS = (
     "VF_FONT_LATIN",
     "VF_FONT_LATIN_BOLD",
@@ -191,6 +192,8 @@ class LessonStampLegacyDigest(unittest.TestCase):
         saved_fonts = _pop_font_overrides()
         self.addCleanup(_restore_font_overrides, saved_fonts)
         lesson = load_lesson(FIXTURE)
+        lesson["_yaml"] = str(FIXTURE)
+        plain = _lesson()
         loaded = load_theme("cuhk-navy")
         themes = (
             None,
@@ -220,8 +223,8 @@ class LessonStampLegacyDigest(unittest.TestCase):
         self.assertEqual(lesson_stamp(lesson, resolve(None), "en", None, True), FIXTURE_STAMP)
         for theme in themes:
             with self.subTest(theme=type(theme).__name__):
-                got = lesson_stamp(lesson, theme, "en", None, True)
-                self.assertEqual(got, _legacy_lesson_digest(lesson, theme, "en", None, True))
+                got = lesson_stamp(plain, theme, "en", None, True)
+                self.assertEqual(got, _legacy_lesson_digest(plain, theme, "en", None, True))
 
     def test_same_id_theme_with_modified_hex_changes_lesson_stamp(self):
         lesson = _lesson()
@@ -762,6 +765,8 @@ class LayoutFlagsFontOverrides(unittest.TestCase):
 
     def test_default_digest_matches_frozen_legacy_payload(self):
         lesson = load_lesson(FIXTURE)
+        lesson["_yaml"] = str(FIXTURE)
+        plain = _lesson()
         loaded = load_theme("cuhk-navy")
         flags = layout_flags(loaded)
         for key in (
@@ -775,8 +780,8 @@ class LayoutFlagsFontOverrides(unittest.TestCase):
             self.assertNotIn(key, flags)
         self.assertEqual(lesson_stamp(lesson, loaded, "en", None, True), FIXTURE_STAMP)
         self.assertEqual(
-            lesson_stamp(lesson, loaded, "en", None, True),
-            _legacy_lesson_digest(lesson, loaded, "en", None, True),
+            lesson_stamp(plain, loaded, "en", None, True),
+            _legacy_lesson_digest(plain, loaded, "en", None, True),
         )
         beat = _beat()
         self.assertEqual(
@@ -861,6 +866,116 @@ class LayoutFlagsFontOverrides(unittest.TestCase):
                         self.assertEqual(beat_got, beat_base)
                     finally:
                         os.environ.pop(env_key, None)
+
+
+def _save_solid(path: Path, size, color) -> None:
+    image = Image.new("RGB", size, color)
+    try:
+        image.save(path)
+    finally:
+        image.close()
+
+
+def _copy_still_fixture(folder: Path) -> tuple[dict, Path, Path]:
+    yaml_path = folder / "still_image.yaml"
+    image_path = folder / "still_image.png"
+    shutil.copyfile(FIXTURE, yaml_path)
+    shutil.copyfile(FIXTURE_IMAGE, image_path)
+    lesson = load_lesson(yaml_path)
+    lesson["_yaml"] = str(yaml_path)
+    return lesson, yaml_path, image_path
+
+
+class StillImageStampBytes(unittest.TestCase):
+    def test_replacing_the_fixture_picture_changes_lesson_and_beat_stamps(self):
+        theme = load_theme("cuhk-navy")
+        with tempfile.TemporaryDirectory(dir=ROOT / "factory" / "fixtures") as tmp:
+            lesson, _yaml_path, image_path = _copy_still_fixture(Path(tmp))
+            beat = lesson["beats"][0]
+            before = lesson_stamp(lesson, theme, "en", None, True)
+            before_beat = beat_stamp(beat, "en", None, theme, 0, lesson=lesson)
+            _save_solid(image_path, (18, 30), (12, 180, 90))
+            after = lesson_stamp(lesson, theme, "en", None, True)
+            after_beat = beat_stamp(beat, "en", None, theme, 0, lesson=lesson)
+            self.assertNotEqual(after, before)
+            self.assertNotEqual(after_beat, before_beat)
+            self.assertEqual(lesson_stamp(lesson, theme, "en", None, True), after)
+            self.assertEqual(beat_stamp(beat, "en", None, theme, 0, lesson=lesson), after_beat)
+
+    def test_missing_picture_is_fingerprinted_without_crashing(self):
+        theme = load_theme("cuhk-navy")
+        with tempfile.TemporaryDirectory(dir=ROOT / "factory" / "fixtures") as tmp:
+            lesson, _yaml_path, image_path = _copy_still_fixture(Path(tmp))
+            present = lesson_stamp(lesson, theme, "en", None, True)
+            image_path.unlink()
+            missing = lesson_stamp(lesson, theme, "en", None, True)
+            self.assertNotEqual(missing, present)
+            beat = lesson["beats"][0]
+            stamped = beat_stamp(beat, "en", None, theme, 0, lesson=lesson)
+            self.assertTrue(stamped)
+
+    def test_lesson_with_no_still_image_keeps_the_legacy_digest(self):
+        lesson = _lesson()
+        theme = load_theme("cuhk-navy")
+        self.assertEqual(
+            lesson_stamp(lesson, theme, "en", None, True),
+            _legacy_lesson_digest(lesson, theme, "en", None, True),
+        )
+        beat = lesson["beats"][0]
+        self.assertEqual(
+            beat_stamp(beat, "en", None, theme, 1),
+            _legacy_beat_digest(beat, "en", None, theme, 1),
+        )
+
+    def test_slides_only_repaints_after_the_picture_is_replaced(self):
+        theme = load_theme("cuhk-navy")
+        with tempfile.TemporaryDirectory(dir=ROOT / "factory" / "fixtures") as tmp:
+            root = Path(tmp)
+            lesson, source, image_path = _copy_still_fixture(root)
+            out = root / "out"
+            previous = sys.stdout, sys.stderr
+            try:
+                build(
+                    source, out, "en",
+                    tts=False, slides_only=True, wanted_cells=["en"],
+                    theme_name="cuhk-navy", progress_bar=False,
+                    stage_cards=True, write_pdfs=False,
+                )
+                slide_dir = out / "lessons" / lesson["id"] / "slides" / "en"
+                stamp = lesson_stamp(lesson, theme, "en", None, True)
+                self.assertTrue(stamp_matches(slide_dir, stamp))
+                before = _png_bytes(slide_dir)
+                self.assertTrue(before)
+                pngs = sorted(slide_dir.glob("*.png"))
+                frozen = 1_700_000_000
+                for path in pngs:
+                    os.utime(path, (frozen, frozen))
+
+                build(
+                    source, out, "en",
+                    tts=False, slides_only=True, wanted_cells=["en"],
+                    theme_name="cuhk-navy", progress_bar=False,
+                    stage_cards=True, write_pdfs=False,
+                )
+                self.assertTrue(stamp_matches(slide_dir, stamp))
+                self.assertEqual(_png_bytes(slide_dir), before)
+                for path in pngs:
+                    self.assertEqual(int(path.stat().st_mtime), frozen, path.name)
+
+                _save_solid(image_path, (22, 34), (200, 40, 80))
+                replaced = lesson_stamp(lesson, theme, "en", None, True)
+                self.assertNotEqual(replaced, stamp)
+                self.assertFalse(stamp_matches(slide_dir, replaced))
+                build(
+                    source, out, "en",
+                    tts=False, slides_only=True, wanted_cells=["en"],
+                    theme_name="cuhk-navy", progress_bar=False,
+                    stage_cards=True, write_pdfs=False,
+                )
+                self.assertTrue(stamp_matches(slide_dir, replaced))
+                self.assertNotEqual(_png_bytes(slide_dir), before)
+            finally:
+                sys.stdout, sys.stderr = previous
 
 
 if __name__ == "__main__":

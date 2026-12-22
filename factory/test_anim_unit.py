@@ -69,7 +69,7 @@ LEAK = set(
 FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
 DEMO = ROOT / "examples" / "demo-ten-and-ones.yaml"
 MUX = ROOT / "factory" / "mux.py"
-FIXTURE_STAMP = "b3001b527aa6d8d5f62f"
+FIXTURE_STAMP = "9dc3a228f7bd3e855a35"
 
 THIRTEEN = {
     "id": "thirteen",
@@ -461,6 +461,7 @@ class StillLessonUnchangedTest(unittest.TestCase):
         os.environ.pop("VF_LEGACY_REVEAL", None)
         os.environ.pop("VF_TYPOGRAPHY", None)
         lesson = load_lesson(FIXTURE)
+        lesson["_yaml"] = str(FIXTURE)
         theme = load_theme("cuhk-navy")
         self.assertEqual(lesson_stamp(lesson, theme, "en", None, True), FIXTURE_STAMP)
 

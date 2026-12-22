@@ -42,9 +42,11 @@ from slides.typography import (
     draw_mixed,
     field2,
     fit_font,
+    fitted_pair_layout,
     font_for,
     font_for_char,
     mixed_length,
+    paint_pair,
     wrap,
 )
 from slides.canvas import (
@@ -265,17 +267,29 @@ def _big_title_block(draw, primary, secondary, theme, top: int) -> int:
     font = fit_font(draw, primary, 92, W - 200, True, 64 if not frame_is_portrait() else 52, 2, role="title")
     size = int(getattr(font, "size", 92) or 92)
     line_h = int(size * _line_factor(primary))
-    for ln in wrap(draw, primary, font, W - 200, True) or [primary]:
-        draw_mixed(draw, (80, top), ln, size, theme["navy"], True)
-        top += line_h
+    p_lines = wrap(draw, primary, font, W - 200, True) or [primary]
+    s_lines: list[str] = []
+    ssz = 0
+    s_lh = 0
+    gap = 0
     if secondary:
         sub = secondary.split("\n", 1)[0]
         sf = fit_font(draw, sub, 40, W - 200, False, 32 if not frame_is_portrait() else 28, 2, role="title_sub")
         ssz = int(getattr(sf, "size", 40) or 40)
-        top += 10
-        draw_mixed(draw, (80, top), sub, ssz, theme["muted"], False)
-        top += int(ssz * _line_factor(sub)) + 6
-    return top
+        s_lines = wrap(draw, sub, sf, W - 200, False) or [sub]
+        s_lh = int(ssz * _line_factor(sub))
+        gap = 10
+    block = line_h * len(p_lines) + ((gap + s_lh * len(s_lines) + 6) if s_lines else 0)
+    layout = fitted_pair_layout(
+        p_lines, s_lines, size, ssz, line_h, s_lh, gap, True,
+        role="title", primary=primary, secondary=secondary,
+    )
+    layout["h"] = int(block)
+    paint_pair(
+        draw, (80, top, W - 80, top + block), layout,
+        theme["navy"], theme["muted"], align="left", valign="top",
+    )
+    return top + block
 
 
 def render_module_open(draw, beat, lesson, code, theme, second=None) -> None:
@@ -297,14 +311,20 @@ def render_module_open(draw, beat, lesson, code, theme, second=None) -> None:
         indent = 80 + mixed_length(draw, label, main_sz, True)
         main_lines = wrap(draw, main, font_for(main, main_sz, True), W - indent - 80, True) or [main]
         draw_mixed(draw, (80, yy), label, main_sz, theme["navy"], True)
-        for ln in main_lines:
-            draw_mixed(draw, (indent, yy), ln, main_sz, theme["navy"], True)
-            yy += int(main_sz * _line_factor(main)) + 4
-        if sub:
-            sub_lines = wrap(draw, sub, font_for(sub, sub_sz, False), W - indent - 80, False) or [sub]
-            for ln in sub_lines:
-                draw_mixed(draw, (indent, yy), ln, sub_sz, theme["muted"], False)
-                yy += int(sub_sz * _line_factor(sub))
+        p_lh = int(main_sz * _line_factor(main)) + 4
+        s_lh = int(sub_sz * _line_factor(sub)) if sub else 0
+        sub_lines = wrap(draw, sub, font_for(sub, sub_sz, False), W - indent - 80, False) or ([sub] if sub else [])
+        pair_h = p_lh * len(main_lines) + (s_lh * len(sub_lines) if sub else 0)
+        layout = fitted_pair_layout(
+            main_lines, sub_lines, main_sz, sub_sz if sub else 0, p_lh, s_lh, 0, True,
+            role="body", primary=main, secondary=sub,
+        )
+        layout["h"] = int(pair_h)
+        paint_pair(
+            draw, (indent, yy, W - 80, yy + pair_h), layout,
+            theme["navy"], theme["muted"], align="left", valign="top",
+        )
+        yy += pair_h
         top = yy + max(10, int(main_sz * 0.45))
 
 
@@ -849,6 +869,12 @@ def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
     if not primary and not secondary:
         return top
     y = top
+    p_lines: list[str] = []
+    s_lines: list[str] = []
+    size = 0
+    sub_size = 0
+    line_h = 0
+    sub_h = 0
     if primary:
         if frame_is_portrait():
             cap = 56 if any(is_cjk(ch) for ch in primary) else 64
@@ -858,27 +884,32 @@ def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
             still_min = 32
         font = fit_font(draw, primary, cap, max_w, bold=True, min_size=still_min, max_lines=2, role="still_title")
         size = int(getattr(font, "size", cap) or cap)
-        lines = wrap(draw, primary, font, max_w, True) or [sanitize(primary)]
-        if len(lines) > 2:
+        p_lines = wrap(draw, primary, font, max_w, True) or [sanitize(primary)]
+        if len(p_lines) > 2:
             from slides.fit import _record_layout_overflow
             _record_layout_overflow("still_title", "lines", size)
         line_h = int(size * _line_factor(primary))
-        for ln in lines:
-            draw_mixed(draw, (left, y), ln, size, theme["navy"], bold=True)
-            y += line_h
     if secondary:
-        y += 6
         cap = 30 if any(is_cjk(ch) for ch in secondary) else 34
         font = fit_font(draw, secondary, cap, max_w, bold=False, min_size=32 if not frame_is_portrait() else 28, max_lines=2, role="title_sub")
-        size = int(getattr(font, "size", cap) or cap)
-        lines = wrap(draw, secondary, font, max_w, False) or [sanitize(secondary)]
-        if len(lines) > 2:
+        sub_size = int(getattr(font, "size", cap) or cap)
+        s_lines = wrap(draw, secondary, font, max_w, False) or [sanitize(secondary)]
+        if len(s_lines) > 2:
             from slides.fit import _record_layout_overflow
-            _record_layout_overflow("title_sub", "lines", size)
-        line_h = int(size * _line_factor(secondary))
-        for ln in lines:
-            draw_mixed(draw, (left, y), ln, size, theme["navy"], bold=False)
-            y += line_h
+            _record_layout_overflow("title_sub", "lines", sub_size)
+        sub_h = int(sub_size * _line_factor(secondary))
+    gap = 6 if s_lines else 0
+    block = line_h * len(p_lines) + gap + sub_h * len(s_lines)
+    layout = fitted_pair_layout(
+        p_lines, s_lines, size or sub_size, sub_size, line_h or sub_h, sub_h, gap, True,
+        role="still_title", primary=primary, secondary=secondary,
+    )
+    layout["h"] = int(block)
+    paint_pair(
+        draw, (left, y, left + max_w, y + max(block, 1)), layout,
+        theme["navy"], theme["navy"], align="left", valign="top",
+    )
+    y += block
     y += 12
     draw.rectangle([left, y, left + 168, y + 6], fill=theme["gold"])
     return y + 6 + 18

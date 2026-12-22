@@ -7,7 +7,7 @@ import re
 import unicodedata
 
 from pathlib import Path
-from typing import cast
+from typing import TypedDict, cast
 from PIL import (
     ImageDraw,
     ImageFont,
@@ -203,10 +203,16 @@ def _mixed_face(cl: str, size: int, bold: bool, line_cjk: bool, piece_cjk: bool,
     font = font_for_char(ch, sz, bold)
     try:
         cjk_asc = _font(_cjk_face_path(bold), size).getmetrics()[0]
-        dy = float(cjk_asc - font.getmetrics()[0])
+        dy = max(0.0, float(cjk_asc - font.getmetrics()[0]))
     except Exception:
         dy = size * 0.10
     return font, dy
+
+
+def latin_baseline_dy(cl: str, size: int, bold: bool, line_cjk: bool, piece_cjk: bool, equation: bool = False) -> float:
+    """Vertical shift that puts a Latin cluster on the CJK baseline of a mixed line."""
+    _font_used, dy = _mixed_face(cl, size, bold, line_cjk, piece_cjk, equation)
+    return float(dy)
 
 
 def mixed_length(draw: ImageDraw.ImageDraw, text: str, size: int, bold: bool = False) -> float:
@@ -426,6 +432,46 @@ def _wrap_tokens(draw, tokens: list[str], size: int, max_w: int, bold: bool) -> 
     return [ln for ln in lines if ln]
 
 
+def _starts_with_number(text: str) -> bool:
+    raw = (text or "").lstrip()
+    return bool(raw) and (raw[0].isdigit() or raw[0] in "−-+")
+
+
+def _join_wrap_token(left: str, right: str) -> str:
+    if not left:
+        return right
+    if not right:
+        return left
+    if left[-1].isspace() or right[0].isspace() or is_cjk(left[-1]) or is_cjk(right[0]):
+        return left + right
+    return left + " " + right
+
+
+def _keep_number_with_lead(draw, lines: list[str], size: int, max_w: int, bold: bool) -> list[str]:
+    """Do not start a wrapped line with a bare number when the previous token can join it."""
+    if len(lines) < 2:
+        return lines
+    out = [lines[0]]
+    for line in lines[1:]:
+        prev = out[-1]
+        if prev and _starts_with_number(line):
+            if any(is_cjk(ch) for ch in prev):
+                tokens = _cjk_tokens(prev)
+                lead = "".join(tokens[:-1]).strip() if len(tokens) >= 2 else ""
+                moved = tokens[-1] if tokens else ""
+            else:
+                words = prev.split()
+                lead = " ".join(words[:-1]).strip() if len(words) >= 2 else ""
+                moved = words[-1] if words else ""
+            joined = _join_wrap_token(moved, line).strip()
+            if lead and joined and mixed_length(draw, joined, size, bold) <= max_w:
+                out[-1] = lead
+                out.append(joined)
+                continue
+        out.append(line)
+    return [ln for ln in out if ln]
+
+
 def wrap(draw, text: str, font, max_w: int, bold: bool = False) -> list[str]:
     text = sanitize(text or "")
     if not text:
@@ -436,19 +482,24 @@ def wrap(draw, text: str, font, max_w: int, bold: bool = False) -> list[str]:
             lines.extend(wrap(draw, part, font, max_w, bold=bold) or ([part] if part else []))
         return lines
     size = int(getattr(font, "size", 32) or 32)
+    # Short equations stay one unbreakable line. The fitter shrinks before wrap.
+    if _equation_line(text):
+        return [text]
     if any(is_cjk(ch) for ch in text):
-        return _wrap_tokens(draw, _cjk_tokens(text), size, max_w, bold) or [text]
-    words = text.split()
-    lines, cur = [], ""
-    for word in words:
-        trial = word if not cur else cur + " " + word
-        if cur and mixed_length(draw, trial, size, bold) > max_w:
-            lines.append(cur); cur = word
-        else:
-            cur = trial
-    if cur:
-        lines.append(cur)
-    return lines or [text]
+        lines = _wrap_tokens(draw, _cjk_tokens(text), size, max_w, bold) or [text]
+    else:
+        words = text.split()
+        lines, cur = [], ""
+        for word in words:
+            trial = word if not cur else cur + " " + word
+            if cur and mixed_length(draw, trial, size, bold) > max_w:
+                lines.append(cur); cur = word
+            else:
+                cur = trial
+        if cur:
+            lines.append(cur)
+        lines = lines or [text]
+    return _keep_number_with_lead(draw, lines, size, max_w, bold) or [text]
 
 
 def _equation_line(line: str) -> bool:
@@ -531,12 +582,60 @@ def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h
     return finish(best)
 
 
+def _pair_lines(text: str) -> list[str]:
+    return [ln.strip() for ln in str(text or "").split("\n") if ln.strip()]
+
+
+def _same_equation_line(left: str, right: str) -> bool:
+    a = (left or "").strip()
+    b = (right or "").strip()
+    if not a or not b:
+        return False
+    return a == b or same_math(a, b)
+
+
+def _equation_once_pair(primary: str, secondary: str) -> tuple[str, str]:
+    """Drop a secondary line that repeats a shared equation already on the primary."""
+    primary = (primary or "").strip()
+    secondary = (secondary or "").strip()
+    if not secondary:
+        return primary, ""
+    if not primary:
+        return secondary, ""
+    if _same_equation_line(primary, secondary):
+        return primary, ""
+    primary_lines = _pair_lines(primary)
+    kept: list[str] = []
+    for line in _pair_lines(secondary):
+        if any(_same_equation_line(line, other) for other in primary_lines):
+            continue
+        kept.append(line)
+    return primary, "\n".join(kept)
+
+
 def _split_pair(text: str) -> tuple[str, str]:
     raw = sanitize(text or "").strip()
     if "\n" not in raw:
         return raw, ""
     a, b = raw.split("\n", 1)
-    return a.strip(), b.strip()
+    return _equation_once_pair(a.strip(), b.strip())
+
+
+class PairLayout(TypedDict):
+    size: int
+    ssz: int
+    p: list[str]
+    s: list[str]
+    p_lh: int
+    s_lh: int
+    gap: int
+    h: int
+    w: float
+    bold: bool
+    primary: str
+    secondary: str
+    equation_once: bool
+    role: str | None
 
 
 def _mostly_cjk(text: str) -> bool:
@@ -628,20 +727,17 @@ def _center(draw, box, text, font, fill, bold: bool = True, *, role=None):
         p_lh = max(int(main * 1.02), p_lh - 4)
         s_lh = max(int(sub * 1.02), s_lh - 2)
         block = p_lh * len(p_lines) + 8 + s_lh * len(s_lines)
-    ty = y0 + max(0, (box_h - block) / 2)
     widest = 0.0
     for ln in p_lines:
-        tw = mixed_length(draw, ln, main, True)
-        widest = max(widest, tw)
-        draw_mixed(draw, (x0 + (max_w - tw) / 2, ty), ln, main, fill, True)
-        ty += p_lh
-    ty += 8
-    gold = fill
+        widest = max(widest, mixed_length(draw, ln, main, True))
     for ln in s_lines:
-        tw = mixed_length(draw, ln, sub, False)
-        widest = max(widest, tw)
-        draw_mixed(draw, (x0 + (max_w - tw) / 2, ty), ln, sub, gold, False)
-        ty += s_lh
+        widest = max(widest, mixed_length(draw, ln, sub, False))
+    lay = fitted_pair_layout(
+        p_lines, s_lines, main, sub, p_lh, s_lh, 8, True,
+        role=role, primary=primary, secondary=secondary, width=widest,
+    )
+    lay["h"] = int(block)
+    paint_pair(draw, box, lay, fill, fill, align="center", valign="center")
     if widest > max_w:
         _record_layout_overflow(role, "width", main)
     elif block > box_h + 4:
@@ -702,10 +798,21 @@ def _is_cjk_text(text: str) -> bool:
     return any(is_cjk(ch) for ch in (text or ""))
 
 
-def _block_layout(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_lines=3, sub_max_lines=2, bold=True, _shrinking=False, *, role=None):
+def measure_pair(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_lines=3, sub_max_lines=2, bold=True, _shrinking=False, *, role=None) -> PairLayout:
     """Largest primary size <= cap whose wrapped block (primary, then the second
-    language below at sub_ratio) fits max_w x max_h. Returns a layout dict."""
-    primary, secondary = _split_pair(text)
+    language below at sub_ratio) fits max_w x max_h. Returns a layout dict.
+
+    Primary and secondary share one measure path. A shared equation prints once.
+    Role tracking stays on so readable floors and overflow warnings stay intact.
+    """
+    raw = sanitize(text or "").strip()
+    if "\n" in raw:
+        plain_primary, plain_secondary = raw.split("\n", 1)
+        plain_primary, plain_secondary = plain_primary.strip(), plain_secondary.strip()
+    else:
+        plain_primary, plain_secondary = raw, ""
+    primary, secondary = _equation_once_pair(plain_primary, plain_secondary)
+    equation_once = bool(plain_secondary) and secondary != plain_secondary
     primary = sanitize(primary or "")
     if role:
         floor = max(int(floor), readable_floor(role, floor))
@@ -757,25 +864,50 @@ def _block_layout(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_l
                 if secondary and role:
                     a_ssz = max(a_ssz, readable_floor(_secondary_role(role) or role, a_ssz))
                 if _equations_fit(draw, primary, alt, max_w, bold) and (not secondary or _equations_fit(draw, secondary, a_ssz, max_w, False)):
-                    trial = _block_layout(draw, text, max_w, max_h, alt, alt, sub_ratio, max_lines, sub_max_lines, bold, _shrinking=True, role=role)
+                    trial = measure_pair(draw, text, max_w, max_h, alt, alt, sub_ratio, max_lines, sub_max_lines, bold, _shrinking=True, role=role)
                     if trial["w"] <= max_w and trial["h"] <= max_h:
                         return finish(trial)
                     break
         if ok or size <= floor:
-            lay = {"size": size, "ssz": ssz, "p": p_lines, "s": s_lines, "p_lh": p_lh, "s_lh": s_lh, "gap": gap, "h": h, "w": widest, "bold": bold}
+            lay: PairLayout = {
+                "size": size,
+                "ssz": ssz,
+                "p": p_lines,
+                "s": s_lines,
+                "p_lh": p_lh,
+                "s_lh": s_lh,
+                "gap": gap,
+                "h": h,
+                "w": widest,
+                "bold": bold,
+                "primary": primary,
+                "secondary": secondary,
+                "equation_once": equation_once,
+                "role": role,
+            }
             if ok and len(p_lines) > 1 and not _shrinking:
                 # Up to ~18% smaller if that removes a wrapped line (no orphan '0' or a
                 # one-word last line). Siblings then share the smaller size via min().
                 lo = max(floor, int(size * 0.82))
                 for alt in range(size - 2, lo - 1, -2):
-                    trial = _block_layout(draw, text, max_w, max_h, alt, alt, sub_ratio, len(p_lines) - 1, sub_max_lines, bold, _shrinking=True, role=role)
+                    trial = measure_pair(draw, text, max_w, max_h, alt, alt, sub_ratio, len(p_lines) - 1, sub_max_lines, bold, _shrinking=True, role=role)
                     if len(trial["p"]) < len(p_lines) and trial["w"] <= max_w and trial["h"] <= max_h:
                         return finish(trial)
             return finish(lay)
         size -= 2
 
 
-def _paint_block(draw, box, lay, fill, sub_fill=None, align="center", valign="center"):
+def _block_layout(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_lines=3, sub_max_lines=2, bold=True, _shrinking=False, *, role=None):
+    """Compatibility wrapper around the shared pair measure path."""
+    return measure_pair(
+        draw, text, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines, bold, _shrinking, role=role,
+    )
+
+
+def paint_pair(draw, box, lay, fill, sub_fill=None, align="center", valign="center"):
+    """Paint a measured bilingual pair. Primary and secondary share one path."""
+    if not lay:
+        return
     x0, y0, x1, y1 = box
     max_w = x1 - x0
     ty = y0 + (max(0, (y1 - y0) - lay["h"]) / 2 if valign == "center" else 0)
@@ -792,16 +924,98 @@ def _paint_block(draw, box, lay, fill, sub_fill=None, align="center", valign="ce
         ty += lay["s_lh"]
 
 
+def _paint_block(draw, box, lay, fill, sub_fill=None, align="center", valign="center"):
+    """Compatibility wrapper around the shared pair paint path."""
+    return paint_pair(draw, box, lay, fill, sub_fill, align=align, valign=valign)
+
+
+def paint_pair_at(
+    draw,
+    xy,
+    text,
+    max_w,
+    size,
+    fill,
+    sub_fill=None,
+    bold: bool = True,
+    align: str = "left",
+    role: str | None = None,
+    max_h: int = 160,
+    floor: int = 18,
+) -> int:
+    """Measure and paint a possibly bilingual field from a top-left origin."""
+    x, y = xy
+    if not text:
+        return 0
+    primary, secondary = _split_pair(text)
+    if not secondary:
+        body = primary or sanitize(text)
+        tw = mixed_length(draw, body, size, bold)
+        tx = x + (max(40, int(max_w)) - tw) / 2 if align == "center" else x
+        draw_mixed(draw, (tx, y), body, size, fill, bold)
+        return int(size * 1.18)
+    lay = measure_pair(
+        draw, text, max(40, int(max_w)), max(40, int(max_h)),
+        int(size), int(floor), 0.72, 2, 2, bold, role=role,
+    )
+    box_h = max(int(lay["h"]), 1)
+    paint_pair(
+        draw, (x, y, x + max(40, int(max_w)), y + box_h),
+        lay, fill, sub_fill or fill, align=align, valign="top",
+    )
+    return box_h
+
+
+def fitted_pair_layout(
+    primary_lines: list[str],
+    secondary_lines: list[str],
+    size: int,
+    sub_size: int,
+    p_lh: int,
+    s_lh: int,
+    gap: int,
+    bold: bool = True,
+    *,
+    role: str | None = None,
+    primary: str = "",
+    secondary: str = "",
+    equation_once: bool = False,
+    width: float = 0.0,
+) -> PairLayout:
+    """Build a paint layout from already-fitted title or hook lines."""
+    p_lines = list(primary_lines or [])
+    s_lines = list(secondary_lines or [])
+    height = p_lh * max(1, len(p_lines) if p_lines else 0)
+    if s_lines:
+        height += gap + s_lh * len(s_lines)
+    return {
+        "size": int(size),
+        "ssz": int(sub_size or 0),
+        "p": p_lines,
+        "s": s_lines,
+        "p_lh": int(p_lh),
+        "s_lh": int(s_lh or 0),
+        "gap": int(gap or 0),
+        "h": int(height),
+        "w": float(width),
+        "bold": bool(bold),
+        "primary": primary,
+        "secondary": secondary,
+        "equation_once": bool(equation_once),
+        "role": role,
+    }
+
+
 def _shared_layouts(draw, texts, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines=2, bold=True, role=None):
     """Fit every text, then lay all of them out at the smallest fitted size so
     sibling panels share one type size."""
     # Probe pass: do not record. The painted pass below records the shared size.
-    lays = [_block_layout(draw, t, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines, bold, _shrinking=True) if t else None for t in texts]
+    lays = [measure_pair(draw, t, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines, bold, _shrinking=True) if t else None for t in texts]
     sizes = [l["size"] for l in lays if l]
     if not sizes:
         return lays, 0
     common = min(sizes)
-    lays = [_block_layout(draw, t, max_w, max_h, common, floor, sub_ratio, max_lines, sub_max_lines, bold, role=role) if t else None for t in texts]
+    lays = [measure_pair(draw, t, max_w, max_h, common, floor, sub_ratio, max_lines, sub_max_lines, bold, role=role) if t else None for t in texts]
     return lays, max(l["h"] for l in lays if l)
 
 

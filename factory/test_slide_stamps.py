@@ -42,7 +42,7 @@ from validate import load_lesson
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
 FIXTURE_IMAGE = ROOT / "factory" / "fixtures" / "still_image.png"
-FIXTURE_STAMP = "7e6aeaf9efc27faf0e8c"
+FIXTURE_STAMP = "b7563f6d18253ae5209a"
 _FONT_OVERRIDE_ENVS = (
     "VF_FONT_LATIN",
     "VF_FONT_LATIN_BOLD",

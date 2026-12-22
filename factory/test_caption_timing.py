@@ -15,9 +15,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cache import digest_obj, write_mark
 from ff import check_call
 from mux import (
+    ALIGN_BLANK_PAGE,
+    ALIGN_EMPTY_WORDS,
+    ALIGN_LEFTOVER_WORDS,
+    ALIGN_NON_MONOTONIC,
+    ALIGN_TOLERANCE_EXCEEDED,
     CAP_TIME_WEIGHT,
     CAP_TIME_WORDS,
     _caption_letters,
+    align_word_times,
     holds_for_pages,
     holds_from_word_times,
     page_holds,
@@ -225,6 +231,239 @@ class WordHoldMapping(unittest.TestCase):
         holds, how = holds_for_pages(2.0, ["Hello", "world"], words)
         self.assertEqual(how, CAP_TIME_WEIGHT)
         self.assertEqual(holds, page_holds(2.0, ["Hello", "world"]))
+
+
+class TolerantWordAlignment(unittest.TestCase):
+    def test_near_miss_english_recovers_substitution_skip_and_extra(self) -> None:
+        pages = ["The mean", "is the total"]
+        substituted = [
+            _word("The", 0.20, 0.40),
+            _word("meen", 0.40, 0.80),
+            _word("is", 1.00, 1.20),
+            _word("the", 1.20, 1.40),
+            _word("total", 1.40, 1.90),
+        ]
+        holds, how = holds_for_pages(4.0, pages, substituted)
+        self.assertEqual(how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(holds[0], 1.0)
+        self.assertAlmostEqual(sum(holds), 4.0)
+        self.assertEqual(align_word_times(4.0, pages, substituted).edits, 1)
+
+        skipped = [
+            _word("The", 0.20, 0.40),
+            _word("man", 0.40, 0.80),
+            _word("is", 1.00, 1.20),
+            _word("the", 1.20, 1.40),
+            _word("total", 1.40, 1.90),
+        ]
+        skip_holds, skip_how = holds_for_pages(4.0, pages, skipped)
+        self.assertEqual(skip_how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(skip_holds[0], 1.0)
+
+        extra = [
+            _word("Um", 0.05, 0.15),
+            _word("The", 0.20, 0.40),
+            _word("mean", 0.40, 0.80),
+            _word("is", 1.00, 1.20),
+            _word("the", 1.20, 1.40),
+            _word("total", 1.40, 1.90),
+        ]
+        extra_holds, extra_how = holds_for_pages(4.0, pages, extra)
+        self.assertEqual(extra_how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(extra_holds[0], 1.0)
+        self.assertAlmostEqual(sum(extra_holds), 4.0)
+
+        cased = [_word("hello", 0.10, 0.40), _word("WORLD", 0.50, 0.90)]
+        case_holds, case_how = holds_for_pages(2.5, ["Hello,", "world"], cased)
+        self.assertEqual(case_how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(case_holds[0], 0.50)
+
+    def test_near_miss_cjk_recovers_homophone_skip_and_extra(self) -> None:
+        pages = ["平均数", "是总和"]
+        variant = [
+            _word("平均", 0.10, 0.40),
+            _word("數", 0.40, 0.70),
+            _word("是", 0.80, 1.00),
+            _word("总", 1.00, 1.20),
+            _word("和", 1.20, 1.40),
+        ]
+        holds, how = holds_for_pages(3.0, pages, variant)
+        self.assertEqual(how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(holds[0], 0.80)
+        self.assertAlmostEqual(sum(holds), 3.0)
+
+        skipped = [
+            _word("平均", 0.10, 0.40),
+            _word("是", 0.80, 1.00),
+            _word("总", 1.00, 1.20),
+            _word("和", 1.20, 1.40),
+        ]
+        skip_holds, skip_how = holds_for_pages(3.0, pages, skipped)
+        self.assertEqual(skip_how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(skip_holds[0], 0.80)
+
+        extra = [
+            _word("平均", 0.10, 0.40),
+            _word("数", 0.40, 0.70),
+            _word("啊", 0.70, 0.78),
+            _word("是", 0.80, 1.00),
+            _word("总", 1.00, 1.20),
+            _word("和", 1.20, 1.40),
+        ]
+        extra_holds, extra_how = holds_for_pages(3.0, pages, extra)
+        self.assertEqual(extra_how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(extra_holds[0], 0.80)
+
+        homo_pages = ["他跑得快", "所以赢了"]
+        homo_words = [
+            _word("他", 0.10, 0.20),
+            _word("跑", 0.20, 0.30),
+            _word("的", 0.30, 0.40),
+            _word("快", 0.40, 0.50),
+            _word("所", 0.70, 0.80),
+            _word("以", 0.80, 0.90),
+            _word("赢", 0.90, 1.00),
+            _word("了", 1.00, 1.10),
+        ]
+        homo_holds, homo_how = holds_for_pages(2.0, homo_pages, homo_words)
+        self.assertEqual(homo_how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(homo_holds[0], 0.70)
+        self.assertAlmostEqual(sum(homo_holds), 2.0)
+
+    def test_mixed_bilingual_and_numeric_tokens_align(self) -> None:
+        pages = ["Cap. 448G", "is the law"]
+        words = [
+            _word("Cap", 0.10, 0.30),
+            _word("448G", 0.30, 0.80),
+            _word("is", 1.00, 1.20),
+            _word("the", 1.20, 1.40),
+            _word("law", 1.40, 1.70),
+        ]
+        holds, how = holds_for_pages(3.0, pages, words)
+        self.assertEqual(how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(holds[0], 1.0)
+        self.assertAlmostEqual(sum(holds), 3.0)
+
+        split_pages = ["Score 448G now", "then stop"]
+        split_words = [
+            _word("Score", 0.10, 0.30),
+            _word("448", 0.30, 0.60),
+            _word("G", 0.60, 0.70),
+            _word("now", 0.70, 0.90),
+            _word("then", 1.10, 1.30),
+            _word("stop", 1.30, 1.50),
+        ]
+        split_holds, split_how = holds_for_pages(3.0, split_pages, split_words)
+        self.assertEqual(split_how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(split_holds[0], 1.10)
+
+        bilingual_pages = ["Mean 平均", "is 是总和"]
+        bilingual_words = [
+            _word("Mean", 0.10, 0.40),
+            _word("平均", 0.40, 0.80),
+            _word("is", 1.00, 1.20),
+            _word("是", 1.20, 1.40),
+            _word("總", 1.40, 1.60),
+            _word("和", 1.60, 1.80),
+        ]
+        bilingual_holds, bilingual_how = holds_for_pages(4.0, bilingual_pages, bilingual_words)
+        self.assertEqual(bilingual_how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(bilingual_holds[0], 1.0)
+        self.assertAlmostEqual(sum(bilingual_holds), 4.0)
+
+    def test_trailing_silence_stays_on_the_last_card_after_near_miss(self) -> None:
+        pages = ["The mean", "is the total"]
+        words = [
+            _word("The", 0.20, 0.40),
+            _word("meen", 0.40, 0.80),
+            _word("is", 1.00, 1.20),
+            _word("the", 1.20, 1.40),
+            _word("total", 1.40, 1.90),
+        ]
+        holds, how = holds_for_pages(4.0, pages, words)
+        self.assertEqual(how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(holds[0], 1.0)
+        self.assertAlmostEqual(holds[-1], 3.0)
+        self.assertGreater(holds[-1], 1.90 - 1.00)
+        self.assertAlmostEqual(sum(holds), 4.0)
+
+    def test_non_monotonic_timestamps_fall_back(self) -> None:
+        pages = ["Hello", "world"]
+        words = [_word("Hello", 1.00, 1.40), _word("world", 0.10, 0.40)]
+        aligned = align_word_times(2.0, pages, words)
+        self.assertIsNone(aligned.holds)
+        self.assertEqual(aligned.reason, ALIGN_NON_MONOTONIC)
+        holds, how = holds_for_pages(2.0, pages, words)
+        self.assertEqual(how, CAP_TIME_WEIGHT)
+        self.assertEqual(holds, page_holds(2.0, pages))
+        self.assertIsNone(holds_from_word_times(2.0, pages, words))
+
+    def test_false_slide_onto_the_next_sentence_is_rejected(self) -> None:
+        pages = ["The shop is open now", "The shop is closed now"]
+        only_second = [
+            _word(token, i * 0.30, i * 0.30 + 0.25)
+            for i, token in enumerate("The shop is closed now".split())
+        ]
+        aligned = align_word_times(6.0, pages, only_second)
+        self.assertIsNone(aligned.holds)
+        self.assertIn(aligned.reason, {ALIGN_TOLERANCE_EXCEEDED, ALIGN_LEFTOVER_WORDS, "letter_mismatch", "ambiguous"})
+        holds, how = holds_for_pages(6.0, pages, only_second)
+        self.assertEqual(how, CAP_TIME_WEIGHT)
+        self.assertEqual(holds, page_holds(6.0, pages))
+
+        cats = ["Cats sit on mats", "Cats sit on hats"]
+        only_hats = [
+            _word(token, i * 0.30, i * 0.30 + 0.25)
+            for i, token in enumerate("Cats sit on hats".split())
+        ]
+        cat_aligned = align_word_times(5.0, cats, only_hats)
+        self.assertIsNone(cat_aligned.holds)
+        self.assertEqual(holds_for_pages(5.0, cats, only_hats)[1], CAP_TIME_WEIGHT)
+
+        reversed_pages = ["Alpha one two", "Beta three four"]
+        reversed_words = [
+            _word(token, i * 0.30, i * 0.30 + 0.25)
+            for i, token in enumerate("Beta three four Alpha one two".split())
+        ]
+        self.assertIsNone(align_word_times(6.0, reversed_pages, reversed_words).holds)
+        self.assertEqual(holds_for_pages(6.0, reversed_pages, reversed_words)[1], CAP_TIME_WEIGHT)
+
+        # Repeated openers still follow speech when both sentences are present.
+        both = [
+            _word(token, i * 0.30, i * 0.30 + 0.25)
+            for i, token in enumerate("The shop is open now The shop is closed now".split())
+        ]
+        both_holds, both_how = holds_for_pages(6.0, pages, both)
+        self.assertEqual(both_how, CAP_TIME_WORDS)
+        self.assertAlmostEqual(both_holds[0], 1.50)
+        self.assertAlmostEqual(sum(both_holds), 6.0)
+
+    def test_large_drift_still_falls_back_with_a_reason(self) -> None:
+        pages = ["The mean", "is wrong"]
+        words = [_word("The", 0.1, 0.2), _word("mean", 0.2, 0.4), _word("is", 0.5, 0.7), _word("right", 0.7, 1.0)]
+        aligned = align_word_times(4.0, pages, words)
+        self.assertIsNone(aligned.holds)
+        self.assertEqual(aligned.reason, ALIGN_TOLERANCE_EXCEEDED)
+        self.assertEqual(holds_for_pages(4.0, pages, words)[1], CAP_TIME_WEIGHT)
+
+        leftover = align_word_times(2.0, ["Hello"], [_word("Hello", 0.1, 0.4), _word("world", 0.5, 0.9)])
+        self.assertIsNone(leftover.holds)
+        self.assertEqual(leftover.reason, ALIGN_LEFTOVER_WORDS)
+
+        blank = align_word_times(2.0, ["Hello", " "], [_word("Hello", 0.1, 0.4), _word("world", 0.5, 0.9)])
+        self.assertEqual(blank.reason, ALIGN_BLANK_PAGE)
+
+        empty = align_word_times(2.0, ["Hello"], [])
+        self.assertEqual(empty.reason, ALIGN_EMPTY_WORDS)
+        self.assertEqual(align_word_times(2.0, ["Hello"], None).reason, ALIGN_EMPTY_WORDS)
+
+        different = align_word_times(
+            4.0,
+            ["The mean is the total"],
+            [_word("Completely", 0.1, 0.4), _word("different", 0.4, 0.8), _word("speech", 0.8, 1.1)],
+        )
+        self.assertIsNone(different.holds)
+        self.assertIsNotNone(different.reason)
 
 
 class WordSidecar(unittest.TestCase):

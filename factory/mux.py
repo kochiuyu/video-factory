@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import os
 import shutil
+import unicodedata
 from pathlib import Path
+from typing import NamedTuple
 
 from ff import atomic_replace, check_call, concat_escape, probe_duration  # noqa: F401
 
@@ -1062,8 +1064,43 @@ def _caption_letters(text: str) -> str:
     return "".join(ch for ch in (text or "") if ch.isalnum())
 
 
+def _align_letter(ch: str) -> str:
+    """Compare letters after NFKC and case folding. One character in, one out."""
+    folded = unicodedata.normalize("NFKC", ch).lower()
+    return folded[:1] if folded else ch
+
+
+def _letters_match(left: str, right: str) -> bool:
+    return left == right or _align_letter(left) == _align_letter(right)
+
+
 CAP_TIME_WORDS = "tts-words"
 CAP_TIME_WEIGHT = "speech-weight"
+
+ALIGN_EMPTY_PAGES = "empty_pages"
+ALIGN_EMPTY_WORDS = "empty_words"
+ALIGN_INVALID_WORDS = "invalid_words"
+ALIGN_BLANK_PAGE = "blank_page"
+ALIGN_LETTER_MISMATCH = "letter_mismatch"
+ALIGN_LEFTOVER_WORDS = "leftover_words"
+ALIGN_NON_MONOTONIC = "non_monotonic"
+ALIGN_TOLERANCE_EXCEEDED = "tolerance_exceeded"
+ALIGN_AMBIGUOUS = "ambiguous"
+ALIGN_DEGENERATE = "degenerate_holds"
+
+# Fuzzy recovery stays inside a few edits. A whole extra sentence is leftover
+# speech or a slide onto the next card, and must fall back.
+_ALIGN_BUDGET_CAP = 8
+_ALIGN_PAGE_CAP = 3
+_ALIGN_MIN_MATCH_RATIO = 0.6
+
+
+class WordTimeAlign(NamedTuple):
+    """Caption holds from word times, or a structured fallback reason."""
+
+    holds: list[float] | None
+    reason: str | None
+    edits: int = 0
 
 
 def _letter_starts(words: list[dict]) -> list[tuple[str, float]] | None:
@@ -1092,18 +1129,146 @@ def _letter_starts(words: list[dict]) -> list[tuple[str, float]] | None:
     return out
 
 
-def holds_from_word_times(duration: float, pages: list[str], words: list[dict]) -> list[float] | None:
-    """Tile `duration` by caption pages using word times.
+def _align_budget(n_caption: int, n_spoken: int) -> int:
+    n = max(int(n_caption), int(n_spoken), 1)
+    return max(1, min(_ALIGN_BUDGET_CAP, (n + 9) // 10))
 
-    Returns None when the word letter stream does not match the pages.
-    The first card owns any leading silence. The last card runs through
-    trailing and pad silence to the full beat length.
+
+def _page_edit_cap(page_len: int, remain_budget: int) -> int:
+    local = 1 if page_len < 6 else max(1, min(_ALIGN_PAGE_CAP, (page_len + 4) // 5))
+    return max(0, min(int(remain_budget), local))
+
+
+def _edit_matrix(target: str, spoken: str) -> list[list[int]]:
+    n, m = len(target), len(spoken)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        dp[i][0] = i
+    for j in range(1, m + 1):
+        dp[0][j] = j
+    for i, tch in enumerate(target, start=1):
+        row = dp[i]
+        prev = dp[i - 1]
+        for j, sch in enumerate(spoken, start=1):
+            cost = 0 if _letters_match(tch, sch) else 1
+            row[j] = min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost)
+    return dp
+
+
+def _trace_align(
+    target: str,
+    spoken: str,
+    dp: list[list[int]],
+    end: int,
+) -> tuple[int, int, int | None]:
+    """Walk one alignment. Returns (edits, exact matches, first mapped spoken index)."""
+    i, j = len(target), int(end)
+    matches = 0
+    first_mapped: int | None = None
+    while i > 0 or j > 0:
+        if i > 0 and j > 0:
+            cost = 0 if _letters_match(target[i - 1], spoken[j - 1]) else 1
+            if dp[i][j] == dp[i - 1][j - 1] + cost:
+                if cost == 0:
+                    matches += 1
+                first_mapped = j - 1
+                i -= 1
+                j -= 1
+                continue
+        if i > 0 and dp[i][j] == dp[i - 1][j] + 1:
+            i -= 1
+            continue
+        if j > 0 and dp[i][j] == dp[i][j - 1] + 1:
+            j -= 1
+            continue
+        break
+    return dp[len(target)][int(end)], matches, first_mapped
+
+
+def _best_prefix_cost(target: str, spoken: str, cap: int) -> int:
+    if not target:
+        return 0
+    if not spoken:
+        return len(target)
+    dp = _edit_matrix(target, spoken)
+    window = min(len(spoken), len(target) + cap)
+    return min(dp[len(target)][end] for end in range(1, window + 1))
+
+
+def _choose_prefix_end(
+    target: str,
+    remain: str,
+    cap: int,
+    next_target: str | None,
+    next_cap: int,
+) -> tuple[int, int] | None:
+    """Best spoken prefix for a non-final card.
+
+    Lowest edit cost wins. Ties look at the next card so a skipped letter
+    does not pull the following sentence onto this one. Distant prefixes
+    with the same combined cost are ambiguous.
     """
-    if not pages or not words:
+    dp = _edit_matrix(target, remain)
+    window = min(len(remain), len(target) + cap)
+    scored: list[tuple[int, int, int, int]] = []
+    for end in range(1, window + 1):
+        dist = dp[len(target)][end]
+        if dist > cap:
+            continue
+        look = 0
+        if next_target:
+            look = _best_prefix_cost(next_target, remain[end:], next_cap)
+        scored.append((dist + look, dist, abs(end - len(target)), end))
+    if not scored:
         return None
-    letters = _letter_starts(words)
-    if not letters:
+    scored.sort()
+    best_total, dist, _gap, end = scored[0]
+    rivals = [other for total, _d, _g, other in scored[1:] if total == best_total and abs(other - end) > 1]
+    if rivals:
         return None
+    return end, dist
+
+
+def _page_alignment_ok(page_len: int, edits: int, matches: int, cap: int) -> bool:
+    if page_len <= 0 or edits > cap:
+        return False
+    if matches < 1:
+        return False
+    need = max(1, int(page_len * _ALIGN_MIN_MATCH_RATIO + 0.999), page_len - cap)
+    return matches >= min(page_len, need)
+
+
+def _holds_from_page_starts(
+    duration: float,
+    pages: list[str],
+    page_starts: list[float],
+) -> tuple[list[float] | None, str | None]:
+    duration = max(float(duration), 0.05)
+    if any(t < -0.02 for t in page_starts):
+        return None, ALIGN_NON_MONOTONIC
+    if any(page_starts[i] + 1e-3 < page_starts[i - 1] for i in range(1, len(page_starts))):
+        return None, ALIGN_NON_MONOTONIC
+    if len(pages) == 1:
+        return [duration], None
+    if any(t > duration + 1e-3 for t in page_starts[1:]):
+        return None, ALIGN_DEGENERATE
+    bounds = [0.0]
+    for raw in page_starts[1:]:
+        t = min(max(raw, bounds[-1]), duration)
+        if t <= bounds[-1] + 1e-3:
+            return None, ALIGN_DEGENERATE
+        bounds.append(t)
+    holds = [bounds[i + 1] - bounds[i] for i in range(len(bounds) - 1)]
+    holds.append(duration - bounds[-1])
+    if holds[-1] <= 1e-3 or any(h < 0 for h in holds):
+        return None, ALIGN_DEGENERATE
+    return holds, None
+
+
+def _exact_page_starts(
+    pages: list[str],
+    letters: list[tuple[str, float]],
+) -> list[float] | None:
     cursor = 0
     page_starts: list[float] = []
     for page in pages:
@@ -1122,26 +1287,123 @@ def holds_from_word_times(duration: float, pages: list[str], words: list[dict]) 
         page_starts.append(first_t)
     if cursor != len(letters):
         return None
-    duration = max(float(duration), 0.05)
-    if any(t < -0.02 for t in page_starts):
-        return None
-    if any(page_starts[i] + 1e-3 < page_starts[i - 1] for i in range(1, len(page_starts))):
-        return None
-    if len(pages) == 1:
-        return [duration]
-    if any(t > duration + 1e-3 for t in page_starts[1:]):
-        return None
-    bounds = [0.0]
-    for raw in page_starts[1:]:
-        t = min(max(raw, bounds[-1]), duration)
-        if t <= bounds[-1] + 1e-3:
-            return None
-        bounds.append(t)
-    holds = [bounds[i + 1] - bounds[i] for i in range(len(bounds) - 1)]
-    holds.append(duration - bounds[-1])
-    if holds[-1] <= 1e-3 or any(h < 0 for h in holds):
-        return None
-    return holds
+    return page_starts
+
+
+def _tolerant_page_starts(
+    pages: list[str],
+    letters: list[tuple[str, float]],
+) -> tuple[list[float] | None, str | None, int]:
+    spoken = "".join(ch for ch, _t in letters)
+    caption = "".join(_caption_letters(page) for page in pages)
+    budget = _align_budget(len(caption), len(spoken))
+    cursor = 0
+    used = 0
+    page_starts: list[float] = []
+    last_index = len(pages) - 1
+    for index, page in enumerate(pages):
+        target = _caption_letters(page)
+        if not target:
+            return None, ALIGN_BLANK_PAGE, used
+        remain = spoken[cursor:]
+        if not remain:
+            return None, ALIGN_LETTER_MISMATCH, used
+        cap = _page_edit_cap(len(target), budget - used)
+        dp = _edit_matrix(target, remain)
+        if index < last_index:
+            next_target = _caption_letters(pages[index + 1])
+            next_cap = _page_edit_cap(len(next_target), budget - used)
+            chosen = _choose_prefix_end(target, remain, cap, next_target, next_cap)
+            if chosen is None:
+                # No prefix stayed inside the card budget, or two distant
+                # prefixes scored the same. Either way, do not guess.
+                window = min(len(remain), len(target) + cap)
+                best = min((dp[len(target)][end] for end in range(1, window + 1)), default=cap + 1)
+                if best > cap:
+                    return None, ALIGN_TOLERANCE_EXCEEDED, used
+                return None, ALIGN_AMBIGUOUS, used
+            end, dist = chosen
+        else:
+            end, dist = len(remain), dp[len(target)][len(remain)]
+            extra = len(remain) - len(target)
+            if extra > budget and dist > cap:
+                return None, ALIGN_LEFTOVER_WORDS, used
+        edits, matches, first_mapped = _trace_align(target, remain, dp, end)
+        if first_mapped is None or not _page_alignment_ok(len(target), edits, matches, cap):
+            if index == last_index and len(remain) > len(target) + cap:
+                return None, ALIGN_LEFTOVER_WORDS, used
+            if edits > cap or dist > cap:
+                return None, ALIGN_TOLERANCE_EXCEEDED, used
+            return None, ALIGN_LETTER_MISMATCH, used
+        used += edits
+        if used > budget:
+            return None, ALIGN_TOLERANCE_EXCEEDED, used
+        start_at = cursor + first_mapped
+        if start_at < 0 or start_at >= len(letters):
+            return None, ALIGN_LETTER_MISMATCH, used
+        # A later card must start after the previous card's first letter, and
+        # the consumed span must stay next to the sequential cursor.
+        if page_starts and letters[start_at][1] + 1e-3 < page_starts[-1]:
+            return None, ALIGN_NON_MONOTONIC, used
+        if first_mapped > cap:
+            return None, ALIGN_AMBIGUOUS, used
+        page_starts.append(letters[start_at][1])
+        cursor += end
+        if index < last_index and cursor >= len(letters):
+            return None, ALIGN_LETTER_MISMATCH, used
+    leftover = len(letters) - cursor
+    if leftover > 0:
+        return None, ALIGN_LEFTOVER_WORDS, used
+    return page_starts, None, used
+
+
+def align_word_times(duration: float, pages: list[str], words: list[dict] | None) -> WordTimeAlign:
+    """Align spoken word times to caption pages.
+
+    Exact letter matches keep the previous holds. Minor punctuation,
+    case, NFKC, skipped, extra, or substituted letters can still recover
+    when the edit cost stays inside a bounded budget and each card stays
+    on its own sequential span. Anything larger, ambiguous, or
+    non-monotonic falls back with a structured reason.
+    """
+    if not pages:
+        return WordTimeAlign(None, ALIGN_EMPTY_PAGES)
+    if not words:
+        return WordTimeAlign(None, ALIGN_EMPTY_WORDS)
+    letters = _letter_starts(words)
+    if letters is None:
+        return WordTimeAlign(None, ALIGN_INVALID_WORDS)
+    if not letters:
+        return WordTimeAlign(None, ALIGN_EMPTY_WORDS)
+    if any(letters[i][1] + 1e-6 < letters[i - 1][1] for i in range(1, len(letters))):
+        return WordTimeAlign(None, ALIGN_NON_MONOTONIC)
+    if any(not _caption_letters(page) for page in pages):
+        return WordTimeAlign(None, ALIGN_BLANK_PAGE)
+
+    exact = _exact_page_starts(pages, letters)
+    if exact is not None:
+        holds, reason = _holds_from_page_starts(duration, pages, exact)
+        if holds is not None:
+            return WordTimeAlign(holds, None, 0)
+        return WordTimeAlign(None, reason or ALIGN_DEGENERATE, 0)
+
+    starts, reason, edits = _tolerant_page_starts(pages, letters)
+    if starts is None:
+        return WordTimeAlign(None, reason or ALIGN_LETTER_MISMATCH, edits)
+    holds, hold_reason = _holds_from_page_starts(duration, pages, starts)
+    if holds is None:
+        return WordTimeAlign(None, hold_reason or ALIGN_DEGENERATE, edits)
+    return WordTimeAlign(holds, None, edits)
+
+
+def holds_from_word_times(duration: float, pages: list[str], words: list[dict]) -> list[float] | None:
+    """Tile `duration` by caption pages using word times.
+
+    Returns None when the word letter stream does not match the pages.
+    The first card owns any leading silence. The last card runs through
+    trailing and pad silence to the full beat length.
+    """
+    return align_word_times(duration, pages, words).holds
 
 
 def holds_for_pages(

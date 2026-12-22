@@ -61,6 +61,7 @@ from mux import (  # noqa: E402
     CAP_TIME_WEIGHT,
     CAP_TIME_WORDS,
     caption_lines_for,
+    align_word_times,
     caption_pages,
     concat_clips,
     holds_for_pages,
@@ -1133,7 +1134,10 @@ def _assemble_logged(
                 beat, text, dur, sub_lang, words, keep_units, frame_size=frame
             )
             if words and how != CAP_TIME_WORDS and not quiet:
-                print(f"caption timing: {spoken}/{beat['id']} word match failed; speech-weight")
+                reason = align_word_times(dur, pages, words).reason or "letter_mismatch"
+                print(
+                    f"caption timing: {spoken}/{beat['id']} word match failed ({reason}); speech-weight"
+                )
             return pages, holds, plan, still_idx, how
         plan = stage_plan(beat, dur) if stage_cards else [0]
         if plan == [0]:
@@ -1147,7 +1151,10 @@ def _assemble_logged(
                 frame_size=frame,
             )
         if words and how != CAP_TIME_WORDS and not quiet:
-            print(f"caption timing: {spoken}/{beat['id']} word match failed; speech-weight")
+            reason = align_word_times(dur, pages, words).reason or "letter_mismatch"
+            print(
+                f"caption timing: {spoken}/{beat['id']} word match failed ({reason}); speech-weight"
+            )
         return pages, holds, plan, still_idx, how
 
     def cues(spoken_lang: str, caption_lang: str) -> list[tuple[float, float, str]]:

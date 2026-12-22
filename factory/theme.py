@@ -4,13 +4,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 THEMES = ROOT / "themes"
 
-DEFAULTS = {
+DEFAULTS: dict[str, Any] = {
     "id": "cuhk-navy",
     "label": "CUHK navy / gold",
     "bg": "#F7F4EE",
@@ -33,7 +34,8 @@ def hex_rgb(value: str) -> tuple[int, int, int]:
         raw = "".join(ch * 2 for ch in raw)
     if len(raw) != 6:
         raise ValueError(f"Bad colour {value!r}")
-    return tuple(int(raw[i : i + 2], 16) for i in (0, 2, 4))
+    rgb = tuple(int(raw[i : i + 2], 16) for i in (0, 2, 4))
+    return (rgb[0], rgb[1], rgb[2])
 
 
 def _as_bool(value, default: bool) -> bool:
@@ -57,9 +59,10 @@ def resolve(raw: dict | None) -> dict:
     for key in ("bg", "ink", "muted", "white", "navy", "gold", "emerald", "wash", "wash2"):
         theme[key] = hex_rgb(src[key])
     # Optional typography keys (see docs/THEMES.md). Absent = original look.
-    if src.get("typography") not in (None, ""):
+    typography = src.get("typography")
+    if typography not in (None, ""):
         try:
-            theme["typography"] = int(src.get("typography"))
+            theme["typography"] = int(typography)
         except (TypeError, ValueError):
             pass
     for key in ("title_font", "body_font"):

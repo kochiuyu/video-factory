@@ -123,6 +123,49 @@ class SweepKeepsStampedIntermediates(unittest.TestCase):
                 build.sweep_intermediates(out, videos=True)
             self.assertTrue(leftover.is_file())
 
+    def test_sweep_removes_tts_scratch_and_keeps_speech(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            audio = out / "audio" / "en"
+            audio.mkdir(parents=True)
+            speech = audio / "opening.mp3"
+            sidecar = audio / "opening.mp3.words.json"
+            speech.write_bytes(b"raw-speech")
+            sidecar.write_text('{"backend":"edge","words":[]}\n', encoding="utf-8")
+            leftovers = [
+                audio / "hook.123.1.part.mp3",
+                audio / "hook.123.1.part.mp3.words.json",
+                audio / "hook.123.1.part.mp3.boundary.ndjson",
+            ]
+            for path in leftovers:
+                path.write_bytes(b"scratch")
+
+            build.sweep_intermediates(out, videos=True)
+
+            for path in leftovers:
+                self.assertFalse(path.exists(), path.name)
+            self.assertTrue(speech.is_file())
+            self.assertEqual(speech.read_bytes(), b"raw-speech")
+            self.assertTrue(sidecar.is_file())
+            self.assertEqual(sidecar.read_text(encoding="utf-8"), '{"backend":"edge","words":[]}\n')
+
+    def test_keep_intermediates_keeps_tts_scratch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            audio = out / "audio" / "en"
+            audio.mkdir(parents=True)
+            leftovers = [
+                audio / "hook.123.1.part.mp3",
+                audio / "hook.123.1.part.mp3.words.json",
+                audio / "hook.123.1.part.mp3.boundary.ndjson",
+            ]
+            for path in leftovers:
+                path.write_bytes(b"scratch")
+            with patch.dict(os.environ, {"VF_KEEP_INTERMEDIATES": "1"}):
+                build.sweep_intermediates(out, videos=True)
+            for path in leftovers:
+                self.assertTrue(path.is_file(), path.name)
+
 
 class ConcatCopiesSingleClip(unittest.TestCase):
     def test_single_beat_concat_preserves_source_clip(self) -> None:

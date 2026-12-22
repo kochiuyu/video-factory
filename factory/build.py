@@ -538,8 +538,9 @@ def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
 
     Keep cells, slides, stamped beat clips, caption overlays, caption
     previews, PDFs, quizzes, SRT, covers, and the raw speech. Remove
-    padded audio, bar frames, and concat lists. Set VF_KEEP_INTERMEDIATES=1
-    to skip.
+    padded audio, bar frames, concat lists, and leftover TTS scratch
+    files (*.part.mp3, *.part.mp3.words.json, *.boundary.ndjson).
+    Set VF_KEEP_INTERMEDIATES=1 to skip.
     """
     if os.environ.get("VF_KEEP_INTERMEDIATES", "").strip().lower() in {"1", "true", "yes", "on"}:
         return
@@ -561,7 +562,18 @@ def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
         if not path.is_file():
             continue
         name = path.name
-        if name.endswith(".concat.txt") or ".tmp." in name or name.endswith(".tmp.mp4") or name.endswith(".tmp.mp3"):
+        leftover_tts = (
+            name.endswith(".part.mp3")
+            or name.endswith(".part.mp3.words.json")
+            or name.endswith(".boundary.ndjson")
+        )
+        if (
+            name.endswith(".concat.txt")
+            or ".tmp." in name
+            or name.endswith(".tmp.mp4")
+            or name.endswith(".tmp.mp3")
+            or leftover_tts
+        ):
             path.unlink(missing_ok=True)
             removed += 1
     if removed:

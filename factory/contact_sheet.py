@@ -83,10 +83,11 @@ FIT_BORDER = (196, 72, 32)
 PLACEHOLDER_BG = (226, 230, 236)
 PLACEHOLDER_INK = (70, 80, 96)
 FIT_RE = re.compile(
-    r"landscape fit:\s*beat=(?P<beat>\S+)\s+lang=(?P<lang>\S+)\s+"
+    r"(?:landscape|portrait) fit:\s*beat=(?P<beat>\S+)\s+lang=(?P<lang>\S+)\s+"
     r"role=(?P<role>\S+)\s+size=(?P<size>\d+)\s+below readable floor\s+(?P<floor>\d+)",
     re.IGNORECASE,
 )
+FIT_WARNING_PREFIXES = ("landscape fit:", "portrait fit:")
 HIDDEN_LESSON_DIRS = {"_inbox", "_attic", "_drafts"}
 
 
@@ -109,8 +110,12 @@ def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
+def _is_fit_warning(text: str) -> bool:
+    return str(text or "").startswith(FIT_WARNING_PREFIXES)
+
+
 def parse_landscape_fit_warning(message: str) -> dict | None:
-    """Parse a PR #116 warning line. Unknown text returns None."""
+    """Parse a landscape or portrait fit warning line. Unknown text returns None."""
     match = FIT_RE.search(str(message or ""))
     if not match:
         return None
@@ -125,7 +130,7 @@ def parse_landscape_fit_warning(message: str) -> dict | None:
 
 
 def collect_report_warnings(out_root: Path, lesson_id: str, source_name: str | None = None) -> list[str]:
-    """Read landscape-fit warnings from the newest matching build report."""
+    """Read landscape and portrait fit warnings from the newest matching build report."""
     reports = Path(out_root) / "reports"
     if not reports.is_dir():
         return []
@@ -150,7 +155,7 @@ def collect_report_warnings(out_root: Path, lesson_id: str, source_name: str | N
             matched = True
             for warning in item.get("warnings") or []:
                 text = str(warning)
-                if text.startswith("landscape fit:") and text not in found:
+                if _is_fit_warning(text) and text not in found:
                     found.append(text)
         if matched:
             break
@@ -939,7 +944,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--measure-fit",
         action="store_true",
-        help="Measure landscape text fit in memory and badge tiles under the readable floor.",
+        help="Measure slide text fit in memory and badge tiles under the readable floor.",
     )
     parser.add_argument(
         "--no-stage-cards",

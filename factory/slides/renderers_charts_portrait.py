@@ -953,7 +953,14 @@ def render_balance_line_portrait(draw, beat, code, y, theme, stage=None, second=
     chip_w = int(max(100, min(lay["chip_max"], min_gap - 14)))
     chip_h = 96 if chip_w >= 120 else 84
     lab_w = int(max(chip_w + 8, min(chip_w + 60, min_gap - 10)))
-    line_y = max(lay["top"] + lay["label_band"] + chip_h + 26, lay["top"] + (lay["bottom"] - lay["top"]) // 2)
+    # Portrait pull labels are equation lines. Side-by-side panels cannot hold
+    # them at the body floor, so reserve two full-width panels and lift the line.
+    panel_h = 108
+    panel_gap = 12
+    stack_h = panel_h * 2 + panel_gap
+    panel_top = frame.box_y + frame.box_h - lay["foot"] - stack_h - 10
+    plot_bottom = min(lay["bottom"], panel_top - 16)
+    line_y = max(lay["top"] + lay["label_band"] + chip_h + 26, lay["top"] + (plot_bottom - lay["top"]) // 2)
     white = theme.get("white") or (247, 244, 238)
     draw.line([(x_left - 12, line_y), (x_right + 12, line_y)], fill=theme["bg"], width=5)
     if _show(stage, 1):
@@ -1012,12 +1019,9 @@ def render_balance_line_portrait(draw, beat, code, y, theme, stage=None, second=
                 other = {"en": f"{rp} above", "zh": f"偏高 {rp}", "zh_hk": f"偏高 {rp}"}.get(second)
                 if other and other != right:
                     right = f"{right}\n{other}"
-        panel_h = 108
-        py = frame.box_y + frame.box_h - lay["foot"] - panel_h - 10
-        gap = 20
-        mid = int(W) // 2
-        left_box = (lay["panel_inset"], py, mid - gap // 2, py + panel_h)
-        right_box = (mid + gap // 2, py, int(W) - lay["panel_inset"], py + panel_h)
+        inset = lay["panel_inset"]
+        left_box = (inset, panel_top, int(W) - inset, panel_top + panel_h)
+        right_box = (inset, panel_top + panel_h + panel_gap, int(W) - inset, panel_top + stack_h)
         draw.rounded_rectangle(left_box, radius=16, fill=theme["gold"])
         draw.rounded_rectangle(right_box, radius=16, fill=theme["gold"])
         lw = left_box[2] - left_box[0] - 32
@@ -1305,7 +1309,8 @@ def render_dev_bars_portrait(draw, beat, code, y, theme, stage=None, second=None
     lit = set(dev_marked(beat)) if _show(stage, 3) else set()
     longest = max([_dev_fmt(v, True) for v in all_d] + ([_dev_fmt(v) for v in all_f] if p > 1 else []), key=len)
     half_w = int(slot / 2 - 8)
-    label_w = int(slot - 8) if db else int(slot - 8)
+    # Cube totals such as +216,000 need the slot, not slot-12, at the body floor.
+    label_w = max(40, int(slot) - 4)
     stack_shop_nums = bool(db) and mixed_length(draw, longest, readable_floor("body"), True) > half_w
     nf = fit_font(draw, longest, 36 if not db else 30, label_w if stack_shop_nums else (half_w if db else label_w), True, 28, 1, role="body")
     pending = []
@@ -1337,14 +1342,16 @@ def render_dev_bars_portrait(draw, beat, code, y, theme, stage=None, second=None
             if ghost:
                 continue
             txt = _dev_fmt(val, signed=not power_stage or p % 2 == 1)
-            lw = int(max(bw + 24, min(slot - 12, bw * 2)))
+            lw = int(max(bw + 24, min(label_w, max(bw * 2, int(mixed_length(draw, txt, readable_floor("body"), True)) + 8))))
             if stack_shop_nums:
-                hx0, hx1 = centers[i] - slot / 2 + 6, centers[i] + slot / 2 - 6
+                hx0 = int(round(centers[i] - slot / 2 + 2))
+                hx1 = hx0 + label_w
             elif db:
                 hx0 = centers[i] + 4 if is_b else centers[i] - slot / 2 + 4
                 hx1 = centers[i] + slot / 2 - 4 if is_b else centers[i] - 4
             else:
-                hx0, hx1 = cx - lw / 2, cx + lw / 2
+                hx0 = int(round(cx - lw / 2))
+                hx1 = hx0 + lw
             if h >= 0:
                 lift = 14 if abs(val) == 0 else 4
                 pending.append(((hx0, y0 - lab - lift + 4, hx1, y0 - lift), txt, txt_fill))

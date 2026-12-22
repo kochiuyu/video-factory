@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from contextlib import contextmanager
 
 from pathlib import Path
 from PIL import (
@@ -61,6 +62,7 @@ from slides.canvas import (
     resolve_kicker,
 )
 from slides.staging import _whatis_contrast_stages
+from slides import renderers_core
 from slides.renderers_core import (
     render_big_number,
     render_definition,
@@ -292,40 +294,132 @@ def _big_title_block(draw, primary, secondary, theme, top: int) -> int:
     return top + block
 
 
+def _module_open_floor() -> int:
+    """Agenda floor: stay above the teaching bottom and the live caption chip."""
+    from slides.fit import _caption_metrics
+
+    _size, _lines, safe = _caption_metrics()
+    return min(int(_content_bottom()), max(0, int(safe) - 4))
+
+
+def _agenda_row(draw, item, index: int, main_sz: int, sub_sz: int) -> dict:
+    main, sub = _split_pair(item)
+    label = f"{index:02d}  "
+    indent = 80 + mixed_length(draw, label, main_sz, True)
+    max_w = int(W) - indent - 80
+    main_lines = wrap(draw, main, font_for(main, main_sz, True), max_w, True) or [main]
+    p_lh = int(main_sz * _line_factor(main)) + 4
+    s_lh = int(sub_sz * _line_factor(sub)) if sub else 0
+    sub_lines = wrap(draw, sub, font_for(sub, sub_sz, False), max_w, False) or ([sub] if sub else [])
+    pair_h = p_lh * len(main_lines) + (s_lh * len(sub_lines) if sub else 0)
+    return {
+        "main": main,
+        "sub": sub,
+        "label": label,
+        "indent": indent,
+        "main_lines": main_lines,
+        "sub_lines": sub_lines,
+        "p_lh": p_lh,
+        "s_lh": s_lh,
+        "pair_h": int(pair_h),
+    }
+
+
+def _agenda_needed(rows: list[dict], gap: int, lead: int) -> int:
+    if not rows:
+        return 0
+    return lead + sum(int(row["pair_h"]) for row in rows) + (len(rows) - 1) * (gap + lead)
+
+
 def render_module_open(draw, beat, lesson, code, theme, second=None) -> None:
     title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
     primary, secondary = _split_pair(title)
     kicker = field2(beat, "kicker", code, second) or {"en": "OPEN", "zh": "开场", "zh_hk": "開場"}.get(code, "OPEN")
     draw_mixed(draw, (80, 80), kicker, SCALE["kicker"], theme["gold"], True)
-    top = _big_title_block(draw, primary, secondary, theme, 160)
+    title_end = _big_title_block(draw, primary, secondary, theme, 160)
     items = _agenda_items(beat, code, second)
     dual = any(_split_pair(it)[1] for it in items)
-    room = _content_bottom() - (top + 16)
+    floor = _module_open_floor()
+    room = max(0, floor - title_end)
     per = room // max(1, len(items))
-    main_sz = max(readable_floor("body"), min(40, int(per * (0.42 if dual else 0.62))))
-    sub_sz = max(readable_floor("caption"), int(main_sz * 0.72))
-    for i, item in enumerate(items, start=1):
-        main, sub = _split_pair(item)
-        yy = top + 16
-        label = f"{i:02d}  "
-        indent = 80 + mixed_length(draw, label, main_sz, True)
-        main_lines = wrap(draw, main, font_for(main, main_sz, True), W - indent - 80, True) or [main]
-        draw_mixed(draw, (80, yy), label, main_sz, theme["navy"], True)
-        p_lh = int(main_sz * _line_factor(main)) + 4
-        s_lh = int(sub_sz * _line_factor(sub)) if sub else 0
-        sub_lines = wrap(draw, sub, font_for(sub, sub_sz, False), W - indent - 80, False) or ([sub] if sub else [])
-        pair_h = p_lh * len(main_lines) + (s_lh * len(sub_lines) if sub else 0)
+    body_floor = readable_floor("body")
+    start_sz = max(body_floor, min(40, int(per * (0.42 if dual else 0.62))))
+    chosen = None
+    lead = 16
+    for main_sz in range(start_sz, body_floor - 1, -1):
+        sub_sz = max(readable_floor("caption"), int(main_sz * 0.72))
+        gap = max(10, int(main_sz * 0.45))
+        rows = [_agenda_row(draw, item, i, main_sz, sub_sz) for i, item in enumerate(items, start=1)]
+        if _agenda_needed(rows, gap, lead) <= room:
+            chosen = (main_sz, sub_sz, gap, lead, rows)
+            break
+    if chosen is None:
+        main_sz = body_floor
+        sub_sz = max(readable_floor("caption"), int(main_sz * 0.72))
+        gap = 8
+        lead = 8
+        rows = [_agenda_row(draw, item, i, main_sz, sub_sz) for i, item in enumerate(items, start=1)]
+        if _agenda_needed(rows, gap, lead) > room:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("body", "height", main_sz)
+        chosen = (main_sz, sub_sz, gap, lead, rows)
+    main_sz, sub_sz, gap, lead, rows = chosen
+    top = title_end
+    for row in rows:
+        yy = top + lead
+        pair_h = int(row["pair_h"])
+        if yy + pair_h > floor:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("body", "height", main_sz)
+            break
+        draw_mixed(draw, (80, yy), row["label"], main_sz, theme["navy"], True)
         layout = fitted_pair_layout(
-            main_lines, sub_lines, main_sz, sub_sz if sub else 0, p_lh, s_lh, 0, True,
-            role="body", primary=main, secondary=sub,
+            row["main_lines"], row["sub_lines"], main_sz, sub_sz if row["sub"] else 0,
+            row["p_lh"], row["s_lh"], 0, True,
+            role="body", primary=row["main"], secondary=row["sub"],
         )
-        layout["h"] = int(pair_h)
+        layout["h"] = pair_h
         paint_pair(
-            draw, (indent, yy, W - 80, yy + pair_h), layout,
+            draw, (row["indent"], yy, W - 80, yy + pair_h), layout,
             theme["navy"], theme["muted"], align="left", valign="top",
         )
-        yy += pair_h
-        top = yy + max(10, int(main_sz * 0.45))
+        top = yy + pair_h + gap
+
+
+@contextmanager
+def _portrait_table_label_fit():
+    """Give 9:16 table cells the width short row labels do not need."""
+    if not frame_is_portrait():
+        yield
+        return
+    original = renderers_core._table_label_width
+
+    def fitted(draw, row_labs, rows: int, cols: int) -> int:
+        body_floor = readable_floor("body")
+        need = 0
+        for lab in row_labs:
+            primary, secondary = _split_pair(lab)
+            for token in (primary or "").split() or [primary]:
+                need = max(need, mixed_length(draw, token, body_floor, True) if token else 0)
+            if primary:
+                need = max(need, mixed_length(draw, primary, body_floor, True))
+            if secondary:
+                need = max(need, mixed_length(draw, secondary, readable_floor("caption"), False))
+        max_label = 640 if cols <= 2 else 520
+        # Core keeps a 260/280px label column. On 1080-wide cards that squeezes
+        # claim-floor cell words such as "Association" below their painted width.
+        return int(min(max_label, max(need + 56, 96)))
+
+    renderers_core._table_label_width = fitted
+    try:
+        yield
+    finally:
+        renderers_core._table_label_width = original
+
+
+def render_table_grid_fitted(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    with _portrait_table_label_fit():
+        render_table_grid(draw, beat, code, y, theme, stage=stage, second=second)
 
 
 def _close_next_label(text: str) -> str:
@@ -1293,7 +1387,7 @@ RENDERERS = {
     "module_open": render_module_open,
     "module_close": render_module_close,
     "payoff_matrix": render_payoff_matrix,
-    "table_grid": render_table_grid,
+    "table_grid": render_table_grid_fitted,
     "series": render_series,
     "rank_line": render_rank_line,
     "freq_bars": render_freq_bars,

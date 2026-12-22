@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import threading
 
@@ -111,6 +112,38 @@ def _painted_lesson_source(beat, lesson, code, second) -> dict:
     return payload
 
 
+def _still_picture_fingerprint(beat, lesson) -> dict:
+    """Content hash of the resolved still_image file, or a missing mark.
+
+    Checkout mtimes differ across machines, so the stamp follows picture
+    bytes rather than size or mtime. A missing or unreadable picture stays
+    a missing fingerprint instead of raising, so a stamp can still be computed.
+    """
+    from slides.renderers_special import lesson_yaml, resolve_still_image
+
+    raw = beat.get("image") if isinstance(beat, dict) else None
+    found, _err = resolve_still_image(raw, lesson_yaml(lesson))
+    label = Path(str(raw or "").strip()).name or "missing"
+    if found is None:
+        return {"path": label, "missing": True}
+    try:
+        payload = found.read_bytes()
+    except OSError:
+        return {"path": found.name, "missing": True}
+    return {"path": found.name, "sha256": hashlib.sha256(payload).hexdigest()}
+
+
+def _lesson_still_fingerprints(lesson) -> list:
+    """Resolved still_image fingerprints in beat order. Empty with no still_image."""
+    if not isinstance(lesson, dict):
+        return []
+    found = []
+    for beat in lesson.get("beats") or []:
+        if isinstance(beat, dict) and str(beat.get("visual") or "") == "still_image":
+            found.append(_still_picture_fingerprint(beat, lesson))
+    return found
+
+
 def _theme_pixel_overrides(theme) -> dict:
     """Non-default colour and decoration values.
 
@@ -170,6 +203,12 @@ def lesson_stamp(lesson, theme, code, second, stage_cards) -> str:
     source_payload = _lesson_source_payload(lesson)
     if source_payload:
         payload["source"] = source_payload
+    # YAML hashes the image path string. Join the resolved picture content hash
+    # only when a still_image beat is present, so replacing that file in place
+    # invalidates the slide cache and lessons with no still keep the old digest.
+    stills = _lesson_still_fingerprints(lesson)
+    if stills:
+        payload["stills"] = stills
     return digest_obj(payload)
 
 
@@ -276,6 +315,10 @@ def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_s
     source_payload = _painted_lesson_source(beat, lesson, code, second)
     if source_payload:
         payload["source"] = source_payload
+    # still_image is unstaged, but the beat stamp still has to follow the
+    # picture bytes. Other visuals keep the historical beat digest.
+    if isinstance(beat, dict) and str(beat.get("visual") or "") == "still_image":
+        payload["still"] = _still_picture_fingerprint(beat, lesson)
     return digest_obj(payload)
 
 

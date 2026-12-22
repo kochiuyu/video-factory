@@ -105,9 +105,11 @@ class LandscapeSpecialRegression(unittest.TestCase):
             self.assertEqual(beat.get("visual"), visual)
             for code, second in LANGS:
                 with self.subTest(path=path, beat=beat_id, code=code):
-                    image, _warnings = _paint(beat, lesson, code, second)
+                    image, warnings = _paint(beat, lesson, code, second)
                     try:
                         self.assertEqual(image.size, (1920, 1080), visual)
+                        bad = _fit_warnings(warnings)
+                        self.assertEqual(bad, [], bad)
                     finally:
                         _close(image)
 

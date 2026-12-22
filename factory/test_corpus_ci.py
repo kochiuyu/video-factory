@@ -39,13 +39,10 @@ CAPTION_LANGS = ("en", "zh", "zh_hk")
 COVER_CELLS = (("en", "en"), ("zh", "zh"), ("zh_hk", "zh_hk"), ("en+zh", "en"))
 OVERFLOW_MARKERS = ("overflow:", "collision:")
 
-# T24 currently records a landscape takeaway overflow on main. Parallel
-# lesson/renderer work owns that YAML; this gate covers the rest of LAE-W*.
-LANDSCAPE_WHATIS_SKIP = frozenset({"LAE-W-T24-CONTAIN.yaml"})
-
 WHATIS_FIT_LESSONS = (
     LAE_W / "LAE-W-T01-LAE.yaml",
     LAE_W / "LAE-W-T02-BAND.yaml",
+    LAE_W / "LAE-W-T24-CONTAIN.yaml",
 )
 SERIES_FIT_LESSONS = (
     LESSONS / "STAT" / "STAT-M01-T14-CORR.yaml",
@@ -240,8 +237,9 @@ class LandscapeWhatisAndSeries(unittest.TestCase):
         theme = _theme()
         checked = 0
         failures = []
-        lessons = [path for path in _lae_w_lessons() if path.name not in LANDSCAPE_WHATIS_SKIP]
-        self.assertGreaterEqual(len(lessons), 23, [path.name for path in lessons])
+        lessons = _lae_w_lessons()
+        self.assertGreaterEqual(len(lessons), 24, [path.name for path in lessons])
+        self.assertTrue(any(path.name == "LAE-W-T24-CONTAIN.yaml" for path in lessons))
         for path in lessons:
             lesson = load_lesson(path)
             n = len(lesson["beats"])
@@ -249,7 +247,7 @@ class LandscapeWhatisAndSeries(unittest.TestCase):
                 visual = str(beat.get("visual") or "")
                 if visual not in WHATIS_VISUALS:
                     continue
-                for code, second in CORPUS_PAINT_LANGS:
+                for code, second in PAINT_LANGS:
                     checked += 1
                     size, warnings = _paint_beat(
                         beat, lesson, index, n, code, second, theme,
@@ -285,6 +283,100 @@ class LandscapeWhatisAndSeries(unittest.TestCase):
                     )
         self.assertEqual(checked, 10 * len(CORPUS_PAINT_LANGS))
         self.assertEqual(failures, [])
+
+
+LONG_TAKEAWAY_RULE = {
+    "en": (
+        "Containment is the overall task of keeping the aircraft inside. "
+        "A fence, an awareness function, or a return-to-home setting is not, "
+        "by itself, containment. The glossary wording is about sandbox areas or routes."
+    ),
+    "zh": "Containment 是把飞行器留在范围内的整体任务。围栏、察觉功能或自动返航设置，本身都不是 containment。词汇表的表述针对的是沙盒区域或航线。",
+    "zh_hk": "Containment 係把飛行器留喺範圍內嘅整體任務。圍欄、察覺功能或自動返航設定，本身都唔係 containment。詞彙表嘅表述針對嘅係沙盒區域或航線。",
+}
+
+
+def _long_takeaway_lesson() -> dict:
+    return {
+        "id": "LAE-W-LONG-RULE",
+        "title_en": "What is containment?",
+        "title_zh": "什么是 containment？",
+        "title_zh_hk": "咩係 containment？",
+        "duration_target_s": 12,
+        "beats": [{
+            "id": "rule",
+            "visual": "whatis_takeaway",
+            "seconds": 12,
+            "rule_en": LONG_TAKEAWAY_RULE["en"],
+            "rule_zh": LONG_TAKEAWAY_RULE["zh"],
+            "rule_zh_hk": LONG_TAKEAWAY_RULE["zh_hk"],
+            "en": "Remember the rule.",
+            "zh": "记住这条规则。",
+            "zh_hk": "記住呢條規則。",
+        }],
+    }
+
+
+class LandscapeWhatisTakeawayFit(unittest.TestCase):
+    def _assert_clean(self, lesson, beat, frame, label):
+        theme = _theme()
+        n = len(lesson["beats"])
+        index = lesson["beats"].index(beat) + 1
+        failures = []
+        for code, second in PAINT_LANGS:
+            image = None
+            try:
+                with capture_landscape_fit_warnings() as warnings:
+                    image = render_beat(
+                        beat, lesson, index, n, code, theme, second_lang=second,
+                    )
+                bad = painted_fit_failures(list(warnings)) or _overflow_rows(warnings)
+                if image.size != frame or bad:
+                    failures.append(
+                        f"{label} {code}+{second or '-'} size={image.size} {bad[:3]}"
+                    )
+            finally:
+                _close(image)
+        self.assertEqual(failures, [])
+
+    def test_t24_takeaway_fits_landscape_and_portrait(self):
+        path = LAE_W / "LAE-W-T24-CONTAIN.yaml"
+        lesson = load_lesson(path)
+        beat = next(item for item in lesson["beats"] if item.get("id") == "rule")
+        self.assertEqual(beat.get("visual"), "whatis_takeaway")
+        self._assert_clean(lesson, beat, LANDSCAPE, "T24 landscape")
+        portrait = _portrait_lesson(lesson)
+        portrait_beat = next(item for item in portrait["beats"] if item.get("id") == "rule")
+        self._assert_clean(portrait, portrait_beat, PORTRAIT, "T24 portrait")
+
+    def test_long_takeaway_prose_fits_both_frames(self):
+        lesson = _long_takeaway_lesson()
+        beat = lesson["beats"][0]
+        self._assert_clean(lesson, beat, LANDSCAPE, "long landscape")
+        portrait = _portrait_lesson(lesson)
+        self._assert_clean(portrait, portrait["beats"][0], PORTRAIT, "long portrait")
+
+    def test_t24_png_closes_before_unlink(self):
+        path = LAE_W / "LAE-W-T24-CONTAIN.yaml"
+        lesson = load_lesson(path)
+        beat = next(item for item in lesson["beats"] if item.get("id") == "rule")
+        image = None
+        try:
+            image = render_beat(beat, lesson, 4, len(lesson["beats"]), "en", _theme())
+            self.assertEqual(image.size, LANDSCAPE)
+            with tempfile.TemporaryDirectory() as folder:
+                dest = Path(folder) / "t24-rule.png"
+                image.save(dest)
+                _close(image)
+                image = None
+                self.assertTrue(dest.is_file())
+                with Image.open(dest) as saved:
+                    saved.load()
+                    self.assertEqual(saved.size, LANDSCAPE)
+                dest.unlink()
+                self.assertFalse(dest.exists())
+        finally:
+            _close(image)
 
 
 class PortraitReadyFamilies(unittest.TestCase):

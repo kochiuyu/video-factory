@@ -1190,6 +1190,17 @@ class StillImageStampBytes(unittest.TestCase):
             self.assertEqual(lesson_stamp(lesson, theme, "en", None, True), after)
             self.assertEqual(beat_stamp(beat, "en", None, theme, 0, lesson=lesson), after_beat)
 
+    def test_same_bytes_with_new_mtime_keeps_stamps(self):
+        theme = load_theme("cuhk-navy")
+        with tempfile.TemporaryDirectory(dir=ROOT / "factory" / "fixtures") as tmp:
+            lesson, _yaml_path, image_path = _copy_still_fixture(Path(tmp))
+            beat = lesson["beats"][0]
+            before = lesson_stamp(lesson, theme, "en", None, True)
+            before_beat = beat_stamp(beat, "en", None, theme, 0, lesson=lesson)
+            os.utime(image_path, ns=(1_700_000_000_123_456_789, 1_700_000_000_123_456_789))
+            self.assertEqual(lesson_stamp(lesson, theme, "en", None, True), before)
+            self.assertEqual(beat_stamp(beat, "en", None, theme, 0, lesson=lesson), before_beat)
+
     def test_same_size_rewrite_with_different_bytes_changes_stamps(self):
         theme = load_theme("cuhk-navy")
         with tempfile.TemporaryDirectory(dir=ROOT / "factory" / "fixtures") as tmp:

@@ -7,32 +7,41 @@ import hashlib
 import json
 from pathlib import Path
 
+# Streaming chunk size keeps fingerprinting memory-safe for large clips and WAVs.
+_HASH_CHUNK = 64 * 1024
+
 
 def digest_obj(obj) -> str:
     raw = json.dumps(obj, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:20]
 
 
+def file_sha256(path: Path) -> str:
+    """SHA-256 hex digest of ``path``, read in 64 KiB chunks.
+
+    The handle is closed before this returns.
+    """
+    hasher = hashlib.sha256()
+    with path.open("rb") as handle:
+        while True:
+            chunk = handle.read(_HASH_CHUNK)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
 def file_fingerprint(path: Path) -> dict:
+    """Content-addressed identity: file name, size, and SHA-256 of the bytes.
+
+    Copying a build directory, unzipping an artifact, or restoring a CI cache
+    changes ``mtime_ns`` without changing content, so mtime is not part of the
+    fingerprint. A same-size rewrite still misses because the digest changes.
+    """
     if not path.is_file():
         return {"path": path.name, "missing": True}
     st = path.stat()
-    return {"path": path.name, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
-
-
-def audio_content_fingerprint(path: Path) -> dict:
-    """Size/mtime plus a content hash.
-
-    PCM WAV size depends on duration, not sample values. Loudness mastering
-    can rewrite a padded beat without changing size or the source mtime
-    copied onto it, so clip and concat stamps also hash the bytes.
-    """
-    payload = file_fingerprint(path)
-    if not path.is_file():
-        return payload
-    payload = dict(payload)
-    payload["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()[:20]
-    return payload
+    return {"path": path.name, "size": st.st_size, "sha256": file_sha256(path)}
 
 
 def mark_path(target: Path) -> Path:

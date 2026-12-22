@@ -108,5 +108,7 @@ def stills_for_beat(slide_dir: Path, index: int, beat: dict, plan: list[int]) ->
     out = []
     for st in plan:
         staged = slide_dir / f"{index:02d}_{bid}_s{st}.png"
-        out.append(staged if staged.is_file() else base)
-    return [p for p in out if p.is_file()]
+        if not staged.is_file():
+            return []
+        out.append(staged)
+    return out

@@ -9,7 +9,7 @@ import unicodedata
 from pathlib import Path
 from typing import NamedTuple
 
-from ff import atomic_replace, check_call, concat_escape, probe_duration  # noqa: F401
+from ff import atomic_replace, check_call, concat_escape, probe_duration, video_ok  # noqa: F401
 
 
 def _unlink_quiet(*paths: Path) -> None:
@@ -1672,19 +1672,35 @@ def make_beat_clip(
         _unlink_quiet(concat_path, tmp)
 
 
+def concat_clips_key(clips: list[Path]) -> str:
+    """Stamp payload for a joined movie. Clip order is part of the key."""
+    from cache import digest_obj, file_fingerprint
+
+    return digest_obj({"clips": [file_fingerprint(p) for p in clips], "join": "concat"})
+
+
 def concat_clips(clips: list[Path], out_path: Path) -> Path:
     """Join beat MP4s with stream copy — no second encode."""
+    from cache import stamp_ok, write_mark
+
     if not clips:
         raise ValueError("No beat clips to concatenate")
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    key = concat_clips_key(clips)
+    if stamp_ok(out_path, key) and video_ok(out_path):
+        print(f"concat: reuse {out_path.name}")
+        return out_path
     if len(clips) == 1:
         src = clips[0]
         if src.resolve() == out_path.resolve():
+            write_mark(out_path, key)
             return out_path
         tmp = out_path.with_suffix(".tmp.mp4")
         try:
             shutil.copy2(src, tmp)
-            return atomic_replace(tmp, out_path)
+            written = atomic_replace(tmp, out_path)
+            write_mark(written, key)
+            return written
         finally:
             _unlink_quiet(tmp)
     listing = out_path.with_suffix(".concat.txt")
@@ -1728,6 +1744,8 @@ def concat_clips(clips: list[Path], out_path: Path) -> Path:
                     str(tmp),
                 ]
             )
-        return atomic_replace(tmp, out_path)
+        written = atomic_replace(tmp, out_path)
+        write_mark(written, key)
+        return written
     finally:
         _unlink_quiet(listing, tmp)

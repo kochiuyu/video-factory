@@ -1,0 +1,165 @@
+# P3-NUM-08. Mirrors MathQuiz path multiply / lesson p3-threeproduct.
+# Official titles: "Three digits, zeros and new places" / "三位数、零与新的数位" / "三位數、零與新的數位".
+# 206 × 4 = 824, with a zero in the tens. 364 × 4 = 1456.
+# Together: 213 × 3 = 639; 5 × 305 = 1525.
+# https://github.com/kochiuyu/mathquiz p3-multiply-data.js (id p3-threeproduct, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-08
+title_en: Three digits, zeros and new places
+title_zh: 三位数、零与新的数位
+title_zh_hk: 三位數、零與新的數位
+duration_target_s: 102
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Three digits, zeros and new places
+  title_zh: 三位数、零与新的数位
+  title_zh_hk: 三位數、零與新的數位
+  s1_en: What is 206 times 4?
+  s1_zh: 206乘4是多少？
+  s1_zh_hk: 206乘4係幾多呀？
+
+- id: two-oh-six
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 206
+  b: 4
+  seconds: 18
+  s1_en: 206 times 4. Start with the ones.
+  s1_zh: 206乘4。从个位开始。
+  s1_zh_hk: 206乘4。由個位開始。
+  s2_en: 6 times 4 is 24 ones. Write 4. Carry 2 tens.
+  s2_zh: 6乘4是24个一。写4。进2个十。
+  s2_zh_hk: 6乘4係24個一。寫4。進2個十。
+  s3_en: 0 tens times 4, plus 2 tens, is 2 tens. Write 2. Do not drop the tens place.
+  s3_zh: 0个十乘4，再加2个十，是2个十。写2。不要漏掉十位。
+  s3_zh_hk: 0個十乘4，再加2個十，係2個十。寫2。唔好漏掉十位。
+  s4_en: 2 hundreds times 4 is 8 hundreds. 206 times 4 is 824.
+  s4_zh: 2个百乘4是8个百。206乘4是824。
+  s4_zh_hk: 2個百乘4係8個百。206乘4係824。
+
+- id: three-sixty-four
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 364
+  b: 4
+  seconds: 18
+  s1_en: 364 times 4. The product can have four digits.
+  s1_zh: 364乘4。积可以有四位数。
+  s1_zh_hk: 364乘4。積可以有四位數。
+  s2_en: 4 times 4 is 16. Write 6. Carry 1 ten.
+  s2_zh: 4乘4是16。写6。进1个十。
+  s2_zh_hk: 4乘4係16。寫6。進1個十。
+  s3_en: 6 times 4, plus 1, is 25. Write 5. Carry 2 hundreds.
+  s3_zh: 6乘4再加1是25。写5。进2个百。
+  s3_zh_hk: 6乘4再加1係25。寫5。進2個百。
+  s4_en: 3 times 4, plus 2, is 14. Write 4 hundreds and 1 thousand. The product is 1456.
+  s4_zh: 3乘4再加2是14。写4个百和1个千。积是1456。
+  s4_zh_hk: 3乘4再加2係14。寫4個百同1個千。積係1456。
+
+- id: two-thirteen
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 213
+  b: 3
+  seconds: 16
+  s1_en: What is 213 times 3?
+  s1_zh: 213乘3是多少？
+  s1_zh_hk: 213乘3係幾多呀？
+  s2_en: 3 times 3 is 9. Write 9 in the ones.
+  s2_zh: 3乘3是9。个位写9。
+  s2_zh_hk: 3乘3係9。個位寫9。
+  s3_en: 1 ten times 3 is 3 tens. Write 3.
+  s3_zh: 1个十乘3是3个十。写3。
+  s3_zh_hk: 1個十乘3係3個十。寫3。
+  s4_en: 2 hundreds times 3 is 6 hundreds. 213 times 3 is 639.
+  s4_zh: 2个百乘3是6个百。213乘3是639。
+  s4_zh_hk: 2個百乘3係6個百。213乘3係639。
+
+- id: five-three-oh-five
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 305
+  b: 5
+  seconds: 16
+  s1_en: What is 5 times 305?
+  s1_zh: 5乘305是多少？
+  s1_zh_hk: 5乘305係幾多呀？
+  s2_en: 305 times 5 has the same product. 5 times 5 is 25. Write 5. Carry 2 tens.
+  s2_zh: 305乘5的积相同。5乘5是25。写5。进2个十。
+  s2_zh_hk: 305乘5嘅積相同。5乘5係25。寫5。進2個十。
+  s3_en: 0 tens times 5, plus 2 tens, is 2 tens. Write 2.
+  s3_zh: 0个十乘5，再加2个十，是2个十。写2。
+  s3_zh_hk: 0個十乘5，再加2個十，係2個十。寫2。
+  s4_en: 3 hundreds times 5 is 15 hundreds. Write 5 hundreds and 1 thousand. 5 times 305 is 1525.
+  s4_zh: 3个百乘5是15个百。写5个百和1个千。5乘305是1525。
+  s4_zh_hk: 3個百乘5係15個百。寫5個百同1個千。5乘305係1525。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Keep every place
+  title_zh: 每个数位都留下
+  title_zh_hk: 每個數位都留低
+  step1_en: Multiply 206 by 4
+  step1_zh: 算206乘4
+  step1_zh_hk: 計206乘4
+  step2_en: Keep the tens place
+  step2_zh: 留下十位
+  step2_zh_hk: 留低十位
+  step3_en: Write a four-digit product
+  step3_zh: 写出四位数的积
+  step3_zh_hk: 寫出四位數嘅積
+  s1_en: Write the columns for 206 times 4.
+  s1_zh: 写出206乘4的竖式。
+  s1_zh_hk: 寫出206乘4嘅直式。
+  s2_en: Keep the zero tens. Do not drop that place.
+  s2_zh: 留下0个十。不要漏掉这个数位。
+  s2_zh_hk: 留低0個十。唔好漏掉呢個數位。
+  s3_en: Try 364 times 4. The product can have four digits.
+  s3_zh: 再试364乘4。积可以有四位数。
+  s3_zh_hk: 再試364乘4。積可以有四位數。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Three digits, zeros and new places
+  title_zh: 三位数、零与新的数位
+  title_zh_hk: 三位數、零與新的數位
+  cues:
+  - kind: tiles
+    values: [206, 4, 824]
+  - kind: tiles
+    values: [0, 2, 824]
+  - kind: tiles
+    values: [364, 4, 1456]
+  - kind: tiles
+    values: [213, 3, 639, 305, 5, 1525]
+    split: true
+  s1_en: 206 times 4 is 824.
+  s1_zh: 206乘4是824。
+  s1_zh_hk: 206乘4係824。
+  s2_en: The tens place stays. 0 tens times 4, plus 2 carried tens, is 2 tens.
+  s2_zh: 十位要留下。0个十乘4，再加进位的2个十，是2个十。
+  s2_zh_hk: 十位要留低。0個十乘4，再加進位嘅2個十，係2個十。
+  s3_en: 364 times 4 is 1456. The product has four digits.
+  s3_zh: 364乘4是1456。积有四位数。
+  s3_zh_hk: 364乘4係1456。積有四位數。
+  s4_en: 213 times 3 is 639. 5 times 305 is 1525.
+  s4_zh: 213乘3是639。5乘305是1525。
+  s4_zh_hk: 213乘3係639。5乘305係1525。

@@ -802,7 +802,8 @@ class LessonTakeaway(_Board):
                 return self._cue_place_compare(left, right, larger, latin, cjk)
             return self._cue_pair(left, right, "larger", int(larger), latin, cjk)
         if kind == "tiles":
-            return self._cue_tiles(picture[1], latin)
+            split = len(picture) > 2 and picture[2] == "split"
+            return self._cue_tiles(picture[1], latin, split=split)
         if kind == "pairs":
             return self._cue_pairs(int(picture[1]), int(picture[2]))
         if kind == "groups":
@@ -945,7 +946,7 @@ class LessonTakeaway(_Board):
                 card.add(ring)
                 card.vf_highlight = ring
 
-    def _cue_tiles(self, values, latin: str):
+    def _cue_tiles(self, values, latin: str, split: bool = False):
         tiles = VGroup()
         for value in values:
             num = Text(str(value), font=latin, font_size=48, color=NAVY)
@@ -961,7 +962,16 @@ class LessonTakeaway(_Board):
         # A five-digit chip row needs air between the boxes. Shorter
         # chips, including every P1 and P2 takeaway, keep the old gap.
         wide = len(values) > 1 and any(int(value) >= 10000 for value in values)
-        tiles.arrange(RIGHT, buff=0.36 if wide else 0.08)
+        gap = 0.36 if wide else 0.08
+        # Opt-in only. Two calculations, three chips each, same chip size
+        # as a three-chip row. Earlier six-chip rows stay one line.
+        if split and len(tiles) == 6:
+            top = VGroup(*list(tiles)[:3]).arrange(RIGHT, buff=gap)
+            bottom = VGroup(*list(tiles)[3:]).arrange(RIGHT, buff=gap)
+            stacked = VGroup(top, bottom).arrange(DOWN, buff=0.10)
+            stacked.vf_match_chips = True
+            return stacked
+        tiles.arrange(RIGHT, buff=gap)
         return tiles
 
     def _cue_pair_box(self):
@@ -1364,7 +1374,126 @@ class LessonTakeaway(_Board):
             if abs(delta) > 1e-4:
                 block.shift(UP * delta)
             self._drop_rows_below_title(getattr(self, "_placed_heading", None), rows, grid)
+        self._match_split_chips(rows, grid, lines, latin, cjk)
         return rows
+
+    def _one_line_takeaway(self, text: str, word, latin: str, cjk: str, grid: dict):
+        """One line of the spoken sentence, no smaller than the laid-out line.
+
+        Returns None when that line would be shorter than the sentence already
+        drawn, or when it cannot fit the text column at that size.
+        """
+        sample = word
+        while getattr(sample, "submobjects", None):
+            nxt = next((kid for kid in sample.submobjects if getattr(kid, "text", None)), None)
+            if nxt is None:
+                sample = sample.submobjects[0]
+                continue
+            sample = nxt
+            break
+        line_h = float(getattr(sample, "height", 0) or 0)
+        if line_h <= 0:
+            return None
+        drawn = styled(text, latin, cjk, 48)
+        if float(drawn.height) <= 0:
+            return None
+        drawn.scale(line_h / float(drawn.height))
+        width = float(grid["text_w"])
+        if float(drawn.width) > width:
+            drawn.scale(width / float(drawn.width))
+        # Keep the line close to the sentence already drawn. A smaller line
+        # is only used when the two-line sentence would shrink the chips.
+        if float(drawn.height) < line_h * 0.72:
+            return None
+        return drawn
+
+    def _first_chip_height(self, cue) -> float:
+        """Height of the first numeral chip under a tiles cue, or 0."""
+        stack = [cue]
+        while stack:
+            mob = stack.pop(0)
+            kids = list(getattr(mob, "submobjects", []) or [])
+            if len(kids) == 2 and any(getattr(kid, "text", None) for kid in kids):
+                return float(mob.height)
+            stack[0:0] = kids
+        return 0.0
+
+    def _match_split_chips(self, rows, grid, lines, latin: str, cjk: str) -> None:
+        """Keep an opt-in split chip row at the size of the other tile rows.
+
+        A six-chip line is scaled down to fit its cell. Two lines of three
+        chips are taller, so the ordinary fit shrinks them again. This pass
+        grows those chips back to the other rows, and stops at the cell.
+        Cues that did not opt in are left where the row layout put them.
+        """
+        if not rows or not any(getattr(row[0], "vf_match_chips", False) for row in rows):
+            return
+        others = [
+            self._first_chip_height(row[0])
+            for row in rows
+            if not getattr(row[0], "vf_match_chips", False)
+        ]
+        others = [height for height in others if height > 0]
+        if not others:
+            return
+        target = sorted(others)[len(others) // 2]
+        portrait = bool(grid["portrait"])
+        mid_x = (float(grid["left"]) + float(grid["right"])) / 2.0
+        vis_x = float(grid["vis_left"]) + float(grid["vis_w"]) / 2.0
+        width_cap = (float(grid["right"]) - float(grid["left"])) if portrait else float(grid["vis_w"])
+        for index, row in enumerate(rows):
+            cue, word = row[0], row[1]
+            if not getattr(cue, "vf_match_chips", False):
+                continue
+            current = self._first_chip_height(cue)
+            if current <= 0 or float(cue.height) <= 0:
+                continue
+            scale = target / current
+            if float(cue.width) * scale > width_cap:
+                scale = width_cap / float(cue.width)
+            cell = grid["cells"][index]
+            if portrait:
+                top_limit = float(cell["top"]) - 0.03
+                if index:
+                    top_limit = min(top_limit, float(rows[index - 1].get_bottom()[1]) - 0.05)
+                room = top_limit - float(cell["bottom"]) - float(word.height) - 0.10
+                # Two sentence lines can leave too little room for chips the
+                # same size as the rows above. One line, scaled only to the
+                # text column and not below the current sentence, frees that
+                # room. The words stay the spoken line.
+                if float(cue.height) * scale > room > 0 and index < len(lines):
+                    one = self._one_line_takeaway(str(lines[index]), word, latin, cjk, grid)
+                    if one is not None:
+                        grown = top_limit - float(cell["bottom"]) - float(one.height) - 0.10
+                        if grown > room:
+                            word.become(one)
+                            room = grown
+            else:
+                room = float(cell["top"]) - float(cell["bottom"]) - 0.04
+            if float(cue.height) * scale > room > 0:
+                scale = room / float(cue.height)
+            if scale > 0 and abs(scale - 1.0) > 0.01:
+                cue.scale(scale)
+            if portrait:
+                top_limit = float(cell["top"]) - 0.03
+                if index:
+                    top_limit = min(top_limit, float(rows[index - 1].get_bottom()[1]) - 0.05)
+                cue.move_to([mid_x, top_limit - float(cue.height) / 2.0, 0])
+                word.move_to([
+                    mid_x,
+                    float(cue.get_bottom()[1]) - 0.06 - float(word.height) / 2.0,
+                    0,
+                ])
+                overflow = float(cell["bottom"]) + 0.02 - float(word.get_bottom()[1])
+                if overflow > 0:
+                    cue.shift(UP * overflow)
+                    word.shift(UP * overflow)
+            else:
+                cue.move_to([vis_x, float(cell["cy"]), 0])
+                if float(cue.get_top()[1]) > float(cell["top"]) - 0.02:
+                    cue.shift(DOWN * (float(cue.get_top()[1]) - (float(cell["top"]) - 0.02)))
+                if float(cue.get_bottom()[1]) < float(cell["bottom"]) + 0.02:
+                    cue.shift(UP * ((float(cell["bottom"]) + 0.02) - float(cue.get_bottom()[1])))
 
     def _drop_rows_below_title(self, heading, rows, grid) -> None:
         """Portrait only, and only a cue that opts in with ``vf_title_clearance``.

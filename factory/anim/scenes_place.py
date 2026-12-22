@@ -20,6 +20,7 @@ from manim import (
 from scene_registry import (
     column_calc_plan,
     column_hop_script,
+    column_mul_plan,
     group_columns,
     messy_spots,
 )
@@ -3418,3 +3419,404 @@ class ColumnCalc(_Board):
         self.spend(0)
         self.spend(1, first_row.animate.set_opacity(1))
         self.spend(2, final_row.animate.set_opacity(1))
+
+
+class ColumnMul(ColumnCalc):
+    """Split a two-digit factor, write a column product, swap the factors, or exchange the ones."""
+
+    def construct(self):
+        labels = self.vf_labels
+        mode = str(labels.get("mode") or "column")
+        if mode == "split":
+            self._construct_split(labels)
+            return
+        if mode == "swap":
+            self._construct_swap(labels)
+            return
+        if mode == "ones":
+            self._construct_ones(labels)
+            return
+        self._construct_mul_columns(labels)
+
+    def _eq_row(self, tokens, step, accent=None):
+        accent = accent or set()
+        mobs = []
+        for index, token in enumerate(tokens):
+            color = GREEN if index in accent else NAVY
+            if token in {"=", "+", "×"}:
+                mobs.append(self._operator(token, step, 1.0, color))
+            else:
+                mobs.append(self._glyph(token, step, 1.0, color))
+        row = VGroup(*mobs)
+        row.arrange(RIGHT, buff=step * 0.28)
+        row.vf_mobs = mobs
+        return row
+
+    def _construct_split(self, labels):
+        step = _ordinal_label_height()
+        a = int(labels.get("a") or 0)
+        b = int(labels.get("b") or 0)
+        plan = column_mul_plan(a, b)
+        top = self._eq_row([str(a), "×", str(b)], step)
+        split = self._eq_row(
+            [str(a), "=", str(plan["tens"]), "+", str(plan["ones"])],
+            step,
+            {2, 4},
+        )
+        tens_eq = self._eq_row(
+            [str(b), "×", str(plan["tens"]), "=", str(plan["tens_product"])],
+            step,
+            {4},
+        )
+        ones_eq = self._eq_row(
+            [str(b), "×", str(plan["ones"]), "=", str(plan["ones_product"])],
+            step,
+            {4},
+        )
+        total = self._eq_row(
+            [str(plan["tens_product"]), "+", str(plan["ones_product"]), "=", str(plan["product"])],
+            step,
+            {4},
+        )
+        body = VGroup(top, split, tens_eq, ones_eq, total)
+        body.arrange(DOWN, buff=step * 0.34)
+        title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+        title.next_to(body, UP, buff=0.26)
+        group = VGroup(title, body)
+        self._fit(group)
+        split.set_opacity(0)
+        tens_eq.set_opacity(0)
+        ones_eq.set_opacity(0)
+        total.set_opacity(0)
+        self.add(group)
+        self.vf_title = title
+        self.vf_grid = body
+        self.vf_top = top
+        self.vf_split = split
+        self.vf_tens_eq = tens_eq
+        self.vf_ones_eq = ones_eq
+        self.vf_total_eq = total
+        self.vf_product = total.vf_mobs[-1]
+        self.vf_total = int(plan["product"])
+        self.spend(0)
+        self.spend(1, split.animate.set_opacity(1))
+        self.spend(
+            2,
+            tens_eq.animate.set_opacity(1),
+            ones_eq.animate.set_opacity(1),
+            total.animate.set_opacity(1),
+        )
+
+    def _construct_swap(self, labels):
+        step = _ordinal_label_height()
+        a = int(labels.get("a") or 0)
+        b = int(labels.get("b") or 0)
+        plan = column_mul_plan(a, b)
+        first = self._eq_row(
+            [str(a), "×", str(b), "=", str(plan["product"])],
+            step,
+            {4},
+        )
+        second = self._eq_row(
+            [str(b), "×", str(a), "=", str(plan["product"])],
+            step,
+            {4},
+        )
+        same = self._glyph(str(labels.get("title") or " "), step, 0.92, GREEN)
+        body = VGroup(first, second, same)
+        body.arrange(DOWN, buff=step * 0.42)
+        title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+        title.next_to(body, UP, buff=0.26)
+        group = VGroup(title, body)
+        self._fit(group)
+        second.set_opacity(0)
+        same.set_opacity(0)
+        self.add(group)
+        self.vf_title = title
+        self.vf_grid = body
+        self.vf_first = first
+        self.vf_second = second
+        self.vf_same = same
+        self.vf_product = first.vf_mobs[-1]
+        self.vf_total = int(plan["product"])
+        self.spend(0)
+        self.spend(1, second.animate.set_opacity(1))
+        self.spend(2, same.animate.set_opacity(1))
+
+    def _construct_ones(self, labels):
+        step = _ordinal_label_height()
+        a = int(labels.get("a") or 0)
+        b = int(labels.get("b") or 0)
+        plan = column_mul_plan(a, b)
+        top = self._eq_row([str(a), "×", str(b)], step)
+        ones = self._eq_row(
+            [str(plan["ones"]), "×", str(b), "=", str(plan["ones_product"])],
+            step,
+            {4},
+        )
+        exchange = self._eq_row(
+            [
+                str(plan["ones_product"]),
+                "=",
+                str(plan["ones_tens"]),
+                "×",
+                "10",
+                "+",
+                str(plan["ones_keep"]),
+            ],
+            step,
+            {2, 6},
+        )
+        body = VGroup(top, ones, exchange)
+        body.arrange(DOWN, buff=step * 0.4)
+        title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+        title.next_to(body, UP, buff=0.26)
+        group = VGroup(title, body)
+        self._fit(group)
+        ones.set_opacity(0)
+        exchange.set_opacity(0)
+        self.add(group)
+        self.vf_title = title
+        self.vf_grid = body
+        self.vf_top = top
+        self.vf_ones = ones
+        self.vf_exchange = exchange
+        self.vf_ones_tens = exchange.vf_mobs[2]
+        self.vf_ones_keep = exchange.vf_mobs[6]
+        self.vf_total = int(plan["ones_tens"])
+        self.spend(0)
+        self.spend(1, ones.animate.set_opacity(1))
+        self.spend(2, exchange.animate.set_opacity(1))
+
+    def _construct_mul_columns(self, labels):
+        step = _ordinal_label_height()
+        a = int(labels.get("a") or 0)
+        b = int(labels.get("b") or 0)
+        plan = column_mul_plan(a, b)
+        width = int(plan["width"])
+        places = list(plan["places"])
+        extra = list(plan.get("extra") or [])
+        widest = step * 0.7
+        for text in ("12", "11", "10", "8", *(labels.get("headers") or [])):
+            widest = max(widest, float(self._glyph(text, step, 1.0).width))
+        col = widest + step * 0.8
+        pitch = step * 1.64
+
+        def x_of(place):
+            return ((width - 1) / 2.0 - place) * col
+
+        header_names = list(labels.get("headers") or [])
+        by_place = {}
+        for index, place in enumerate(range(width - 1, -1, -1)):
+            by_place[place] = header_names[index] if index < len(header_names) else " "
+
+        header_y = 0.0
+        carry_y = -pitch
+        top_y = -2 * pitch
+        mul_y = -3 * pitch
+        answer_y = -4 * pitch
+        headers = {}
+        for place in range(width):
+            mob = self._glyph(by_place[place], step, 1.0, self._HEADER)
+            mob.move_to([x_of(place), header_y, 0])
+            headers[place] = mob
+
+        top_digits = {}
+        for place in range(width):
+            if place == 0 or a >= 10 ** place:
+                digit = (a // 10 ** place) % 10
+                mob = self._glyph(str(digit), step, 1.0)
+                mob.move_to([x_of(place), top_y, 0])
+                top_digits[place] = mob
+
+        mul_digit = self._glyph(str(b), step, 1.0)
+        mul_digit.move_to([x_of(0), mul_y, 0])
+        times = self._operator("×", step, 1.0)
+        times.move_to([x_of(width - 1) - widest / 2.0 - float(times.width) / 2.0 - step * 0.5, mul_y, 0])
+
+        answers = {}
+        written = list(plan.get("written") or [])
+        for place, digit in enumerate(written):
+            mob = self._glyph(str(digit), step, 1.0, GREEN)
+            mob.move_to([x_of(place), answer_y, 0])
+            answers[place] = mob
+
+        carries = {}
+        for info in places:
+            if not info["carry"]:
+                continue
+            dest = info["place"] + 1
+            if dest >= width:
+                continue
+            mob = self._glyph(str(info["carry"]), step, 0.78, GOLD)
+            mob.move_to([x_of(dest), carry_y, 0])
+            mob.set_z_index(5)
+            carries[dest] = mob
+
+        rule_y = (mul_y + answer_y) / 2.0
+        rule = Line(
+            [float(times.get_left()[0]) - step * 0.1, rule_y, 0],
+            [x_of(0) + widest / 2.0 + step * 0.22, rule_y, 0],
+            color=NAVY,
+            stroke_width=5,
+        )
+        boxes = {}
+        for info in places:
+            members = []
+            if info["place"] in top_digits:
+                members.append(top_digits[info["place"]])
+            members.append(mul_digit)
+            if info["place"] in answers:
+                members.append(answers[info["place"]])
+            box = SurroundingRectangle(VGroup(*members), color=GOLD, buff=step * 0.07, stroke_width=6)
+            box.set_fill(opacity=0)
+            boxes[info["place"]] = box
+
+        # A leftover carry writes a new leading digit past the places of a.
+        # The last place box stops at that highest place of a, so the finished
+        # highlight is a separate box around every product digit.
+        product_box = None
+        if extra:
+            product_members = list(top_digits.values()) + [mul_digit] + list(answers.values())
+            product_box = SurroundingRectangle(
+                VGroup(*product_members), color=GOLD, buff=step * 0.07, stroke_width=6,
+            )
+            product_box.set_fill(opacity=0)
+
+        bits = (
+            list(headers.values())
+            + list(top_digits.values())
+            + [mul_digit, times, rule]
+            + list(answers.values())
+            + list(carries.values())
+            + list(boxes.values())
+        )
+        if product_box is not None:
+            bits.append(product_box)
+        grid = VGroup(*bits)
+        title = self._glyph(str(labels.get("title") or " "), step, 1.0)
+        title.next_to(grid, UP, buff=0.26)
+        group = VGroup(title, grid)
+        self._fit(group)
+
+        homes = {}
+        for dest, carry in carries.items():
+            home = carry.get_center().copy()
+            homes[dest] = home
+            start_place = dest - 1
+            start = [
+                (x_of(start_place) + float(home[0])) / 2.0,
+                (answer_y + float(home[1])) / 2.0,
+                0,
+            ]
+            # After _fit, recompute from the fitted centres.
+            start = (answers.get(start_place, mul_digit).get_center() + home) / 2.0
+            carry.move_to(start)
+
+        for mob in list(answers.values()) + list(carries.values()):
+            mob.set_opacity(0)
+        for box in boxes.values():
+            box.set_stroke(opacity=0)
+        if product_box is not None:
+            product_box.set_stroke(opacity=0)
+        self.add(group)
+        self.vf_title = title
+        self.vf_grid = grid
+        self.vf_headers = headers
+        self.vf_digits = top_digits
+        self.vf_answers = answers
+        self.vf_carries = carries
+        self.vf_boxes = boxes
+        self.vf_product_box = product_box
+        self.vf_mul = mul_digit
+        self.vf_times = times
+        self.vf_rule = rule
+        self.vf_total = int(plan["product"])
+        self.vf_width = width
+        self.vf_extra = extra
+        self.spend(0)
+
+        prev = None
+        last_place = places[-1]["place"] if places else 0
+        for info in places:
+            place = info["place"]
+            box = boxes[place]
+            moves = []
+            # The last spoken line ends by naming the product. Show the
+            # finished box at the start of that step, and hide the place
+            # box in the same instant, so the product caption never sits
+            # over a box that leaves the new leading digit outside.
+            finishing = place == last_place and product_box is not None
+
+            def highlight(box=box, prev=prev, finishing=finishing, done=product_box):
+                if finishing:
+                    if prev is not None:
+                        prev.set_stroke(opacity=0)
+                    box.set_stroke(opacity=0)
+                    done.set_stroke(opacity=1)
+                    return done.animate.set_stroke(opacity=1)
+                anims = [box.animate.set_stroke(opacity=1)]
+                if prev is not None:
+                    anims.append(prev.animate.set_stroke(opacity=0))
+                return AnimationGroup(*anims)
+
+            moves.append(highlight)
+            answer = answers[place]
+
+            if finishing:
+                # The product sentence can start just after halfway through
+                # this step. Write the last place, the carried digit, and the
+                # new leading digit together in the second move, then hold.
+                # Four equal moves put that write inside the first 41% of the
+                # step, before the product caption.
+                extras = []
+                for extra_place in range(len(places), width):
+                    extra_mob = answers.get(extra_place)
+                    if extra_mob is not None:
+                        extras.append(extra_mob)
+                carry = None
+                home = None
+                if info["carry"] and (place + 1) in carries:
+                    carry = carries[place + 1]
+                    home = homes[place + 1]
+
+                def write_finished(answer=answer, extras=tuple(extras), carry=carry, home=home):
+                    anims = [answer.animate.set_opacity(1)]
+                    if carry is not None:
+                        anims.append(carry.animate.move_to(home).set_opacity(1))
+                    for extra_mob in extras:
+                        anims.append(extra_mob.animate.set_opacity(1))
+                    return AnimationGroup(*anims)
+
+                def hold_finished(done=product_box):
+                    return done.animate.set_stroke(opacity=1)
+
+                moves.append(write_finished)
+                moves.append(hold_finished)
+                moves.append(hold_finished)
+            else:
+                def write(answer=answer):
+                    return answer.animate.set_opacity(1)
+
+                moves.append(write)
+                if info["carry"] and (place + 1) in carries:
+                    carry = carries[place + 1]
+                    home = homes[place + 1]
+
+                    def fly(carry=carry, home=home):
+                        return carry.animate.move_to(home).set_opacity(1)
+
+                    moves.append(fly)
+                if place == last_place:
+                    for extra_place in range(len(places), width):
+                        extra_mob = answers.get(extra_place)
+                        if extra_mob is None:
+                            continue
+
+                        def write_extra(extra_mob=extra_mob):
+                            return extra_mob.animate.set_opacity(1)
+
+                        moves.append(write_extra)
+            self.spend_each(1 + place, moves)
+            prev = product_box if place == last_place and product_box is not None else box
+

@@ -1,0 +1,170 @@
+# P3-NUM-06. Mirrors MathQuiz path multiply / lesson p3-splitproduct.
+# Official titles: "Split into tens and ones" / "分成十和个" / "分成十和個".
+# 32 × 3 = 3 groups of 30 plus 3 groups of 2 = 90 + 6 = 96.
+# 32 × 3 and 3 × 32 have the same product.
+# Together: 21 × 4 = 84; 2 × 42 = 84.
+# https://github.com/kochiuyu/mathquiz p3-multiply-data.js (id p3-splitproduct, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-06
+title_en: Split into tens and ones
+title_zh: 分成十和个
+title_zh_hk: 分成十和個
+duration_target_s: 104
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Split into tens and ones
+  title_zh: 分成十和个
+  title_zh_hk: 分成十和個
+  s1_en: What is 32 times 3?
+  s1_zh: 32乘3是多少？
+  s1_zh_hk: 32乘3係幾多呀？
+
+- id: split-thirty-two
+  visual: animated
+  scene: column_mul
+  mode: split
+  a: 32
+  b: 3
+  seconds: 16
+  s1_en: 32 is 3 tens and 2 ones.
+  s1_zh: 32是3个十和2个一。
+  s1_zh_hk: 32係3個十同2個一。
+  s2_en: Split 32 into 30 and 2.
+  s2_zh: 把32分成30和2。
+  s2_zh_hk: 將32分成30同2。
+  s3_en: 3 groups of 30 make 90. 3 groups of 2 make 6. 90 plus 6 is 96.
+  s3_zh: 3组30是90。3组2是6。90加6是96。
+  s3_zh_hk: 3組30係90。3組2係6。90加6係96。
+
+- id: column-thirty-two
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 32
+  b: 3
+  seconds: 14
+  s1_en: Write 32 times 3 in columns. Start with the ones.
+  s1_zh: 把32乘3写成竖式。从个位开始。
+  s1_zh_hk: 將32乘3寫成直式。由個位開始。
+  s2_en: 2 times 3 is 6. Write 6 in the ones.
+  s2_zh: 2乘3是6。个位写6。
+  s2_zh_hk: 2乘3係6。個位寫6。
+  s3_en: 3 times 3 is 9. The 9 means 9 tens. 32 times 3 is 96.
+  s3_zh: 3乘3是9。9表示9个十。32乘3是96。
+  s3_zh_hk: 3乘3係9。9表示9個十。32乘3係96。
+
+- id: same-product
+  visual: animated
+  scene: column_mul
+  mode: swap
+  a: 32
+  b: 3
+  seconds: 12
+  s1_en: 32 times 3 is 96.
+  s1_zh: 32乘3是96。
+  s1_zh_hk: 32乘3係96。
+  s2_en: 3 times 32 is also 96.
+  s2_zh: 3乘32也是96。
+  s2_zh_hk: 3乘32都係96。
+  s3_en: The two products are the same.
+  s3_zh: 两个积相同。
+  s3_zh_hk: 兩個積相同。
+
+- id: twenty-one
+  visual: animated
+  scene: column_mul
+  mode: split
+  a: 21
+  b: 4
+  seconds: 14
+  s1_en: What is 21 times 4?
+  s1_zh: 21乘4是多少？
+  s1_zh_hk: 21乘4係幾多呀？
+  s2_en: Split 21 into 20 and 1.
+  s2_zh: 把21分成20和1。
+  s2_zh_hk: 將21分成20同1。
+  s3_en: 4 times 20 is 80. 4 times 1 is 4. 80 plus 4 is 84.
+  s3_zh: 4乘20是80。4乘1是4。80加4是84。
+  s3_zh_hk: 4乘20係80。4乘1係4。80加4係84。
+
+- id: two-forty-two
+  visual: animated
+  scene: column_mul
+  mode: split
+  a: 42
+  b: 2
+  seconds: 14
+  s1_en: What is 2 times 42?
+  s1_zh: 2乘42是多少？
+  s1_zh_hk: 2乘42係幾多呀？
+  s2_en: 42 times 2 has the same product. Split 42 into 40 and 2.
+  s2_zh: 42乘2的积相同。把42分成40和2。
+  s2_zh_hk: 42乘2嘅積相同。將42分成40同2。
+  s3_en: 2 times 40 is 80. 2 times 2 is 4. 2 times 42 is 84.
+  s3_zh: 2乘40是80。2乘2是4。2乘42是84。
+  s3_zh_hk: 2乘40係80。2乘2係4。2乘42係84。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Split, then multiply
+  title_zh: 先拆开再乘
+  title_zh_hk: 先拆開再乘
+  step1_en: Split 32 into 30 and 2
+  step1_zh: 把32分成30和2
+  step1_zh_hk: 將32分成30同2
+  step2_en: Multiply each part by 3
+  step2_zh: 每一部分都乘3
+  step2_zh_hk: 每一部分都乘3
+  step3_en: Add 90 and 6
+  step3_zh: 把90和6加起来
+  step3_zh_hk: 將90同6加埋
+  s1_en: Split 32 into 30 and 2.
+  s1_zh: 把32分成30和2。
+  s1_zh_hk: 將32分成30同2。
+  s2_en: Multiply each part by 3.
+  s2_zh: 每一部分都乘3。
+  s2_zh_hk: 每一部分都乘3。
+  s3_en: Add 90 and 6. Say why the 9 belongs in the tens.
+  s3_zh: 把90和6加起来。说说为什么9要写在十位。
+  s3_zh_hk: 將90同6加埋。講下點解9要寫喺十位。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Split into tens and ones
+  title_zh: 分成十和个
+  title_zh_hk: 分成十和個
+  cues:
+  - kind: tiles
+    values: [32, 3, 96]
+  - kind: tiles
+    values: [90, 6, 96]
+  - kind: tiles
+    values: [32, 3, 96]
+  - kind: tiles
+    values: [21, 4, 84, 42, 2]
+  s1_en: 32 times 3 is 3 groups of 30 plus 3 groups of 2.
+  s1_zh: 32乘3是3组30加3组2。
+  s1_zh_hk: 32乘3係3組30加3組2。
+  s2_en: 90 plus 6 is 96. The 9 means 9 tens.
+  s2_zh: 90加6是96。9表示9个十。
+  s2_zh_hk: 90加6係96。9表示9個十。
+  s3_en: 32 times 3 and 3 times 32 have the same product, 96.
+  s3_zh: 32乘3和3乘32的积相同，都是96。
+  s3_zh_hk: 32乘3同3乘32嘅積相同，都係96。
+  s4_en: 21 times 4 is 84. 2 times 42 is 84.
+  s4_zh: 21乘4是84。2乘42是84。
+  s4_zh_hk: 21乘4係84。2乘42係84。

@@ -17,6 +17,7 @@ from scene_registry import (
     takeaway_cue_picture,
     column_calc_plan,
     column_hop_script,
+    column_mul_plan,
     chain_plan,
     scene_spec,
     equal_groups_counts,
@@ -2893,6 +2894,300 @@ class SceneRegistryTest(unittest.TestCase):
                         fw = 8.0 * w / h
                         self.assertGreaterEqual(float(pic.get_left()[0]), -fw / 2 - 0.05)
                         self.assertLessEqual(float(pic.get_right()[0]), fw / 2 + 0.05)
+
+    def test_column_mul_split_carry_zero_and_four_digits(self):
+        """Split, written columns, a zero tens place, and a four-digit product stay readable."""
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.", "s4_en": "Four.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。", "s4_zh": "四。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。", "s4_zh_hk": "四。",
+        }
+
+        def beat(**extra):
+            row = {"visual": "animated", "scene": "column_mul"}
+            row.update(extra)
+            n = step_count(row)
+            for key, value in spoken.items():
+                if int(key[1]) <= n:
+                    row[key] = value
+            return row
+
+        self.assertEqual(column_mul_plan(32, 3)["product"], 96)
+        self.assertEqual(column_mul_plan(28, 4)["product"], 112)
+        self.assertEqual(column_mul_plan(206, 4)["places"][1]["digit"], 0)
+        self.assertEqual(column_mul_plan(364, 4)["product"], 1456)
+        self.assertEqual(scene_problems(beat(mode="column", a=32, b=3)), [])
+        self.assertIn(
+            "column_calc op must be add, sub, pair, or chain.",
+            scene_problems({
+                "visual": "animated", "scene": "column_calc", "op": "mul", "a": 32, "b": 3,
+                "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+                "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            }),
+        )
+
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render(row, w, h, lang="en"):
+            spec = scene_spec(row, lang)
+            scene = _make_scene(spec, [0.3] * step_count(row))
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def inside(scene, w, h, label):
+            fw = 8.0 * w / h
+            fh = 8.0
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            for mob in scene.mobjects:
+                self.assertGreaterEqual(float(mob.get_left()[0]), -fw / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_right()[0]), fw / 2 + 0.05, label)
+                self.assertGreaterEqual(float(mob.get_bottom()[1]), -fh / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_top()[1]), fh / 2 + 0.05, label)
+            if getattr(scene, "vf_title", None) is not None:
+                self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1, label)
+
+        samples = [
+            ("split", beat(mode="split", a=32, b=3)),
+            ("column96", beat(mode="column", a=32, b=3)),
+            ("swap", beat(mode="swap", a=32, b=3)),
+            ("carry", beat(mode="column", a=28, b=4)),
+            ("ones", beat(mode="ones", a=37, b=4)),
+            ("zero", beat(mode="column", a=206, b=4)),
+            ("four", beat(mode="column", a=364, b=4)),
+            ("zh", beat(mode="column", a=206, b=4)),
+        ]
+        for name, row in samples:
+            lang = "zh" if name == "zh" else "en"
+            wide = render(row, 1920, 1080, lang)
+            inside(wide, 1920, 1080, name + " 16:9")
+            tall = render(row, 1080, 1920, lang)
+            inside(tall, 1080, 1920, name + " 9:16")
+            if row.get("mode") != "ones":
+                self.assertEqual(int(wide.vf_total), int(labels_for(row, lang)["product"]), name)
+            else:
+                self.assertEqual(int(wide.vf_total), int(labels_for(row, lang)["ones_tens"]), name)
+
+        carry = render(beat(mode="column", a=28, b=4), 1920, 1080)
+        self.assertEqual(carry.vf_total, 112)
+        self.assertGreaterEqual(len(carry.vf_answers), 3)
+        four = render(beat(mode="column", a=364, b=4), 1920, 1080)
+        self.assertEqual(four.vf_total, 1456)
+        self.assertEqual(len(four.vf_answers), 4)
+        zero = render(beat(mode="column", a=206, b=4), 1080, 1920)
+        self.assertEqual(zero.vf_total, 824)
+        self.assertIn(1, zero.vf_digits)
+
+        def contains(box, mob, slop=0.02):
+            return (
+                float(mob.get_left()[0]) >= float(box.get_left()[0]) - slop
+                and float(mob.get_right()[0]) <= float(box.get_right()[0]) + slop
+                and float(mob.get_bottom()[1]) >= float(box.get_bottom()[1]) - slop
+                and float(mob.get_top()[1]) <= float(box.get_top()[1]) + slop
+            )
+
+        def finished_box(scene):
+            box = getattr(scene, "vf_product_box", None)
+            if box is not None and float(box.get_stroke_opacity()) > 0.8:
+                return box
+            shown_boxes = [
+                item for item in scene.vf_boxes.values()
+                if float(item.get_stroke_opacity()) > 0.8
+            ]
+            self.assertEqual(len(shown_boxes), 1)
+            return shown_boxes[0]
+
+        for product_a, product_b, product in ((364, 4, 1456), (28, 4, 112), (305, 5, 1525), (206, 4, 824)):
+            row = beat(mode="column", a=product_a, b=product_b)
+            for w, h in ((1920, 1080), (1080, 1920)):
+                scene = render(row, w, h)
+                self.assertEqual(scene.vf_total, product)
+                box = finished_box(scene)
+                for place, digit in scene.vf_answers.items():
+                    self.assertGreater(float(digit.get_fill_opacity()), 0.8, (product, place, w, h))
+                    self.assertTrue(contains(box, digit), (product, place, getattr(digit, "text", ""), w, h))
+                # The ones step still marks only that place. Its box must not
+                # already cover the highest digit of the factor.
+                ones = scene.vf_boxes[0]
+                highest = scene.vf_digits[max(scene.vf_digits)]
+                self.assertFalse(contains(ones, highest, slop=-0.02), (product, w, h))
+                if scene.vf_product_box is not None:
+                    for place_box in scene.vf_boxes.values():
+                        self.assertLess(float(place_box.get_stroke_opacity()), 0.1, (product, w, h))
+
+        # The product sentence is spoken during the last step. The finished
+        # box has to be up, and the place box gone, before that step writes
+        # the last digits.
+        row = beat(mode="column", a=364, b=4)
+        spec = scene_spec(row, "en")
+        scene = _make_scene(spec, [0.4] * step_count(row))
+        seen = {}
+        original = scene.spend_each
+
+        def watch(index, moves, original=original, scene=scene, seen=seen):
+            if index == step_count(row) - 1 and moves:
+                first = moves[0]
+                built = first() if callable(first) else first
+                seen["product"] = float(scene.vf_product_box.get_stroke_opacity())
+                seen["places"] = [float(box.get_stroke_opacity()) for box in scene.vf_boxes.values()]
+                moves = [lambda built=built: built, *moves[1:]]
+            return original(index, moves)
+
+        scene.spend_each = watch
+        with tempconfig({
+            "pixel_width": 1920,
+            "pixel_height": 1080,
+            "frame_width": 8.0 * 1920 / 1080,
+            "frame_height": 8.0,
+            "frame_rate": 15,
+            "disable_caching": True,
+            "preview": False,
+            "write_to_movie": False,
+        }):
+            scene.render(preview=False)
+        self.assertGreater(seen.get("product", 0), 0.8)
+        self.assertTrue(seen.get("places"))
+        for opacity in seen["places"]:
+            self.assertLess(opacity, 0.1)
+
+        # 5 × 305 = 1525 names the product earlier in the last step than
+        # 364 × 4. Every product digit has to be fully written before that
+        # sentence, including the new leading 1.
+        row = beat(mode="column", a=305, b=5)
+        spec = scene_spec(row, "en")
+        scene = _make_scene(spec, [8.0] * step_count(row))
+        written = {"plays": 0, "ready": False}
+        original_play = scene.play
+        original_spend = scene.spend_each
+
+        def watch_spend(index, moves, original_spend=original_spend, written=written):
+            written["last"] = index == step_count(row) - 1
+            written["plays"] = 0
+            return original_spend(index, moves)
+
+        def watch_play(*args, original_play=original_play, scene=scene, written=written, **kwargs):
+            result = original_play(*args, **kwargs)
+            if written.get("last"):
+                written["plays"] += 1
+                if written["plays"] == 2:
+                    written["ready"] = all(
+                        float(digit.get_fill_opacity()) > 0.8
+                        for digit in scene.vf_answers.values()
+                    )
+                    written["box"] = float(scene.vf_product_box.get_stroke_opacity())
+                    written["places"] = [
+                        float(box.get_stroke_opacity()) for box in scene.vf_boxes.values()
+                    ]
+            return result
+
+        scene.spend_each = watch_spend
+        scene.play = watch_play
+        with tempconfig({
+            "pixel_width": 1920,
+            "pixel_height": 1080,
+            "frame_width": 8.0 * 1920 / 1080,
+            "frame_height": 8.0,
+            "frame_rate": 15,
+            "disable_caching": True,
+            "preview": False,
+            "write_to_movie": False,
+        }):
+            scene.render(preview=False)
+        self.assertTrue(written.get("ready"))
+        self.assertGreater(written.get("box", 0), 0.8)
+        for opacity in written.get("places") or []:
+            self.assertLess(opacity, 0.1)
+
+    def test_p3_multiply_takeaway_chips_keep_one_size(self):
+        """P3-NUM-08's last takeaway row keeps the same chip size as the rows above."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+        lesson = load_lesson(P3 / "P3-NUM-08.yaml")
+        takeaway = next(item for item in lesson["beats"] if item["id"] == "takeaway")
+        self.assertEqual(
+            takeaway_cue_picture(takeaway["cues"][-1]),
+            ("tiles", (213, 3, 639, 305, 5, 1525), "split"),
+        )
+
+        def chips_of(cue):
+            found = []
+
+            def walk(mob):
+                kids = list(getattr(mob, "submobjects", []) or [])
+                texts = [getattr(kid, "text", None) for kid in kids]
+                if any(text for text in texts) and len(kids) == 2:
+                    found.append(mob)
+                    return
+                for kid in kids:
+                    walk(kid)
+
+            walk(cue)
+            return found
+
+        for lang in ("en", "zh", "zh_hk"):
+            spec = scene_spec(takeaway, lang)
+            for w, h in ((1920, 1080), (1080, 1920)):
+                scene = _make_scene(spec, [0.3] * step_count(takeaway))
+                with tempconfig({
+                    "pixel_width": w,
+                    "pixel_height": h,
+                    "frame_width": 8.0 * w / h,
+                    "frame_height": 8.0,
+                    "frame_rate": 15,
+                    "disable_caching": True,
+                    "preview": False,
+                    "write_to_movie": False,
+                }):
+                    scene.render(preview=False)
+                rows = [row[0] for row in scene.vf_takeaway_rows]
+                heights = []
+                for cue in rows:
+                    chips = chips_of(cue)
+                    self.assertTrue(chips, lang)
+                    heights.append(min(float(chip.height) for chip in chips))
+                last = chips_of(rows[-1])
+                self.assertEqual(len(last), 6, lang)
+                labels = []
+                for chip in last:
+                    labels.extend(getattr(kid, "text", "") for kid in chip.submobjects if getattr(kid, "text", ""))
+                self.assertEqual(labels, ["213", "3", "639", "305", "5", "1525"], lang)
+                # Two rows of three, one calculation on each line.
+                self.assertGreater(float(last[0].get_center()[1]), float(last[3].get_center()[1]) + 0.05, lang)
+                self.assertAlmostEqual(float(last[0].get_center()[1]), float(last[2].get_center()[1]), places=2)
+                self.assertAlmostEqual(float(last[3].get_center()[1]), float(last[5].get_center()[1]), places=2)
+                above = min(heights[:-1])
+                self.assertGreaterEqual(heights[-1], above * 0.92, (lang, w, h, heights))
+                self.assertLessEqual(heights[-1], max(heights[:-1]) * 1.05, (lang, w, h, heights))
+                prev_bottom = float(scene.vf_takeaway_rows[2].get_bottom()[1])
+                self.assertGreater(prev_bottom, float(rows[-1].get_top()[1]) + 0.02, (lang, w, h))
+                if h > w:
+                    word = scene.vf_takeaway_rows[3][1]
+                    self.assertGreater(float(rows[-1].get_bottom()[1]), float(word.get_top()[1]) + 0.02, (lang, w, h))
 
     def test_five_digit_polish_lines_up_compares_and_chips(self):
         """Compare icons, heading rows, Chinese places, and numeral chips."""

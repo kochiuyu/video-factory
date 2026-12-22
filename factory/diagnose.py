@@ -13,7 +13,30 @@ from PIL import Image, ImageDraw, ImageFont
 from catalog import out_root
 from glyphs import char_ok, face_paths, scan_lesson
 from paths import bundled_cjk, bundled_latin, caption_font_name, cjk_regular, extra_cjk, fonts_dir, latin_regular
-from validate import load_lesson
+from validate import collect_yaml_targets, load_lesson
+
+LESSONS = Path(__file__).resolve().parents[1] / "lessons"
+
+
+def lesson_yaml_paths(lessons: Path | None = None) -> list[Path]:
+    """Lesson YAML files under ``lessons/``, walked like validate directory targets."""
+    root = LESSONS if lessons is None else Path(lessons)
+    return [path for kind, path in collect_yaml_targets([root]) if kind == "file"]
+
+
+def write_probe(dest: Path, latin: str, cjk: str) -> Path:
+    """Paint the CJK probe PNG and close the image after save."""
+    img = Image.new("RGB", (960, 280), (247, 244, 238))
+    try:
+        draw = ImageDraw.Draw(img)
+        if latin:
+            draw.text((40, 40), "Incentives  Ag", font=ImageFont.truetype(latin, 48), fill=(11, 31, 58))
+        draw.text((40, 140), "激励，沉没。機會？", font=ImageFont.truetype(cjk, 48), fill=(11, 31, 58))
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        img.save(dest)
+    finally:
+        img.close()
+    return dest
 
 
 def main() -> None:
@@ -30,14 +53,7 @@ def main() -> None:
     if not cjk:
         print("FAIL: no CJK font.")
         raise SystemExit(2)
-    img = Image.new("RGB", (960, 280), (247, 244, 238))
-    draw = ImageDraw.Draw(img)
-    if latin:
-        draw.text((40, 40), "Incentives  Ag", font=ImageFont.truetype(latin, 48), fill=(11, 31, 58))
-    draw.text((40, 140), "激励，沉没。機會？", font=ImageFont.truetype(cjk, 48), fill=(11, 31, 58))
-    out = out_root() / "cjk_probe.png"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out)
+    out = write_probe(out_root() / "cjk_probe.png", latin, cjk)
     print("probe   :", out)
     print("Open that PNG. Top line English, bottom line Chinese.")
     sample = "Ag / 激励，沉没。機會？！：；、《》「」"
@@ -46,8 +62,7 @@ def main() -> None:
         print("FAIL glyphs:", " ".join(f"{ch!r}" for ch in bad))
     else:
         print("glyphs  : mixed Latin/CJK sample ok after sanitize")
-    lessons = Path(__file__).resolve().parents[1] / "lessons"
-    for path in sorted(lessons.glob("*.yaml")):
+    for path in lesson_yaml_paths():
         try:
             hits = scan_lesson(load_lesson(path))
         except Exception as exc:

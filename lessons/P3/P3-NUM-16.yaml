@@ -1,0 +1,222 @@
+# P3-NUM-16. Mirrors MathQuiz path division / lesson p3-divisionstories.
+# Official titles: "What happens to the leftovers?" / "剩余物件怎样处理？" / "剩餘物件怎樣處理？".
+# 125 counters packed 4 per bag → 31 full bags and 1 left. If every counter must be carried → 32 bags.
+# Together: 137 shared among 6 → 22 each, 5 left; 125 packed 4 per bag → 31 full bags, 1 left.
+# https://github.com/kochiuyu/mathquiz p3-division-data.js (id p3-divisionstories, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-16
+title_en: What happens to the leftovers?
+title_zh: 剩余物件怎样处理？
+title_zh_hk: 剩餘物件怎樣處理？
+duration_target_s: 118
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: What happens to the leftovers?
+  title_zh: 剩余物件怎样处理？
+  title_zh_hk: 剩餘物件怎樣處理？
+  s1_en: 125 counters, 4 in each bag. What about the leftovers?
+  s1_zh: 125个圆片，每袋装4个。剩下的怎么办？
+  s1_zh_hk: 125個圓片，每袋裝4個。剩低嘅點算呀？
+
+- id: pack-125
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 125
+  b: 4
+  seconds: 16
+  s1_en: Pack 125 counters, 4 in each bag. 1 hundred is not enough.
+  s1_zh: 125个圆片，每袋装4个。1个百不够分。
+  s1_zh_hk: 125個圓片，每袋裝4個。1個百唔夠分。
+  s2_en: 12 tens divided by 4 is 3. Write 3.
+  s2_zh: 12个十除以4是3。写3。
+  s2_zh_hk: 12個十除以4係3。寫3。
+  s3_en: 5 ones divided by 4 is 1 remainder 1. 125 divided by 4 is 31 remainder 1.
+  s3_zh: 5个一除以4是1余1。125除以4是31余1。
+  s3_zh_hk: 5個一除以4係1餘1。125除以4係31餘1。
+
+- id: full-bags
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Full bags
+  kicker_zh: 装满的袋
+  kicker_zh_hk: 裝滿嘅袋
+  title_en: Count only full bags
+  title_zh: 只数装满的袋
+  title_zh_hk: 只數裝滿嘅袋
+  step1_en: 31 full bags
+  step1_zh: 31袋装满
+  step1_zh_hk: 31袋裝滿
+  step2_en: 1 counter left
+  step2_zh: 剩下1个圆片
+  step2_zh_hk: 剩低1個圓片
+  step3_en: The leftover is not a full bag
+  step3_zh: 剩下的不算装满的一袋
+  step3_zh_hk: 剩低嘅唔算裝滿嘅一袋
+  s1_en: 31 bags are full. Each full bag holds 4 counters.
+  s1_zh: 装满了31袋。每袋装满有4个。
+  s1_zh_hk: 裝滿咗31袋。每袋裝滿有4個。
+  s2_en: 1 counter is left. It cannot fill another bag.
+  s2_zh: 剩下1个。这1个装不满另一袋。
+  s2_zh_hk: 剩低1個。呢1個裝唔滿另一袋。
+  s3_en: If we ask for full bags, the answer is 31 bags and 1 left.
+  s3_zh: 如果问装满的袋数，答案是31袋，剩下1个。
+  s3_zh_hk: 如果問裝滿嘅袋數，答案係31袋，剩低1個。
+
+- id: carry-all
+  visual: steps
+  layout: rows
+  seconds: 14
+  kicker_en: Carry all
+  kicker_zh: 全部带走
+  kicker_zh_hk: 全部帶走
+  title_en: Every counter needs a bag
+  title_zh: 每个圆片都要装袋
+  title_zh_hk: 每個圓片都要裝袋
+  step1_en: 31 full bags hold 124
+  step1_zh: 31袋装满，共124个
+  step1_zh_hk: 31袋裝滿，共124個
+  step2_en: 1 counter still needs a bag
+  step2_zh: 剩下1个也要装袋
+  step2_zh_hk: 剩低1個都要裝袋
+  step3_en: 32 bags, last bag not full
+  step3_zh: 要32袋，最后一袋未满
+  step3_zh_hk: 要32袋，最後一袋未滿
+  s1_en: Now every counter must be carried in a bag.
+  s1_zh: 现在每个圆片都要装进袋里带走。
+  s1_zh_hk: 而家每個圓片都要裝入袋帶走。
+  s2_en: 31 full bags hold 124. 1 counter is still left.
+  s2_zh: 31袋装满，共124个。还剩1个。
+  s2_zh_hk: 31袋裝滿，共124個。仲剩1個。
+  s3_en: That leftover needs one more bag. We need 32 bags. The last bag is not full.
+  s3_zh: 剩下的1个要再加一袋。一共要32袋。最后一袋没有装满。
+  s3_zh_hk: 剩低嗰1個要再加一袋。一共要32袋。最後一袋未裝滿。
+
+- id: same-division
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Remember
+  kicker_zh: 记住
+  kicker_zh_hk: 記住
+  title_en: The question changes the answer
+  title_zh: 问题不同，答案不同
+  title_zh_hk: 問題唔同，答案就唔同
+  step1_en: "Share: say each share and leftovers"
+  step1_zh: 平分：说每人所得和剩下的
+  step1_zh_hk: 平分：講每人所得同剩低嘅
+  step2_en: "Full packs: count only full packs"
+  step2_zh: 装满：只数装满的包
+  step2_zh_hk: 裝滿：只數裝滿嘅包
+  step3_en: "Carry all: add one bag if needed"
+  step3_zh: 全部带走：有剩余就多一袋
+  step3_zh_hk: 全部帶走：有剩餘就多一袋
+  s1_en: The division 125 divided by 4 stays the same.
+  s1_zh: 125除以4这个算式不变。
+  s1_zh_hk: 125除以4呢條算式冇變。
+  s2_en: Full bags stop at 31. Carrying every counter needs 32 bags.
+  s2_zh: 问装满的袋，停在31袋。要带走全部，就要32袋。
+  s2_zh_hk: 問裝滿嘅袋，停喺31袋。要帶走全部，就要32袋。
+  s3_en: "Always say the unit: bags, counters, or children."
+  s3_zh: 解释时要写单位：袋、圆片或小朋友。
+  s3_zh_hk: 解釋時要寫單位：袋、圓片或者小朋友。
+
+- id: share-137
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 137
+  b: 6
+  seconds: 16
+  s1_en: 137 counters shared among 6 children. 1 hundred is not enough.
+  s1_zh: 137个圆片平分给6个小朋友。1个百不够分。
+  s1_zh_hk: 137個圓片平分俾6個小朋友。1個百唔夠分。
+  s2_en: 13 tens divided by 6 is 2. 1 ten is left. Write 2.
+  s2_zh: 13个十除以6是2。剩1个十。写2。
+  s2_zh_hk: 13個十除以6係2。剩1個十。寫2。
+  s3_en: 17 ones divided by 6 is 2 remainder 5. Each child gets 22. 5 counters are left.
+  s3_zh: 17个一除以6是2余5。每人22个。剩下5个。
+  s3_zh_hk: 17個一除以6係2餘5。每人22個。剩低5個。
+
+- id: pack-again
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 125
+  b: 4
+  seconds: 14
+  s1_en: 125 counters packed 4 per bag. How many full bags, and how many left?
+  s1_zh: 125个圆片，每袋装4个。有多少袋装满？剩下多少个？
+  s1_zh_hk: 125個圓片，每袋裝4個。有幾多袋裝滿？剩低幾多個呀？
+  s2_en: 12 tens divided by 4 is 3. Write 3.
+  s2_zh: 12个十除以4是3。写3。
+  s2_zh_hk: 12個十除以4係3。寫3。
+  s3_en: 5 ones divided by 4 is 1 remainder 1. 31 full bags, and 1 counter left.
+  s3_zh: 5个一除以4是1余1。31袋装满，剩下1个。
+  s3_zh_hk: 5個一除以4係1餘1。31袋裝滿，剩低1個。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Tell three leftover stories
+  title_zh: 讲三个剩余的故事
+  title_zh_hk: 講三個剩餘嘅故事
+  step1_en: Share, and name the leftovers
+  step1_zh: 平分，并说出剩下的
+  step1_zh_hk: 平分，並講出剩低嘅
+  step2_en: Count only the full bags
+  step2_zh: 只数装满的袋
+  step2_zh_hk: 只數裝滿嘅袋
+  step3_en: Carry every counter
+  step3_zh: 每个圆片都要带走
+  step3_zh_hk: 每個圓片都要帶走
+  s1_en: Use the same numbers for three stories.
+  s1_zh: 用同一组数字讲三个故事。
+  s1_zh_hk: 用同一組數字講三個故事。
+  s2_en: Draw each answer. Label what the quotient counts.
+  s2_zh: 画出每个答案。标明商在数什么。
+  s2_zh_hk: 畫出每個答案。標明商喺數咩。
+  s3_en: Label what the remainder counts, and write the unit.
+  s3_zh: 标明余数在数什么，并写上单位。
+  s3_zh_hk: 標明餘數喺數咩，並寫上單位。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: What happens to the leftovers?
+  title_zh: 剩余物件怎样处理？
+  title_zh_hk: 剩餘物件怎樣處理？
+  cues:
+  - kind: tiles
+    values: [125, 4, 31, 1]
+  - kind: tiles
+    values: [31, 1, 32]
+  - kind: tiles
+    values: [137, 6, 22, 5]
+  - kind: tiles
+    values: [125, 4, 31, 1]
+  s1_en: 125 counters packed 4 per bag make 31 full bags and 1 left.
+  s1_zh: 125个圆片每袋装4个，装满31袋，剩下1个。
+  s1_zh_hk: 125個圓片每袋裝4個，裝滿31袋，剩低1個。
+  s2_en: If every counter must be carried, we need 32 bags. The last bag is not full.
+  s2_zh: 如果每个圆片都要带走，就要32袋。最后一袋没有装满。
+  s2_zh_hk: 如果每個圓片都要帶走，就要32袋。最後一袋未裝滿。
+  s3_en: 137 shared among 6 is 22 each, and 5 left.
+  s3_zh: 137平分给6人，每人22个，剩下5个。
+  s3_zh_hk: 137平分俾6人，每人22個，剩低5個。
+  s4_en: 125 packed 4 per bag is 31 full bags and 1 left. The question decides the answer.
+  s4_zh: 125个圆片每袋装4个，装满31袋，剩下1个。问题决定答案。
+  s4_zh_hk: 125個圓片每袋裝4個，裝滿31袋，剩低1個。問題決定答案。

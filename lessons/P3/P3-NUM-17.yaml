@@ -1,0 +1,231 @@
+# P3-NUM-17. Mirrors MathQuiz path division / lesson p3-estimatedivision.
+# Official titles: "Estimate after exact division" / "准确除法后学估算" / "準確除法後學估算".
+# 248 ÷ 5 estimated by 250 ÷ 5 = 50. Exact 49 remainder 3.
+# Together: 398 ÷ 4 via 400 ÷ 4 → 100; 183 ÷ 6 via 180 ÷ 6 → 30.
+# https://github.com/kochiuyu/mathquiz p3-division-data.js (id p3-estimatedivision, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-17
+title_en: Estimate after exact division
+title_zh: 准确除法后学估算
+title_zh_hk: 準確除法後學估算
+duration_target_s: 132
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Estimate after exact division
+  title_zh: 准确除法后学估算
+  title_zh_hk: 準確除法後學估算
+  s1_en: What is 248 divided by 5? First we estimate.
+  s1_zh: 248除以5是多少？我们先估计。
+  s1_zh_hk: 248除以5係幾多呀？我哋先估計。
+
+- id: near-250
+  visual: animated
+  scene: number_blocks
+  mode: compare
+  a: 248
+  b: 250
+  symbol: true
+  seconds: 12
+  s1_en: 248 is close to 250.
+  s1_zh: 248接近250。
+  s1_zh_hk: 248接近250。
+  s2_en: 248 is less than 250.
+  s2_zh: 248小于250。
+  s2_zh_hk: 248細過250。
+  s3_en: So we can estimate 248 divided by 5 with 250 divided by 5.
+  s3_zh: 所以248除以5可以用250除以5来估计。
+  s3_zh_hk: 所以248除以5可以用250除以5嚟估計。
+
+- id: estimate-fifty
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 250
+  b: 5
+  seconds: 14
+  s1_en: Estimate with 250 divided by 5. 2 hundreds is not enough.
+  s1_zh: 用250除以5来估计。2个百不够分。
+  s1_zh_hk: 用250除以5嚟估計。2個百唔夠分。
+  s2_en: 25 tens divided by 5 is 5. Write 5.
+  s2_zh: 25个十除以5是5。写5。
+  s2_zh_hk: 25個十除以5係5。寫5。
+  s3_en: 0 ones divided by 5 is 0. 250 divided by 5 is 50.
+  s3_zh: 0个一除以5是0。250除以5是50。
+  s3_zh_hk: 0個一除以5係0。250除以5係50。
+
+- id: exact-248
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 248
+  b: 5
+  seconds: 16
+  s1_en: Now the exact division. 248 divided by 5. 2 hundreds is not enough.
+  s1_zh: 现在算准确的除法。248除以5。2个百不够分。
+  s1_zh_hk: 而家計準確嘅除法。248除以5。2個百唔夠分。
+  s2_en: 24 tens divided by 5 is 4. 4 tens are left. Write 4.
+  s2_zh: 24个十除以5是4。剩4个十。写4。
+  s2_zh_hk: 24個十除以5係4。剩4個十。寫4。
+  s3_en: 48 ones divided by 5 is 9 remainder 3. 248 divided by 5 is 49 remainder 3.
+  s3_zh: 48个一除以5是9余3。248除以5是49余3。
+  s3_zh_hk: 48個一除以5係9餘3。248除以5係49餘3。
+
+- id: compare-estimate
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Compare
+  kicker_zh: 比较
+  kicker_zh_hk: 比較
+  title_en: Close, but not the exact answer
+  title_zh: 接近，但不是准确答案
+  title_zh_hk: 接近，但唔係準確答案
+  step1_en: Estimate 50
+  step1_zh: 估计50
+  step1_zh_hk: 估計50
+  step2_en: Exact 49 remainder 3
+  step2_zh: 准确49余3
+  step2_zh_hk: 準確49餘3
+  step3_en: 50 is close to 49
+  step3_zh: 50接近49
+  step3_zh_hk: 50接近49
+  s1_en: The estimate is 50. The exact result is 49 remainder 3.
+  s1_zh: 估计是50。准确结果是49余3。
+  s1_zh_hk: 估計係50。準確結果係49餘3。
+  s2_en: 50 is close to 49 remainder 3.
+  s2_zh: 50接近49余3。
+  s2_zh_hk: 50接近49餘3。
+  s3_en: The estimate is not the exact quotient and remainder.
+  s3_zh: 估计不是准确的商和余数。
+  s3_zh_hk: 估計唔係準確嘅商同餘數。
+
+- id: keep-estimate
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Remember
+  kicker_zh: 记住
+  kicker_zh_hk: 記住
+  title_en: Keep your own estimate
+  title_zh: 留下自己的估计
+  title_zh_hk: 留低自己嘅估計
+  step1_en: Write your estimate and why
+  step1_zh: 写下估计和理由
+  step1_zh_hk: 寫低估計同理由
+  step2_en: Then calculate the exact answer
+  step2_zh: 再算准确答案
+  step2_zh_hk: 再計準確答案
+  step3_en: Do not change the first guess
+  step3_zh: 看到结果后不要改原估计
+  step3_zh_hk: 睇到結果之後唔好改原本估計
+  s1_en: Keep your own estimate and reason first.
+  s1_zh: 先留下自己的估计和理由。
+  s1_zh_hk: 先留低自己嘅估計同理由。
+  s2_en: Then calculate on paper and compare.
+  s2_zh: 再在纸上计算，然后比较。
+  s2_zh_hk: 再喺紙上計算，然後比較。
+  s3_en: Several sensible estimates may work. Do not change the first guess after you see the result.
+  s3_zh: 合理的估计可以有几个。看到结果后，不要改原来的估计。
+  s3_zh_hk: 合理嘅估計可以有幾個。睇到結果之後，唔好改原本嘅估計。
+
+- id: three-ninety-eight
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 400
+  b: 4
+  seconds: 18
+  s1_en: Estimate 398 divided by 4 with 400 divided by 4. What is 400 divided by 4?
+  s1_zh: 用400除以4估计398除以4。400除以4是多少？
+  s1_zh_hk: 用400除以4估計398除以4。400除以4係幾多呀？
+  s2_en: 4 hundreds divided by 4 is 1. Write 1.
+  s2_zh: 4个百除以4是1。写1。
+  s2_zh_hk: 4個百除以4係1。寫1。
+  s3_en: 0 tens divided by 4 is 0. Write 0 in the tens.
+  s3_zh: 0个十除以4是0。十位写0。
+  s3_zh_hk: 0個十除以4係0。十位寫0。
+  s4_en: 0 ones divided by 4 is 0. 400 divided by 4 is 100. A good estimate for 398 divided by 4 is about 100.
+  s4_zh: 0个一除以4是0。400除以4是100。398除以4可以估计大约100。
+  s4_zh_hk: 0個一除以4係0。400除以4係100。398除以4可以估計大約100。
+
+- id: one-eighty-three
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 180
+  b: 6
+  seconds: 14
+  s1_en: Estimate 183 divided by 6 with 180 divided by 6. What is 180 divided by 6?
+  s1_zh: 用180除以6估计183除以6。180除以6是多少？
+  s1_zh_hk: 用180除以6估計183除以6。180除以6係幾多呀？
+  s2_en: 18 tens divided by 6 is 3. Write 3.
+  s2_zh: 18个十除以6是3。写3。
+  s2_zh_hk: 18個十除以6係3。寫3。
+  s3_en: 0 ones divided by 6 is 0. 180 divided by 6 is 30. The suggested estimate is 30.
+  s3_zh: 0个一除以6是0。180除以6是30。建议的估计是30。
+  s3_zh_hk: 0個一除以6係0。180除以6係30。建議嘅估計係30。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Estimate, then divide exactly
+  title_zh: 先估计，再准确除
+  title_zh_hk: 先估計，再準確除
+  step1_en: Choose a nearby dividend
+  step1_zh: 选一个接近的被除数
+  step1_zh_hk: 揀一個接近嘅被除數
+  step2_en: Write the exact column
+  step2_zh: 写出准确的竖式
+  step2_zh_hk: 寫出準確嘅直式
+  step3_en: Say how close the estimate was
+  step3_zh: 说说估计有多接近
+  step3_zh_hk: 講下估計有幾接近
+  s1_en: Choose a new division. Pick a nearby dividend that is easy to divide.
+  s1_zh: 选一道新的除法。找一个接近、又容易除的被除数。
+  s1_zh_hk: 揀一道新嘅除法。搵一個接近、又容易除嘅被除數。
+  s2_en: Write the exact column and check it.
+  s2_zh: 写出准确的竖式，并验算。
+  s2_zh_hk: 寫出準確嘅直式，並驗算。
+  s3_en: Say how close your estimate was. Keep the first guess.
+  s3_zh: 说说估计有多接近。留下第一次的估计。
+  s3_zh_hk: 講下估計有幾接近。留低第一次嘅估計。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Estimate after exact division
+  title_zh: 准确除法后学估算
+  title_zh_hk: 準確除法後學估算
+  cues:
+  - kind: tiles
+    values: [248, 250, 50]
+  - kind: tiles
+    values: [248, 5, 49, 3]
+  - kind: tiles
+    values: [398, 400, 100]
+  - kind: tiles
+    values: [183, 180, 30]
+  s1_en: 248 divided by 5 is about 50, because 250 divided by 5 is 50.
+  s1_zh: 248除以5大约是50，因为250除以5是50。
+  s1_zh_hk: 248除以5大約係50，因為250除以5係50。
+  s2_en: The exact result is 49 remainder 3. The estimate is close, but not exact.
+  s2_zh: 准确结果是49余3。估计接近，但不是准确答案。
+  s2_zh_hk: 準確結果係49餘3。估計接近，但唔係準確答案。
+  s3_en: 398 divided by 4 is about 100, because 400 divided by 4 is 100.
+  s3_zh: 398除以4大约是100，因为400除以4是100。
+  s3_zh_hk: 398除以4大約係100，因為400除以4係100。
+  s4_en: 183 divided by 6 is about 30, because 180 divided by 6 is 30.
+  s4_zh: 183除以6大约是30，因为180除以6是30。
+  s4_zh_hk: 183除以6大約係30，因為180除以6係30。

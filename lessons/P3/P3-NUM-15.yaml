@@ -1,0 +1,225 @@
+# P3-NUM-15. Mirrors MathQuiz path division / lesson p3-divisionchain.
+# Official titles: "Divide from left to right" / "从左至右连除" / "從左至右連除".
+# 24 ÷ 6 ÷ 2 → 4, then 2. First 6 ÷ 2 = 3, then 24 ÷ 3 = 8 is a different question.
+# Together: 96 ÷ 4 ÷ 2 → 24, 12; 72 ÷ 3 ÷ 4 → 24, 6.
+# https://github.com/kochiuyu/mathquiz p3-division-data.js (id p3-divisionchain, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-15
+title_en: Divide from left to right
+title_zh: 从左至右连除
+title_zh_hk: 從左至右連除
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Divide from left to right
+  title_zh: 从左至右连除
+  title_zh_hk: 從左至右連除
+  s1_en: What is 24 divided by 6, then divided by 2?
+  s1_zh: 24先除以6，再除以2，结果是多少？
+  s1_zh_hk: 24先除以6，再除以2，結果係幾多呀？
+
+- id: share-six
+  visual: animated
+  scene: share_groups
+  mode: share
+  part: fair
+  n: 24
+  d: 6
+  seconds: 14
+  s1_en: Share 24 counters among 6 groups.
+  s1_zh: 把24个圆片平分给6组。
+  s1_zh_hk: 將24個圓片平分俾6組。
+  s2_en: 24 divided by 6 is 4. Each group gets 4.
+  s2_zh: 24除以6是4。每组4个。
+  s2_zh_hk: 24除以6係4。每組4個。
+  s3_en: Write the first quotient, 4, before the next division.
+  s3_zh: 先写下第一步的商4，再做下一步。
+  s3_zh_hk: 先寫低第一步嘅商4，再做下一步。
+
+- id: share-two
+  visual: animated
+  scene: share_groups
+  mode: share
+  part: fair
+  n: 4
+  d: 2
+  seconds: 14
+  s1_en: Each group of 4 is shared between 2 pupils.
+  s1_zh: 每组4个，再平分给2名学生。
+  s1_zh_hk: 每組4個，再平分俾2名學生。
+  s2_en: 4 divided by 2 is 2. Each pupil gets 2.
+  s2_zh: 4除以2是2。每人2个。
+  s2_zh_hk: 4除以2係2。每人2個。
+  s3_en: 24 divided by 6 divided by 2 gives 4, then 2.
+  s3_zh: 24除以6再除以2，先得4，再得2。
+  s3_zh_hk: 24除以6再除以2，先得4，再得2。
+
+- id: wrong-regroup
+  visual: animated
+  scene: share_groups
+  mode: share
+  part: fair
+  n: 24
+  d: 3
+  seconds: 14
+  s1_en: Some children first divide 6 by 2. That is 3.
+  s1_zh: 有的同学先算6除以2，得3。
+  s1_zh_hk: 有啲同學先計6除以2，得3。
+  s2_en: Then they share 24 among 3 groups. Each group gets 8.
+  s2_zh: 再把24平分给3组。每组8个。
+  s2_zh_hk: 再將24平分俾3組。每組8個。
+  s3_en: 8 is not the answer to 24 divided by 6 divided by 2.
+  s3_zh: 8不是24除以6再除以2的答案。
+  s3_zh_hk: 8唔係24除以6再除以2嘅答案。
+
+- id: left-to-right
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Remember
+  kicker_zh: 记住
+  kicker_zh_hk: 記住
+  title_en: Always divide from the left
+  title_zh: 一定从左至右除
+  title_zh_hk: 一定由左至右除
+  step1_en: Do the left division first
+  step1_zh: 先做左边的除法
+  step1_zh_hk: 先做左邊嘅除法
+  step2_en: Write that first quotient
+  step2_zh: 写下第一步的商
+  step2_zh_hk: 寫低第一步嘅商
+  step3_en: Then divide that result
+  step3_zh: 再除这个结果
+  step3_zh_hk: 再除呢個結果
+  s1_en: Changing the grouping changes the question.
+  s1_zh: 改了分组，问题就变了。
+  s1_zh_hk: 改咗分組，問題就變咗。
+  s2_en: 6 divided by 2 first asks a different question.
+  s2_zh: 先算6除以2，问的是另一件事。
+  s2_zh_hk: 先計6除以2，問嘅係另一件事。
+  s3_en: Always divide from left to right. Record 4, then 2.
+  s3_zh: 一定从左至右除。先记4，再记2。
+  s3_zh_hk: 一定由左至右除。先記4，再記2。
+
+- id: ninety-six
+  visual: steps
+  layout: rows
+  seconds: 14
+  kicker_en: Together
+  kicker_zh: 一起算
+  kicker_zh_hk: 一齊計
+  title_en: 96 ÷ 4 ÷ 2
+  title_zh: 96 ÷ 4 ÷ 2
+  title_zh_hk: 96 ÷ 4 ÷ 2
+  step1_en: 96 ÷ 4 = 24
+  step1_zh: 96 ÷ 4 = 24
+  step1_zh_hk: 96 ÷ 4 = 24
+  step2_en: First quotient 24
+  step2_zh: 第一步的商是24
+  step2_zh_hk: 第一步嘅商係24
+  step3_en: 24 ÷ 2 = 12
+  step3_zh: 24 ÷ 2 = 12
+  step3_zh_hk: 24 ÷ 2 = 12
+  s1_en: Find 96 divided by 4 divided by 2, from left to right.
+  s1_zh: 从左至右求96除以4再除以2。
+  s1_zh_hk: 由左至右求96除以4再除以2。
+  s2_en: First 96 divided by 4 is 24. Write 24.
+  s2_zh: 先算96除以4，得24。写下24。
+  s2_zh_hk: 先計96除以4，得24。寫低24。
+  s3_en: Then 24 divided by 2 is 12. The two quotients are 24 and 12.
+  s3_zh: 再算24除以2，得12。两个商是24和12。
+  s3_zh_hk: 再計24除以2，得12。兩個商係24同12。
+
+- id: seventy-two
+  visual: steps
+  layout: rows
+  seconds: 14
+  kicker_en: Together
+  kicker_zh: 一起算
+  kicker_zh_hk: 一齊計
+  title_en: 72 ÷ 3 ÷ 4
+  title_zh: 72 ÷ 3 ÷ 4
+  title_zh_hk: 72 ÷ 3 ÷ 4
+  step1_en: 72 ÷ 3 = 24
+  step1_zh: 72 ÷ 3 = 24
+  step1_zh_hk: 72 ÷ 3 = 24
+  step2_en: First quotient 24
+  step2_zh: 第一步的商是24
+  step2_zh_hk: 第一步嘅商係24
+  step3_en: 24 ÷ 4 = 6
+  step3_zh: 24 ÷ 4 = 6
+  step3_zh_hk: 24 ÷ 4 = 6
+  s1_en: Find 72 divided by 3 divided by 4, from left to right.
+  s1_zh: 从左至右求72除以3再除以4。
+  s1_zh_hk: 由左至右求72除以3再除以4。
+  s2_en: First 72 divided by 3 is 24. Write 24.
+  s2_zh: 先算72除以3，得24。写下24。
+  s2_zh_hk: 先計72除以3，得24。寫低24。
+  s3_en: Then 24 divided by 4 is 6. The two quotients are 24 and 6.
+  s3_zh: 再算24除以4，得6。两个商是24和6。
+  s3_zh_hk: 再計24除以4，得6。兩個商係24同6。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Share, then share again
+  title_zh: 先平分，再平分
+  title_zh_hk: 先平分，再平分
+  step1_en: Share 24 among 6 groups
+  step1_zh: 把24平分给6组
+  step1_zh_hk: 將24平分俾6組
+  step2_en: Share each 4 between 2
+  step2_zh: 每组4个再平分给2人
+  step2_zh_hk: 每組4個再平分俾2人
+  step3_en: Compare with 3 groups of 8
+  step3_zh: 再和3组、每组8个比较
+  step3_zh_hk: 再同3組、每組8個比較
+  s1_en: Use 24 counters and 6 groups.
+  s1_zh: 用24个圆片和6个组。
+  s1_zh_hk: 用24個圓片同6個組。
+  s2_en: Split each group between 2 pupils. Count how many each pupil gets.
+  s2_zh: 每组再平分给2名学生。数一数每人几个。
+  s2_zh_hk: 每組再平分俾2名學生。數下每人幾個。
+  s3_en: Then make 3 groups and compare. Say who receives each share.
+  s3_zh: 再排成3组比较。说说每次分给谁。
+  s3_zh_hk: 再排成3組比較。講下每次分俾邊個。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Divide from left to right
+  title_zh: 从左至右连除
+  title_zh_hk: 從左至右連除
+  cues:
+  - kind: tiles
+    values: [24, 6, 4, 2]
+  - kind: tiles
+    values: [6, 2, 3, 8]
+  - kind: tiles
+    values: [96, 4, 24, 12]
+  - kind: tiles
+    values: [72, 3, 24, 6]
+  s1_en: 24 divided by 6 divided by 2 gives 4, then 2.
+  s1_zh: 24除以6再除以2，先得4，再得2。
+  s1_zh_hk: 24除以6再除以2，先得4，再得2。
+  s2_en: First 6 divided by 2 gives 3, then 24 divided by 3 gives 8. That is a different question.
+  s2_zh: 先算6除以2得3，再算24除以3得8。那是另一个问题。
+  s2_zh_hk: 先計6除以2得3，再計24除以3得8。嗰個係另一個問題。
+  s3_en: 96 divided by 4 divided by 2 gives 24, then 12.
+  s3_zh: 96除以4再除以2，先得24，再得12。
+  s3_zh_hk: 96除以4再除以2，先得24，再得12。
+  s4_en: 72 divided by 3 divided by 4 gives 24, then 6. Always divide from left to right.
+  s4_zh: 72除以3再除以4，先得24，再得6。一定从左至右除。
+  s4_zh_hk: 72除以3再除以4，先得24，再得6。一定由左至右除。

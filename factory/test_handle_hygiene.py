@@ -645,6 +645,7 @@ class BuildLogCleanupTests(unittest.TestCase):
             "id": "HYGIENE-BUILD",
             "title_en": "Mean",
             "title_zh": "均值",
+            "duration_target_s": 8,
             "beats": [{
                 "id": "hook",
                 "visual": "title_card",

@@ -367,6 +367,17 @@ class HardenedStructure(unittest.TestCase):
         fatal = [row for row in errors if not row.startswith("Beat seconds")]
         self.assertEqual(fatal, [])
 
+    def test_omitted_duration_target_s_is_an_error(self):
+        missing = _lesson()
+        missing.pop("duration_target_s")
+        blank = _lesson(duration_target_s="")
+        null = _lesson(duration_target_s=None)
+        for lesson in (missing, blank, null):
+            errors = validate(lesson, glyphs=False)
+            self.assertEqual(duration_sum_errors(lesson), ["Missing field: duration_target_s"])
+            self.assertTrue(any(row == "Missing field: duration_target_s" for row in errors), errors)
+            self.assertFalse(any(row.startswith("Beat seconds") for row in errors), errors)
+
     def test_prepare_short_treats_duration_gap_as_a_note(self):
         import build
 

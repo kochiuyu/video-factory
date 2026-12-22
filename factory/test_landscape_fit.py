@@ -49,6 +49,7 @@ def _lesson(title_en: str) -> dict:
         "id": "FIT-WARN",
         "title_en": "Fit",
         "title_zh": "适配",
+        "duration_target_s": 12,
         "beats": [{
             "id": "wide-title",
             "visual": "definition_card",

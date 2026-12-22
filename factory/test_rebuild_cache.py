@@ -49,6 +49,7 @@ def _tiny_lesson() -> dict:
         "title_en": "Cache",
         "title_zh": "缓存",
         "title_zh_hk": "快取",
+        "duration_target_s": 2,
         "beats": [{
             "id": "opening",
             "visual": "title_card",

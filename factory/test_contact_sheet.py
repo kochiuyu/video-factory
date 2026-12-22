@@ -69,6 +69,7 @@ def _lesson(**extra) -> dict:
         "title_en": "Sheet demo",
         "title_zh": "对照表",
         "title_zh_hk": "對照表",
+        "duration_target_s": 24,
         "beats": [
             {
                 "id": "hook",

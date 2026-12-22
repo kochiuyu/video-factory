@@ -395,11 +395,19 @@ def beat_seconds_sum(lesson: dict) -> float:
     return total
 
 
-def duration_target_seconds(lesson: dict) -> float | None:
-    """Parsed duration_target_s, 0 when omitted, or None when the value is unusable."""
+def _duration_target_omitted(lesson: dict) -> bool:
+    """True when SCHEMA-required duration_target_s is absent or blank."""
+    if "duration_target_s" not in lesson:
+        return True
     raw = lesson.get("duration_target_s")
-    if raw is None or raw == "":
-        return 0.0
+    return raw is None or raw == ""
+
+
+def duration_target_seconds(lesson: dict) -> float | None:
+    """Parsed duration_target_s, or None when omitted or unusable."""
+    if _duration_target_omitted(lesson):
+        return None
+    raw = lesson.get("duration_target_s")
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         return None
     number = float(raw)
@@ -409,11 +417,14 @@ def duration_target_seconds(lesson: dict) -> float | None:
 
 
 def duration_sum_errors(lesson: dict) -> list[str]:
-    """Hard error when beat seconds and duration_target_s differ by more than 20s.
+    """Hard error when duration_target_s is omitted, unusable, or more than 20s off.
 
     The message prefix stays ``Beat seconds`` so prepare_short can keep treating
     the gap as a build note, matching the historical CLI-vs-build split.
+    Omitted duration_target_s is a missing-field error, not a Beat seconds note.
     """
+    if _duration_target_omitted(lesson):
+        return ["Missing field: duration_target_s"]
     target = duration_target_seconds(lesson)
     if target is None:
         return [f"duration_target_s must be a number, not {lesson.get('duration_target_s')!r}."]

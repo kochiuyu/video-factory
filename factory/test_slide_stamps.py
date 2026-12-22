@@ -74,6 +74,7 @@ def _lesson() -> dict:
         "id": "STAMP-STAGE",
         "title_en": "Stages",
         "title_zh": "阶段",
+        "duration_target_s": 12,
         "beats": [_beat()],
     }
 
@@ -310,6 +311,7 @@ def _cache_lesson() -> dict:
         "id": "STAMP-CACHE",
         "title_en": "Cache",
         "title_zh": "缓存",
+        "duration_target_s": 20,
         "beats": [
             {
                 "id": "open",

@@ -68,6 +68,7 @@ from mux import (  # noqa: E402
     caption_alignment_mode,
     caption_pages,
     concat_clips,
+    concat_clips_key,
     format_caption_qa_console,
     holds_for_pages,
     make_beat_clip,
@@ -333,6 +334,41 @@ def _clip_key(
     if (width, height) != (1920, 1080):
         payload["frame"] = [width, height]
     return digest_obj(payload)
+
+
+def join_key(clips: list[Path]) -> str:
+    """Content-addressed concat stamp. Same payload as ``mux.concat_clips_key``."""
+    return concat_clips_key(list(clips))
+
+
+BUILD_MANIFEST_NAME = "build_manifest.json"
+
+
+def write_lesson_build_manifest(
+    lesson_dir: Path,
+    *,
+    yaml_path: Path | None = None,
+    lesson_id: str | None = None,
+) -> Path:
+    """Write a deterministic ``build_manifest.json`` beside finished lesson outputs.
+
+    The payload comes from ``factory.manifest.build_lesson_manifest``: POSIX
+    relative paths, streaming SHA-256, and no host timestamps. The file is
+    replaced atomically so a parallel ``--all`` worker cannot leave a partial
+    JSON document in another lesson directory.
+    """
+    from manifest import build_lesson_manifest, canonical_dumps
+
+    lesson_dir = Path(lesson_dir)
+    manifest = build_lesson_manifest(
+        lesson_dir,
+        yaml_path=Path(yaml_path) if yaml_path is not None else None,
+        lesson_id=lesson_id or lesson_dir.name,
+    )
+    dest = lesson_dir / BUILD_MANIFEST_NAME
+    _atomic_write_text(dest, canonical_dumps(manifest))
+    print("manifest:", dest)
+    return dest
 
 
 def _reuse_video(path: Path, key: str) -> bool:
@@ -2166,13 +2202,13 @@ def _assemble_logged(
             dest = out_dir / "cells" / f"{lesson['id']}_{name}.mp4"
             print(f"concat: {name} ({len(clips)} beats)")
             print(f"progress: concat {cell_i}/{n_cells} {name}")
-            join_key = digest_obj({"clips": [file_fingerprint(p) for p in clips]})
-            reused = _reuse_video(dest, join_key)
+            cell_join_key = join_key(clips)
+            reused = _reuse_video(dest, cell_join_key)
             if reused:
                 print(f"concat: reuse {dest.name}")
             else:
                 concat_clips(clips, dest)
-                write_mark(dest, join_key)
+                write_mark(dest, cell_join_key)
             write_srt(cues(audio_lang, sub_lang), srt_dir / f"{name}.srt")
             duration = probe_duration(dest)
             print("cell:", dest, f"({duration:.1f}s)")
@@ -2181,7 +2217,7 @@ def _assemble_logged(
             if experiment_pack and pack_nocap and nocap_clips:
                 off = out_dir / "cells" / f"{lesson['id']}_{name}_nocap.mp4"
                 print(f"concat: {name}_nocap ({len(nocap_clips)} beats)")
-                off_key = digest_obj({"clips": [file_fingerprint(p) for p in nocap_clips], "cap": "off"})
+                off_key = join_key(nocap_clips)
                 reused = _reuse_video(off, off_key)
                 if reused:
                     print(f"concat: reuse {off.name}")
@@ -2233,6 +2269,11 @@ def _assemble_logged(
     write_cell_covers(lesson_path, lesson, cells, cell_slides, out_dir)
     sweep_intermediates(out_dir, videos=True)
     clock.lap("covers")
+    write_lesson_build_manifest(
+        out_dir,
+        yaml_path=lesson_path,
+        lesson_id=str(lesson.get("id") or lesson_path.stem),
+    )
     clock.total()
     return videos
 

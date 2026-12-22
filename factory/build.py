@@ -1177,9 +1177,19 @@ def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
         print(f"cleanup: removed {removed} intermediate item(s)")
 
 
-def _write_preview_pdfs(lid: str, out_root: Path, kinds: tuple[str, ...]) -> None:
+def _write_preview_pdfs(
+    lid: str,
+    out_root: Path,
+    kinds: tuple[str, ...],
+    *,
+    force: bool = False,
+    theme: dict | str | None = None,
+    lesson: dict | None = None,
+) -> None:
     try:
-        written = export_preview_pdfs(lid, out_root, kinds)
+        written = export_preview_pdfs(
+            lid, out_root, kinds, lesson=lesson, theme=theme, force=force,
+        )
     except Exception as exc:  # noqa: BLE001
         print(f"pdf skip: {exc}")
         return
@@ -1694,6 +1704,7 @@ def build(
     contact_sheet: bool = False,
     strict_captions: bool = False,
     strict_sidecars: bool = False,
+    force: bool = False,
     report: BuildReport | None = None,
 ) -> list[Path]:
     lesson, out_dir, cells, theme, tracks = prepare_short(
@@ -1717,7 +1728,7 @@ def build(
                 stage_cards=stage_cards, experiment_pack=experiment_pack,
                 pack_speeds=pack_speeds, pack_nocap=pack_nocap,
                 write_pdfs=write_pdfs, contact_sheet=contact_sheet,
-                strict_captions=strict_captions, report=report,
+                strict_captions=strict_captions, force=force, report=report,
             )
         record_lesson_build_diagnostics(
             report,
@@ -1776,6 +1787,7 @@ def _assemble_lesson(
     write_pdfs: bool,
     contact_sheet: bool,
     strict_captions: bool,
+    force: bool = False,
     report: BuildReport | None,
 ) -> list[Path]:
     try:
@@ -1787,7 +1799,7 @@ def _assemble_lesson(
             stage_cards=stage_cards, experiment_pack=experiment_pack,
             pack_speeds=pack_speeds, pack_nocap=pack_nocap,
             write_pdfs=write_pdfs, contact_sheet=contact_sheet,
-            strict_captions=strict_captions, report=report,
+            strict_captions=strict_captions, force=force, report=report,
         )
     finally:
         _detach_log()
@@ -1816,6 +1828,7 @@ def _assemble_logged(
     write_pdfs: bool,
     contact_sheet: bool,
     strict_captions: bool,
+    force: bool = False,
     report: BuildReport | None,
 ) -> list[Path]:
     langs = selected_voices(cells)
@@ -1926,6 +1939,7 @@ def _assemble_logged(
             stage_cards=stage_cards,
             extra_warnings=fit_warnings_all,
             out_root=out_root,
+            force=force,
         )
         if report:
             for path in sheets.get("written") or []:
@@ -1955,6 +1969,7 @@ def _assemble_logged(
             theme=theme,
             stage_cards=stage_cards,
             cells=cells,
+            force=force,
         )
         accepted = set(inspect.signature(render_caption_previews).parameters)
         preview_kw = {k: v for k, v in preview_kw.items() if k in accepted}
@@ -1993,7 +2008,10 @@ def _assemble_logged(
         )
         clock.lap("caption preview")
         if write_pdfs:
-            _write_preview_pdfs(lesson["id"], out_root, ("captions",))
+            _write_preview_pdfs(
+                lesson["id"], out_root, ("captions",),
+                force=force, theme=theme, lesson=lesson,
+            )
         write_cell_covers(lesson_path, lesson, cells, cell_slides, out_dir)
         sweep_intermediates(out_dir)
         clock.lap("covers")
@@ -2006,7 +2024,10 @@ def _assemble_logged(
                     report.artifact(image, "slide")
         print(f"slides-only: wrote {sum(len(v) for v in slide_sets.values())} PNG files; skipped TTS and mux")
         if write_pdfs:
-            _write_preview_pdfs(lesson["id"], out_root, ("slides",))
+            _write_preview_pdfs(
+                lesson["id"], out_root, ("slides",),
+                force=force, theme=theme, lesson=lesson,
+            )
         write_cell_covers(lesson_path, lesson, cells, cell_slides, out_dir)
         sweep_intermediates(out_dir)
         clock.lap("covers")
@@ -2687,6 +2708,11 @@ def main() -> None:
     p.add_argument("--labels", choices=("en", "zh"), default="en")
     p.add_argument("--no-tts", action="store_true", help="Do not call TTS; require existing MP3s.")
     p.add_argument("--force-tts", action="store_true", help="Regenerate all beat audio.")
+    p.add_argument(
+        "--force",
+        action="store_true",
+        help="Regenerate caption-preview frames, contact sheets, and preview PDFs even when content stamps match.",
+    )
     p.add_argument("--preflight", action="store_true", help="Check inputs without rendering or contacting a speech provider.")
     p.add_argument(
         "--fit-check",
@@ -2784,7 +2810,7 @@ def main() -> None:
     p.add_argument(
         "--bundle",
         default="",
-        help="Write CUHK-VF-<ECON|ACC|GBA>.zip from existing out/ files and exit.",
+        help="Write CUHK-VF-<ECON|ACC|GBA|LAE|GAME>.zip under <out>/_packs from existing lesson and module outputs, then exit.",
     )
     p.add_argument(
         "--strict-hold",
@@ -2843,6 +2869,7 @@ def main() -> None:
         pack_nocap=pack_nocap,
         strict_captions=bool(args.strict_captions),
         strict_sidecars=bool(args.strict_sidecars),
+        force=bool(args.force),
     )
     if args.only_failed and args.resume is None:
         p.error("--only-failed requires --resume")

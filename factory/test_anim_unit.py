@@ -6195,5 +6195,117 @@ class SilentCacheReuseTest(unittest.TestCase):
                 self.assertNotEqual(silent.read_bytes()[:12], b"not-a-movie-")
 
 
+class SceneManifestAndPreflightTest(unittest.TestCase):
+    """Name equality, Manim preflight, and drawing-digest cache keys. No Manim."""
+
+    def test_registry_and_drawing_scene_names_match_without_manim(self):
+        script = textwrap.dedent(
+            """
+            import sys
+            from pathlib import Path
+            root = Path(sys.argv[1])
+            sys.path.insert(0, str(root / "factory"))
+            from scene_manifest import SCENE_NAMES, drawing_scene_names
+            from scene_registry import SCENES
+            import anim.scenes as anim_scenes
+            anim_names = anim_scenes.drawing_scene_names
+            if tuple(SCENES) != SCENE_NAMES:
+                raise SystemExit(f"registry {tuple(SCENES)!r} != manifest {SCENE_NAMES!r}")
+            if drawing_scene_names() != SCENE_NAMES:
+                raise SystemExit(f"drawing {drawing_scene_names()!r} != manifest {SCENE_NAMES!r}")
+            if anim_names() != SCENE_NAMES:
+                raise SystemExit(f"anim.scenes {anim_names()!r} != manifest {SCENE_NAMES!r}")
+            if "manim" in sys.modules:
+                raise SystemExit("scene-name check imported Manim")
+            import anim.primitives as primitives
+            import anim.cache as cache
+            if "manim" in sys.modules:
+                raise SystemExit("primitives or cache imported Manim")
+            cache.drawing_digest()
+            if "manim" in sys.modules:
+                raise SystemExit("drawing digest imported Manim")
+            """
+        )
+        proc = subprocess.run(
+            [sys.executable, "-c", script, str(ROOT)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
+
+    def test_animated_preflight_fails_before_tts_when_manim_is_missing(self):
+        import build
+        from anim.fonts import ManimNotInstalled
+
+        saved = sys.modules.get("manim")
+        sys.modules["manim"] = None
+        try:
+            with tempfile.TemporaryDirectory(prefix="vf-anim-preflight-") as tmp:
+                out = Path(tmp)
+                with patch.object(build, "synthesize_lesson") as synth, patch.object(
+                    build, "require_ffmpeg"
+                ):
+                    with self.assertRaises(ManimNotInstalled) as caught:
+                        build.build(
+                            DEMO,
+                            out,
+                            "en",
+                            tts=True,
+                            write_pdfs=False,
+                            theme_name="cuhk-navy",
+                        )
+                    synth.assert_not_called()
+                self.assertIn("requirements-manim.txt", str(caught.exception))
+                leftover = [path for path in out.rglob("*") if path.is_file()]
+                self.assertEqual(leftover, [])
+        finally:
+            if saved is None:
+                sys.modules.pop("manim", None)
+            else:
+                sys.modules["manim"] = saved
+
+    def test_non_animated_preflight_runs_without_manim(self):
+        import build
+
+        saved = sys.modules.get("manim")
+        sys.modules["manim"] = None
+        try:
+            with tempfile.TemporaryDirectory(prefix="vf-still-preflight-") as tmp:
+                prepared, _out_dir, _cells, _theme, _tracks = build.prepare_short(
+                    FIXTURE,
+                    Path(tmp),
+                    label_lang="en",
+                    tts=True,
+                    slides_only=False,
+                    caption_preview=False,
+                    wanted_cells=None,
+                    match_titles=False,
+                    theme_name="cuhk-navy",
+                    report=None,
+                )
+                self.assertEqual(prepared.get("id"), "STILL-IMAGE-FIXTURE")
+        finally:
+            if saved is None:
+                sys.modules.pop("manim", None)
+            else:
+                sys.modules["manim"] = saved
+
+    def test_cache_key_hits_when_drawing_digest_is_unchanged(self):
+        spec = {"scene": "ten_and_ones", "count": 13, "lang": "en"}
+        first = cache_key(spec, [1, 1, 1], "en", (1920, 1080), "0.19.2")
+        second = cache_key(spec, [1, 1, 1], "en", (1920, 1080), "0.19.2")
+        self.assertEqual(first, second)
+
+    def test_cache_key_invalidates_when_drawing_digest_changes(self):
+        spec = {"scene": "ten_and_ones", "count": 13, "lang": "en"}
+        with patch("anim.cache.drawing_digest", return_value="aaaaaaaaaaaaaaaaaaaa"):
+            before = cache_key(spec, [1, 1, 1], "en", (1920, 1080), "0.19.2")
+        with patch("anim.cache.drawing_digest", return_value="bbbbbbbbbbbbbbbbbbbb"):
+            after = cache_key(spec, [1, 1, 1], "en", (1920, 1080), "0.19.2")
+        self.assertNotEqual(before, after)
+
+
 if __name__ == "__main__":
     unittest.main()

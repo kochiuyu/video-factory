@@ -30,6 +30,10 @@ on:
       - factory/cache.py
       - factory/tts.py
       - factory/contact_sheet.py
+      - factory/scene_manifest.py
+      - lessons/P1/**
+      - lessons/P2/**
+      - lessons/P3/**
       - requirements.txt
       - requirements-manim.txt
       - examples/demo-ten-and-ones.yaml
@@ -64,6 +68,10 @@ on:
       - factory/cache.py
       - factory/tts.py
       - factory/contact_sheet.py
+      - factory/scene_manifest.py
+      - lessons/P1/**
+      - lessons/P2/**
+      - lessons/P3/**
       - requirements.txt
       - requirements-manim.txt
       - examples/demo-ten-and-ones.yaml

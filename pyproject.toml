@@ -92,4 +92,7 @@ files = [
     "factory/xlsx_lesson.py",
     "factory/anim/fonts.py",
     "factory/anim/primitives.py",
+    "factory/anim/manim_bind.py",
+    "factory/anim/scenes.py",
+    "factory/scene_manifest.py",
 ]

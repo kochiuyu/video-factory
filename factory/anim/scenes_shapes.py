@@ -125,6 +125,9 @@ class ShapeLine(_Board):
         latin, cjk = self.vf_fonts
         part = str(labels.get("part") or "marks")
         title = _shape_title(labels.get("title") or "", latin, cjk)
+        ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+        pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+        portrait = ph > pw
         if part == "links":
             from quad_draw import links_picture
 
@@ -140,12 +143,21 @@ class ShapeLine(_Board):
             dots = VGroup(*[
                 Circle(radius=0.22, stroke_color=NAVY, stroke_width=4, fill_color=GREEN, fill_opacity=1)
                 for _ in range(count)
-            ]).arrange(RIGHT, buff=0.55)
+            ])
+            # Landscape keeps the original left-to-right row. A tall frame
+            # stacks the places so four marks stay readable.
+            if portrait:
+                dots.arrange(DOWN, buff=0.42)
+            else:
+                dots.arrange(RIGHT, buff=0.55)
             for dot in dots:
                 dot.set_opacity(0)
             number = _shape_name(str(count), latin, cjk)
             number.set_opacity(0)
-            body = VGroup(dots, number).arrange(DOWN, buff=0.45)
+            if portrait:
+                body = VGroup(dots, number).arrange(DOWN, buff=0.36)
+            else:
+                body = VGroup(dots, number).arrange(DOWN, buff=0.45)
             _place_shape(self, title, body)
             dots[0].set_opacity(1)
             self.vf_dots = dots
@@ -164,7 +176,11 @@ class ShapeLine(_Board):
             left = VGroup(straight, _shape_name(labels.get("straight") or "", latin, cjk)).arrange(DOWN, buff=0.22)
             right = VGroup(curve, _shape_name(labels.get("curve") or "", latin, cjk)).arrange(DOWN, buff=0.22)
             right.set_opacity(0)
-            body = VGroup(left, right).arrange(RIGHT, buff=0.9)
+            # Two 3.2-unit strokes sit side by side in 16:9. 9:16 stacks them.
+            if portrait:
+                body = VGroup(left, right).arrange(DOWN, buff=0.45)
+            else:
+                body = VGroup(left, right).arrange(RIGHT, buff=0.9)
             _place_shape(self, title, body)
             self.vf_straight = straight
             self.vf_curve = curve
@@ -177,7 +193,11 @@ class ShapeLine(_Board):
         dots = VGroup(*[
             Circle(radius=0.18, stroke_color=NAVY, stroke_width=4, fill_color=GREEN, fill_opacity=1)
             for _ in range(2)
-        ]).arrange(RIGHT, buff=2.2)
+        ])
+        if portrait:
+            dots.arrange(DOWN, buff=1.35)
+        else:
+            dots.arrange(RIGHT, buff=2.2)
         line = Line(dots[0].get_center(), dots[1].get_center(), color=NAVY, stroke_width=8)
         curve = arc_stroke(dots[0].get_center(), dots[1].get_center(), angle=1.05)
         line.set_opacity(0)

@@ -9,9 +9,17 @@ from pathlib import Path
 
 import yaml
 
+from fit_check_pool import map_lesson_checks, resolve_validate_jobs
 from glyphs import scan_lesson
 from langs import beat_text, has_hk_speech
 from youtube import load_series_links, youtube_errors, youtube_warnings
+
+try:
+    from yaml import CSafeLoader as _YamlLoader
+except ImportError:  # pragma: no cover — PyYAML builds without LibYAML
+    from yaml import SafeLoader as _YamlLoader
+
+_THEME_CACHE: dict[str, dict] = {}
 
 # Lesson format tokens accepted by slides.spec.frame_spec_for_lesson and
 # anim.frame_size. Empty / omitted stays on the default 16:9 landscape frame.
@@ -374,10 +382,24 @@ def qa_warnings(lesson: dict) -> list[str]:
 
 
 def load_lesson(path: Path) -> dict:
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    data = yaml.load(Path(path).read_text(encoding="utf-8"), Loader=_YamlLoader)
     if not isinstance(data, dict):
         raise ValueError("Lesson file must be a mapping.")
     return data
+
+
+def _cached_theme(theme: dict | None, theme_name: str | None) -> dict:
+    """Reuse a resolved paint theme inside this process."""
+    if isinstance(theme, dict):
+        return theme
+    from theme import load_theme
+
+    key = "" if theme_name is None else str(theme_name)
+    hit = _THEME_CACHE.get(key)
+    if hit is None:
+        hit = load_theme(theme_name)
+        _THEME_CACHE[key] = hit
+    return hit
 
 
 def _optional_token(value: object) -> str:
@@ -576,13 +598,15 @@ def fit_check_warnings(
     directory, and never calls TTS, ffmpeg, or Manim. Warnings do not fail
     validation unless strict fit is enabled.
     """
-    from slides import capture_landscape_fit_warnings, render_beat, stage_plan
-    from slides.fit import fit_paint_targets
-    from theme import load_theme
-
-    paint_theme = theme if isinstance(theme, dict) else load_theme(theme_name)
     beats = [beat for beat in (lesson.get("beats") or []) if isinstance(beat, dict)]
     n = len(beats)
+    if not any(str(beat.get("visual") or "") != "animated" for beat in beats):
+        return []
+
+    from slides import capture_landscape_fit_warnings, render_beat, stage_plan
+    from slides.fit import fit_paint_targets
+
+    paint_theme = _cached_theme(theme, theme_name)
     found: list[str] = []
     with capture_landscape_fit_warnings() as captured:
         for code, second in fit_paint_targets(lesson):
@@ -750,7 +774,7 @@ def _load_and_check(path: Path, *, fit_check: bool) -> tuple[dict, list[str], li
     warns.extend(structure_warnings(lesson))
     fit_warns: list[str] = []
     if fit_check:
-        fit_warns = fit_check_warnings(lesson)
+        fit_warns = fit_check_warnings(lesson, theme=_cached_theme(None, None))
         warns.extend(fit_warns)
     return lesson, errors, warns, fit_warns
 
@@ -860,6 +884,7 @@ def _validate_batch(
     quiet: bool,
     fit_check: bool,
     strict_fit: bool = False,
+    jobs: int | None = None,
 ) -> int:
     """Check every target. One failure does not stop the rest."""
     label_path = len(targets) > 1
@@ -868,6 +893,10 @@ def _validate_batch(
     warning_count = 0
     warned_lessons = 0
     strict_failed = 0
+    file_paths = [path for kind, path in targets if kind == "file"]
+    workers = resolve_validate_jobs(jobs, fit_check=fit_check, file_count=len(file_paths))
+    checked_rows = map_lesson_checks(file_paths, fit_check=fit_check, jobs=workers)
+    checked_iter = iter(checked_rows)
     for kind, path in targets:
         header = f"INVALID {path}" if label_path else "INVALID"
         if kind == "missing":
@@ -881,12 +910,15 @@ def _validate_batch(
             invalid += 1
             continue
         checked += 1
-        try:
-            lesson, errors, warns, fit_warns = _load_and_check(path, fit_check=fit_check)
-        except Exception as exc:  # noqa: BLE001 — keep going so one bad file cannot hide the rest
-            _print_invalid(header, [str(exc)], [], fit_check=False, fit_warns=[])
+        row = next(checked_iter)
+        if row.get("kind") != "checked":
+            _print_invalid(header, [str(row.get("message") or "error")], [], fit_check=False, fit_warns=[])
             invalid += 1
             continue
+        lesson = row["lesson"]
+        errors = list(row["errors"])
+        warns = list(row["warns"])
+        fit_warns = list(row["fit_warns"])
         if warns:
             warning_count += len(warns)
             warned_lessons += 1
@@ -941,6 +973,13 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Fail validation when painted fit, overflow, caption, or collision warnings remain. Implies --fit-check. Same as VF_STRICT_FIT=1.",
     )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=None,
+        metavar="N",
+        help="Worker processes for a multi-file run. Default is sequential, except --fit-check which uses the factory paint-pool size. Same as VF_VALIDATE_JOBS.",
+    )
     args = parser.parse_args(argv)
     strict_fit = strict_fit_requested(args.strict_fit)
     fit_check = bool(args.fit_check) or strict_fit
@@ -954,6 +993,7 @@ def main(argv: list[str] | None = None) -> int:
         quiet=args.quiet,
         fit_check=fit_check,
         strict_fit=strict_fit,
+        jobs=args.jobs,
     )
 
 

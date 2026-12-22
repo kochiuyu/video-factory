@@ -22,6 +22,8 @@ import json
 import os
 import re
 import tempfile
+import threading
+import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -46,12 +48,41 @@ def playlist_url(playlist_id: str) -> str:
     return f"https://www.youtube.com/playlist?list={playlist_id}"
 
 
+_DEST_LOCKS: dict[str, threading.Lock] = {}
+_DEST_LOCKS_GUARD = threading.Lock()
+
+
+def _dest_lock(dest: Path) -> threading.Lock:
+    key = os.path.normcase(str(dest.resolve()))
+    with _DEST_LOCKS_GUARD:
+        lock = _DEST_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _DEST_LOCKS[key] = lock
+        return lock
+
+
+def _replace_with_retry(src: Path, dest: Path, attempts: int = 8) -> None:
+    """``os.replace`` with retries for Windows sharing violations."""
+    last: OSError | None = None
+    for i in range(attempts):
+        try:
+            os.replace(src, dest)
+            return
+        except OSError as exc:
+            last = exc
+            time.sleep(0.05 * (i + 1))
+    assert last is not None
+    raise last
+
+
 def atomic_write_text(path: Path, text: str) -> Path:
     """Write ``text`` via a sibling temp file and ``os.replace``.
 
     Parallel workers never observe a partial destination file. The temp
     file is created in the same directory so the replace stays on one
-    filesystem, including Windows.
+    filesystem, including Windows. Same-process writers serialize on the
+    destination, and ``os.replace`` retries WinError 5 / 32.
     """
     dest = Path(path)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -66,7 +97,8 @@ def atomic_write_text(path: Path, text: str) -> Path:
             handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp, dest)
+        with _dest_lock(dest):
+            _replace_with_retry(tmp, dest)
     except Exception:
         try:
             tmp.unlink(missing_ok=True)

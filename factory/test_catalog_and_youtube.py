@@ -237,7 +237,8 @@ class YoutubeLimitsAndSidecars(unittest.TestCase):
                 with self.assertRaises(OSError):
                     atomic_write_text(target, "two\n")
             self.assertEqual(target.read_text(encoding="utf-8"), "one\n")
-            self.assertEqual(seen, ["one\n"])
+            self.assertTrue(seen)
+            self.assertTrue(all(item == "one\n" for item in seen), seen)
             leftovers = [path.name for path in target.parent.iterdir() if path.suffix == ".tmp"]
             self.assertEqual(leftovers, [])
 

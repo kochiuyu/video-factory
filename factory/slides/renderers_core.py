@@ -1083,15 +1083,37 @@ def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
         box_h = _fill_h(box_y, 360)
         gap = 28
         width = (W - 128 - 2 * gap) // 3
-        fills = (theme["navy"], theme.get("panel") or theme["navy"], theme["emerald"])
-        fonts = [fit_font(draw, t, SCALE["claim"], width - 48, True, readable_floor("claim"), 12, box_h - 60, role="claim") if t else None for t in steps]
-        for i, text in enumerate(steps):
-            x0 = 64 + i * (width + gap)
-            draw.rounded_rectangle([x0, box_y, x0 + width, box_y + box_h], radius=20, fill=fills[i % 3])
-            draw.rectangle([x0, box_y, x0 + 14, box_y + box_h], fill=theme["gold"])
-            if text and _show(stage, i + 1):
-                _center(draw, (x0 + 28, box_y + 36, x0 + width - 20, box_y + box_h - 24), text, fonts[i], theme["white"], role="claim")
-        return
+        # Unbreakable equations such as "Add margins: 0.40 + 0.30 = 0.70"
+        # cannot shrink into a three-column card at the claim floor.
+        if _steps_columns_fit(draw, items, width, box_h):
+            fills = (theme["navy"], theme.get("panel") or theme["navy"], theme["emerald"])
+            fonts = [
+                fit_font(
+                    draw, t, SCALE["claim"], width - 48, True,
+                    readable_floor("claim"), 12, box_h - 60, role="claim",
+                ) if t and not _split_pair(t)[1] else None
+                for t in steps
+            ]
+            for i, text in enumerate(steps):
+                x0 = 64 + i * (width + gap)
+                draw.rounded_rectangle([x0, box_y, x0 + width, box_y + box_h], radius=20, fill=fills[i % 3])
+                draw.rectangle([x0, box_y, x0 + 14, box_y + box_h], fill=theme["gold"])
+                if text and _show(stage, i + 1):
+                    box = (x0 + 28, box_y + 36, x0 + width - 20, box_y + box_h - 24)
+                    _primary, secondary = _split_pair(text)
+                    if secondary:
+                        # Shared pair fitting shrinks both languages until the
+                        # wrapped block stays inside the three-column card.
+                        lay = measure_pair(
+                            draw, text, width - 48, box_h - 60,
+                            int(DUAL["claim"][0]), readable_floor("claim"), 0.72, 8, 8,
+                            True, role="claim",
+                        )
+                        paint_pair(draw, box, lay, theme["white"], theme["white"])
+                    else:
+                        _center(draw, box, text, fonts[i], theme["white"], role="claim")
+            return
+        as_rows = True
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -1179,6 +1201,40 @@ def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
                 ty += 6
                 line = ex_primary if not ex_secondary else f"{ex_primary}  ·  {ex_secondary}"
                 draw_mixed(draw, (text_x, ty), line, e_sz, second_ink, False)
+
+
+def _claim_lines_fit(draw, text, size, max_w, bold) -> bool:
+    """True when every wrapped line of `text` stays inside `max_w` at `size`."""
+    if not text:
+        return True
+    lines = wrap(draw, text, font_for(text, size, bold), max_w, bold=bold) or [text]
+    return all(mixed_length(draw, line, size, bold) <= max_w for line in lines)
+
+
+def _steps_columns_fit(draw, items, width, box_h) -> bool:
+    """Keep the three-column steps card only when each claim fits at the floor."""
+    max_w = max(40, int(width) - 48)
+    max_h = max(40, int(box_h) - 60)
+    floor = readable_floor("claim")
+    s_floor = readable_floor("caption")
+    for text, _ex in items:
+        primary, secondary = _split_pair(text)
+        if primary and not _claim_lines_fit(draw, primary, floor, max_w, True):
+            return False
+        if secondary and not _claim_lines_fit(draw, secondary, s_floor, max_w, False):
+            return False
+        need = 0
+        if primary:
+            p_lines = wrap(draw, primary, font_for(primary, floor, True), max_w, bold=True) or [primary]
+            p_lh = int(floor * (1.24 if any(is_cjk(ch) for ch in primary) else 1.12))
+            need += p_lh * max(1, len(p_lines))
+        if secondary:
+            s_lines = wrap(draw, secondary, font_for(secondary, s_floor, False), max_w, bold=False) or [secondary]
+            s_lh = int(s_floor * (1.24 if any(is_cjk(ch) for ch in secondary) else 1.14))
+            need += 10 + s_lh * max(1, len(s_lines))
+        if need > max_h:
+            return False
+    return True
 
 
 def _draw_pair_line(draw, xy, text, size, fill, second_fill, bold=True, max_w=900) -> int:
@@ -1623,6 +1679,88 @@ def _pair_block_h(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.72, ma
     return int(lay["h"])
 
 
+def _table_cell_values(beat, code, second, rows: int, cols: int) -> list[str]:
+    values = []
+    for i in range(rows):
+        for j in range(cols):
+            key = f"c{i + 1}{j + 1}"
+            val = str(field2(beat, key, code, second) or beat.get(key) or "").strip()
+            if val:
+                values.append(val)
+    return values
+
+
+def _table_dual_cells(beat, code, second, rows: int, cols: int) -> bool:
+    return any(_split_pair(val)[1] for val in _table_cell_values(beat, code, second, rows, cols))
+
+
+def _table_token_width(draw, text, size: int, bold: bool, cols: int = 2) -> int:
+    need = 0
+    primary, secondary = _split_pair(text)
+    if frame_is_portrait():
+        # Three portrait columns cannot keep every short phrase on one line
+        # without crushing bilingual row labels into extra wrap lines.
+        one_line_cap = 280 if cols <= 2 else 168
+    else:
+        one_line_cap = 640
+    for chunk, chunk_size, chunk_bold in (
+        (primary, size, bold),
+        (secondary, readable_floor("caption"), False),
+    ):
+        if not chunk:
+            continue
+        tokens = chunk.split() or [chunk]
+        for token in tokens:
+            need = max(need, mixed_length(draw, token, chunk_size, chunk_bold) if token else 0)
+        # Short claims such as "HK$60m" or "Company-wide" stay on one line.
+        if mixed_length(draw, chunk, chunk_size, chunk_bold) <= one_line_cap:
+            need = max(need, mixed_length(draw, chunk, chunk_size, chunk_bold))
+    return int(need)
+
+
+def _table_claim_min_width(draw, beat, code, second, rows: int, cols: int) -> int:
+    floor = readable_floor("claim")
+    need = 0
+    for val in _table_cell_values(beat, code, second, rows, cols):
+        need = max(need, _table_token_width(draw, val, floor, True, cols))
+    pad = 10
+    return int(need + pad)
+
+
+def _table_claim_min_height(draw, beat, code, second, rows: int, cols: int, inner_w: int) -> int:
+    floor = readable_floor("claim")
+    max_lines = 6 if frame_is_portrait() else 4
+    sub_lines = 4 if frame_is_portrait() else 2
+    need = 0
+    for val in _table_cell_values(beat, code, second, rows, cols):
+        need = max(
+            need,
+            _quiet_pair_h(
+                draw, val, max(40, int(inner_w)), 240, 48, floor, "claim", 0.72, max_lines, sub_lines,
+            ),
+        )
+    return int(need)
+
+
+def _table_label_floor_width(draw, row_labs) -> int:
+    body_floor = readable_floor("body")
+    cap_floor = readable_floor("caption")
+    need = 0
+    for lab in row_labs:
+        primary, secondary = _split_pair(lab)
+        if primary:
+            font = font_for(primary, body_floor, True)
+            lines = wrap(draw, primary, font, 88, True) or [primary]
+            for line in lines:
+                need = max(need, mixed_length(draw, line, body_floor, True))
+        if secondary:
+            font = font_for(secondary, cap_floor, False)
+            lines = wrap(draw, secondary, font, 88, False) or [secondary]
+            for line in lines:
+                need = max(need, mixed_length(draw, line, cap_floor, False))
+    return int(need)
+
+
 def _table_label_width(draw, row_labs, rows: int, cols: int) -> int:
     body_floor = readable_floor("body")
     need = 0
@@ -1635,21 +1773,32 @@ def _table_label_width(draw, row_labs, rows: int, cols: int) -> int:
         if secondary:
             need = max(need, mixed_length(draw, secondary, readable_floor("caption"), False))
     if frame_is_portrait():
-        max_label = 640 if cols <= 2 else 520
+        # Portrait cards are 1080 wide. A 640 px label column leaves cells
+        # too narrow for floor-size claims such as "Company-wide".
+        max_label = 360 if cols <= 2 else 280
+        min_label = 168 if cols <= 2 else 140
     else:
         # Long bilingual row labels such as "Contribution toward common costs"
         # stay one line at the body floor when the label column can hold them.
         max_label = 760 if cols <= 2 else 560
-    return int(max(280 if rows >= 4 else 260, min(max_label, need + 56)))
+        min_label = 280 if rows >= 4 else 260
+    return int(max(min_label, min(max_label, need + 56)))
 
 
 def _table_head_heights(draw, heads, cw: int, dual_head: bool, rows: int) -> tuple[int, int]:
     preferred = 120 if dual_head else (80 if rows >= 4 else 72)
     floor = readable_floor("caption")
+    max_lines = 4 if frame_is_portrait() else 2
+    sub_lines = 3 if frame_is_portrait() else 2
     need = 0
     for lab in heads:
-        need = max(need, _pair_block_h(draw, lab, cw - 8, 200, 28, floor, "caption", 0.78, 2, 2))
+        need = max(
+            need,
+            _quiet_pair_h(draw, lab, max(40, cw - 8), 240, 28, floor, "caption", 0.78, max_lines, sub_lines),
+        )
     measured = max(56 if not dual_head else 76, need + 8) if need else (64 if rows >= 4 else 56)
+    if frame_is_portrait():
+        preferred = max(preferred, measured)
     return preferred, min(preferred, measured) if need else preferred
 
 
@@ -1693,18 +1842,74 @@ def _table_grid_geometry(draw, beat, code, y, second=None) -> TableGridGeometry:
     label_w = _table_label_width(draw, row_labs, rows, cols)
     dual_head = any(_split_pair(h)[1] for h in heads)
     dual_row = any(_split_pair(lab)[1] for lab in row_labs)
-    grid_left = 64 + label_w
-    grid_right = int(W) - 88
+    dual_cell = _table_dual_cells(beat, code, second, rows, cols)
+    dual_claim = dual_row or dual_cell
+    grid_right = int(W) - 72
     gutter = 10 if rows >= 4 else 14
-    cw = max(120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
+    min_cw = max(120 if not frame_is_portrait() else 96, _table_claim_min_width(draw, beat, code, second, rows, cols))
+    label_token = 0
+    body_floor = readable_floor("body")
+    cap_floor = readable_floor("caption")
+    portrait_wrap = 160 if cols <= 2 else 140
+    for lab in row_labs:
+        primary, secondary = _split_pair(lab)
+        if primary:
+            if frame_is_portrait():
+                # Portrait CJK labels have no spaces, so the floor is the
+                # longest wrapped line rather than the unspaced full string.
+                font = font_for(primary, body_floor, True)
+                for line in wrap(draw, primary, font, portrait_wrap, True) or [primary]:
+                    label_token = max(label_token, mixed_length(draw, line, body_floor, True))
+            else:
+                for token in primary.split() or [primary]:
+                    label_token = max(label_token, mixed_length(draw, token, body_floor, True) if token else 0)
+                if mixed_length(draw, primary, body_floor, True) <= 640:
+                    label_token = max(label_token, mixed_length(draw, primary, body_floor, True))
+        if secondary:
+            if frame_is_portrait():
+                font = font_for(secondary, cap_floor, False)
+                for line in wrap(draw, secondary, font, portrait_wrap, False) or [secondary]:
+                    label_token = max(label_token, mixed_length(draw, line, cap_floor, False))
+            else:
+                for token in secondary.split() or [secondary]:
+                    label_token = max(label_token, mixed_length(draw, token, cap_floor, False) if token else 0)
+    min_label = (168 if cols <= 2 else 140) if frame_is_portrait() else (220 if rows >= 4 else 200)
+    label_pad = 12 if frame_is_portrait() else 40
+    label_floor = max(
+        min_label,
+        _table_label_floor_width(draw, row_labs) + label_pad,
+        int(label_token + 6),
+    )
+    if frame_is_portrait():
+        # A wrap-floor pad must not pin the column wider than the starting
+        # width; cells still need room for unbreakable claims.
+        label_floor = min(label_floor, max(min_label, label_w))
+
+    def raw_cw() -> int:
+        return max(1, (grid_right - (64 + label_w) - gutter * (cols - 1)) // cols)
+
+    while raw_cw() < min_cw and gutter > 4:
+        gutter -= 2
+    while raw_cw() < min_cw and label_w > label_floor:
+        label_w = max(label_floor, label_w - 8)
+    if raw_cw() < min_cw and gutter > 2:
+        gutter = 2
+    while raw_cw() < min_cw and label_w > label_floor:
+        label_w = max(label_floor, label_w - 4)
+    grid_left = 64 + label_w
+    cw = max(120 if not frame_is_portrait() else 80, raw_cw())
     preferred_head, tight_head = _table_head_heights(draw, heads, cw, dual_head, rows)
     preferred_foot = _grid_foot(beat, code, second, rows, cols)
     tight_foot = min(preferred_foot, _table_foot_need(draw, beat, code, second))
     top_pad = 64
     head_h = preferred_head
     foot = preferred_foot
-    target_ch = 90 if dual_row else 72
-    preferred_min = 168 if dual_row else 108
+    claim_pad_y = 4
+    claim_need_h = _table_claim_min_height(
+        draw, beat, code, second, rows, cols, max(40, cw - 20),
+    )
+    target_ch = max(90 if dual_claim else 72, claim_need_h + 2 * claim_pad_y)
+    preferred_min = 168 if dual_claim else 108
 
     def room() -> tuple[int, int, int]:
         grid_top = box_y + top_pad
@@ -1716,10 +1921,10 @@ def _table_grid_geometry(draw, beat, code, y, second=None) -> TableGridGeometry:
     if avail // max(1, rows) < preferred_min:
         if rows >= 4 and gutter > 6:
             gutter = 6
-            cw = max(120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
+            cw = max(80 if frame_is_portrait() else 120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
         elif gutter > 8:
             gutter = 8
-            cw = max(120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
+            cw = max(80 if frame_is_portrait() else 120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
         if top_pad > 50:
             top_pad = 50
         if head_h > tight_head:
@@ -1742,7 +1947,11 @@ def _table_grid_geometry(draw, beat, code, y, second=None) -> TableGridGeometry:
                 changed = True
             elif gutter > 4:
                 gutter -= 2
-                cw = max(120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
+                cw = max(80 if frame_is_portrait() else 120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
+                changed = True
+            elif claim_pad_y > 2:
+                claim_pad_y = 2
+                target_ch = max(target_ch - 4, claim_need_h + 2 * claim_pad_y)
                 changed = True
             if not changed:
                 break
@@ -1750,10 +1959,35 @@ def _table_grid_geometry(draw, beat, code, y, second=None) -> TableGridGeometry:
 
     span = max(0, grid_bottom - (grid_top + head_h) - gutter * (rows - 1))
     ch = span // max(1, rows)
-    if ch > 240 and not dual_row:
+    if ch > 240 and not dual_claim and not frame_is_portrait():
         ch = 240
         block = head_h + rows * ch + gutter * (rows - 1)
         grid_top += max(0, (grid_bottom - grid_top - block) // 2)
+    # Recompute the claim block against the laid-out cell width, then give
+    # leftover chrome to the rows when a wrapped bilingual pair still needs it.
+    claim_need_h = _table_claim_min_height(
+        draw, beat, code, second, rows, cols, max(40, cw - 20),
+    )
+    if ch < claim_need_h + 2 * claim_pad_y:
+        while ch < claim_need_h + 2 * claim_pad_y:
+            changed = False
+            if head_h > tight_head:
+                head_h -= 2
+                changed = True
+            elif foot > tight_foot:
+                foot -= 2
+                changed = True
+            elif top_pad > 42:
+                top_pad -= 2
+                changed = True
+            elif claim_pad_y > 2:
+                claim_pad_y = 2
+                changed = True
+            if not changed:
+                break
+            grid_top, grid_bottom, avail = room()
+            span = max(0, grid_bottom - (grid_top + head_h) - gutter * (rows - 1))
+            ch = span // max(1, rows)
     if ch < 1:
         _record_layout_overflow("claim", "height", readable_floor("claim"))
         ch = 1
@@ -1787,7 +2021,7 @@ def _table_grid_geometry(draw, beat, code, y, second=None) -> TableGridGeometry:
         )
         for i in range(rows)
     )
-    label_boxes = tuple((80, row_tops[i] + 4, 64 + label_w - 16, row_tops[i] + ch - 4) for i in range(rows))
+    label_boxes = tuple((64, row_tops[i] + 4, 64 + label_w - 4, row_tops[i] + ch - 4) for i in range(rows))
     footer_top = grid_bottom + 8
     footer_bottom = panel_bottom - 12
     return TableGridGeometry(
@@ -1839,12 +2073,21 @@ def _paint_table_cell(draw, box, val, theme, lit=False, fmt="", show=True) -> No
         ink = theme["muted"]
     if fmt == "quiet" and not lit:
         ink = theme["muted"]
-    pad_x = 10 if (x1 - x0) >= 140 else 6
+    pad_x = 4
     # Tight 4-row bilingual cells need the inner box, not extra padding.
-    pad_y = 6 if (y1 - y0) >= 110 else 4
+    if frame_is_portrait():
+        pad_y = 4 if (y1 - y0) >= 92 else 2
+    elif (y1 - y0) >= 110:
+        pad_y = 6
+    elif (y1 - y0) >= 92:
+        pad_y = 4
+    else:
+        pad_y = 2
+    max_lines = 6 if frame_is_portrait() else 4
+    sub_lines = 4 if frame_is_portrait() else 2
     lay = measure_pair(
         draw, val, max(40, (x1 - x0) - 2 * pad_x), max(24, (y1 - y0) - 2 * pad_y),
-        48, readable_floor("claim"), 0.72, 4, 2, fmt != "quiet", role="claim",
+        48, readable_floor("claim"), 0.72, max_lines, sub_lines, fmt != "quiet", role="claim",
     )
     paint_pair(
         draw, (x0 + pad_x, y0 + pad_y, x1 - pad_x, y1 - pad_y),
@@ -1870,18 +2113,23 @@ def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> No
     for j, lab in enumerate(heads):
         x0, y0, x1, y1 = geom.header_boxes[j]
         if lab:
+            head_lines = 4 if frame_is_portrait() else 2
+            head_sub = 3 if frame_is_portrait() else 2
             hl = measure_pair(
                 draw, lab, geom.cw - 8, max(geom.head_h - 8, 56), 28,
-                readable_floor("caption"), 0.78, 2, 2, role="caption",
+                readable_floor("caption"), 0.78, head_lines, head_sub, role="caption",
             )
             paint_pair(draw, (x0, y0 + 4, x1, y1 - 4), hl, theme["gold"], theme["bg"], valign="top")
     for i in range(geom.rows):
         lab = field2(beat, f"row{i + 1}", code, second) or ""
         y0 = geom.row_tops[i]
         if lab:
+            lab_lines = 6 if frame_is_portrait() else 3
+            lab_sub = 4 if frame_is_portrait() else 2
+            lx0, ly0, lx1, ly1 = geom.label_boxes[i]
             ll = measure_pair(
-                draw, lab, geom.label_w - 40, max(24, geom.ch - 8), 32,
-                readable_floor("body"), 0.72, 3, 2, role="body",
+                draw, lab, max(40, lx1 - lx0), max(24, ly1 - ly0), 32,
+                readable_floor("body"), 0.72, lab_lines, lab_sub, role="body",
             )
             paint_pair(draw, geom.label_boxes[i], ll, theme["bg"], theme["gold"])
         for j in range(geom.cols):

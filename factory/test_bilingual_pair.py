@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from PIL import Image, ImageDraw
 
@@ -29,6 +30,17 @@ def _close(image) -> None:
     closer = getattr(image, "close", None)
     if callable(closer):
         closer()
+
+
+class _MetricsFont:
+    """Tiny stand-in whose ascent is independent of the installed faces."""
+
+    def __init__(self, ascent: int, descent: int = 8) -> None:
+        self._ascent = ascent
+        self._descent = descent
+
+    def getmetrics(self) -> tuple[int, int]:
+        return self._ascent, self._descent
 
 
 def _ink_box(image: Image.Image, fill_max: int = 240) -> tuple[int, int, int, int] | None:
@@ -106,15 +118,34 @@ class LatinOnCjkBaseline(unittest.TestCase):
     def test_latin_shift_matches_cjk_ascent_delta(self):
         size = 40
         font, dy = _mixed_face("3", size, True, True, True, False)
-        self.assertGreater(dy, 0.0)
-        self.assertEqual(dy, latin_baseline_dy("3", size, True, True, True, False))
         cjk_font, cjk_dy = _mixed_face("均", size, True, True, True, False)
+        expected = max(0.0, float(cjk_font.getmetrics()[0] - font.getmetrics()[0]))
+        self.assertGreaterEqual(dy, 0.0)
         self.assertEqual(cjk_dy, 0.0)
-        self.assertAlmostEqual(
-            dy,
-            float(cjk_font.getmetrics()[0] - font.getmetrics()[0]),
-            places=5,
-        )
+        self.assertEqual(dy, latin_baseline_dy("3", size, True, True, True, False))
+        self.assertAlmostEqual(dy, expected, places=5)
+
+    def test_positive_shift_from_distinct_fake_ascents(self):
+        latin = _MetricsFont(36)
+        cjk = _MetricsFont(48)
+        with mock.patch("slides.typography._cjk_face_has", return_value=False), mock.patch(
+            "slides.typography._latin_k", return_value=1.0
+        ), mock.patch("slides.typography.font_for_char", return_value=latin), mock.patch(
+            "slides.typography._font", return_value=cjk
+        ):
+            font, dy = _mixed_face("3", 40, True, True, True, False)
+            self.assertIs(font, latin)
+            self.assertEqual(dy, 12.0)
+            self.assertEqual(latin_baseline_dy("3", 40, True, True, True, False), 12.0)
+
+        taller_latin = _MetricsFont(52)
+        with mock.patch("slides.typography._cjk_face_has", return_value=False), mock.patch(
+            "slides.typography._latin_k", return_value=1.0
+        ), mock.patch("slides.typography.font_for_char", return_value=taller_latin), mock.patch(
+            "slides.typography._font", return_value=cjk
+        ):
+            _font_used, dy = _mixed_face("3", 40, True, True, True, False)
+            self.assertEqual(dy, 0.0)
 
     def test_painted_latin_sits_on_the_cjk_baseline(self):
         image = Image.new("RGB", (360, 90), "white")

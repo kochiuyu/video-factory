@@ -203,7 +203,7 @@ def _mixed_face(cl: str, size: int, bold: bool, line_cjk: bool, piece_cjk: bool,
     font = font_for_char(ch, sz, bold)
     try:
         cjk_asc = _font(_cjk_face_path(bold), size).getmetrics()[0]
-        dy = float(cjk_asc - font.getmetrics()[0])
+        dy = max(0.0, float(cjk_asc - font.getmetrics()[0]))
     except Exception:
         dy = size * 0.10
     return font, dy

@@ -16,10 +16,43 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-_LATEXISH = re.compile(r"[\\^_{}]|\\frac|\\sum|\\int|\\sqrt|\\cdot|\\times|\\leq|\\geq")
+# TeX commands, escaped tokens, or math scripts. Bare braces alone are not enough:
+# prose such as "S = {All atomic outcomes}; P(S) = 1.0" must stay unclassified.
+_TEX_COMMAND = re.compile(r"\\(?:[A-Za-z]+|[^A-Za-z\s])")
+_MATH_SCRIPT = re.compile(
+    r"(?:[A-Za-z0-9)\]}]|\\[A-Za-z]+)\s*[_^]\s*(?:\{|[A-Za-z0-9*]|\\[A-Za-z]+)"
+)
+_SIZE_PREFIX = re.compile(r"\\(?:Bigg|bigg|Big|big)[lrm]?(?![A-Za-z])")
+_MACRO_REWRITE = (
+    (re.compile(r"\\le(?![A-Za-z])"), r"\\leq"),
+    (re.compile(r"\\ge(?![A-Za-z])"), r"\\geq"),
+    (re.compile(r"\\implies(?![A-Za-z])"), r"\\Rightarrow"),
+    (re.compile(r"\\impliedby(?![A-Za-z])"), r"\\Leftarrow"),
+    (re.compile(r"\\iff(?![A-Za-z])"), r"\\Leftrightarrow"),
+    (re.compile(r"\\bmod(?![A-Za-z])"), r"\\operatorname{mod}"),
+    (re.compile(r"\\mod(?![A-Za-z])"), r"\\operatorname{mod}"),
+    (re.compile(r"\\&"), r"\\text{\\&}"),
+    (re.compile(r"\\gets(?![A-Za-z])"), r"\\leftarrow"),
+    (re.compile(r"\\dotsb(?![A-Za-z])"), r"\\ldots"),
+    (re.compile(r"\\dotsc(?![A-Za-z])"), r"\\ldots"),
+    (re.compile(r"\\dotsi(?![A-Za-z])"), r"\\cdots"),
+    (re.compile(r"\\dotsm(?![A-Za-z])"), r"\\cdots"),
+    (re.compile(r"\\dotso(?![A-Za-z])"), r"\\ldots"),
+    (re.compile(r"\\lvert(?![A-Za-z])"), r"|"),
+    (re.compile(r"\\rvert(?![A-Za-z])"), r"|"),
+    (re.compile(r"\\lVert(?![A-Za-z])"), r"\\|"),
+    (re.compile(r"\\rVert(?![A-Za-z])"), r"\\|"),
+    (re.compile(r"\\land(?![A-Za-z])"), r"\\wedge"),
+    (re.compile(r"\\lor(?![A-Za-z])"), r"\\vee"),
+)
+_FRAC_MACROS = ("\\dfrac", "\\tfrac", "\\frac")
+_BRACE_MACROS = (
+    ("\\underbrace", "_"),
+    ("\\overbrace", "^"),
+)
 
 # Bump when raster output changes so stale shared PNGs are not reused.
-RENDERER_VERSION = "2"
+RENDERER_VERSION = "3"
 DEFAULT_DPI = 160
 _MIN_DPI = 36
 _MAX_DPI = 400
@@ -47,7 +80,9 @@ def looks_like_tex(text: str) -> bool:
         return False  # prose with CJK is not TeX; mathtext has no CJK glyphs
     if raw.startswith("$") or raw.startswith(r"\(") or raw.startswith(r"\["):
         return True
-    return bool(_LATEXISH.search(raw))
+    if _TEX_COMMAND.search(raw):
+        return True
+    return bool(_MATH_SCRIPT.search(raw))
 
 
 def wrap_tex(text: str) -> str:
@@ -97,6 +132,202 @@ def _clamp_int(value: object, default: int, lo: int, hi: int) -> int:
     return max(lo, min(hi, number))
 
 
+def _skip_spaces(source: str, index: int) -> int:
+    while index < len(source) and source[index].isspace():
+        index += 1
+    return index
+
+
+def _command_at(source: str, index: int, command: str) -> bool:
+    if not source.startswith(command, index):
+        return False
+    end = index + len(command)
+    if command[-1].isalpha() and end < len(source) and source[end].isalpha():
+        return False
+    return True
+
+
+def _read_balanced(source: str, index: int) -> tuple[str, int] | None:
+    if index >= len(source) or source[index] != "{":
+        return None
+    depth = 0
+    escaped = False
+    start = index
+    while index < len(source):
+        ch = source[index]
+        if escaped:
+            escaped = False
+        elif ch == "\\":
+            escaped = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start : index + 1], index + 1
+        index += 1
+    return None
+
+
+def _read_tex_atom(source: str, index: int) -> tuple[str, int] | None:
+    """Read one TeX argument: a braced group, a command, or a single character."""
+    index = _skip_spaces(source, index)
+    if index >= len(source):
+        return None
+    if source[index] == "{":
+        group = _read_balanced(source, index)
+        if group is None:
+            return None
+        return group[0][1:-1], group[1]
+    if source[index] == "\\":
+        if index + 1 < len(source) and source[index + 1].isalpha():
+            end = index + 2
+            while end < len(source) and source[end].isalpha():
+                end += 1
+            return source[index:end], end
+        if index + 1 < len(source):
+            return source[index : index + 2], index + 2
+        return None
+    return source[index], index + 1
+
+
+def _rewrite_underbrace(source: str) -> str:
+    """Turn \\underbrace{body}_{label} into {body}_{label} for mathtext."""
+    out: list[str] = []
+    index = 0
+    while index < len(source):
+        matched: tuple[str, str] | None = None
+        for command, joiner in _BRACE_MACROS:
+            if _command_at(source, index, command):
+                matched = (command, joiner)
+                break
+        if matched is None:
+            out.append(source[index])
+            index += 1
+            continue
+        command, joiner = matched
+        cursor = _skip_spaces(source, index + len(command))
+        body = _read_tex_atom(source, cursor)
+        if body is None:
+            out.append(source[index])
+            index += 1
+            continue
+        cursor = _skip_spaces(source, body[1])
+        if cursor >= len(source) or source[cursor] != joiner:
+            out.append("{" + _rewrite_underbrace(body[0]) + "}")
+            index = body[1]
+            continue
+        label = _read_tex_atom(source, cursor + 1)
+        if label is None:
+            out.append(source[index])
+            index += 1
+            continue
+        out.append(
+            "{"
+            + _rewrite_underbrace(body[0])
+            + "}"
+            + joiner
+            + "{"
+            + _rewrite_underbrace(label[0])
+            + "}"
+        )
+        index = label[1]
+    return "".join(out)
+
+
+def _rewrite_fracs(source: str) -> str:
+    """Brace TeX shorthand such as \\frac1n and map \\tfrac to \\frac."""
+    out: list[str] = []
+    index = 0
+    while index < len(source):
+        matched = next((macro for macro in _FRAC_MACROS if _command_at(source, index, macro)), None)
+        if matched is None:
+            out.append(source[index])
+            index += 1
+            continue
+        numerator = _read_tex_atom(source, index + len(matched))
+        if numerator is None:
+            out.append(source[index])
+            index += 1
+            continue
+        denominator = _read_tex_atom(source, numerator[1])
+        if denominator is None:
+            out.append(source[index])
+            index += 1
+            continue
+        command = "\\frac" if matched == "\\tfrac" else matched
+        out.append(
+            command
+            + "{"
+            + _rewrite_fracs(numerator[0])
+            + "}{"
+            + _rewrite_fracs(denominator[0])
+            + "}"
+        )
+        index = denominator[1]
+    return "".join(out)
+
+
+def _rewrite_sqrts(source: str) -> str:
+    """Brace unbraced \\sqrt arguments such as \\sqrt2."""
+    out: list[str] = []
+    index = 0
+    command = "\\sqrt"
+    while index < len(source):
+        if not _command_at(source, index, command):
+            out.append(source[index])
+            index += 1
+            continue
+        cursor = _skip_spaces(source, index + len(command))
+        if cursor < len(source) and source[cursor] == "[":
+            # Optional root index is left intact; mathtext may still reject it.
+            out.append(source[index])
+            index += 1
+            continue
+        atom = _read_tex_atom(source, cursor)
+        if atom is None:
+            out.append(source[index])
+            index += 1
+            continue
+        out.append(command + "{" + _rewrite_sqrts(atom[0]) + "}")
+        index = atom[1]
+    return "".join(out)
+
+
+def _rewrite_pmod(source: str) -> str:
+    out: list[str] = []
+    index = 0
+    command = "\\pmod"
+    while index < len(source):
+        if not _command_at(source, index, command):
+            out.append(source[index])
+            index += 1
+            continue
+        atom = _read_tex_atom(source, index + len(command))
+        if atom is None:
+            out.append(source[index])
+            index += 1
+            continue
+        out.append("(\\operatorname{mod}\\ " + _rewrite_pmod(atom[0]) + ")")
+        index = atom[1]
+    return "".join(out)
+
+
+def normalize_mathtext(source: str) -> str:
+    """Rewrite matplotlib-unsupported TeX into mathtext-safe equivalents."""
+    raw = source or ""
+    if not raw:
+        return ""
+    rewritten = _rewrite_underbrace(raw)
+    rewritten = _rewrite_fracs(rewritten)
+    rewritten = _rewrite_sqrts(rewritten)
+    rewritten = _rewrite_pmod(rewritten)
+    rewritten = _SIZE_PREFIX.sub("", rewritten)
+    for pattern, replacement in _MACRO_REWRITE:
+        rewritten = pattern.sub(replacement, rewritten)
+    return rewritten
+
+
 def _braces_balanced(source: str) -> bool:
     depth = 0
     escaped = False
@@ -125,6 +356,8 @@ def _normalize_render_args(
     dpi: int,
 ) -> tuple[str, str, int, int, int, int] | None:
     source = wrap_tex(tex)
+    if source:
+        source = normalize_mathtext(source)
     if not source or len(source) > _MAX_TEX_LEN or not _braces_balanced(source):
         return None
     return (
@@ -396,7 +629,14 @@ def render_math(
     data = _cached_png(source, hex_color, size, width, height, dots)
     if not data:
         return None
-    return _image_from_png_bytes(data)
+    image = _image_from_png_bytes(data)
+    if image is None:
+        return None
+    try:
+        # Callers may close the returned image; never hand out a cached original.
+        return image.copy()
+    finally:
+        _close_image(image)
 
 
 def paste_math(draw, box: tuple[int, int, int, int], tex: str, color, fontsize: int = 36) -> bool:

@@ -356,5 +356,148 @@ class MathtexCallerContractTests(unittest.TestCase):
         self.assertEqual(mathtex.cache_dir().name, "_mathtex")
 
 
+FORMULA_TEX_KEYS = (
+    "formula_tex",
+    "formula_tex_en",
+    "formula_tex_zh",
+    "formula_tex_zh_cn",
+    "formula_tex_zh_hk",
+)
+PROSE_SET_DESCRIPTION = "S = {All atomic outcomes}; P(S) = 1.0"
+LESSONS = ROOT / "lessons"
+
+
+def _unique_formula_tex() -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    for path in sorted(LESSONS.rglob("*.yaml")):
+        lesson = load_lesson(path)
+        beats = lesson.get("beats") or []
+        if not isinstance(beats, list):
+            continue
+        for index, beat in enumerate(beats):
+            if not isinstance(beat, dict):
+                continue
+            beat_id = beat.get("id") or index
+            for key in FORMULA_TEX_KEYS:
+                value = beat.get(key)
+                if isinstance(value, str) and value.strip():
+                    found.setdefault(value.strip(), []).append(f"{path.relative_to(ROOT)}:{beat_id}:{key}")
+    return found
+
+
+class MathtexNormalizeTests(unittest.TestCase):
+    def test_looks_like_tex_rejects_prose_set_descriptions(self) -> None:
+        self.assertFalse(mathtex.looks_like_tex(PROSE_SET_DESCRIPTION))
+        self.assertFalse(mathtex.looks_like_tex("Review set = {estimand and design, coefficients}"))
+        self.assertFalse(mathtex.looks_like_tex("A = L + E"))
+        self.assertFalse(mathtex.looks_like_tex(""))
+        self.assertTrue(mathtex.looks_like_tex(r"\frac{1}{2}"))
+        self.assertTrue(mathtex.looks_like_tex(r"$x \leq y$"))
+        self.assertTrue(mathtex.looks_like_tex(r"\(a+b\)"))
+        self.assertTrue(mathtex.looks_like_tex("x^2"))
+        self.assertTrue(mathtex.looks_like_tex("S_i"))
+        self.assertTrue(mathtex.looks_like_tex(r"P(X \le x)"))
+
+    def test_normalize_rewrites_unsupported_macros(self) -> None:
+        cases = {
+            r"$X \le x$": r"$X \leq x$",
+            r"$t \ge 0$": r"$t \geq 0$",
+            r"$a \leq b$": r"$a \leq b$",
+            r"$\left(x\right)$": r"$\left(x\right)$",
+            r"$a \implies b$": r"$a \Rightarrow b$",
+            r"$\underbrace{a+b}_{c}$": r"${a+b}_{c}$",
+            r"$\big(c^{*}\big)$": r"$(c^{*})$",
+            r"$\Big[x\Big]$": r"$[x]$",
+            r"$\bigg|x\bigg|$": r"$|x|$",
+            r"$\Bigg\{x\Bigg\}$": r"$\{x\}$",
+            r"$\frac1n$": r"$\frac{1}{n}$",
+            r"$\frac{1}n$": r"$\frac{1}{n}$",
+            r"$\frac1{n}$": r"$\frac{1}{n}$",
+            r"$\hat\beta\ \&\ CI$": r"$\hat\beta\ \text{\&}\ CI$",
+            r"$H\bmod K$": r"$H\operatorname{mod} K$",
+        }
+        for source, expected in cases.items():
+            self.assertEqual(mathtex.normalize_mathtext(source), expected, source)
+
+    def test_normalized_macros_render_to_rgba(self) -> None:
+        samples = (
+            r"F(x) = P(X \le x)",
+            r"t \ge 0",
+            r"a \implies b",
+            r"\underbrace{\sum_i x_i}_{SST}",
+            r"\mathrm{CI}=\widehat{\theta}\pm\big(c^{*}\big)",
+            r"\sqrt{\frac1n+D_0}",
+            r"\hat\beta\ \&\ CI",
+            r"H(u)\bmod K",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict(os.environ, {"VF_OUT": tmp}):
+                mathtex.clear_render_cache()
+                for tex in samples:
+                    image = mathtex.render_math(tex)
+                    self.assertIsNotNone(image, tex)
+                    assert image is not None
+                    try:
+                        self.assertEqual(image.mode, "RGBA")
+                        self.assertGreater(image.width, 8)
+                        self.assertGreater(image.height, 8)
+                    finally:
+                        image.close()
+
+
+class MathtexCorpusRegressionTests(unittest.TestCase):
+    def test_every_unique_corpus_formula_tex_renders(self) -> None:
+        formulas = _unique_formula_tex()
+        yaml_count = sum(1 for _ in LESSONS.rglob("*.yaml"))
+        self.assertEqual(yaml_count, 636)
+        self.assertGreaterEqual(len(formulas), 140)
+        failures: list[str] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict(os.environ, {"VF_OUT": tmp}):
+                mathtex.clear_render_cache()
+                for tex, locations in formulas.items():
+                    image = mathtex.render_math(tex)
+                    if image is None:
+                        failures.append(f"{locations[0]}: {tex}")
+                        continue
+                    try:
+                        if image.mode != "RGBA" or image.width <= 2 or image.height <= 2:
+                            failures.append(f"{locations[0]}: empty raster for {tex}")
+                    finally:
+                        image.close()
+        self.assertEqual(failures, [], "\n".join(failures))
+
+    def test_closing_cached_image_does_not_break_later_hits(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict(os.environ, {"VF_OUT": tmp}):
+                mathtex.clear_render_cache()
+                first = mathtex.render_math(r"A = L + E", color="#F7F4EE", fontsize=36)
+                self.assertIsNotNone(first)
+                assert first is not None
+                first_size = first.size
+                first.close()
+                self.assertTrue(_closed(first))
+                second = mathtex.render_math(r"A = L + E", color="#F7F4EE", fontsize=36)
+                self.assertIsNotNone(second)
+                assert second is not None
+                try:
+                    self.assertEqual(second.mode, "RGBA")
+                    self.assertEqual(second.size, first_size)
+                    self.assertFalse(_closed(second))
+                    pixel = second.getpixel((0, 0))
+                    self.assertEqual(len(pixel), 4)
+                finally:
+                    second.close()
+                mathtex.clear_render_cache()
+                third = mathtex.render_math(r"A = L + E", color="#F7F4EE", fontsize=36)
+                self.assertIsNotNone(third)
+                assert third is not None
+                try:
+                    self.assertEqual(third.size, first_size)
+                    self.assertFalse(_closed(third))
+                finally:
+                    third.close()
+
+
 if __name__ == "__main__":
     unittest.main()

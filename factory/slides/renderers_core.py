@@ -1727,6 +1727,16 @@ def _table_claim_min_width(draw, beat, code, second, rows: int, cols: int) -> in
     return int(need + pad)
 
 
+def _table_head_min_width(draw, heads, cols: int) -> int:
+    """Keep each header token inside the column at the caption floor."""
+    floor = readable_floor("caption")
+    need = 0
+    for lab in heads:
+        if lab:
+            need = max(need, _table_token_width(draw, lab, floor, True, cols))
+    return int(need + 10) if need else 0
+
+
 def _table_claim_min_height(draw, beat, code, second, rows: int, cols: int, inner_w: int) -> int:
     floor = readable_floor("claim")
     max_lines = 6 if frame_is_portrait() else 4
@@ -1846,7 +1856,11 @@ def _table_grid_geometry(draw, beat, code, y, second=None) -> TableGridGeometry:
     dual_claim = dual_row or dual_cell
     grid_right = int(W) - 72
     gutter = 10 if rows >= 4 else 14
-    min_cw = max(120 if not frame_is_portrait() else 96, _table_claim_min_width(draw, beat, code, second, rows, cols))
+    min_cw = max(
+        120 if not frame_is_portrait() else 96,
+        _table_claim_min_width(draw, beat, code, second, rows, cols),
+        _table_head_min_width(draw, heads, cols),
+    )
     label_token = 0
     body_floor = readable_floor("body")
     cap_floor = readable_floor("caption")
@@ -2116,7 +2130,7 @@ def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> No
             head_lines = 4 if frame_is_portrait() else 2
             head_sub = 3 if frame_is_portrait() else 2
             hl = measure_pair(
-                draw, lab, geom.cw - 8, max(geom.head_h - 8, 56), 28,
+                draw, lab, max(40, (x1 - x0) - 8), max(geom.head_h - 8, 56), 28,
                 readable_floor("caption"), 0.78, head_lines, head_sub, role="caption",
             )
             paint_pair(draw, (x0, y0 + 4, x1, y1 - 4), hl, theme["gold"], theme["bg"], valign="top")

@@ -11,13 +11,13 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from slides import CONTENT_BOTTOM, render_beat
+from slides import CONTENT_BOTTOM, capture_landscape_fit_warnings, render_beat
 from slides.canvas import draw_kicker, draw_title, new_canvas, resolve_kicker
 from slides.renderers_core import _table_grid_geometry
 from slides.spec import LANDSCAPE_SPEC, PORTRAIT_SPEC, use_frame
 from slides.typography import field2
 from theme import load_theme
-from validate import load_lesson
+from validate import fit_check_warnings, load_lesson, painted_fit_failures
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -324,6 +324,92 @@ class CorpusTableGridGeometry(unittest.TestCase):
         self.assertEqual(beats, 271)
         self.assertEqual(checked, 271 * len(LANGS))
         self.assertEqual(failures, [])
+
+
+LANDSCAPE_FIT_LESSONS = (
+    "ACC-45.yaml",
+    "OPS-22.yaml",
+    "OPS-24.yaml",
+    "OPS-48.yaml",
+    "STAT-M01-T01-INTRO.yaml",
+)
+PORTRAIT_LEDGER_LESSONS = (
+    "ACC-04.yaml",
+    "ACC-45.yaml",
+    "ACC-47.yaml",
+)
+
+
+def _lesson_path(name: str) -> Path:
+    return next(LESSONS.rglob(name))
+
+
+def _portrait_lesson(lesson: dict) -> dict:
+    painted = dict(lesson)
+    painted["format"] = "9:16"
+    return painted
+
+
+class NamedTableGridFit(unittest.TestCase):
+    def test_landscape_named_lessons_paint_with_zero_fit_warnings(self):
+        theme = _theme()
+        for name in LANDSCAPE_FIT_LESSONS:
+            path = _lesson_path(name)
+            lesson = load_lesson(path)
+            with self.subTest(lesson=name, frame="16:9"):
+                warnings = fit_check_warnings(lesson, theme=theme)
+                self.assertEqual(painted_fit_failures(warnings), [], warnings)
+
+    def test_portrait_named_ledgers_paint_with_zero_fit_warnings(self):
+        theme = _theme()
+        for name in PORTRAIT_LEDGER_LESSONS:
+            path = _lesson_path(name)
+            lesson = _portrait_lesson(load_lesson(path))
+            beat = next(item for item in lesson["beats"] if item.get("id") == "ledger")
+            self.assertEqual(beat.get("visual"), "table_grid")
+            index = lesson["beats"].index(beat) + 1
+            n = len(lesson["beats"])
+            with self.subTest(lesson=name, frame="9:16", check="fit"):
+                warnings = fit_check_warnings(lesson, theme=theme)
+                self.assertEqual(painted_fit_failures(warnings), [], warnings)
+            for code, second in LANGS:
+                image = None
+                try:
+                    with self.subTest(lesson=name, frame="9:16", code=code, second=second):
+                        with capture_landscape_fit_warnings() as captured:
+                            image = render_beat(
+                                beat, lesson, index, n, code, theme, second_lang=second,
+                            )
+                        self.assertEqual(image.size, (1080, 1920))
+                        self.assertEqual(painted_fit_failures(list(captured)), [], captured)
+                finally:
+                    _close(image)
+
+    def test_named_fit_png_closes_before_unlink(self):
+        theme = _theme()
+        path = _lesson_path("ACC-45.yaml")
+        lesson = _portrait_lesson(load_lesson(path))
+        beat = next(item for item in lesson["beats"] if item.get("id") == "ledger")
+        image = None
+        try:
+            image = render_beat(
+                beat, lesson, lesson["beats"].index(beat) + 1, len(lesson["beats"]),
+                "zh", theme, second_lang="en",
+            )
+            self.assertEqual(image.size, (1080, 1920))
+            with tempfile.TemporaryDirectory() as folder:
+                dest = Path(folder) / "acc45-ledger-portrait.png"
+                image.save(dest)
+                _close(image)
+                image = None
+                self.assertTrue(dest.is_file())
+                with Image.open(dest) as saved:
+                    saved.load()
+                    self.assertEqual(saved.size, (1080, 1920))
+                dest.unlink()
+                self.assertFalse(dest.exists())
+        finally:
+            _close(image)
 
 
 if __name__ == "__main__":

@@ -176,7 +176,10 @@ class NumberBlocks(_Board):
         self.spend_each(index, [lambda chosen=chosen: AnimationGroup(*[mob.animate.set_opacity(1) for mob in chosen])])
 
     def _different_place(self, a: int, b: int) -> str:
-        for name, unit in (("thousands", 1000), ("hundreds", 100), ("tens", 10), ("ones", 1)):
+        places = (("thousands", 1000), ("hundreds", 100), ("tens", 10), ("ones", 1))
+        if int(a) >= 10000 or int(b) >= 10000:
+            places = (("ten_thousands", 10000),) + places
+        for name, unit in places:
             if (int(a) // unit) % 10 != (int(b) // unit) % 10:
                 return name
         return ""
@@ -215,10 +218,28 @@ class NumberBlocks(_Board):
             faces.add(face)
         return faces
 
+    def _ten_thousand(self, side: float, *, floor: float = 0.36):
+        """One ten-thousand: a gold card, distinct from a thousand stack."""
+        side = max(float(floor), float(side))
+        return RoundedRectangle(
+            width=side * 1.15,
+            height=side * 0.78,
+            corner_radius=min(0.08, side * 0.12),
+            stroke_color=NAVY,
+            stroke_width=3,
+            fill_color=GOLD,
+            fill_opacity=1,
+        )
+
+
     def _models(self, kind: str, count: int, unit: float):
         count = max(1, int(count))
         unit = max(0.2, float(unit))
-        if kind == "thousands":
+        if kind == "ten_thousands":
+            mobs = [self._ten_thousand(unit) for _ in range(count)]
+            cols = 2 if count > 2 else count
+            buff = unit * 0.1
+        elif kind == "thousands":
             mobs = [self._thousand(unit) for _ in range(count)]
             cols = 2 if count > 2 else count
             buff = unit * 0.1
@@ -279,6 +300,45 @@ class NumberBlocks(_Board):
         grid.vf_heads = []
         return grid
 
+    def _five_picture(self, count, latin, cjk, places, *, unit, portrait):
+        """Five place models. Headings are mounted after the models are fitted."""
+        ten_thousands, rem = divmod(int(count), 10000)
+        thousands, rem = divmod(rem, 1000)
+        hundreds, rem = divmod(rem, 100)
+        tens, ones = divmod(rem, 10)
+        counts = (ten_thousands, thousands, hundreds, tens, ones)
+        kinds = ("ten_thousands", "thousands", "hundreds", "tens", "ones")
+        names = [str(item) for item in (places or [])][:5]
+        while len(names) < 5:
+            names.append(" ")
+        columns = []
+        column_map = {}
+        zeros = []
+        for kind, n in zip(kinds, counts):
+            if n <= 0:
+                models = self._zero_mat(latin, cjk, max(unit * 1.2, 0.56))
+                zeros.append(models)
+            else:
+                models = self._models(kind, n, unit)
+            columns.append(models)
+            column_map[kind] = models
+        if portrait:
+            gap = _ordinal_label_height() + 0.16
+            grid = VGroup(
+                VGroup(columns[0], columns[1], columns[2]).arrange(RIGHT, buff=0.22),
+                VGroup(columns[3], columns[4]).arrange(RIGHT, buff=0.22),
+            ).arrange(DOWN, buff=gap)
+        else:
+            grid = VGroup(*columns).arrange(RIGHT, buff=0.22)
+        grid.vf_columns = column_map
+        grid.vf_zeros = zeros
+        grid.vf_counts = counts
+        grid.vf_names = names
+        grid.vf_kinds = kinds
+        grid.vf_heads = []
+        return grid
+
+
     def _mount_place_heads(self, pic, latin, cjk):
         """Put place names above the fitted models.
 
@@ -287,19 +347,21 @@ class NumberBlocks(_Board):
         column, which already keeps 10 readable.
         """
         names = list(getattr(pic, "vf_names", []) or [])
-        if len(names) < 4:
+        kinds = tuple(getattr(pic, "vf_kinds", None) or ("thousands", "hundreds", "tens", "ones"))
+        if len(names) < len(kinds):
             return []
         for old in list(getattr(pic, "vf_heads", []) or []):
             if old in pic.submobjects:
                 pic.remove(old)
-        kinds = ("thousands", "hundreds", "tens", "ones")
         floor = _ordinal_label_height()
         heads = []
         for kind, name in zip(kinds, names):
             models = pic.vf_columns[kind]
-            # Noto's 十 is a symmetric cross and reads as a plus above the
-            # blocks. 十位 keeps the same place and shows the vertical stroke.
-            shown = "十位" if str(name) == "十" else str(name)
+            # A four-digit 十 is a symmetric cross and reads as a plus.
+            # 十位 keeps that place and shows the vertical stroke.
+            # Five-digit headings stay the single characters
+            # 万 千 百 十 个, or 萬 千 百 十 個.
+            shown = "十位" if str(name) == "十" and len(kinds) < 5 else str(name)
             head = self._label(shown, latin, cjk, 1.0 if self._cjk_heading(shown) else 0.85)
             head.vf_text = shown
             head.vf_place_head = True
@@ -307,14 +369,87 @@ class NumberBlocks(_Board):
                 cap = max(float(models.width), floor * 1.15)
                 if float(head.width) > cap > 0:
                     head.scale(cap / float(head.width))
-            head.next_to(models, UP, buff=0.06)
+            # Five place headings sit a little higher so a compare ring
+            # around the models does not cut the heading.
+            head.next_to(models, UP, buff=0.12 if len(kinds) >= 5 else 0.06)
             pic.add(head)
             models.vf_head = head
             heads.append(head)
         pic.vf_heads = heads
         self._uncollide_cjk_heads(heads)
         self._keep_heads_off_models(pic)
+        if len(kinds) >= 5:
+            self._align_five_heads(pic)
+            self._space_five_heads(pic)
         return heads
+
+    def _align_five_heads(self, pic):
+        """Put each five-digit heading row on one line above the tallest model.
+
+        A short gold card sits lower than a thousand stack. A heading
+        placed only above its own card then reads as if it belongs to
+        the taller neighbour.
+        """
+        kinds = tuple(getattr(pic, "vf_kinds", None) or ())
+        if len(kinds) < 5:
+            return
+        ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+        pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+        rows = (kinds[:3], kinds[3:]) if ph > pw else (kinds,)
+        for row in rows:
+            columns = [pic.vf_columns[kind] for kind in row if kind in pic.vf_columns]
+            heads = [getattr(column, "vf_head", None) for column in columns]
+            if not columns or any(head is None for head in heads):
+                continue
+            line = max(float(column.get_top()[1]) for column in columns) + 0.1
+            for head in heads:
+                head.shift(UP * (line - float(head.get_bottom()[1])))
+
+
+    def _space_five_heads(self, pic):
+        """Slide later columns right when neighbouring headings would touch.
+
+        A narrow place, such as one ten-rod, still carries a heading wider
+        than the rod. The gap is measured between the headings themselves,
+        and it stays wide enough that 100 and 10 do not read as 10010.
+        Four-digit pictures do not call this.
+        """
+        kinds = tuple(getattr(pic, "vf_kinds", None) or ())
+        if len(kinds) < 5:
+            return
+        ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+        pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+        rows = (kinds[:3], kinds[3:]) if ph > pw else (kinds,)
+        # 0.22 matches the column gap and stays above 24px after a 1080p seat.
+        gap = 0.22
+        for row in rows:
+            for index in range(1, len(row)):
+                left = pic.vf_columns.get(row[index - 1])
+                right = pic.vf_columns.get(row[index])
+                if left is None or right is None:
+                    continue
+                left_head = getattr(left, "vf_head", None)
+                right_head = getattr(right, "vf_head", None)
+                left_edge = max(
+                    float(left.get_right()[0]),
+                    float(left_head.get_right()[0]) if left_head is not None else float(left.get_right()[0]),
+                )
+                right_edge = min(
+                    float(right.get_left()[0]),
+                    float(right_head.get_left()[0]) if right_head is not None else float(right.get_left()[0]),
+                )
+                if right_edge >= left_edge + gap:
+                    continue
+                shift = left_edge + gap - right_edge
+                for kind in row[index:]:
+                    column = pic.vf_columns.get(kind)
+                    if column is None:
+                        continue
+                    column.shift(RIGHT * shift)
+                    head = getattr(column, "vf_head", None)
+                    if head is not None:
+                        head.shift(RIGHT * shift)
+
 
     def _overlaps(self, a, b, pad: float = 0.02) -> bool:
         return (
@@ -394,6 +529,50 @@ class NumberBlocks(_Board):
             for head in cjk:
                 head.scale(0.92, about_point=head.get_bottom())
 
+    def _drop_place_heads(self, pic):
+        """Remove mounted headings so the models can be scaled on their own."""
+        for head in list(getattr(pic, "vf_heads", []) or []):
+            if head in pic.submobjects:
+                pic.remove(head)
+        pic.vf_heads = []
+        for column in (getattr(pic, "vf_columns", {}) or {}).values():
+            column.vf_head = None
+
+
+    def _open_five_rows(self, pic):
+        """Keep the lower five-digit headings below the upper models.
+
+        Portrait stacks ten-thousands to hundreds above tens and ones.
+        Scaling the models shrinks that gap, and the headings stay at the
+        label floor, so the lower headings can cover the upper blocks.
+        """
+        if len(getattr(pic, "vf_names", []) or []) < 5:
+            return
+        ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+        pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+        if ph <= pw:
+            return
+        columns = getattr(pic, "vf_columns", {}) or {}
+        upper = [columns.get(name) for name in ("ten_thousands", "thousands", "hundreds")]
+        lower = [columns.get(name) for name in ("tens", "ones")]
+        if any(item is None for item in upper + lower):
+            return
+        upper_bottom = min(float(column.get_bottom()[1]) for column in upper)
+        lower_top = max(
+            float((getattr(column, "vf_head", None) or column).get_top()[1])
+            for column in lower
+        )
+        gap = 0.1
+        if lower_top <= upper_bottom - gap:
+            return
+        shift = lower_top - (upper_bottom - gap)
+        for column in lower:
+            column.shift(DOWN * shift)
+            head = getattr(column, "vf_head", None)
+            if head is not None:
+                head.shift(DOWN * shift)
+
+
     def _restore_cjk_place_heads(self, *pics):
         """Seat can scale a stack. Put Chinese headings back on the floor."""
         target = _ordinal_label_height()
@@ -408,6 +587,9 @@ class NumberBlocks(_Board):
                     head.scale(target / height, about_point=head.get_bottom())
             self._uncollide_cjk_heads(heads)
             self._keep_heads_off_models(pic)
+            if len(getattr(pic, "vf_names", []) or []) >= 5:
+                self._align_five_heads(pic)
+                self._space_five_heads(pic)
 
     def _fit_models(self, pic, max_w: float, max_h: float):
         if float(pic.height) > max_h > 0.3:
@@ -529,7 +711,131 @@ class NumberBlocks(_Board):
             self._show(2, note)
         self._remember_place_heads(pic, other)
 
+    def _five_digits(self, labels, latin, cjk, title):
+        count = int(labels.get("count") or 0)
+        also = labels.get("also")
+        places = labels.get("places") or ["10000", "1000", "100", "10", "1"]
+        focus = str(labels.get("focus") or "")
+        ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+        pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+        portrait = ph > pw
+        _left, _right, _bot, _top, max_w, max_h = self._limits()
+        unit = 0.36 if portrait else 0.46
+        if also is not None:
+            unit = 0.28 if portrait else 0.32
+        pic = self._five_picture(count, latin, cjk, places, unit=unit, portrait=portrait)
+        number = self._label(str(count), latin, cjk, 1.45)
+        head_h = _ordinal_label_height()
+        if also is None:
+            # Portrait stacks ten-thousands to hundreds above tens and ones,
+            # so two heading rows sit in the picture.
+            head_rows = 2 if portrait else 1
+            room = max_h - float(title.height) - float(number.height) - head_h * head_rows - 0.55
+            self._fit_models(pic, max_w * 0.96, room)
+            self._mount_place_heads(pic, latin, cjk)
+            stack = self._seat(VGroup(title, pic, number).arrange(DOWN, buff=0.16))
+            self._restore_cjk_place_heads(pic)
+            focus_ring = None
+            if focus in getattr(pic, "vf_columns", {}):
+                column = pic.vf_columns[focus]
+                focus_ring = self._bound_ring(self._with_head(column), stroke_width=7)
+                focus_ring.set_stroke(opacity=0)
+            title.set_opacity(0)
+            number.set_opacity(0)
+            for col in pic.vf_columns.values():
+                for mob in self._with_head(col):
+                    mob.set_opacity(0)
+            self.add(stack)
+            if focus_ring is not None:
+                self.add(focus_ring)
+            self.vf_picture = pic
+            self.vf_number = number
+            self.vf_title = title
+            self.vf_focus = focus_ring
+            lead = self._with_head(pic.vf_columns["ten_thousands"])
+            rest = []
+            for name in ("thousands", "hundreds", "tens", "ones"):
+                rest.extend(self._with_head(pic.vf_columns[name]))
+
+            def reveal(mobs, ring=None):
+                def play(mobs=mobs, ring=ring):
+                    if ring is not None:
+                        ring.set_fill(opacity=0)
+                        ring.set_stroke(opacity=1)
+                    return AnimationGroup(*[mob.animate.set_opacity(1) for mob in mobs])
+                return play
+
+            if focus == "ten_thousands":
+                self.spend_each(0, [reveal([title, *lead], focus_ring)])
+                self.spend_each(1, [reveal(rest)])
+            elif focus_ring is not None:
+                self.spend_each(0, [reveal([title, *lead])])
+                self.spend_each(1, [reveal(rest, focus_ring)])
+            else:
+                self._show(0, title, *lead)
+                self._show(1, *rest)
+            self._show(2, number)
+            self._remember_place_heads(pic)
+            return
+
+        if int(also) >= 10000:
+            other_places = places
+        elif len(places) >= 5:
+            other_places = list(places)[1:]
+        else:
+            other_places = ["1000", "100", "10", "1"]
+        if int(also) >= 10000:
+            other = self._five_picture(int(also), latin, cjk, other_places, unit=unit, portrait=portrait)
+        else:
+            other = self._four_picture(int(also), latin, cjk, other_places, unit=unit, portrait=portrait)
+        other_num = self._label(str(int(also)), latin, cjk, 1.35)
+        note = self._label(str(labels.get("zero_note") or "0"), latin, cjk, 1.0)
+        head_rows = 2 if portrait else 1
+        room = max_h - float(title.height) - float(note.height) - head_h * head_rows - 0.6
+        model_cap = max_w * (0.96 if portrait else 0.46)
+        self._fit_models(pic, model_cap, room / (2 if portrait else 1))
+        self._fit_models(other, model_cap, room / (2 if portrait else 1))
+        self._mount_place_heads(pic, latin, cjk)
+        self._mount_place_heads(other, latin, cjk)
+        left = VGroup(pic, number)
+        right = VGroup(other, other_num)
+        pair = VGroup(left, right)
+        across = DOWN if portrait else RIGHT
+
+        def pack():
+            left.arrange(DOWN, buff=0.1)
+            right.arrange(DOWN, buff=0.1)
+            pair.arrange(across, buff=0.16 if portrait else 0.28)
+
+        pack()
+        stack = self._seat(VGroup(title, pair, note).arrange(DOWN, buff=0.14))
+        self._restore_cjk_place_heads(pic, other)
+        zero_rings = []
+        for board in (pic, other):
+            for mat in getattr(board, "vf_zeros", []):
+                box = SurroundingRectangle(mat, color=GOLD, buff=0.04, stroke_width=5)
+                box.set_fill(opacity=0)
+                zero_rings.append(box)
+        for mob in (title, left, right, note):
+            mob.set_opacity(0)
+        self.add(stack)
+        self.vf_picture = pic
+        self.vf_other = other
+        self.vf_number = number
+        self.vf_title = title
+        self._show(0, title, left)
+        self._show(1, right)
+        if zero_rings:
+            self.spend(2, AnimationGroup(note.animate.set_opacity(1), *[Create(box) for box in zero_rings]))
+        else:
+            self._show(2, note)
+        self._remember_place_heads(pic, other)
+
+
     def _exchange(self, labels, latin, cjk, title):
+        if int(labels.get("count") or 0) == 10000:
+            self._exchange_ten_thousand(labels, latin, cjk, title)
+            return
         ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
         pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
         portrait = ph > pw
@@ -578,10 +884,79 @@ class NumberBlocks(_Board):
         self._show(1, grids)
         self._show(2, eq, block, number)
 
+    def _value_card(self, text, latin, cjk, width, height):
+        card = RoundedRectangle(
+            width=width,
+            height=height,
+            corner_radius=min(0.1, height * 0.18),
+            stroke_color=NAVY,
+            stroke_width=3,
+            fill_color=GOLD,
+            fill_opacity=1,
+        )
+        glyph = self._label(str(text), latin, cjk, 0.72)
+        if float(glyph.width) > width * 0.82:
+            glyph.scale((width * 0.82) / float(glyph.width))
+        glyph.move_to(card)
+        return VGroup(card, glyph)
+
+
+    def _exchange_ten_thousand(self, labels, latin, cjk, title):
+        ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+        pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+        portrait = ph > pw
+        one = self._value_card("1000", latin, cjk, 1.15 if portrait else 1.35, 0.62 if portrait else 0.72)
+        small_w, small_h = (0.52, 0.32) if portrait else (0.62, 0.36)
+        cards = VGroup(*[self._value_card("1000", latin, cjk, small_w, small_h) for _ in range(10)])
+        cards.arrange_in_grid(rows=2, cols=5, buff=0.06)
+        block = self._value_card("10000", latin, cjk, 1.35 if portrait else 1.55, 0.72 if portrait else 0.82)
+        eq = self._label("=", latin, cjk, 1.6)
+        number = self._label("10000", latin, cjk, 1.5)
+        if portrait:
+            top = VGroup(one, cards).arrange(DOWN, buff=0.12)
+            low = VGroup(eq, block).arrange(RIGHT, buff=0.18)
+            body = VGroup(top, low, number)
+        else:
+            row = VGroup(one, cards, eq, block)
+            body = VGroup(row, number)
+        _left, _right, _bot, _top, max_w, max_h = self._limits()
+        room = max_h - float(title.height) - 0.4
+
+        def pack():
+            if portrait:
+                top.arrange(DOWN, buff=0.12)
+                low.arrange(RIGHT, buff=0.18)
+                body.arrange(DOWN, buff=0.12)
+            else:
+                row.arrange(RIGHT, buff=0.14)
+                body.arrange(DOWN, buff=0.14)
+
+        pack()
+        for _ in range(8):
+            if float(body.width) <= max_w * 0.96 and float(body.height) <= room:
+                break
+            for mob in (one, cards, block):
+                mob.scale(0.88)
+            pack()
+        stack = self._seat(VGroup(title, body).arrange(DOWN, buff=0.16))
+        for mob in (title, one, cards, eq, block, number):
+            mob.set_opacity(0)
+        self.add(stack)
+        self.vf_sign = eq
+        self.vf_number = number
+        self.vf_title = title
+        self.vf_grids = cards
+        self._show(0, title, one)
+        self._show(1, cards)
+        self._show(2, eq, block, number)
+
+
     def _digit_board(self, number, latin, cjk, places):
-        text = f"{int(number):04d}"
-        names = [str(item) for item in (places or [])][:4]
-        while len(names) < 4:
+        names = [str(item) for item in (places or [])]
+        width = 5 if int(number) >= 10000 or len(names) >= 5 else 4
+        text = f"{int(number):0{width}d}"
+        names = names[:width]
+        while len(names) < width:
             names.append(" ")
         cells = []
         zeros = []
@@ -615,11 +990,18 @@ class NumberBlocks(_Board):
     def _numeral(self, labels, latin, cjk, portrait, title):
         number = int(labels.get("n") or 0)
         also = labels.get("also")
-        places = labels.get("places") or ["1000", "100", "10", "1"]
+        places = labels.get("places") or (
+            ["10000", "1000", "100", "10", "1"] if number >= 10000 else ["1000", "100", "10", "1"]
+        )
         primary = self._digit_board(number, latin, cjk, places)
         _left, _right, _bot, _top, max_w, max_h = self._limits()
         if also is not None:
-            secondary = self._digit_board(int(also), latin, cjk, places)
+            also_places = places
+            if int(also) < 10000 <= number:
+                also_places = list(places)[1:] if len(places) >= 5 else ["1000", "100", "10", "1"]
+            elif int(also) >= 10000 > number:
+                also_places = ["10000", "1000", "100", "10", "1"]
+            secondary = self._digit_board(int(also), latin, cjk, also_places)
             pair = VGroup(primary, secondary)
             pair.arrange(DOWN if portrait else RIGHT, buff=0.28 if portrait else 0.4)
             self._fit_width(pair, max_w * 0.96)
@@ -874,6 +1256,9 @@ class NumberBlocks(_Board):
         if labels.get("rows") and count == 100:
             self._hundred_rows(labels, latin, cjk, title)
             return
+        if count >= 10000:
+            self._five_digits(labels, latin, cjk, title)
+            return
         if count >= 1000:
             self._four_digits(labels, latin, cjk, title)
             return
@@ -1097,10 +1482,23 @@ class NumberBlocks(_Board):
         self._show(2, number)
 
     def _card(self, count, latin, cjk):
-        if int(count) >= 1000:
+        if int(count) >= 10000:
             ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
             pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
-            places = self.vf_labels.get("places") or ["1000", "100", "10", "1"]
+            places = self.vf_labels.get("places") or ["10000", "1000", "100", "10", "1"]
+            pic = self._five_picture(
+                int(count), latin, cjk, places,
+                unit=0.28 if ph > pw else 0.36,
+                portrait=ph > pw,
+            )
+        elif int(count) >= 1000:
+            ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+            pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+            places = list(self.vf_labels.get("places") or ["1000", "100", "10", "1"])
+            # A five-digit compare stores five headings. A four-digit
+            # partner keeps the last four, so 9999 is not labelled 10000.
+            if len(places) >= 5:
+                places = places[-4:]
             pic = self._four_picture(
                 int(count), latin, cjk, places,
                 unit=0.36 if ph > pw else 0.46,
@@ -1122,10 +1520,24 @@ class NumberBlocks(_Board):
         across = DOWN if portrait else RIGHT
         pair_buff = (0.18 if portrait else 0.22) if symbol else (0.36 if portrait else 0.7)
 
+        # Set after the cards exist. A five-digit winner ring needs more
+        # room above the place headings. Four-digit compares keep 0.12.
+        card_buff = 0.12
+        # Five-digit 16:9 compares share one heading line. A taller
+        # thousand stack must not lift its numeral above the other card.
+        # Four-digit compares stay centre-aligned.
+        share_top = {"on": False}
+
         def _arrange_pair():
             for card in (left_card, right_card):
-                card.arrange(DOWN, buff=0.12)
-            pair.arrange(across, buff=pair_buff)
+                card.arrange(DOWN, buff=card_buff)
+            if share_top["on"]:
+                pair.arrange(RIGHT, buff=pair_buff, aligned_edge=UP)
+                if sign is not None:
+                    mid = (float(left_card.get_center()[1]) + float(right_card.get_center()[1])) / 2.0
+                    sign.shift(UP * (mid - float(sign.get_center()[1])))
+            else:
+                pair.arrange(across, buff=pair_buff)
 
         if symbol:
             mark = "<" if a < b else ">" if a > b else "="
@@ -1136,28 +1548,75 @@ class NumberBlocks(_Board):
         _arrange_pair()
         _left, _right, _bot, _top, max_w, max_h = self._limits()
         four_cards = [card for card in (left_card, right_card) if getattr(card[1], "vf_names", None)]
+        five_digit = any(len(getattr(card[1], "vf_names", []) or []) >= 5 for card in four_cards)
+        if five_digit and not portrait:
+            share_top["on"] = True
+        if five_digit:
+            card_buff = 0.32
+            _arrange_pair()
         head_h = _ordinal_label_height() if four_cards else 0.0
         extra = head_h * (len(four_cards) if portrait else (1 if four_cards else 0))
+        if five_digit:
+            extra += head_h * (1 if portrait else 0)
         room = max_h - float(title.height) - extra - 0.45
-        # Three-digit place pictures shrink on their own. The numerals
-        # stay at the label floor. Smaller compares keep the old scale.
-        if a > 100 or b > 100:
-            for _ in range(8):
+        if five_digit:
+            # Heads stay at the label floor. Shrink the models, then put
+            # the headings back, so a wide five-place row does not crush
+            # 万 or 10000 into the blocks. Four-digit compares keep the
+            # older fit, which scales the finished pair.
+            room = max_h - float(title.height) - 0.4
+
+            def remount_five():
+                for card in four_cards:
+                    self._mount_place_heads(card[1], latin, cjk)
+                    self._open_five_rows(card[1])
+                _arrange_pair()
+
+            remount_five()
+            for _ in range(14):
                 if float(pair.height) <= room and float(pair.width) <= max_w * 0.96:
                     break
-                for card in (left_card, right_card):
+                for card in four_cards:
                     pic = card[1]
+                    self._drop_place_heads(pic)
                     if float(pic.height) > 0.15:
-                        pic.scale(0.82)
-                _arrange_pair()
-        elif float(pair.height) > room > 0.4:
-            pair.scale(room / float(pair.height))
-        for card in four_cards:
-            self._mount_place_heads(card[1], latin, cjk)
-        _arrange_pair()
-        self._fit_width(pair, max_w * 0.96)
-        stack = self._seat(VGroup(title, pair).arrange(DOWN, buff=0.24))
-        self._restore_cjk_place_heads(*(card[1] for card in four_cards))
+                        pic.scale(0.9)
+                remount_five()
+            stack = self._seat(VGroup(title, pair).arrange(DOWN, buff=0.24))
+            self._restore_cjk_place_heads(*(card[1] for card in four_cards))
+            for card in four_cards:
+                self._open_five_rows(card[1])
+            _arrange_pair()
+            # Restored headings can grow the pair. Seat the finished stack
+            # once more so the numerals and the sign stay inside the frame.
+            stack = self._seat(VGroup(title, pair).arrange(DOWN, buff=0.24))
+            self._restore_cjk_place_heads(*(card[1] for card in four_cards))
+            for card in four_cards:
+                self._open_five_rows(card[1])
+            _arrange_pair()
+            stack.move_to(stack.get_center())
+            left, right, bot, top, _max_w, _max_h = self._limits()
+            stack.move_to([(left + right) / 2.0, (bot + top) / 2.0, 0])
+        else:
+            # Three-digit place pictures shrink on their own. The numerals
+            # stay at the label floor. Smaller compares keep the old scale.
+            if a > 100 or b > 100:
+                for _ in range(8):
+                    if float(pair.height) <= room and float(pair.width) <= max_w * 0.96:
+                        break
+                    for card in (left_card, right_card):
+                        pic = card[1]
+                        if float(pic.height) > 0.15:
+                            pic.scale(0.82)
+                    _arrange_pair()
+            elif float(pair.height) > room > 0.4:
+                pair.scale(room / float(pair.height))
+            for card in four_cards:
+                self._mount_place_heads(card[1], latin, cjk)
+            _arrange_pair()
+            self._fit_width(pair, max_w * 0.96)
+            stack = self._seat(VGroup(title, pair).arrange(DOWN, buff=0.24))
+            self._restore_cjk_place_heads(*(card[1] for card in four_cards))
         self._remember_place_heads(*(card[1] for card in four_cards))
         ring = None
         if a != b:
@@ -1170,7 +1629,11 @@ class NumberBlocks(_Board):
                 column = getattr(card[1], "vf_columns", {}).get(place)
                 if column is None:
                     continue
-                box = self._bound_ring(self._with_head(column), stroke_width=6)
+                # Five place headings sit close to the models. Ring the
+                # models only, so the heading stays readable. Four-digit
+                # compares keep the ring around the heading as well.
+                marked = [column] if len(getattr(card[1], "vf_names", []) or []) >= 5 else self._with_head(column)
+                box = self._bound_ring(marked, stroke_width=6)
                 place_rings.append(box)
         fading = [title, left_card, right_card]
         if sign is not None:

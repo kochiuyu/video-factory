@@ -1,0 +1,154 @@
+# P3-NUM-03. Mirrors MathQuiz path numbers / lesson p3-crossfive.
+# Official titles: "Count across ten thousand" / "跨过一万顺数与倒数" / "跨過一萬順數與倒數".
+# Count 9997, 9998, 9999, 10000, 10001. Count back by thousands: 13250, 12250, 11250, 10250, 9250.
+# Together: 9996, 9997, 9998, box, 10000 is 9999; 12620, 11620, 10620, box, 8620 is 9620.
+# https://github.com/kochiuyu/mathquiz p3-learn-data.js (id p3-crossfive, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-03
+title_en: Count across ten thousand
+title_zh: 跨过一万顺数与倒数
+title_zh_hk: 跨過一萬順數與倒數
+duration_target_s: 94
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: track
+  grade: P3
+  seconds: 8
+  title_en: Count across ten thousand
+  title_zh: 跨过一万顺数与倒数
+  title_zh_hk: 跨過一萬順數與倒數
+  s1_en: What number comes after 9999?
+  s1_zh: 9999的后面是几？
+  s1_zh_hk: 9999後面係咩數呀？
+
+- id: cross-forward
+  visual: animated
+  scene: number_blocks
+  mode: hop
+  start: 9997
+  end: 10001
+  seconds: 16
+  s1_en: Count on by ones.
+  s1_zh: 一个一个往下数。
+  s1_zh_hk: 一個一個順住數。
+  s2_en: 9997, 9998, 9999, 10000, 10001.
+  s2_zh: 9997，9998，9999，10000，10001。
+  s2_zh_hk: 9997、9998、9999、10000、10001。
+  s3_en: After 9999, the ten-thousands place becomes 1.
+  s3_zh: 9999之后，万位变成1。
+  s3_zh_hk: 9999之後，萬位變成1。
+
+- id: thousands-back
+  visual: animated
+  scene: number_blocks
+  mode: hop
+  start: 13250
+  end: 9250
+  step: 1000
+  seconds: 16
+  s1_en: Count back by thousands.
+  s1_zh: 一千一千倒着数。
+  s1_zh_hk: 一千一千倒轉數。
+  s2_en: 13250, 12250, 11250, 10250, 9250.
+  s2_zh: 13250，12250，11250，10250，9250。
+  s2_zh_hk: 13250、12250、11250、10250、9250。
+  s3_en: Each step takes away 1000. You may cross back to four digits.
+  s3_zh: 每一步都减去1000。可以回到四位数。
+  s3_zh_hk: 每一步都減去1000。可以返到四位數。
+
+- id: missing-ones
+  visual: animated
+  scene: number_blocks
+  mode: hop
+  start: 9996
+  end: 10000
+  seconds: 14
+  s1_en: 9996, 9997, 9998, then a missing number, then 10000.
+  s1_zh: 9996，9997，9998，中间少一个数，然后是10000。
+  s1_zh_hk: 9996、9997、9998，中間少一個數，然後係10000。
+  s2_en: Each step adds 1.
+  s2_zh: 每一步都加1。
+  s2_zh_hk: 每一步都加1。
+  s3_en: The missing number is 9999.
+  s3_zh: 少了的数是9999。
+  s3_zh_hk: 少咗嘅數係9999。
+
+- id: missing-thousands
+  visual: animated
+  scene: number_blocks
+  mode: hop
+  start: 12620
+  end: 8620
+  step: 1000
+  seconds: 14
+  s1_en: 12620, 11620, 10620, then a missing number, then 8620.
+  s1_zh: 12620，11620，10620，中间少一个数，然后是8620。
+  s1_zh_hk: 12620、11620、10620，中間少一個數，然後係8620。
+  s2_en: Each step takes away 1000.
+  s2_zh: 每一步都减去1000。
+  s2_zh_hk: 每一步都減去1000。
+  s3_en: The missing number is 9620.
+  s3_zh: 少了的数是9620。
+  s3_zh_hk: 少咗嘅數係9620。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Count across 10000
+  title_zh: 跨过10000来数
+  title_zh_hk: 跨過10000嚟數
+  step1_en: Count 9997 to 10001
+  step1_zh: 从9997数到10001
+  step1_zh_hk: 由9997數到10001
+  step2_en: Count back by thousands
+  step2_zh: 一千一千倒着数
+  step2_zh_hk: 一千一千倒轉數
+  step3_en: Find a missing stop
+  step3_zh: 找出少了的一站
+  step3_zh_hk: 搵出少咗嘅一站
+  s1_en: Count from 9997 to 10001, then back again.
+  s1_zh: 从9997数到10001，再倒着数回来。
+  s1_zh_hk: 由9997數到10001，再倒轉數返嚟。
+  s2_en: Count back by thousands from 13250 to 9250.
+  s2_zh: 从13250起，一千一千倒着数到9250。
+  s2_zh_hk: 由13250起，一千一千倒轉數到9250。
+  s3_en: Write every stop. Ask a partner to find a wrong one.
+  s3_zh: 记下每一站。请同伴找出写错的一站。
+  s3_zh_hk: 記低每一站。請同伴搵出寫錯嘅一站。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: track
+  seconds: 16
+  title_en: Count across ten thousand
+  title_zh: 跨过一万顺数与倒数
+  title_zh_hk: 跨過一萬順數與倒數
+  cues:
+  - kind: tiles
+    values: [9997, 9998, 9999, 10000, 10001]
+  - kind: tiles
+    values: [13250, 12250, 11250, 10250, 9250]
+  - kind: tiles
+    values: [9999]
+  - kind: tiles
+    values: [9620]
+  s1_en: 9997, 9998, 9999, 10000, 10001. After 9999 comes 10000.
+  s1_zh: 9997，9998，9999，10000，10001。9999后面是10000。
+  s1_zh_hk: 9997、9998、9999、10000、10001。9999後面係10000。
+  s2_en: 13250, 12250, 11250, 10250, 9250. Each step takes away 1000.
+  s2_zh: 13250，12250，11250，10250，9250。每一步减去1000。
+  s2_zh_hk: 13250、12250、11250、10250、9250。每一步減去1000。
+  s3_en: 9996, 9997, 9998, 9999, 10000. The missing number is 9999.
+  s3_zh: 9996，9997，9998，9999，10000。少了的数是9999。
+  s3_zh_hk: 9996、9997、9998、9999、10000。少咗嘅數係9999。
+  s4_en: 12620, 11620, 10620, 9620, 8620. The missing number is 9620.
+  s4_zh: 12620，11620，10620，9620，8620。少了的数是9620。
+  s4_zh_hk: 12620、11620、10620、9620、8620。少咗嘅數係9620。

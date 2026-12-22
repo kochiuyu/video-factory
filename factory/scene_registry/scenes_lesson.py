@@ -148,11 +148,13 @@ def _title_line(beat: dict, lang: str) -> str:
 
 
 def _hook_grade(beat: dict, lang: str) -> str:
-    """P1 / 小一 unless the beat opts into P2 / 小二.
+    """P1 / 小一 unless the beat opts into P2 / 小二 or P3 / 小三.
 
     Omitting ``grade`` keeps the P1 tag, so existing lessons do not change.
     """
     grade = str((beat or {}).get("grade") or "").strip()
+    if grade == "P3":
+        return {"en": "P3", "zh": "小三", "zh_hk": "小三"}[label_lang(lang)]
     if grade == "P2":
         return {"en": "P2", "zh": "小二", "zh_hk": "小二"}[label_lang(lang)]
     return _copy(lang)["grade"]
@@ -172,8 +174,8 @@ class LessonHook(SceneKind):
 
     def problems(self, beat: dict) -> list[str]:
         grade = str(beat.get("grade") or "").strip()
-        if grade and grade not in {"P1", "P2"}:
-            return [f"lesson_hook grade must be P1 or P2, not {grade!r}."]
+        if grade and grade not in {"P1", "P2", "P3"}:
+            return [f"lesson_hook grade must be P1, P2, or P3, not {grade!r}."]
         if _motif(beat) not in _MOTIFS:
             names = ", ".join(sorted(_MOTIFS))
             return [f"lesson_hook motif must be one of {names}, not {_motif(beat)!r}."]
@@ -224,8 +226,11 @@ class LessonHook(SceneKind):
 
     def parameters(self, beat: dict) -> dict:
         params = {"motif": _motif(beat), "title": _title_line(beat, "en")}
-        if str(beat.get("grade") or "").strip() == "P2":
-            params["grade"] = "P2"
+        grade = str(beat.get("grade") or "").strip()
+        # P1 stays out of the cache key. P2 and P3 opt in, so an older hook
+        # keeps the key it already had.
+        if grade in {"P2", "P3"}:
+            params["grade"] = grade
         if _motif(beat) == "ordinal":
             n, mark = _ordinal_pair(beat)
             params["n"] = n
@@ -903,8 +908,20 @@ def _four_parts(count: int) -> tuple[int, int, int, int]:
     return thousands, hundreds, tens, ones
 
 
+def _five_parts(count: int) -> tuple[int, int, int, int, int]:
+    """Ten-thousands, thousands, hundreds, tens, and ones of a number up to 99999."""
+    ten_thousands, rem = divmod(int(count), 10000)
+    thousands, rem = divmod(rem, 1000)
+    hundreds, rem = divmod(rem, 100)
+    tens, ones = divmod(rem, 10)
+    return ten_thousands, thousands, hundreds, tens, ones
+
+
 def _hop_step(beat: dict) -> int | None:
-    """Ones hop when ``step`` is omitted. Hundreds hop when ``step`` is 100."""
+    """Ones hop when ``step`` is omitted. Hundreds hop when ``step`` is 100.
+
+    Thousands hop when ``step`` is 1000. That step stays out of older hops.
+    """
     raw = (beat or {}).get("step")
     if raw is None or raw == "":
         return 1
@@ -921,8 +938,14 @@ def takeaway_cue_picture(spec) -> tuple | None:
     kind = str(spec.get("kind") or "").strip()
     if kind == "tens":
         count = _as_int(spec.get("count"))
-        if count is None or not 0 <= count <= 9999:
+        if count is None or not 0 <= count <= 99999:
             return None
+        if count > 9999:
+            # A five-digit cue is the five-place picture. The ten-thousand
+            # exchange stays a full scene, so it is not a takeaway line.
+            if spec.get("rows") or spec.get("exchange"):
+                return None
+            return ("five", *_five_parts(count))
         if count > 999:
             # A four-digit cue is the place picture. Rows and the ten-hundreds
             # exchange stay full scenes, so they are not a takeaway line.
@@ -942,7 +965,7 @@ def takeaway_cue_picture(spec) -> tuple | None:
         left, right = _as_int(spec.get("a")), _as_int(spec.get("b"))
         if left is None or right is None:
             return None
-        if not 0 <= left <= 9999 or not 0 <= right <= 9999:
+        if not 0 <= left <= 99999 or not 0 <= right <= 99999:
             return None
         if left == right:
             return ("compare", left, right, None)
@@ -968,7 +991,7 @@ def takeaway_cue_picture(spec) -> tuple | None:
         numbers = []
         for value in values:
             number = _as_int(value)
-            if number is None or not 0 <= number <= 9999:
+            if number is None or not 0 <= number <= 99999:
                 return None
             numbers.append(number)
         return ("tiles", tuple(numbers))

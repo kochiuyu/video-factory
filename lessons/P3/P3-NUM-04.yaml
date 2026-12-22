@@ -1,0 +1,178 @@
+# P3-NUM-04. Mirrors MathQuiz path numbers / lesson p3-oddevenfive.
+# Official titles: "Use ones to decide odd or even" / "用个位判断单双数" / "用個位判斷單雙數".
+# 51024 is even because the ones digit is 4. 68031 is odd because the ones digit is 1.
+# Together: 31042 is even; judging 82017 from the first digit is wrong, use the ones.
+# https://github.com/kochiuyu/mathquiz p3-learn-data.js (id p3-oddevenfive, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-04
+title_en: Use ones to decide odd or even
+title_zh: 用个位判断单双数
+title_zh_hk: 用個位判斷單雙數
+duration_target_s: 108
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: pairs
+  grade: P3
+  seconds: 8
+  title_en: Use ones to decide odd or even
+  title_zh: 用个位判断单双数
+  title_zh_hk: 用個位判斷單雙數
+  s1_en: Is 51024 odd or even?
+  s1_zh: 51024是单数还是双数？
+  s1_zh_hk: 51024係單數定雙數呀？
+
+- id: even-number
+  visual: animated
+  scene: number_blocks
+  mode: numeral
+  n: 51024
+  seconds: 12
+  s1_en: Look at 51024. It starts with 5.
+  s1_zh: 看51024。它以5开头。
+  s1_zh_hk: 睇51024。佢用5開頭。
+  s2_en: The ones digit is 4.
+  s2_zh: 个位是4。
+  s2_zh_hk: 個位係4。
+  s3_en: Complete tens already pair. The ones decide.
+  s3_zh: 完整的十已经能配对。由个位决定。
+  s3_zh_hk: 完整嘅十已經可以配對。由個位決定。
+
+- id: even-four
+  visual: animated
+  scene: pair_counters
+  n: 4
+  seconds: 12
+  s1_en: Pair the ones digit, 4.
+  s1_zh: 把个位的4配对。
+  s1_zh_hk: 將個位嘅4配對。
+  s2_en: 4 makes two pairs. Nothing is left.
+  s2_zh: 4配成两对。没有剩下。
+  s2_zh_hk: 4配成兩對。冇剩低。
+  s3_en: 51024 is even.
+  s3_zh: 51024是双数。
+  s3_zh_hk: 51024係雙數。
+
+- id: odd-number
+  visual: animated
+  scene: number_blocks
+  mode: numeral
+  n: 68031
+  seconds: 12
+  s1_en: Now look at 68031. It starts with 6.
+  s1_zh: 再看68031。它以6开头。
+  s1_zh_hk: 再睇68031。佢用6開頭。
+  s2_en: The ones digit is 1.
+  s2_zh: 个位是1。
+  s2_zh_hk: 個位係1。
+  s3_en: The first digit does not decide odd or even.
+  s3_zh: 第一个数字不能决定单双。
+  s3_zh_hk: 第一個數字唔能夠決定單雙。
+
+- id: odd-one
+  visual: animated
+  scene: pair_counters
+  n: 1
+  seconds: 12
+  s1_en: The ones digit is 1.
+  s1_zh: 个位是1。
+  s1_zh_hk: 個位係1。
+  s2_en: 1 cannot make a pair. One is left.
+  s2_zh: 1配不成一对。剩下一个。
+  s2_zh_hk: 1配唔成一對。剩低一個。
+  s3_en: 68031 is odd.
+  s3_zh: 68031是单数。
+  s3_zh_hk: 68031係單數。
+
+- id: thirty-one-thousand
+  visual: animated
+  scene: number_blocks
+  mode: numeral
+  n: 31042
+  seconds: 12
+  s1_en: Is 31042 odd or even?
+  s1_zh: 31042是单数还是双数？
+  s1_zh_hk: 31042係單數定雙數呀？
+  s2_en: Look at the ones digit, 2.
+  s2_zh: 看个位的2。
+  s2_zh_hk: 睇個位嘅2。
+  s3_en: 2 makes a pair, so 31042 is even.
+  s3_zh: 2可以配成一对，所以31042是双数。
+  s3_zh_hk: 2可以配成一對，所以31042係雙數。
+
+- id: eighty-two-thousand
+  visual: animated
+  scene: pair_counters
+  n: 7
+  seconds: 14
+  s1_en: A friend judges 82017 from its first digit.
+  s1_zh: 朋友用第一个数字判断82017。
+  s1_zh_hk: 朋友用第一個數字判斷82017。
+  s2_en: That is the wrong way. Look at the ones digit, 7.
+  s2_zh: 这样不对。要看个位的7。
+  s2_zh_hk: 咁樣唔啱。要睇個位嘅7。
+  s3_en: 7 leaves one, so 82017 is odd.
+  s3_zh: 7剩下一个，所以82017是单数。
+  s3_zh_hk: 7剩低一個，所以82017係單數。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Pair the ones digit
+  title_zh: 配个位的圆片
+  title_zh_hk: 配個位嘅圓片
+  step1_en: Write a five-digit number
+  step1_zh: 写一个五位数
+  step1_zh_hk: 寫一個五位數
+  step2_en: Pair the ones digit
+  step2_zh: 配个位的圆片
+  step2_zh_hk: 配個位嘅圓片
+  step3_en: Say odd or even
+  step3_zh: 说出单数或双数
+  step3_zh_hk: 講出單數或者雙數
+  s1_en: Write a five-digit number of your own.
+  s1_zh: 自己写一个五位数。
+  s1_zh_hk: 自己寫一個五位數。
+  s2_en: Pair counters for the ones digit only.
+  s2_zh: 只用圆片配个位。
+  s2_zh_hk: 淨係用圓片配個位。
+  s3_en: Say why the first digit does not decide.
+  s3_zh: 说说为什么第一个数字不能决定。
+  s3_zh_hk: 講下點解第一個數字唔能夠決定。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: pairs
+  n: 4
+  seconds: 16
+  title_en: Use ones to decide odd or even
+  title_zh: 用个位判断单双数
+  title_zh_hk: 用個位判斷單雙數
+  cues:
+  - kind: tiles
+    values: [51024]
+  - kind: pairs
+    n: 2
+  - kind: tiles
+    values: [68031]
+  - kind: tiles
+    values: [31042, 82017]
+  s1_en: 51024 is even. The ones digit 4 pairs exactly.
+  s1_zh: 51024是双数。个位4刚好配对。
+  s1_zh_hk: 51024係雙數。個位4剛好配對。
+  s2_en: 4 makes two pairs. Nothing is left.
+  s2_zh: 4配成两对。没有剩下。
+  s2_zh_hk: 4配成兩對。冇剩低。
+  s3_en: 68031 is odd. The ones digit is 1.
+  s3_zh: 68031是单数。个位是1。
+  s3_zh_hk: 68031係單數。個位係1。
+  s4_en: 31042 is even. For 82017, use the ones digit 7, not the first digit.
+  s4_zh: 31042是双数。82017要看个位7，不要看第一个数字。
+  s4_zh_hk: 31042係雙數。82017要睇個位7，唔好睇第一個數字。

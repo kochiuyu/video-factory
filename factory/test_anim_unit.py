@@ -21,6 +21,8 @@ from anim import (
 )
 from scene_registry import (
     REGISTRY,
+    LessonHook,
+    NumberBlocks,
     CoinRow,
     DayTime,
     MeasureLine,
@@ -55,6 +57,7 @@ from validate import load_lesson, validate
 ROOT = Path(__file__).resolve().parents[1]
 P1 = ROOT / "lessons" / "P1"
 P2 = ROOT / "lessons" / "P2"
+P3 = ROOT / "lessons" / "P3"
 # Simplified forms whose traditional counterparts differ. Shared glyphs are omitted.
 LEAK = set(
     "凑个两还满这们边进绿圆东国学时间说话语对发经过门问为会后云块体从来里"
@@ -927,7 +930,8 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(labels_for(beat(mode="tens", count=3204, focus="hundreds"), "zh_hk")["title"], "百位")
         self.assertEqual(labels_for(beat(mode="tens", count=2040, also=3006), "en")["also"], 3006)
         self.assertEqual(labels_for(beat(mode="tens", count=2040, also=3006), "zh_hk")["zero_note"], "0留喺空位")
-        self.assertTrue(scene_problems(beat(mode="tens", count=10000)))
+        self.assertEqual(scene_problems(beat(mode="tens", count=10000)), [])
+        self.assertTrue(scene_problems(beat(mode="tens", count=100000)))
         self.assertTrue(scene_problems(beat(mode="tens", count=999, exchange=True)))
         self.assertTrue(scene_problems(beat(mode="tens", count=2034, focus="millions")))
         self.assertTrue(scene_problems(beat(mode="tens", count=243, focus="hundreds")))
@@ -980,7 +984,8 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(takeaway_cue_picture({"kind": "compare", "a": 4072, "b": 4090}), ("compare", 4072, 4090, 4090))
         self.assertEqual(takeaway_cue_picture({"kind": "tiles", "values": [1000]}), ("tiles", (1000,)))
         self.assertEqual(takeaway_cue_picture({"kind": "tiles", "values": [2040, 2400, 4002]}), ("tiles", (2040, 2400, 4002)))
-        self.assertIsNone(takeaway_cue_picture({"kind": "tiles", "values": [10000]}))
+        self.assertEqual(takeaway_cue_picture({"kind": "tiles", "values": [10000]}), ("tiles", (10000,)))
+        self.assertIsNone(takeaway_cue_picture({"kind": "tiles", "values": [100000]}))
         self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 250, "n": 3}), ("groups", 250, 3, 0))
         self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 500, "n": 6}), ("groups", 500, 6, 0))
         self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 1000, "n": 3}), ("groups", 1000, 3, 0))
@@ -1285,6 +1290,134 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(labels["one_ten"], "兩個十")
         self.assertEqual(labels_for(beat, "zh")["one_ten"], "两个十")
         self.assertEqual(scene_problems(beat), [])
+
+    def test_five_digit_lessons_keep_the_official_examples(self):
+        titles = {
+            "P3-NUM-01": ("Build ten thousand", "组成一万", "組成一萬"),
+            "P3-NUM-02": ("Read, write and keep zero places", "读写五位数与零占位", "讀寫五位數與零佔位"),
+            "P3-NUM-03": ("Count across ten thousand", "跨过一万顺数与倒数", "跨過一萬順數與倒數"),
+            "P3-NUM-04": ("Use ones to decide odd or even", "用个位判断单双数", "用個位判斷單雙數"),
+            "P3-NUM-05": ("Compare from the highest place", "从最高位比较", "從最高位比較"),
+        }
+        for name, title in titles.items():
+            lesson = load_lesson(P3 / f"{name}.yaml")
+            self.assertEqual(validate(lesson, glyphs=False, source=P3 / f"{name}.yaml"), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(beat.get(key) or "")
+                for beat in lesson["beats"]
+                for key in beat
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        built = load_lesson(P3 / "P3-NUM-01.yaml")
+        self.assertEqual(
+            [(beat.get("mode"), beat.get("count"), beat.get("exchange"), beat.get("focus"))
+             for beat in built["beats"] if beat.get("scene") == "number_blocks"],
+            [("tens", 10000, True, None), ("tens", 42613, None, "ten_thousands"),
+             ("tens", 23418, None, "ten_thousands"), ("tens", 76125, None, "ten_thousands")],
+        )
+        read = load_lesson(P3 / "P3-NUM-02.yaml")
+        self.assertEqual(
+            [(beat.get("mode"), beat.get("n"), beat.get("count"), beat.get("also"))
+             for beat in read["beats"] if beat.get("scene") == "number_blocks"],
+            [("numeral", 50206, None, None), ("numeral", 50206, None, 5026),
+             ("tens", None, 61042, None), ("numeral", 40509, None, 4509)],
+        )
+        cross = load_lesson(P3 / "P3-NUM-03.yaml")
+        hops = [beat for beat in cross["beats"] if beat.get("mode") == "hop"]
+        self.assertEqual(
+            [(beat["start"], beat["end"], beat.get("step")) for beat in hops],
+            [(9997, 10001, None), (13250, 9250, 1000), (9996, 10000, None), (12620, 8620, 1000)],
+        )
+        odd = load_lesson(P3 / "P3-NUM-04.yaml")
+        self.assertEqual(
+            [beat["n"] for beat in odd["beats"] if beat.get("scene") == "number_blocks"],
+            [51024, 68031, 31042],
+        )
+        self.assertEqual(
+            [beat["n"] for beat in odd["beats"] if beat.get("scene") == "pair_counters"],
+            [4, 1, 7],
+        )
+        compared = load_lesson(P3 / "P3-NUM-05.yaml")
+        self.assertEqual(
+            [(beat.get("a"), beat.get("b"), beat.get("symbol"))
+             for beat in compared["beats"] if beat.get("mode") == "compare"],
+            [(46152, 46812, True), (42617, 46217, True)],
+        )
+        ordered = next(beat for beat in compared["beats"] if beat.get("mode") == "order")
+        self.assertEqual((ordered["a"], ordered["b"], ordered["n"]), (52170, 52701, 52710))
+        repair = next(beat for beat in read["beats"] if beat.get("id") == "takeaway")
+        chips = [cue.get("values") for cue in repair["cues"] if cue.get("kind") == "tiles"]
+        self.assertEqual(chips, [[5026], [4509, 40509]])
+
+        self.assertEqual(NumberBlocks().problems({
+            "mode": "tens", "count": 10000, "exchange": True,
+        }), [])
+        self.assertEqual(labels_for({
+            "visual": "animated", "scene": "number_blocks", "mode": "tens", "count": 10000, "exchange": True,
+        }, "en")["title"], "Ten thousands")
+        self.assertEqual(labels_for({
+            "visual": "animated", "scene": "number_blocks", "mode": "tens", "count": 42613, "focus": "ten_thousands",
+        }, "zh")["places"], ["万", "千", "百", "十", "个"])
+        self.assertEqual(labels_for({
+            "visual": "animated", "scene": "number_blocks", "mode": "tens", "count": 42613,
+        }, "zh_hk")["places"], ["萬", "千", "百", "十", "個"])
+        self.assertEqual(count_event({
+            "visual": "animated", "scene": "number_blocks", "mode": "tens", "count": 42613,
+        }), (0, 4))
+        self.assertEqual(count_event({
+            "visual": "animated", "scene": "number_blocks", "mode": "hop", "start": 13250, "end": 9250, "step": 1000,
+        }), (1, 5))
+        self.assertEqual(takeaway_cue_picture({"kind": "tens", "count": 42613}), ("five", 4, 2, 6, 1, 3))
+        self.assertEqual(takeaway_cue_picture({"kind": "tens", "count": 10000}), ("five", 1, 0, 0, 0, 0))
+        self.assertIsNone(takeaway_cue_picture({"kind": "tens", "count": 10000, "exchange": True}))
+        self.assertEqual(takeaway_cue_picture({"kind": "compare", "a": 46152, "b": 46812}), ("compare", 46152, 46812, 46812))
+        self.assertTrue(NumberBlocks().problems({
+            "mode": "tens", "count": 4261, "focus": "ten_thousands",
+        }))
+        self.assertTrue(LessonHook().problems({
+            "motif": "ten_frame", "grade": "P4",
+            "title_en": "Tens", "title_zh": "十", "title_zh_hk": "十",
+        }))
+        self.assertEqual(labels_for({
+            "visual": "animated", "scene": "lesson_hook", "motif": "ten_frame", "grade": "P3",
+            "title_en": "Build ten thousand", "title_zh": "组成一万", "title_zh_hk": "組成一萬",
+        }, "en")["grade"], "P3")
+        self.assertEqual(labels_for({
+            "visual": "animated", "scene": "lesson_hook", "motif": "ten_frame",
+            "title_en": "Tens", "title_zh": "十", "title_zh_hk": "十",
+        }, "zh")["grade"], "小一")
+        self.assertNotIn("grade", LessonHook().parameters({
+            "visual": "animated", "scene": "lesson_hook", "motif": "ten_frame",
+            "title_en": "Tens",
+        }))
+        self.assertEqual(LessonHook().parameters({
+            "visual": "animated", "scene": "lesson_hook", "motif": "ten_frame", "grade": "P2",
+            "title_en": "Build a hundred",
+        })["grade"], "P2")
+        self.assertEqual(LessonHook().parameters({
+            "visual": "animated", "scene": "lesson_hook", "motif": "ten_frame", "grade": "P3",
+            "title_en": "Build ten thousand",
+        })["grade"], "P3")
+        # A four-digit count keeps the older four place headings.
+        self.assertEqual(labels_for({
+            "visual": "animated", "scene": "number_blocks", "mode": "tens", "count": 2034,
+        }, "en")["places"], ["1000", "100", "10", "1"])
+
 
     def test_count_objects_validation_and_timing(self):
         good = {

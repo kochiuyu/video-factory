@@ -29,6 +29,7 @@ from validate import load_lesson, validate
 ROOT = Path(__file__).resolve().parents[1]
 P1 = ROOT / "lessons" / "P1"
 P2 = ROOT / "lessons" / "P2"
+P3 = ROOT / "lessons" / "P3"
 # Simplified forms whose traditional counterparts differ. Shared glyphs are omitted.
 LEAK = set(
     "凑个两还满这们边进绿圆东国学时间说话语对发经过门问为会后云块体从来里"
@@ -2591,6 +2592,509 @@ class SceneRegistryTest(unittest.TestCase):
             self.assertEqual(len([dot for dot in count.vf_dots if inside(dot, count.vf_frame)]), 10)
             self.assertEqual(len([dot for dot in count.vf_dots if inside(dot, count.vf_frame2)]), 10)
 
+
+    def test_five_digit_blocks_stay_in_frame(self):
+        """Ten-thousand exchange, five places, hops across 10000, and five-digit compares stay readable."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from scene_registry import scene_spec
+
+        prepare_fonts()
+
+        def spoken(**extra):
+            row = {
+                "visual": "animated",
+                "s1_en": "One.",
+                "s2_en": "Two.",
+                "s3_en": "Three.",
+                "s1_zh": "一。",
+                "s2_zh": "二。",
+                "s3_zh": "三。",
+                "s1_zh_hk": "一。",
+                "s2_zh_hk": "二。",
+                "s3_zh_hk": "三。",
+            }
+            row.update(extra)
+            return row
+
+        def render(beat, w, h, lang="en"):
+            spec = scene_spec(beat, lang)
+            scene = _make_scene(spec, [0.3] * step_count(beat))
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def inside(scene, w, h, label):
+            fw = 8.0 * w / h
+            fh = 8.0
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            for mob in scene.mobjects:
+                self.assertGreaterEqual(float(mob.get_left()[0]), -fw / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_right()[0]), fw / 2 + 0.05, label)
+                self.assertGreaterEqual(float(mob.get_bottom()[1]), -fh / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_top()[1]), fh / 2 + 0.05, label)
+            if getattr(scene, "vf_title", None) is not None:
+                self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1, label)
+            if getattr(scene, "vf_number", None) is not None:
+                self.assertGreaterEqual(float(scene.vf_number.height) * unit, floor - 1, label)
+
+        samples = [
+            ("exchange", spoken(scene="number_blocks", mode="tens", count=10000, exchange=True)),
+            ("42613", spoken(scene="number_blocks", mode="tens", count=42613, focus="ten_thousands")),
+            ("50206", spoken(scene="number_blocks", mode="tens", count=50206)),
+            ("wrong", spoken(scene="number_blocks", mode="numeral", n=50206, also=5026)),
+            ("61042", spoken(scene="number_blocks", mode="numeral", n=61042)),
+            ("repair", spoken(scene="number_blocks", mode="numeral", n=40509, also=4509)),
+            ("ones", spoken(scene="number_blocks", mode="hop", start=9997, end=10001)),
+            ("thousands", spoken(scene="number_blocks", mode="hop", start=13250, end=9250, step=1000)),
+            ("lt", spoken(scene="number_blocks", mode="compare", a=46152, b=46812, symbol=True)),
+            ("order", spoken(scene="number_blocks", mode="order", a=52170, b=52701, n=52710)),
+            ("hook", spoken(
+                scene="lesson_hook", motif="ten_frame", grade="P3",
+                title_en="Build ten thousand", title_zh="组成一万", title_zh_hk="組成一萬",
+                s1_en="How many?", s1_zh="多少？", s1_zh_hk="幾多呀？",
+            )),
+        ]
+        for w, h in ((1920, 1080), (1080, 1920)):
+            for name, beat in samples:
+                scene = render(beat, w, h)
+                inside(scene, w, h, f"{name} {w}x{h}")
+                if name == "exchange":
+                    self.assertEqual(getattr(scene.vf_sign, "text", "").replace(" ", ""), "=")
+                    written = []
+
+                    def texts_under(mob, found):
+                        text = getattr(mob, "text", None)
+                        if text:
+                            found.append(str(text))
+                        children = list(getattr(mob, "mobjects", []) or []) + list(getattr(mob, "submobjects", []) or [])
+                        for sub in children:
+                            texts_under(sub, found)
+
+                    texts_under(scene, written)
+                    self.assertIn("10000", written)
+                    self.assertIn("1000", written)
+                if name == "42613":
+                    self.assertIsNotNone(scene.vf_focus)
+                    self.assertGreater(float(scene.vf_focus.get_stroke_opacity()), 0.9)
+                    self.assertEqual(scene.vf_picture.vf_counts, (4, 2, 6, 1, 3))
+                if name == "50206":
+                    self.assertEqual(scene.vf_picture.vf_counts, (5, 0, 2, 0, 6))
+                if name == "wrong":
+                    written = []
+
+                    def texts_under(mob, found):
+                        text = getattr(mob, "text", None)
+                        if text:
+                            found.append(str(text).replace(" ", ""))
+                        children = list(getattr(mob, "mobjects", []) or []) + list(getattr(mob, "submobjects", []) or [])
+                        for sub in children:
+                            texts_under(sub, found)
+
+                    texts_under(scene, written)
+                    # Digits are separate cells. Place headings such as 10000
+                    # are not part of the written number. The wrong record
+                    # stays four digits, not 05026.
+                    blob = "".join(text for text in written if len(text) == 1 and text.isdigit())
+                    self.assertIn("50206", blob)
+                    self.assertIn("5026", blob)
+                    self.assertNotIn("05026", blob)
+                if name == "lt":
+                    self.assertEqual(len(scene.vf_place_rings), 2)
+                    self.assertEqual(getattr(scene.vf_sign, "text", "").replace(" ", ""), "<")
+                if name == "hook":
+                    self.assertEqual(scene.vf_grade, "P3")
+
+        kept = render(
+            spoken(scene="lesson_hook", motif="ten_frame", title_en="Tens", title_zh="十", title_zh_hk="十",
+                   s1_en="How many?", s1_zh="多少？", s1_zh_hk="幾多呀？"),
+            1920, 1080, lang="zh",
+        )
+        self.assertEqual(kept.vf_grade, "小一")
+        older = render(
+            spoken(
+                scene="lesson_hook", motif="ten_frame", grade="P2",
+                title_en="Build a hundred", title_zh="建立一百的概念", title_zh_hk="建立一百的概念",
+                s1_en="How many?", s1_zh="多少？", s1_zh_hk="幾多呀？",
+            ),
+            1920, 1080, lang="zh",
+        )
+        self.assertEqual(older.vf_grade, "小二")
+        zh_hook = render(samples[-1][1], 1080, 1920, lang="zh")
+        self.assertEqual(zh_hook.vf_grade, "小三")
+
+        for lang in ("zh", "zh_hk"):
+            for w, h in ((1920, 1080), (1080, 1920)):
+                unit = h / 8.0
+                floor = 46 if w > h else 52
+                scene = render(samples[1][1], w, h, lang)
+                inside(scene, w, h, f"42613 {lang} {w}x{h}")
+                heads = [getattr(head, "text", "") for head in (getattr(scene, "vf_place_heads", []) or [])]
+                ones = "个" if lang == "zh" else "個"
+                self.assertEqual(heads, ["万" if lang == "zh" else "萬", "千", "百", "十", ones], f"42613 {lang} {w}x{h}")
+                self.assertNotIn("十位", heads, f"42613 {lang} {w}x{h}")
+                for head in scene.vf_place_heads:
+                    self.assertGreaterEqual(float(head.height) * unit, floor - 1, f"42613 {lang} {w}x{h}")
+
+        takeaway = spoken(
+            scene="lesson_takeaway",
+            motif="ten_frame",
+            title_en="Ten thousands",
+            title_zh="一万",
+            title_zh_hk="一萬",
+            cues=[
+                {"kind": "tens", "count": 10000},
+                {"kind": "tens", "count": 42613},
+                {"kind": "compare", "a": 46152, "b": 46812},
+            ],
+            s1_en="Ten 1,000 cards make 10,000.",
+            s2_en="In 42613, the 4 is worth 40000.",
+            s3_en="46152 is less than 46812.",
+            s1_zh="十张1000的卡组成10000。",
+            s2_zh="42613的4，值是40000。",
+            s3_zh="46152小于46812。",
+            s1_zh_hk="十張1000嘅卡組成10000。",
+            s2_zh_hk="42613嘅4，值係40000。",
+            s3_zh_hk="46152細過46812。",
+        )
+        for w, h in ((1920, 1080), (1080, 1920)):
+            scene = render(takeaway, w, h, "en")
+            inside(scene, w, h, f"takeaway {w}x{h}")
+            written = []
+
+            def texts_under(mob, found):
+                text = getattr(mob, "text", None)
+                if text:
+                    found.append(str(text))
+                children = list(getattr(mob, "mobjects", []) or []) + list(getattr(mob, "submobjects", []) or [])
+                for sub in children:
+                    texts_under(sub, found)
+
+            texts_under(scene, written)
+            self.assertIn("10000", written, f"takeaway {w}x{h}")
+            self.assertIn("42613", written, f"takeaway {w}x{h}")
+
+
+    def test_five_digit_place_headings_keep_a_clear_gap(self):
+        """46217 headings stay apart, including 100 beside a narrow 10."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from scene_registry import scene_spec
+
+        prepare_fonts()
+
+        def spoken(**extra):
+            row = {
+                "visual": "animated",
+                "s1_en": "One.",
+                "s2_en": "Two.",
+                "s3_en": "Three.",
+                "s1_zh": "一。",
+                "s2_zh": "二。",
+                "s3_zh": "三。",
+                "s1_zh_hk": "一。",
+                "s2_zh_hk": "二。",
+                "s3_zh_hk": "三。",
+            }
+            row.update(extra)
+            return row
+
+        def render(beat, w, h, lang):
+            spec = scene_spec(beat, lang)
+            scene = _make_scene(spec, [0.3] * step_count(beat))
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def pictures(scene):
+            found = []
+            seen = set()
+
+            def walk(mob):
+                if id(mob) in seen:
+                    return
+                seen.add(id(mob))
+                if len(getattr(mob, "vf_names", []) or []) >= 5 and getattr(mob, "vf_columns", None):
+                    found.append(mob)
+                children = list(getattr(mob, "submobjects", []) or []) + list(getattr(mob, "mobjects", []) or [])
+                for sub in children:
+                    walk(sub)
+
+            for mob in scene.mobjects:
+                walk(mob)
+            # A tens reveal can regroup the columns, so the picture itself
+            # may no longer sit under scene.mobjects. The scene still keeps it.
+            for pic in (getattr(scene, "vf_picture", None), getattr(scene, "vf_other", None)):
+                if pic is not None and pic not in found and getattr(pic, "vf_columns", None):
+                    if len(getattr(pic, "vf_names", []) or []) >= 5:
+                        found.append(pic)
+            return found
+
+        samples = [
+            spoken(scene="number_blocks", mode="tens", count=46217),
+            spoken(scene="number_blocks", mode="compare", a=42617, b=46217, symbol=True),
+        ]
+        for lang in ("en", "zh", "zh_hk"):
+            for w, h in ((1920, 1080), (1080, 1920)):
+                unit = h / 8.0
+                floor = 24
+                for beat in samples:
+                    scene = render(beat, w, h, lang)
+                    pics = pictures(scene)
+                    self.assertTrue(pics, f"{beat.get('mode')} {lang} {w}x{h}")
+                    kinds = ("ten_thousands", "thousands", "hundreds", "tens", "ones")
+                    rows = (kinds[:3], kinds[3:]) if h > w else (kinds,)
+                    for pic in pics:
+                        for row in rows:
+                            prev = None
+                            prev_name = ""
+                            for kind in row:
+                                column = pic.vf_columns[kind]
+                                head = getattr(column, "vf_head", None)
+                                self.assertIsNotNone(head, f"{kind} {lang} {w}x{h}")
+                                if prev is not None:
+                                    gap = float(head.get_left()[0]) - float(prev.get_right()[0])
+                                    self.assertGreaterEqual(
+                                        gap * unit,
+                                        floor,
+                                        f"{prev_name}->{getattr(head, 'text', kind)} {lang} {w}x{h}",
+                                    )
+                                prev = head
+                                prev_name = getattr(head, "text", kind)
+                        fw = 8.0 * w / h
+                        self.assertGreaterEqual(float(pic.get_left()[0]), -fw / 2 - 0.05)
+                        self.assertLessEqual(float(pic.get_right()[0]), fw / 2 + 0.05)
+
+    def test_five_digit_polish_lines_up_compares_and_chips(self):
+        """Compare icons, heading rows, Chinese places, and numeral chips."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from scene_registry import scene_spec
+
+        prepare_fonts()
+
+        def spoken(**extra):
+            row = {
+                "visual": "animated",
+                "s1_en": "One.",
+                "s2_en": "Two.",
+                "s3_en": "Three.",
+                "s1_zh": "一。",
+                "s2_zh": "二。",
+                "s3_zh": "三。",
+                "s1_zh_hk": "一。",
+                "s2_zh_hk": "二。",
+                "s3_zh_hk": "三。",
+            }
+            row.update(extra)
+            return row
+
+        def render(beat, w, h, lang):
+            spec = scene_spec(beat, lang)
+            scene = _make_scene(spec, [0.3] * step_count(beat))
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def texts_under(mob, found, seen=None):
+            if seen is None:
+                seen = set()
+            if id(mob) in seen:
+                return
+            seen.add(id(mob))
+            text = getattr(mob, "text", None)
+            if text:
+                found.append(str(text).replace(" ", ""))
+            children = list(getattr(mob, "submobjects", []) or []) + list(getattr(mob, "mobjects", []) or [])
+            for sub in children:
+                texts_under(sub, found, seen)
+
+        def pictures(scene):
+            found = []
+            seen = set()
+
+            def walk(mob):
+                if id(mob) in seen:
+                    return
+                seen.add(id(mob))
+                if len(getattr(mob, "vf_names", []) or []) >= 5 and getattr(mob, "vf_columns", None):
+                    found.append(mob)
+                children = list(getattr(mob, "submobjects", []) or []) + list(getattr(mob, "mobjects", []) or [])
+                for sub in children:
+                    walk(sub)
+
+            for mob in scene.mobjects:
+                walk(mob)
+            return found
+
+        compare = spoken(scene="number_blocks", mode="compare", a=42617, b=46217, symbol=True)
+        four = spoken(scene="number_blocks", mode="compare", a=2034, b=9999, symbol=True)
+        for lang in ("en", "zh", "zh_hk"):
+            scene = render(compare, 1920, 1080, lang)
+            left_num, right_num = scene.vf_numbers
+            self.assertLess(
+                abs(float(left_num.get_center()[1]) - float(right_num.get_center()[1])),
+                0.03,
+                lang,
+            )
+            pics = sorted(pictures(scene), key=lambda pic: float(pic.get_center()[0]))
+            self.assertEqual(len(pics), 2, lang)
+            for kind in ("ten_thousands", "thousands", "hundreds", "tens", "ones"):
+                left_head = pics[0].vf_columns[kind].vf_head
+                right_head = pics[1].vf_columns[kind].vf_head
+                self.assertLess(
+                    abs(float(left_head.get_center()[1]) - float(right_head.get_center()[1])),
+                    0.04,
+                    f"{kind} {lang}",
+                )
+            if lang != "en":
+                expected = ["万", "千", "百", "十", "个"] if lang == "zh" else ["萬", "千", "百", "十", "個"]
+                for pic in pics:
+                    shown = [pic.vf_columns[kind].vf_head.text for kind in (
+                        "ten_thousands", "thousands", "hundreds", "tens", "ones",
+                    )]
+                    self.assertEqual(shown, expected, lang)
+                    self.assertNotIn("十位", shown, lang)
+        uneven = render(four, 1920, 1080, "en")
+        old_left, old_right = uneven.vf_numbers
+        self.assertGreater(
+            abs(float(old_left.get_center()[1]) - float(old_right.get_center()[1])),
+            0.08,
+        )
+
+        takeaway = spoken(
+            scene="lesson_takeaway",
+            motif="track",
+            title_en="Compare",
+            title_zh="比较",
+            title_zh_hk="比較",
+            cues=[
+                {"kind": "compare", "a": 46152, "b": 46812},
+                {"kind": "compare", "a": 42617, "b": 46217},
+                {"kind": "tiles", "values": [52170, 52701, 52710]},
+                {"kind": "tiles", "values": [4509, 40509]},
+            ],
+            s1_en="Hundreds.",
+            s2_en="Thousands.",
+            s3_en="Order.",
+            s4_en="Repair.",
+            s1_zh="百。",
+            s2_zh="千。",
+            s3_zh="次序。",
+            s4_zh="改正。",
+            s1_zh_hk="百。",
+            s2_zh_hk="千。",
+            s3_zh_hk="次序。",
+            s4_zh_hk="改正。",
+        )
+        tight = spoken(
+            scene="lesson_takeaway",
+            motif="track",
+            title_en="Tiles",
+            title_zh="数",
+            title_zh_hk="數",
+            cues=[
+                {"kind": "tiles", "values": [1200, 3400]},
+                {"kind": "tiles", "values": [12]},
+                {"kind": "tiles", "values": [34]},
+            ],
+            s1_en="Two.",
+            s1_zh="两个。",
+            s1_zh_hk="兩個。",
+        )
+        for lang in ("en", "zh", "zh_hk"):
+            for w, h in ((1920, 1080), (1080, 1920)):
+                unit = h / 8.0
+                scene = render(takeaway, w, h, lang)
+                rows = scene.vf_takeaway_rows
+                compared = []
+                chips = []
+                for row in rows:
+                    cue = row[0]
+                    cards = getattr(cue, "vf_compare_cards", None)
+                    if cards:
+                        compared.append(cards)
+                    else:
+                        chips.append(cue)
+                self.assertEqual(len(compared), 2, f"{lang} {w}x{h}")
+                for cards in compared:
+                    for card in cards:
+                        written = []
+                        texts_under(card, written)
+                        numeral = str(card.vf_value)
+                        self.assertEqual(written.count(numeral), 1, f"{numeral} {lang} {w}x{h}")
+                        self.assertGreater(
+                            float(card.vf_number.get_bottom()[1]),
+                            float(card.vf_bundles.get_top()[1]) - 0.02,
+                            f"{numeral} {lang} {w}x{h}",
+                        )
+                self.assertEqual(len(chips), 2, f"{lang} {w}x{h}")
+                order_gap = None
+                for cue, expected in (
+                    (chips[0], ["52170", "52701", "52710"]),
+                    (chips[1], ["4509", "40509"]),
+                ):
+                    labels = []
+                    texts_under(cue, labels)
+                    self.assertEqual(labels, expected, f"{lang} {w}x{h}")
+                    tiles = list(cue.submobjects)
+                    self.assertEqual(len(tiles), len(expected))
+                    gaps = [
+                        (float(right.get_left()[0]) - float(left.get_right()[0])) * unit
+                        for left, right in zip(tiles, tiles[1:])
+                    ]
+                    for gap in gaps:
+                        self.assertGreaterEqual(gap, 16, f"{expected} {lang} {w}x{h}")
+                    if expected[0] == "52170":
+                        order_gap = min(gaps)
+                small = render(tight, w, h, lang)
+                short = small.vf_takeaway_rows[0][0]
+                pair = list(short.submobjects)
+                old_gap = (float(pair[1].get_left()[0]) - float(pair[0].get_right()[0])) * unit
+                self.assertLess(old_gap, order_gap, f"{lang} {w}x{h}")
 
     def test_reference_estimate_draws_trays_inside_both_frames(self):
         """A reference tray, the recorded estimate, and the group count stay readable."""

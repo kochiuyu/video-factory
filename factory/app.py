@@ -73,7 +73,7 @@ def _rel_to_root(path: Path | str) -> str:
 
 from langs import beat_text, bilingual_pair, cells_for, is_tri, script_langs, selected_cells  # noqa: E402
 from build import write_cell_covers  # noqa: E402
-from modules import load_module, module_errors  # noqa: E402
+from modules import is_minicourse, is_module, load_module, module_errors  # noqa: E402
 from catalog import existing_out_dir as lesson_out_dir, media_href, out_root  # noqa: E402
 from quiz import export_lesson_quiz, export_module_quiz, merge_quiz_rows, quiz_fields, QUIZ_LANGS  # noqa: E402
 from pdfexport import export_preview_pdfs  # noqa: E402
@@ -233,23 +233,42 @@ def resolve_yaml(filename: str) -> Path | None:
 
 
 def _speech_errors(errors: list[str], lesson: dict) -> list[str]:
-    """Drop stale 'missing en' flags when s1/s2 speech is present."""
-    import re
-
+    """Drop stale missing-speech flags when s1/s2 speech is present."""
     beats = {str(b.get("id")): b for b in (lesson.get("beats") or [])}
     out = []
     for err in errors:
-        m = re.match(r"Beat (\S+) missing (en|zh / zh_cn) narration", str(err))
-        if m:
-            lang = "en" if "en narration" in str(err) else "zh"
-            if beat_text(beats.get(m.group(1), {}), lang):
+        text = str(err)
+        match = re.match(
+            r"Beat (\S+) missing ("
+            r"English speech(?: \(en or s1_en\))?"
+            r"|简体 speech(?: \(zh or s1_zh\))?"
+            r"|en narration"
+            r"|zh / zh_cn narration"
+            r")",
+            text,
+        )
+        if match:
+            token = match.group(2)
+            lang = "en" if token.startswith(("English", "en ")) else "zh"
+            if beat_text(beats.get(match.group(1), {}), lang):
                 continue
-        if str(err).startswith("Some beats have zh_hk") and all(
+        if text.startswith("Some beats have zh_hk") and all(
             beat_text(b, "zh_hk") for b in (lesson.get("beats") or [])
         ):
             continue
         out.append(err)
     return out
+
+
+def _is_collection_yaml(path: Path) -> bool:
+    return is_minicourse(path) or is_module(path)
+
+
+def _load_console_yaml(path: Path) -> dict:
+    """Load a lesson, module, or minicourse YAML with the matching reader."""
+    if _is_collection_yaml(path):
+        return load_module(path)
+    return load_lesson(path)
 
 
 def lesson_inspect(filename: str) -> dict:
@@ -839,9 +858,9 @@ def _paint_langs(lid: str) -> tuple[list[str], list[str], list[str]]:
 
 def _list_cache_key() -> tuple:
     parts = []
-    from catalog import iter_lesson_paths, iter_module_paths
+    from catalog import iter_lesson_paths, iter_minicourse_paths, iter_module_paths
 
-    for path in list(iter_lesson_paths()) + list(iter_module_paths()):
+    for path in list(iter_lesson_paths()) + list(iter_module_paths()) + list(iter_minicourse_paths()):
         st = path.stat()
         parts.append((str(path), int(st.st_mtime), st.st_size))
     root = out_root()
@@ -1479,7 +1498,7 @@ def run_build(
             lesson_name = "--all"
         else:
             try:
-                lesson = load_lesson(path)
+                lesson = _load_console_yaml(path)
             except Exception:
                 if proc.returncode == 0:
                     raise
@@ -1498,7 +1517,7 @@ def run_build(
         cell_urls = list(dict.fromkeys(videos))
         slides, previews = [], []
         if not all_lessons and not preflight:
-            ids = (lesson.get("lessons") or []) if path.parent.name == "minicourses" else [lid]
+            ids = (lesson.get("lessons") or []) if _is_collection_yaml(path) else [lid]
             for child in ids:
                 slides.extend(_slide_urls(child))
                 previews.extend(_preview_urls(child))

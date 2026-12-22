@@ -433,10 +433,13 @@ def _punct_frac(ch: str) -> tuple[float, float]:
     size = 200
     font = font_for_char(ch, size, True)
     img = Image.new("L", (size + 24, size + 48), 255)
-    ImageDraw.Draw(img).text((8, 8), ch, font=font, fill=0)
-    px = img.load()
-    cols = [x for x in range(size + 24) if any(px[x, y] < 180 for y in range(size + 48))]
-    frac = (0.0, 1.0) if not cols else ((cols[0] - 8) / size, (cols[-1] - 8) / size)
+    try:
+        ImageDraw.Draw(img).text((8, 8), ch, font=font, fill=0)
+        px = img.load()
+        cols = [x for x in range(size + 24) if any(px[x, y] < 180 for y in range(size + 48))]
+        frac = (0.0, 1.0) if not cols else ((cols[0] - 8) / size, (cols[-1] - 8) / size)
+    finally:
+        img.close()
     _PUNCT_FRAC[ch] = frac
     return frac
 

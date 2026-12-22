@@ -557,6 +557,36 @@ class ContactSheetRenderStamp(unittest.TestCase):
             self.assertEqual(_png_bytes(slide_dir), before)
             self.assertEqual(_fit_sidecar(slide_dir), sidecar)
 
+    def test_render_restores_a_deleted_staged_png(self):
+        lesson = _lesson()
+        theme = load_theme(None)
+        with tempfile.TemporaryDirectory() as tmp:
+            slide_dir = Path(tmp)
+            self._paint(lesson, slide_dir, theme, stage_cards=True)
+            missing = slide_dir / "02_define_s2.png"
+            remaining = slide_dir / "02_define_s1.png"
+            self.assertTrue(missing.is_file())
+            self.assertTrue(remaining.is_file())
+            missing.unlink()
+            with mock.patch("contact_sheet.render_lesson_slides", wraps=render_lesson_slides) as paint, mock.patch(
+                "contact_sheet.write_stage_slides", wraps=write_stage_slides,
+            ) as stage:
+                _ensure_slides(
+                    lesson, slide_dir, "en", None, theme, render=True, stage_cards=True,
+                )
+            paint.assert_called_once()
+            stage.assert_called_once()
+            self.assertTrue(missing.is_file())
+            self.assertTrue(remaining.is_file())
+            image = _open_copy(missing)
+            try:
+                self.assertGreater(image.size[0], 0)
+                self.assertGreater(image.size[1], 0)
+            finally:
+                image.close()
+            expected = lesson_stamp(lesson, theme, "en", None, True)
+            self.assertEqual(read_stamp(slide_dir), expected)
+
     def test_render_repaints_stale_pngs_and_updates_stamp(self):
         lesson = _lesson()
         theme = load_theme(None)

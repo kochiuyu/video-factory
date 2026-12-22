@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import unittest
@@ -213,6 +214,44 @@ class CaptionPreviewReuse(unittest.TestCase):
             self.assertIn("preview stamp en:", log)
             self.assertTrue(missing.is_file())
             self.assertEqual((dest / ".stamp").read_text(encoding="utf-8"), stamp_before)
+            _assert_pngs_readable(self, second)
+
+    def test_deleted_base_png_is_restored_when_another_beat_png_remains(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            first, _ = _render(_mixed_lesson(), out_dir)
+            _assert_pngs_readable(self, first)
+            slide_dir = out_dir / "slides" / "en"
+            missing = slide_dir / "01_hook.png"
+            remaining = slide_dir / "02_why.png"
+            self.assertTrue(missing.is_file())
+            self.assertTrue(remaining.is_file())
+            missing.unlink()
+            second, log = _render(_mixed_lesson(), out_dir)
+            self.assertTrue(missing.is_file())
+            self.assertTrue(remaining.is_file())
+            self.assertIn("preview slides rebuilt en", log)
+            self.assertIn("01_hook.png", _names(second))
+            _assert_pngs_readable(self, [missing, remaining])
+            _assert_pngs_readable(self, second)
+
+    def test_complete_slide_folder_skips_base_rebuild(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            first, _ = _render(_mixed_lesson(), out_dir)
+            first_names = _names(first)
+            slide_dir = out_dir / "slides" / "en"
+            pngs = sorted(slide_dir.glob("*.png"))
+            self.assertTrue(pngs)
+            frozen = 1_700_000_000
+            for path in pngs:
+                os.utime(path, (frozen, frozen))
+            second, log = _render(_mixed_lesson(), out_dir)
+            self.assertEqual(_names(second), first_names)
+            self.assertNotIn("preview slides rebuilt", log)
+            self.assertIn(f"preview reuse en ({len(first_names)} png)", log)
+            for path in pngs:
+                self.assertEqual(int(path.stat().st_mtime), frozen, path.name)
             _assert_pngs_readable(self, second)
 
 

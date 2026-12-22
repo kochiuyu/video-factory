@@ -53,9 +53,9 @@ from slides import (
     capture_landscape_fit_warnings,
     frame_spec_for_lesson,
     lesson_stamp,
-    read_stamp,
     render_lesson_slides,
     stage_count,
+    stamp_cache_reusable,
     write_fit_warnings,
     write_stamp,
     write_stage_slides,
@@ -630,34 +630,20 @@ def _ensure_slides(
 ) -> list[str]:
     """Reuse slide PNGs when they are present.
 
-    With ``render``, also require a matching lesson stamp and repaint when it
-    is missing or stale. Without ``render``, leave files on disk unchanged.
+    With ``render``, reuse only when the lesson stamp matches and every
+    expected base and staged PNG is on disk. Without ``render``, leave files
+    on disk unchanged.
     """
     warnings: list[str] = []
-    expected_stamp = ""
-    if render:
-        expected_stamp = lesson_stamp(lesson, theme, code, second, stage_cards)
-    missing_paint = False
-    for index, beat in enumerate(lesson.get("beats") or [], start=1):
-        if str(beat.get("visual") or "") == "animated":
-            continue
-        beat_id = str(beat.get("id") or index)
-        base = slide_dir / f"{index:02d}_{beat_id}.png"
-        staged = _stage_paths(slide_dir, index, beat_id)
-        if not base.is_file() and not staged:
-            missing_paint = True
-            break
-        if stage_cards and stage_count(beat) > 1 and not staged:
-            missing_paint = True
-            break
-    if render and read_stamp(slide_dir) != expected_stamp:
-        missing_paint = True
-    if not missing_paint:
-        return warnings
     if not render:
         return warnings
-    slide_dir.mkdir(parents=True, exist_ok=True)
+    expected_stamp = lesson_stamp(lesson, theme, code, second, stage_cards)
     durations = [float(beat.get("seconds") or 20) for beat in lesson.get("beats") or []]
+    if stamp_cache_reusable(
+        slide_dir, expected_stamp, lesson, stage_cards=stage_cards, durations=durations,
+    ):
+        return warnings
+    slide_dir.mkdir(parents=True, exist_ok=True)
     with capture_landscape_fit_warnings() as fit_warnings:
         render_lesson_slides(lesson, slide_dir, label_lang=code, theme=theme, second_lang=second)
         if stage_cards:

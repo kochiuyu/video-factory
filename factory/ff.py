@@ -87,7 +87,8 @@ def ffmpeg_timeout(default: int = 180) -> int:
     return value if value > 0 else default
 
 
-def check_call(args: list[str], timeout: int = 180) -> None:
+def check_call(args: list[str], timeout: int | None = None) -> None:
+    timeout = ffmpeg_timeout() if timeout is None else timeout
     try:
         proc = run(args, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired as exc:

@@ -527,6 +527,7 @@ def _compact_construct(off: bool, write, floor: float):
     ruler.scale(0.36)
     ruler.move_to(_pt(0, -0.22))
     tool = _setsquare(leg)
+    nudge: tuple[int, float]
     if off:
         p_point = _pt(0, leg * 0.62)
         drawn = DashedLine(_pt(0, 0), _pt(0, leg * 0.88), color=INK, stroke_width=5, dash_length=0.08)

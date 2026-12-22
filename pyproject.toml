@@ -87,4 +87,5 @@ files = [
     "factory/slides/__init__.py",
     "factory/quiz.py",
     "factory/perp_draw.py",
+    "factory/focus_preview.py",
 ]

@@ -245,7 +245,7 @@ class NarrationWordTimes(unittest.TestCase):
             spoken = root / "en" / "count.mp3"
             spoken.parent.mkdir()
             spoken.write_bytes(b"speech")
-            padded = root / "padded" / "en" / "count.mp3"
+            padded = root / "padded" / "en" / "count.wav"
             padded.parent.mkdir(parents=True)
             padded.write_bytes(b"speech-plus-breath")
             write_words_sidecar(spoken, [{"text": "Ten", "start": 0.05, "end": 0.5}])

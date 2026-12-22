@@ -120,7 +120,8 @@ def video_ok(path: Path) -> bool:
         return False
 
 
-def probe_duration(path: Path, timeout: int | None = None) -> float:
+def _ffmpeg_info(path: Path, timeout: int | None = None) -> str:
+    """Return ffmpeg -i stderr/stdout for ``path``. Raises on timeout."""
     limit = ffmpeg_timeout() if timeout is None else timeout
     try:
         proc = run(
@@ -141,12 +142,51 @@ def probe_duration(path: Path, timeout: int | None = None) -> float:
         if captured:
             tail = f"\n{captured}"
         raise RuntimeError(f"ffmpeg timed out after {limit}s\n{path}{tail}") from exc
-    text = (proc.stderr or "") + (proc.stdout or "")
+    return (proc.stderr or "") + (proc.stdout or "")
+
+
+def probe_duration(path: Path, timeout: int | None = None) -> float:
+    text = _ffmpeg_info(path, timeout=timeout)
     match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", text)
     if not match:
         raise RuntimeError(f"Could not read duration of {path}\n{text[-800:]}")
     h, m, s = match.groups()
     return int(h) * 3600 + int(m) * 60 + float(s)
+
+
+def probe_audio(path: Path, timeout: int | None = None) -> dict[str, int | str | float]:
+    """Codec, sample rate, channels, and duration of the first audio stream."""
+    text = _ffmpeg_info(path, timeout=timeout)
+    duration_match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", text)
+    if not duration_match:
+        raise RuntimeError(f"Could not read duration of {path}\n{text[-800:]}")
+    h, m, s = duration_match.groups()
+    duration = int(h) * 3600 + int(m) * 60 + float(s)
+    for line in text.splitlines():
+        if "Audio:" not in line:
+            continue
+        codec_match = re.search(r"Audio:\s*([A-Za-z0-9_]+)", line)
+        rate_match = re.search(r"(\d+)\s*Hz", line)
+        if not codec_match or not rate_match:
+            continue
+        channels: int | None = None
+        if re.search(r"\bmono\b", line, re.IGNORECASE):
+            channels = 1
+        elif re.search(r"\bstereo\b", line, re.IGNORECASE):
+            channels = 2
+        else:
+            channel_match = re.search(r"(\d+)\s*channels", line, re.IGNORECASE)
+            if channel_match:
+                channels = int(channel_match.group(1))
+        if channels is None:
+            continue
+        return {
+            "codec": codec_match.group(1),
+            "sample_rate": int(rate_match.group(1)),
+            "channels": channels,
+            "duration": duration,
+        }
+    raise RuntimeError(f"Could not read audio stream of {path}\n{text[-800:]}")
 
 
 def concat_escape(path: Path) -> str:

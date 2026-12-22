@@ -3742,8 +3742,19 @@ class ColumnMul(ColumnCalc):
             place = info["place"]
             box = boxes[place]
             moves = []
+            # The last spoken line ends by naming the product. Show the
+            # finished box at the start of that step, and hide the place
+            # box in the same instant, so the product caption never sits
+            # over a box that leaves the new leading digit outside.
+            finishing = place == last_place and product_box is not None
 
-            def highlight(box=box, prev=prev):
+            def highlight(box=box, prev=prev, finishing=finishing, done=product_box):
+                if finishing:
+                    if prev is not None:
+                        prev.set_stroke(opacity=0)
+                    box.set_stroke(opacity=0)
+                    done.set_stroke(opacity=1)
+                    return done.animate.set_stroke(opacity=1)
                 anims = [box.animate.set_stroke(opacity=1)]
                 if prev is not None:
                     anims.append(prev.animate.set_stroke(opacity=0))
@@ -3774,14 +3785,13 @@ class ColumnMul(ColumnCalc):
                         return extra_mob.animate.set_opacity(1)
 
                     moves.append(write_extra)
-                if product_box is not None:
-                    def finish(place_box=box, done=product_box):
-                        return AnimationGroup(
-                            place_box.animate.set_stroke(opacity=0),
-                            done.animate.set_stroke(opacity=1),
-                        )
+                if finishing:
+                    # Keep the same number of moves as the old box swap, so the
+                    # leading digit still finishes writing before the product caption.
+                    def hold_finished(done=product_box):
+                        return done.animate.set_stroke(opacity=1)
 
-                    moves.append(finish)
+                    moves.append(hold_finished)
             self.spend_each(1 + place, moves)
             prev = product_box if place == last_place and product_box is not None else box
 

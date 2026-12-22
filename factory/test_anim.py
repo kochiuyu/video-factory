@@ -3029,6 +3029,44 @@ class SceneRegistryTest(unittest.TestCase):
                 ones = scene.vf_boxes[0]
                 highest = scene.vf_digits[max(scene.vf_digits)]
                 self.assertFalse(contains(ones, highest, slop=-0.02), (product, w, h))
+                if scene.vf_product_box is not None:
+                    for place_box in scene.vf_boxes.values():
+                        self.assertLess(float(place_box.get_stroke_opacity()), 0.1, (product, w, h))
+
+        # The product sentence is spoken during the last step. The finished
+        # box has to be up, and the place box gone, before that step writes
+        # the last digits.
+        row = beat(mode="column", a=364, b=4)
+        spec = scene_spec(row, "en")
+        scene = _make_scene(spec, [0.4] * step_count(row))
+        seen = {}
+        original = scene.spend_each
+
+        def watch(index, moves, original=original, scene=scene, seen=seen):
+            if index == step_count(row) - 1 and moves:
+                first = moves[0]
+                built = first() if callable(first) else first
+                seen["product"] = float(scene.vf_product_box.get_stroke_opacity())
+                seen["places"] = [float(box.get_stroke_opacity()) for box in scene.vf_boxes.values()]
+                moves = [lambda built=built: built, *moves[1:]]
+            return original(index, moves)
+
+        scene.spend_each = watch
+        with tempconfig({
+            "pixel_width": 1920,
+            "pixel_height": 1080,
+            "frame_width": 8.0 * 1920 / 1080,
+            "frame_height": 8.0,
+            "frame_rate": 15,
+            "disable_caching": True,
+            "preview": False,
+            "write_to_movie": False,
+        }):
+            scene.render(preview=False)
+        self.assertGreater(seen.get("product", 0), 0.8)
+        self.assertTrue(seen.get("places"))
+        for opacity in seen["places"]:
+            self.assertLess(opacity, 0.1)
 
     def test_p3_multiply_takeaway_chips_keep_one_size(self):
         """P3-NUM-08's last takeaway row keeps the same chip size as the rows above."""

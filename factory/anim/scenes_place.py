@@ -176,7 +176,7 @@ class NumberBlocks(_Board):
         self.spend_each(index, [lambda chosen=chosen: AnimationGroup(*[mob.animate.set_opacity(1) for mob in chosen])])
 
     def _different_place(self, a: int, b: int) -> str:
-        places = (("thousands", 1000), ("hundreds", 100), ("tens", 10), ("ones", 1))
+        places: tuple[tuple[str, int], ...] = (("thousands", 1000), ("hundreds", 100), ("tens", 10), ("ones", 1))
         if int(a) >= 10000 or int(b) >= 10000:
             places = (("ten_thousands", 10000),) + places
         for name, unit in places:

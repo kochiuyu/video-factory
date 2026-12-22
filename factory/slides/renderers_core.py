@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 from glyphs import (
     is_cjk,
@@ -19,7 +20,7 @@ from slides.spec import (
     frame_is_portrait,
     readable_floor,
 )
-from slides.fit import _record_landscape_fit
+from slides.fit import _record_landscape_fit, _record_layout_overflow
 from slides.typography import (
     _body_bold,
     _body_cap,
@@ -884,23 +885,50 @@ def _grid_foot(beat, code, second, rows: int, cols: int) -> int:
     return foot
 
 
-def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> None:
-    """2x2 or 2x3 labeled grid. Stages: labels, cells, highlight+footer."""
-    rows, cols = _grid_dims(beat)
-    box_y = y + 8
-    box_h = _fill_h(box_y, 360)
-    _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
-    tag = {"en": "TABLE", "zh": "对照表", "zh_hk": "對照表"}.get(code, "TABLE")
-    if second:
-        other = {"en": "TABLE", "zh": "对照表", "zh_hk": "對照表"}.get(second)
-        if other and other != tag:
-            tag = f"{tag}  {other}"
-    _tag(draw, 108, box_y + 18, tag, theme)
-    footer = field2(beat, "footer", code, second) or field2(beat, "note", code, second)
-    stamp = field2(beat, "stamp", code, second)
-    highlight = _matrix_highlight(beat, stage)
-    heads = [field2(beat, f"col{j + 1}", code, second) or "" for j in range(cols)]
-    row_labs = [field2(beat, f"row{i + 1}", code, second) or "" for i in range(rows)]
+@dataclass(frozen=True)
+class TableGridGeometry:
+    """Shared row, header, footer, and panel coordinates for table_grid."""
+
+    rows: int
+    cols: int
+    box_y: int
+    box_h: int
+    panel: tuple[int, int, int, int]
+    panel_bottom: int
+    content_bottom: int
+    grid_top: int
+    grid_bottom: int
+    grid_left: int
+    grid_right: int
+    label_w: int
+    head_h: int
+    gutter: int
+    ch: int
+    cw: int
+    foot: int
+    footer_top: int
+    footer_bottom: int
+    last_row_bottom: int
+    dual_head: bool
+    dual_row: bool
+    row_tops: tuple[int, ...]
+    header_boxes: tuple[tuple[int, int, int, int], ...]
+    cell_boxes: tuple[tuple[tuple[int, int, int, int], ...], ...]
+    label_boxes: tuple[tuple[int, int, int, int], ...]
+
+
+def _pair_block_h(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.72, max_lines=3, sub_max_lines=2) -> int:
+    if not text:
+        return 0
+    lay = measure_pair(
+        draw, text, max(40, int(max_w)), max(24, int(max_h)),
+        int(cap), int(floor), sub_ratio, max_lines, sub_max_lines,
+        True, True, role=role,
+    )
+    return int(lay["h"])
+
+
+def _table_label_width(draw, row_labs, rows: int, cols: int) -> int:
     body_floor = readable_floor("body")
     need = 0
     for lab in row_labs:
@@ -911,42 +939,256 @@ def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> No
             need = max(need, mixed_length(draw, primary, body_floor, True))
         if secondary:
             need = max(need, mixed_length(draw, secondary, readable_floor("caption"), False))
-    # Keep cells wide enough for a wrapped claim at the body floor.
-    max_label = 640 if cols <= 2 else 520
-    label_w = int(max(280 if rows >= 4 else 260, min(max_label, need + 56)))
+    if frame_is_portrait():
+        max_label = 640 if cols <= 2 else 520
+    else:
+        # Long bilingual row labels such as "Contribution toward common costs"
+        # stay one line at the body floor when the label column can hold them.
+        max_label = 760 if cols <= 2 else 560
+    return int(max(280 if rows >= 4 else 260, min(max_label, need + 56)))
+
+
+def _table_head_heights(draw, heads, cw: int, dual_head: bool, rows: int) -> tuple[int, int]:
+    preferred = 120 if dual_head else (80 if rows >= 4 else 72)
+    floor = readable_floor("caption")
+    need = 0
+    for lab in heads:
+        need = max(need, _pair_block_h(draw, lab, cw - 8, 200, 28, floor, "caption", 0.78, 2, 2))
+    measured = max(56 if not dual_head else 76, need + 8) if need else (64 if rows >= 4 else 56)
+    return preferred, min(preferred, measured) if need else preferred
+
+
+def _table_foot_need(draw, beat, code, second) -> int:
+    texts = _grid_band_text(beat, code, second)
+    if not texts:
+        return 20
+    floor = readable_floor("caption")
+    stamp = field2(beat, "stamp", code, second)
+    footer = field2(beat, "footer", code, second) or field2(beat, "note", code, second)
+    need = 20
+    if stamp:
+        need += _pair_block_h(draw, stamp, int(W) - 220, 160, 28, floor, "caption", 0.72, 2, 2) + 4
+    captions = [footer] if footer else []
+    for n in (1, 2, 3):
+        cap = field2(beat, f"caption_s{n}", code, second) or field2(beat, f"footer_s{n}", code, second)
+        if cap:
+            captions.append(cap)
+    tallest = 0
+    for text in captions:
+        tallest = max(tallest, _pair_block_h(draw, text, int(W) - 220, 160, 28, floor, "caption", 0.72, 2, 2))
+    if not captions and not stamp:
+        tallest = max(
+            _pair_block_h(draw, text, int(W) - 220, 160, 28, floor, "caption", 0.72, 2, 2)
+            for text in texts
+        )
+    return max(need + tallest, 72 if any("\n" in text for text in texts) else 56)
+
+
+def _table_grid_geometry(draw, beat, code, y, second=None) -> TableGridGeometry:
+    """Collision-safe table_grid boxes. Row bottoms never enter the footer band."""
+    rows, cols = _grid_dims(beat)
+    box_y = int(y) + 8
+    content_bottom = int(_content_bottom())
+    box_h = _fill_h(box_y, 360)
+    if box_y + box_h > content_bottom:
+        box_h = max(0, content_bottom - box_y)
+    panel_bottom = box_y + box_h
+    heads = [field2(beat, f"col{j + 1}", code, second) or "" for j in range(cols)]
+    row_labs = [field2(beat, f"row{i + 1}", code, second) or "" for i in range(rows)]
+    label_w = _table_label_width(draw, row_labs, rows, cols)
     dual_head = any(_split_pair(h)[1] for h in heads)
     dual_row = any(_split_pair(lab)[1] for lab in row_labs)
-    # Four-row tables wrap long headers such as "Revenue: external + internal".
-    # Dual headers need a primary wrap plus the second language under it.
-    head_h = 120 if dual_head else (80 if rows >= 4 else 72)
-    grid_top = box_y + 64
     grid_left = 64 + label_w
-    grid_right = W - 88
-    foot = _grid_foot(beat, code, second, rows, cols)
-    grid_bottom = box_y + box_h - foot
+    grid_right = int(W) - 88
     gutter = 10 if rows >= 4 else 14
     cw = max(120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
-    avail = grid_bottom - grid_top - head_h - gutter * (rows - 1)
-    min_ch = 168 if dual_row else 108
-    ch = max(min_ch, avail // rows)
+    preferred_head, tight_head = _table_head_heights(draw, heads, cw, dual_head, rows)
+    preferred_foot = _grid_foot(beat, code, second, rows, cols)
+    tight_foot = min(preferred_foot, _table_foot_need(draw, beat, code, second))
+    top_pad = 64
+    head_h = preferred_head
+    foot = preferred_foot
+    target_ch = 90 if dual_row else 72
+    preferred_min = 168 if dual_row else 108
+
+    def room() -> tuple[int, int, int]:
+        grid_top = box_y + top_pad
+        grid_bottom = panel_bottom - foot
+        avail = grid_bottom - grid_top - head_h - gutter * (rows - 1)
+        return grid_top, grid_bottom, avail
+
+    grid_top, grid_bottom, avail = room()
+    if avail // max(1, rows) < preferred_min:
+        if rows >= 4 and gutter > 6:
+            gutter = 6
+            cw = max(120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
+        elif gutter > 8:
+            gutter = 8
+            cw = max(120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
+        if top_pad > 50:
+            top_pad = 50
+        if head_h > tight_head:
+            head_h = tight_head
+        if foot > tight_foot:
+            foot = tight_foot
+        grid_top, grid_bottom, avail = room()
+        # Keep shrinking the header and footer toward the measured floors
+        # until each row can hold readable bilingual type, or nothing remains.
+        while avail // max(1, rows) < target_ch:
+            changed = False
+            if head_h > tight_head:
+                head_h -= 2
+                changed = True
+            elif foot > tight_foot:
+                foot -= 2
+                changed = True
+            elif top_pad > 46:
+                top_pad -= 2
+                changed = True
+            elif gutter > 4:
+                gutter -= 2
+                cw = max(120, (grid_right - grid_left - gutter * (cols - 1)) // cols)
+                changed = True
+            if not changed:
+                break
+            grid_top, grid_bottom, avail = room()
+
+    span = max(0, grid_bottom - (grid_top + head_h) - gutter * (rows - 1))
+    ch = span // max(1, rows)
     if ch > 240 and not dual_row:
         ch = 240
         block = head_h + rows * ch + gutter * (rows - 1)
         grid_top += max(0, (grid_bottom - grid_top - block) // 2)
+    if ch < 1:
+        _record_layout_overflow("claim", "height", readable_floor("claim"))
+        ch = 1
+        # Keep the painted block inside the reserved grid even if a row is thin.
+        gutter = 0
+        head_h = max(24, min(head_h, max(24, grid_bottom - grid_top - rows)))
+        span = max(0, grid_bottom - (grid_top + head_h))
+        ch = max(1, span // max(1, rows))
+        if grid_top + head_h + rows * ch > grid_bottom:
+            ch = max(1, (grid_bottom - grid_top - head_h) // max(1, rows))
+    row_tops = tuple(grid_top + head_h + i * (ch + gutter) for i in range(rows))
+    last_row_bottom = row_tops[-1] + ch if row_tops else grid_top + head_h
+    if last_row_bottom > grid_bottom:
+        _record_layout_overflow("claim", "height", readable_floor("claim"))
+        ch = max(1, (grid_bottom - grid_top - head_h - gutter * (rows - 1)) // max(1, rows))
+        row_tops = tuple(grid_top + head_h + i * (ch + gutter) for i in range(rows))
+        last_row_bottom = min(grid_bottom, row_tops[-1] + ch if row_tops else grid_bottom)
+    header_boxes = tuple(
+        (grid_left + j * (cw + gutter), grid_top, grid_left + j * (cw + gutter) + cw, grid_top + head_h)
+        for j in range(cols)
+    )
+    cell_boxes = tuple(
+        tuple(
+            (
+                grid_left + j * (cw + gutter),
+                row_tops[i],
+                grid_left + j * (cw + gutter) + cw,
+                row_tops[i] + ch,
+            )
+            for j in range(cols)
+        )
+        for i in range(rows)
+    )
+    label_boxes = tuple((80, row_tops[i] + 4, 64 + label_w - 16, row_tops[i] + ch - 4) for i in range(rows))
+    footer_top = grid_bottom + 8
+    footer_bottom = panel_bottom - 12
+    return TableGridGeometry(
+        rows=rows,
+        cols=cols,
+        box_y=box_y,
+        box_h=box_h,
+        panel=(64, box_y, int(W) - 64, panel_bottom),
+        panel_bottom=panel_bottom,
+        content_bottom=content_bottom,
+        grid_top=grid_top,
+        grid_bottom=grid_bottom,
+        grid_left=grid_left,
+        grid_right=grid_right,
+        label_w=label_w,
+        head_h=head_h,
+        gutter=gutter,
+        ch=ch,
+        cw=cw,
+        foot=foot,
+        footer_top=footer_top,
+        footer_bottom=footer_bottom,
+        last_row_bottom=row_tops[-1] + ch if row_tops else last_row_bottom,
+        dual_head=dual_head,
+        dual_row=dual_row,
+        row_tops=row_tops,
+        header_boxes=header_boxes,
+        cell_boxes=cell_boxes,
+        label_boxes=label_boxes,
+    )
+
+
+def _paint_table_cell(draw, box, val, theme, lit=False, fmt="", show=True) -> None:
+    """Paint one table_grid cell. Bilingual values use the shared pair path."""
+    x0, y0, x1, y1 = box
     white = theme.get("white") or (247, 244, 238)
+    fill = theme["gold"] if lit else white
+    if fmt == "blank" and not lit:
+        fill = theme.get("wash") or (232, 226, 214)
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=16, fill=fill)
+    if fmt == "mark" and not lit:
+        draw.rounded_rectangle([x0 + 4, y0 + 4, x1 - 4, y1 - 4], radius=12, outline=theme["gold"], width=4)
+    if fmt == "quiet" and not lit:
+        draw.rounded_rectangle([x0 + 3, y0 + 3, x1 - 3, y1 - 3], radius=12, outline=theme["muted"], width=2)
+    if not (val and show):
+        return
+    ink = theme["navy"]
+    if fmt == "blank" and not lit:
+        ink = theme["muted"]
+    if fmt == "quiet" and not lit:
+        ink = theme["muted"]
+    pad_x = 10 if (x1 - x0) >= 140 else 6
+    # Tight 4-row bilingual cells need the inner box, not extra padding.
+    pad_y = 6 if (y1 - y0) >= 110 else 4
+    lay = measure_pair(
+        draw, val, max(40, (x1 - x0) - 2 * pad_x), max(24, (y1 - y0) - 2 * pad_y),
+        48, readable_floor("claim"), 0.72, 4, 2, fmt != "quiet", role="claim",
+    )
+    paint_pair(
+        draw, (x0 + pad_x, y0 + pad_y, x1 - pad_x, y1 - pad_y),
+        lay, ink, ink,
+    )
+
+
+def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    """2x2 or 2x3 labeled grid. Stages: labels, cells, highlight+footer."""
+    geom = _table_grid_geometry(draw, beat, code, y, second)
+    _panel(draw, geom.panel, theme["navy"], theme)
+    tag = {"en": "TABLE", "zh": "对照表", "zh_hk": "對照表"}.get(code, "TABLE")
+    if second:
+        other = {"en": "TABLE", "zh": "对照表", "zh_hk": "對照表"}.get(second)
+        if other and other != tag:
+            tag = f"{tag}  {other}"
+    _tag(draw, 108, geom.box_y + 18, tag, theme)
+    footer = field2(beat, "footer", code, second) or field2(beat, "note", code, second)
+    stamp = field2(beat, "stamp", code, second)
+    highlight = _matrix_highlight(beat, stage)
+    heads = [field2(beat, f"col{j + 1}", code, second) or "" for j in range(geom.cols)]
     for j, lab in enumerate(heads):
-        x0 = grid_left + j * (cw + gutter)
+        x0, y0, x1, y1 = geom.header_boxes[j]
         if lab:
-            hl = measure_pair(draw, lab, cw - 8, max(head_h - 8, 56), 28 if rows < 4 else 28, readable_floor("caption"), 0.78, 2, 2, role="caption")
-            paint_pair(draw, (x0, grid_top + 4, x0 + cw, grid_top + head_h - 4), hl, theme["gold"], theme["bg"], valign="top")
-    for i in range(rows):
+            hl = measure_pair(
+                draw, lab, geom.cw - 8, max(geom.head_h - 8, 56), 28,
+                readable_floor("caption"), 0.78, 2, 2, role="caption",
+            )
+            paint_pair(draw, (x0, y0 + 4, x1, y1 - 4), hl, theme["gold"], theme["bg"], valign="top")
+    for i in range(geom.rows):
         lab = field2(beat, f"row{i + 1}", code, second) or ""
-        y0 = grid_top + head_h + i * (ch + gutter)
+        y0 = geom.row_tops[i]
         if lab:
-            lf = fit_font(draw, lab, 32, label_w - 40, True, readable_floor("body"), 6, ch - 8, role="body")
-            _center(draw, (80, y0 + 4, 64 + label_w - 16, y0 + ch - 4), lab, lf, theme["bg"], role="body")
-        for j in range(cols):
-            x0 = grid_left + j * (cw + gutter)
+            ll = measure_pair(
+                draw, lab, geom.label_w - 40, max(24, geom.ch - 8), 32,
+                readable_floor("body"), 0.72, 3, 2, role="body",
+            )
+            paint_pair(draw, geom.label_boxes[i], ll, theme["bg"], theme["gold"])
+        for j in range(geom.cols):
             key = f"c{i + 1}{j + 1}"
             val = field2(beat, key, code, second) or beat.get(key) or ""
             val = str(val).strip()
@@ -955,23 +1197,31 @@ def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> No
             show_val = _show(stage, 2)
             if reveal in {"cols", "col", "columns"} and stage not in (None, 0):
                 show_val = int(stage) >= j + 2
-            _paint_cell(
-                draw, (x0, y0, x0 + cw, y0 + ch), val, theme,
+            _paint_table_cell(
+                draw, geom.cell_boxes[i][j], val, theme,
                 lit=lit, fmt=_cell_fmt(beat, key), show=show_val,
             )
     caption = footer
     if stage not in (None, 0):
         caption = field2(beat, f"caption_s{int(stage)}", code, second) or field2(beat, f"footer_s{int(stage)}", code, second) or footer
-    band_top = grid_bottom + 8
-    band_bottom = box_y + box_h - 12
+    band_top = geom.footer_top
+    band_bottom = geom.footer_bottom
+    cap_floor = readable_floor("caption")
     if stamp and (stage in (None, 0) or _show(stage, 3)):
-        sf = fit_font(draw, stamp, 28, W - 220, True, readable_floor("caption"), 2, role="caption")
-        stamp_h = 72 if "\n" in stamp else 40
-        _center(draw, (100, band_top, W - 100, band_top + stamp_h), stamp, sf, theme["gold"], role="caption")
+        stamp_h = _pair_block_h(draw, stamp, int(W) - 220, max(40, band_bottom - band_top), 28, cap_floor, "caption")
+        stamp_h = max(40, stamp_h)
+        sl = measure_pair(
+            draw, stamp, int(W) - 220, max(24, min(stamp_h, band_bottom - band_top)),
+            28, cap_floor, 0.72, 2, 2, role="caption",
+        )
+        paint_pair(draw, (100, band_top, int(W) - 100, band_top + stamp_h), sl, theme["gold"], theme["bg"])
         band_top += stamp_h + 4
     if caption and (stage in (None, 0) or _show(stage, 1)):
-        ff = fit_font(draw, caption, 28, W - 220, True, readable_floor("caption"), 2, role="caption")
-        _center(draw, (100, band_top, W - 100, band_bottom), caption, ff, theme["gold"], role="caption")
+        fl = measure_pair(
+            draw, caption, int(W) - 220, max(24, band_bottom - band_top),
+            28, cap_floor, 0.72, 2, 2, role="caption",
+        )
+        paint_pair(draw, (100, band_top, int(W) - 100, band_bottom), fl, theme["gold"], theme["bg"])
 
 
 

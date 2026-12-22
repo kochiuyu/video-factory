@@ -108,9 +108,14 @@ class DrawingDigestTest(unittest.TestCase):
             from anim.layout_qa import probe_lesson_path
             drawing_digest()
             drawing_source_rels()
-            problems = probe_lesson_path(root / "lessons" / "P1" / "P1-NUM-01.yaml")
-            if problems:
-                raise SystemExit("probe failed: " + "; ".join(problems[:4]))
+            lessons = (
+                root / "lessons" / "P1" / "P1-NUM-01.yaml",
+                root / "lessons" / "P3" / "P3-NUM-01.yaml",
+            )
+            for path in lessons:
+                problems = probe_lesson_path(path)
+                if problems:
+                    raise SystemExit(path.name + " probe failed: " + "; ".join(problems[:4]))
             if "manim" in sys.modules:
                 raise SystemExit("digest or layout probe imported Manim")
             """
@@ -136,9 +141,6 @@ class AnimatedLayoutProbeTest(unittest.TestCase):
             self.assertEqual(box["portrait"], frame[1] > frame[0])
 
     def test_p1_num_01_and_p3_num_01_are_caption_safe_without_manim(self):
-        # The manim workflow also runs test_anim.py, which may already have
-        # imported Manim. The subprocess test above is the import check.
-        loaded_before = "manim" in sys.modules
         for path in (P1_NUM_01, P3_NUM_01):
             lesson = load_lesson(path)
             problems = probe_lesson(
@@ -149,8 +151,6 @@ class AnimatedLayoutProbeTest(unittest.TestCase):
             self.assertEqual(problems, [], path.name)
             path_problems = probe_lesson_path(path)
             self.assertEqual(path_problems, [], path.name)
-        if not loaded_before:
-            self.assertNotIn("manim", sys.modules)
 
     def test_shape_line_portrait_estimate_stacks_instead_of_shrinking(self):
         from anim.layout_qa import estimate_scene_extent

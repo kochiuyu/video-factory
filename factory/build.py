@@ -64,8 +64,11 @@ from mux import (  # noqa: E402
     CAP_TIME_WORDS,
     caption_lines_for,
     align_word_times,
+    analyze_caption_beat,
+    caption_alignment_mode,
     caption_pages,
     concat_clips,
+    format_caption_qa_console,
     holds_for_pages,
     make_beat_clip,
     pages_for_stages,
@@ -73,6 +76,8 @@ from mux import (  # noqa: E402
     caption_orphans,
     stage_scripts,
     stamp_caption,
+    summarize_caption_qa,
+    write_caption_qa,
     write_srt,
     _caption_letters,
 )
@@ -316,7 +321,8 @@ def _clip_key(
         "audio": file_fingerprint(audio),
         "bar": progress_bar,
         "cap": cap,
-        "still_fade": os.environ.get("VF_STILL_FADE", "0.18"),
+        # VF_STILL_FADE is unused by make_beat_clip (concat, no card dissolve).
+        # Leaving it in the key caused spurious misses when the env var changed.
         "beat_fade": os.environ.get("VF_BEAT_FADE", "0"),
         "fps": clip_fps(),
         "join": "concat",
@@ -1236,6 +1242,46 @@ def check_holds_and_orphans(lesson, cells, lang_durations, durations, pages_fn) 
     return msgs
 
 
+def strict_captions_enabled(flag: bool = False) -> bool:
+    """CLI --strict-captions, or VF_STRICT_CAPTIONS for module builds."""
+    if flag:
+        return True
+    raw = str(os.environ.get("VF_STRICT_CAPTIONS", "")).strip().lower()
+    return raw not in {"", "0", "false", "no", "off"}
+
+
+def cached_beat_words(
+    audio_root: Path | None,
+    spoken_lang: str,
+    beat_id: str,
+) -> tuple[list[dict] | None, bool]:
+    """Load ``<beat>.mp3.words.json`` when the sidecar is already on disk.
+
+    The MP3 itself may be absent: caption-preview never calls TTS, but a
+    previous build can leave Google/Edge timepoints beside the planned audio
+    path. A missing sidecar is not an error.
+    """
+    if audio_root is None:
+        return None, False
+    audio = Path(audio_root) / spoken_lang / f"{beat_id}.mp3"
+    sidecar = audio.with_name(audio.name + ".words.json")
+    if not sidecar.is_file():
+        return None, False
+    return load_word_times(audio), True
+
+
+def preview_beat_duration(planned: float, words: list[dict] | None) -> float:
+    """Keep the YAML clock, unless cached word times run past it."""
+    dur = max(float(planned), 0.05)
+    if not words:
+        return dur
+    try:
+        last = max(float(word.get("end") or 0.0) for word in words)
+    except (TypeError, ValueError):
+        return dur
+    return max(dur, last)
+
+
 def preview_beat_pages_and_holds(
     lesson: dict,
     beat: dict,
@@ -1244,25 +1290,48 @@ def preview_beat_pages_and_holds(
     spoken_lang: str | None = None,
     quiet: bool = False,
     stage_cards: bool = True,
+    audio_root: Path | None = None,
+    words: list[dict] | None = None,
 ) -> tuple[list[str], list[float], list[int], list[int], str]:
-    """Caption pages for --caption-preview. Planned beat seconds, no TTS words."""
+    """Caption pages for --caption-preview.
+
+    Uses cached ``.words.json`` timepoints when they exist for this beat and
+    spoken language. Otherwise falls back to planned seconds and speech-weight.
+    """
     from anim import frame_size
 
     text = beat_text(beat, sub_lang)
     keep_units = bool(lesson.get("caption_keep"))
     frame = frame_size(lesson)
+    spoken = spoken_lang or sub_lang
+    words_json = False
+    if words is None:
+        words, words_json = cached_beat_words(audio_root, spoken, str(beat.get("id") or ""))
+    elif words:
+        words_json = True
+    dur = preview_beat_duration(dur, words)
     if str(beat.get("visual") or "") == "animated":
         from anim import pages_for_animated
 
         pages, holds, plan, still_idx, how = pages_for_animated(
-            beat, text, dur, sub_lang, None, keep_units, frame_size=frame
+            beat, text, dur, sub_lang, words, keep_units, frame_size=frame
         )
+        if words_json and how != CAP_TIME_WORDS and not quiet:
+            reason = align_word_times(dur, pages, words).reason if words else "unreadable_words"
+            print(
+                f"caption timing: {spoken}/{beat['id']} word match failed ({reason or 'letter_mismatch'}); speech-weight"
+            )
         return pages, holds, plan, still_idx, how
     plan = stage_plan(beat, dur) if stage_cards else [0]
     if plan == [0]:
         pages = caption_pages(text, keep_units, frame_size=frame)
-        holds, how = holds_for_pages(dur, pages, None)
+        holds, how = holds_for_pages(dur, pages, words)
         still_idx = [0] * max(1, len(pages))
+        if words_json and how != CAP_TIME_WORDS and not quiet:
+            reason = align_word_times(dur, pages, words).reason if words else "unreadable_words"
+            print(
+                f"caption timing: {spoken}/{beat['id']} word match failed ({reason or 'letter_mismatch'}); speech-weight"
+            )
         return pages, holds, plan, still_idx, how
     chunks = stage_scripts(beat, sub_lang, len(plan))
     pages = []
@@ -1272,7 +1341,12 @@ def preview_beat_pages_and_holds(
         pages.extend(bits)
         still_idx.extend([i] * len(bits))
     shown = pages or [" "]
-    holds, how = holds_for_pages(dur, shown, None)
+    holds, how = holds_for_pages(dur, shown, words)
+    if words_json and how != CAP_TIME_WORDS and not quiet:
+        reason = align_word_times(dur, shown, words).reason if words else "unreadable_words"
+        print(
+            f"caption timing: {spoken}/{beat['id']} word match failed ({reason or 'letter_mismatch'}); speech-weight"
+        )
     return shown, holds, plan, still_idx or [0], how
 
 
@@ -1280,8 +1354,13 @@ def check_preview_holds_and_orphans(
     lesson: dict,
     cells: dict,
     stage_cards: bool = True,
+    audio_root: Path | None = None,
 ) -> list[str]:
-    """Same hold / orphan / coverage diagnostics as mux, using planned seconds."""
+    """Same hold / orphan / coverage diagnostics as mux, using planned seconds.
+
+    Cached ``.words.json`` timepoints are used when present so preview holds
+    match a later mux of the same audio folder.
+    """
     durations = [float(beat.get("seconds") or 12) for beat in lesson["beats"]]
     langs = list(dict.fromkeys(voice for voice, _, _ in cells.values()))
     lang_durations = {lang: list(durations) for lang in langs}
@@ -1289,6 +1368,7 @@ def check_preview_holds_and_orphans(
     def pages_fn(beat, dur, sub_lang, audio_lang=None, quiet=False):
         return preview_beat_pages_and_holds(
             lesson, beat, dur, sub_lang, audio_lang, quiet=quiet, stage_cards=stage_cards,
+            audio_root=audio_root,
         )
 
     msgs = check_holds_and_orphans(lesson, cells, lang_durations, durations, pages_fn)
@@ -1306,6 +1386,99 @@ def check_preview_holds_and_orphans(
                 print(line)
                 msgs.append(line)
     return msgs
+
+
+def caption_qa_path(out_dir: Path) -> Path:
+    """caption_qa.json sits beside the stamped preview frames."""
+    return Path(out_dir) / "preview" / "caption_qa.json"
+
+
+def collect_caption_qa(
+    lesson: dict,
+    cells: dict,
+    *,
+    pages_fn,
+    durations_for,
+    audio_root: Path | None,
+    preview: bool,
+    strict: bool,
+) -> dict:
+    """Run the mux caption QA analyzer over every selected cell and beat."""
+    from anim import frame_size
+
+    frame = frame_size(lesson)
+    rows = []
+    for name, (audio_lang, sub_lang, _slide) in cells.items():
+        durs = list(durations_for(audio_lang))
+        for beat, planned in _zip_eq(lesson["beats"], durs, what=f"caption-qa {name}"):
+            spoken = audio_lang or sub_lang
+            words, words_json = cached_beat_words(audio_root, spoken, str(beat.get("id") or ""))
+            dur = preview_beat_duration(planned, words) if preview else max(float(planned), 0.05)
+            pages, holds, _plan, _idx, how = pages_fn(beat, planned, sub_lang, spoken, quiet=True)
+            alignment = caption_alignment_mode(words_json, how)
+            reason = None
+            if words_json and how != CAP_TIME_WORDS:
+                if words:
+                    reason = align_word_times(dur, pages, words).reason or "letter_mismatch"
+                else:
+                    reason = "unreadable_words"
+            rows.append(analyze_caption_beat(
+                lang=sub_lang,
+                beat_id=str(beat.get("id") or ""),
+                text=beat_text(beat, sub_lang),
+                pages=pages,
+                holds=holds,
+                duration=dur,
+                alignment=alignment,
+                words_json=words_json,
+                fallback_reason=reason,
+                cell=name,
+                frame_size=frame,
+            ))
+    return summarize_caption_qa(
+        str(lesson.get("id") or ""),
+        rows,
+        strict=strict,
+        preview=preview,
+    )
+
+
+def emit_caption_qa(
+    lesson: dict,
+    cells: dict,
+    out_dir: Path,
+    *,
+    pages_fn,
+    durations_for,
+    audio_root: Path | None,
+    preview: bool,
+    strict: bool,
+    report: BuildReport | None = None,
+) -> dict:
+    """Write caption_qa.json, print the console summary, and fail when strict."""
+    summary = collect_caption_qa(
+        lesson, cells,
+        pages_fn=pages_fn,
+        durations_for=durations_for,
+        audio_root=audio_root,
+        preview=preview,
+        strict=strict,
+    )
+    dest = write_caption_qa(summary, caption_qa_path(out_dir))
+    for line in format_caption_qa_console(summary):
+        print(line)
+    print(f"caption-qa: wrote {dest}")
+    if report:
+        report.artifact(dest, "caption_qa")
+        for row in summary.get("warnings") or []:
+            report.warn(str(row.get("message") or row))
+        for row in summary.get("errors") or []:
+            report.warn(str(row.get("message") or row))
+    if strict and summary.get("errors"):
+        raise RuntimeError(
+            f"strict-captions: {len(summary['errors'])} caption QA error(s)"
+        )
+    return summary
 
 
 def lesson_has_animated(lesson: dict) -> bool:
@@ -1457,6 +1630,7 @@ def build(
     pack_nocap: bool = False,
     write_pdfs: bool = True,
     contact_sheet: bool = False,
+    strict_captions: bool = False,
     report: BuildReport | None = None,
 ) -> list[Path]:
     lesson, out_dir, cells, theme, tracks = prepare_short(
@@ -1467,6 +1641,7 @@ def build(
     _ensure_caption_line_isolation()
     previous_caption_lines = getattr(_CAPTION_TLS, "count", None)
     _CAPTION_TLS.count = _lesson_caption_count(lesson)
+    strict_captions = strict_captions_enabled(strict_captions)
     try:
         with caption_lines_for(lesson):
             return _assemble_lesson(
@@ -1476,7 +1651,8 @@ def build(
                 caption_preview=caption_preview, progress_bar=progress_bar,
                 stage_cards=stage_cards, experiment_pack=experiment_pack,
                 pack_speeds=pack_speeds, pack_nocap=pack_nocap,
-                write_pdfs=write_pdfs, contact_sheet=contact_sheet, report=report,
+                write_pdfs=write_pdfs, contact_sheet=contact_sheet,
+                strict_captions=strict_captions, report=report,
             )
     finally:
         _CAPTION_TLS.count = previous_caption_lines
@@ -1504,6 +1680,7 @@ def _assemble_lesson(
     pack_nocap: bool,
     write_pdfs: bool,
     contact_sheet: bool,
+    strict_captions: bool,
     report: BuildReport | None,
 ) -> list[Path]:
     try:
@@ -1514,7 +1691,8 @@ def _assemble_lesson(
             caption_preview=caption_preview, progress_bar=progress_bar,
             stage_cards=stage_cards, experiment_pack=experiment_pack,
             pack_speeds=pack_speeds, pack_nocap=pack_nocap,
-            write_pdfs=write_pdfs, contact_sheet=contact_sheet, report=report,
+            write_pdfs=write_pdfs, contact_sheet=contact_sheet,
+            strict_captions=strict_captions, report=report,
         )
     finally:
         _detach_log()
@@ -1542,6 +1720,7 @@ def _assemble_logged(
     pack_nocap: bool,
     write_pdfs: bool,
     contact_sheet: bool,
+    strict_captions: bool,
     report: BuildReport | None,
 ) -> list[Path]:
     langs = selected_voices(cells)
@@ -1694,10 +1873,29 @@ def _assemble_logged(
             for preview in previews:
                 report.artifact(preview, "caption_preview")
         print(f"caption-preview: wrote {len(previews)} stamped frames; skipped TTS and mux")
-        warnings = check_preview_holds_and_orphans(lesson, cells, stage_cards=stage_cards)
+        warnings = check_preview_holds_and_orphans(
+            lesson, cells, stage_cards=stage_cards, audio_root=audio_root,
+        )
         if report:
             for warning in warnings:
                 report.warn(warning)
+        preview_durations = [float(beat.get("seconds") or 12) for beat in lesson["beats"]]
+
+        def preview_pages(beat, dur, sub_lang, audio_lang=None, quiet=False):
+            return preview_beat_pages_and_holds(
+                lesson, beat, dur, sub_lang, audio_lang, quiet=quiet,
+                stage_cards=stage_cards, audio_root=audio_root,
+            )
+
+        emit_caption_qa(
+            lesson, cells, out_dir,
+            pages_fn=preview_pages,
+            durations_for=lambda _lang: preview_durations,
+            audio_root=audio_root,
+            preview=True,
+            strict=strict_captions,
+            report=report,
+        )
         clock.lap("caption preview")
         if write_pdfs:
             _write_preview_pdfs(lesson["id"], out_root, ("captions",))
@@ -1837,6 +2035,16 @@ def _assemble_logged(
     if report:
         for warning in warnings:
             report.warn(warning)
+    if strict_captions:
+        emit_caption_qa(
+            lesson, cells, out_dir,
+            pages_fn=beat_pages_and_holds,
+            durations_for=lambda lang: lang_durations.get(lang, durations),
+            audio_root=audio_root,
+            preview=False,
+            strict=True,
+            report=report,
+        )
     srt_dir = out_dir / "srt"
     srt_dir.mkdir(parents=True, exist_ok=True)
     n_beats = len(lesson["beats"])
@@ -2059,6 +2267,11 @@ def main() -> None:
         help="Paint slides and stamp caption bars; no TTS or mux.",
     )
     p.add_argument(
+        "--strict-captions",
+        action="store_true",
+        help="Fail the build or caption preview when caption QA reports severe errors.",
+    )
+    p.add_argument(
         "--contact-sheet",
         action="store_true",
         help="After slides, write labelled contact-sheet PNGs and a JSON manifest. No extra TTS or mux.",
@@ -2128,6 +2341,8 @@ def main() -> None:
         p.error("--fit-check requires --preflight")
     if args.strict_hold:
         os.environ["VF_STRICT_HOLD"] = "1"
+    if args.strict_captions:
+        os.environ["VF_STRICT_CAPTIONS"] = "1"
     if args.pad_cap:
         os.environ["VF_PAD_CAP"] = args.pad_cap
     args.out = resolve_out_root(args.out)
@@ -2164,6 +2379,7 @@ def main() -> None:
         experiment_pack=experiment_pack,
         pack_speeds=pack_speeds,
         pack_nocap=pack_nocap,
+        strict_captions=bool(args.strict_captions),
     )
     if args.all:
         from catalog import LESSONS, iter_lesson_paths
@@ -2188,9 +2404,12 @@ def main() -> None:
         if args.preflight:
             return preflight, {**opts, "fit_check": bool(args.fit_check)}
         if is_minicourse(path):
-            return build_minicourse, opts
+            # modules.py does not take strict_captions; VF_STRICT_CAPTIONS covers nested builds.
+            module_opts = {k: v for k, v in opts.items() if k != "strict_captions"}
+            return build_minicourse, module_opts
         if is_module(path):
-            return build_module, opts
+            module_opts = {k: v for k, v in opts.items() if k != "strict_captions"}
+            return build_module, module_opts
         return build, opts
 
     def _lesson_out_for(path: Path) -> Path:

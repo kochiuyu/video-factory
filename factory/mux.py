@@ -989,26 +989,16 @@ CLIP_A = [
 ]
 
 
-def stamp_caption(
+def caption_stamp_key(
     slide: Path,
     text: str,
-    dest: Path,
-    frame_w: int | None = None,
-    frame_h: int | None = None,
-) -> Path:
-    from PIL import Image
-
+    frame_w: int,
+    frame_h: int,
+) -> str:
+    """Content-addressed stamp for a captioned still. Ignores mtime."""
     import os
 
-    from cache import digest_obj, file_fingerprint, png_readable, stamp_ok, write_mark
-
-    if frame_w is None or frame_h is None:
-        with Image.open(slide) as probe:
-            slide_w, slide_h = probe.size
-        frame_w = int(frame_w or slide_w)
-        frame_h = int(frame_h or slide_h)
-    else:
-        frame_w, frame_h = int(frame_w), int(frame_h)
+    from cache import digest_obj, file_fingerprint
 
     key_payload = {
         "slide": file_fingerprint(slide),
@@ -1022,9 +1012,31 @@ def stamp_caption(
         "v": "2026-09-19-mixed-caption",
     }
     # Existing 16:9 caption stamps stay unchanged. Portrait cards add the frame.
-    if (frame_w, frame_h) != (1920, 1080):
-        key_payload["frame"] = [frame_w, frame_h]
-    key = digest_obj(key_payload)
+    if (int(frame_w), int(frame_h)) != (1920, 1080):
+        key_payload["frame"] = [int(frame_w), int(frame_h)]
+    return digest_obj(key_payload)
+
+
+def stamp_caption(
+    slide: Path,
+    text: str,
+    dest: Path,
+    frame_w: int | None = None,
+    frame_h: int | None = None,
+) -> Path:
+    from PIL import Image
+
+    from cache import png_readable, stamp_ok, write_mark
+
+    if frame_w is None or frame_h is None:
+        with Image.open(slide) as probe:
+            slide_w, slide_h = probe.size
+        frame_w = int(frame_w or slide_w)
+        frame_h = int(frame_h or slide_h)
+    else:
+        frame_w, frame_h = int(frame_w), int(frame_h)
+
+    key = caption_stamp_key(slide, text, frame_w, frame_h)
     if stamp_ok(dest, key) and png_readable(dest):
         return dest
 
@@ -1707,7 +1719,12 @@ def make_beat_clip(
 
 
 def concat_clips_key(clips: list[Path]) -> str:
-    """Stamp payload for a joined movie. Clip order is part of the key."""
+    """Stamp payload for a joined movie. Clip order is part of the key.
+
+    This is the single source of truth for lesson-cell and module joins.
+    ``build.join_key`` returns the same digest. Fingerprints use size and
+    SHA-256, so touching mtime without changing bytes keeps the stamp warm.
+    """
     from cache import digest_obj, file_fingerprint
 
     return digest_obj({"clips": [file_fingerprint(p) for p in clips], "join": "concat"})

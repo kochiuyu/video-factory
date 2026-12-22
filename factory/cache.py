@@ -20,6 +20,21 @@ def file_fingerprint(path: Path) -> dict:
     return {"path": path.name, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
 
 
+def audio_content_fingerprint(path: Path) -> dict:
+    """Size/mtime plus a content hash.
+
+    PCM WAV size depends on duration, not sample values. Loudness mastering
+    can rewrite a padded beat without changing size or the source mtime
+    copied onto it, so clip and concat stamps also hash the bytes.
+    """
+    payload = file_fingerprint(path)
+    if not path.is_file():
+        return payload
+    payload = dict(payload)
+    payload["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()[:20]
+    return payload
+
+
 def mark_path(target: Path) -> Path:
     return target.with_name(target.name + ".stamp")
 

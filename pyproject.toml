@@ -46,6 +46,7 @@ files = [
     "factory/contact_sheet.py",
     "factory/tts.py",
     "factory/ff.py",
+    "factory/loudness.py",
     "factory/mux.py",
     "factory/preview.py",
     "factory/paths.py",

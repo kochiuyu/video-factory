@@ -9,6 +9,7 @@ those cells back, writes a .bak once, and refuses the write if validate fails.
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from quiz import merge_quiz_rows, quiz_fields, QUIZ_LANGS
-from validate import load_lesson, validate
+from validate import ALLOWED_VISUALS, load_lesson, validate
 
 LANGS = ("en", "zh", "zh_hk")
 TRIO_STEMS = (
@@ -40,8 +41,14 @@ TRIO_STEMS = (
     "c11", "c12", "c13", "c21", "c22", "c23", "c31", "c32", "c33",
 )
 SCALAR = ("highlight", "rows", "cols", "chart", "number", "order", "mark", "span", "break", "mean", "q1", "q3", "median", "fences", "power", "values_b", "signed_first", "standardize", "means", "sds", "xs", "ys", "mean_x", "mean_y", "mode", "r", "value", "layout")
-SPEECH = ("en", "zh", "zh_hk", "s1_en", "s1_zh", "s1_zh_hk", "s2_en", "s2_zh", "s2_zh_hk", "s3_en", "s3_zh", "s3_zh_hk")
 SKIP_IMPORT = {"beat_id", "words_en", "chars_zh"}
+LABEL_STEMS = {
+    "kicker", "title", "formula", "sentence", "body", "stamp", "what", "not",
+    "rule", "caption", "source", "image",
+}
+VISUALS_SHEET = "_visuals"
+_TRUE = {"true"}
+_FALSE = {"false"}
 
 NAVY = "1B3A4B"
 GOLD = "C4A35A"
@@ -50,28 +57,73 @@ GREY = "F0EBE3"
 WHITE = "FFFFFF"
 INK = "1A1A1A"
 
-VISUALS = (
-    "title_card", "definition_card", "two_column", "formula", "takeaway",
-    "example", "three_column", "big_number", "steps", "module_open",
-    "module_close", "payoff_matrix", "table_grid", "schematic_chart", "dag",
-    "rank_line", "freq_bars", "balance_line", "box_line", "dev_bars", "ratio_bars", "quad_scatter",
-)
+# Single source of truth: faculty dropdown and import both follow validate.py.
+VISUALS = tuple(sorted(ALLOWED_VISUALS))
 
 
 def _text(value) -> str:
     if value is None:
         return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
     return str(value).strip()
+
+
+def _lang_stem(key: str) -> str | None:
+    for lang in LANGS:
+        suffix = f"_{lang}"
+        if key.endswith(suffix) and len(key) > len(suffix):
+            return key[: -len(suffix)]
+    if key.endswith("_zh_cn") and len(key) > 6:
+        return key[:-6]
+    return None
+
+
+def _speech_stage(key: str) -> int | None:
+    if not key.startswith("s") or "_" not in key:
+        return None
+    stage, lang = key[1:].split("_", 1)
+    if stage.isdigit() and lang in {*LANGS, "zh_cn"}:
+        return int(stage)
+    return None
+
+
+def _is_speech(name: str) -> bool:
+    return name in LANGS or _speech_stage(name) is not None
+
+
+def _speech_columns(beats: list[dict]) -> list[str]:
+    max_stage = 3
+    for beat in beats:
+        for key in beat:
+            stage = _speech_stage(str(key))
+            if stage is not None:
+                max_stage = max(max_stage, stage)
+    cols = list(LANGS)
+    for stage in range(1, max_stage + 1):
+        cols.extend(f"s{stage}_{lang}" for lang in LANGS)
+    return cols
+
+
+def _append_stem(cols: list[str], stem: str, present: set[str]) -> None:
+    has_lang = any(f"{stem}_{lang}" in present for lang in LANGS)
+    if has_lang:
+        for lang in LANGS:
+            name = f"{stem}_{lang}"
+            if name not in cols:
+                cols.append(name)
+    if stem in present and stem not in cols:
+        cols.append(stem)
 
 
 def _beat_columns(beats: list[dict]) -> list[str]:
     present: set[str] = set()
     for beat in beats:
-        present.update(beat.keys())
+        present.update(str(key) for key in beat.keys())
     cols = ["beat_id", "visual", "seconds"]
     for stem in ("kicker", "title"):
         cols.extend(f"{stem}_{lang}" for lang in LANGS)
-    cols.extend(SPEECH)
+    cols.extend(_speech_columns(beats))
     cols.extend(["words_en", "chars_zh"])
     for stem in TRIO_STEMS:
         if stem in {"kicker", "title"}:
@@ -84,7 +136,33 @@ def _beat_columns(beats: list[dict]) -> list[str]:
     for stem in SCALAR:
         if stem in present:
             cols.append(stem)
+    covered = set(cols) | {"id"}
+    extra_stems: set[str] = set()
+    extra_keys: set[str] = set()
+    for key in present:
+        if key in covered or _is_speech(key):
+            continue
+        lang_stem = _lang_stem(key)
+        if lang_stem:
+            extra_stems.add(lang_stem)
+        else:
+            extra_keys.add(key)
+    for stem in sorted(extra_stems):
+        _append_stem(cols, stem, present)
+    for key in sorted(extra_keys):
+        if key not in cols:
+            cols.append(key)
     return cols
+
+
+def _sheet_value(value):
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False)
+    return value
 
 
 def _cell_value(beat: dict, col: str):
@@ -92,10 +170,7 @@ def _cell_value(beat: dict, col: str):
         return beat.get("id") or ""
     if col in {"words_en", "chars_zh"}:
         return None
-    value = beat.get(col)
-    if value is None:
-        return ""
-    return value
+    return _sheet_value(beat.get(col))
 
 
 def _style_header(ws, ncols: int) -> None:
@@ -162,18 +237,27 @@ def _write_lesson(wb: Workbook, lesson: dict) -> None:
         ws.column_dimensions[col].width = 56
 
 
-def _write_beats(wb: Workbook, lesson: dict) -> None:
+def _write_visuals(wb: Workbook) -> None:
+    ws = wb.create_sheet(VISUALS_SHEET)
+    for index, name in enumerate(VISUALS, start=1):
+        ws.cell(index, 1, name)
+    ws.sheet_state = "hidden"
+
+
+def _write_beats(wb: Workbook, lesson: dict, visual_formula: str) -> None:
     ws = wb.create_sheet("Beats")
     beats = lesson.get("beats") or []
     cols = _beat_columns(beats)
     for c, name in enumerate(cols, start=1):
         ws.cell(1, c, name)
-    speech_at: dict[str, int] = {name: cols.index(name) + 1 for name in ("en", "s1_en", "zh", "s1_zh") if name in cols}
+    speech_en = [name for name in cols if name == "en" or (name.startswith("s") and name.endswith("_en"))]
+    speech_zh = [name for name in cols if name == "zh" or (name.startswith("s") and name.endswith("_zh"))]
+    speech_at: dict[str, int] = {name: cols.index(name) + 1 for name in speech_en + speech_zh if name in cols}
     for r, beat in enumerate(beats, start=2):
         for c, name in enumerate(cols, start=1):
             if name == "words_en":
                 bits = []
-                for src_name in ("s1_en", "en"):
+                for src_name in speech_en:
                     src = speech_at.get(src_name)
                     if src:
                         ref = f"{get_column_letter(src)}{r}"
@@ -181,7 +265,7 @@ def _write_beats(wb: Workbook, lesson: dict) -> None:
                 cell = ws.cell(r, c, "=" + "+".join(bits) if bits else "")
             elif name == "chars_zh":
                 bits = []
-                for src_name in ("s1_zh", "zh"):
+                for src_name in speech_zh:
                     src = speech_at.get(src_name)
                     if src:
                         ref = f"{get_column_letter(src)}{r}"
@@ -194,15 +278,21 @@ def _write_beats(wb: Workbook, lesson: dict) -> None:
             cell.alignment = Alignment(wrap_text=True, vertical="top")
             if name == "beat_id":
                 cell.fill = PatternFill("solid", fgColor=GREY)
-            elif name in SPEECH or name.endswith(("_en", "_zh", "_zh_hk")) or name in {"title", "formula"}:
+            elif (
+                _is_speech(name)
+                or name.endswith(("_en", "_zh", "_zh_hk", "_zh_cn"))
+                or name in LABEL_STEMS
+            ):
                 cell.fill = PatternFill("solid", fgColor=YELLOW)
         ws.row_dimensions[r].height = 48
     _style_header(ws, len(cols))
     widths = {"beat_id": 16, "visual": 18, "seconds": 12, "words_en": 12, "chars_zh": 12}
     for c, name in enumerate(cols, start=1):
-        ws.column_dimensions[get_column_letter(c)].width = widths.get(name, 28 if name in SPEECH or name.endswith("_en") else 18)
+        ws.column_dimensions[get_column_letter(c)].width = widths.get(
+            name, 28 if _is_speech(name) or name.endswith("_en") else 18
+        )
     if beats:
-        dv = DataValidation(type="list", formula1='"' + ",".join(VISUALS) + '"', allow_blank=False)
+        dv = DataValidation(type="list", formula1=visual_formula, allow_blank=False)
         dv.error = "Pick a card type the factory knows."
         dv.errorTitle = "Visual"
         ws.add_data_validation(dv)
@@ -254,9 +344,11 @@ def export_lesson(lesson: dict, dest: Path) -> Path:
     try:
         _write_readme(wb, str(lesson.get("id") or "lesson"))
         _write_lesson(wb, lesson)
-        _write_beats(wb, lesson)
+        visual_formula = f"={VISUALS_SHEET}!$A$1:$A${len(VISUALS)}"
+        _write_beats(wb, lesson, visual_formula)
         _write_glossary(wb, lesson)
         _write_quiz(wb, lesson)
+        _write_visuals(wb)
         dest.parent.mkdir(parents=True, exist_ok=True)
         wb.save(dest)
         return dest
@@ -277,6 +369,43 @@ def _rows(ws) -> list[dict]:
     return out
 
 
+def _parse_bool(value, text: str) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    lowered = text.lower()
+    if lowered in _TRUE:
+        return True
+    if lowered in _FALSE:
+        return False
+    return None
+
+
+def _parse_json(text: str):
+    if not text or text[0] not in "{[":
+        return None
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    if isinstance(parsed, (dict, list)):
+        return parsed
+    return None
+
+
+def _restore_number(text: str, original):
+    try:
+        number = float(text)
+    except ValueError:
+        return text
+    if isinstance(original, int) and not isinstance(original, bool) and number.is_integer():
+        return int(number)
+    if isinstance(original, float):
+        return number
+    if number.is_integer():
+        return int(number)
+    return number
+
+
 def _put(beat: dict, key: str, value) -> None:
     text = _text(value)
     if text == "":
@@ -285,8 +414,28 @@ def _put(beat: dict, key: str, value) -> None:
     if key == "seconds":
         beat[key] = float(text)
         return
+    original = beat.get(key)
+    parsed_json = _parse_json(text)
+    if parsed_json is not None and (
+        isinstance(original, (dict, list)) or original is None or key in {"cues", "bonds", "items"}
+    ):
+        beat[key] = parsed_json
+        return
+    parsed_bool = _parse_bool(value, text)
+    if isinstance(original, bool) or isinstance(value, bool):
+        beat[key] = parsed_bool if parsed_bool is not None else text
+        return
     if key in {"rows", "cols"}:
+        if parsed_bool is not None and text.lower() in _TRUE | _FALSE:
+            beat[key] = parsed_bool
+            return
         beat[key] = int(float(text))
+        return
+    if isinstance(original, (int, float)) and not isinstance(original, bool):
+        beat[key] = _restore_number(text, original)
+        return
+    if original is None and parsed_bool is not None and not _is_speech(key) and _lang_stem(key) is None:
+        beat[key] = parsed_bool
         return
     beat[key] = text
 

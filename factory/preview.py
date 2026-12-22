@@ -15,6 +15,7 @@ import json
 import os
 import time
 
+from cache import png_readable
 from langs import bilingual_pair, label_code, script_langs
 from mux import _caption_card, _caption_letters, caption_pages, stage_scripts
 from paths import default_worker_jobs
@@ -102,7 +103,7 @@ def _preview_frames_ready(folder: Path, expected: list[Path]) -> bool:
     if not expected:
         return False
     present = {path.name for path in list_preview_pngs(folder)}
-    return all(path.name in present for path in expected)
+    return all(path.name in present and png_readable(path) for path in expected)
 
 
 def _stage_num(path: Path) -> int:

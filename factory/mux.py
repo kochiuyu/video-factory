@@ -966,7 +966,7 @@ def stamp_caption(
 
     import os
 
-    from cache import digest_obj, file_fingerprint, stamp_ok, write_mark
+    from cache import digest_obj, file_fingerprint, png_readable, stamp_ok, write_mark
 
     if frame_w is None or frame_h is None:
         with Image.open(slide) as probe:
@@ -991,7 +991,7 @@ def stamp_caption(
     if (frame_w, frame_h) != (1920, 1080):
         key_payload["frame"] = [frame_w, frame_h]
     key = digest_obj(key_payload)
-    if stamp_ok(dest, key):
+    if stamp_ok(dest, key) and png_readable(dest):
         return dest
 
     overlay_path = dest.with_name(dest.stem + "_bar.png")

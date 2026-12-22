@@ -172,6 +172,38 @@ class StampCaptionCleanupTests(unittest.TestCase):
             self.assertFalse(failed_bar.exists())
             self.assertFalse((root / "caption-fail.png").exists())
 
+    def test_junk_caption_destination_is_restamped_and_intact_reuse_keeps_mtime(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            slide = self._slide(root)
+            dest = root / "caption.png"
+            stamp_caption(slide, "Mean", dest, 640, 360)
+            with Image.open(dest) as stamped:
+                stamped.load()
+                self.assertEqual(stamped.size, (640, 360))
+            frozen = 1_700_000_000
+            os.utime(dest, (frozen, frozen))
+            reused = stamp_caption(slide, "Mean", dest, 640, 360)
+            self.assertEqual(reused, dest)
+            self.assertEqual(int(dest.stat().st_mtime), frozen)
+            with Image.open(dest) as stamped:
+                stamped.load()
+                self.assertEqual(stamped.size, (640, 360))
+
+            stamp_path = dest.with_name(dest.name + ".stamp")
+            stamp_before = stamp_path.read_text(encoding="utf-8")
+            dest.write_bytes(b"not-a-png")
+            self.assertTrue(stamp_path.is_file())
+            self.assertEqual(stamp_path.read_text(encoding="utf-8"), stamp_before)
+            rewritten = stamp_caption(slide, "Mean", dest, 640, 360)
+            self.assertEqual(rewritten, dest)
+            self.assertEqual(stamp_path.read_text(encoding="utf-8"), stamp_before)
+            self.assertNotEqual(dest.read_bytes()[:9], b"not-a-png")
+            with Image.open(dest) as stamped:
+                stamped.load()
+                self.assertEqual(stamped.format, "PNG")
+                self.assertEqual(stamped.size, (640, 360))
+
 
 def _fail_ffmpeg(args, timeout=180):
     Path(args[-1]).write_bytes(b"partial-mp4")

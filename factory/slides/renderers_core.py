@@ -59,6 +59,150 @@ from slides.canvas import (
 )
 
 
+def _portrait_force_wrap(draw, text, size, max_w, bold) -> list[str]:
+    """Wrap portrait copy, including equation lines that landscape keeps intact."""
+    raw = sanitize(text or "")
+    if not raw:
+        return []
+    font = font_for(raw, size, bold)
+    lines = wrap(draw, raw, font, max_w, bold=bold) or [raw]
+    out: list[str] = []
+    for line in lines:
+        if mixed_length(draw, line, size, bold) <= max_w:
+            out.append(line)
+            continue
+        words = line.split()
+        if len(words) <= 1:
+            out.append(line)
+            continue
+        cur = ""
+        for word in words:
+            trial = word if not cur else f"{cur} {word}"
+            if cur and mixed_length(draw, trial, size, bold) > max_w:
+                out.append(cur)
+                cur = word
+            else:
+                cur = trial
+        if cur:
+            out.append(cur)
+    return out or [raw]
+
+
+def _portrait_pair_layout(
+    draw,
+    text,
+    max_w,
+    max_h,
+    cap,
+    floor,
+    *,
+    sub_ratio=0.66,
+    max_lines=4,
+    sub_max_lines=3,
+    bold=True,
+    role="body",
+    record=True,
+):
+    """Fit a bilingual pair into a portrait box, wrapping overflow equations."""
+    primary, secondary = _split_pair(text)
+    if not primary and not secondary:
+        return None
+    max_w = max(40, int(max_w))
+    max_h = max(24, int(max_h))
+    floor = max(int(floor), readable_floor(role, floor))
+    size = max(floor, int(cap))
+    second_role = {"claim": "caption", "body": "caption", "formula": "caption", "title": "title_sub"}.get(role, role)
+    s_floor = readable_floor(second_role, 16) if secondary else 0
+
+    def build(sz, sub_sz=None):
+        ssz = 0
+        if secondary:
+            ssz = max(s_floor, int(sub_sz if sub_sz is not None else sz * sub_ratio))
+        p_lines = _portrait_force_wrap(draw, primary, sz, max_w, bold) if primary else []
+        s_lines = _portrait_force_wrap(draw, secondary, ssz, max_w, False) if secondary else []
+        p_lh = int(sz * (1.24 if any(is_cjk(ch) for ch in primary) else 1.12))
+        s_lh = int(ssz * (1.24 if any(is_cjk(ch) for ch in secondary) else 1.14)) if secondary else 0
+        gap = max(8, int(sz * 0.2)) if (secondary and p_lines) else 0
+        height = p_lh * max(1, len(p_lines) or 1) + gap + s_lh * len(s_lines)
+        widest = max(
+            [mixed_length(draw, ln, sz, bold) for ln in p_lines]
+            + [mixed_length(draw, ln, ssz, False) for ln in s_lines]
+            + [0]
+        )
+        return ssz, p_lines, s_lines, p_lh, s_lh, gap, height, widest
+
+    ssz = 0
+    p_lines: list[str] = []
+    s_lines: list[str] = []
+    p_lh = s_lh = gap = height = 0
+    widest = 0.0
+    while True:
+        ssz, p_lines, s_lines, p_lh, s_lh, gap, height, widest = build(size)
+        ok = (
+            widest <= max_w
+            and len(p_lines) <= max_lines
+            and len(s_lines) <= sub_max_lines
+            and height <= max_h
+        )
+        if ok or size <= floor:
+            break
+        size -= 2
+    if secondary and ssz > s_floor:
+        while ssz > s_floor and (
+            any(mixed_length(draw, ln, ssz, False) > max_w for ln in s_lines)
+            or len(s_lines) > sub_max_lines
+            or height > max_h
+        ):
+            ssz -= 2
+            ssz, p_lines, s_lines, p_lh, s_lh, gap, height, widest = build(size, ssz)
+    if record:
+        _record_landscape_fit(role, size)
+        if secondary:
+            from slides.spec import _SLIDE_LANG, _SLIDE_SECOND
+
+            _record_landscape_fit(second_role, ssz, lang=_SLIDE_SECOND.get() or _SLIDE_LANG.get() or "?")
+        reasons = []
+        if widest > max_w:
+            reasons.append("width")
+        if len(p_lines) > max_lines or len(s_lines) > sub_max_lines:
+            reasons.append("lines")
+        if height > max_h:
+            reasons.append("height")
+        if reasons:
+            _record_layout_overflow(role, "+".join(reasons), size)
+    layout = fitted_pair_layout(
+        p_lines, s_lines, size, ssz if secondary else 0,
+        p_lh, s_lh if secondary else 0, gap, bold,
+        role=role, primary=primary, secondary=secondary, width=widest,
+    )
+    layout["h"] = int(height)
+    layout["w"] = widest
+    return layout
+
+
+def _portrait_shared_layouts(draw, texts, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines=3, bold=True, role="body"):
+    lays = [
+        _portrait_pair_layout(
+            draw, text, max_w, max_h, cap, floor,
+            sub_ratio=sub_ratio, max_lines=max_lines, sub_max_lines=sub_max_lines,
+            bold=bold, role=role, record=False,
+        ) if text else None
+        for text in texts
+    ]
+    sizes = [lay["size"] for lay in lays if lay]
+    if not sizes:
+        return lays, 0
+    common = min(sizes)
+    lays = [
+        _portrait_pair_layout(
+            draw, text, max_w, max_h, common, floor,
+            sub_ratio=sub_ratio, max_lines=max_lines, sub_max_lines=sub_max_lines,
+            bold=bold, role=role,
+        ) if text else None
+        for text in texts
+    ]
+    return lays, max(lay["h"] for lay in lays if lay)
+
 
 def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
     title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
@@ -81,18 +225,20 @@ def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
         hook_one_min = 64 if frame_is_portrait() else 100
         hook_two_min = 48 if frame_is_portrait() else 64
         hook_sub_min = 28 if frame_is_portrait() else 40
-        hook_sub_floor = 22 if frame_is_portrait() else 32
+        hook_sub_floor = readable_floor("hook_sub") if frame_is_portrait() else 32
+        hook_two_lines = 4 if frame_is_portrait() else 2
+        hook_sub_lines = 3 if frame_is_portrait() else 2
         if mixed_length(draw, primary, hook_one, True) <= max_w:
             pf = fit_font(draw, primary, hook_one, max_w, True, hook_one_min, 1, role="hook_bilingual")
         else:
-            pf = fit_font(draw, primary, DUAL["hook"][0], max_w, True, hook_two_min, 2, role="hook_bilingual")
+            pf = fit_font(draw, primary, DUAL["hook"][0], max_w, True, hook_two_min, hook_two_lines, role="hook_bilingual")
         main = int(getattr(pf, "size", hook_one_min) or hook_one_min)
         p_lines = wrap(draw, primary, pf, max_w, True) or [primary]
         sub_cap = max(DUAL["hook"][1], min(64, int(main * 0.46)))
         if mixed_length(draw, secondary, sub_cap, False) <= max_w:
             sf = fit_font(draw, secondary, sub_cap, max_w, False, hook_sub_min, 1, role="hook_sub")
         else:
-            sf = fit_font(draw, secondary, DUAL["hook"][1], max_w, False, hook_sub_floor, 2, role="hook_sub")
+            sf = fit_font(draw, secondary, DUAL["hook"][1], max_w, False, hook_sub_floor, hook_sub_lines, role="hook_sub")
         sub = int(getattr(sf, "size", 40) or 40)
         s_lines = wrap(draw, secondary, sf, max_w, False) or [secondary]
         block = 0
@@ -120,8 +266,9 @@ def render_title_card(draw, beat, lesson, code, theme, second=None) -> None:
         )
         top += pair_h
     else:
-        hook_min = 48 if frame_is_portrait() else 88
-        font = fit_font(draw, primary, SCALE["hook"], max_w, True, hook_min, 3, role="hook")
+        hook_min = readable_floor("hook") if frame_is_portrait() else 88
+        hook_lines = 5 if frame_is_portrait() else 3
+        font = fit_font(draw, primary, SCALE["hook"], max_w, True, hook_min, hook_lines, role="hook")
         size = int(getattr(font, "size", SCALE["hook"]) or SCALE["hook"])
         lines = wrap(draw, primary, font, max_w, True) or [primary]
         block = 0
@@ -176,13 +323,20 @@ def _paint_formula_lines(draw, box, lines: list[str], fill, sub_lines=None, sub_
     sub_lines = [ln for ln in (sub_lines or []) if ln]
     sub_fill = sub_fill or fill
     gap = 18
-    size = 80 if not sub_lines else 68
+    if frame_is_portrait():
+        size = 56 if not sub_lines else 48
+    else:
+        size = 80 if not sub_lines else 68
     floor = readable_floor("formula")
 
     def layout(sz):
         ssz = max(20, int(sz * 0.62))
-        pw = [wrap(draw, ln, font_for(ln, sz, True), max_w, True) or [ln] for ln in lines]
-        sw = [wrap(draw, ln, font_for(ln, ssz, False), max_w, False) or [ln] for ln in sub_lines]
+        if frame_is_portrait():
+            pw = [_portrait_force_wrap(draw, ln, sz, max_w, True) or [ln] for ln in lines]
+            sw = [_portrait_force_wrap(draw, ln, ssz, max_w, False) or [ln] for ln in sub_lines]
+        else:
+            pw = [wrap(draw, ln, font_for(ln, sz, True), max_w, True) or [ln] for ln in lines]
+            sw = [wrap(draw, ln, font_for(ln, ssz, False), max_w, False) or [ln] for ln in sub_lines]
         p_rows = [r for grp in pw for r in grp]
         s_rows = [r for grp in sw for r in grp]
         widest = max([mixed_length(draw, r, sz, True) for r in p_rows] + [mixed_length(draw, r, ssz, False) for r in s_rows] + [0])
@@ -197,6 +351,13 @@ def _paint_formula_lines(draw, box, lines: list[str], fill, sub_lines=None, sub_
             break
         size -= 2
     _record_landscape_fit("formula", size)
+    if frame_is_portrait() and (total > box_h or widest > max_w):
+        reasons = []
+        if widest > max_w:
+            reasons.append("width")
+        if total > box_h:
+            reasons.append("height")
+        _record_layout_overflow("formula", "+".join(reasons) or "box", size)
     layout = fitted_pair_layout(
         p_rows, s_rows, size, ssz if s_rows else 0,
         int(size * 1.22), int(ssz * 1.25) if s_rows else 0,
@@ -206,7 +367,85 @@ def _paint_formula_lines(draw, box, lines: list[str], fill, sub_lines=None, sub_
     paint_pair(draw, box, layout, fill, sub_fill, align="center", valign="center")
 
 
+def _render_definition_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    body = field_native(beat, "formula", code) or beat.get("formula") or field_native(beat, "title", code) or ""
+    gloss = field_native(beat, "gloss", code) or ""
+    other = field_native(beat, "formula", second) if second else ""
+    if other == body or (other and same_math(body, other)):
+        other = ""
+    gloss_other = field_native(beat, "gloss", second) if second else ""
+    if gloss_other == gloss or (gloss_other and same_math(gloss, gloss_other)):
+        gloss_other = ""
+    box_y = y + 12
+    box_h = max(0, _content_bottom() - box_y)
+    panel_bottom = min(box_y + box_h, _content_bottom())
+    _panel(draw, (64, box_y, W - 64, panel_bottom), theme["navy"], theme)
+    tag = {"en": "DEFINITION", "zh": "定义", "zh_hk": "定義"}.get(code, "DEFINITION")
+    if second:
+        ot = {"en": "DEFINITION", "zh": "定义", "zh_hk": "定義"}.get(second)
+        if ot and ot != tag:
+            tag = f"{tag}  {ot}"
+    _tag(draw, 108, box_y + 28, tag, theme)
+    reveal = bool(gloss) and (second or _show(stage, 2))
+    gtxt = (gloss if not (second and gloss_other) else gloss + "\n" + gloss_other) if gloss else ""
+    g_lay = _portrait_pair_layout(
+        draw, gtxt, W - 240, 240, 40 if gloss_other else 44, readable_floor("caption"),
+        sub_ratio=0.7, max_lines=3, sub_max_lines=3, bold=False, role="caption",
+    ) if gtxt else None
+    gloss_band = (g_lay["h"] + 56) if (reveal and g_lay) else 36
+    inner_bottom = panel_bottom - gloss_band
+    tex, tex2 = localized_tex(beat, code, second)
+    try:
+        from mathtex import looks_like_tex
+    except Exception:
+        looks_like_tex = lambda _s: False  # noqa: E731
+    if not tex and looks_like_tex(body):
+        tex = body
+    if not tex2 and second and other and looks_like_tex(other):
+        tex2 = other
+    painted = False
+    if len(_formula_lines(body)) >= 2:
+        tex, tex2 = "", ""
+    box = (100, box_y + 84, W - 100, inner_bottom)
+    if _show(stage, 1) and (tex or tex2):
+        try:
+            from mathtex import paste_math
+
+            if tex and tex2:
+                mid = (box[1] + box[3]) // 2
+                painted = paste_math(draw, (box[0], box[1], box[2], mid - 6), tex, theme["bg"], 52)
+                painted = paste_math(draw, (box[0], mid + 6, box[2], box[3]), tex2, theme["bg"], 40) or painted
+            elif tex:
+                painted = paste_math(draw, box, tex, theme["bg"], 56)
+        except Exception:
+            painted = False
+    if _show(stage, 1) and body and not painted:
+        lines = _formula_lines(body)
+        sub = _formula_lines(other) if (second and other) else []
+        if lines and sub:
+            while sub and (sub[-1].strip() == lines[-1].strip() or same_math(sub[-1], lines[-1])):
+                sub = sub[:-1]
+                break
+        if len(lines) >= 2 or sub:
+            _paint_formula_lines(draw, box, lines, theme["bg"], sub_lines=sub, sub_fill=theme["gold"])
+        else:
+            lay = _portrait_pair_layout(
+                draw, body if not (second and other) else body + "\n" + other,
+                W - 220, max(80, inner_bottom - box_y - 96),
+                72, readable_floor("formula"), sub_ratio=0.62, max_lines=6, sub_max_lines=4,
+                bold=True, role="formula",
+            )
+            if lay:
+                paint_pair(draw, box, lay, theme["bg"], theme["gold"])
+    if reveal and g_lay:
+        draw.line([(160, inner_bottom), (W - 160, inner_bottom)], fill=theme["gold"], width=2)
+        paint_pair(draw, (120, inner_bottom + 10, W - 120, panel_bottom - 18), g_lay, theme["gold"], theme["bg"])
+
+
 def render_definition(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    if frame_is_portrait():
+        _render_definition_portrait(draw, beat, code, y, theme, stage=stage, second=second)
+        return
     body = field_native(beat, "formula", code) or beat.get("formula") or field_native(beat, "title", code) or ""
     gloss = field_native(beat, "gloss", code) or ""
     other = field_native(beat, "formula", second) if second else ""
@@ -286,13 +525,15 @@ def _render_two_column_portrait(draw, left_full, right_full, y, theme, stage, du
     cap, floor = (56, readable_floor("body")) if dual else (64, readable_floor("body"))
     cap = _body_cap(theme, cap, dual)
     panel_budget = max(180, (avail - gap) // 2)
-    lays, block = _shared_layouts(
+    lays, block = _portrait_shared_layouts(
         draw, [left_full, right_full], inner_w, int(panel_budget * 0.72),
-        cap, floor, 0.62, 4, bold=_body_bold(theme), role="body",
+        cap, floor, 0.62, 5, sub_max_lines=4, bold=_body_bold(theme), role="body",
     )
     panel_h = _tight_height(block, panel_budget, 220, 0.56)
     total = panel_h * 2 + gap
     top = box_y + int((avail - total) * 0.35)
+    if top + total > _content_bottom() - 8:
+        top = max(box_y, _content_bottom() - 8 - total)
     mid_y = top + panel_h + gap // 2
     bot_top = top + panel_h + gap
     left_on, right_on, vs_on, active = _pair_reveal(stage)
@@ -361,7 +602,51 @@ def render_two_column(draw, beat, code, y, theme, stage=None, second=None) -> No
         paint_pair(draw, (mid + 40 + pad_x, top, W - 64 - pad_x, bot), lays[1], quiet, quiet)
 
 
+def _render_takeaway_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    q1 = field2(beat, "q1", code, second)
+    q2 = field2(beat, "q2", code, second)
+    questions = [q for q in (q1, q2) if q]
+    box_y = y + 8
+    gap = 28
+    avail = max(240, _content_bottom() - box_y)
+    k = max(1, len(questions))
+    full = (avail - gap * (k - 1)) // k
+    text_l, text_r = 200, W - 88
+    dual = bool(second)
+    cap, floor = (52, readable_floor("claim")) if dual else (60, readable_floor("claim"))
+    cap = _body_cap(theme, cap, dual)
+    lays, block = _portrait_shared_layouts(
+        draw, questions, text_r - text_l, full - 48, cap, floor, 0.66, 4,
+        sub_max_lines=3, bold=_body_bold(theme), role="claim",
+    )
+    hbox = _tight_height(block, full, 220, 0.58)
+    total = hbox * k + gap * (k - 1)
+    start = box_y + int((avail - total) * 0.38)
+    if start + total > _content_bottom():
+        start = max(box_y, _content_bottom() - total)
+    fills = (theme["navy"], theme["emerald"])
+    for i, q in enumerate(questions):
+        top = start + i * (hbox + gap)
+        bot = min(top + hbox, _content_bottom())
+        draw.rounded_rectangle([64, top, W - 64, bot], radius=22, fill=fills[i % 2])
+        cy = top + (bot - top) // 2
+        draw.ellipse([96, cy - 40, 176, cy + 40], fill=theme["gold"])
+        nf = _font(typography.FONT_LATIN_B, 34)
+        tw = draw.textlength(str(i + 1), font=nf)
+        draw.text((136 - tw / 2, cy - 20), str(i + 1), font=nf, fill=theme["navy"])
+        first_on, second_on, _verdict, _active = _pair_reveal(stage)
+        on = first_on if i == 0 else second_on
+        if lays[i] and on:
+            paint_pair(draw, (text_l, top, text_r, bot), lays[i], theme["white"], theme["gold"] if i % 2 == 0 else theme["bg"])
+        elif lays[i] and not _legacy_reveal():
+            quiet = _dim_ink(fills[i % 2], theme["white"])
+            paint_pair(draw, (text_l, top, text_r, bot), lays[i], quiet, quiet)
+
+
 def render_takeaway(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    if frame_is_portrait():
+        _render_takeaway_portrait(draw, beat, code, y, theme, stage=stage, second=second)
+        return
     q1 = field2(beat, "q1", code, second)
     q2 = field2(beat, "q2", code, second)
     questions = [q for q in (q1, q2) if q]
@@ -436,7 +721,40 @@ def _paint_example_card(draw, box, fill, tag, lay, theme, show_body, dim_hidden=
     paint_pair(draw, (x0 + 44, y0 + 62, x1 - 40, y1 - 22), lay, theme["bg"], theme["gold"], align="left")
 
 
+def _render_example_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    setup = field2(beat, "setup", code, second) or field2(beat, "left", code, second)
+    result = field2(beat, "result", code, second) or field2(beat, "right", code, second)
+    tags = {"en": ("SETUP", "RESULT"), "zh": ("设定", "结果"), "zh_hk": ("設定", "結果")}
+    lab_s, lab_r = tags.get(code, tags["en"])
+    other_s, other_r = tags.get(second or "", ("", ""))
+    box_y = y + 8
+    gap = 24
+    avail = max(420, _content_bottom() - box_y)
+    half = max(200, (avail - gap) // 2)
+    inner_w = W - 64 - 40 - (64 + 44)
+    dual = bool(second)
+    cap, floor = (48, readable_floor("body")) if dual else (56, readable_floor("body"))
+    cap = _body_cap(theme, cap, dual)
+    lays, block = _portrait_shared_layouts(
+        draw, [setup, result], inner_w, half - 70 - 28, cap, floor, 0.64, 5,
+        sub_max_lines=4, bold=_body_bold(theme), role="body",
+    )
+    card_h = _tight_height(block, half, 230, 0.60, 70)
+    total = 2 * card_h + gap
+    start = box_y + int((avail - total) * 0.36)
+    if start + total > _content_bottom():
+        start = max(box_y, _content_bottom() - total)
+    setup_on, result_on, _verdict, _active = _pair_reveal(stage)
+    dim = not _legacy_reveal()
+    _paint_example_card(draw, (64, start, W - 64, start + card_h), theme["navy"], _pair_tag(lab_s, second, other_s), lays[0], theme, setup_on, dim)
+    top = start + card_h + gap
+    _paint_example_card(draw, (64, top, W - 64, min(top + card_h, _content_bottom())), theme["emerald"], _pair_tag(lab_r, second, other_r), lays[1], theme, result_on, dim)
+
+
 def render_example(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    if frame_is_portrait():
+        _render_example_portrait(draw, beat, code, y, theme, stage=stage, second=second)
+        return
     setup = field2(beat, "setup", code, second) or field2(beat, "left", code, second)
     result = field2(beat, "result", code, second) or field2(beat, "right", code, second)
     tags = {"en": ("SETUP", "RESULT"), "zh": ("设定", "结果"), "zh_hk": ("設定", "結果")}
@@ -500,13 +818,15 @@ def _render_three_column_portrait(draw, cols, y, theme, stage, dual) -> None:
     cap, floor = (48, readable_floor("body")) if dual else (56, readable_floor("body"))
     cap = _body_cap(theme, cap, dual)
     panel_budget = max(140, (avail - gap * (n - 1)) // n)
-    lays, block = _shared_layouts(
-        draw, cols, inner_w, max(80, panel_budget - 88), cap, floor, 0.66, 4,
-        bold=_body_bold(theme), role="body",
+    lays, block = _portrait_shared_layouts(
+        draw, cols, inner_w, max(80, panel_budget - 88), cap, floor, 0.66, 5,
+        sub_max_lines=4, bold=_body_bold(theme), role="body",
     )
     panel_h = _tight_height(block, panel_budget, 160, 0.62, 88)
     total = panel_h * n + gap * (n - 1)
     top = box_y + int((avail - total) * 0.35)
+    if top + total > _content_bottom() - 8:
+        top = max(box_y, _content_bottom() - 8 - total)
     fills = (theme["navy"], theme["ink"], theme["emerald"])
     for i, text in enumerate(cols):
         y0 = top + i * (panel_h + gap)
@@ -519,7 +839,50 @@ def _render_three_column_portrait(draw, cols, y, theme, stage, dual) -> None:
             paint_pair(draw, (160, y0 + 16, W - 88, y0 + panel_h - 16), lays[i], theme["white"], theme["gold"])
 
 
+def _render_big_number_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    number = field2(beat, "number", code, second) or field2(beat, "formula", code, second)
+    unit = field2(beat, "unit", code, second)
+    cap = field2(beat, "caption", code, second) or field2(beat, "gloss", code, second)
+    box_y = y + 8
+    box_h = max(0, _content_bottom() - box_y)
+    panel_bottom = min(box_y + box_h, _content_bottom())
+    _panel(draw, (64, box_y, W - 64, panel_bottom), theme["navy"], theme)
+    tag = {"en": "KEY NUMBER", "zh": "关键数字", "zh_hk": "關鍵數字"}.get(code, "KEY NUMBER")
+    _tag(draw, 108, box_y + 28, tag, theme)
+    inner_top = box_y + 88
+    inner_bot = panel_bottom - 28
+    unit_lay = _portrait_pair_layout(
+        draw, unit, W - 240, 120, SCALE["unit"], readable_floor("unit"),
+        sub_ratio=0.72, max_lines=2, sub_max_lines=2, bold=True, role="unit",
+    ) if unit else None
+    cap_lay = _portrait_pair_layout(
+        draw, cap, W - 240, 160, SCALE["caption"], readable_floor("caption"),
+        sub_ratio=0.72, max_lines=3, sub_max_lines=3, bold=False, role="caption",
+    ) if cap else None
+    unit_h = (unit_lay["h"] + 18) if unit_lay else 0
+    cap_h = (cap_lay["h"] + 18) if cap_lay else 0
+    number_box = (100, inner_top, W - 100, inner_bot - unit_h - cap_h)
+    num_lay = _portrait_pair_layout(
+        draw, number or "", W - 240, max(80, number_box[3] - number_box[1]),
+        SCALE["number"], readable_floor("number"), sub_ratio=0.7, max_lines=2, sub_max_lines=2,
+        bold=True, role="number",
+    )
+    group_h = (num_lay["h"] if num_lay else 0) + unit_h + cap_h
+    group_top = inner_top + max(0, (inner_bot - inner_top - group_h) // 2)
+    if num_lay:
+        paint_pair(draw, (100, group_top, W - 100, group_top + num_lay["h"]), num_lay, theme["bg"], theme["gold"])
+        group_top += num_lay["h"] + 18
+    if unit_lay:
+        paint_pair(draw, (100, group_top, W - 100, group_top + unit_lay["h"]), unit_lay, theme["gold"], theme["bg"])
+        group_top += unit_lay["h"] + 18
+    if cap_lay:
+        paint_pair(draw, (100, group_top, W - 100, min(group_top + cap_lay["h"], panel_bottom - 16)), cap_lay, theme["white"], theme["bg"])
+
+
 def render_big_number(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    if frame_is_portrait():
+        _render_big_number_portrait(draw, beat, code, y, theme, stage=stage, second=second)
+        return
     number = field2(beat, "number", code, second) or field2(beat, "formula", code, second)
     unit = field2(beat, "unit", code, second)
     cap = field2(beat, "caption", code, second) or field2(beat, "gloss", code, second)
@@ -554,12 +917,57 @@ def _looks_equation(text: str) -> bool:
     return any(ch in _EQ_MARKS for ch in (text or ""))
 
 
+def _render_calculation_portrait(draw, items, y, theme, stage) -> None:
+    left, right = 80, W - 80
+    top = y + 12
+    gap = 16
+    weights = (1.0, 1.0, 1.55, 1.0)
+    room = _content_bottom() - top
+    space = room - gap * (len(items) - 1)
+    if space < 56 * len(items):
+        gap = 10
+        space = max(56 * len(items), room - gap * (len(items) - 1))
+    total_w = sum(weights)
+    heights = [int(space * weight / total_w) for weight in weights]
+    heights[2] += space - sum(heights)
+    for i, ((text, _), row_h) in enumerate(zip(items, heights)):
+        box = (left, top, right, min(top + row_h, _content_bottom()))
+        result = i == 2
+        if not _show(stage, i + 1):
+            draw.rounded_rectangle(box, radius=18, outline=theme["wash2"], width=3)
+        else:
+            fill = theme["navy"] if result else theme["wash"]
+            ink = theme["white"] if result else theme["navy"]
+            draw.rounded_rectangle(box, radius=18, fill=fill)
+            if result:
+                draw.rounded_rectangle(
+                    (left + 14, top + 14, left + 24, box[3] - 14),
+                    radius=4,
+                    fill=theme["gold"],
+                )
+            shown = strip_step_number(text)
+            layout = _portrait_pair_layout(
+                draw, shown, right - left - 88, max(36, box[3] - top - 20),
+                56 if result else 44, readable_floor("body"),
+                sub_ratio=0.68, max_lines=4, sub_max_lines=3, role="body",
+            )
+            if layout:
+                paint_pair(
+                    draw, (left + 40, top + 8, right - 28, box[3] - 8),
+                    layout, ink, theme["gold"] if result else theme["ink"],
+                )
+        top += row_h + gap
+
+
 def render_calculation(draw, items, y, theme, stage) -> None:
     """Four reserved rows. The third row is the result and stays visually stronger.
 
     Row heights sum to the content area, including leftover pixels on the result,
     so a later row cannot cross the caption line.
     """
+    if frame_is_portrait():
+        _render_calculation_portrait(draw, items, y, theme, stage)
+        return
     left, right = 96, W - 96
     top = y + 12
     gap = 14
@@ -600,7 +1008,64 @@ def render_calculation(draw, items, y, theme, stage) -> None:
         top += row_h + gap
 
 
+def _render_steps_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    items = []
+    for i in range(1, 7):
+        text = field2(beat, f"step{i}", code, second)
+        ex = field2(beat, f"ex{i}", code, second)
+        if text:
+            items.append((text, ex))
+    layout_name = str(beat.get("layout") or "").strip().lower()
+    if layout_name == "calculation" and len(items) == 4:
+        render_calculation(draw, items, y, theme, stage)
+        return
+    if not items:
+        return
+    box_y = y + 8
+    box_h = max(0, _content_bottom() - box_y)
+    panel_bottom = min(box_y + box_h, _content_bottom())
+    _panel(draw, (64, box_y, W - 64, panel_bottom), theme["navy"], theme)
+    items = [(strip_step_number(text), strip_step_number(ex) if ex else ex) for text, ex in items]
+    gap = 14
+    n = len(items)
+    row_h = max(72, (panel_bottom - box_y - 28 - gap * (n - 1)) // n)
+    bd = max(22, min(28, row_h // 5))
+    text_x = 96 + 2 * bd + 24
+    max_w = W - 96 - text_x
+    dual = bool(second) or any(_split_pair(t)[1] for t, _e in items)
+    cap = 56 if not dual else 48
+    cap = _body_cap(theme, cap, dual)
+    lays, _block = _portrait_shared_layouts(
+        draw, [t for t, _e in items], max_w, max(48, row_h - 20), cap, readable_floor("claim"),
+        0.70, 4, sub_max_lines=4, bold=_body_bold(theme), role="claim",
+    )
+    for i, ((text, ex), lay) in enumerate(zip(items, lays)):
+        y0 = box_y + 14 + i * (row_h + gap)
+        y1 = min(y0 + row_h, panel_bottom - 10)
+        show = _show(stage, i + 1)
+        fill = theme["gold"] if show and stage not in (None, 0) and int(stage) == i + 1 else theme.get("panel") or theme["navy"]
+        ink = theme["navy"] if fill == theme["gold"] else theme["white"]
+        draw.rounded_rectangle([88, y0, W - 88, y1], radius=16, fill=fill)
+        badge = str(i + 1)
+        cy = (y0 + y1) / 2
+        draw.ellipse([100, cy - bd, 100 + 2 * bd, cy + bd], fill=theme["gold"] if fill != theme["gold"] else theme["navy"])
+        bf = fit_font(draw, badge, int(bd * 1.25), int(bd * 1.6), True, readable_floor("caption"), 1, role="caption")
+        _center(draw, (100, cy - bd, 100 + 2 * bd, cy + bd), badge, bf, theme["navy"] if fill != theme["gold"] else theme["gold"], role="caption")
+        if show and lay:
+            second_ink = theme["gold"] if fill != theme["gold"] else theme["white"]
+            paint_pair(draw, (text_x, y0 + 8, W - 96, y1 - 8), lay, ink, second_ink, align="left")
+            if ex:
+                ep, es = _split_pair(ex)
+                line = ep if not es else f"{ep}  ·  {es}"
+                e_sz = max(readable_floor("caption"), int(lay["size"] * 0.55))
+                if mixed_length(draw, line, e_sz, False) <= max_w and lay["h"] + int(e_sz * 1.2) + 10 <= (y1 - y0 - 16):
+                    draw_mixed(draw, (text_x, y0 + 8 + lay["h"] + 6), line, e_sz, second_ink, False)
+
+
 def render_steps(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    if frame_is_portrait():
+        _render_steps_portrait(draw, beat, code, y, theme, stage=stage, second=second)
+        return
     items = []
     for i in range(1, 7):
         text = field2(beat, f"step{i}", code, second)

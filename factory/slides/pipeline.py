@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from theme import load_theme
 
-from cache import stamp_ok, write_mark
+from cache import png_readable, stamp_ok, write_mark
 from paths import default_worker_jobs
 from slides.staging import (
     slice_durations,
@@ -130,7 +130,7 @@ def _lesson_for_style(lesson, style: str):
 
 def _staged_still_ready(path: Path, beat, code, second_lang, theme, stage, fmt, slide_style, lesson=None) -> bool:
     expected = beat_stamp(beat, code, second_lang, theme, stage, format=fmt, slide_style=slide_style, lesson=lesson)
-    return path.is_file() and stamp_ok(path, expected)
+    return png_readable(path) and stamp_ok(path, expected)
 
 
 def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, force: bool = False, second_lang=None, slide_style=None):

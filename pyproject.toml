@@ -88,4 +88,5 @@ files = [
     "factory/quiz.py",
     "factory/perp_draw.py",
     "factory/focus_preview.py",
+    "factory/pdfexport.py",
 ]

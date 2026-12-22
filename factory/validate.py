@@ -511,9 +511,11 @@ def structure_errors(lesson: dict) -> list[str]:
     errors.extend(caption_lines_errors(lesson))
     errors.extend(quiz_errors(lesson))
     for i, beat in enumerate(lesson.get("beats") or [], start=1):
-        if not isinstance(beat, dict) or "seconds" not in beat:
+        if not isinstance(beat, dict):
             continue
-        if not _is_positive_seconds(beat.get("seconds")):
+        # SCHEMA requires beat seconds. An omitted key used to skip this check,
+        # so a lesson whose beats had no seconds still validated.
+        if "seconds" not in beat or not _is_positive_seconds(beat.get("seconds")):
             bid = beat.get("id", i)
             errors.append(f"Beat {bid} seconds must be a positive number, not {beat.get('seconds')!r}.")
     return errors
@@ -582,7 +584,7 @@ def fit_check_warnings(
 
 def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None) -> list[str]:
     errors: list[str] = []
-    for key in ("id", "title_en", "title_zh", "beats"):
+    for key in ("id", "title_en", "title_zh", "title_zh_hk", "beats"):
         if key not in lesson:
             errors.append(f"Missing field: {key}")
     if "clock" in lesson and lesson.get("clock") is not None:

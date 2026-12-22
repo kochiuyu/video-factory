@@ -75,6 +75,7 @@ def _lesson() -> dict:
         "id": "STAMP-STAGE",
         "title_en": "Stages",
         "title_zh": "阶段",
+        "title_zh_hk": "階段",
         "beats": [_beat()],
     }
 
@@ -102,6 +103,7 @@ def _whatis_lesson(**source) -> dict:
         "id": "STAMP-WHATIS",
         "title_en": "What is a geo-fence?",
         "title_zh": "什么是电子围栏？",
+        "title_zh_hk": "咩係電子圍欄？",
         "beats": [_whatis_contrast_beat()],
     }
     lesson.update(source)
@@ -316,6 +318,7 @@ def _cache_lesson() -> dict:
         "id": "STAMP-CACHE",
         "title_en": "Cache",
         "title_zh": "缓存",
+        "title_zh_hk": "快取",
         "beats": [
             {
                 "id": "open",

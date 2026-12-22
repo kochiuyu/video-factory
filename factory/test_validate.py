@@ -55,6 +55,7 @@ def _lesson(**extra):
         "id": "VAL-CHECK",
         "title_en": "Fit",
         "title_zh": "适配",
+        "title_zh_hk": "適配",
         "duration_target_s": 12,
         "beats": [_beat()],
     }
@@ -69,6 +70,12 @@ def _write_lesson(folder: Path, lesson: dict) -> Path:
 
 
 class StructureChecks(unittest.TestCase):
+    def test_missing_title_zh_hk_is_an_error(self):
+        lesson = _lesson()
+        lesson.pop("title_zh_hk")
+        errors = validate(lesson, glyphs=False)
+        self.assertIn("Missing field: title_zh_hk", errors)
+
     def test_unique_beat_ids_are_accepted(self):
         lesson = _lesson(beats=[_beat(id="one"), _beat(id="two")])
         lesson["duration_target_s"] = 24
@@ -130,6 +137,22 @@ class StructureChecks(unittest.TestCase):
                 any("seconds must be a positive number" in row for row in errors),
                 (seconds, errors),
             )
+
+    def test_omitted_seconds_are_errors(self):
+        beat = _beat()
+        beat.pop("seconds")
+        lesson = _lesson(beats=[beat])
+        errors = validate(lesson, glyphs=False)
+        self.assertTrue(
+            any("seconds must be a positive number" in row for row in errors),
+            errors,
+        )
+        zero = _lesson(beats=[_beat(seconds=0)])
+        zero_errors = validate(zero, glyphs=False)
+        self.assertTrue(
+            any("seconds must be a positive number" in row for row in zero_errors),
+            zero_errors,
+        )
 
 
 class FitCheck(unittest.TestCase):

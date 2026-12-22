@@ -90,4 +90,6 @@ files = [
     "factory/focus_preview.py",
     "factory/pdfexport.py",
     "factory/xlsx_lesson.py",
+    "factory/anim/fonts.py",
+    "factory/anim/primitives.py",
 ]

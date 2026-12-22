@@ -11,6 +11,8 @@ on:
       - factory/validate.py
       - factory/slides/**
       - factory/theme.py
+      - fonts/**
+      - themes/**
       - factory/paths.py
       - factory/langs.py
       - factory/glyphs.py
@@ -43,6 +45,8 @@ on:
       - factory/validate.py
       - factory/slides/**
       - factory/theme.py
+      - fonts/**
+      - themes/**
       - factory/paths.py
       - factory/langs.py
       - factory/glyphs.py

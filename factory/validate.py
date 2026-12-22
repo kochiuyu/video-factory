@@ -595,7 +595,7 @@ def fit_check_warnings(
 
 def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None) -> list[str]:
     errors: list[str] = []
-    for key in ("id", "title_en", "title_zh", "beats"):
+    for key in ("id", "title_en", "title_zh", "title_zh_hk", "beats"):
         if key not in lesson:
             errors.append(f"Missing field: {key}")
     if "clock" in lesson and lesson.get("clock") is not None:

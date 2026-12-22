@@ -31,5 +31,23 @@ def stamp_ok(target: Path, expected: str) -> bool:
     return mark.is_file() and mark.read_text(encoding="utf-8").strip() == expected
 
 
+def png_readable(path: Path) -> bool:
+    """True when ``path`` opens as an image Pillow can verify.
+
+    Existence alone is not enough: truncated or junk bytes must not count as a
+    reusable cached PNG. The handle is closed before this returns.
+    """
+    if not path.is_file():
+        return False
+    try:
+        from PIL import Image
+
+        with Image.open(path) as image:
+            image.verify()
+        return True
+    except Exception:
+        return False
+
+
 def write_mark(target: Path, digest: str) -> None:
     mark_path(target).write_text(digest + "\n", encoding="utf-8")

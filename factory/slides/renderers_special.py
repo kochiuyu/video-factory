@@ -202,6 +202,21 @@ def resolve_still_image(raw, yaml_path: Path | None = None, root: Path | None = 
     return None, "still_image image file was not found."
 
 
+def _still_image_opens(path: Path) -> bool:
+    """True when Pillow can open and decode ``path``.
+
+    Existence is not enough: a truncated PNG or JPEG can resolve and still
+    fail later when the slide is painted. The handle is closed before return,
+    including on Windows, so a temp file can be removed afterwards.
+    """
+    try:
+        with Image.open(path) as image:
+            image.load()
+        return True
+    except Exception:
+        return False
+
+
 def still_image_problems(beat: dict, yaml_path: Path | None = None) -> list[str]:
     """Authoring errors for one still_image beat. Empty when the beat is another visual."""
     if beat.get("visual") != "still_image":
@@ -215,9 +230,11 @@ def still_image_problems(beat: dict, yaml_path: Path | None = None) -> list[str]
     if "image" not in beat or beat.get("image") is None or (isinstance(beat.get("image"), str) and not str(beat.get("image")).strip()):
         problems.append("still_image missing image.")
         return problems
-    _path, err = resolve_still_image(beat.get("image"), yaml_path)
+    path, err = resolve_still_image(beat.get("image"), yaml_path)
     if err:
         problems.append(err)
+    elif path is not None and not _still_image_opens(path):
+        problems.append(f"still_image image could not be read ({path.name}).")
     return problems
 
 

@@ -250,14 +250,17 @@ def _write_quiz(wb: Workbook, lesson: dict) -> None:
 
 def export_lesson(lesson: dict, dest: Path) -> Path:
     wb = Workbook()
-    _write_readme(wb, str(lesson.get("id") or "lesson"))
-    _write_lesson(wb, lesson)
-    _write_beats(wb, lesson)
-    _write_glossary(wb, lesson)
-    _write_quiz(wb, lesson)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    wb.save(dest)
-    return dest
+    try:
+        _write_readme(wb, str(lesson.get("id") or "lesson"))
+        _write_lesson(wb, lesson)
+        _write_beats(wb, lesson)
+        _write_glossary(wb, lesson)
+        _write_quiz(wb, lesson)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        wb.save(dest)
+        return dest
+    finally:
+        wb.close()
 
 
 def _rows(ws) -> list[dict]:
@@ -289,78 +292,81 @@ def _put(beat: dict, key: str, value) -> None:
 
 def merge_lesson(lesson: dict, book: Path) -> tuple[dict, list[str]]:
     wb = load_workbook(book, data_only=False)
-    notes: list[str] = []
-    if "Lesson" in wb.sheetnames:
-        for row in _rows(wb["Lesson"]):
-            field = _text(row.get("field"))
-            if field == "duration_target_s" and _text(row.get("en")):
-                lesson["duration_target_s"] = int(float(row["en"]))
-            elif field in {"title", "objective", "course", "audience"}:
-                for lang, suffix in (("en", "_en"), ("zh", "_zh"), ("zh_hk", "_zh_hk")):
-                    if lang in row:
-                        _put(lesson, f"{field}{suffix}", row.get(lang))
-    if "Beats" in wb.sheetnames:
-        by_id = {str(b.get("id")): b for b in lesson.get("beats") or []}
-        order = [str(b.get("id")) for b in lesson.get("beats") or []]
-        seen = []
-        for row in _rows(wb["Beats"]):
-            bid = _text(row.get("beat_id"))
-            if not bid:
-                notes.append("Skipped a Beats row with no beat_id.")
-                continue
-            beat = by_id.get(bid)
-            if beat is None:
-                beat = {"id": bid, "visual": _text(row.get("visual")) or "title_card"}
-                by_id[bid] = beat
-                order.append(bid)
-                notes.append(f"Appended beat {bid}.")
-            seen.append(bid)
-            for key, value in row.items():
-                if key in SKIP_IMPORT or key == "beat_id" or not key:
+    try:
+        notes: list[str] = []
+        if "Lesson" in wb.sheetnames:
+            for row in _rows(wb["Lesson"]):
+                field = _text(row.get("field"))
+                if field == "duration_target_s" and _text(row.get("en")):
+                    lesson["duration_target_s"] = int(float(row["en"]))
+                elif field in {"title", "objective", "course", "audience"}:
+                    for lang, suffix in (("en", "_en"), ("zh", "_zh"), ("zh_hk", "_zh_hk")):
+                        if lang in row:
+                            _put(lesson, f"{field}{suffix}", row.get(lang))
+        if "Beats" in wb.sheetnames:
+            by_id = {str(b.get("id")): b for b in lesson.get("beats") or []}
+            order = [str(b.get("id")) for b in lesson.get("beats") or []]
+            seen = []
+            for row in _rows(wb["Beats"]):
+                bid = _text(row.get("beat_id"))
+                if not bid:
+                    notes.append("Skipped a Beats row with no beat_id.")
                     continue
-                _put(beat, key, value)
-            beat["id"] = bid
-        lesson["beats"] = [by_id[i] for i in order if i in by_id]
-        missing = [i for i in order if i not in seen and i in {str(b.get("id")) for b in lesson["beats"]}]
-        if missing:
-            notes.append("Kept beats not on the sheet: " + ", ".join(missing))
-    if "Glossary" in wb.sheetnames:
-        rows = _rows(wb["Glossary"])
-        if rows:
-            lesson["glossary"] = [
-                {
-                    "en": _text(r.get("en")),
-                    "zh": _text(r.get("zh")),
-                    "zh_hk": _text(r.get("zh_hk")),
-                    "lock": _text(r.get("lock")).lower() in {"1", "yes", "true", "y", "lock"},
-                }
-                for r in rows if _text(r.get("en"))
-            ]
-    if "Quiz" in wb.sheetnames:
-        rows = _rows(wb["Quiz"])
-        if rows:
-            quiz_rows = []
-            existing = lesson.get("quiz") or []
-            original_ids = {str(item.get("id") or f"Q{i}")
-                            for i, item in enumerate(existing, 1) if isinstance(item, dict)}
-            for i, row in enumerate(rows, 1):
-                qid = _text(row.get("id")) or f"Q{i}"
-                original_id = _text(row.get("original_id")) or qid
-                if original_id not in original_ids and not any(_text(row.get(lang)) for lang in QUIZ_LANGS):
-                    continue
-                # Older workbooks left multiple-choice prompt/answer cells blank.
-                legacy_mc = _text(row.get("type")) == "multiple_choice"
-                quiz_rows.append({
-                    "id": qid,
-                    "original_id": original_id,
-                    "type": _text(row.get("type")),
-                    **{f"{stem}_{lang}": _text(row[key])
-                       for stem in ("prompt", "answer") for lang in QUIZ_LANGS
-                       if (key := lang if stem == "prompt" else f"answer_{lang}") in row
-                       and (_text(row[key]) or not legacy_mc)},
-                })
-            lesson["quiz"] = merge_quiz_rows(existing, quiz_rows)
-    return lesson, notes
+                beat = by_id.get(bid)
+                if beat is None:
+                    beat = {"id": bid, "visual": _text(row.get("visual")) or "title_card"}
+                    by_id[bid] = beat
+                    order.append(bid)
+                    notes.append(f"Appended beat {bid}.")
+                seen.append(bid)
+                for key, value in row.items():
+                    if key in SKIP_IMPORT or key == "beat_id" or not key:
+                        continue
+                    _put(beat, key, value)
+                beat["id"] = bid
+            lesson["beats"] = [by_id[i] for i in order if i in by_id]
+            missing = [i for i in order if i not in seen and i in {str(b.get("id")) for b in lesson["beats"]}]
+            if missing:
+                notes.append("Kept beats not on the sheet: " + ", ".join(missing))
+        if "Glossary" in wb.sheetnames:
+            rows = _rows(wb["Glossary"])
+            if rows:
+                lesson["glossary"] = [
+                    {
+                        "en": _text(r.get("en")),
+                        "zh": _text(r.get("zh")),
+                        "zh_hk": _text(r.get("zh_hk")),
+                        "lock": _text(r.get("lock")).lower() in {"1", "yes", "true", "y", "lock"},
+                    }
+                    for r in rows if _text(r.get("en"))
+                ]
+        if "Quiz" in wb.sheetnames:
+            rows = _rows(wb["Quiz"])
+            if rows:
+                quiz_rows = []
+                existing = lesson.get("quiz") or []
+                original_ids = {str(item.get("id") or f"Q{i}")
+                                for i, item in enumerate(existing, 1) if isinstance(item, dict)}
+                for i, row in enumerate(rows, 1):
+                    qid = _text(row.get("id")) or f"Q{i}"
+                    original_id = _text(row.get("original_id")) or qid
+                    if original_id not in original_ids and not any(_text(row.get(lang)) for lang in QUIZ_LANGS):
+                        continue
+                    # Older workbooks left multiple-choice prompt/answer cells blank.
+                    legacy_mc = _text(row.get("type")) == "multiple_choice"
+                    quiz_rows.append({
+                        "id": qid,
+                        "original_id": original_id,
+                        "type": _text(row.get("type")),
+                        **{f"{stem}_{lang}": _text(row[key])
+                           for stem in ("prompt", "answer") for lang in QUIZ_LANGS
+                           if (key := lang if stem == "prompt" else f"answer_{lang}") in row
+                           and (_text(row[key]) or not legacy_mc)},
+                    })
+                lesson["quiz"] = merge_quiz_rows(existing, quiz_rows)
+        return lesson, notes
+    finally:
+        wb.close()
 
 
 def import_workbook(yaml_path: Path, book: Path, dump) -> dict:

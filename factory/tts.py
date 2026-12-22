@@ -6,7 +6,13 @@ Google Cloud TTS is selected with VF_TTS=google.
 
 Edge writes ``<beat>.mp3.words.json`` beside each MP3: word start/end in
 seconds. Caption timing prefers that file and falls back to speech-weight
-when it is missing or does not match the cards. Google does not write one.
+when it is missing or does not match the cards.
+
+Google writes the same sidecar when the synthesize response includes SSML
+mark timepoints. Those marks ride on the same request as the MP3, so the
+paid character count stays one synthesis. A voice or endpoint that rejects
+marks, or a response with no usable timepoints, keeps the MP3 and leaves
+caption timing on speech-weight.
 
 Edge voices can be overridden:
   VF_VOICE_EN=en-US-GuyNeural
@@ -32,6 +38,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
 
 from cache import digest_obj, stamp_ok, write_mark
 from ff import audio_ok
@@ -43,6 +50,12 @@ TTS_WAIT = float(os.environ.get("VF_TTS_WAIT", "2"))
 TTS_CALL_TIMEOUT = float(os.environ.get("VF_TTS_TIMEOUT", "75"))
 
 GOOGLE_TTS_URL = "https://texttospeech.googleapis.com/v1/text:synthesize"
+GOOGLE_TTS_BETA_URL = "https://texttospeech.googleapis.com/v1beta1/text:synthesize"
+GOOGLE_INPUT_LIMIT = 5000
+GOOGLE_MARK_END = "vfend"
+GOOGLE_WORD_BACKENDS = frozenset({"edge", "google"})
+# Studio / Chirp / Gemini / Journey voices reject or ignore <mark>.
+_GOOGLE_NO_MARK_FAMILIES = ("studio", "chirp", "gemini", "journey")
 GOOGLE_VOICES = {
     "en": "en-US-Neural2-D",
     "zh": "cmn-CN-Neural2-C",
@@ -214,7 +227,11 @@ def words_sidecar(audio: Path) -> Path:
 
 
 def word_times_required() -> bool:
-    """Edge speech is not reusable without the sidecar. Google stays weight-timed."""
+    """Edge speech is not reusable without the sidecar.
+
+    Google reuses an MP3 with or without timepoints so an older cache is not
+    re-synthesized. When a Google sidecar is present, caption timing uses it.
+    """
     return tts_backend() == "edge"
 
 
@@ -262,7 +279,7 @@ def _load_words_payload(path: Path) -> dict | None:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError):
         return None
-    if not isinstance(data, dict) or data.get("backend") != "edge":
+    if not isinstance(data, dict) or data.get("backend") not in GOOGLE_WORD_BACKENDS:
         return None
     words = data.get("words")
     if not isinstance(words, list):
@@ -332,9 +349,105 @@ async def _save_edge(text: str, voice: str, dest: Path) -> None:
             pass
 
 
-async def _save_google(text: str, voice: str, dest: Path, language: str) -> None:
-    key = google_api_key()
-    payload = {
+def _is_cjk_char(ch: str) -> bool:
+    return "\u4e00" <= ch <= "\u9fff"
+
+
+def google_mark_tokens(text: str) -> list[tuple[int, str]]:
+    """Spoken tokens that receive an SSML mark, as (start index, token text)."""
+    body = text or ""
+    out: list[tuple[int, str]] = []
+    i, n = 0, len(body)
+    while i < n:
+        ch = body[i]
+        if ch.isspace() or (not ch.isalnum() and not _is_cjk_char(ch)):
+            i += 1
+            continue
+        if _is_cjk_char(ch):
+            out.append((i, ch))
+            i += 1
+            continue
+        j = i + 1
+        while j < n and not body[j].isspace() and not _is_cjk_char(body[j]):
+            j += 1
+        token = body[i:j]
+        if any(c.isalnum() for c in token):
+            out.append((i, token))
+        i = j
+    return out
+
+
+def google_ssml_with_marks(text: str) -> tuple[str, list[str]] | None:
+    """SSML with one mark per spoken token, or None when marks cannot be used."""
+    tokens = google_mark_tokens(text)
+    if not tokens:
+        return None
+    parts = ["<speak>"]
+    cursor = 0
+    words: list[str] = []
+    for index, (start, token) in enumerate(tokens):
+        parts.append(xml_escape(text[cursor:start]))
+        parts.append(f'<mark name="w{index}"/>')
+        words.append(token)
+        cursor = start
+    parts.append(xml_escape(text[cursor:]))
+    parts.append(f'<mark name="{GOOGLE_MARK_END}"/>')
+    parts.append("</speak>")
+    ssml = "".join(parts)
+    if len(ssml.encode("utf-8")) > GOOGLE_INPUT_LIMIT:
+        return None
+    return ssml, words
+
+
+def google_voice_supports_marks(voice: str) -> bool:
+    name = (voice or "").strip().lower()
+    return bool(name) and not any(family in name for family in _GOOGLE_NO_MARK_FAMILIES)
+
+
+def words_from_google_timepoints(words: list[str], timepoints: object) -> list[dict] | None:
+    """Turn SSML mark timepoints into the Edge sidecar word list."""
+    if not words or not isinstance(timepoints, list) or not timepoints:
+        return None
+    by_name: dict[str, float] = {}
+    for row in timepoints:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("markName") or row.get("mark_name") or "")
+        raw = row.get("timeSeconds", row.get("time_seconds"))
+        if raw is None:
+            continue
+        try:
+            stamp = float(raw)
+        except (TypeError, ValueError):
+            continue
+        if name and stamp >= 0:
+            by_name[name] = stamp
+    starts: list[float] = []
+    for index in range(len(words)):
+        key = f"w{index}"
+        if key not in by_name:
+            return None
+        starts.append(by_name[key])
+    if any(starts[i] + 1e-6 < starts[i - 1] for i in range(1, len(starts))):
+        return None
+    end_audio = by_name.get(GOOGLE_MARK_END)
+    out: list[dict] = []
+    for index, word in enumerate(words):
+        start = starts[index]
+        if index + 1 < len(starts):
+            end = starts[index + 1]
+        elif end_audio is not None and end_audio >= start:
+            end = end_audio
+        else:
+            end = start + 0.12
+        if end < start:
+            return None
+        out.append({"text": word, "start": round(start, 3), "end": round(end, 3)})
+    return out
+
+
+def _google_plain_payload(text: str, voice: str, language: str) -> dict:
+    return {
         "input": {"text": text},
         "voice": {
             "languageCode": language_code_for(language, voice),
@@ -346,9 +459,35 @@ async def _save_google(text: str, voice: str, dest: Path, language: str) -> None
             "pitch": _pitch_semitones(),
         },
     }
+
+
+def _google_marked_payload(ssml: str, voice: str, language: str) -> dict:
+    payload = _google_plain_payload("", voice, language)
+    payload["input"] = {"ssml": ssml}
+    payload["enableTimePointing"] = ["SSML_MARK"]
+    return payload
+
+
+def _google_error_rejects_marks(code: int, detail: str) -> bool:
+    if code == 404:
+        return True
+    text = (detail or "").lower()
+    hints = (
+        "ssml",
+        "<mark",
+        "mark>",
+        "timepoint",
+        "time pointing",
+        "enabletimepointing",
+        "ssml_mark",
+    )
+    return any(hint in text for hint in hints)
+
+
+def _google_post(url: str, payload: dict, key: str) -> dict:
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
-        GOOGLE_TTS_URL,
+        url,
         data=data,
         headers={
             "Content-Type": "application/json; charset=utf-8",
@@ -356,24 +495,85 @@ async def _save_google(text: str, voice: str, dest: Path, language: str) -> None
         },
         method="POST",
     )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Google Cloud TTS HTTP {exc.code}: {detail[:400]}") from exc
+    if not isinstance(body, dict):
+        raise RuntimeError("Google Cloud TTS returned a non-object response")
+    return body
+
+
+def _google_audio_bytes(body: dict) -> bytes:
+    audio = body.get("audioContent")
+    if not audio:
+        raise RuntimeError("Google Cloud TTS returned no audioContent")
+    return base64.b64decode(audio)
+
+
+class _GoogleMarksRejected(RuntimeError):
+    """The marked synthesize request failed before any audio was billed."""
+
+
+def _google_synthesize(text: str, voice: str, language: str, key: str) -> tuple[bytes, list[dict] | None]:
+    """One paid synthesis. Marks share that request when the voice allows it."""
+    marked = None
+    if google_voice_supports_marks(voice):
+        marked = google_ssml_with_marks(text)
+    if marked is not None:
+        ssml, tokens = marked
+        try:
+            body = _google_post(
+                GOOGLE_TTS_BETA_URL,
+                _google_marked_payload(ssml, voice, language),
+                key,
+            )
+        except RuntimeError as exc:
+            detail = str(exc)
+            code = 0
+            if "HTTP " in detail:
+                try:
+                    code = int(detail.split("HTTP ", 1)[1].split(":", 1)[0])
+                except ValueError:
+                    code = 0
+            if _google_error_rejects_marks(code, detail):
+                raise _GoogleMarksRejected(detail) from exc
+            raise
+        audio = _google_audio_bytes(body)
+        words = words_from_google_timepoints(tokens, body.get("timepoints"))
+        return audio, words
+    body = _google_post(GOOGLE_TTS_URL, _google_plain_payload(text, voice, language), key)
+    return _google_audio_bytes(body), None
+
+
+async def _save_google(text: str, voice: str, dest: Path, language: str) -> None:
+    key = google_api_key()
     dest.parent.mkdir(parents=True, exist_ok=True)
 
-    def _call() -> bytes:
+    def _call() -> tuple[bytes, list[dict] | None]:
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")
-            raise RuntimeError(
-                f"Google Cloud TTS HTTP {exc.code}: {detail[:400]}"
-            ) from exc
-        audio = body.get("audioContent")
-        if not audio:
-            raise RuntimeError("Google Cloud TTS returned no audioContent")
-        return base64.b64decode(audio)
+            return _google_synthesize(text, voice, language, key)
+        except _GoogleMarksRejected as exc:
+            print(f"tts: Google SSML marks unavailable ({exc}); plain synthesis")
+            body = _google_post(
+                GOOGLE_TTS_URL,
+                _google_plain_payload(text, voice, language),
+                key,
+            )
+            return _google_audio_bytes(body), None
 
-    audio = await asyncio.to_thread(_call)
+    audio, words = await asyncio.to_thread(_call)
     dest.write_bytes(audio)
+    side = words_sidecar(dest)
+    if words:
+        write_words_sidecar(dest, words, backend="google")
+    else:
+        try:
+            side.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 async def _save(text: str, voice: str, dest: Path, language: str = "en") -> None:
@@ -416,8 +616,8 @@ def _drop_tmp(path: Path) -> None:
 def _commit_audio(tmp: Path, dest: Path) -> Path:
     """Move the MP3 into place, and the word sidecar with it.
 
-    A Google take has no sidecar, so any previous Edge timings are removed
-    before the new audio replaces the old file.
+    A take with no sidecar drops any previous timings before the new audio
+    replaces the old file.
     """
     side_tmp = words_sidecar(tmp)
     side_dest = words_sidecar(dest)

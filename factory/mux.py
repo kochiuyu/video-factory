@@ -1058,7 +1058,7 @@ def page_holds(duration: float, pages: list[str]) -> list[float]:
 def _caption_letters(text: str) -> str:
     """Alphanumerics used to align caption cards with spoken words.
 
-    Edge WordBoundary text drops punctuation, so a script comma or period
+    TTS word text may drop punctuation, so a script comma or period
     must not fail the match. CJK characters count as alphanumeric.
     """
     return "".join(ch for ch in (text or "") if ch.isalnum())
@@ -1411,7 +1411,7 @@ def holds_for_pages(
     pages: list[str],
     words: list[dict] | None = None,
 ) -> tuple[list[float], str]:
-    """Prefer Edge word times. Fall back to speech-weight when they do not fit."""
+    """Prefer TTS word times. Fall back to speech-weight when they do not fit."""
     if words:
         timed = holds_from_word_times(duration, pages, words)
         if timed is not None:

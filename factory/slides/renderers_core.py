@@ -772,68 +772,298 @@ def _matrix_highlight(beat: dict, stage) -> str:
     return ""
 
 
-def render_payoff_matrix(draw, beat, code, y, theme, stage=None, second=None) -> None:
-    box_y = y + 8
+def _quiet_pair_layout(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.72, max_lines=3, sub_max_lines=2):
+    """Measure a pair without recording fit or overflow. Geometry uses this."""
+    if not text:
+        return None
+    return measure_pair(
+        draw, text, max(40, int(max_w)), max(24, int(max_h)),
+        int(cap), int(floor), sub_ratio, max_lines, sub_max_lines,
+        True, True, role=role,
+    )
+
+
+def _quiet_pair_h(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.72, max_lines=3, sub_max_lines=2) -> int:
+    lay = _quiet_pair_layout(draw, text, max_w, max_h, cap, floor, role, sub_ratio, max_lines, sub_max_lines)
+    return int(lay["h"]) if lay else 0
+
+
+def _quiet_pair_w(draw, text, max_w, max_h, cap, floor, role, sub_ratio=0.72, max_lines=3, sub_max_lines=2) -> int:
+    lay = _quiet_pair_layout(draw, text, max_w, max_h, cap, floor, role, sub_ratio, max_lines, sub_max_lines)
+    return int(lay["w"]) if lay else 0
+
+
+def _paint_measured_pair(draw, box, text, cap, floor, role, fill, sub_fill, *, bold=True, align="center", valign="center", sub_ratio=0.72, max_lines=3, sub_max_lines=2) -> None:
+    if not text:
+        return
+    x0, y0, x1, y1 = box
+    lay = measure_pair(
+        draw, text, max(40, int(x1 - x0)), max(24, int(y1 - y0)),
+        int(cap), int(floor), sub_ratio, max_lines, sub_max_lines, bold, role=role,
+    )
+    paint_pair(draw, box, lay, fill, sub_fill, align=align, valign=valign)
+
+
+@dataclass(frozen=True)
+class PayoffMatrixGeometry:
+    """Shared player, strategy, cell, and panel coordinates for payoff_matrix."""
+
+    box_y: int
+    box_h: int
+    panel: tuple[int, int, int, int]
+    panel_bottom: int
+    content_bottom: int
+    grid_top: int
+    grid_bottom: int
+    grid_left: int
+    grid_right: int
+    label_w: int
+    player_h: int
+    head_h: int
+    gutter: int
+    ch: int
+    cw: int
+    foot: int
+    footer_top: int
+    footer_bottom: int
+    last_row_bottom: int
+    dual_player: bool
+    dual_head: bool
+    dual_row: bool
+    tag_box: tuple[int, int, int, int]
+    row_player_box: tuple[int, int, int, int]
+    col_player_box: tuple[int, int, int, int]
+    header_boxes: tuple[tuple[int, int, int, int], ...]
+    cell_boxes: tuple[tuple[tuple[int, int, int, int], ...], ...]
+    label_boxes: tuple[tuple[int, int, int, int], ...]
+    row_tops: tuple[int, ...]
+
+
+def _payoff_label_width(draw, row_labs, row_player: str) -> int:
+    body_floor = readable_floor("body")
+    cap_floor = readable_floor("caption")
+    need = 0
+    for lab in row_labs:
+        primary, secondary = _split_pair(lab)
+        if primary:
+            need = max(need, mixed_length(draw, primary, body_floor, True))
+        if secondary:
+            need = max(need, mixed_length(draw, secondary, readable_floor("caption"), False))
+        need = max(need, _quiet_pair_w(draw, lab, 420, 200, 32, body_floor, "body"))
+    primary, secondary = _split_pair(row_player)
+    if primary:
+        need = max(need, mixed_length(draw, primary, cap_floor, True))
+    if secondary:
+        need = max(need, mixed_length(draw, secondary, readable_floor("caption"), False))
+    need = max(need, _quiet_pair_w(draw, row_player, 420, 200, 28, cap_floor, "caption"))
+    if frame_is_portrait():
+        return int(max(168, min(280, need + 48)))
+    # Landscape mono cards already fit with the old 200 px label column.
+    return int(max(200, min(360, need + 48)))
+
+
+def _payoff_matrix_geometry(draw, beat, code, y, second=None) -> PayoffMatrixGeometry:
+    """Collision-safe payoff_matrix boxes. Header pairs stay above the cells."""
+    box_y = int(y) + 8
+    content_bottom = int(_content_bottom())
     box_h = _fill_h(box_y, 360)
-    _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
+    if box_y + box_h > content_bottom:
+        box_h = max(0, content_bottom - box_y)
+    panel_bottom = box_y + box_h
+    row_p = field2(beat, "row_player", code, second) or "Row"
+    col_p = field2(beat, "col_player", code, second) or "Col"
+    row_labs = [
+        field2(beat, "row1", code, second) or "High",
+        field2(beat, "row2", code, second) or "Low",
+    ]
+    col_labs = [
+        field2(beat, "col1", code, second) or "High",
+        field2(beat, "col2", code, second) or "Low",
+    ]
+    dual_player = bool(_split_pair(row_p)[1] or _split_pair(col_p)[1])
+    dual_row = any(_split_pair(lab)[1] for lab in row_labs)
+    dual_head = any(_split_pair(lab)[1] for lab in col_labs)
+    label_w = _payoff_label_width(draw, row_labs, row_p)
+    grid_left = 64 + label_w
+    grid_right = int(W) - (88 if frame_is_portrait() else 100)
+    gutter = 12 if frame_is_portrait() else 18
+    cw = max(80, (grid_right - grid_left - gutter) // 2)
+    cap_floor = readable_floor("caption")
+    body_floor = readable_floor("body")
+    player_need = max(
+        _quiet_pair_h(draw, row_p, max(40, label_w - 28), 200, 28, cap_floor, "caption"),
+        _quiet_pair_h(draw, col_p, max(40, grid_right - grid_left), 200, 28, cap_floor, "caption"),
+        36 if not dual_player else 76,
+    )
+    head_need = 40 if not dual_head else 80
+    for lab in col_labs:
+        head_need = max(head_need, _quiet_pair_h(draw, lab, max(40, cw - 8), 200, 32, body_floor, "body") + 4)
+    row_need = 40 if not dual_row else 80
+    for lab in row_labs:
+        row_need = max(row_need, _quiet_pair_h(draw, lab, max(40, label_w - 28), 200, 32, body_floor, "body") + 8)
+    tag_h = 64
+    gap = 10
+    foot = 24
+    player_h = player_need
+    head_h = head_need
+    top_pad = tag_h + 8
+
+    def room() -> tuple[int, int, int]:
+        grid_top = box_y + top_pad + player_h + gap + head_h + gap
+        grid_bottom = panel_bottom - foot
+        avail = grid_bottom - grid_top - gutter
+        return grid_top, grid_bottom, avail
+
+    grid_top, grid_bottom, avail = room()
+    target_ch = max(108, row_need)
+    while avail // 2 < target_ch:
+        changed = False
+        if gap > 4:
+            gap -= 2
+            changed = True
+        elif gutter > 8:
+            gutter -= 2
+            cw = max(80, (grid_right - grid_left - gutter) // 2)
+            changed = True
+        elif foot > 16:
+            foot -= 2
+            changed = True
+        elif top_pad > 40:
+            top_pad -= 2
+            changed = True
+        elif player_h > player_need:
+            player_h -= 2
+            changed = True
+        elif head_h > head_need:
+            head_h -= 2
+            changed = True
+        if not changed:
+            break
+        grid_top, grid_bottom, avail = room()
+
+    ch = max(1, avail // 2)
+    if ch > 240 and not (dual_row or dual_head or dual_player):
+        ch = 240
+        block = 2 * ch + gutter
+        grid_top += max(0, (grid_bottom - grid_top - block) // 2)
+    row_tops = (grid_top, grid_top + ch + gutter)
+    last_row_bottom = row_tops[-1] + ch
+    if last_row_bottom > grid_bottom or ch < 1:
+        _record_layout_overflow("claim", "height", readable_floor("claim"))
+        gutter = max(0, min(gutter, 8))
+        grid_top, grid_bottom, avail = room()
+        ch = max(1, avail // 2)
+        row_tops = (grid_top, grid_top + ch + gutter)
+        last_row_bottom = min(grid_bottom, row_tops[-1] + ch)
+    if grid_right - grid_left < 160:
+        _record_layout_overflow("body", "width", body_floor)
+    player_top = box_y + top_pad
+    header_top = player_top + player_h + gap
+    header_boxes = tuple(
+        (grid_left + j * (cw + gutter), header_top, grid_left + j * (cw + gutter) + cw, header_top + head_h)
+        for j in range(2)
+    )
+    cell_boxes = tuple(
+        tuple(
+            (
+                grid_left + j * (cw + gutter),
+                row_tops[i],
+                grid_left + j * (cw + gutter) + cw,
+                row_tops[i] + ch,
+            )
+            for j in range(2)
+        )
+        for i in range(2)
+    )
+    label_boxes = tuple((80, row_tops[i] + 4, 64 + label_w - 16, row_tops[i] + ch - 4) for i in range(2))
+    footer_top = last_row_bottom + 8
+    footer_bottom = panel_bottom - 12
+    return PayoffMatrixGeometry(
+        box_y=box_y,
+        box_h=box_h,
+        panel=(64, box_y, int(W) - 64, panel_bottom),
+        panel_bottom=panel_bottom,
+        content_bottom=content_bottom,
+        grid_top=grid_top,
+        grid_bottom=grid_bottom,
+        grid_left=grid_left,
+        grid_right=grid_right,
+        label_w=label_w,
+        player_h=player_h,
+        head_h=head_h,
+        gutter=gutter,
+        ch=ch,
+        cw=cw,
+        foot=foot,
+        footer_top=footer_top,
+        footer_bottom=footer_bottom,
+        last_row_bottom=last_row_bottom,
+        dual_player=dual_player,
+        dual_head=dual_head,
+        dual_row=dual_row,
+        tag_box=(108, box_y + 18, int(W) - 108, box_y + top_pad),
+        row_player_box=(80, player_top, 64 + label_w - 16, player_top + player_h),
+        col_player_box=(grid_left, player_top, grid_right, player_top + player_h),
+        header_boxes=header_boxes,
+        cell_boxes=cell_boxes,
+        label_boxes=label_boxes,
+        row_tops=row_tops,
+    )
+
+
+def render_payoff_matrix(draw, beat, code, y, theme, stage=None, second=None) -> None:
+    geom = _payoff_matrix_geometry(draw, beat, code, y, second)
+    _panel(draw, geom.panel, theme["navy"], theme)
     tag = {"en": "PAYOFFS", "zh": "报酬", "zh_hk": "報酬"}.get(code, "PAYOFFS")
     if second:
         other = {"en": "PAYOFFS", "zh": "报酬", "zh_hk": "報酬"}.get(second)
         if other and other != tag:
             tag = f"{tag}  {other}"
-    _tag(draw, 108, box_y + 22, tag, theme)
+    if tag:
+        draw_mixed(draw, (108, geom.box_y + 22), tag, int(SCALE["tag"]), theme["gold"], True)
     row_p = field2(beat, "row_player", code, second) or "Row"
     col_p = field2(beat, "col_player", code, second) or "Col"
-    r1 = field2(beat, "row1", code, second) or "High"
-    r2 = field2(beat, "row2", code, second) or "Low"
-    c1 = field2(beat, "col1", code, second) or "High"
-    c2 = field2(beat, "col2", code, second) or "Low"
+    row_labs = [
+        field2(beat, "row1", code, second) or "High",
+        field2(beat, "row2", code, second) or "Low",
+    ]
+    col_labs = [
+        field2(beat, "col1", code, second) or "High",
+        field2(beat, "col2", code, second) or "Low",
+    ]
     cells = [
         [field2(beat, "c11", code, second), field2(beat, "c12", code, second)],
         [field2(beat, "c21", code, second), field2(beat, "c22", code, second)],
     ]
     highlight = _matrix_highlight(beat, stage)
-    gutter, label_w = 18, 200
-    grid_top = box_y + 118
-    grid_left = 64 + label_w
-    grid_w = W - 64 - 36 - grid_left
-    grid_h = box_y + box_h - 24 - grid_top
-    cw = (grid_w - gutter) // 2
-    ch = (grid_h - gutter) // 2
     cap_floor = readable_floor("caption")
-    paint_pair_at(
-        draw, (grid_left, box_y + 48), col_p, grid_w, cap_floor, theme["gold"], theme["bg"],
-        bold=True, align="center", role="caption", max_h=56, floor=cap_floor,
+    body_floor = readable_floor("body")
+    _paint_measured_pair(
+        draw, geom.col_player_box, col_p, 28, cap_floor, "caption",
+        theme["gold"], theme["bg"], align="center",
     )
-    for j, lab in enumerate((c1, c2)):
-        x0 = grid_left + j * (cw + gutter)
-        lf = fit_font(draw, lab, 32, cw - 8, True, readable_floor("body"), 2, role="body")
-        lsz = int(getattr(lf, "size", 32) or 32)
-        paint_pair_at(
-            draw, (x0, grid_top - 40), lab, cw, lsz, theme["bg"], theme["gold"],
-            bold=True, align="center", role="body", max_h=72, floor=readable_floor("body"),
+    _paint_measured_pair(
+        draw, geom.row_player_box, row_p, 28, cap_floor, "caption",
+        theme["gold"], theme["bg"], align="center",
+    )
+    for j, lab in enumerate(col_labs):
+        _paint_measured_pair(
+            draw, geom.header_boxes[j], lab, 32, body_floor, "body",
+            theme["bg"], theme["gold"], align="center",
         )
-    paint_pair_at(
-        draw, (80, box_y + 48), row_p, label_w - 28, cap_floor, theme["gold"], theme["bg"],
-        bold=True, align="center", role="caption", max_h=56, floor=cap_floor,
-    )
-    for i, lab in enumerate((r1, r2)):
-        y0 = grid_top + i * (ch + gutter)
-        lf = fit_font(draw, lab, 32, label_w - 28, True, readable_floor("body"), 2, role="body")
-        lsz = int(getattr(lf, "size", 32) or 32)
-        paint_pair_at(
-            draw, (80, y0 + ch / 2 - 16), lab, label_w - 28, lsz, theme["bg"], theme["gold"],
-            bold=True, align="center", role="body", max_h=72, floor=readable_floor("body"),
+    for i, lab in enumerate(row_labs):
+        _paint_measured_pair(
+            draw, geom.label_boxes[i], lab, 32, body_floor, "body",
+            theme["bg"], theme["gold"], align="center",
         )
     white = theme.get("white") or (247, 244, 238)
     for i in range(2):
         for j in range(2):
-            x0 = grid_left + j * (cw + gutter)
-            y0 = grid_top + i * (ch + gutter)
+            x0, y0, x1, y1 = geom.cell_boxes[i][j]
             key = f"c{i + 1}{j + 1}"
             fill = theme["gold"] if highlight == key else white
-            ink = theme["navy"] if fill != theme["gold"] else theme["navy"]
-            draw.rounded_rectangle([x0, y0, x0 + cw, y0 + ch], radius=18, fill=fill)
+            ink = theme["navy"]
+            draw.rounded_rectangle([x0, y0, x1, y1], radius=18, fill=fill)
             show = True
             if stage not in (None, 0):
                 if stage <= 2:
@@ -842,8 +1072,8 @@ def render_payoff_matrix(draw, beat, code, y, theme, stage=None, second=None) ->
                     show = i == 0 and j == 0
             val = cells[i][j] or ""
             if show and val:
-                vf = fit_font(draw, val, 56, cw - 40, True, readable_floor("claim"), 2, ch - 36, role="claim")
-                _center(draw, (x0 + 16, y0 + 12, x0 + cw - 16, y0 + ch - 12), val, vf, ink, role="claim")
+                vf = fit_font(draw, val, 56, (x1 - x0) - 40, True, readable_floor("claim"), 2, (y1 - y0) - 36, role="claim")
+                _center(draw, (x0 + 16, y0 + 12, x1 - 16, y1 - 12), val, vf, ink, role="claim")
 
 
 def _grid_dims(beat: dict) -> tuple[int, int]:
@@ -1252,6 +1482,368 @@ def _series_rows(beat, code, second, cols: int) -> int:
     return 1
 
 
+@dataclass(frozen=True)
+class SeriesGeometry:
+    """Frame-aware row, header, footer, and panel coordinates for series."""
+
+    rows: int
+    cols: int
+    box_y: int
+    box_h: int
+    panel: tuple[int, int, int, int]
+    panel_bottom: int
+    content_bottom: int
+    grid_top: int
+    grid_bottom: int
+    grid_left: int
+    grid_right: int
+    label_w: int
+    head_h: int
+    gutter: int
+    ch: int
+    cw: int
+    foot: int
+    footer_top: int
+    footer_bottom: int
+    last_row_bottom: int
+    dual_head: bool
+    dual_row: bool
+    claim_pad: int
+    row_tops: tuple[int, ...]
+    header_boxes: tuple[tuple[int, int, int, int], ...]
+    cell_boxes: tuple[tuple[tuple[int, int, int, int], ...], ...]
+    label_boxes: tuple[tuple[int, int, int, int], ...]
+
+
+def _series_cols(beat) -> int:
+    try:
+        cols = int(beat.get("cols") or 5)
+    except (TypeError, ValueError):
+        cols = 5
+    return max(2, min(cols, 6))
+
+
+def _series_label_need(draw, row_labels) -> int:
+    body_floor = readable_floor("body")
+    need = 0
+    for lab in row_labels:
+        primary, secondary = _split_pair(lab)
+        if primary:
+            need = max(need, mixed_length(draw, primary, body_floor, True))
+            for token in primary.split() or [primary]:
+                need = max(need, mixed_length(draw, token, body_floor, True))
+        if secondary:
+            need = max(need, mixed_length(draw, secondary, readable_floor("caption"), False))
+            for token in secondary.split() or [secondary]:
+                need = max(need, mixed_length(draw, token, readable_floor("caption"), False))
+        need = max(need, _quiet_pair_w(draw, lab, 420, 200, 36, body_floor, "body"))
+    return int(need)
+
+
+def _series_label_floor_width(draw, row_labels) -> int:
+    """Narrowest label column that still holds wrapped row labels."""
+    body_floor = readable_floor("body")
+    cap_floor = readable_floor("caption")
+    need = 0
+    for lab in row_labels:
+        primary, secondary = _split_pair(lab)
+        if primary:
+            font = font_for(primary, body_floor, True)
+            lines = wrap(draw, primary, font, 88, True) or [primary]
+            for line in lines:
+                need = max(need, mixed_length(draw, line, body_floor, True))
+        if secondary:
+            font = font_for(secondary, cap_floor, False)
+            lines = wrap(draw, secondary, font, 88, False) or [secondary]
+            for line in lines:
+                need = max(need, mixed_length(draw, line, cap_floor, False))
+        need = max(need, _quiet_pair_w(draw, lab, 96, 200, 36, body_floor, "body"))
+    return int(need)
+
+
+def _series_claim_need(draw, beat, code, second, rows: int, cols: int) -> int:
+    floor = readable_floor("claim")
+    need = 0
+    for i in range(rows):
+        for j in range(cols):
+            key = f"c{i + 1}{j + 1}"
+            val = str(field2(beat, key, code, second) or beat.get(key) or "").strip()
+            if not val:
+                continue
+            primary, secondary = _split_pair(val)
+            if primary:
+                need = max(need, mixed_length(draw, primary, floor, True))
+            if secondary:
+                need = max(need, mixed_length(draw, secondary, readable_floor("caption"), False))
+    return int(need)
+
+
+def _series_wrap_claim_need(draw, beat, code, second, rows: int, cols: int, max_w: int) -> int:
+    floor = readable_floor("claim")
+    need = 0
+    for i in range(rows):
+        for j in range(cols):
+            key = f"c{i + 1}{j + 1}"
+            val = str(field2(beat, key, code, second) or beat.get(key) or "").strip()
+            if not val:
+                continue
+            primary, secondary = _split_pair(val)
+            font = font_for(primary or val, floor, True)
+            lines = wrap(draw, primary or val, font, max(24, int(max_w)), True) or [primary or val]
+            for line in lines:
+                need = max(need, mixed_length(draw, line, floor, True))
+            if mixed_length(draw, primary or val, floor, True) > max_w and "," in (primary or val):
+                for part in (primary or val).split(","):
+                    piece = part.strip()
+                    if piece:
+                        need = max(need, mixed_length(draw, piece, floor, True))
+            if secondary:
+                s_floor = readable_floor("caption")
+                s_font = font_for(secondary, s_floor, False)
+                s_lines = wrap(draw, secondary, s_font, max(24, int(max_w)), False) or [secondary]
+                for line in s_lines:
+                    need = max(need, mixed_length(draw, line, s_floor, False))
+    return int(need)
+
+
+def _series_geometry(draw, beat, code, y, second=None) -> SeriesGeometry:
+    """Collision-safe series boxes for 16:9 landscape and 9:16 portrait."""
+    cols = _series_cols(beat)
+    rows = _series_rows(beat, code, second, cols)
+    box_y = int(y) + 8
+    content_bottom = int(_content_bottom())
+    box_h = _fill_h(box_y, 360)
+    if box_y + box_h > content_bottom:
+        box_h = max(0, content_bottom - box_y)
+    panel_bottom = box_y + box_h
+    footer = field2(beat, "footer", code, second) or field2(beat, "note", code, second)
+    heads = [field2(beat, f"col{j + 1}", code, second) or f"{j + 1}" for j in range(cols)]
+    dual_head = any(_split_pair(h)[1] for h in heads)
+    row_labels = [field2(beat, f"row{i + 1}", code, second) or "" for i in range(rows)]
+    dual_row = any(_split_pair(lab)[1] for lab in row_labels)
+    portrait = frame_is_portrait()
+    label_need = _series_label_need(draw, row_labels)
+    label_floor = _series_label_floor_width(draw, row_labels)
+    if portrait:
+        preferred_label = int(max(128, min(240, label_need + 40)))
+        min_label = max(112, min(preferred_label, label_floor + 32))
+        grid_right = int(W) - 76
+        gutter = 8 if cols <= 5 else 6
+        claim_pad = 10
+        min_gutter = 4
+        min_pad = 4
+    else:
+        preferred_label = int(max(170, min(360, label_need + 44)))
+        min_label = max(140, min(preferred_label, label_floor + 32))
+        grid_right = int(W) - 88
+        gutter = 12
+        claim_pad = 14
+        min_gutter = 8
+        min_pad = 10
+    claim_need = _series_claim_need(draw, beat, code, second, rows, cols)
+    label_w = preferred_label
+    wrap_claims = False
+
+    def raw_cw() -> int:
+        grid_left = 64 + label_w
+        return (grid_right - grid_left - gutter * (cols - 1)) // max(1, cols)
+
+    def min_cw() -> int:
+        inner = claim_need if not wrap_claims else _series_wrap_claim_need(
+            draw, beat, code, second, rows, cols, max(40, raw_cw() - 2 * claim_pad),
+        )
+        return max(48, int(inner + 0.999) + 2 * claim_pad + 2)
+
+    while raw_cw() < min_cw():
+        changed = False
+        if gutter > min_gutter:
+            gutter -= 2
+            changed = True
+        elif claim_pad > min_pad:
+            claim_pad -= 2
+            changed = True
+        elif label_w > min_label:
+            label_w = max(min_label, label_w - 8)
+            changed = True
+        elif not wrap_claims:
+            wrap_claims = True
+            changed = True
+        if not changed:
+            break
+    cw = raw_cw()
+    if cw < 1:
+        _record_layout_overflow("claim", "width", readable_floor("claim"))
+        cw = 1
+        gutter = 0
+        label_w = max(72, min(label_w, grid_right - 64 - cols))
+        cw = max(1, (grid_right - (64 + label_w)) // max(1, cols))
+    elif cw < min_cw():
+        _record_layout_overflow("claim", "width", readable_floor("claim"))
+    grid_left = 64 + label_w
+    last_right = grid_left + cols * cw + gutter * (cols - 1)
+    if last_right > grid_right:
+        _record_layout_overflow("claim", "width", readable_floor("claim"))
+        cw = max(1, (grid_right - grid_left - gutter * (cols - 1)) // max(1, cols))
+        last_right = grid_left + cols * cw + gutter * (cols - 1)
+        if last_right > int(W) - 64:
+            gutter = 0
+            cw = max(1, (int(W) - 64 - grid_left) // max(1, cols))
+
+    cap_floor = readable_floor("caption")
+    preferred_head = 96 if dual_head else 64
+    head_need = 56 if not dual_head else 76
+    for lab, j in zip(heads, range(cols)):
+        head_need = max(
+            head_need,
+            _quiet_pair_h(draw, lab, max(40, cw - 8), 200, 32, cap_floor, "caption", 0.78, 2, 2) + 8,
+        )
+    preferred_foot = (112 if "\n" in (footer or "") else 84) if footer else 36
+    if footer:
+        foot_need = _quiet_pair_h(
+            draw, footer, int(W) - 220, 200, 38, cap_floor, "caption", 0.66, 2, 2,
+        ) + 20
+        tight_foot = max(48, min(preferred_foot, foot_need))
+    else:
+        tight_foot = 28
+        preferred_foot = 36
+    top_pad = 66 if _series_tag(beat, code, second) else 48
+    head_h = max(preferred_head, head_need) if dual_head else max(preferred_head, min(preferred_head + 8, head_need))
+    if not dual_head:
+        head_h = preferred_head if head_need <= preferred_head else head_need
+    foot = preferred_foot
+    target_ch = 90 if dual_row else 72
+
+    def vroom() -> tuple[int, int, int]:
+        grid_top = box_y + top_pad
+        grid_bottom = panel_bottom - foot
+        gap = gutter if rows > 1 else 0
+        avail = grid_bottom - grid_top - head_h - gap
+        return grid_top, grid_bottom, avail
+
+    grid_top, grid_bottom, avail = vroom()
+    while avail // max(1, rows) < target_ch:
+        changed = False
+        if head_h > head_need:
+            head_h -= 2
+            changed = True
+        elif foot > tight_foot:
+            foot -= 2
+            changed = True
+        elif top_pad > 42:
+            top_pad -= 2
+            changed = True
+        if not changed:
+            break
+        grid_top, grid_bottom, avail = vroom()
+
+    if rows == 1:
+        ch = min(max(target_ch, int((avail - 40) * 0.72) if avail > 40 else avail), max(target_ch, avail - 8))
+        ch = max(1, min(ch, avail))
+        grid_top = grid_top + max(0, (grid_bottom - grid_top - head_h - ch) // 2)
+    else:
+        ch = max(1, (avail - gutter) // 2)
+    row_tops = tuple(grid_top + head_h + i * (ch + gutter) for i in range(rows))
+    last_row_bottom = row_tops[-1] + ch if row_tops else grid_top + head_h
+    if last_row_bottom > grid_bottom or ch < 1:
+        _record_layout_overflow("claim", "height", readable_floor("claim"))
+        grid_top, grid_bottom, avail = vroom()
+        if rows == 1:
+            ch = max(1, avail)
+        else:
+            ch = max(1, (avail - gutter) // 2)
+        row_tops = tuple(grid_top + head_h + i * (ch + gutter) for i in range(rows))
+        last_row_bottom = min(grid_bottom, row_tops[-1] + ch if row_tops else grid_bottom)
+    header_boxes = tuple(
+        (grid_left + j * (cw + gutter), grid_top, grid_left + j * (cw + gutter) + cw, grid_top + head_h)
+        for j in range(cols)
+    )
+    cell_boxes = tuple(
+        tuple(
+            (
+                grid_left + j * (cw + gutter),
+                row_tops[i],
+                grid_left + j * (cw + gutter) + cw,
+                row_tops[i] + ch,
+            )
+            for j in range(cols)
+        )
+        for i in range(rows)
+    )
+    label_boxes = tuple((80, row_tops[i] + 4, 64 + label_w - 12, row_tops[i] + ch - 4) for i in range(rows))
+    footer_top = grid_bottom + 8
+    footer_bottom = panel_bottom - 12
+    return SeriesGeometry(
+        rows=rows,
+        cols=cols,
+        box_y=box_y,
+        box_h=box_h,
+        panel=(64, box_y, int(W) - 64, panel_bottom),
+        panel_bottom=panel_bottom,
+        content_bottom=content_bottom,
+        grid_top=grid_top,
+        grid_bottom=grid_bottom,
+        grid_left=grid_left,
+        grid_right=grid_right,
+        label_w=label_w,
+        head_h=head_h,
+        gutter=gutter,
+        ch=ch,
+        cw=cw,
+        foot=foot,
+        footer_top=footer_top,
+        footer_bottom=footer_bottom,
+        last_row_bottom=last_row_bottom,
+        dual_head=dual_head,
+        dual_row=dual_row,
+        claim_pad=claim_pad,
+        row_tops=row_tops,
+        header_boxes=header_boxes,
+        cell_boxes=cell_boxes,
+        label_boxes=label_boxes,
+    )
+
+
+def _paint_series_cell(draw, box, val, theme, show=True, pad=10) -> None:
+    """Paint one series value. Narrow portrait cells wrap the claim."""
+    x0, y0, x1, y1 = box
+    white = theme.get("white") or (247, 244, 238)
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=16, fill=white)
+    if not (val and show):
+        return
+    ink = theme["navy"]
+    pad = max(4, int(pad))
+    inner_w = max(24, (x1 - x0) - 2 * pad)
+    inner_h = max(20, (y1 - y0) - 12)
+    if "\n" in val:
+        lay = measure_pair(
+            draw, val, inner_w, inner_h, 48, readable_floor("claim"),
+            0.72, 3, 2, True, role="claim",
+        )
+        paint_pair(draw, (x0 + pad, y0 + 6, x1 - pad, y1 - 6), lay, ink, ink)
+        return
+    floor = readable_floor("claim")
+    if mixed_length(draw, val, floor, True) > inner_w and "," in val:
+        parts = [part.strip() for part in val.split(",") if part.strip()]
+        if len(parts) >= 2:
+            lines = [parts[0] + ","] + parts[1:]
+            size = floor
+            line_h = int(size * 1.18)
+            total_h = line_h * len(lines)
+            ty = y0 + max(6, ((y1 - y0) - total_h) / 2)
+            for line in lines:
+                tw = mixed_length(draw, line, size, True)
+                if tw > inner_w:
+                    _record_layout_overflow("claim", "width", size)
+                tx = x0 + pad + max(0, (inner_w - tw) / 2)
+                draw_mixed(draw, (tx, ty), line, size, ink, True)
+                ty += line_h
+            return
+    vf = fit_font(
+        draw, val, 48, inner_w, True, floor, 4, inner_h, role="claim",
+    )
+    _center(draw, (x0 + pad, y0 + 6, x1 - pad, y1 - 6), val, vf, ink, role="claim")
+
+
 def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Up to two rows across up to six days.
 
@@ -1259,12 +1851,9 @@ def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
     reveal: cells fills row 1 one cell at a time during stage 1, so a
     spoken count is on the card while it is being named.
     """
-    try:
-        cols = int(beat.get("cols") or 5)
-    except (TypeError, ValueError):
-        cols = 5
-    cols = max(2, min(cols, 6))
-    rows = _series_rows(beat, code, second, cols)
+    geom = _series_geometry(draw, beat, code, y, second)
+    cols = geom.cols
+    rows = geom.rows
     reveal_mode = str(beat.get("reveal") or "").strip().lower()
     reveal = reveal_mode == "cells"
     row_cells = reveal_mode == "row_cells"
@@ -1272,56 +1861,33 @@ def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
     shown = cols
     if (reveal or row_cells) and stage not in (None, 0):
         shown = min(cols, max(1, int(stage)))
-    box_y = y + 8
-    box_h = _fill_h(box_y, 360)
-    _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
+    _panel(draw, geom.panel, theme["navy"], theme)
     tag = _series_tag(beat, code, second)
     if tag:
-        _tag(draw, 108, box_y + 18, tag, theme)
+        _tag(draw, 108, geom.box_y + 18, tag, theme)
     footer = field2(beat, "footer", code, second) or field2(beat, "note", code, second)
     heads = [field2(beat, f"col{j + 1}", code, second) or f"{j + 1}" for j in range(cols)]
-    dual_head = any(_split_pair(h)[1] for h in heads)
     row_labels = [field2(beat, f"row{i + 1}", code, second) or "" for i in range(rows)]
-    # Label column wide enough for the label at a readable size (36 / 26), capped.
-    need = 0
-    for r in row_labels:
-        p, s2 = _split_pair(r)
-        need = max(need, mixed_length(draw, p, readable_floor("body"), True), mixed_length(draw, s2, readable_floor("caption"), False) if s2 else 0)
-    label_w = int(max(170, min(360, need + 44)))
-    head_h = 96 if dual_head else 64
-    grid_top = box_y + 66
-    grid_left = 64 + label_w
-    grid_right = W - 88
-    foot = (112 if "\n" in (footer or "") else 84) if footer else 36
-    grid_bottom = box_y + box_h - foot
-    gutter = 12
-    cw = max(110, (grid_right - grid_left - gutter * (cols - 1)) // cols)
-    avail = grid_bottom - grid_top - head_h - gutter
-    ch = max(72, avail // 2 - gutter // 2)
-    if rows == 1:
-        # One row: a slightly taller cell, and the header + row block centred between
-        # the tag and the footer, so there is no empty band above the footer.
-        ch = min(int(ch * 1.25), max(72, avail - 40))
-        grid_top = grid_top + max(0, (grid_bottom - grid_top - head_h - ch) // 2)
     for j, lab in enumerate(heads):
-        x0 = grid_left + j * (cw + gutter)
         if lab:
             hl = measure_pair(
-                draw, lab, cw - 8, max(head_h - 8, 56), 32, readable_floor("caption"),
+                draw, lab, geom.cw - 8, max(geom.head_h - 8, 56), 32, readable_floor("caption"),
                 0.78, 2, 2, role="caption",
             )
             paint_pair(
-                draw, (x0, grid_top + 4, x0 + cw, grid_top + head_h - 4),
+                draw, geom.header_boxes[j],
                 hl, theme["gold"], theme["bg"], valign="top",
             )
     for i in range(rows):
         lab = row_labels[i]
-        y0 = grid_top + head_h + i * (ch + gutter)
         if lab:
-            ll = measure_pair(draw, lab, label_w - 40, ch - 12, 36, readable_floor("body"), 0.72, 2, role="body")
-            paint_pair(draw, (84, y0, 64 + label_w - 12, y0 + ch), ll, theme["bg"], theme["gold"])
+            x0, y0, x1, y1 = geom.label_boxes[i]
+            ll = measure_pair(
+                draw, lab, max(40, x1 - x0), max(24, y1 - y0 - 8), 36,
+                readable_floor("body"), 0.72, 3, 2, role="body",
+            )
+            paint_pair(draw, geom.label_boxes[i], ll, theme["bg"], theme["gold"])
         for j in range(cols):
-            x0 = grid_left + j * (cw + gutter)
             key = f"c{i + 1}{j + 1}"
             val = str(field2(beat, key, code, second) or beat.get(key) or "").strip()
             if row_cells:
@@ -1335,11 +1901,11 @@ def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
                     show_val = int(stage) > cols + 1
             else:
                 show_val = stage in (None, 0) or _show(stage, i + 2)
-            box = (x0, y0, x0 + cw, y0 + ch)
+            box = geom.cell_boxes[i][j]
             if not show_val and (row_cells or first_row or _FOCUS.get()):
                 _dim_series_cell(draw, box, theme)
             else:
-                _paint_cell(draw, box, val, theme, show=show_val)
+                _paint_series_cell(draw, box, val, theme, show=show_val, pad=geom.claim_pad)
     if row_cells:
         foot_on = False
     elif first_row:
@@ -1347,8 +1913,14 @@ def render_series(draw, beat, code, y, theme, stage=None, second=None) -> None:
     else:
         foot_on = stage in (None, 0) or (reveal and stage not in (None, 0) and int(stage) > cols + 1) or (not reveal and _show(stage, 3))
     if footer and foot_on:
-        fl = measure_pair(draw, footer, W - 240, box_y + box_h - 12 - grid_bottom - 8, 38, readable_floor("caption"), 0.66, 2, 2, role="caption")
-        paint_pair(draw, (100, grid_bottom + 8, W - 100, box_y + box_h - 12), fl, theme["gold"], theme["bg"])
+        fl = measure_pair(
+            draw, footer, int(W) - 240, max(24, geom.footer_bottom - geom.footer_top),
+            38, readable_floor("caption"), 0.66, 2, 2, role="caption",
+        )
+        paint_pair(
+            draw, (100, geom.footer_top, int(W) - 100, geom.footer_bottom),
+            fl, theme["gold"], theme["bg"],
+        )
 
 
 def _cell_fmt(beat: dict, key: str) -> str:

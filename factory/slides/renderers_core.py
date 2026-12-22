@@ -20,7 +20,7 @@ from slides.spec import (
     frame_is_portrait,
     readable_floor,
 )
-from slides.fit import _record_landscape_fit, _record_layout_overflow
+from slides.fit import _record_landscape_fit, _record_layout_overflow, record_table_collision, record_table_paint_collision
 from slides.typography import (
     _body_bold,
     _body_cap,
@@ -1160,6 +1160,7 @@ def _paint_table_cell(draw, box, val, theme, lit=False, fmt="", show=True) -> No
 def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """2x2 or 2x3 labeled grid. Stages: labels, cells, highlight+footer."""
     geom = _table_grid_geometry(draw, beat, code, y, second)
+    record_table_collision(geom)
     _panel(draw, geom.panel, theme["navy"], theme)
     tag = {"en": "TABLE", "zh": "对照表", "zh_hk": "對照表"}.get(code, "TABLE")
     if second:
@@ -1222,6 +1223,7 @@ def render_table_grid(draw, beat, code, y, theme, stage=None, second=None) -> No
             28, cap_floor, 0.72, 2, 2, role="caption",
         )
         paint_pair(draw, (100, band_top, int(W) - 100, band_bottom), fl, theme["gold"], theme["bg"])
+    record_table_paint_collision(getattr(draw, "_vf_img", None), geom, theme)
 
 
 

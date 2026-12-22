@@ -297,6 +297,35 @@ def narration_word_times(audio_root: Path, spoken_lang: str, beat_id: str) -> li
     return list(found) if found else []
 
 
+# Narration pad/concat stay lossless PCM so mux is the only AAC encode.
+# 48 kHz matches CLIP_A, so mux does not resample again. Stereo matches
+# the AAC layout written into each beat clip.
+PAD_SAMPLE_RATE = 48000
+PAD_CHANNELS = 2
+PAD_CODEC = "pcm_s16le"
+PAD_CONTAINER = "wav"
+PAD_REUSE_SLACK_S = 0.08
+
+
+def padded_wav_path(pad_dir: Path, src: Path) -> Path:
+    """Padded PCM path for one spoken beat. Source TTS stays ``<beat>.mp3``."""
+    return Path(pad_dir) / f"{Path(src).stem}.wav"
+
+
+def concat_wav_path(audio_root: Path, lang: str) -> Path:
+    """Joined PCM narration track for one language."""
+    return Path(audio_root) / f"{lang}.wav"
+
+
+def _pad_pcm_mark() -> dict[str, int | str]:
+    return {
+        "codec": PAD_CODEC,
+        "sample_rate": PAD_SAMPLE_RATE,
+        "channels": PAD_CHANNELS,
+        "container": PAD_CONTAINER,
+    }
+
+
 def _stamp_mtime_from_source(src: Path, dest: Path) -> None:
     """Keep padded-audio fingerprints stable across rebuilds.
 
@@ -309,7 +338,7 @@ def _stamp_mtime_from_source(src: Path, dest: Path) -> None:
 
 
 def _pad_source_mark(dest: Path) -> Path:
-    """Sidecar next to a padded MP3 recording the source size and mtime."""
+    """Sidecar next to a padded WAV recording the source size, mtime, and PCM format."""
     return dest.with_name(dest.name + ".src")
 
 
@@ -323,12 +352,18 @@ def _write_pad_source_mark(src: Path, dest: Path, seconds: float) -> None:
         "size": st.st_size,
         "mtime_ns": st.st_mtime_ns,
         "seconds": _pad_seconds_key(seconds),
+        **_pad_pcm_mark(),
     }
     _pad_source_mark(dest).write_text(json.dumps(payload, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def _pad_format_matches(saved: dict) -> bool:
+    mark = _pad_pcm_mark()
+    return all(saved.get(key) == value for key, value in mark.items())
+
+
 def _pad_source_matches(src: Path, dest: Path, seconds: float | None = None) -> bool:
-    """True when the padded file was built from this exact source MP3."""
+    """True when the padded WAV was built from this exact source MP3 and PCM format."""
     try:
         saved = json.loads(_pad_source_mark(dest).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError, TypeError, ValueError):
@@ -337,6 +372,8 @@ def _pad_source_matches(src: Path, dest: Path, seconds: float | None = None) -> 
         return False
     st = src.stat()
     if saved.get("size") != st.st_size or saved.get("mtime_ns") != st.st_mtime_ns:
+        return False
+    if not _pad_format_matches(saved):
         return False
     if seconds is None:
         return True
@@ -349,25 +386,65 @@ def _pad_source_matches(src: Path, dest: Path, seconds: float | None = None) -> 
         return False
 
 
-def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
-    """Pad ``src`` to ``seconds``.
-
-    Reuse ``dest`` only when its duration matches and the source MP3 still
-    has the size and mtime recorded at pad time. A re-synthesized file,
-    including one whose mtime moved backward or whose size changed under
-    the same mtime, is padded again. A changed pad/hold length also
-    rebuilds. The padded file's mtime is copied from the source so clip
-    stamps keep hashing the same payload.
-    """
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.is_file() and _pad_source_matches(src, dest, seconds) and audio_ok(dest):
+def _unlink_quiet(*paths: Path) -> None:
+    """Remove ffmpeg scratch files. A missing path is already cleaned up."""
+    for path in paths:
         try:
-            if abs(probe_duration(dest) - float(seconds)) < 0.08:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def drop_legacy_mp3_cache(wav_path: Path, *, keep: Path | None = None) -> None:
+    """Remove a leftover padded/concat MP3 that the PCM path no longer reads."""
+    wav_path = Path(wav_path)
+    if wav_path.suffix.lower() != ".wav":
+        return
+    legacy = wav_path.with_suffix(".mp3")
+    if keep is not None:
+        try:
+            if legacy.resolve() == Path(keep).resolve():
+                return
+        except OSError:
+            pass
+    _unlink_quiet(
+        legacy,
+        legacy.with_name(legacy.name + ".src"),
+        legacy.with_name(legacy.name + ".stamp"),
+        legacy.with_suffix(".concat.txt"),
+        legacy.with_suffix(".tmp.mp3"),
+    )
+
+
+def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
+    """Decode ``src`` once to PCM WAV and pad to ``seconds``.
+
+    Reuse ``dest`` only when its duration matches, the PCM format stamp
+    still matches, and the source MP3 still has the size and mtime
+    recorded at pad time. A re-synthesized file, including one whose
+    mtime moved backward or whose size changed under the same mtime, is
+    padded again. A changed pad/hold length also rebuilds. The padded
+    file's mtime is copied from the source so clip stamps keep hashing
+    the same payload. Legacy ``.mp3`` padded files next to ``dest`` are
+    removed so cache lookup cannot pick them up.
+    """
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    drop_legacy_mp3_cache(dest, keep=src)
+    reusable = (
+        dest.is_file()
+        and dest.suffix.lower() == ".wav"
+        and _pad_source_matches(src, dest, seconds)
+        and audio_ok(dest)
+    )
+    if reusable:
+        try:
+            if abs(probe_duration(dest) - float(seconds)) < PAD_REUSE_SLACK_S:
                 _stamp_mtime_from_source(src, dest)
                 return dest
         except (OSError, RuntimeError, ValueError):
             pass
-    tmp = dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.mp3")
+    tmp = dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.wav")
     try:
         check_call(
             [
@@ -378,10 +455,12 @@ def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
                 f"apad=whole_dur={seconds:.3f}",
                 "-t",
                 f"{seconds:.3f}",
+                "-ar",
+                str(PAD_SAMPLE_RATE),
+                "-ac",
+                str(PAD_CHANNELS),
                 "-c:a",
-                "libmp3lame",
-                "-q:a",
-                "2",
+                PAD_CODEC,
                 str(tmp),
             ]
         )
@@ -393,30 +472,33 @@ def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
             pass
     _write_pad_source_mark(src, written, seconds)
     _stamp_mtime_from_source(src, written)
+    drop_legacy_mp3_cache(written, keep=src)
     return written
-
-
-def _unlink_quiet(*paths: Path) -> None:
-    """Remove ffmpeg scratch files. A missing path is already cleaned up."""
-    for path in paths:
-        try:
-            path.unlink(missing_ok=True)
-        except OSError:
-            pass
 
 
 def concat_audio_key(parts: list[Path]) -> str:
     """Stamp payload for a joined narration track. Order is part of the key."""
-    return digest_obj({"parts": [file_fingerprint(p) for p in parts], "join": "concat-audio"})
+    return digest_obj({
+        "parts": [file_fingerprint(p) for p in parts],
+        "join": "concat-audio",
+        **_pad_pcm_mark(),
+    })
 
 
 def concat_audio(parts: list[Path], out_path: Path) -> Path:
+    """Join padded PCM WAV beats with stream copy. No lossy re-encode."""
+    out_path = Path(out_path)
+    drop_legacy_mp3_cache(out_path)
     key = concat_audio_key(parts)
-    if stamp_ok(out_path, key) and audio_ok(out_path):
+    if (
+        out_path.suffix.lower() == ".wav"
+        and stamp_ok(out_path, key)
+        and audio_ok(out_path)
+    ):
         print(f"concat-audio: reuse {out_path.name}")
         return out_path
     lst = out_path.with_suffix(".concat.txt")
-    tmp = out_path.with_suffix(".tmp.mp3")
+    tmp = out_path.with_suffix(".tmp.wav")
     try:
         lst.write_text("".join(f"file '{concat_escape(p)}'\n" for p in parts), encoding="utf-8")
         check_call(
@@ -428,15 +510,16 @@ def concat_audio(parts: list[Path], out_path: Path) -> Path:
                 "0",
                 "-i",
                 str(lst),
-                "-c:a",
-                "libmp3lame",
-                "-q:a",
-                "2",
+                "-c",
+                "copy",
+                "-f",
+                "wav",
                 str(tmp),
             ]
         )
         written = atomic_replace(tmp, out_path)
         write_mark(written, key)
+        drop_legacy_mp3_cache(written)
         return written
     finally:
         _unlink_quiet(lst, tmp)
@@ -578,9 +661,10 @@ def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
 
     Keep cells, slides, stamped beat clips, caption overlays, caption
     previews, PDFs, quizzes, SRT, covers, raw speech, and reusable
-    ``audio/padded`` tracks so the next rebuild can skip pad and concat.
-    Remove bar frames, concat lists, and leftover TTS scratch files
-    (*.part.mp3, *.part.mp3.words.json, *.boundary.ndjson).
+    ``audio/padded`` PCM WAV tracks so the next rebuild can skip pad and concat.
+    Remove bar frames, concat lists, leftover TTS scratch files
+    (*.part.mp3, *.part.mp3.words.json, *.boundary.ndjson), and stale
+    padded/concat MP3 leftovers from the previous lossy path.
     ``videos`` is kept for callers; padded audio is no longer wiped after
     a successful video build. Set VF_KEEP_INTERMEDIATES=1 to skip.
     """
@@ -601,6 +685,24 @@ def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
     # files are now a rebuild cache: pad_audio reuses them when the source
     # MP3 and target duration still match.
     drop_tree(out_dir / "preview" / "_bars")
+    audio_dir = out_dir / "audio"
+    padded_root = audio_dir / "padded"
+    if padded_root.is_dir():
+        for path in padded_root.rglob("*"):
+            if not path.is_file():
+                continue
+            name = path.name
+            if path.suffix.lower() == ".mp3" or name.endswith(".mp3.src") or name.endswith(".mp3.stamp"):
+                path.unlink(missing_ok=True)
+                removed += 1
+    if audio_dir.is_dir():
+        for path in audio_dir.iterdir():
+            if not path.is_file():
+                continue
+            name = path.name
+            if path.suffix.lower() == ".mp3" or name.endswith(".mp3.stamp") or name.endswith(".mp3.src"):
+                path.unlink(missing_ok=True)
+                removed += 1
     for path in out_dir.rglob("*"):
         if not path.is_file():
             continue
@@ -615,6 +717,7 @@ def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
             or ".tmp." in name
             or name.endswith(".tmp.mp4")
             or name.endswith(".tmp.mp3")
+            or name.endswith(".tmp.wav")
             or leftover_tts
         ):
             path.unlink(missing_ok=True)
@@ -1253,10 +1356,10 @@ def _assemble_logged(
     for lang in langs:
         pad_dir = audio_root / "padded" / lang
         padded[lang] = [
-            pad_audio(src, duration, pad_dir / src.name)
+            pad_audio(src, duration, padded_wav_path(pad_dir, src))
             for src, duration in _zip_eq(tracks[lang], lang_durations[lang], what=f"pad {lang}")
         ]
-        concat_audio(padded[lang], audio_root / f"{lang}.mp3")
+        concat_audio(padded[lang], concat_wav_path(audio_root, lang))
     tracks = padded
 
     for code, second in codes:

@@ -41,7 +41,7 @@ class PadAudioFingerprintTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             src = root / "beat.mp3"
-            dest = root / "padded" / "beat.mp3"
+            dest = root / "padded" / "beat.wav"
             src.write_bytes(b"source-mp3-v1")
             _set_mtime_ns(src, 1_700_000_000_000_000_000)
             with (
@@ -57,7 +57,7 @@ class PadAudioFingerprintTests(unittest.TestCase):
             self.assertEqual(second, dest)
             self.assertEqual(dest.read_bytes(), cached)
             _assert_clip_stamp_mtime(self, src, dest)
-            self.assertFalse(dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.mp3").exists())
+            self.assertFalse(dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.wav").exists())
 
     def test_repads_when_source_mtime_moves_backward_or_forward(self) -> None:
         calls = {"n": 0}
@@ -69,7 +69,7 @@ class PadAudioFingerprintTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             src = root / "beat.mp3"
-            dest = root / "padded" / "beat.mp3"
+            dest = root / "padded" / "beat.wav"
             src.write_bytes(b"source-mp3-v1")
             start = 1_700_000_000_000_000_000
             _set_mtime_ns(src, start)
@@ -99,7 +99,7 @@ class PadAudioFingerprintTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             src = root / "beat.mp3"
-            dest = root / "padded" / "beat.mp3"
+            dest = root / "padded" / "beat.wav"
             src.write_bytes(b"source-mp3-v1")
             _set_mtime_ns(src, 1_700_000_100_000_000_000)
             with (
@@ -118,24 +118,24 @@ class PadAudioFingerprintTests(unittest.TestCase):
             self.assertEqual(dest.read_bytes(), b"pad-2-bytes")
             _assert_clip_stamp_mtime(self, src, dest)
 
-    def test_tmp_mp3_is_removed_when_ffmpeg_fails(self) -> None:
+    def test_tmp_wav_is_removed_when_ffmpeg_fails(self) -> None:
         def fail(args, timeout=180):
-            Path(args[-1]).write_bytes(b"partial-mp3")
+            Path(args[-1]).write_bytes(b"partial-wav")
             raise RuntimeError("ffmpeg failed")
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             src = root / "beat.mp3"
-            dest = root / "padded" / "beat.mp3"
+            dest = root / "padded" / "beat.wav"
             src.write_bytes(b"source-mp3-v1")
-            scratch = dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.mp3")
+            scratch = dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.wav")
             with patch("build.check_call", side_effect=fail):
                 with self.assertRaises(RuntimeError) as caught:
                     build.pad_audio(src, 1.5, dest)
             self.assertIn("ffmpeg failed", str(caught.exception))
             self.assertFalse(scratch.exists())
             self.assertFalse(dest.exists())
-            self.assertEqual(list(dest.parent.glob("*.tmp.mp3")), [])
+            self.assertEqual(list(dest.parent.glob("*.tmp.wav")), [])
 
 
 class StampCaptionCleanupTests(unittest.TestCase):
@@ -277,43 +277,43 @@ class MuxTempCleanupTests(unittest.TestCase):
 class ConcatAudioCleanupTests(unittest.TestCase):
     def test_concat_audio_clears_list_and_tmp_on_ffmpeg_failure(self) -> None:
         def fail(args, timeout=180):
-            Path(args[-1]).write_bytes(b"partial-mp3")
+            Path(args[-1]).write_bytes(b"partial-wav")
             raise RuntimeError("ffmpeg failed")
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            first = root / "a.mp3"
-            second = root / "b.mp3"
+            first = root / "a.wav"
+            second = root / "b.wav"
             first.write_bytes(b"part-a")
             second.write_bytes(b"part-b")
-            dest = root / "joined.mp3"
+            dest = root / "joined.wav"
             dest.write_bytes(b"previous-joined-audio")
             with patch("build.check_call", side_effect=fail):
                 with self.assertRaises(RuntimeError) as caught:
                     build.concat_audio([first, second], dest)
             self.assertIn("ffmpeg failed", str(caught.exception))
             self.assertFalse(dest.with_suffix(".concat.txt").exists())
-            self.assertFalse(dest.with_suffix(".tmp.mp3").exists())
+            self.assertFalse(dest.with_suffix(".tmp.wav").exists())
             self.assertEqual(dest.read_bytes(), b"previous-joined-audio")
             self.assertTrue(first.is_file())
             self.assertTrue(second.is_file())
 
     def test_concat_audio_clears_list_after_success(self) -> None:
         def encode(args, timeout=180):
-            Path(args[-1]).write_bytes(b"joined-mp3")
+            Path(args[-1]).write_bytes(b"joined-wav")
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            first = root / "a.mp3"
-            second = root / "b.mp3"
+            first = root / "a.wav"
+            second = root / "b.wav"
             first.write_bytes(b"part-a")
             second.write_bytes(b"part-b")
-            dest = root / "joined.mp3"
+            dest = root / "joined.wav"
             with patch("build.check_call", side_effect=encode):
                 written = build.concat_audio([first, second], dest)
-            self.assertEqual(written.read_bytes(), b"joined-mp3")
+            self.assertEqual(written.read_bytes(), b"joined-wav")
             self.assertFalse(dest.with_suffix(".concat.txt").exists())
-            self.assertFalse(dest.with_suffix(".tmp.mp3").exists())
+            self.assertFalse(dest.with_suffix(".tmp.wav").exists())
 
 
 class SpeedCopyCleanupTests(unittest.TestCase):

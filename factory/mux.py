@@ -1582,8 +1582,10 @@ def make_beat_clip(
 ) -> Path:
     """Encode one beat: captioned stills + gold bar + that beat's audio.
 
-    Many stills as separate -loop inputs hang imageio-ffmpeg on Windows
-    (GAME-APP-01 compare, 8 caption pages). Concat demuxer is one video input.
+    ``audio`` may be the padded PCM WAV for this beat or a source MP3.
+    AAC is written once here (CLIP_A: 48 kHz stereo 128k). Many stills as
+    separate -loop inputs hang imageio-ffmpeg on Windows (GAME-APP-01
+    compare, 8 caption pages). Concat demuxer is one video input.
     ``size`` is the lesson frame. The default is 1920×1080. A portrait lesson
     fits the same still inside that frame.
     """

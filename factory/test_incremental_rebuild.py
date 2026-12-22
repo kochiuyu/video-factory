@@ -156,6 +156,24 @@ class StubTtsVoiceBuilds(unittest.TestCase):
         self._run_build(_tri_lesson(lesson_id="INCR-ALL"), None, seen)
         self.assertEqual(seen, [["en", "zh_cn", "zh_hk"]])
 
+    def test_second_own_clock_en_build_still_skips_unpaid_voices(self) -> None:
+        seen: list[list[str]] = []
+        lesson = _tri_lesson(lesson_id="INCR-UNPAID")
+        lesson_out = self._run_build(lesson, ["en"], seen)
+        self.assertEqual(seen, [["en"]])
+        padded = lesson_out / "audio" / "padded" / "en" / "opening.wav"
+        joined = lesson_out / "audio" / "en.wav"
+        self.assertTrue(padded.is_file())
+        self.assertTrue(joined.is_file())
+        padded_bytes = padded.read_bytes()
+        joined_bytes = joined.read_bytes()
+        lesson_out = self._run_build(lesson, ["en"], seen)
+        self.assertEqual(seen, [["en"], ["en"]])
+        self.assertFalse((lesson_out / "audio" / "zh_cn").exists())
+        self.assertFalse((lesson_out / "audio" / "zh_hk").exists())
+        self.assertEqual(padded.read_bytes(), padded_bytes)
+        self.assertEqual(joined.read_bytes(), joined_bytes)
+
 
 class OwnClockProbeSelection(unittest.TestCase):
     def test_no_tts_cells_en_does_not_probe_unused_tracks(self) -> None:
@@ -202,7 +220,7 @@ class PadConcatJoinReuse(unittest.TestCase):
             text = [str(item) for item in args]
             if any(item.startswith("apad=") for item in text):
                 pad_encodes["n"] += 1
-            if "concat" in text and any(item.endswith(".mp3") for item in text):
+            if "copy" in text and any(item.endswith(".tmp.wav") for item in text):
                 concat_encodes["n"] += 1
             return real_check(args, timeout)
 
@@ -222,8 +240,8 @@ class PadConcatJoinReuse(unittest.TestCase):
                             progress_bar=False, write_pdfs=False,
                         )
                     lesson_out = out_root / "lessons" / lesson["id"]
-                    padded = lesson_out / "audio" / "padded" / "en" / "opening.mp3"
-                    joined = lesson_out / "audio" / "en.mp3"
+                    padded = lesson_out / "audio" / "padded" / "en" / "opening.wav"
+                    joined = lesson_out / "audio" / "en.wav"
                     self.assertTrue(padded.is_file())
                     self.assertTrue(joined.is_file())
                     self.assertTrue(stamp_ok(joined, build.concat_audio_key([padded])))
@@ -256,8 +274,9 @@ class PadConcatJoinReuse(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             src = root / "beat.mp3"
-            dest = root / "padded" / "beat.mp3"
-            joined = root / "en.mp3"
+            dest = root / "padded" / "beat.wav"
+            joined = root / "en.wav"
+            dest.parent.mkdir(parents=True, exist_ok=True)
             _write_tone(src, 0.6)
             padded = build.pad_audio(src, 1.0, dest)
             build.concat_audio([padded], joined)
@@ -307,7 +326,7 @@ class PadConcatJoinReuse(unittest.TestCase):
                         )
                     lesson_out = out_root / "lessons" / lesson["id"]
                     clip = lesson_out / "clips" / "en" / "01_opening.mp4"
-                    padded = lesson_out / "audio" / "padded" / "en" / "opening.mp3"
+                    padded = lesson_out / "audio" / "padded" / "en" / "opening.wav"
                     first_clip = clip.read_bytes()
                     first_pad = padded.read_bytes()
                     first_pads = pad_encodes["n"]
@@ -331,11 +350,15 @@ class ConcatStampUnits(unittest.TestCase):
     def test_concat_audio_reuses_until_part_order_or_bytes_change(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            first = root / "a.mp3"
-            second = root / "b.mp3"
-            dest = root / "joined.mp3"
-            _write_tone(first, 0.4, freq=330)
-            _write_tone(second, 0.5, freq=550)
+            first_src = root / "a.mp3"
+            second_src = root / "b.mp3"
+            first = root / "padded" / "a.wav"
+            second = root / "padded" / "b.wav"
+            dest = root / "joined.wav"
+            _write_tone(first_src, 0.4, freq=330)
+            _write_tone(second_src, 0.5, freq=550)
+            build.pad_audio(first_src, 0.8, first)
+            build.pad_audio(second_src, 0.9, second)
             calls = {"n": 0}
             real = build.check_call
 
@@ -354,13 +377,19 @@ class ConcatStampUnits(unittest.TestCase):
                 self.assertEqual(dest.read_bytes(), kept)
                 build.concat_audio([second, first], dest)
                 self.assertEqual(calls["n"], 2)
-                _write_tone(first, 0.7, freq=330)
+            _write_tone(first_src, 0.7, freq=330)
+            build.pad_audio(first_src, 1.1, first)
+            with patch.object(build, "check_call", counting):
                 build.concat_audio([second, first], dest)
                 self.assertEqual(calls["n"], 3)
             stamp.unlink()
             dest.unlink()
             first.unlink()
             second.unlink()
+            first_src.unlink()
+            second_src.unlink()
+            first.with_name(first.name + ".src").unlink(missing_ok=True)
+            second.with_name(second.name + ".src").unlink(missing_ok=True)
 
     def test_concat_clips_reuses_until_clip_bytes_or_order_change(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -482,8 +511,8 @@ class WindowsSafeHandles(unittest.TestCase):
             self.assertEqual(build._LOG_HANDLES, [])
             lesson_out = out_root / "lessons" / lesson["id"]
             targets = [
-                lesson_out / "audio" / "padded" / "en" / "opening.mp3",
-                lesson_out / "audio" / "en.mp3",
+                lesson_out / "audio" / "padded" / "en" / "opening.wav",
+                lesson_out / "audio" / "en.wav",
                 lesson_out / "cells" / f"{lesson['id']}_en.mp4",
                 lesson_out / "build.log",
             ]

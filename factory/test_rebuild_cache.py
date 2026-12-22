@@ -102,7 +102,7 @@ class SweepKeepsStampedIntermediates(unittest.TestCase):
             caption = captions / "01_opening_01.png"
             caption.write_bytes(b"caption-bytes")
             (captions / "01_opening_01.png.stamp").write_text("cap\n", encoding="utf-8")
-            (padded / "opening.mp3").write_bytes(b"pad")
+            (padded / "opening.wav").write_bytes(b"pad")
             (bars / "bar.png").write_bytes(b"bar")
             concat = out / "cells" / "lesson.concat.txt"
             concat.parent.mkdir()
@@ -119,17 +119,42 @@ class SweepKeepsStampedIntermediates(unittest.TestCase):
             self.assertTrue(caption.is_file())
             self.assertTrue((captions / "01_opening_01.png.stamp").is_file())
             self.assertTrue(padded.is_dir())
-            self.assertTrue((padded / "opening.mp3").is_file())
+            self.assertTrue((padded / "opening.wav").is_file())
             self.assertFalse(bars.exists())
             self.assertFalse(concat.exists())
             self.assertTrue(raw.is_file())
+
+    def test_successful_video_sweep_drops_legacy_padded_and_concat_mp3(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            padded = out / "audio" / "padded" / "en"
+            padded.mkdir(parents=True)
+            speech = out / "audio" / "en" / "opening.mp3"
+            speech.parent.mkdir(parents=True)
+            speech.write_bytes(b"raw-speech")
+            (padded / "opening.wav").write_bytes(b"pcm-pad")
+            (padded / "opening.mp3").write_bytes(b"legacy-pad")
+            (padded / "opening.mp3.src").write_text("{}\n", encoding="utf-8")
+            (out / "audio" / "en.wav").write_bytes(b"pcm-join")
+            (out / "audio" / "en.mp3").write_bytes(b"legacy-join")
+            (out / "audio" / "en.mp3.stamp").write_text("old\n", encoding="utf-8")
+
+            build.sweep_intermediates(out, videos=True)
+
+            self.assertTrue((padded / "opening.wav").is_file())
+            self.assertTrue((out / "audio" / "en.wav").is_file())
+            self.assertTrue(speech.is_file())
+            self.assertFalse((padded / "opening.mp3").exists())
+            self.assertFalse((padded / "opening.mp3.src").exists())
+            self.assertFalse((out / "audio" / "en.mp3").exists())
+            self.assertFalse((out / "audio" / "en.mp3.stamp").exists())
 
     def test_keep_intermediates_skips_the_whole_sweep(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             padded = out / "audio" / "padded" / "en"
             padded.mkdir(parents=True)
-            leftover = padded / "opening.mp3"
+            leftover = padded / "opening.wav"
             leftover.write_bytes(b"pad")
             with patch.dict(os.environ, {"VF_KEEP_INTERMEDIATES": "1"}):
                 build.sweep_intermediates(out, videos=True)
@@ -281,7 +306,7 @@ class ClipReuseOnRebuild(unittest.TestCase):
                     self.assertTrue((clip.parent / "01_opening.mp4.stamp").is_file())
                     self.assertTrue(caption_dir.is_dir())
                     self.assertTrue(any(caption_dir.glob("*.png")))
-                    padded = lesson_out / "audio" / "padded" / "en" / "opening.mp3"
+                    padded = lesson_out / "audio" / "padded" / "en" / "opening.wav"
                     self.assertTrue(padded.is_file())
                     first_mtime = clip.stat().st_mtime_ns
                     first_bytes = clip.read_bytes()

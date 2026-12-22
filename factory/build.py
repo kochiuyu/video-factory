@@ -84,11 +84,25 @@ from mux import (  # noqa: E402
 )
 from paths import fonts_dir  # noqa: E402
 from modules import build_minicourse, build_module, is_minicourse, is_module, load_module  # noqa: E402
-from catalog import lesson_path, migrate_out_layout, out_dir as lesson_out_dir, out_root as resolve_out_root  # noqa: E402
+import catalog  # noqa: E402
+from catalog import (  # noqa: E402
+    LESSONS,
+    MINICOURSES,
+    MODULES,
+    lesson_path,
+    migrate_out_layout,
+    out_dir as lesson_out_dir,
+    out_root as resolve_out_root,
+)
 from pack import pack_videos, parse_speeds, write_experiment_pack  # noqa: E402
 from quiz import export_lesson_quiz  # noqa: E402
 from cover import font as cover_font, write_cover  # noqa: E402
-from build_report import BuildReport  # noqa: E402
+from build_report import (  # noqa: E402
+    BuildReport,
+    failed_lesson_paths,
+    load_report,
+    merge_resumed_report,
+)
 from cache import digest_obj, file_fingerprint, stamp_ok, write_mark  # noqa: E402
 from loudness import (  # noqa: E402
     LoudnessPlan,
@@ -117,7 +131,19 @@ from slides import (  # noqa: E402
 )
 from theme import load_theme  # noqa: E402
 from youtube import load_series_links, write_youtube_sidecars, youtube_warnings  # noqa: E402
-from tts import google_api_key, load_word_times, synthesize_lesson, tts_backend, tts_pitch, tts_rate, tts_volume, voice_for  # noqa: E402
+from tts import (  # noqa: E402
+    check_sidecar_status,
+    google_api_key,
+    last_tts_outcomes,
+    load_word_times,
+    measure_wav_silence,
+    synthesize_lesson,
+    tts_backend,
+    tts_pitch,
+    tts_rate,
+    tts_volume,
+    voice_for,
+)
 from validate import load_lesson, validate  # noqa: E402
 
 FONTSDIR = fonts_dir()
@@ -1667,6 +1693,7 @@ def build(
     write_pdfs: bool = True,
     contact_sheet: bool = False,
     strict_captions: bool = False,
+    strict_sidecars: bool = False,
     report: BuildReport | None = None,
 ) -> list[Path]:
     lesson, out_dir, cells, theme, tracks = prepare_short(
@@ -1678,9 +1705,11 @@ def build(
     previous_caption_lines = getattr(_CAPTION_TLS, "count", None)
     _CAPTION_TLS.count = _lesson_caption_count(lesson)
     strict_captions = strict_captions_enabled(strict_captions)
+    strict_sidecars = strict_sidecars_enabled(strict_sidecars)
+    videos: list[Path] = []
     try:
         with caption_lines_for(lesson):
-            return _assemble_lesson(
+            videos = _assemble_lesson(
                 lesson_path, lesson, out_dir, cells, theme, tracks, out_root,
                 label_lang=label_lang, match_titles=match_titles,
                 tts=tts, force_tts=force_tts, slides_only=slides_only,
@@ -1690,6 +1719,36 @@ def build(
                 write_pdfs=write_pdfs, contact_sheet=contact_sheet,
                 strict_captions=strict_captions, report=report,
             )
+        record_lesson_build_diagnostics(
+            report,
+            lesson=lesson,
+            out_dir=out_dir,
+            cells=cells,
+            slides_only=slides_only,
+            caption_preview=caption_preview,
+            tts=tts,
+        )
+        if strict_sidecars:
+            verify_required_sidecars(
+                lesson,
+                out_dir,
+                cells,
+                slides_only=slides_only,
+                caption_preview=caption_preview,
+                write_pdfs=write_pdfs,
+            )
+        return videos
+    except Exception:
+        record_lesson_build_diagnostics(
+            report,
+            lesson=lesson,
+            out_dir=out_dir,
+            cells=cells,
+            slides_only=slides_only,
+            caption_preview=caption_preview,
+            tts=tts,
+        )
+        raise
     finally:
         _CAPTION_TLS.count = previous_caption_lines
 
@@ -2278,6 +2337,339 @@ def _assemble_logged(
     return videos
 
 
+_STRICT_SIDECARS_ON = {"1", "true", "yes", "on"}
+
+
+def strict_sidecars_enabled(flag: bool = False) -> bool:
+    """CLI --strict-sidecars, or VF_STRICT_SIDECARS for nested module builds."""
+    if flag:
+        return True
+    raw = str(os.environ.get("VF_STRICT_SIDECARS", "")).strip().lower()
+    return raw in _STRICT_SIDECARS_ON
+
+
+def _finite_float(value: float) -> bool:
+    return value == value and value not in (float("inf"), float("-inf"))
+
+
+def _nonempty_file(path: Path) -> bool:
+    try:
+        return path.is_file() and path.stat().st_size > 0
+    except OSError:
+        return False
+
+
+def expected_lesson_sidecars(
+    lesson: dict,
+    out_dir: Path,
+    cells: dict,
+    *,
+    slides_only: bool = False,
+    caption_preview: bool = False,
+    write_pdfs: bool = True,
+) -> list[tuple[str, Path]]:
+    """Sidecars this lesson mode is expected to leave on disk."""
+    lid = str(lesson.get("id") or Path(out_dir).name)
+    out_dir = Path(out_dir)
+    expected: list[tuple[str, Path]] = [
+        ("quiz", out_dir / "quiz" / f"{lid}_quiz.csv"),
+        ("quiz", out_dir / "quiz" / f"{lid}_quiz.html"),
+        ("quiz", out_dir / "quiz" / f"{lid}_quiz_key.html"),
+    ]
+    for name in cells:
+        expected.append(("cover", out_dir / "covers" / f"{lid}_{name}.png"))
+        if not slides_only and not caption_preview:
+            expected.append(("srt", out_dir / "srt" / f"{name}.srt"))
+    if write_pdfs and (slides_only or caption_preview):
+        kind = "captions" if caption_preview else "slides"
+        slides_root = out_dir / "slides"
+        folders: list[str] = []
+        if slides_root.is_dir():
+            folders = sorted(child.name for child in slides_root.iterdir() if child.is_dir())
+        if not folders:
+            folders = [
+                code if not second else f"{code}+{second}"
+                for code, second in (
+                    (slide, None) for _voice, _cap, slide in cells.values()
+                )
+            ]
+        seen_pdf: set[str] = set()
+        for folder in folders:
+            dest = out_dir / "pdf" / f"{lid}_{folder.replace('+', '-')}_{kind}.pdf"
+            key = dest.as_posix()
+            if key not in seen_pdf:
+                seen_pdf.add(key)
+                expected.append(("pdf", dest))
+    if not slides_only and not caption_preview:
+        expected.append(("manifest", out_dir / BUILD_MANIFEST_NAME))
+        if lesson_has_animated(lesson):
+            expected.append(("silent_movie", out_dir / "anim"))
+    return expected
+
+
+def missing_required_sidecars(
+    lesson: dict,
+    out_dir: Path,
+    cells: dict,
+    *,
+    slides_only: bool = False,
+    caption_preview: bool = False,
+    write_pdfs: bool = True,
+) -> list[str]:
+    """Return human-readable problems for missing or empty required sidecars."""
+    problems: list[str] = []
+    for kind, path in expected_lesson_sidecars(
+        lesson,
+        out_dir,
+        cells,
+        slides_only=slides_only,
+        caption_preview=caption_preview,
+        write_pdfs=write_pdfs,
+    ):
+        if kind == "silent_movie":
+            movies = [
+                movie
+                for movie in Path(path).rglob("*.mp4")
+                if movie.is_file() and movie.stat().st_size > 0
+            ] if Path(path).is_dir() else []
+            if not movies:
+                problems.append("silent_movie: missing animated cache movies")
+            continue
+        if not path.is_file():
+            problems.append(f"{kind}: missing {path.name}")
+        elif path.stat().st_size <= 0:
+            problems.append(f"{kind}: empty {path.name}")
+    return problems
+
+
+def verify_required_sidecars(
+    lesson: dict,
+    out_dir: Path,
+    cells: dict,
+    *,
+    slides_only: bool = False,
+    caption_preview: bool = False,
+    write_pdfs: bool = True,
+) -> None:
+    problems = missing_required_sidecars(
+        lesson,
+        out_dir,
+        cells,
+        slides_only=slides_only,
+        caption_preview=caption_preview,
+        write_pdfs=write_pdfs,
+    )
+    if problems:
+        raise RuntimeError("strict-sidecars: " + "; ".join(problems))
+
+
+def _record_build_manifest_sidecar(report: BuildReport, out_dir: Path) -> None:
+    manifest = Path(out_dir) / BUILD_MANIFEST_NAME
+    if not manifest.is_file():
+        return
+    relative = report._root_relative(manifest, f"{Path(out_dir).name}/{BUILD_MANIFEST_NAME}")
+    entry = {"kind": "manifest", "path": relative}
+    sidecars = report.item.setdefault("sidecars", [])
+    artifacts = report.item.setdefault("artifacts", [])
+    if entry not in sidecars:
+        sidecars.append(dict(entry))
+    if entry not in artifacts:
+        artifacts.append(dict(entry))
+
+
+def _loudness_from_pad(wav: Path) -> dict[str, Any] | None:
+    saved = _read_pad_source_mark(wav)
+    if not saved:
+        return None
+    payload: dict[str, Any] = {}
+    for key in (
+        "loudness_gain_db",
+        "loudness_limited",
+        "loudness_skipped",
+        "target_lufs",
+        "true_peak_dbtp",
+        "loudness_enabled",
+    ):
+        if key in saved:
+            payload[key] = saved[key]
+    return payload or None
+
+
+def _tts_outcome_for(lang: str, beat_id: str, audio: Path) -> Any:
+    target = Path(audio)
+    for outcome in last_tts_outcomes():
+        if outcome.language != lang or outcome.beat_id != str(beat_id):
+            continue
+        try:
+            if Path(outcome.path).resolve() == target.resolve():
+                return outcome
+        except OSError:
+            if Path(outcome.path) == target:
+                return outcome
+    return None
+
+
+def record_lesson_build_diagnostics(
+    report: BuildReport | None,
+    *,
+    lesson: dict,
+    out_dir: Path,
+    cells: dict,
+    slides_only: bool = False,
+    caption_preview: bool = False,
+    tts: bool = True,
+) -> None:
+    """Fill schema v2 sidecar, beat, and loudness slots without extra TTS."""
+    if report is None or not report.active:
+        return
+    try:
+        report.record_sidecars(out_dir)
+        _record_build_manifest_sidecar(report, out_dir)
+    except Exception as exc:  # noqa: BLE001
+        report.warn(f"sidecar listing skipped: {exc}")
+    beats = lesson.get("beats") if isinstance(lesson, dict) else None
+    if not isinstance(beats, list):
+        return
+    skip_reason = "caption-preview" if caption_preview else "slides-only" if slides_only else ""
+    if skip_reason:
+        for beat in beats:
+            if isinstance(beat, dict) and beat.get("id"):
+                report.record_beat_status(
+                    str(beat["id"]),
+                    "skipped",
+                    diagnostics={"reason": skip_reason},
+                )
+        return
+    langs = list(dict.fromkeys(
+        voice for voice, _captions, _slides in cells.values()
+    )) if cells else []
+    audio_root = Path(out_dir) / "audio"
+    backend = tts_backend() if tts else "local"
+    narration = report.item.get("narration")
+    if isinstance(narration, dict) and narration.get("backend"):
+        backend = str(narration["backend"])
+    for lang in langs:
+        for beat in beats:
+            if not isinstance(beat, dict) or not beat.get("id"):
+                continue
+            beat_id = str(beat["id"])
+            mp3 = audio_root / lang / f"{beat_id}.mp3"
+            wav = audio_root / "padded" / lang / f"{beat_id}.wav"
+            diagnostics: dict[str, Any] = {}
+            sidecar_status = None
+            loudness = None
+            error = None
+            status = "ok"
+            outcome = _tts_outcome_for(lang, beat_id, mp3)
+            if outcome is not None:
+                sidecar_status = outcome.sidecar_status
+                backend = outcome.backend or backend
+                diagnostics["cache_hit"] = bool(outcome.cache_hit)
+                if outcome.warning:
+                    diagnostics["warning"] = outcome.warning
+            elif mp3.is_file():
+                try:
+                    sidecar_status = check_sidecar_status(mp3, cache_hit=True, language=lang)
+                except Exception as exc:  # noqa: BLE001
+                    sidecar_status = "unreadable"
+                    diagnostics["sidecar_error"] = str(exc)
+            else:
+                status = "failed"
+                error = f"missing audio {lang}/{beat_id}.mp3"
+            if wav.is_file():
+                try:
+                    silence = measure_wav_silence(wav)
+                    diagnostics["silence"] = {
+                        key: (None if isinstance(value, float) and not _finite_float(value) else value)
+                        for key, value in silence.as_dict().items()
+                    }
+                except Exception as exc:  # noqa: BLE001
+                    diagnostics["silence_error"] = str(exc)
+                loudness = _loudness_from_pad(wav)
+            report.record_beat_status(
+                beat_id,
+                status,
+                lang=lang,
+                error=error,
+                tts_backend=backend,
+                tts_sidecar=sidecar_status,
+                loudness=loudness,
+                diagnostics=diagnostics,
+            )
+
+
+def record_collection_sidecars(report: BuildReport | None, source: Path, root: Path) -> None:
+    """Record module/minicourse sidecars on the active collection item."""
+    if report is None or not report.active:
+        return
+    try:
+        data = load_lesson(source)
+    except Exception:
+        return
+    lid = str(data.get("id") or source.stem)
+    if is_module(source):
+        out_dir = lesson_out_dir(lid, module=True, root=root)
+    else:
+        out_dir = lesson_out_dir(lid, module=False, root=root)
+    if out_dir.is_dir():
+        try:
+            report.record_sidecars(out_dir)
+            _record_build_manifest_sidecar(report, out_dir)
+        except Exception as exc:  # noqa: BLE001
+            report.warn(f"sidecar listing skipped: {exc}")
+
+
+def discover_batch_paths(*, lessons: bool, collections: bool) -> list[Path]:
+    """Lesson YAMLs and, when requested, module and minicourse collections."""
+    paths: list[Path] = []
+    seen: set[Path] = set()
+    groups: list[list[Path]] = []
+    if lessons:
+        groups.append(list(catalog.iter_lesson_paths()))
+    if collections:
+        groups.append(list(catalog.iter_module_paths()))
+        groups.append(list(catalog.iter_minicourse_paths()))
+    for group in groups:
+        for path in group:
+            resolved = Path(path)
+            if resolved in seen:
+                continue
+            seen.add(resolved)
+            paths.append(resolved)
+    return paths
+
+
+def resolve_resume_source(name: str, search: list[Path] | None = None) -> Path | None:
+    """Map a report ``source`` filename back to a lesson, module, or minicourse YAML."""
+    raw = str(name).strip()
+    if not raw:
+        return None
+    candidate = Path(raw)
+    if candidate.is_file():
+        return candidate
+    filename = candidate.name
+    if search:
+        for path in search:
+            if path.name == filename or path.name == raw:
+                return path
+    found = lesson_path(filename)
+    if found is not None:
+        return found
+    for folder in (MODULES, MINICOURSES, LESSONS):
+        path = folder / filename
+        if path.is_file():
+            return path
+    return None
+
+
+def write_merged_resume_report(report_path: Path, prior: dict[str, Any], rerun: dict[str, Any]) -> dict[str, Any]:
+    merged = merge_resumed_report(prior, rerun)
+    if "elapsed_s" in rerun:
+        merged["elapsed_s"] = rerun["elapsed_s"]
+    _atomic_write_text(report_path, json.dumps(merged, ensure_ascii=False, indent=2) + "\n")
+    return merged
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("lesson", type=Path, nargs="?", help="Lesson YAML, or omit with --all.")
@@ -2333,6 +2725,33 @@ def main() -> None:
         help="Build every YAML in lessons/ with the same flags.",
     )
     p.add_argument(
+        "--include-modules",
+        action="store_true",
+        help="With --all, also build modules/*.yaml and minicourses/*.yaml.",
+    )
+    p.add_argument(
+        "--all-modules",
+        action="store_true",
+        help="Build every module and minicourse YAML with the same flags.",
+    )
+    p.add_argument(
+        "--resume",
+        type=Path,
+        default=None,
+        metavar="REPORT",
+        help="Resume a prior build report and rebuild only failed or incomplete lessons.",
+    )
+    p.add_argument(
+        "--only-failed",
+        action="store_true",
+        help="With --resume, rebuild only failed or incomplete lessons from that report.",
+    )
+    p.add_argument(
+        "--strict-sidecars",
+        action="store_true",
+        help="Fail a lesson when an expected sidecar is missing or empty.",
+    )
+    p.add_argument(
         "--theme",
         default="cuhk-navy",
         help="Palette in themes/<name>.yaml (preview with --slides-only).",
@@ -2384,6 +2803,8 @@ def main() -> None:
         os.environ["VF_STRICT_HOLD"] = "1"
     if args.strict_captions:
         os.environ["VF_STRICT_CAPTIONS"] = "1"
+    if args.strict_sidecars:
+        os.environ["VF_STRICT_SIDECARS"] = "1"
     if args.pad_cap:
         os.environ["VF_PAD_CAP"] = args.pad_cap
     args.out = resolve_out_root(args.out)
@@ -2421,24 +2842,73 @@ def main() -> None:
         pack_speeds=pack_speeds,
         pack_nocap=pack_nocap,
         strict_captions=bool(args.strict_captions),
+        strict_sidecars=bool(args.strict_sidecars),
     )
-    if args.all:
-        from catalog import LESSONS, iter_lesson_paths
-
-        paths = iter_lesson_paths()
+    if args.only_failed and args.resume is None:
+        p.error("--only-failed requires --resume")
+    if args.include_modules and not (args.all or args.all_modules or args.resume is not None):
+        p.error("--include-modules requires --all, --all-modules, or --resume")
+    prior_report: dict | None = None
+    resume_search: list[Path] = []
+    if args.all_modules:
+        paths = discover_batch_paths(lessons=False, collections=True)
+        if not paths:
+            raise SystemExit(f"No YAML files in {MODULES} or {MINICOURSES}")
+        resume_search = list(paths)
+    elif args.all:
+        paths = discover_batch_paths(lessons=True, collections=bool(args.include_modules))
         if not paths:
             raise SystemExit(f"No YAML files in {LESSONS}")
+        resume_search = list(paths)
     elif args.lesson is not None:
         paths = [args.lesson]
+        resume_search = [args.lesson]
+    elif args.resume is not None:
+        paths = []
+        resume_search = discover_batch_paths(lessons=True, collections=True)
     else:
         p.error("Pass a lesson YAML or use --all")
+
+    if args.resume is not None:
+        resume_path = Path(args.resume)
+        if not resume_path.is_file():
+            rooted = Path(args.out) / resume_path
+            if rooted.is_file():
+                resume_path = rooted
+        if not resume_path.is_file():
+            raise SystemExit(f"Resume report not found: {args.resume}")
+        prior_report = load_report(resume_path)
+        failed_names = failed_lesson_paths(prior_report)
+        if not failed_names:
+            print("resume: no failed lessons remain")
+            return
+        resolved: list[Path] = []
+        missing: list[str] = []
+        allowed = {path.name for path in paths} if (args.all or args.all_modules) else None
+        for name in failed_names:
+            if allowed is not None and Path(name).name not in allowed and name not in allowed:
+                continue
+            found = resolve_resume_source(name, resume_search or paths)
+            if found is None:
+                missing.append(name)
+                continue
+            if found not in resolved:
+                resolved.append(found)
+        if missing:
+            raise SystemExit("resume: could not resolve failed lesson(s): " + ", ".join(missing))
+        if not resolved:
+            print("resume: no failed lessons remain")
+            return
+        paths = resolved
+        print("resume:", ", ".join(path.name for path in paths))
 
     mode = ("preflight" if args.preflight else "caption_preview" if args.caption_preview
             else "slides" if args.slides_only else "video")
     settings = {**opts, "pad_cap": pad_cap()}
     report = BuildReport(args.out, mode, settings)
-    lesson_jobs = _lesson_workers() if args.all else 1
-    if args.all:
+    batch = bool(args.all or args.all_modules or (args.resume is not None and len(paths) > 1))
+    lesson_jobs = _lesson_workers() if batch else 1
+    if batch:
         print("lesson-jobs", lesson_jobs)
 
     def _runner_for(path: Path) -> tuple[Callable[..., Any], dict]:
@@ -2446,11 +2916,29 @@ def main() -> None:
             return preflight, {**opts, "fit_check": bool(args.fit_check)}
         if is_minicourse(path):
             # modules.py does not take strict_captions; VF_STRICT_CAPTIONS covers nested builds.
-            module_opts = {k: v for k, v in opts.items() if k != "strict_captions"}
-            return build_minicourse, module_opts
+            module_opts = {
+                k: v for k, v in opts.items()
+                if k not in {"strict_captions", "strict_sidecars"}
+            }
+
+            def _run_minicourse(source: Path, root: Path, *, report: BuildReport, **kwargs: Any) -> Any:
+                result = build_minicourse(source, root, report=report, **kwargs)
+                record_collection_sidecars(report, source, root)
+                return result
+
+            return _run_minicourse, module_opts
         if is_module(path):
-            module_opts = {k: v for k, v in opts.items() if k != "strict_captions"}
-            return build_module, module_opts
+            module_opts = {
+                k: v for k, v in opts.items()
+                if k not in {"strict_captions", "strict_sidecars"}
+            }
+
+            def _run_module(source: Path, root: Path, *, report: BuildReport, **kwargs: Any) -> Any:
+                result = build_module(source, root, report=report, **kwargs)
+                record_collection_sidecars(report, source, root)
+                return result
+
+            return _run_module, module_opts
         return build, opts
 
     def _lesson_out_for(path: Path) -> Path:
@@ -2477,7 +2965,7 @@ def main() -> None:
         return dest
 
     def _run_one_lesson(path: Path) -> tuple[str, BuildReport, str | None]:
-        if args.all:
+        if batch:
             print(f"\n######## {path.name} ########")
         local = BuildReport(args.out, mode, settings)
         runner, run_opts = _runner_for(path)
@@ -2516,10 +3004,14 @@ def main() -> None:
             sys.stdout, sys.stderr = previous_stdout, previous_stderr
             _PARALLEL_LESSONS_ENABLED = False
     report_path = report.write(failures)
+    if prior_report is not None:
+        merged = write_merged_resume_report(report_path, prior_report, load_report(report_path))
+        failures = list(merged.get("failed_sources") or [])
+        print("resume-report:", json.dumps(report_path.relative_to(args.out).as_posix()), flush=True)
     print("build-report:", json.dumps(report_path.relative_to(args.out).as_posix()), flush=True)
     if failures:
         raise SystemExit(f"{len(failures)} lesson build(s) failed: {', '.join(failures)}")
-    if args.all:
+    if args.all or args.all_modules:
         print(f"batch: finished {len(paths)} lessons")
 
 

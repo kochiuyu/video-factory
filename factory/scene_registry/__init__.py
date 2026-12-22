@@ -79,6 +79,7 @@ _REGISTER = {name: _NS[name] for name in (
     "RowMatch",
     "PlaceSum",
     "ColumnCalc",
+    "ColumnMul",
     "EqualGroups",
     "ShareGroups",
     "ShapeLine",
@@ -115,6 +116,7 @@ for _name in (
     "RowMatch",
     "PlaceSum",
     "ColumnCalc",
+    "ColumnMul",
     "EqualGroups",
     "ShareGroups",
     "ShapeLine",
@@ -160,6 +162,7 @@ globals()["scene_problems"] = api.scene_problems
 # objects, REGISTRY / SCENES order, keys, and labels stay unchanged.
 CoinRow = scenes_measure.CoinRow
 ColumnCalc = scenes_place.ColumnCalc
+ColumnMul = scenes_place.ColumnMul
 CountObjects = scenes_count.CountObjects
 DEFAULT_TRACK_CUES = scenes_lesson.DEFAULT_TRACK_CUES
 DayTime = scenes_measure.DayTime
@@ -387,6 +390,7 @@ _unit_word = scenes_measure._unit_word
 _zero_problems = scenes_groups._zero_problems
 chain_plan = scenes_place.chain_plan
 column_calc_plan = scenes_place.column_calc_plan
+column_mul_plan = scenes_place.column_mul_plan
 column_hop_script = scenes_place.column_hop_script
 count_event = scenes_groups.count_event
 count_marks = scenes_groups.count_marks
@@ -425,6 +429,7 @@ zh_ordinal = core.zh_ordinal
 __all__ = [
     "CoinRow",
     "ColumnCalc",
+    "ColumnMul",
     "CountObjects",
     "DEFAULT_TRACK_CUES",
     "DayTime",
@@ -652,6 +657,7 @@ __all__ = [
     "_zero_problems",
     "chain_plan",
     "column_calc_plan",
+    "column_mul_plan",
     "column_hop_script",
     "count_event",
     "count_marks",

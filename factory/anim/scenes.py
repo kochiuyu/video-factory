@@ -29,6 +29,7 @@ def _scene_types() -> dict:
         "row_match": scenes_place.RowMatch,
         "place_sum": scenes_place.PlaceSum,
         "column_calc": scenes_place.ColumnCalc,
+        "column_mul": scenes_place.ColumnMul,
         "equal_groups": scenes_groups.EqualGroups,
         "share_groups": scenes_groups.ShareGroups,
         "shape_line": scenes_shapes.ShapeLine,

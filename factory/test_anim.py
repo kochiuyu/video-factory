@@ -17,6 +17,7 @@ from scene_registry import (
     takeaway_cue_picture,
     column_calc_plan,
     column_hop_script,
+    column_mul_plan,
     chain_plan,
     scene_spec,
     equal_groups_counts,
@@ -2893,6 +2894,107 @@ class SceneRegistryTest(unittest.TestCase):
                         fw = 8.0 * w / h
                         self.assertGreaterEqual(float(pic.get_left()[0]), -fw / 2 - 0.05)
                         self.assertLessEqual(float(pic.get_right()[0]), fw / 2 + 0.05)
+
+    def test_column_mul_split_carry_zero_and_four_digits(self):
+        """Split, written columns, a zero tens place, and a four-digit product stay readable."""
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.", "s4_en": "Four.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。", "s4_zh": "四。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。", "s4_zh_hk": "四。",
+        }
+
+        def beat(**extra):
+            row = {"visual": "animated", "scene": "column_mul"}
+            row.update(extra)
+            n = step_count(row)
+            for key, value in spoken.items():
+                if int(key[1]) <= n:
+                    row[key] = value
+            return row
+
+        self.assertEqual(column_mul_plan(32, 3)["product"], 96)
+        self.assertEqual(column_mul_plan(28, 4)["product"], 112)
+        self.assertEqual(column_mul_plan(206, 4)["places"][1]["digit"], 0)
+        self.assertEqual(column_mul_plan(364, 4)["product"], 1456)
+        self.assertEqual(scene_problems(beat(mode="column", a=32, b=3)), [])
+        self.assertIn(
+            "column_calc op must be add, sub, pair, or chain.",
+            scene_problems({
+                "visual": "animated", "scene": "column_calc", "op": "mul", "a": 32, "b": 3,
+                "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+                "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            }),
+        )
+
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render(row, w, h, lang="en"):
+            spec = scene_spec(row, lang)
+            scene = _make_scene(spec, [0.3] * step_count(row))
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene.render(preview=False)
+            return scene
+
+        def inside(scene, w, h, label):
+            fw = 8.0 * w / h
+            fh = 8.0
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            for mob in scene.mobjects:
+                self.assertGreaterEqual(float(mob.get_left()[0]), -fw / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_right()[0]), fw / 2 + 0.05, label)
+                self.assertGreaterEqual(float(mob.get_bottom()[1]), -fh / 2 - 0.05, label)
+                self.assertLessEqual(float(mob.get_top()[1]), fh / 2 + 0.05, label)
+            if getattr(scene, "vf_title", None) is not None:
+                self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1, label)
+
+        samples = [
+            ("split", beat(mode="split", a=32, b=3)),
+            ("column96", beat(mode="column", a=32, b=3)),
+            ("swap", beat(mode="swap", a=32, b=3)),
+            ("carry", beat(mode="column", a=28, b=4)),
+            ("ones", beat(mode="ones", a=37, b=4)),
+            ("zero", beat(mode="column", a=206, b=4)),
+            ("four", beat(mode="column", a=364, b=4)),
+            ("zh", beat(mode="column", a=206, b=4)),
+        ]
+        for name, row in samples:
+            lang = "zh" if name == "zh" else "en"
+            wide = render(row, 1920, 1080, lang)
+            inside(wide, 1920, 1080, name + " 16:9")
+            tall = render(row, 1080, 1920, lang)
+            inside(tall, 1080, 1920, name + " 9:16")
+            if row.get("mode") != "ones":
+                self.assertEqual(int(wide.vf_total), int(labels_for(row, lang)["product"]), name)
+            else:
+                self.assertEqual(int(wide.vf_total), int(labels_for(row, lang)["ones_tens"]), name)
+
+        carry = render(beat(mode="column", a=28, b=4), 1920, 1080)
+        self.assertEqual(carry.vf_total, 112)
+        self.assertGreaterEqual(len(carry.vf_answers), 3)
+        four = render(beat(mode="column", a=364, b=4), 1920, 1080)
+        self.assertEqual(four.vf_total, 1456)
+        self.assertEqual(len(four.vf_answers), 4)
+        zero = render(beat(mode="column", a=206, b=4), 1080, 1920)
+        self.assertEqual(zero.vf_total, 824)
+        self.assertIn(1, zero.vf_digits)
 
     def test_five_digit_polish_lines_up_compares_and_chips(self):
         """Compare icons, heading rows, Chinese places, and numeral chips."""

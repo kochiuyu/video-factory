@@ -1151,3 +1151,167 @@ class RowMatch(SceneKind):
         }
 
 
+_MUL_MODES = ("split", "column", "swap", "ones")
+_MUL_HEADERS = {
+    "en": ("O", "T", "H", "Th"),
+    "zh": ("个", "十", "百", "千"),
+    "zh_hk": ("個", "十", "百", "千"),
+}
+_MUL_TITLES = {
+    "split": {"en": "Tens and ones", "zh": "分成十和个", "zh_hk": "分成十和個"},
+    "column": {"en": "From the ones", "zh": "从个位乘起", "zh_hk": "由個位乘起"},
+    "swap": {"en": "Same product", "zh": "积相同", "zh_hk": "積相同"},
+    "ones": {"en": "Exchange the ones", "zh": "交换个位", "zh_hk": "交換個位"},
+}
+
+
+def _mul_digits(n: int) -> list[int]:
+    n = abs(int(n))
+    if n == 0:
+        return [0]
+    digits = []
+    while n:
+        digits.append(n % 10)
+        n //= 10
+    return digits
+
+
+def column_mul_plan(a: int, b: int) -> dict:
+    """Place-by-place product of ``a`` (10–999) and ``b`` (1–9). Place 0 is the ones.
+
+    Each place records the digit, the incoming carry, the raw product plus
+    that carry, the digit to write, and the carry sent on. A leftover carry
+    after the highest place of ``a`` becomes the new leading digit or digits.
+    """
+    a = int(a)
+    b = int(b)
+    digits = _mul_digits(a)
+    carry = 0
+    places = []
+    written = []
+    for place, digit in enumerate(digits):
+        incoming = carry
+        raw = digit * b + incoming
+        write = raw % 10
+        carry = raw // 10
+        places.append({
+            "place": place,
+            "digit": digit,
+            "incoming": incoming,
+            "raw": raw,
+            "write": write,
+            "carry": carry,
+        })
+        written.append(write)
+    extra = []
+    while carry:
+        extra.append(carry % 10)
+        written.append(carry % 10)
+        carry //= 10
+    product = a * b
+    width = max(len(digits), len(written), len(str(product)))
+    tens = (a // 10 % 10) * 10 if a >= 10 else 0
+    ones = a % 10
+    hundreds = (a // 100) * 100 if a >= 100 else 0
+    ones_raw = ones * b
+    return {
+        "a": a,
+        "b": b,
+        "product": product,
+        "width": width,
+        "places": places,
+        "extra": extra,
+        "written": written,
+        "tens": tens,
+        "ones": ones,
+        "hundreds": hundreds,
+        "tens_product": tens * b,
+        "ones_product": ones_raw,
+        "hundreds_product": hundreds * b,
+        "ones_tens": ones_raw // 10,
+        "ones_keep": ones_raw % 10,
+        "swap_a": b,
+        "swap_b": a,
+    }
+
+
+class ColumnMul(SceneKind):
+    """Opt-in column multiplication. ``column_calc`` stays add, subtract, pair, and chain.
+
+    ``a`` is 10 to 999. ``b`` is 1 to 9. ``mode`` is ``split``, ``column``,
+    ``swap``, or ``ones``. ``split`` shows ``a`` as tens and ones, then the
+    two place products and their sum. ``column`` writes the product from the
+    ones, carrying when a place is 10 or more, including a zero tens digit
+    and a four-digit product. ``swap`` shows ``a × b`` and ``b × a``.
+    ``ones`` multiplies only the ones digit and names the tens exchanged.
+    Spoken lines are three for ``split``, ``swap``, and ``ones``. ``column``
+    is the setup plus one line per place of ``a``.
+    """
+
+    name = "column_mul"
+    steps = 3
+
+    def step_count(self, beat: dict) -> int:
+        mode = str((beat or {}).get("mode") or "").strip()
+        if mode == "column":
+            a = _as_int((beat or {}).get("a"))
+            if a is not None and 10 <= a <= 999:
+                return 1 + len(str(a))
+            return 3
+        return 3
+
+    def problems(self, beat: dict) -> list[str]:
+        found: list[str] = []
+        mode = str(beat.get("mode") or "").strip()
+        a = _as_int(beat.get("a"))
+        b = _as_int(beat.get("b"))
+        if mode not in _MUL_MODES:
+            found.append("column_mul mode must be split, column, swap, or ones.")
+        if a is None or not 10 <= a <= 999:
+            found.append("column_mul needs a from 10 to 999.")
+        if b is None or not 1 <= b <= 9:
+            found.append("column_mul needs b from 1 to 9.")
+        if mode == "split" and a is not None and a > 99:
+            found.append("column_mul split is for a two-digit number.")
+        if mode == "ones" and a is not None and not 10 <= a <= 99:
+            found.append("column_mul ones is for a two-digit number.")
+        return found
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        mode = str(beat.get("mode") or "column").strip()
+        if mode not in _MUL_MODES:
+            mode = "column"
+        title = _MUL_TITLES[mode].get(code, _MUL_TITLES[mode]["en"])
+        a = _as_int(beat.get("a")) or 0
+        b = _as_int(beat.get("b")) or 0
+        out = {
+            "title": title,
+            "mode": mode,
+            "a": a,
+            "b": b,
+            "product": 0,
+            "headers": [],
+            "width": 0,
+            "places": [],
+            "extra": [],
+        }
+        if self.problems(dict(beat, mode=mode, a=a, b=b)):
+            return out
+        plan = column_mul_plan(a, b)
+        width = int(plan["width"])
+        names = _MUL_HEADERS.get(code, _MUL_HEADERS["en"])
+        out.update(plan)
+        out["title"] = title
+        out["mode"] = mode
+        out["headers"] = [names[place] for place in range(width - 1, -1, -1)]
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        return {
+            "mode": str(beat.get("mode") or "").strip(),
+            "a": int(beat.get("a")),
+            "b": int(beat.get("b")),
+        }
+
+

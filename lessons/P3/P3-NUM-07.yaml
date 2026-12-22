@@ -1,0 +1,152 @@
+# P3-NUM-07. Mirrors MathQuiz path multiply / lesson p3-carryproduct.
+# Official titles: "Exchange while multiplying" / "乘法中的进位交换" / "乘法中的進位交換".
+# 28 × 4: 4 × 8 ones = 32 ones, exchange 3 tens, product 112.
+# Together: 26 × 3 = 78; in 37 × 4, the tens exchanged from the ones product are 2.
+# https://github.com/kochiuyu/mathquiz p3-multiply-data.js (id p3-carryproduct, branch master).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-07
+title_en: Exchange while multiplying
+title_zh: 乘法中的进位交换
+title_zh_hk: 乘法中的進位交換
+duration_target_s: 92
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Exchange while multiplying
+  title_zh: 乘法中的进位交换
+  title_zh_hk: 乘法中的進位交換
+  s1_en: What is 28 times 4?
+  s1_zh: 28乘4是多少？
+  s1_zh_hk: 28乘4係幾多呀？
+
+- id: twenty-eight
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 28
+  b: 4
+  seconds: 16
+  s1_en: 28 times 4. Start with the ones.
+  s1_zh: 28乘4。从个位开始。
+  s1_zh_hk: 28乘4。由個位開始。
+  s2_en: 4 times 8 ones is 32 ones. Write 2. Carry 3 tens.
+  s2_zh: 4乘8个一是32个一。写2。进3个十。
+  s2_zh_hk: 4乘8個一係32個一。寫2。進3個十。
+  s3_en: 4 times 2 tens, plus 3 tens, is 11 tens. Write 1 ten and 1 hundred. The product is 112.
+  s3_zh: 4乘2个十，再加3个十，是11个十。写1个十和1个百。积是112。
+  s3_zh_hk: 4乘2個十，再加3個十，係11個十。寫1個十同1個百。積係112。
+
+- id: carry-means-tens
+  visual: animated
+  scene: column_mul
+  mode: ones
+  a: 28
+  b: 4
+  seconds: 14
+  s1_en: Look at the ones of 28 times 4.
+  s1_zh: 看28乘4的个位。
+  s1_zh_hk: 睇28乘4嘅個位。
+  s2_en: 8 times 4 is 32 ones.
+  s2_zh: 8乘4是32个一。
+  s2_zh_hk: 8乘4係32個一。
+  s3_en: Exchange 30 ones for 3 tens. The carried 3 means 3 tens, not 3 ones.
+  s3_zh: 把30个一换成3个十。进位的3表示3个十，不是3个一。
+  s3_zh_hk: 將30個一換成3個十。進位嘅3表示3個十，唔係3個一。
+
+- id: twenty-six
+  visual: animated
+  scene: column_mul
+  mode: column
+  a: 26
+  b: 3
+  seconds: 14
+  s1_en: What is 26 times 3?
+  s1_zh: 26乘3是多少？
+  s1_zh_hk: 26乘3係幾多呀？
+  s2_en: 3 times 6 ones is 18 ones. Write 8. Carry 1 ten.
+  s2_zh: 3乘6个一是18个一。写8。进1个十。
+  s2_zh_hk: 3乘6個一係18個一。寫8。進1個十。
+  s3_en: 3 times 2 tens, plus 1 ten, is 7 tens. 26 times 3 is 78.
+  s3_zh: 3乘2个十，再加1个十，是7个十。26乘3是78。
+  s3_zh_hk: 3乘2個十，再加1個十，係7個十。26乘3係78。
+
+- id: thirty-seven
+  visual: animated
+  scene: column_mul
+  mode: ones
+  a: 37
+  b: 4
+  seconds: 14
+  s1_en: In 37 times 4, how many tens come from the ones product?
+  s1_zh: 37乘4中，个位的积可以换出多少个十？
+  s1_zh_hk: 37乘4入面，個位嘅積可以換出幾多個十呀？
+  s2_en: 7 times 4 is 28 ones.
+  s2_zh: 7乘4是28个一。
+  s2_zh_hk: 7乘4係28個一。
+  s3_en: Exchange 2 tens and keep 8 ones. The answer is 2.
+  s3_zh: 换成2个十，留下8个一。答案是2。
+  s3_zh_hk: 換成2個十，留低8個一。答案係2。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Exchange the ones
+  title_zh: 交换个位
+  title_zh_hk: 交換個位
+  step1_en: Multiply the ones first
+  step1_zh: 先乘个位
+  step1_zh_hk: 先乘個位
+  step2_en: Exchange tens from that product
+  step2_zh: 把积里的十换出来
+  step2_zh_hk: 將積入面嘅十換出嚟
+  step3_en: Add the carried tens
+  step3_zh: 再加上进位的十
+  step3_zh_hk: 再加埋進位嘅十
+  s1_en: Multiply the ones first.
+  s1_zh: 先乘个位。
+  s1_zh_hk: 先乘個位。
+  s2_en: Exchange any tens from that product.
+  s2_zh: 把这个积里的十换出来。
+  s2_zh_hk: 將呢個積入面嘅十換出嚟。
+  s3_en: Then multiply the tens and add the carried tens.
+  s3_zh: 再乘十位，加上进位的十。
+  s3_zh_hk: 再乘十位，加埋進位嘅十。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Exchange while multiplying
+  title_zh: 乘法中的进位交换
+  title_zh_hk: 乘法中的進位交換
+  cues:
+  - kind: tiles
+    values: [28, 4, 112]
+  - kind: tiles
+    values: [32, 2, 3]
+  - kind: tiles
+    values: [26, 3, 78]
+  - kind: tiles
+    values: [37, 4, 2]
+  s1_en: 28 times 4 is 112.
+  s1_zh: 28乘4是112。
+  s1_zh_hk: 28乘4係112。
+  s2_en: 4 times 8 ones is 32 ones. Write 2 and carry 3 tens.
+  s2_zh: 4乘8个一是32个一。写2，进3个十。
+  s2_zh_hk: 4乘8個一係32個一。寫2，進3個十。
+  s3_en: 26 times 3 is 78.
+  s3_zh: 26乘3是78。
+  s3_zh_hk: 26乘3係78。
+  s4_en: In 37 times 4, the ones product exchanges 2 tens.
+  s4_zh: 37乘4中，个位的积换出2个十。
+  s4_zh_hk: 37乘4入面，個位嘅積換出2個十。

@@ -22,6 +22,7 @@ from slides import (
     frame_spec_for_lesson,
     lesson_stamp,
     render_lesson_slides,
+    stamp_cache_reusable,
     stamp_matches,
     write_stamp,
     write_stage_slides,
@@ -212,7 +213,11 @@ def render_caption_previews(
         pack = sorted(p for p in slide_dir.glob("*.png")) if slide_dir.is_dir() else []
         need = lesson_stamp(lesson, theme, code, second, stage_cards)
         try:
-            if not pack or not stamp_matches(slide_dir, need):
+            # Base stills must all be present. write_stage_slides restores any
+            # missing staged _sN.png after this unstaged completeness check.
+            if not stamp_cache_reusable(
+                slide_dir, need, lesson, stage_cards=False, durations=durations,
+            ):
                 pack = render_lesson_slides(
                     lesson, slide_dir, label_lang=code, theme=theme, second_lang=second
                 )

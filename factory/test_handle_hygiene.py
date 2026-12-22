@@ -169,6 +169,39 @@ class ProbeTimeoutTests(unittest.TestCase):
         self.assertIn("ffmpeg timed out after 9s", str(raised.exception))
         self.assertEqual(run.call_args.kwargs.get("timeout"), 9)
 
+    def test_check_call_reads_env_timeout_when_omitted(self) -> None:
+        timeout = subprocess.TimeoutExpired(cmd=["ffmpeg"], timeout=9)
+        with patch.dict(os.environ, {"VF_FFMPEG_TIMEOUT": "9"}), patch.object(
+            ff, "ffmpeg_exe", return_value="ffmpeg",
+        ), patch.object(ff.subprocess, "run", side_effect=timeout) as run:
+            with self.assertRaises(RuntimeError) as raised:
+                ff.check_call(["-y", "-i", "clip.mp3", "out.mp3"])
+        self.assertIn("ffmpeg timed out after 9s", str(raised.exception))
+        self.assertEqual(run.call_args.kwargs.get("timeout"), 9)
+
+    def test_check_call_explicit_timeout_overrides_env(self) -> None:
+        timeout = subprocess.TimeoutExpired(cmd=["ffmpeg"], timeout=7)
+        with patch.dict(os.environ, {"VF_FFMPEG_TIMEOUT": "9"}), patch.object(
+            ff, "ffmpeg_exe", return_value="ffmpeg",
+        ), patch.object(ff.subprocess, "run", side_effect=timeout) as run:
+            with self.assertRaises(RuntimeError) as raised:
+                ff.check_call(["-y", "-i", "clip.mp3", "out.mp3"], timeout=7)
+        self.assertIn("ffmpeg timed out after 7s", str(raised.exception))
+        self.assertEqual(run.call_args.kwargs.get("timeout"), 7)
+
+    def test_check_call_falls_back_when_env_timeout_is_invalid(self) -> None:
+        timeout = subprocess.TimeoutExpired(cmd=["ffmpeg"], timeout=180)
+        for raw in ("nope", "0", "-3", ""):
+            with self.subTest(raw=raw), patch.dict(
+                os.environ, {"VF_FFMPEG_TIMEOUT": raw},
+            ), patch.object(ff, "ffmpeg_exe", return_value="ffmpeg"), patch.object(
+                ff.subprocess, "run", side_effect=timeout,
+            ) as run:
+                with self.assertRaises(RuntimeError) as raised:
+                    ff.check_call(["-y", "-i", "clip.mp3", "out.mp3"])
+                self.assertIn("ffmpeg timed out after 180s", str(raised.exception))
+                self.assertEqual(run.call_args.kwargs.get("timeout"), 180)
+
     def test_audio_ok_returns_false_for_probe_errors_and_keeps_interrupts(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "clip.mp3"

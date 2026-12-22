@@ -3299,8 +3299,13 @@ class SceneRegistryTest(unittest.TestCase):
                 result = original_play(*args, **kwargs)
                 if written.get("last"):
                     written["plays"] += 1
-                    if written["plays"] == 2:
+                    if written["plays"] == 1:
                         written["ready"] = ready_digits(scene)
+                        fact = getattr(scene, "vf_fact", None)
+                        written["fact"] = fact is None or float(fact.get_fill_opacity()) > 0.8
+                        rem_row = getattr(scene, "vf_rem_row", None)
+                        written["rem_row"] = rem_row is None or float(rem_row.get_fill_opacity()) > 0.8
+                        written["box"] = float(scene.vf_quot_box.get_stroke_opacity())
                 return result
 
             scene.spend_each = watch_spend
@@ -3317,6 +3322,9 @@ class SceneRegistryTest(unittest.TestCase):
             }):
                 scene.render(preview=False)
             self.assertTrue(written.get("ready"), (a, b))
+            self.assertTrue(written.get("fact"), (a, b))
+            self.assertTrue(written.get("rem_row"), (a, b))
+            self.assertGreater(written.get("box", 0), 0.8, (a, b))
             for digit in scene.vf_answers.values():
                 self.assertGreater(float(digit.get_fill_opacity()), 0.8, (a, b))
             self.assertGreater(float(scene.vf_remainder.get_fill_opacity()), 0.8, (a, b))

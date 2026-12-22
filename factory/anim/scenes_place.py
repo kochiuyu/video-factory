@@ -4187,22 +4187,28 @@ class ColumnDiv(ColumnCalc):
             finishing = place == last_place
             moves = []
 
-            def highlight(box=box, prev=prev, finishing=finishing, done=quot_box):
-                if finishing:
-                    if prev is not None:
-                        prev.set_stroke(opacity=0)
-                    box.set_stroke(opacity=0)
-                    done.set_stroke(opacity=1)
-                    return done.animate.set_stroke(opacity=1)
+            def highlight(box=box, prev=prev):
                 anims = [box.animate.set_stroke(opacity=1)]
                 if prev is not None:
                     anims.append(prev.animate.set_stroke(opacity=0))
                 return AnimationGroup(*anims)
 
-            moves.append(highlight)
             if finishing:
-                def write_finished(answer=answer, rem=rem_row, fact=fact, note=note):
+                # The finished-quotient sentence can start early in this step.
+                # Write the gold box, the last quotient digit, the remainder,
+                # the note, and the fact in the first move, then hold. Four
+                # equal moves put that write inside the first 25% of the step,
+                # before the caption names the finished quotient.
+                def highlight_and_write_finished(
+                    box=box, prev=prev, done=quot_box, answer=answer,
+                    rem=rem_row, fact=fact, note=note,
+                ):
+                    if prev is not None:
+                        prev.set_stroke(opacity=0)
+                    box.set_stroke(opacity=0)
+                    done.set_stroke(opacity=1)
                     anims = [
+                        done.animate.set_stroke(opacity=1),
                         answer.animate.set_opacity(1),
                         rem.animate.set_opacity(1),
                         fact.animate.set_opacity(1),
@@ -4214,10 +4220,13 @@ class ColumnDiv(ColumnCalc):
                 def hold_finished(done=quot_box):
                     return done.animate.set_stroke(opacity=1)
 
-                moves.append(write_finished)
+                moves.append(highlight_and_write_finished)
+                moves.append(hold_finished)
                 moves.append(hold_finished)
                 moves.append(hold_finished)
             else:
+                moves.append(highlight)
+
                 def write(answer=answer, note=note):
                     anims = [answer.animate.set_opacity(1)]
                     if note is not None:

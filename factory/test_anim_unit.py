@@ -359,6 +359,15 @@ class AnimatedTimingTest(unittest.TestCase):
             cache_key(spec, [1, 1, 1], "en", (1920, 1080), "0.19.2"),
             base,
         )
+        div = {"scene": "column_div", "mode": "column", "a": 156, "b": 3, "lang": "en"}
+        self.assertNotEqual(
+            cache_key(div, [1, 1, 1], "en", (1920, 1080), "0.19.2"),
+            cache_key(dict(div, a=72), [1, 1, 1], "en", (1920, 1080), "0.19.2"),
+        )
+        self.assertEqual(
+            cache_key(column, [1, 1, 1], "en", (1920, 1080), "0.19.2"),
+            column_key,
+        )
 
     def test_takeaway_breaks_only_at_punctuation_or_spaces(self):
         from anim import takeaway_pieces
@@ -1776,6 +1785,10 @@ class SceneRegistryTest(unittest.TestCase):
              for item in share_lesson["beats"] if item.get("scene") == "column_div"],
             [("share", 68, 2), ("column", 68, 2), ("column", 84, 2), ("column", 96, 3)],
         )
+        hands_on = next(item for item in share_lesson["beats"] if item["id"] == "hands-on")
+        self.assertEqual(hands_on["step1_zh_hk"], "用十同一擺出68")
+        self.assertEqual(hands_on["s1_zh_hk"], "用十同一擺出68。")
+        self.assertNotIn("一般", hands_on["step1_zh_hk"] + hands_on["s1_zh_hk"])
         exchange_lesson = load_lesson(P3 / "P3-NUM-13.yaml")
         self.assertEqual(
             [(item.get("mode"), item.get("a"), item.get("b"))
@@ -1793,6 +1806,11 @@ class SceneRegistryTest(unittest.TestCase):
                 ("column", 79, 3, None, None),
                 ("column", 326, 4, None, None),
             ],
+        )
+        rem_takeaway = next(item for item in rem_lesson["beats"] if item["id"] == "takeaway")
+        self.assertEqual(
+            takeaway_cue_picture(rem_takeaway["cues"][-1]),
+            ("tiles", (79, 26, 1, 326, 81, 2), "split"),
         )
 
     def test_count_objects_validation_and_timing(self):

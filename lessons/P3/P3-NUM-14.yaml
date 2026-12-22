@@ -156,7 +156,7 @@ beats:
   - kind: tiles
     values: [41, 11]
   - kind: tiles
-    values: [79, 3, 26, 1, 326, 4]
+    values: [79, 26, 1, 326, 81, 2]
     split: true
   s1_en: 257 divided by 6 is 42 remainder 5. Each group gets 4 tens and 2 ones.
   s1_zh: 257除以6是42余5。每组分到4个十和2个一。

@@ -179,16 +179,32 @@ def paint(lesson: dict, beat: dict, index: int, code: str, second: str | None, s
 def stamp_caption(image: Image.Image, text: str) -> Image.Image:
     if not text.strip():
         return image.convert("RGB")
+    opened_slide = opened_bar = base = overlay = rgb_src = None
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         slide = root / "slide.png"
         bar = root / "bar.png"
-        image.convert("RGB").save(slide)
-        _caption_card(text, bar)
-        base = Image.open(slide).convert("RGBA")
-        overlay = Image.open(bar).convert("RGBA")
-        base.paste(overlay, (0, 0), overlay)
-        return base.convert("RGB")
+        try:
+            rgb_src = image.convert("RGB")
+            rgb_src.save(slide)
+            rgb_src.close()
+            rgb_src = None
+            _caption_card(text, bar)
+            opened_slide = Image.open(slide)
+            opened_bar = Image.open(bar)
+            try:
+                base = opened_slide.convert("RGBA")
+                overlay = opened_bar.convert("RGBA")
+            finally:
+                opened_slide.close()
+                opened_bar.close()
+                opened_slide = opened_bar = None
+            base.paste(overlay, (0, 0), overlay)
+            return base.convert("RGB")
+        finally:
+            for handle in (rgb_src, opened_slide, opened_bar, overlay, base):
+                if handle is not None:
+                    handle.close()
 
 
 def phone(image: Image.Image, width: int = PHONE_W) -> Image.Image:

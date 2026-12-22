@@ -66,9 +66,12 @@ def _banner(title: str, subtitle: str) -> Image.Image:
 
 def _to_rgb(path: Path) -> Image.Image:
     im = Image.open(path)
-    if im.mode != "RGB":
-        im = im.convert("RGB")
-    return im
+    try:
+        rgb = im.convert("RGB")
+        rgb.load()
+        return rgb
+    finally:
+        im.close()
 
 
 def _write_pdf(pages: list[Image.Image], dest: Path) -> Path | None:

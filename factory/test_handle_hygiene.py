@@ -17,8 +17,11 @@ from PIL import Image
 import build
 import cover
 import ff
+import focus_preview
 import glyphs
 import paths
+import pdfexport
+from mux import _caption_card
 from preview import _preview_workers
 from slides.fit import measure_landscape_fit
 from slides.pipeline import _paint_one, _slide_workers
@@ -146,6 +149,101 @@ class PaintHandleTests(unittest.TestCase):
             self.assertTrue(dest.is_file())
             leaked = [image for image in opened if not _closed(image)]
             self.assertEqual(leaked, [])
+
+
+class PdfAndFocusHandleTests(unittest.TestCase):
+    def _save_closed(self, image: Image.Image, path: Path) -> None:
+        try:
+            image.save(path)
+        finally:
+            image.close()
+
+    def test_to_rgb_closes_opened_file_and_keeps_pixels(self) -> None:
+        opened: list[Image.Image] = []
+        real_open = Image.open
+
+        def track_open(*args, **kwargs):
+            image = real_open(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rgba_path = root / "rgba.png"
+            rgb_path = root / "rgb.png"
+            self._save_closed(Image.new("RGBA", (6, 4), (10, 20, 30, 128)), rgba_path)
+            self._save_closed(Image.new("RGB", (6, 4), (40, 50, 60)), rgb_path)
+            for path in (rgba_path, rgb_path):
+                opened.clear()
+                source = Image.open(path)
+                try:
+                    expected = source.convert("RGB")
+                finally:
+                    source.close()
+                try:
+                    with patch("PIL.Image.open", side_effect=track_open):
+                        got = pdfexport._to_rgb(path)
+                    try:
+                        self.assertEqual(got.mode, "RGB")
+                        self.assertEqual(got.size, expected.size)
+                        self.assertEqual(got.tobytes(), expected.tobytes())
+                        leaked = [image for image in opened if not _closed(image)]
+                        self.assertEqual(leaked, [], f"{path.name} left {len(leaked)} handle(s) open")
+                    finally:
+                        got.close()
+                finally:
+                    expected.close()
+                path.unlink()
+
+    def test_stamp_caption_closes_slide_and_bar_handles(self) -> None:
+        opened: list[Image.Image] = []
+        real_open = Image.open
+
+        def track_open(*args, **kwargs):
+            image = real_open(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        source = Image.new("RGB", (1920, 1080), (247, 244, 238))
+        stamped = None
+        expected = None
+        try:
+            with patch("PIL.Image.open", side_effect=track_open):
+                stamped = focus_preview.stamp_caption(source, "Mean")
+            leaked = [image for image in opened if not _closed(image)]
+            self.assertEqual(leaked, [], f"{len(leaked)} PIL image(s) stayed open")
+            self.assertGreaterEqual(len(opened), 2)
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                slide = root / "slide.png"
+                bar = root / "bar.png"
+                self._save_closed(source.convert("RGB"), slide)
+                _caption_card("Mean", bar)
+                opened_slide = Image.open(slide)
+                opened_bar = Image.open(bar)
+                try:
+                    base = opened_slide.convert("RGBA")
+                    overlay = opened_bar.convert("RGBA")
+                    try:
+                        base.paste(overlay, (0, 0), overlay)
+                        expected = base.convert("RGB")
+                    finally:
+                        overlay.close()
+                        base.close()
+                finally:
+                    opened_slide.close()
+                    opened_bar.close()
+                self.assertEqual(stamped.mode, "RGB")
+                self.assertEqual(stamped.size, expected.size)
+                self.assertEqual(stamped.tobytes(), expected.tobytes())
+                slide.unlink()
+                bar.unlink()
+        finally:
+            source.close()
+            if stamped is not None:
+                stamped.close()
+            if expected is not None:
+                expected.close()
 
 
 class ProbeTimeoutTests(unittest.TestCase):

@@ -754,18 +754,36 @@ def render_whatis(draw, beat, lesson, visual, code, theme, second, index, n, sta
     _draw_whatis_footer(draw, beat, lesson, code, theme, second, index, n)
 
 
+def _close_image(image: Image.Image | None) -> None:
+    if image is not None:
+        image.close()
+
+
 def _open_still(path: Path, bg: tuple) -> Image.Image:
     from PIL import ImageOps
 
-    with Image.open(path) as raw:
+    raw = art = rgba = plate = composed = None
+    rgb = None
+    try:
+        raw = Image.open(path)
         try:
             art = ImageOps.exif_transpose(raw)
         except Exception:
             art = raw.copy()
         art.load()
-    art = art.convert("RGBA")
-    plate = Image.new("RGBA", art.size, (int(bg[0]), int(bg[1]), int(bg[2]), 255))
-    return Image.alpha_composite(plate, art).convert("RGB")
+        rgba = art.convert("RGBA")
+        plate = Image.new("RGBA", rgba.size, (int(bg[0]), int(bg[1]), int(bg[2]), 255))
+        composed = Image.alpha_composite(plate, rgba)
+        rgb = composed.convert("RGB")
+        rgb.load()
+        return rgb
+    except Exception:
+        _close_image(rgb)
+        raise
+    finally:
+        for handle in (raw, art, rgba, plate, composed):
+            if handle is not None and handle is not rgb:
+                _close_image(handle)
 
 
 def _still_title_top(beat, code, second) -> int:
@@ -852,18 +870,27 @@ def _paste_contained(base: Image.Image, draw, art: Image.Image, box, theme: dict
     x = int(x0 + (box_w - dst_w) // 2)
     y = int(y0 + (box_h - dst_h) // 2)
     resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
-    frame = art.resize((dst_w, dst_h), resample).convert("RGBA")
-    radius = min(22, max(4, min(dst_w, dst_h) // 10))
-    mask = Image.new("L", (dst_w, dst_h), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, dst_w - 1, dst_h - 1], radius=radius, fill=255)
-    base.paste(frame, (x, y), mask)
-    draw.rounded_rectangle(
-        [x, y, x + dst_w - 1, y + dst_h - 1],
-        radius=radius,
-        outline=theme["navy"],
-        width=4,
-    )
-    return x, y, dst_w, dst_h
+    resized = frame = mask = None
+    try:
+        resized = art.resize((dst_w, dst_h), resample)
+        frame = resized.convert("RGBA")
+        radius = min(22, max(4, min(dst_w, dst_h) // 10))
+        mask = Image.new("L", (dst_w, dst_h), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, dst_w - 1, dst_h - 1], radius=radius, fill=255)
+        base.paste(frame, (x, y), mask)
+        draw.rounded_rectangle(
+            [x, y, x + dst_w - 1, y + dst_h - 1],
+            radius=radius,
+            outline=theme["navy"],
+            width=4,
+        )
+        return x, y, dst_w, dst_h
+    finally:
+        closed: list[Image.Image] = []
+        for handle in (frame, resized, mask):
+            if handle is not None and all(handle is not seen for seen in closed):
+                closed.append(handle)
+                _close_image(handle)
 
 
 def render_still_image(draw, beat, code, y, theme, stage=None, second=None, lesson=None) -> None:
@@ -888,19 +915,23 @@ def render_still_image(draw, beat, code, y, theme, stage=None, second=None, less
     path, err = resolve_still_image(beat.get("image"), lesson_yaml(holder))
     if path is None:
         raise ValueError(err or "still_image image file was not found.")
+    art = None
     try:
-        art = _open_still(path, theme["bg"])
-    except OSError as exc:
-        raise ValueError(f"still_image image could not be read ({path.name}).") from exc
-    base = getattr(draw, "_vf_img", None)
-    placed = None
-    if base is not None and box_h >= 8:
-        placed = _paste_contained(base, draw, art, (left, top, right - left, box_h), theme)
-    if note and placed is not None:
-        frame_x, frame_y, _frame_w, frame_h = placed
-        cap_y = frame_y + frame_h + 12
-        if cap_y + 32 <= _content_bottom():
-            _paint_muted_line(draw, note, frame_x, cap_y, max(40, right - frame_x), theme)
+        try:
+            art = _open_still(path, theme["bg"])
+        except OSError as exc:
+            raise ValueError(f"still_image image could not be read ({path.name}).") from exc
+        base = getattr(draw, "_vf_img", None)
+        placed = None
+        if base is not None and box_h >= 8:
+            placed = _paste_contained(base, draw, art, (left, top, right - left, box_h), theme)
+        if note and placed is not None:
+            frame_x, frame_y, _frame_w, frame_h = placed
+            cap_y = frame_y + frame_h + 12
+            if cap_y + 32 <= _content_bottom():
+                _paint_muted_line(draw, note, frame_x, cap_y, max(40, right - frame_x), theme)
+    finally:
+        _close_image(art)
 
 
 RENDERERS = {

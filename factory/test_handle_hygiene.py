@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 import warnings
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -23,13 +25,18 @@ import paths
 import pdfexport
 from mux import _caption_card
 from preview import _preview_workers
+from slides import render_beat
 from slides.fit import measure_landscape_fit
 from slides.pipeline import _paint_one, _slide_workers
 from theme import load_theme
+from validate import load_lesson
 
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
+STILL_IMAGE = ROOT / "factory" / "fixtures" / "still_image.png"
+# Pixel identity of the production still-image fixture on main 59376f3.
+STILL_PIXEL_SHA256 = "1e6b0a8197514b334d272ccdea27f5d38e7f4c76d0e121a22c29981e8e2faba1"
 
 LESSON = {
     "id": "HYGIENE-SLIDE",
@@ -244,6 +251,57 @@ class PdfAndFocusHandleTests(unittest.TestCase):
                 stamped.close()
             if expected is not None:
                 expected.close()
+
+
+class StillImageHandleTests(unittest.TestCase):
+    def test_still_image_paint_closes_buffers_and_keeps_pixels(self) -> None:
+        opened: list[Image.Image] = []
+        real_new = Image.new
+        real_open = Image.open
+
+        def track_new(*args, **kwargs):
+            image = real_new(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        def track_open(*args, **kwargs):
+            image = real_open(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        canvas = None
+        with tempfile.TemporaryDirectory(dir=ROOT / "factory" / "fixtures") as tmp:
+            root = Path(tmp)
+            yaml_path = root / "still_image.yaml"
+            image_path = root / "still_image.png"
+            shutil.copyfile(FIXTURE, yaml_path)
+            shutil.copyfile(STILL_IMAGE, image_path)
+            lesson = load_lesson(yaml_path)
+            lesson["_yaml"] = str(yaml_path)
+            theme = load_theme("cuhk-navy")
+            try:
+                with patch("PIL.Image.new", side_effect=track_new), patch(
+                    "PIL.Image.open", side_effect=track_open,
+                ):
+                    canvas = render_beat(
+                        lesson["beats"][0], lesson, 1, 1, "en", theme,
+                    )
+                leaked = [
+                    image for image in opened
+                    if image is not canvas and not _closed(image)
+                ]
+                self.assertEqual(leaked, [], f"{len(leaked)} PIL image(s) stayed open")
+                self.assertIsNotNone(canvas)
+                self.assertFalse(_closed(canvas))
+                self.assertEqual(sha256(canvas.tobytes()).hexdigest(), STILL_PIXEL_SHA256)
+            finally:
+                if canvas is not None:
+                    canvas.close()
+                for image in opened:
+                    if not _closed(image):
+                        image.close()
+            yaml_path.unlink()
+            image_path.unlink()
 
 
 class ProbeTimeoutTests(unittest.TestCase):

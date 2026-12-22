@@ -8,6 +8,7 @@ import html
 import io
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -33,6 +34,7 @@ def _pick(obj: dict, stem: str, lang: str) -> str:
 
 
 QUIZ_LANGS = ("en", "zh", "zh_hk")
+_UNSAFE_FILENAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 CSV_FIELDS = [
     "item",
     "source",
@@ -127,6 +129,16 @@ def _as_text(value: object) -> str:
 def html_text(value: object) -> str:
     """Escape quiz text for HTML bodies and titles, including quotes."""
     return html.escape(_as_text(value), quote=True)
+
+
+def safe_quiz_stem(lesson_id: object) -> str:
+    """Return a Windows-safe filename stem. Existing corpus ids stay unchanged."""
+    stem = _UNSAFE_FILENAME.sub("_", _as_text(lesson_id) or "lesson").strip(" .")
+    return stem or "lesson"
+
+
+def _temp_prefix(name: str) -> str:
+    return f".{safe_quiz_stem(name)}."
 
 
 def collect_items(lesson: dict, source_id: str | None = None) -> list[dict]:
@@ -265,7 +277,7 @@ def atomic_write_bytes(dest: Path, data: bytes) -> Path:
     """Write bytes to a sibling temp file, then replace dest."""
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=str(dest.parent))
+    fd, tmp_name = tempfile.mkstemp(prefix=_temp_prefix(dest.name), suffix=".tmp", dir=str(dest.parent))
     tmp = Path(tmp_name)
     owned = True
     try:
@@ -291,7 +303,7 @@ def atomic_write_bytes(dest: Path, data: bytes) -> Path:
 def atomic_write_text(dest: Path, text: str, encoding: str = "utf-8", newline: str | None = None) -> Path:
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=str(dest.parent))
+    fd, tmp_name = tempfile.mkstemp(prefix=_temp_prefix(dest.name), suffix=".tmp", dir=str(dest.parent))
     tmp = Path(tmp_name)
     owned = True
     try:
@@ -373,13 +385,14 @@ def write_quiz_files(
     quiz_dir = out_dir / "quiz"
     quiz_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
-    csv_path = quiz_dir / f"{lesson_id}_quiz.csv"
+    stem = safe_quiz_stem(lesson_id)
+    csv_path = quiz_dir / f"{stem}_quiz.csv"
     atomic_write_text(csv_path, render_quiz_csv(lesson_id, items), encoding="utf-8-sig", newline="")
     written.append(csv_path)
-    student = quiz_dir / f"{lesson_id}_quiz.html"
-    key = quiz_dir / f"{lesson_id}_quiz_key.html"
-    atomic_write_text(student, _html_page(lesson_id, title, items, answers=False), encoding="utf-8")
-    atomic_write_text(key, _html_page(lesson_id, title, items, answers=True), encoding="utf-8")
+    student = quiz_dir / f"{stem}_quiz.html"
+    key = quiz_dir / f"{stem}_quiz_key.html"
+    atomic_write_text(student, render_quiz_html(lesson_id, title, items, answers=False), encoding="utf-8")
+    atomic_write_text(key, render_quiz_html(lesson_id, title, items, answers=True), encoding="utf-8")
     written.extend([student, key])
     print(f"quiz: {len(items)} items, {sum(i.get('points') or 0 for i in items)} points -> {quiz_dir}")
     return written
@@ -402,6 +415,11 @@ def export_module_quiz(mod: dict, out_dir: Path) -> list[Path]:
     }
     items = collect_module(list(mod.get("lessons") or []))
     return write_quiz_files(out_dir, mod.get("id") or "module", title, items)
+
+
+def render_quiz_html(lesson_id: str, title: dict, items: list[dict], answers: bool = False) -> str:
+    """Render a student sheet or answer key. All lesson text is HTML-escaped."""
+    return _html_page(lesson_id, title, items, answers)
 
 
 def _html_page(lesson_id: str, title: dict, items: list[dict], answers: bool) -> str:

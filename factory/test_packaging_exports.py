@@ -42,10 +42,10 @@ def _tmp_leftovers(folder: Path) -> list[Path]:
 
 
 class QuizHtmlEscapeTests(unittest.TestCase):
-    def test_html_escapes_markup_quotes_and_bilingual_cjk(self) -> None:
-        lesson = {
-            "id": "ESC-<quiz>",
-            "title_en": 'Mean <unsafe> & "quoted"',
+    def _escape_lesson(self, lesson_id: str) -> dict:
+        return {
+            "id": lesson_id,
+            "title_en": 'Mean <script>alert(1)</script> & "quoted"',
             "title_zh": "平均数 <&> \"引号\"",
             "title_zh_hk": "平均數 <&> 「引號」",
             "quiz": [{
@@ -63,25 +63,60 @@ class QuizHtmlEscapeTests(unittest.TestCase):
                 "explanation_zh_hk": "因為 3 < 5 同 5 > 1。",
             }],
         }
+
+    def _assert_escaped(self, blob: str, stem: str) -> None:
+        self.assertIn("Mean &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;quoted&quot;", blob)
+        self.assertIn("平均数 &lt;&amp;&gt; &quot;引号&quot;", blob)
+        self.assertIn("平均數 &lt;&amp;&gt; 「引號」", blob)
+        self.assertIn("Is 3 &lt; 5 &amp; 5 &gt; 1?", blob)
+        self.assertIn("是否 3 &lt; 5 且 5 &gt; 1？", blob)
+        self.assertIn("係咪 3 &lt; 5 同 5 &gt; 1？", blob)
+        self.assertIn("A: yes &lt;ok&gt; &amp; &quot;sure&quot;", blob)
+        self.assertNotIn("<script>", blob)
+        self.assertNotIn("<unsafe>", blob)
+        self.assertNotIn("3 < 5", blob)
+        self.assertIn(stem, blob)
+
+    def test_html_escapes_markup_quotes_and_bilingual_cjk(self) -> None:
+        lesson = self._escape_lesson("ESC-quiz")
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             with _quiet():
-                _csv, student, key = quiz.export_lesson_quiz(lesson, out)
+                csv_path, student, key = quiz.export_lesson_quiz(lesson, out)
+            self.assertEqual(csv_path.name, "ESC-quiz_quiz.csv")
+            self.assertEqual(student.name, "ESC-quiz_quiz.html")
             sheet = student.read_text(encoding="utf-8")
             keyed = key.read_text(encoding="utf-8")
             for blob in (sheet, keyed):
-                self.assertIn("Mean &lt;unsafe&gt; &amp; &quot;quoted&quot;", blob)
-                self.assertIn("平均数 &lt;&amp;&gt; &quot;引号&quot;", blob)
-                self.assertIn("平均數 &lt;&amp;&gt; 「引號」", blob)
-                self.assertIn("Is 3 &lt; 5 &amp; 5 &gt; 1?", blob)
-                self.assertIn("是否 3 &lt; 5 且 5 &gt; 1？", blob)
-                self.assertIn("係咪 3 &lt; 5 同 5 &gt; 1？", blob)
-                self.assertIn("A: yes &lt;ok&gt; &amp; &quot;sure&quot;", blob)
-                self.assertNotIn("<unsafe>", blob)
-                self.assertNotIn("3 < 5", blob)
-                self.assertIn("ESC-&lt;quiz&gt;", blob)
+                self._assert_escaped(blob, "ESC-quiz")
             self.assertIn("Because 3 &lt; 5 &amp; 5 &gt; 1.", keyed)
             self.assertNotIn("Because 3 < 5", keyed)
+
+    def test_render_quiz_html_escapes_script_stem_without_illegal_filenames(self) -> None:
+        lesson = self._escape_lesson("ESC-<script>")
+        items = quiz.assign_points(quiz.collect_items(lesson))
+        title = {
+            "en": lesson["title_en"],
+            "zh": lesson["title_zh"],
+            "zh_hk": lesson["title_zh_hk"],
+        }
+        sheet = quiz.render_quiz_html(lesson["id"], title, items, answers=False)
+        keyed = quiz.render_quiz_html(lesson["id"], title, items, answers=True)
+        for blob in (sheet, keyed):
+            self._assert_escaped(blob, "ESC-&lt;script&gt;")
+        self.assertIn("Because 3 &lt; 5 &amp; 5 &gt; 1.", keyed)
+        self.assertEqual(quiz.safe_quiz_stem("ESC-<script>"), "ESC-_script_")
+        self.assertEqual(quiz.safe_quiz_stem("STAT-M01-T02-MEAN"), "STAT-M01-T02-MEAN")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            with _quiet():
+                csv_path, student, key = quiz.export_lesson_quiz(lesson, out)
+            for path in (csv_path, student, key):
+                self.assertTrue(path.is_file(), path)
+                self.assertNotIn("<", path.name)
+                self.assertNotIn(">", path.name)
+            self.assertEqual(csv_path.name, "ESC-_script__quiz.csv")
+            self._assert_escaped(student.read_text(encoding="utf-8"), "ESC-&lt;script&gt;")
 
     def test_real_stat_inequality_text_is_escaped(self) -> None:
         lesson = load_lesson(STAT_INEQ)

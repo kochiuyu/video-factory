@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 import subprocess
@@ -23,6 +24,7 @@ from contact_sheet import (
     PORTRAIT_COLS_DEFAULT,
     PORTRAIT_TILE_W,
     TILE_W,
+    _ensure_slides,
     compose_sheet,
     extract_video_keyframe,
     find_cached_animated_mp4,
@@ -32,7 +34,7 @@ from contact_sheet import (
     sheet_layout_for_lesson,
     write_lesson_sheets,
 )
-from slides import LANDSCAPE_FLOORS, render_lesson_slides, write_stage_slides
+from slides import LANDSCAPE_FLOORS, lesson_stamp, read_stamp, render_lesson_slides, write_stage_slides
 from theme import load_theme
 from validate import load_lesson
 
@@ -387,6 +389,164 @@ class ContactSheetGeneration(unittest.TestCase):
             self.assertTrue((out_dir / "contact-sheets" / "en.png").is_file())
             payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
             self.assertIn("en", payload["cells"])
+
+
+def _png_bytes(slide_dir: Path) -> dict[str, bytes]:
+    return {path.name: path.read_bytes() for path in sorted(slide_dir.glob("*.png"))}
+
+
+def _fit_sidecar(slide_dir: Path) -> dict:
+    path = slide_dir / ".fit-warnings.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+class ContactSheetRenderStamp(unittest.TestCase):
+    def _paint(self, lesson: dict, slide_dir: Path, theme: dict, *, stage_cards: bool) -> None:
+        _ensure_slides(
+            lesson, slide_dir, "en", None, theme, render=True, stage_cards=stage_cards,
+        )
+
+    def test_render_reuses_slides_when_pngs_and_stamp_match(self):
+        lesson = _lesson()
+        theme = load_theme(None)
+        with tempfile.TemporaryDirectory() as tmp:
+            slide_dir = Path(tmp)
+            self._paint(lesson, slide_dir, theme, stage_cards=True)
+            expected = lesson_stamp(lesson, theme, "en", None, True)
+            self.assertEqual(read_stamp(slide_dir), expected)
+            before = _png_bytes(slide_dir)
+            sidecar = _fit_sidecar(slide_dir)
+            with mock.patch("contact_sheet.render_lesson_slides") as paint, mock.patch(
+                "contact_sheet.write_stage_slides",
+            ) as stage:
+                warnings = _ensure_slides(
+                    lesson, slide_dir, "en", None, theme, render=True, stage_cards=True,
+                )
+            paint.assert_not_called()
+            stage.assert_not_called()
+            self.assertEqual(warnings, [])
+            self.assertEqual(read_stamp(slide_dir), expected)
+            self.assertEqual(_png_bytes(slide_dir), before)
+            self.assertEqual(_fit_sidecar(slide_dir), sidecar)
+
+    def test_render_repaints_stale_pngs_and_updates_stamp(self):
+        lesson = _lesson()
+        theme = load_theme(None)
+        with tempfile.TemporaryDirectory() as tmp:
+            slide_dir = Path(tmp)
+            self._paint(lesson, slide_dir, theme, stage_cards=False)
+            original_pngs = _png_bytes(slide_dir)
+
+            changed = copy.deepcopy(lesson)
+            changed["beats"][0]["title_en"] = "Median"
+            with mock.patch("contact_sheet.render_lesson_slides", wraps=render_lesson_slides) as paint, mock.patch(
+                "contact_sheet.write_stage_slides", wraps=write_stage_slides,
+            ) as stage:
+                _ensure_slides(
+                    changed, slide_dir, "en", None, theme, render=True, stage_cards=False,
+                )
+            paint.assert_called_once()
+            stage.assert_not_called()
+            text_stamp = lesson_stamp(changed, theme, "en", None, False)
+            self.assertEqual(read_stamp(slide_dir), text_stamp)
+            self.assertEqual(_fit_sidecar(slide_dir)["stamp"], text_stamp)
+            self.assertNotEqual(_png_bytes(slide_dir), original_pngs)
+
+            other_theme = dict(theme)
+            other_theme["id"] = "sheet-alt"
+            with mock.patch("contact_sheet.render_lesson_slides", wraps=render_lesson_slides) as paint:
+                _ensure_slides(
+                    changed, slide_dir, "en", None, other_theme, render=True, stage_cards=False,
+                )
+            paint.assert_called_once()
+            theme_stamp = lesson_stamp(changed, other_theme, "en", None, False)
+            self.assertEqual(read_stamp(slide_dir), theme_stamp)
+            self.assertNotEqual(theme_stamp, text_stamp)
+
+            styled = copy.deepcopy(changed)
+            styled["slide_style"] = "focus"
+            with mock.patch("contact_sheet.render_lesson_slides", wraps=render_lesson_slides) as paint:
+                _ensure_slides(
+                    styled, slide_dir, "en", None, other_theme, render=True, stage_cards=False,
+                )
+            paint.assert_called_once()
+            style_stamp = lesson_stamp(styled, other_theme, "en", None, False)
+            self.assertEqual(read_stamp(slide_dir), style_stamp)
+            self.assertNotEqual(style_stamp, theme_stamp)
+
+            (slide_dir / ".stamp").write_text("stale-stamp\n", encoding="utf-8")
+            with mock.patch("contact_sheet.render_lesson_slides", wraps=render_lesson_slides) as paint:
+                _ensure_slides(
+                    styled, slide_dir, "en", None, other_theme, render=True, stage_cards=False,
+                )
+            paint.assert_called_once()
+            self.assertEqual(read_stamp(slide_dir), style_stamp)
+
+            (slide_dir / ".stamp").unlink()
+            with mock.patch("contact_sheet.render_lesson_slides", wraps=render_lesson_slides) as paint:
+                _ensure_slides(
+                    styled, slide_dir, "en", None, other_theme, render=True, stage_cards=False,
+                )
+            paint.assert_called_once()
+            self.assertEqual(read_stamp(slide_dir), style_stamp)
+            self.assertEqual(_fit_sidecar(slide_dir)["stamp"], style_stamp)
+
+    def test_render_repaints_stage_slides_when_stamp_is_stale(self):
+        lesson = _lesson()
+        theme = load_theme(None)
+        with tempfile.TemporaryDirectory() as tmp:
+            slide_dir = Path(tmp)
+            self._paint(lesson, slide_dir, theme, stage_cards=True)
+            (slide_dir / ".stamp").write_text("stale-stamp\n", encoding="utf-8")
+            with mock.patch("contact_sheet.render_lesson_slides", wraps=render_lesson_slides) as paint, mock.patch(
+                "contact_sheet.write_stage_slides", wraps=write_stage_slides,
+            ) as stage:
+                _ensure_slides(
+                    lesson, slide_dir, "en", None, theme, render=True, stage_cards=True,
+                )
+            paint.assert_called_once()
+            stage.assert_called_once()
+            expected = lesson_stamp(lesson, theme, "en", None, True)
+            self.assertEqual(read_stamp(slide_dir), expected)
+            self.assertTrue(list(slide_dir.glob("02_define_s*.png")))
+
+    def test_render_false_does_not_repaint_stale_pngs(self):
+        lesson = _lesson()
+        theme = load_theme(None)
+        with tempfile.TemporaryDirectory() as tmp:
+            slide_dir = Path(tmp)
+            self._paint(lesson, slide_dir, theme, stage_cards=True)
+            before = _png_bytes(slide_dir)
+            stamp_before = (slide_dir / ".stamp").read_text(encoding="utf-8")
+            sidecar_before = _fit_sidecar(slide_dir)
+            changed = copy.deepcopy(lesson)
+            changed["beats"][0]["title_en"] = "Median"
+            (slide_dir / ".stamp").write_text("stale-stamp\n", encoding="utf-8")
+            with mock.patch("contact_sheet.render_lesson_slides") as paint, mock.patch(
+                "contact_sheet.write_stage_slides",
+            ) as stage:
+                warnings = _ensure_slides(
+                    changed, slide_dir, "en", None, theme, render=False, stage_cards=True,
+                )
+            paint.assert_not_called()
+            stage.assert_not_called()
+            self.assertEqual(warnings, [])
+            self.assertEqual(_png_bytes(slide_dir), before)
+            self.assertEqual((slide_dir / ".stamp").read_text(encoding="utf-8"), "stale-stamp\n")
+            self.assertEqual(_fit_sidecar(slide_dir), sidecar_before)
+            self.assertNotEqual(stamp_before, "stale-stamp\n")
+
+            (slide_dir / ".stamp").unlink()
+            with mock.patch("contact_sheet.render_lesson_slides") as paint, mock.patch(
+                "contact_sheet.write_stage_slides",
+            ) as stage:
+                _ensure_slides(
+                    changed, slide_dir, "en", None, theme, render=False, stage_cards=True,
+                )
+            paint.assert_not_called()
+            stage.assert_not_called()
+            self.assertFalse((slide_dir / ".stamp").exists())
+            self.assertEqual(_png_bytes(slide_dir), before)
 
 
 class ContactSheetLayout(unittest.TestCase):

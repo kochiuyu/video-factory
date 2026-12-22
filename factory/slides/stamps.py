@@ -102,6 +102,14 @@ def lesson_stamp(lesson, theme, code, second, stage_cards) -> str:
     return digest_obj(payload)
 
 
+def read_stamp(folder: Path) -> str:
+    """Return the cached slide stamp, or "" when `.stamp` is missing."""
+    mark = Path(folder) / ".stamp"
+    if not mark.is_file():
+        return ""
+    return mark.read_text(encoding="utf-8").strip()
+
+
 def stamp_matches(folder: Path, stamp: str) -> bool:
     mark = folder / ".stamp"
     return mark.is_file() and mark.read_text(encoding="utf-8").strip() == stamp

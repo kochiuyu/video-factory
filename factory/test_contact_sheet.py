@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -547,6 +548,61 @@ class ContactSheetRenderStamp(unittest.TestCase):
             stage.assert_not_called()
             self.assertFalse((slide_dir / ".stamp").exists())
             self.assertEqual(_png_bytes(slide_dir), before)
+
+    def test_cli_render_repaints_when_same_id_theme_colour_changes(self):
+        lesson = _lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            themes = root / "themes"
+            shutil.copytree(ROOT / "themes", themes)
+            series = root / "series"
+            series.mkdir()
+            yaml_path = _write_yaml(series, lesson)
+            out_root = root / "out"
+            slide_dir = out_root / "lessons" / lesson["id"] / "slides" / "en"
+            with mock.patch("theme.THEMES", themes):
+                contact_main([
+                    str(yaml_path), "--out", str(out_root), "--cells", "en",
+                    "--match-titles", "--theme", "cuhk-navy", "--render",
+                    "--no-stage-cards",
+                ])
+                theme = load_theme("cuhk-navy")
+                stamp = lesson_stamp(lesson, theme, "en", None, False)
+                self.assertEqual(read_stamp(slide_dir), stamp)
+                before = _png_bytes(slide_dir)
+                self.assertTrue(before)
+                for path in slide_dir.glob("*.png"):
+                    os.utime(path, (1_700_000_000, 1_700_000_000))
+
+                contact_main([
+                    str(yaml_path), "--out", str(out_root), "--cells", "en",
+                    "--match-titles", "--theme", "cuhk-navy", "--render",
+                    "--no-stage-cards",
+                ])
+                self.assertEqual(read_stamp(slide_dir), stamp)
+                self.assertEqual(_png_bytes(slide_dir), before)
+                for path in slide_dir.glob("*.png"):
+                    self.assertEqual(int(path.stat().st_mtime), 1_700_000_000, path.name)
+
+                tinted_yaml = yaml.safe_load((themes / "cuhk-navy.yaml").read_text(encoding="utf-8")) or {}
+                tinted_yaml["gold"] = "#1A2B3C"
+                (themes / "cuhk-navy.yaml").write_text(
+                    yaml.safe_dump(tinted_yaml, allow_unicode=True), encoding="utf-8",
+                )
+                tinted = load_theme("cuhk-navy")
+                self.assertEqual(tinted["id"], "cuhk-navy")
+                tinted_stamp = lesson_stamp(lesson, tinted, "en", None, False)
+                self.assertNotEqual(tinted_stamp, stamp)
+
+                contact_main([
+                    str(yaml_path), "--out", str(out_root), "--cells", "en",
+                    "--match-titles", "--theme", "cuhk-navy", "--render",
+                    "--no-stage-cards",
+                ])
+                self.assertEqual(read_stamp(slide_dir), tinted_stamp)
+                self.assertNotEqual(_png_bytes(slide_dir), before)
+                for path in slide_dir.glob("*.png"):
+                    self.assertNotEqual(int(path.stat().st_mtime), 1_700_000_000, path.name)
 
 
 class ContactSheetLayout(unittest.TestCase):

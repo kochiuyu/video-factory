@@ -9,8 +9,8 @@ from cache import digest_obj
 
 LAYOUT_VERSION = "2026-11-04-reveal-steps-type-v1"
 
-# Colour and decoration keys that change painted pixels. They join a beat
-# stamp only when the theme differs from the resolved cuhk-navy defaults.
+# Colour and decoration keys that change painted pixels. They join a lesson
+# or beat stamp only when the theme differs from the resolved cuhk-navy defaults.
 _THEME_COLOURS = ("bg", "ink", "muted", "white", "navy", "gold", "emerald", "wash", "wash2")
 _THEME_DECOR = ("blobs", "corner")
 
@@ -45,7 +45,8 @@ def _theme_pixel_overrides(theme) -> dict:
     """Non-default colour and decoration values.
 
     A missing theme, a theme id string, and the default cuhk-navy palette all
-    return an empty dict so the historical beat digest stays byte-identical.
+    return an empty dict so the historical lesson and beat digests stay
+    byte-identical.
     """
     if not isinstance(theme, dict):
         return {}
@@ -81,6 +82,11 @@ def lesson_stamp(lesson, theme, code, second, stage_cards) -> str:
         "flags": layout_flags(theme),
         "beats": digest_obj(lesson.get("beats") or []),
     }
+    # Keep the default cuhk-navy digest byte-identical. Only colours and
+    # decorations that differ from that theme join the payload.
+    pixels = _theme_pixel_overrides(theme)
+    if pixels:
+        payload["pixels"] = pixels
     # Keep every existing 16:9 stamp byte-identical. Only a portrait lesson
     # adds format, so a 9:16 rebuild cannot reuse a landscape cache.
     fmt = str(lesson.get("format") or "").strip()

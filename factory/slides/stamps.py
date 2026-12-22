@@ -13,6 +13,14 @@ LAYOUT_VERSION = "2026-11-04-reveal-steps-type-v1"
 # or beat stamp only when the theme differs from the resolved cuhk-navy defaults.
 _THEME_COLOURS = ("bg", "ink", "muted", "white", "navy", "gold", "emerald", "wash", "wash2")
 _THEME_DECOR = ("blobs", "corner")
+_SOURCE_KEYS = ("source", "source_en", "source_zh", "source_zh_cn", "source_zh_hk")
+_WHATIS_VISUALS = {
+    "whatis_title",
+    "whatis_definition",
+    "whatis_example",
+    "whatis_contrast",
+    "whatis_takeaway",
+}
 
 
 def _slide_style_token(value) -> str:
@@ -39,6 +47,55 @@ def _decor_flag(value) -> bool:
     if isinstance(value, bool):
         return value
     return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _lesson_source_payload(lesson) -> dict:
+    """Non-empty lesson-level source keys. Empty when the lesson sets none."""
+    if not isinstance(lesson, dict):
+        return {}
+    return {
+        key: str(lesson.get(key)).strip()
+        for key in _SOURCE_KEYS
+        if str(lesson.get(key) or "").strip()
+    }
+
+
+def _beat_source_text(beat, code, second) -> str:
+    """Source line the beat itself would paint, matching the What-is footer."""
+    from langs import field_native
+    from slides.typography import field2
+
+    if not isinstance(beat, dict):
+        return ""
+    if second:
+        return field_native(beat, "source", code)
+    return field2(beat, "source", code, second)
+
+
+def _painted_lesson_source(beat, lesson, code, second) -> dict:
+    """Lesson source keys that a What-is footer falls back to.
+
+    Other visuals keep the usual title footer, and a beat-level source_*
+    overrides the lesson line. Either case leaves the beat digest unchanged.
+    """
+    payload = _lesson_source_payload(lesson)
+    if not payload:
+        return {}
+    visual = str((beat or {}).get("visual") or "")
+    if visual not in _WHATIS_VISUALS:
+        return {}
+    if _beat_source_text(beat, code, second):
+        return {}
+    from langs import field_native
+    from slides.typography import field2
+
+    if second:
+        painted = field_native(lesson, "source", code)
+    else:
+        painted = field2(lesson, "source", code, second)
+    if not painted:
+        return {}
+    return payload
 
 
 def _theme_pixel_overrides(theme) -> dict:
@@ -95,14 +152,9 @@ def lesson_stamp(lesson, theme, code, second, stage_cards) -> str:
     style = _slide_style_token(lesson.get("slide_style"))
     if style:
         payload["slide_style"] = style
-    # Lesson-level source is not part of the beat digest. Only a lesson that
-    # sets one changes the stamp, so existing caches stay valid.
-    source_keys = ("source", "source_en", "source_zh", "source_zh_cn", "source_zh_hk")
-    source_payload = {
-        key: str(lesson.get(key)).strip()
-        for key in source_keys
-        if str(lesson.get(key) or "").strip()
-    }
+    # Only a lesson that sets a source changes the stamp, so existing caches
+    # stay valid. Staged What-is cards also join these keys in beat_stamp.
+    source_payload = _lesson_source_payload(lesson)
     if source_payload:
         payload["source"] = source_payload
     return digest_obj(payload)
@@ -126,7 +178,7 @@ def write_stamp(folder: Path, stamp: str) -> None:
     (folder / ".stamp").write_text(stamp + "\n", encoding="utf-8")
 
 
-def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_style=None) -> str:
+def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_style=None, lesson=None) -> str:
     payload = {"v": LAYOUT_VERSION, "beat": beat, "code": code, "second": second, "stage": stage, "flags": layout_flags(theme)}
     fmt = str(format or "").strip()
     if fmt and fmt not in {"16:9", "landscape"}:
@@ -141,6 +193,12 @@ def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_s
     style = _slide_style_token(slide_style)
     if style:
         payload["slide_style"] = style
+    # What-is staged cards paint a lesson-level source footer. Join those
+    # keys only when that line is on the card, so lessons with no source
+    # keep the historical beat digest and staged reuse.
+    source_payload = _painted_lesson_source(beat, lesson, code, second)
+    if source_payload:
+        payload["source"] = source_payload
     return digest_obj(payload)
 
 

@@ -1,7 +1,8 @@
-"""Slide stamps follow theme pixels and slide_style.
+"""Slide stamps follow theme pixels, slide_style, and painted lesson source.
 
 The default cuhk-navy digest stays the historical payload so cached lessons
-are not repainted when nothing visual changed.
+are not repainted when nothing visual changed. A lesson with no source keeps
+the same beat stamps and staged reuse.
 """
 
 from __future__ import annotations
@@ -60,6 +61,35 @@ def _lesson() -> dict:
         "title_zh": "阶段",
         "beats": [_beat()],
     }
+
+
+def _whatis_contrast_beat() -> dict:
+    return {
+        "id": "contrast",
+        "visual": "whatis_contrast",
+        "seconds": 12,
+        "what_en": "A boundary.",
+        "what_zh": "一条界限。",
+        "not_en": "Not awareness.",
+        "not_zh": "不是察觉。",
+        "s1_en": "First sandbox example.",
+        "s1_zh": "第一期例子。",
+        "s2_en": "Not a general rule.",
+        "s2_zh": "不是普遍规则。",
+        "en": "Contrast.",
+        "zh": "对照。",
+    }
+
+
+def _whatis_lesson(**source) -> dict:
+    lesson = {
+        "id": "STAMP-WHATIS",
+        "title_en": "What is a geo-fence?",
+        "title_zh": "什么是电子围栏？",
+        "beats": [_whatis_contrast_beat()],
+    }
+    lesson.update(source)
+    return lesson
 
 
 def _legacy_lesson_digest(lesson, theme, code, second, stage_cards) -> str:
@@ -337,6 +367,56 @@ class BeatStampSlideStyle(unittest.TestCase):
         self.assertNotEqual(portrait, beat_stamp(beat, "en", None, theme, 1, format="9:16"))
 
 
+class BeatStampLessonSource(unittest.TestCase):
+    def test_missing_source_keeps_the_legacy_beat_digest(self):
+        beat = _whatis_contrast_beat()
+        theme = load_theme("cuhk-navy")
+        legacy = _legacy_beat_digest(beat, "en", None, theme, 1)
+        lesson = _whatis_lesson()
+        self.assertEqual(beat_stamp(beat, "en", None, theme, 1), legacy)
+        self.assertEqual(beat_stamp(beat, "en", None, theme, 1, lesson=lesson), legacy)
+        self.assertEqual(beat_stamp(beat, "en", None, theme, 1, lesson={}), legacy)
+        blank = _whatis_lesson(source_en="  ", source_zh="")
+        self.assertEqual(beat_stamp(beat, "en", None, theme, 1, lesson=blank), legacy)
+        two_column = _beat()
+        sourced = _lesson()
+        sourced["source_en"] = "Packet-backed glossary drafts, lae-companion"
+        self.assertEqual(
+            beat_stamp(two_column, "en", None, theme, 1, lesson=sourced),
+            _legacy_beat_digest(two_column, "en", None, theme, 1),
+        )
+
+    def test_painted_lesson_source_changes_the_whatis_beat_digest(self):
+        beat = _whatis_contrast_beat()
+        theme = load_theme("cuhk-navy")
+        lesson = _whatis_lesson(source_en="Packet-backed glossary drafts, lae-companion")
+        base = beat_stamp(beat, "en", None, theme, 1)
+        painted = beat_stamp(beat, "en", None, theme, 1, lesson=lesson)
+        self.assertEqual(base, _legacy_beat_digest(beat, "en", None, theme, 1))
+        self.assertNotEqual(painted, base)
+        changed = dict(lesson)
+        changed["source_en"] = "Changed glossary drafts, lae-companion"
+        self.assertNotEqual(beat_stamp(beat, "en", None, theme, 1, lesson=changed), painted)
+        self.assertEqual(beat_stamp(beat, "en", None, theme, 1, lesson=lesson), painted)
+
+    def test_beat_source_override_keeps_the_legacy_digest(self):
+        beat = _whatis_contrast_beat()
+        beat["source_en"] = "Beat citation"
+        theme = load_theme("cuhk-navy")
+        lesson = _whatis_lesson(source_en="Lesson citation")
+        lesson["beats"] = [beat]
+        self.assertEqual(
+            beat_stamp(beat, "en", None, theme, 1, lesson=lesson),
+            _legacy_beat_digest(beat, "en", None, theme, 1),
+        )
+        changed = dict(lesson)
+        changed["source_en"] = "Other lesson citation"
+        self.assertEqual(
+            beat_stamp(beat, "en", None, theme, 1, lesson=changed),
+            beat_stamp(beat, "en", None, theme, 1, lesson=lesson),
+        )
+
+
 class StageSlideRepaint(unittest.TestCase):
     def test_slide_style_and_theme_pixels_repaint_staged_pngs(self):
         lesson = _lesson()
@@ -384,6 +464,83 @@ class StageSlideRepaint(unittest.TestCase):
             self.assertTrue(path.is_file(), path)
             mark = path.with_name(path.name + ".stamp")
             expected = beat_stamp(beat, "en", None, theme, stage, slide_style=style)
+            self.assertEqual(mark.read_text(encoding="utf-8").strip(), expected, path.name)
+            stamped_at = int(path.stat().st_mtime)
+            if fresh:
+                self.assertNotEqual(stamped_at, 1_700_000_000, path.name)
+            else:
+                self.assertEqual(stamped_at, 1_700_000_000, path.name)
+
+
+class StageSlideLessonSource(unittest.TestCase):
+    def test_changed_lesson_source_rebuilds_whatis_staged_pngs(self):
+        lesson = _whatis_lesson(source_en="Packet-backed glossary drafts, lae-companion")
+        beat = lesson["beats"][0]
+        theme = load_theme("cuhk-navy")
+        plan = stage_plan(beat, 12.0)
+        self.assertEqual(plan, [1, 2])
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "slides"
+            write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
+            staged = [dest / f"01_contrast_s{stage}.png" for stage in plan]
+            before = {path.name: path.read_bytes() for path in staged}
+            self._expect(staged, beat, theme, plan, lesson, fresh=True)
+
+            self._freeze(staged)
+            write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
+            self._expect(staged, beat, theme, plan, lesson, fresh=False)
+            self.assertEqual({path.name: path.read_bytes() for path in staged}, before)
+
+            lesson["source_en"] = "Changed glossary drafts, lae-companion"
+            write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
+            self._expect(staged, beat, theme, plan, lesson, fresh=True)
+            after = {path.name: path.read_bytes() for path in staged}
+            self.assertNotEqual(after, before)
+
+    def test_lesson_without_source_still_reuses_staged_pngs(self):
+        lesson = _lesson()
+        beat = lesson["beats"][0]
+        theme = load_theme("cuhk-navy")
+        plan = stage_plan(beat, 12.0)
+        self.assertEqual(plan, [1, 2, 3])
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "slides"
+            write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
+            staged = [dest / f"01_vs_s{stage}.png" for stage in plan]
+            self._expect_plain(staged, beat, theme, plan, fresh=True)
+
+            self._freeze(staged)
+            write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
+            self._expect_plain(staged, beat, theme, plan, fresh=False)
+            for path, stage in zip(staged, plan):
+                mark = path.with_name(path.name + ".stamp")
+                self.assertEqual(
+                    mark.read_text(encoding="utf-8").strip(),
+                    _legacy_beat_digest(beat, "en", None, theme, stage),
+                    path.name,
+                )
+
+    def _freeze(self, paths) -> None:
+        for path in paths:
+            os.utime(path, (1_700_000_000, 1_700_000_000))
+
+    def _expect(self, paths, beat, theme, plan, lesson, fresh: bool) -> None:
+        for path, stage in zip(paths, plan):
+            self.assertTrue(path.is_file(), path)
+            mark = path.with_name(path.name + ".stamp")
+            expected = beat_stamp(beat, "en", None, theme, stage, lesson=lesson)
+            self.assertEqual(mark.read_text(encoding="utf-8").strip(), expected, path.name)
+            stamped_at = int(path.stat().st_mtime)
+            if fresh:
+                self.assertNotEqual(stamped_at, 1_700_000_000, path.name)
+            else:
+                self.assertEqual(stamped_at, 1_700_000_000, path.name)
+
+    def _expect_plain(self, paths, beat, theme, plan, fresh: bool) -> None:
+        for path, stage in zip(paths, plan):
+            self.assertTrue(path.is_file(), path)
+            mark = path.with_name(path.name + ".stamp")
+            expected = beat_stamp(beat, "en", None, theme, stage)
             self.assertEqual(mark.read_text(encoding="utf-8").strip(), expected, path.name)
             stamped_at = int(path.stat().st_mtime)
             if fresh:

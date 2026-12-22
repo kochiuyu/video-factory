@@ -6,6 +6,7 @@ import os
 import re
 import unicodedata
 
+from collections import OrderedDict
 from pathlib import Path
 from typing import TypedDict, cast
 from PIL import (
@@ -51,6 +52,88 @@ FONT_CJK_B = cjk_bold()
 
 
 _font_cache: dict = {}
+
+# Bounded measurement caches. Keys are font identity/size + text, never the
+# ImageDraw instance: Pillow textlength is a property of the face and cluster.
+_MIXED_LEN_MAX = 4096
+_ADVANCE_MAX = 8192
+_WRAP_MAX = 2048
+_TOKEN_MAX = 2048
+_FACE_HAS_MAX = 2048
+_MISS = object()
+_MIXED_LEN_CACHE: OrderedDict[tuple, float] = OrderedDict()
+_ADVANCE_CACHE: OrderedDict[tuple, float] = OrderedDict()
+_WRAP_CACHE: OrderedDict[tuple, tuple[str, ...]] = OrderedDict()
+_TOKEN_CACHE: OrderedDict[str, tuple[str, ...]] = OrderedDict()
+_FACE_HAS_CACHE: OrderedDict[tuple, bool] = OrderedDict()
+# One reusable probe so measurement never allocates a fresh ImageDraw.
+_PROBE_DRAW: ImageDraw.ImageDraw | None = None
+
+
+def _lru_get(cache: OrderedDict, key):
+    try:
+        value = cache[key]
+    except KeyError:
+        return _MISS
+    cache.move_to_end(key)
+    return value
+
+
+def _lru_put(cache: OrderedDict, key, value, maxsize: int) -> None:
+    cache[key] = value
+    cache.move_to_end(key)
+    while len(cache) > maxsize:
+        cache.popitem(last=False)
+
+
+def clear_measure_caches() -> None:
+    """Drop wrap/measure caches. Tests use this to prove cache safety."""
+    _MIXED_LEN_CACHE.clear()
+    _ADVANCE_CACHE.clear()
+    _WRAP_CACHE.clear()
+    _TOKEN_CACHE.clear()
+    _FACE_HAS_CACHE.clear()
+
+
+def measure_cache_sizes() -> dict[str, int]:
+    return {
+        "mixed_length": len(_MIXED_LEN_CACHE),
+        "advance": len(_ADVANCE_CACHE),
+        "wrap": len(_WRAP_CACHE),
+        "tokens": len(_TOKEN_CACHE),
+        "face_has": len(_FACE_HAS_CACHE),
+    }
+
+
+def measure_cache_limits() -> dict[str, int]:
+    return {
+        "mixed_length": _MIXED_LEN_MAX,
+        "advance": _ADVANCE_MAX,
+        "wrap": _WRAP_MAX,
+        "tokens": _TOKEN_MAX,
+        "face_has": _FACE_HAS_MAX,
+    }
+
+
+def _probe_draw() -> ImageDraw.ImageDraw:
+    global _PROBE_DRAW
+    if _PROBE_DRAW is None:
+        from PIL import Image
+
+        _PROBE_DRAW = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    return _PROBE_DRAW
+
+
+def _advance(draw, shown: str, font) -> float:
+    """Cluster advance, keyed by font identity + glyph text."""
+    key = (id(font), shown)
+    hit = _lru_get(_ADVANCE_CACHE, key)
+    if hit is not _MISS:
+        return float(hit)
+    measurer = draw if draw is not None else _probe_draw()
+    width = float(measurer.textlength(shown, font=font))
+    _lru_put(_ADVANCE_CACHE, key, width, _ADVANCE_MAX)
+    return width
 
 
 def _font(path, size: int) -> ImageFont.FreeTypeFont:
@@ -160,8 +243,14 @@ def _cjk_face_has(ch: str, bold: bool) -> bool:
     """Printable ASCII the CJK face itself can paint (YaHei / Noto digits)."""
     if not ch or len(ch) != 1 or not ch.isascii() or not ch.isprintable() or ch.isspace():
         return False
+    key = (ch, bool(bold))
+    hit = _lru_get(_FACE_HAS_CACHE, key)
+    if hit is not _MISS:
+        return bool(hit)
     path = _cjk_face_path(bold)
-    return bool(path) and paints(path, ch)
+    ok = bool(path) and paints(path, ch)
+    _lru_put(_FACE_HAS_CACHE, key, ok, _FACE_HAS_MAX)
+    return ok
 
 
 _LATIN_K: dict = {}
@@ -216,20 +305,26 @@ def latin_baseline_dy(cl: str, size: int, bold: bool, line_cjk: bool, piece_cjk:
 
 
 def mixed_length(draw: ImageDraw.ImageDraw, text: str, size: int, bold: bool = False) -> float:
+    key = (text or "", int(size), bool(bold))
+    hit = _lru_get(_MIXED_LEN_CACHE, key)
+    if hit is not _MISS:
+        return float(hit)
     width = 0.0
-    text = _one_line(text)
-    line_cjk = any(is_cjk(c) for c in text)
-    for piece, piece_cjk in _cjk_pieces(text):
+    painted = _one_line(text)
+    line_cjk = any(is_cjk(c) for c in painted)
+    measurer = draw if draw is not None else _probe_draw()
+    for piece, piece_cjk in _cjk_pieces(painted):
         eq = _equation_piece(piece)
         for kind, chunk in _runs(piece):
             sub = max(10, int(size * 0.62)) if kind == "sub" else size
             for cl in _clusters(chunk):
-                shown = _match_cjk_digit(cl, text)
+                shown = _match_cjk_digit(cl, painted)
                 if kind == "sub":
                     font = font_for_char(shown[0], sub, bold)
                 else:
                     font, _ = _mixed_face(shown, size, bold, line_cjk, piece_cjk, eq)
-                width += draw.textlength(shown, font=font)
+                width += _advance(measurer, shown, font)
+    _lru_put(_MIXED_LEN_CACHE, key, width, _MIXED_LEN_MAX)
     return width
 
 
@@ -247,16 +342,16 @@ def draw_mixed(draw, xy, text, size, fill, bold: bool = False) -> None:
                     shown = _match_cjk_digit(cl, text)
                     font = font_for_char(shown[0], sub, bold)
                     draw.text((x, yy), shown, font=font, fill=fill)
-                    x += draw.textlength(shown, font=font)
+                    x += _advance(draw, shown, font)
                 continue
             for cl in _clusters(chunk):
                 shown = _match_cjk_digit(cl, text)
                 font, dy = _mixed_face(shown, size, bold, line_cjk, piece_cjk, eq)
                 draw.text((x, y + dy), shown, font=font, fill=fill)
-                x += draw.textlength(shown, font=font)
+                x += _advance(draw, shown, font)
 
 
-_MATH_KEEP = set("0123456789=+-−×÷/*^()%.,<>≤≥±√²³⁴₁₂₃₄ᵢ")
+_MATH_KEEP = frozenset("0123456789=+-−×÷/*^()%.,<>≤≥±√²³⁴₁₂₃₄ᵢ")
 
 
 def _math_skeleton(text: str) -> tuple[str, int]:
@@ -308,8 +403,8 @@ def field2(obj: dict, stem: str, code: str, second: str | None = None) -> str:
     return primary + "\n" + other
 
 
-_CJK_NO_START = set("，。、．·？！；：…—～％‰°℃」』）】》〉’”" + ",.;:!?)]}%\"'")
-_CJK_NO_END = set("「『（【《〈“‘([{")
+_CJK_NO_START = frozenset("，。、．·？！；：…—～％‰°℃」』）】》〉’”" + ",.;:!?)]}%\"'")
+_CJK_NO_END = frozenset("「『（【《〈“‘([{")
 
 _CJK_COMPOUNDS = frozenset({
     "门店", "門店", "店面",
@@ -342,10 +437,20 @@ def _glue_char(ch: str) -> bool:
     return cat[0] in ("L", "N") or ch in "×−·°℃‰€£¥₹’"
 
 
-_BREAK_AFTER = set("，。、；：？！…—）」』】》〉,.;:!?) ")
+_BREAK_AFTER = frozenset("，。、；：？！…—）」』】》〉,.;:!?) ")
 
 
 def _cjk_tokens(text: str) -> list[str]:
+    key = text or ""
+    hit = _lru_get(_TOKEN_CACHE, key)
+    if hit is not _MISS:
+        return list(hit)
+    tokens = _cjk_tokens_uncached(key)
+    _lru_put(_TOKEN_CACHE, key, tuple(tokens), _TOKEN_MAX)
+    return tokens
+
+
+def _cjk_tokens_uncached(text: str) -> list[str]:
     """Split mixed CJK text into wrap tokens.
 
     * a run of Latin letters / digits / commas / decimal points / units is one token,
@@ -411,8 +516,9 @@ def _wrap_tokens(draw, tokens: list[str], size: int, max_w: int, bold: bool) -> 
     characters of one phrase."""
     lines: list[str] = []
     cur: list[str] = []
+    cur_text = ""
     for tok in tokens:
-        trial = "".join(cur + [tok])
+        trial = cur_text + tok
         if cur and mixed_length(draw, trial.rstrip(), size, bold) > max_w:
             cut = len(cur)
             floor = max(1, int(len(cur) * 0.55))
@@ -422,13 +528,16 @@ def _wrap_tokens(draw, tokens: list[str], size: int, max_w: int, bold: bool) -> 
                     break
             lines.append("".join(cur[:cut]).strip())
             cur = cur[cut:] + [tok]
-            while len(cur) > 1 and mixed_length(draw, "".join(cur).rstrip(), size, bold) > max_w:
+            cur_text = "".join(cur)
+            while len(cur) > 1 and mixed_length(draw, cur_text.rstrip(), size, bold) > max_w:
                 lines.append("".join(cur[:-1]).strip())
                 cur = cur[-1:]
+                cur_text = cur[0]
         else:
             cur.append(tok)
+            cur_text = trial
     if cur:
-        lines.append("".join(cur).strip())
+        lines.append(cur_text.strip())
     return [ln for ln in lines if ln]
 
 
@@ -472,6 +581,30 @@ def _keep_number_with_lead(draw, lines: list[str], size: int, max_w: int, bold: 
     return [ln for ln in out if ln]
 
 
+def _single_line_if_fits(draw, text: str, size: int, max_w: int, bold: bool) -> list[str] | None:
+    """If wrap would keep one normalized line, return it without the token loop.
+
+    Width is treated as overflowing-prefix safe only after the same candidate
+    wrap would emit already fits. Callers still run the original loops when the
+    candidate is wider than max_w, so break decisions stay bit-identical.
+    """
+    if any(is_cjk(ch) for ch in text):
+        joined = "".join(_cjk_tokens(text))
+        candidate = joined.strip()
+        if not candidate:
+            return None
+        if mixed_length(draw, joined.rstrip(), size, bold) <= max_w:
+            return [candidate]
+        return None
+    words = text.split()
+    if not words:
+        return None
+    candidate = " ".join(words)
+    if mixed_length(draw, candidate, size, bold) <= max_w:
+        return [candidate]
+    return None
+
+
 def wrap(draw, text: str, font, max_w: int, bold: bool = False) -> list[str]:
     text = sanitize(text or "")
     if not text:
@@ -482,24 +615,34 @@ def wrap(draw, text: str, font, max_w: int, bold: bool = False) -> list[str]:
             lines.extend(wrap(draw, part, font, max_w, bold=bold) or ([part] if part else []))
         return lines
     size = int(getattr(font, "size", 32) or 32)
+    cache_key = (text, size, int(max_w), bool(bold))
+    cached = _lru_get(_WRAP_CACHE, cache_key)
+    if cached is not _MISS:
+        return list(cached)
     # Short equations stay one unbreakable line. The fitter shrinks before wrap.
     if _equation_line(text):
-        return [text]
-    if any(is_cjk(ch) for ch in text):
-        lines = _wrap_tokens(draw, _cjk_tokens(text), size, max_w, bold) or [text]
+        lines = [text]
     else:
-        words = text.split()
-        lines, cur = [], ""
-        for word in words:
-            trial = word if not cur else cur + " " + word
-            if cur and mixed_length(draw, trial, size, bold) > max_w:
-                lines.append(cur); cur = word
-            else:
-                cur = trial
-        if cur:
-            lines.append(cur)
-        lines = lines or [text]
-    return _keep_number_with_lead(draw, lines, size, max_w, bold) or [text]
+        fitted = _single_line_if_fits(draw, text, size, max_w, bold)
+        if fitted is not None:
+            lines = fitted
+        elif any(is_cjk(ch) for ch in text):
+            lines = _wrap_tokens(draw, _cjk_tokens(text), size, max_w, bold) or [text]
+        else:
+            words = text.split()
+            lines, cur = [], ""
+            for word in words:
+                trial = word if not cur else cur + " " + word
+                if cur and mixed_length(draw, trial, size, bold) > max_w:
+                    lines.append(cur); cur = word
+                else:
+                    cur = trial
+            if cur:
+                lines.append(cur)
+            lines = lines or [text]
+        lines = _keep_number_with_lead(draw, lines, size, max_w, bold) or [text]
+    _lru_put(_WRAP_CACHE, cache_key, tuple(lines), _WRAP_MAX)
+    return lines
 
 
 def _equation_line(line: str) -> bool:

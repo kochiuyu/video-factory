@@ -375,14 +375,16 @@ class PortraitFitWarnings(unittest.TestCase):
             with capture_landscape_fit_warnings() as warnings:
                 image = render_beat(lesson["beats"][0], lesson, 1, 1, "en", load_theme(THEME_NAME))
                 self.assertEqual(image.size, (1080, 1920))
-            rows = [row for row in warnings if row.startswith("portrait fit:")]
+            rows = [row for row in warnings if row.startswith("portrait overflow:") or row.startswith("portrait fit:")]
             self.assertTrue(rows, warnings)
             self.assertTrue(any("role=title" in row for row in rows), rows)
-            self.assertTrue(
-                any(f"below readable floor {PORTRAIT_FLOORS['title']}" in row for row in rows),
-                rows,
-            )
+            self.assertFalse(any(row.startswith("portrait fit:") for row in warnings), warnings)
+            floor = PORTRAIT_FLOORS["title"]
+            for row in rows:
+                drawn = int(row.split("size=", 1)[1].split(" ", 1)[0])
+                self.assertGreaterEqual(drawn, floor)
             self.assertFalse(any(row.startswith("landscape fit:") for row in warnings), warnings)
+            self.assertFalse(any(row.startswith("landscape overflow:") for row in warnings), warnings)
         finally:
             _close(image)
 

@@ -90,14 +90,18 @@ class ChartRoleRecording(unittest.TestCase):
                 self.assertEqual(image.size, (1920, 1080))
             rows = [
                 row for row in warnings
-                if row.startswith("landscape fit:") and "role=body" in row
+                if ("overflow:" in row or " fit:" in row) and "role=body" in row
             ]
             self.assertTrue(rows, warnings)
             floor = LANDSCAPE_FLOORS["body"]
             for row in rows:
                 drawn = int(row.split("size=", 1)[1].split(" ", 1)[0])
-                self.assertLess(drawn, floor)
+                self.assertGreaterEqual(drawn, floor)
                 self.assertIn("beat=winner", row)
+            self.assertFalse(
+                any(row.startswith("landscape fit:") and "role=body" in row for row in warnings),
+                warnings,
+            )
         finally:
             _close(image)
 
@@ -133,6 +137,10 @@ class BilingualFitCheck(unittest.TestCase):
             if "role=title_sub" in row and "lang=zh" in row
         ]
         self.assertTrue(bilingual, warnings)
+        floor = LANDSCAPE_FLOORS["title_sub"]
+        for row in bilingual:
+            drawn = int(row.split("size=", 1)[1].split(" ", 1)[0])
+            self.assertGreaterEqual(drawn, floor)
 
     def test_fit_check_stays_offline(self):
         lesson = _lesson()
@@ -152,7 +160,7 @@ class OverflowWarnings(unittest.TestCase):
                     draw, LONG_TOKEN, 32, 40, bold=True,
                     min_size=28, max_lines=1, role="claim",
                 )
-            self.assertEqual(int(font.size), 28)
+            self.assertEqual(int(font.size), LANDSCAPE_FLOORS["claim"])
             rows = [row for row in warnings if "overflow:" in row]
             self.assertTrue(rows, warnings)
             self.assertTrue(any("role=claim" in row and "reason=" in row for row in rows), rows)
@@ -167,9 +175,10 @@ class OverflowWarnings(unittest.TestCase):
             text = "one two three four five six seven eight nine ten eleven twelve"
             with capture_landscape_fit_warnings() as warnings:
                 _center(draw, (10, 10, 390, 50), text, font, (0, 0, 0), role="claim")
-            rows = [row for row in warnings if "overflow:" in row and "clipped" in row]
+            rows = [row for row in warnings if "overflow:" in row]
             self.assertTrue(rows, warnings)
             self.assertTrue(any("role=claim" in row for row in rows), rows)
+            self.assertFalse(any("clipped" in row for row in rows), rows)
         finally:
             image.close()
 

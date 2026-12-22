@@ -23,20 +23,21 @@ DUAL = {
     "body": (44, 32), "caption": (34, 26), "formula": (60, 34), "unit": (36, 26),
 }
 # Readable floors on a 1920×1080 slide. Each value is an existing landscape
-# type size. The fitter still returns the smaller face it returns today.
-# A warning is recorded only when that face is under the floor for the role.
+# type size. Chart and core renderers keep painted faces at or above the floor
+# by wrapping, tightening spacing, or using more of the box. A warning is
+# recorded only when a face still lands under the floor, or when text overflows.
 LANDSCAPE_FLOORS = {
-    "title": 64,            # SCALE["claim"]; section titles target 96/84 and may draw at 48
-    "title_sub": 32,        # DUAL["body"][1]; a dual title's second line targets 38 and may draw at 22
+    "title": 64,            # SCALE["claim"]; section titles target 96/84 and wrap at 64
+    "title_sub": 32,        # DUAL["body"][1]; a dual title's second line targets 38 and wraps at 32
     "hook": 88,             # single-language title card minimum; target SCALE["hook"] 160
     "hook_bilingual": 64,   # two-line bilingual hook primary minimum
     "hook_sub": 32,         # two-line bilingual hook secondary minimum
-    "claim": 32,            # DUAL["body"][1]; steps and takeaways target 64 and may draw at 24
-    "body": 32,             # DUAL["body"][1]; columns and examples target 84/72 and may draw at 26
-    "formula": 48,          # section-title minimum; a formula panel targets 84 and may draw at 36
-    "number": 96,           # SCALE["title"]; a key number targets 160 and may draw at 64
+    "claim": 32,            # DUAL["body"][1]; steps and takeaways target 64 and wrap at 32
+    "body": 32,             # DUAL["body"][1]; columns and examples target 84/72 and wrap at 32
+    "formula": 48,          # section-title minimum; a formula panel targets 84 and wraps at 48
+    "number": 96,           # SCALE["title"]; a key number targets 160 and wraps at 96
     "unit": 28,             # SCALE["kicker"]; units target 44 and stop at 28
-    "caption": 28,          # SCALE["kicker"]; captions target 44 and may draw at 24
+    "caption": 28,          # SCALE["kicker"]; captions target 44 and wrap at 28
     "still_title": 32,      # compact still-title minimum, also DUAL["body"][1]
 }
 
@@ -115,6 +116,20 @@ def active_frame() -> FrameSpec:
 def frame_is_portrait(spec: FrameSpec | None = None) -> bool:
     frame = spec or active_frame()
     return int(frame.height) > int(frame.width)
+
+
+def readable_floor(role: str | None, default: int | None = None) -> int:
+    """Readable minimum for `role` on the active frame.
+
+    Unknown roles keep `default` so unroled paints stay on the caller's minimum.
+    """
+    if role:
+        floor = active_frame().floors.get(role)
+        if floor is not None:
+            return int(floor)
+    if default is None:
+        return 18
+    return int(default)
 
 
 def frame_scale() -> dict:

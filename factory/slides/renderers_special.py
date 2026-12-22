@@ -30,6 +30,7 @@ from slides.spec import (
     _SLIDE_SECOND,
     frame_is_portrait,
     frame_spec_for_lesson,
+    readable_floor,
     use_frame,
 )
 from slides.typography import (
@@ -261,7 +262,7 @@ def _agenda_items(beat, code, second=None) -> list[str]:
 
 def _big_title_block(draw, primary, secondary, theme, top: int) -> int:
     """Left-aligned unit title with its second language below. Returns the next y."""
-    font = fit_font(draw, primary, 92, W - 200, True, 56, 2, role="title")
+    font = fit_font(draw, primary, 92, W - 200, True, 64 if not frame_is_portrait() else 52, 2, role="title")
     size = int(getattr(font, "size", 92) or 92)
     line_h = int(size * _line_factor(primary))
     for ln in wrap(draw, primary, font, W - 200, True) or [primary]:
@@ -269,7 +270,7 @@ def _big_title_block(draw, primary, secondary, theme, top: int) -> int:
         top += line_h
     if secondary:
         sub = secondary.split("\n", 1)[0]
-        sf = fit_font(draw, sub, 40, W - 200, False, 26, 1, role="title_sub")
+        sf = fit_font(draw, sub, 40, W - 200, False, 32 if not frame_is_portrait() else 28, 2, role="title_sub")
         ssz = int(getattr(sf, "size", 40) or 40)
         top += 10
         draw_mixed(draw, (80, top), sub, ssz, theme["muted"], False)
@@ -287,18 +288,23 @@ def render_module_open(draw, beat, lesson, code, theme, second=None) -> None:
     dual = any(_split_pair(it)[1] for it in items)
     room = _content_bottom() - (top + 16)
     per = room // max(1, len(items))
-    main_sz = max(28, min(40, int(per * (0.42 if dual else 0.62))))
-    sub_sz = max(22, int(main_sz * 0.72))
+    main_sz = max(readable_floor("body"), min(40, int(per * (0.42 if dual else 0.62))))
+    sub_sz = max(readable_floor("caption"), int(main_sz * 0.72))
     for i, item in enumerate(items, start=1):
         main, sub = _split_pair(item)
         yy = top + 16
         label = f"{i:02d}  "
-        draw_mixed(draw, (80, yy), label + main, main_sz, theme["navy"], True)
         indent = 80 + mixed_length(draw, label, main_sz, True)
-        yy += int(main_sz * _line_factor(main)) + 4
+        main_lines = wrap(draw, main, font_for(main, main_sz, True), W - indent - 80, True) or [main]
+        draw_mixed(draw, (80, yy), label, main_sz, theme["navy"], True)
+        for ln in main_lines:
+            draw_mixed(draw, (indent, yy), ln, main_sz, theme["navy"], True)
+            yy += int(main_sz * _line_factor(main)) + 4
         if sub:
-            draw_mixed(draw, (indent, yy), sub, sub_sz, theme["muted"], False)
-            yy += int(sub_sz * _line_factor(sub))
+            sub_lines = wrap(draw, sub, font_for(sub, sub_sz, False), W - indent - 80, False) or [sub]
+            for ln in sub_lines:
+                draw_mixed(draw, (indent, yy), ln, sub_sz, theme["muted"], False)
+                yy += int(sub_sz * _line_factor(sub))
         top = yy + max(10, int(main_sz * 0.45))
 
 
@@ -311,10 +317,12 @@ def render_module_close(draw, beat, lesson, code, theme, second=None) -> None:
     primary, secondary = _split_pair(title)
     top = _big_title_block(draw, primary, secondary, theme, 160)
     if claim:
-        _panel(draw, (64, top + 30, W - 64, top + 230), theme["navy"], theme)
-        cf = fit_font(draw, claim, 52, W - 180, True, 32, 3, role="claim")
-        _center(draw, (100, top + 50, W - 100, top + 210), claim, cf, theme["white"], role="claim")
-        top += 250
+        claim_bottom = min(_content_bottom() - (88 if nxt else 24), top + 360)
+        claim_h = max(200, claim_bottom - (top + 30))
+        _panel(draw, (64, top + 30, W - 64, top + 30 + claim_h), theme["navy"], theme)
+        cf = fit_font(draw, claim, 52, W - 180, True, readable_floor("claim"), 6, claim_h - 40, role="claim")
+        _center(draw, (100, top + 50, W - 100, top + 10 + claim_h), claim, cf, theme["white"], role="claim")
+        top += 50 + claim_h
     if nxt:
         label = field2(beat, "next_label", code, second) or {"en": "NEXT", "zh": "下一讲", "zh_hk": "下一講"}.get(code, "NEXT")
         lab_main, lab_sub = _split_pair(label)
@@ -323,12 +331,12 @@ def render_module_close(draw, beat, lesson, code, theme, second=None) -> None:
         def _lab(t):
             return "" if not t else (f"{t}：" if any(is_cjk(c) for c in t) else f"{t}: ")
         head = _lab(lab_main)
-        nf = fit_font(draw, head + main, 32, W - 180, False, 22, 1, role="caption")
+        nf = fit_font(draw, head + main, 32, W - 180, False, 28, 2, role="caption")
         nsz = int(getattr(nf, "size", 32) or 32)
         draw_mixed(draw, (80, yy), head + main, nsz, theme["muted"], False)
         if sub:
             sub_head = _lab(lab_sub)
-            sf = fit_font(draw, sub_head + sub, 26, W - 180, False, 20, 1, role="caption")
+            sf = fit_font(draw, sub_head + sub, 28, W - 180, False, 28, 2, role="caption")
             ssz = int(getattr(sf, "size", 26) or 26)
             draw_mixed(draw, (80, yy + int(nsz * _line_factor(main)) + 8), sub_head + sub, ssz, theme["muted"], False)
 
@@ -636,11 +644,11 @@ def _paint_whatis_label(draw, label: str, theme, x: int, y: int) -> int:
     if not primary and not secondary:
         return y
     if primary:
-        _draw_whatis_text(draw, (x, y), primary, 30, theme["gold"], True)
-        y += int(30 * _line_factor(primary))
+        _draw_whatis_text(draw, (x, y), primary, readable_floor("body"), theme["gold"], True)
+        y += int(readable_floor("body") * _line_factor(primary))
     if secondary:
-        _draw_whatis_text(draw, (x, y), secondary, 24, theme["gold"], False)
-        y += int(24 * _line_factor(secondary))
+        _draw_whatis_text(draw, (x, y), secondary, readable_floor("caption"), theme["gold"], False)
+        y += int(readable_floor("caption") * _line_factor(secondary))
     y += 10
     draw.rectangle([x, y, x + 84, y + 6], fill=theme["gold"])
     return y + 28
@@ -844,13 +852,16 @@ def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
     if primary:
         if frame_is_portrait():
             cap = 56 if any(is_cjk(ch) for ch in primary) else 64
-            still_min = 28
+            still_min = 36
         else:
             cap = 50 if any(is_cjk(ch) for ch in primary) else 56
             still_min = 32
         font = fit_font(draw, primary, cap, max_w, bold=True, min_size=still_min, max_lines=2, role="still_title")
         size = int(getattr(font, "size", cap) or cap)
-        lines = (wrap(draw, primary, font, max_w, True) or [sanitize(primary)])[:2]
+        lines = wrap(draw, primary, font, max_w, True) or [sanitize(primary)]
+        if len(lines) > 2:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("still_title", "lines", size)
         line_h = int(size * _line_factor(primary))
         for ln in lines:
             draw_mixed(draw, (left, y), ln, size, theme["navy"], bold=True)
@@ -858,9 +869,12 @@ def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
     if secondary:
         y += 6
         cap = 30 if any(is_cjk(ch) for ch in secondary) else 34
-        font = fit_font(draw, secondary, cap, max_w, bold=False, min_size=22, max_lines=2, role="title_sub")
+        font = fit_font(draw, secondary, cap, max_w, bold=False, min_size=32 if not frame_is_portrait() else 28, max_lines=2, role="title_sub")
         size = int(getattr(font, "size", cap) or cap)
-        lines = (wrap(draw, secondary, font, max_w, False) or [sanitize(secondary)])[:2]
+        lines = wrap(draw, secondary, font, max_w, False) or [sanitize(secondary)]
+        if len(lines) > 2:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("title_sub", "lines", size)
         line_h = int(size * _line_factor(secondary))
         for ln in lines:
             draw_mixed(draw, (left, y), ln, size, theme["navy"], bold=False)
@@ -871,18 +885,17 @@ def _paint_compact_title(draw, title: str, theme: dict, top: int) -> int:
 
 
 def _paint_muted_line(draw, text: str, x: int, y: int, max_w: int, theme: dict) -> None:
-    size = 28
-    label = re.sub(r"\s*\n\s*", "   ", sanitize(text or "")).strip()
+    label = sanitize(text or "").strip()
     if not label or max_w < 40:
         return
-    while size >= 18 and mixed_length(draw, label, size, False) > max_w:
-        size -= 1
-    if mixed_length(draw, label, size, False) > max_w:
-        while label and mixed_length(draw, label + "…", size, False) > max_w:
-            label = label[:-1]
-        label = (label.rstrip() + "…") if label else ""
-    if label:
-        draw_mixed(draw, (x, y), label, size, theme["muted"], bold=False)
+    floor = readable_floor("caption")
+    font = fit_font(draw, label, 28, max_w, False, floor, 2, role="caption")
+    size = int(getattr(font, "size", floor) or floor)
+    lines = wrap(draw, label, font, max_w, False) or [label]
+    yy = y
+    for ln in lines:
+        draw_mixed(draw, (x, yy), ln, size, theme["muted"], bold=False)
+        yy += int(size * 1.18)
 
 
 def _still_note(beat, code, second) -> str:
@@ -960,7 +973,7 @@ def render_still_image(draw, beat, code, y, theme, stage=None, second=None, less
         if note and placed is not None:
             frame_x, frame_y, _frame_w, frame_h = placed
             cap_y = frame_y + frame_h + 12
-            if cap_y + 32 <= _content_bottom():
+            if cap_y + 36 <= _content_bottom():
                 _paint_muted_line(draw, note, frame_x, cap_y, max(40, right - frame_x), theme)
     finally:
         _close_image(art)

@@ -39,7 +39,7 @@ LEAK = set(
 FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
 DEMO = ROOT / "examples" / "demo-ten-and-ones.yaml"
 MUX = ROOT / "factory" / "mux.py"
-FIXTURE_STAMP = "e1b578373b413feb2f6e"
+FIXTURE_STAMP = "7e6aeaf9efc27faf0e8c"
 
 THIRTEEN = {
     "id": "thirteen",

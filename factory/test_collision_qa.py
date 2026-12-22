@@ -182,7 +182,7 @@ def _overlap_footer(geom):
 
 class CollisionDetectorUnits(unittest.TestCase):
     def test_layout_version_stays_on_the_table_grid_fit_stamp(self):
-        self.assertEqual(LAYOUT_VERSION, "2026-12-22-portrait-core-fit-v1")
+        self.assertEqual(LAYOUT_VERSION, "2026-12-22-whatis-takeaway-fit-v1")
 
     def test_overlapping_row_box_records_a_footer_collision(self):
         theme = _theme()

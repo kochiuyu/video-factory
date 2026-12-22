@@ -789,30 +789,97 @@ def _paint_whatis_label(draw, label: str, theme, x: int, y: int) -> int:
     return y + 28
 
 
+def _whatis_teaching_bottom() -> int:
+    """Lowest y a What-is prose band may occupy."""
+    if frame_is_portrait():
+        return int(_content_bottom()) - 24
+    return int(_content_bottom())
+
+
+def _whatis_room_below(y: int) -> int:
+    """Vertical room from `y` to the teaching floor, with a small footer gap."""
+    gap = 8 if frame_is_portrait() else 12
+    return max(80, _whatis_teaching_bottom() - int(y) - gap)
+
+
+def _whatis_floor_lines(draw, text: str, size: int, max_w: int, bold: bool) -> int:
+    if not text:
+        return 0
+    return len(_whatis_wrap(draw, text, int(size), max_w, bold) or [text])
+
+
+def _whatis_grow_line_budget(
+    draw, text: str, max_w: int, floor: int, max_lines: int, bold: bool, avail_h: int,
+) -> int:
+    """Keep the authored line cap when the floor wrap already fits.
+
+    Long takeaways and bilingual bands spend leftover vertical room on extra
+    wraps so type can stay large instead of overflowing the line budget.
+    """
+    primary, secondary = _whatis_split(text)
+    sub_floor = readable_floor("caption") if frame_is_portrait() else 28
+    need = _whatis_floor_lines(draw, primary, floor, max_w, bold)
+    sub_need = _whatis_floor_lines(draw, secondary, sub_floor, max_w, False) if secondary else 0
+    if need <= max_lines and (not secondary or sub_need <= max_lines + 1):
+        return int(max_lines)
+    step = max(1, _whatis_line_step(int(floor), primary or "Ag"))
+    reserve = 0
+    if secondary:
+        sub_step = max(1, _whatis_line_step(int(sub_floor), secondary))
+        reserve = 16 + sub_step * max(1, sub_need)
+    usable = max(step, int(avail_h) - reserve)
+    height_lines = max(int(max_lines), usable // step)
+    return max(int(max_lines), height_lines)
+
+
 def _paint_whatis_prose(draw, text: str, x, y, max_w, theme, cap, floor, max_lines, bold=True, max_h=None) -> int:
     """Navy prose. A second language, when present, sits under the primary at a smaller size."""
     primary, secondary = _whatis_split(text)
-    primary_h = max_h
-    if max_h is not None and secondary:
-        primary_h = max(48, int(max_h * 0.62))
+    room = int(max_h) if max_h is not None else _whatis_room_below(y)
+    grown = _whatis_grow_line_budget(draw, text, max_w, floor, max_lines, bold, room)
+    overflow_path = grown > int(max_lines)
+    max_lines = grown
+    fit_h = max_h
+    # Landscape cards that already fit keep the old unconstrained paint.
+    # A grown line budget, or a portrait band, also honours the vertical room.
+    if overflow_path and fit_h is None:
+        fit_h = room
+    if not frame_is_portrait() and not overflow_path:
+        fit_h = None
+    fit_floor = int(floor)
+    if overflow_path and fit_h is not None and primary:
+        # If even the grown wrap cannot sit in the band, shrink toward the
+        # readable floor rather than colliding with the footer or the next card.
+        min_floor = min(fit_floor, readable_floor("body"))
+        while fit_floor > min_floor:
+            trial = _whatis_wrap(draw, primary, fit_floor, max_w, bold) or [primary]
+            if _whatis_block_h(trial, fit_floor) <= int(fit_h) and len(trial) <= max_lines:
+                break
+            fit_floor -= 2
+    primary_h = fit_h
+    if fit_h is not None and secondary:
+        primary_h = max(48, int(fit_h * 0.62))
     size, lines = _fit_whatis_lines(
-        draw, primary, max_w, cap, floor, max_lines, bold, role="body", max_h=primary_h,
+        draw, primary, max_w, cap, fit_floor, max_lines, bold, role="body", max_h=primary_h,
     )
     y = _paint_whatis_lines(draw, lines, x, y, size, theme["navy"], bold)
     if secondary:
         y += max(16, int(size * 0.28))
         sub = max(32, int(size * 0.62))
         sub_floor = readable_floor("caption") if frame_is_portrait() else 28
-        sub_h = None if max_h is None else max(40, int(max_h) - _whatis_block_h(lines, size) - 16)
+        sub_h = None if fit_h is None else max(40, int(fit_h) - _whatis_block_h(lines, size) - 16)
+        sub_lines_cap = max_lines + 1
+        if overflow_path:
+            sub_need = _whatis_floor_lines(draw, secondary, sub_floor, max_w, False)
+            sub_lines_cap = max(sub_lines_cap, sub_need)
         sub_size, sub_lines = _fit_whatis_lines(
-            draw, secondary, max_w, sub, sub_floor, max_lines + 1, False, role="caption", max_h=sub_h,
+            draw, secondary, max_w, sub, sub_floor, sub_lines_cap, False, role="caption", max_h=sub_h,
         )
         y = _paint_whatis_lines(draw, sub_lines, x, y, sub_size, theme["navy"], False)
-    if max_h is not None and frame_is_portrait():
-        safe = int(_content_bottom()) - 24
-        if y > safe:
-            from slides.fit import _record_layout_overflow
-            _record_layout_overflow("body", "height", size)
+    safe = _whatis_teaching_bottom()
+    if y > safe:
+        from slides.fit import _record_layout_overflow
+        _record_layout_overflow("body", "height", size)
     return y
 
 
@@ -859,7 +926,7 @@ def _render_whatis_contrast(draw, beat, code, theme, second, stage=None) -> None
         cap, floor = 58, 48
         y = 56
         gap = 28
-        safe = 0
+        safe = int(_content_bottom())
     show_what, show_not = _whatis_contrast_visible(beat, stage)
     blocks = []
     if show_what:
@@ -868,12 +935,11 @@ def _render_whatis_contrast(draw, beat, code, theme, second, stage=None) -> None
         blocks.append((1, "not"))
     for index, (which, stem) in enumerate(blocks):
         y = _paint_whatis_label(draw, _contrast_head(code, second, which), theme, x, y)
-        max_h = None
+        remain = max(1, len(blocks) - index)
+        avail = max(80, (safe - y - 4 - gap * (remain - 1)) // remain)
+        max_h = avail
         max_lines = 4
         if portrait:
-            remain = max(1, len(blocks) - index)
-            avail = max(80, (safe - y - 4 - gap * (remain - 1)) // remain)
-            max_h = avail
             max_lines = _portrait_whatis_lines(avail, floor, 4)
         y = _paint_whatis_prose(
             draw, field2(beat, stem, code, second), x, y + 4, max_w, theme, cap, floor, max_lines, bold=True, max_h=max_h,
@@ -907,12 +973,11 @@ def _render_whatis_example(draw, beat, code, theme, second) -> None:
     role = _whatis_role(beat, "whatis_example", code, second)
     y = _paint_whatis_label(draw, role, theme, x, label_y)
     stamp = field2(beat, "stamp", code, second)
-    max_h = None
+    stamp_reserve = 0
+    if stamp:
+        stamp_reserve = _whatis_stamp_block(draw, stamp, max_w) + (56 if portrait else 48)
+    max_h = max(80, safe - stamp_reserve - (y + 8))
     if portrait:
-        stamp_reserve = 0
-        if stamp:
-            stamp_reserve = _whatis_stamp_block(draw, stamp, max_w) + 56
-        max_h = max(80, safe - stamp_reserve - (y + 8))
         max_lines = _portrait_whatis_lines(max_h, floor, 4)
     _paint_whatis_prose(
         draw, field2(beat, "body", code, second), x, y + 8, max_w, theme, cap, floor, max_lines, bold=True, max_h=max_h,

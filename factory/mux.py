@@ -106,6 +106,36 @@ def make_silent_master(
         _unlink_quiet(concat_path, tmp)
 
 
+def caption_srt_pages(
+    text: str,
+    keep_units: bool = False,
+    frame_size: tuple[int, int] | None = None,
+    max_width: float | None = None,
+) -> list[str]:
+    """Burn-in caption cards for the SRT sidecar.
+
+    Same pixel wrap, frame width, ``VF_CAPTION_SIZE``, and ``caption_lines``
+    as :func:`caption_pages`. Callers that already hold burned pages should
+    pass those pages to :func:`write_srt` unchanged.
+    """
+    return caption_pages(
+        text,
+        keep_units=keep_units,
+        frame_size=frame_size,
+        max_width=max_width,
+    )
+
+
+def _srt_cue_body(text: str) -> str:
+    """Keep the burned card text and line breaks on the matching SRT cue.
+
+    ``build.py`` already pages speech with :func:`caption_pages` (frame width,
+    font size, ``caption_lines``, ``caption_keep``). A second wrap here would
+    disagree with the video frame. Character-count wrapping is not used.
+    """
+    return "" if not text else str(text)
+
+
 def write_srt(cues: list[tuple[float, float, str]], path: Path) -> Path:
     def ts(t: float) -> str:
         if t < 0:
@@ -121,7 +151,7 @@ def write_srt(cues: list[tuple[float, float, str]], path: Path) -> Path:
 
     chunks = []
     for i, (start, end, text) in enumerate(cues, start=1):
-        wrapped = text if "\n" in text else _break_caption(text)
+        wrapped = _srt_cue_body(text)
         chunks.append(f"{i}\n{ts(start)} --> {ts(end)}\n{wrapped}\n")
     path.write_text("\n".join(chunks) + "\n", encoding="utf-8")
     return path
@@ -717,22 +747,23 @@ def split_beat_cues(
 
 
 def _break_caption(text: str, width: int = 22) -> str:
-    """SRT line breaks for one card: the same balanced breaker as the burned-in
-    cards (clause punctuation, word boundaries, no short last line), sized by
-    character count (CJK `width`, English 42). Legacy hard cut: VF_CAPTION_GREEDY=1."""
-    text = text.strip()
+    """SRT line breaks for one card, using the same pixel wrap as burn-in.
+
+    ``width`` is kept so existing callers stay valid. Wrapping follows
+    :func:`caption_pages` (frame width, ``VF_CAPTION_SIZE``, ``caption_lines``).
+    Legacy character-count hard cut: VF_CAPTION_GREEDY=1 still uses ``width``.
+    """
+    text = (text or "").strip()
     if os.environ.get("VF_CAPTION_GREEDY", "").strip() in {"1", "true", "yes"}:
         return _break_caption_legacy(text, width)
     if not text:
         return text
-    units, cjk = _caption_units(text)
-    limit = width if cjk else 42
-
-    def count(s: str) -> float:
-        return float(len(s))
-
-    lines = balanced_cards(units, count, limit, cjk, max_cards=3)
-    return "\n".join(lines[:3]) if lines else text
+    pages = caption_srt_pages(text)
+    if not pages:
+        return text
+    if len(pages) == 1:
+        return pages[0]
+    return "\n".join(pages)
 
 
 def _break_caption_legacy(text: str, width: int = 22) -> str:
@@ -908,7 +939,7 @@ def _parse_srt(path: Path) -> list[tuple[float, float, str]]:
         if len(lines) < 2 or "-->" not in lines[1]:
             continue
         start_s, end_s = [p.strip() for p in lines[1].split("-->")]
-        cues.append((to_s(start_s), to_s(end_s), " ".join(lines[2:])))
+        cues.append((to_s(start_s), to_s(end_s), "\n".join(lines[2:])))
     return cues
 
 

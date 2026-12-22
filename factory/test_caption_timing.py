@@ -721,11 +721,14 @@ class BalancedCaptionCards(unittest.TestCase):
         self.assertAlmostEqual(sum(holds), 20.0, places=2)
 
     def test_srt_break_is_balanced(self) -> None:
-        from mux import _break_caption
+        from mux import _break_caption, caption_pages
 
-        out = _break_caption("二元结果、固定次数计数、到达时间和等待的分布形状", 22)
+        text = "二元结果、固定次数计数、到达时间和等待的分布形状"
+        out = _break_caption(text, 22)
+        pages = caption_pages(text)
         lines = out.split("\n")
-        self.assertEqual("".join(lines), "二元结果、固定次数计数、到达时间和等待的分布形状")
+        self.assertEqual(out, "\n".join(pages))
+        self.assertEqual("".join(lines), text)
         self.assertTrue(all(len(ln) >= 4 for ln in lines), lines)
 
 

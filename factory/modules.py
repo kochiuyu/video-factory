@@ -23,8 +23,10 @@ def is_minicourse(data: dict | Path) -> bool:
     if isinstance(data, Path):
         if data.parent.name == "minicourses":
             return True
+        if data.parent.name == "modules":
+            return False
         try:
-            data = yaml.safe_load(data.read_text(encoding="utf-8"))
+            data = yaml.safe_load(data.read_text(encoding="utf-8-sig"))
         except Exception:
             return False
     return isinstance(data, dict) and data.get("kind") == "minicourse"
@@ -37,7 +39,7 @@ def is_module(data: dict | Path) -> bool:
         if data.parent.name == "modules":
             return True
         try:
-            data = yaml.safe_load(data.read_text(encoding="utf-8"))
+            data = yaml.safe_load(data.read_text(encoding="utf-8-sig"))
         except Exception:
             return False
     if not isinstance(data, dict) or data.get("kind") == "minicourse":
@@ -46,7 +48,8 @@ def is_module(data: dict | Path) -> bool:
 
 
 def load_module(path: Path) -> dict:
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    path = Path(path)
+    data = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict):
         raise ValueError("Module file must be a mapping.")
     data["_path"] = path
@@ -59,7 +62,14 @@ def module_errors(mod: dict) -> list[str]:
         errors.append("Missing field: id")
     if not mod.get("title_en"):
         errors.append("Missing field: title_en")
-    ids = list(mod.get("lessons") or [])
+    raw_ids = mod.get("lessons")
+    if raw_ids is None:
+        ids: list = []
+    elif isinstance(raw_ids, list):
+        ids = list(raw_ids)
+    else:
+        errors.append("lessons must be a list.")
+        ids = []
     if len(ids) < 2:
         errors.append("A module needs at least two lessons.")
     if len(ids) > 6:
@@ -67,6 +77,11 @@ def module_errors(mod: dict) -> list[str]:
     seen = set()
     total = 0.0
     for lid in ids:
+        try:
+            hash(lid)
+        except TypeError:
+            errors.append(f"Invalid lesson id {lid!r}.")
+            continue
         if lid in seen:
             errors.append(f"Duplicate lesson {lid}.")
         seen.add(lid)
@@ -111,10 +126,17 @@ def build_minicourse(
     from build import build
 
     course = load_module(course_path)
-    ids = list(course.get("lessons") or [])
+    raw_ids = course.get("lessons")
     errors: list[str] = []
     if not course.get("id"):
         errors.append("Missing field: id")
+    if raw_ids is None:
+        ids: list = []
+    elif isinstance(raw_ids, list):
+        ids = list(raw_ids)
+    else:
+        errors.append("lessons must be a list.")
+        ids = []
     if len(ids) < 2:
         errors.append("A mini-course needs at least two lessons.")
     seen = set()
@@ -166,7 +188,8 @@ def build_minicourse(
 
 def list_modules() -> list[Path]:
     MODULES.mkdir(exist_ok=True)
-    return sorted(MODULES.glob("*.yaml"))
+    # Case-sensitive name, then POSIX path: pathlib sort is case-insensitive on Windows.
+    return sorted(MODULES.glob("*.yaml"), key=lambda path: (path.name, path.as_posix()))
 
 
 def _shift_srt(text: str, offset: float, start_index: int) -> tuple[str, int]:
@@ -204,6 +227,15 @@ def _add(stamp: str, offset: float) -> str:
     m = int(total % 3600 // 60)
     s = int(total % 60)
     milli = int(round((total - int(total)) * 1000))
+    if milli >= 1000:
+        milli -= 1000
+        s += 1
+    if s >= 60:
+        s -= 60
+        m += 1
+    if m >= 60:
+        m -= 60
+        h += 1
     return f"{h:02d}:{m:02d}:{s:02d},{milli:03d}"
 
 
@@ -219,7 +251,7 @@ def _concat_srts(parts: list[tuple[Path, float]], dest: Path) -> Path | None:
             chunks.append(body)
         t += max(dur, 0.0)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text("\n".join(chunks).strip() + "\n", encoding="utf-8")
+    dest.write_text("\n".join(chunks).strip() + "\n", encoding="utf-8", newline="\n")
     return dest
 
 
@@ -257,7 +289,7 @@ def build_module(
     for e in errors:
         print("note:", e)
     mid = mod["id"]
-    members = list(mod["lessons"])
+    members = list(mod.get("lessons") or [])
     print(f"module: {mid} <- {' + '.join(members)}")
     export_module_quiz(mod, lesson_out_dir(mid, module=True, root=out_root))
     child_kw = dict(

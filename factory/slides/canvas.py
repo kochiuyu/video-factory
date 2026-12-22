@@ -31,6 +31,7 @@ from slides.spec import (
     W,
     _FOCUS,
     frame_is_portrait,
+    readable_floor,
 )
 from slides.typography import (
     _block_layout,
@@ -132,6 +133,18 @@ def draw_footer(draw, title: str, index: int, n: int, theme: dict) -> None:
         x += 2 * r + gap
 
 
+def _fit_title_lines(draw, text, cap, max_w, bold, role, max_lines=2):
+    """Fit a title at or above its floor. Wrap before shrinking under the floor."""
+    floor = readable_floor(role)
+    font = fit_font(draw, text, cap, max_w, bold=bold, min_size=floor, max_lines=max_lines, role=role)
+    size = int(getattr(font, "size", floor) or floor)
+    lines = wrap(draw, text, font, max_w, bold=bold) or [sanitize(text)]
+    if len(lines) > max_lines:
+        from slides.fit import _record_layout_overflow
+        _record_layout_overflow(role, "lines", size)
+    return size, lines
+
+
 def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
     max_w = W - 200
     primary, secondary = _split_pair(title)
@@ -141,42 +154,24 @@ def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
             cap = SCALE["title"]
         else:
             cap = 84 if any(is_cjk(ch) for ch in primary) else SCALE["title"]
-        f = fit_font(draw, primary, cap, max_w, bold=True, min_size=48, max_lines=1, role="title")
-        size = int(getattr(f, "size", cap) or cap)
-        wrapped = wrap(draw, primary, f, max_w, bold=True) or [sanitize(primary)]
-        lines = wrapped[:1]
-        if len(wrapped) > 1:
-            from slides.fit import _record_layout_overflow
-            _record_layout_overflow("title", "clipped", size)
+        size, lines = _fit_title_lines(draw, primary, cap, max_w, True, "title", 2)
         line_h = int(size * _line_factor(primary))
-        band_h = max(132, 24 + line_h + bar_gap)
+        block = line_h * max(1, len(lines))
+        band_h = max(132, 24 + block + bar_gap)
         sub_lines, sub_size = [], 0
     else:
         main, sub = DUAL["title"]
-        pf = fit_font(draw, primary, main, max_w, bold=True, min_size=40, max_lines=1, role="title")
-        main = int(getattr(pf, "size", main) or main)
-        wrapped = wrap(draw, primary, pf, max_w, bold=True) or [sanitize(primary)]
-        lines = wrapped[:1]
-        if len(wrapped) > 1:
-            from slides.fit import _record_layout_overflow
-            _record_layout_overflow("title", "clipped", main)
-        sub_cap = min(sub, int(main * 0.48))
-        sf = fit_font(draw, secondary, sub_cap, max_w, bold=False, min_size=22, max_lines=1, role="title_sub")
-        sub_size = int(getattr(sf, "size", sub_cap) or sub_cap)
-        sub_wrapped = wrap(draw, secondary, sf, max_w, bold=False) or [sanitize(secondary)]
-        sub_lines = sub_wrapped[:1]
-        if len(sub_wrapped) > 1:
-            from slides.fit import _record_layout_overflow
-            _record_layout_overflow("title_sub", "clipped", sub_size)
-        size = main
-        line_h = int(main * _line_factor(primary))
+        size, lines = _fit_title_lines(draw, primary, main, max_w, True, "title", 2)
+        sub_cap = max(readable_floor("title_sub"), min(sub, int(size * 0.48)))
+        sub_size, sub_lines = _fit_title_lines(draw, secondary, sub_cap, max_w, False, "title_sub", 2)
+        line_h = int(size * _line_factor(primary))
         sub_h = int(sub_size * _line_factor(secondary))
-        band_h = max(168, 20 + line_h + 8 + sub_h + bar_gap)
+        block = line_h * max(1, len(lines)) + 8 + sub_h * max(1, len(sub_lines))
+        band_h = max(168, 20 + block + bar_gap)
     draw.rectangle([0, y, W, y + band_h], fill=theme["navy"])
     draw.rectangle([0, y, 14, y + band_h], fill=theme["gold"])
     draw.rectangle([64, y + band_h - 14, 280, y + band_h - 8], fill=theme["gold"])
     if secondary:
-        block = line_h + 8 + int(sub_size * _line_factor(secondary))
         yy = y + max(16, (band_h - bar_gap - block) // 2)
         for ln in lines:
             draw_mixed(draw, (64, yy), ln, size, theme["bg"], bold=True)
@@ -184,10 +179,12 @@ def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
         yy += 8
         for ln in sub_lines:
             draw_mixed(draw, (64, yy), ln, sub_size, theme["gold"], bold=False)
+            yy += sub_h
     else:
-        yy = y + max(16, (band_h - bar_gap - line_h) // 2)
+        yy = y + max(16, (band_h - bar_gap - block) // 2)
         for ln in lines:
             draw_mixed(draw, (64, yy), ln, size, theme["bg"], bold=True)
+            yy += line_h
     return y + band_h + 20
 
 
@@ -220,8 +217,9 @@ def _title_card_top(block: int) -> int:
 def draw_focus_title(draw, title: str, theme: dict) -> int:
     """Compact heading. The accent stays above the teaching area."""
     left, top, right = 64, 48, W - 64
-    layout = _block_layout(draw, title, right - left, 148, 68, 38, 0.62, 2, 1, role="title")
-    bottom = top + 144
+    title_floor = readable_floor("title")
+    layout = _block_layout(draw, title, right - left, 188, 68, title_floor, 0.62, 2, 2, role="title")
+    bottom = top + 184
     if layout:
         _paint_block(draw, (left, top, right, bottom), layout, theme["navy"], theme["muted"], align="left")
     draw.line((left, bottom + 8, right, bottom + 8), fill=theme["wash2"], width=3)

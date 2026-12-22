@@ -163,30 +163,33 @@ class FitCheck(unittest.TestCase):
     def test_overflowing_landscape_lesson_reports_fit_warnings(self):
         lesson = _lesson(beats=[_beat(title_en=LONG_TITLE)])
         warnings = fit_check_warnings(lesson)
-        rows = [row for row in warnings if row.startswith("landscape fit:")]
+        rows = [row for row in warnings if row.startswith("landscape overflow:") or row.startswith("landscape fit:")]
         self.assertTrue(rows, warnings)
         self.assertTrue(any("role=title" in row for row in rows), rows)
+        self.assertFalse(any(row.startswith("landscape fit:") for row in warnings), warnings)
         self.assertFalse(any(row.startswith("portrait fit:") for row in warnings), warnings)
+        self.assertFalse(any(row.startswith("portrait overflow:") for row in warnings), warnings)
 
     def test_clean_and_overflowing_portrait_lessons(self):
         clean = _lesson(format="9:16")
         clean_warnings = fit_check_warnings(clean)
-        # Mono portrait titles stay above the floor. Bilingual title_sub can
-        # still paint at 26 px against the 28 px portrait floor.
-        self.assertTrue(clean_warnings)
-        self.assertTrue(all(row.startswith("portrait fit:") for row in clean_warnings), clean_warnings)
-        self.assertTrue(all("role=title_sub" in row for row in clean_warnings), clean_warnings)
+        self.assertEqual(clean_warnings, [])
         overflow = _lesson(format="9:16", beats=[_beat(title_en=LONG_TITLE)])
         warnings = fit_check_warnings(overflow)
-        rows = [row for row in warnings if row.startswith("portrait fit:")]
+        rows = [row for row in warnings if row.startswith("portrait overflow:") or row.startswith("portrait fit:")]
         self.assertTrue(rows, warnings)
         self.assertTrue(any("role=title" in row for row in rows), rows)
+        self.assertFalse(any(row.startswith("portrait fit:") for row in warnings), warnings)
         self.assertFalse(any(row.startswith("landscape fit:") for row in warnings), warnings)
+        self.assertFalse(any(row.startswith("landscape overflow:") for row in warnings), warnings)
 
     def test_portrait_alias_uses_portrait_fit_warnings(self):
         lesson = _lesson(format="portrait", beats=[_beat(title_en=LONG_TITLE)])
         warnings = fit_check_warnings(lesson)
-        self.assertTrue(any(row.startswith("portrait fit:") for row in warnings), warnings)
+        self.assertTrue(
+            any(row.startswith("portrait overflow:") or row.startswith("portrait fit:") for row in warnings),
+            warnings,
+        )
 
     def test_fit_check_does_not_call_tts_or_ffmpeg(self):
         lesson = _lesson(beats=[_beat(title_en=LONG_TITLE)])
@@ -214,8 +217,9 @@ class FitCheck(unittest.TestCase):
                 capture_output=True, encoding="utf-8", env=env, timeout=60,
             )
             self.assertEqual(overflow_proc.returncode, 0, overflow_proc.stdout + overflow_proc.stderr)
-            self.assertIn("landscape fit:", overflow_proc.stdout)
+            self.assertIn("landscape overflow:", overflow_proc.stdout)
             self.assertIn("fit-check:", overflow_proc.stdout)
+            self.assertNotIn("landscape fit:", overflow_proc.stdout)
 
     def test_validate_cli_portrait_fit_check(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -227,7 +231,8 @@ class FitCheck(unittest.TestCase):
                 env={**os.environ, "PYTHONUTF8": "1"}, timeout=60,
             )
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-            self.assertIn("portrait fit:", proc.stdout)
+            self.assertIn("portrait overflow:", proc.stdout)
+            self.assertNotIn("portrait fit:", proc.stdout)
 
     def test_default_validate_does_not_run_fit_check(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,4 +1,4 @@
-"""Landscape text that shrinks under its readable floor warns. The face stays."""
+"""Landscape text stays at its readable floor. Overflow still warns."""
 
 import json
 import sys
@@ -69,9 +69,18 @@ def _title_warnings(warnings):
     return [row for row in warnings if row.startswith("landscape fit:") and "role=title " in row]
 
 
+def _title_overflow(warnings):
+    return [row for row in warnings if row.startswith("landscape overflow:") and "role=title " in row]
+
+
 def _role_warnings(warnings, role):
     needle = f"role={role} "
     return [row for row in warnings if row.startswith("landscape fit:") and needle in row]
+
+
+def _role_overflow(warnings, role):
+    needle = f"role={role} "
+    return [row for row in warnings if row.startswith("landscape overflow:") and needle in row]
 
 
 def _release_build_logs(previous):
@@ -90,12 +99,14 @@ def _release_build_logs(previous):
 
 
 def _fitted_title_size(title: str) -> int:
-    draw = ImageDraw.Draw(Image.new("RGB", (W, 200), "white"))
-    plain = fit_font(draw, title, SCALE["title"], W - 200, bold=True, min_size=48, max_lines=1)
-    marked = fit_font(draw, title, SCALE["title"], W - 200, bold=True, min_size=48, max_lines=1, role="title")
-    if plain.size != marked.size:
-        raise AssertionError(f"role changed the title face from {plain.size} to {marked.size}")
-    return int(plain.size)
+    image = Image.new("RGB", (W, 200), "white")
+    try:
+        draw = ImageDraw.Draw(image)
+        floor = LANDSCAPE_FLOORS["title"]
+        font = fit_font(draw, title, SCALE["title"], W - 200, bold=True, min_size=floor, max_lines=2, role="title")
+        return int(font.size)
+    finally:
+        image.close()
 
 
 def _render_warnings(lesson, code="en", second=None):
@@ -123,10 +134,10 @@ def _base_lesson(beat: dict, **extra) -> dict:
 
 
 class LandscapeFitWarning(unittest.TestCase):
-    def test_title_under_the_floor_warns_and_keeps_today_size(self):
+    def test_long_title_stays_at_the_floor_and_overflow_warns(self):
         floor = LANDSCAPE_FLOORS["title"]
         size = _fitted_title_size(LONG_TITLE)
-        self.assertLess(size, floor)
+        self.assertGreaterEqual(size, floor)
         lesson = _lesson(LONG_TITLE)
         theme = load_theme(None)
         with capture_landscape_fit_warnings() as warnings:
@@ -138,14 +149,15 @@ class LandscapeFitWarning(unittest.TestCase):
             finally:
                 first.close()
                 second.close()
-        rows = _title_warnings(warnings)
+        self.assertEqual(_title_warnings(warnings), [])
+        rows = _title_overflow(warnings)
         self.assertTrue(rows, warnings)
         for row in rows:
             self.assertIn("beat=wide-title", row)
             self.assertIn("lang=en", row)
             self.assertIn("role=title", row)
-            self.assertIn(f"size={size}", row)
-            self.assertIn(f"below readable floor {floor}", row)
+            drawn = int(row.split("size=", 1)[1].split(" ", 1)[0])
+            self.assertGreaterEqual(drawn, floor)
 
     def test_title_at_or_above_the_floor_does_not_warn(self):
         floor = LANDSCAPE_FLOORS["title"]
@@ -190,11 +202,14 @@ class LandscapeFitWarning(unittest.TestCase):
             log = (root / "lessons" / "FIT-WARN" / "build.log").read_text(encoding="utf-8")
             sidecar = root / "lessons" / "FIT-WARN" / "slides" / "en" / ".fit-warnings.json"
             payload = json.loads(sidecar.read_text(encoding="utf-8"))
-        needle = f"landscape fit: beat=wide-title lang=en role=title size={size} below readable floor {floor}"
+        overflow = [row for row in first if row.startswith("landscape overflow:") and "role=title" in row]
+        self.assertTrue(overflow, first)
+        needle = overflow[0]
         self.assertIn(needle, first)
         self.assertIn(needle, second)
         self.assertEqual(log.count("slides: reuse"), 1)
         self.assertIn(needle, payload["warnings"])
+        self.assertGreaterEqual(size, floor)
 
 
 class LandscapeFitRoles(unittest.TestCase):
@@ -209,7 +224,7 @@ class LandscapeFitRoles(unittest.TestCase):
         )
         self.assertEqual(len(LANDSCAPE_FLOORS), 12)
 
-    def test_roles_that_can_shrink_under_the_floor_warn(self):
+    def test_roles_stay_at_the_floor_and_overflow_warns(self):
         cases = [
             (
                 "title",
@@ -305,26 +320,30 @@ class LandscapeFitRoles(unittest.TestCase):
             with self.subTest(role=role):
                 size, warnings = _render_warnings(lesson, code, second)
                 self.assertEqual(size, (1920, 1080))
-                rows = _role_warnings(warnings, role)
+                self.assertEqual(_role_warnings(warnings, role), [], warnings)
+                rows = _role_overflow(warnings, role)
                 self.assertTrue(rows, warnings)
                 floor = LANDSCAPE_FLOORS[role]
                 for row in rows:
                     self.assertIn(f"role={role}", row)
-                    self.assertIn(f"below readable floor {floor}", row)
                     drawn = int(row.split("size=", 1)[1].split(" ", 1)[0])
-                    self.assertLess(drawn, floor)
+                    self.assertGreaterEqual(drawn, floor)
 
     def test_floor_locked_roles_cannot_shrink_under_the_floor(self):
-        draw = ImageDraw.Draw(Image.new("RGB", (W, 200), "white"))
-        for role, (cap, max_w, min_size, max_lines, bold) in FLOOR_LOCKED_ROLES.items():
-            with self.subTest(role=role):
-                floor = LANDSCAPE_FLOORS[role]
-                self.assertEqual(min_size, floor)
-                font = fit_font(
-                    draw, LONG_TEXT, cap, max_w, bold=bold,
-                    min_size=min_size, max_lines=max_lines, role=role,
-                )
-                self.assertGreaterEqual(int(font.size), floor)
+        image = Image.new("RGB", (W, 200), "white")
+        try:
+            draw = ImageDraw.Draw(image)
+            for role, (cap, max_w, min_size, max_lines, bold) in FLOOR_LOCKED_ROLES.items():
+                with self.subTest(role=role):
+                    floor = LANDSCAPE_FLOORS[role]
+                    self.assertEqual(min_size, floor)
+                    font = fit_font(
+                        draw, LONG_TEXT, cap, max_w, bold=bold,
+                        min_size=min_size, max_lines=max_lines, role=role,
+                    )
+                    self.assertGreaterEqual(int(font.size), floor)
+        finally:
+            image.close()
 
         overflow = [
             (
@@ -461,8 +480,8 @@ class CachedFitWarnings(unittest.TestCase):
             measure.assert_not_called()
             paint.assert_not_called()
             self.assertEqual(
-                [row for row in first if row.startswith("landscape fit:")],
-                [row for row in second if row.startswith("landscape fit:")],
+                [row for row in first if "overflow:" in row or " fit:" in row],
+                [row for row in second if "overflow:" in row or " fit:" in row],
             )
             self.assertTrue(any("role=title" in row for row in second), second)
 
@@ -483,8 +502,8 @@ class CachedFitWarnings(unittest.TestCase):
                 missing = self._build_once(source, root)
             self.assertTrue(measure.called)
             self.assertEqual(
-                [row for row in first if row.startswith("landscape fit:")],
-                [row for row in missing if row.startswith("landscape fit:")],
+                [row for row in first if "overflow:" in row or " fit:" in row],
+                [row for row in missing if "overflow:" in row or " fit:" in row],
             )
             refreshed = json.loads(sidecar_path.read_text(encoding="utf-8"))
             self.assertEqual(refreshed["stamp"], stamp)
@@ -497,8 +516,8 @@ class CachedFitWarnings(unittest.TestCase):
                 stale = self._build_once(source, root)
             self.assertTrue(measure.called)
             self.assertEqual(
-                [row for row in first if row.startswith("landscape fit:")],
-                [row for row in stale if row.startswith("landscape fit:")],
+                [row for row in first if "overflow:" in row or " fit:" in row],
+                [row for row in stale if "overflow:" in row or " fit:" in row],
             )
             repaired = json.loads(sidecar_path.read_text(encoding="utf-8"))
             self.assertEqual(repaired["stamp"], stamp)
@@ -509,8 +528,8 @@ class CachedFitWarnings(unittest.TestCase):
             measure.assert_not_called()
             paint.assert_not_called()
             self.assertEqual(
-                [row for row in first if row.startswith("landscape fit:")],
-                [row for row in warm if row.startswith("landscape fit:")],
+                [row for row in first if "overflow:" in row or " fit:" in row],
+                [row for row in warm if "overflow:" in row or " fit:" in row],
             )
 
     def test_contact_sheet_reuses_cached_fit_warnings(self):

@@ -87,6 +87,11 @@ FIT_RE = re.compile(
     r"role=(?P<role>\S+)\s+size=(?P<size>\d+)\s+below readable floor\s+(?P<floor>\d+)",
     re.IGNORECASE,
 )
+OVERFLOW_RE = re.compile(
+    r"(?:landscape|portrait) overflow:\s*beat=(?P<beat>\S+)\s+lang=(?P<lang>\S+)\s+"
+    r"role=(?P<role>\S+)\s+size=(?P<size>\d+)\s+reason=(?P<reason>\S+)",
+    re.IGNORECASE,
+)
 FIT_WARNING_PREFIXES = (
     "landscape fit:",
     "portrait fit:",
@@ -122,17 +127,28 @@ def _is_fit_warning(text: str) -> bool:
 
 
 def parse_landscape_fit_warning(message: str) -> dict | None:
-    """Parse a landscape or portrait fit warning line. Unknown text returns None."""
-    match = FIT_RE.search(str(message or ""))
+    """Parse a landscape or portrait fit or overflow warning. Unknown text returns None."""
+    text = str(message or "")
+    match = FIT_RE.search(text)
+    if match:
+        return {
+            "message": text.strip(),
+            "beat": match.group("beat"),
+            "lang": match.group("lang"),
+            "role": match.group("role"),
+            "size": int(match.group("size")),
+            "floor": int(match.group("floor")),
+        }
+    match = OVERFLOW_RE.search(text)
     if not match:
         return None
     return {
-        "message": str(message).strip(),
+        "message": text.strip(),
         "beat": match.group("beat"),
         "lang": match.group("lang"),
         "role": match.group("role"),
         "size": int(match.group("size")),
-        "floor": int(match.group("floor")),
+        "reason": match.group("reason"),
     }
 
 

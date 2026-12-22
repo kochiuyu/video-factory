@@ -401,7 +401,7 @@ class ContactSheetGeneration(unittest.TestCase):
             messages = [row["message"] for row in payload["landscape_fit_warnings"]]
             self.assertTrue(
                 any(
-                    message.startswith("portrait fit:")
+                    (message.startswith("portrait overflow:") or message.startswith("portrait fit:"))
                     and "beat=wide-title" in message
                     and "role=title" in message
                     for message in messages
@@ -409,6 +409,7 @@ class ContactSheetGeneration(unittest.TestCase):
                 messages,
             )
             self.assertFalse(any(message.startswith("landscape fit:") for message in messages), messages)
+            self.assertFalse(any(message.startswith("landscape overflow:") for message in messages), messages)
             flagged = [tile for tile in payload["cells"]["en"]["tiles"] if tile["landscape_fit"]]
             self.assertTrue(flagged)
             image = _open_copy(out_dir / "contact-sheets" / "en.png")

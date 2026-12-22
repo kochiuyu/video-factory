@@ -81,7 +81,7 @@ from pack import pack_videos, parse_speeds, write_experiment_pack  # noqa: E402
 from quiz import export_lesson_quiz  # noqa: E402
 from cover import font as cover_font, write_cover  # noqa: E402
 from build_report import BuildReport  # noqa: E402
-from cache import audio_content_fingerprint, digest_obj, file_fingerprint, stamp_ok, write_mark  # noqa: E402
+from cache import digest_obj, file_fingerprint, stamp_ok, write_mark  # noqa: E402
 from loudness import (  # noqa: E402
     LoudnessPlan,
     format_plan,
@@ -163,7 +163,7 @@ def _clip_key(
     payload = {
         "stills": [file_fingerprint(p) for p in stills],
         "holds": [round(float(h), 3) for h in holds],
-        "audio": audio_content_fingerprint(audio),
+        "audio": file_fingerprint(audio),
         "bar": progress_bar,
         "cap": cap,
         "still_fade": os.environ.get("VF_STILL_FADE", "0.18"),
@@ -341,19 +341,8 @@ def _pad_cache_mark() -> dict[str, int | str | float | bool]:
     return payload
 
 
-def _stamp_mtime_from_source(src: Path, dest: Path) -> None:
-    """Keep padded-audio fingerprints stable across rebuilds.
-
-    Clip stamps hash size + mtime. Copying the raw MP3 mtime keeps the
-    existing 16:9 clip stamp payload identical when speech did not change,
-    including after a reused pad is restamped in place.
-    """
-    st = src.stat()
-    os.utime(dest, ns=(st.st_atime_ns, st.st_mtime_ns))
-
-
 def _pad_source_mark(dest: Path) -> Path:
-    """Sidecar next to a padded WAV recording the source size, mtime, and PCM format."""
+    """Sidecar next to a padded WAV recording the source size, SHA-256, and PCM format."""
     return dest.with_name(dest.name + ".src")
 
 
@@ -362,10 +351,10 @@ def _pad_seconds_key(seconds: float) -> float:
 
 
 def _write_pad_source_mark(src: Path, dest: Path, seconds: float) -> None:
-    st = src.stat()
+    fingerprint = file_fingerprint(src)
     payload = {
-        "size": st.st_size,
-        "mtime_ns": st.st_mtime_ns,
+        "size": fingerprint.get("size"),
+        "sha256": fingerprint.get("sha256"),
         "seconds": _pad_seconds_key(seconds),
         **_pad_cache_mark(),
     }
@@ -394,8 +383,10 @@ def _pad_source_matches(src: Path, dest: Path, seconds: float | None = None) -> 
     saved = _read_pad_source_mark(dest)
     if saved is None:
         return False
-    st = src.stat()
-    if saved.get("size") != st.st_size or saved.get("mtime_ns") != st.st_mtime_ns:
+    fingerprint = file_fingerprint(src)
+    if fingerprint.get("missing"):
+        return False
+    if saved.get("size") != fingerprint.get("size") or saved.get("sha256") != fingerprint.get("sha256"):
         return False
     if not _pad_format_matches(saved):
         return False
@@ -447,15 +438,15 @@ def pad_audio(src: Path, seconds: float, dest: Path, *, reuse: bool = True) -> P
 
     Reuse ``dest`` only when its duration matches, the PCM format stamp
     still matches, the loudness target still matches, and the source MP3
-    still has the size and mtime recorded at pad time. A re-synthesized
-    file, including one whose mtime moved backward or whose size changed
-    under the same mtime, is padded again. A changed pad/hold length or
-    loudness target also rebuilds. The padded file's mtime is copied from
-    the source so clip stamps keep hashing the same payload. Legacy
-    ``.mp3`` padded files next to ``dest`` are removed so cache lookup
-    cannot pick them up. Pass ``reuse=False`` to force a fresh pad from
-    the source MP3, which language mastering uses when one beat changed
-    and every beat in that language must be measured again.
+    still has the size and SHA-256 recorded at pad time. A re-synthesized
+    file, including a same-size rewrite whose mtime was restored, is
+    padded again. Copying or restoring ``audio/`` keeps the padded WAV
+    warm when the source bytes did not change. A changed pad/hold length
+    or loudness target also rebuilds. Legacy ``.mp3`` padded files next
+    to ``dest`` are removed so cache lookup cannot pick them up. Pass
+    ``reuse=False`` to force a fresh pad from the source MP3, which
+    language mastering uses when one beat changed and every beat in that
+    language must be measured again.
     """
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -470,7 +461,6 @@ def pad_audio(src: Path, seconds: float, dest: Path, *, reuse: bool = True) -> P
     if reusable:
         try:
             if abs(probe_duration(dest) - float(seconds)) < PAD_REUSE_SLACK_S:
-                _stamp_mtime_from_source(src, dest)
                 return dest
         except (OSError, RuntimeError, ValueError):
             pass
@@ -501,7 +491,6 @@ def pad_audio(src: Path, seconds: float, dest: Path, *, reuse: bool = True) -> P
         except OSError:
             pass
     _write_pad_source_mark(src, written, seconds)
-    _stamp_mtime_from_source(src, written)
     drop_legacy_mp3_cache(written, keep=src)
     return written
 
@@ -509,7 +498,7 @@ def pad_audio(src: Path, seconds: float, dest: Path, *, reuse: bool = True) -> P
 def concat_audio_key(parts: list[Path]) -> str:
     """Stamp payload for a joined narration track. Order is part of the key."""
     return digest_obj({
-        "parts": [audio_content_fingerprint(p) for p in parts],
+        "parts": [file_fingerprint(p) for p in parts],
         "join": "concat-audio",
         **_pad_cache_mark(),
     })
@@ -605,9 +594,8 @@ def master_language_pads(
     """Apply one loudness plan to every padded beat of ``lang``."""
     plan = master_padded_wavs(pads)
     print(f"{lang} {format_plan(plan)}")
-    for src, pad in zip(sources, pads):
+    for pad in pads:
         _write_pad_loudness_mark(pad, plan)
-        _stamp_mtime_from_source(src, pad)
     return pads
 
 
@@ -625,8 +613,6 @@ def pad_language_narration(
         for src, duration, dest in _zip_eq(sources, durations, pads, what=f"pad {lang}")
     ]
     if ready:
-        for src, pad in zip(sources, pads):
-            _stamp_mtime_from_source(src, pad)
         print(f"loudness: reuse {lang}")
         return pads
     return master_language_pads(sources, pads, lang)

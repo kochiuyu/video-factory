@@ -391,6 +391,51 @@ class ConcatStampUnits(unittest.TestCase):
             first.with_name(first.name + ".src").unlink(missing_ok=True)
             second.with_name(second.name + ".src").unlink(missing_ok=True)
 
+    def test_concat_audio_reuses_after_mtime_touch_and_misses_same_size_rewrite(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first_src = root / "a.mp3"
+            second_src = root / "b.mp3"
+            first = root / "padded" / "a.wav"
+            second = root / "padded" / "b.wav"
+            dest = root / "joined.wav"
+            _write_tone(first_src, 0.4, freq=330)
+            _write_tone(second_src, 0.5, freq=550)
+            build.pad_audio(first_src, 0.8, first)
+            build.pad_audio(second_src, 0.9, second)
+            calls = {"n": 0}
+            real = build.check_call
+
+            def counting(args, timeout=180):
+                calls["n"] += 1
+                return real(args, timeout)
+
+            with patch.object(build, "check_call", counting):
+                build.concat_audio([first, second], dest)
+                self.assertEqual(calls["n"], 1)
+                kept = dest.read_bytes()
+                touched = 1_710_000_000_000_000_000
+                os.utime(first, ns=(touched, touched))
+                os.utime(second, ns=(touched, touched))
+                build.concat_audio([first, second], dest)
+                self.assertEqual(calls["n"], 1)
+                self.assertEqual(dest.read_bytes(), kept)
+                stamped = first.stat().st_mtime_ns
+                payload = bytearray(first.read_bytes())
+                payload[-1] ^= 0xFF
+                first.write_bytes(bytes(payload))
+                os.utime(first, ns=(stamped, stamped))
+                build.concat_audio([first, second], dest)
+                self.assertEqual(calls["n"], 2)
+            first.unlink()
+            second.unlink()
+            dest.unlink()
+            first_src.unlink()
+            second_src.unlink()
+            first.with_name(first.name + ".src").unlink(missing_ok=True)
+            second.with_name(second.name + ".src").unlink(missing_ok=True)
+            dest.with_name(dest.name + ".stamp").unlink(missing_ok=True)
+
     def test_concat_clips_reuses_until_clip_bytes_or_order_change(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

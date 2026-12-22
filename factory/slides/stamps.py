@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
 import threading
 
 from pathlib import Path
-from cache import digest_obj, png_readable
+from cache import digest_obj, file_sha256, png_readable
 
 LAYOUT_VERSION = "2026-12-22-table-grid-fit-v1"
 
@@ -205,11 +204,11 @@ def _lesson_painted_titles(lesson, code, second) -> dict:
 
 
 def _still_picture_fingerprint(beat, lesson) -> dict:
-    """Content hash of the resolved still_image file, or a missing mark.
+    """Content-addressed fingerprint of the resolved still_image file.
 
     Checkout mtimes differ across machines, so the stamp follows picture
-    bytes rather than size or mtime. A missing or unreadable picture stays
-    a missing fingerprint instead of raising, so a stamp can still be computed.
+    bytes rather than mtime. A missing or unreadable picture stays a
+    missing fingerprint instead of raising, so a stamp can still be computed.
     """
     from slides.renderers_special import lesson_yaml, resolve_still_image
 
@@ -219,10 +218,12 @@ def _still_picture_fingerprint(beat, lesson) -> dict:
     if found is None:
         return {"path": label, "missing": True}
     try:
-        payload = found.read_bytes()
+        if not found.is_file():
+            return {"path": found.name, "missing": True}
+        digest = file_sha256(found)
     except OSError:
         return {"path": found.name, "missing": True}
-    return {"path": found.name, "sha256": hashlib.sha256(payload).hexdigest()}
+    return {"path": found.name, "sha256": digest}
 
 
 def _lesson_still_fingerprints(lesson) -> list:
@@ -470,10 +471,9 @@ def _font_file_sha256(path: str) -> str | None:
     if not target.is_file():
         return None
     try:
-        payload = target.read_bytes()
+        return file_sha256(target)
     except OSError:
         return None
-    return hashlib.sha256(payload).hexdigest()
 
 
 def _font_override_flags() -> dict[str, str]:

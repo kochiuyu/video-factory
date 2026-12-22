@@ -82,6 +82,9 @@ class PadAudioPcmTests(unittest.TestCase):
             self.assertEqual(mark["channels"], 2)
             self.assertEqual(mark["container"], "wav")
             self.assertIn("seconds", mark)
+            self.assertEqual(mark["size"], src.stat().st_size)
+            self.assertEqual(len(mark["sha256"]), 64)
+            self.assertNotIn("mtime_ns", mark)
 
     def test_legacy_mp3_pad_is_dropped_and_not_reused(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

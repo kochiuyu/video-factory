@@ -110,6 +110,16 @@ def audio_ok(path: Path) -> bool:
         return False
 
 
+def video_ok(path: Path) -> bool:
+    """True if the file looks like a playable movie, not junk or an empty leftover."""
+    try:
+        if not path.is_file() or path.stat().st_size < 256:
+            return False
+        return probe_duration(path) > 0.05
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 def probe_duration(path: Path, timeout: int | None = None) -> float:
     limit = ffmpeg_timeout() if timeout is None else timeout
     try:

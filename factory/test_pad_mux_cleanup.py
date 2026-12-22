@@ -14,6 +14,7 @@ import build
 import pack
 from anim.runner import _mux
 from cache import file_fingerprint
+from ff import check_call, video_ok
 from mux import concat_clips, make_beat_clip, make_silent_master, mux_cell, stamp_caption
 from preview import _stamp_caption_frame
 
@@ -308,16 +309,26 @@ class SpeedCopyCleanupTests(unittest.TestCase):
             root = Path(tmp)
             src = root / "cell.mp4"
             dest = root / "pack" / "cell.mp4"
-            src.write_bytes(b"source-mp4-bytes")
+            check_call([
+                "-y", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=0.4",
+                "-pix_fmt", "yuv420p", str(src),
+            ])
             copied = pack.speed_copy(src, dest, 1.0)
             self.assertEqual(copied, dest)
             self.assertEqual(dest.read_bytes(), src.read_bytes())
             self.assertTrue(dest.with_name(dest.name + ".stamp").is_file())
             self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
+            first_bytes = dest.read_bytes()
             dest.write_bytes(b"kept-reuse-bytes")
+            rebuilt = pack.speed_copy(src, dest, 1.0)
+            self.assertEqual(rebuilt, dest)
+            self.assertNotEqual(dest.read_bytes(), b"kept-reuse-bytes")
+            self.assertTrue(video_ok(dest))
+            self.assertEqual(dest.read_bytes(), src.read_bytes())
+            self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
             reused = pack.speed_copy(src, dest, 1.0)
             self.assertEqual(reused, dest)
-            self.assertEqual(dest.read_bytes(), b"kept-reuse-bytes")
+            self.assertEqual(dest.read_bytes(), first_bytes)
             self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
 
 

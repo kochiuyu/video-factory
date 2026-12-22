@@ -1340,6 +1340,9 @@ class SceneRegistryTest(unittest.TestCase):
         )
         ordered = next(beat for beat in compared["beats"] if beat.get("mode") == "order")
         self.assertEqual((ordered["a"], ordered["b"], ordered["n"]), (52170, 52701, 52710))
+        repair = next(beat for beat in read["beats"] if beat.get("id") == "takeaway")
+        chips = [cue.get("values") for cue in repair["cues"] if cue.get("kind") == "tiles"]
+        self.assertEqual(chips, [[5026], [4509, 40509]])
 
         self.assertEqual(NumberBlocks().problems({
             "mode": "tens", "count": 10000, "exchange": True,

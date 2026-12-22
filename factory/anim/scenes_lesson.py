@@ -727,7 +727,11 @@ class LessonTakeaway(_Board):
                 thousands, rem = divmod(rem, 1000)
                 hundreds, rem = divmod(rem, 100)
                 tens, ones = divmod(rem, 10)
-                blocks = self._cue_five(ten_thousands, thousands, hundreds, tens, ones, latin, cjk)
+                # The cue already prints the number under a tens picture.
+                # A compare card keeps one numeral, above the blocks.
+                blocks = self._cue_five(
+                    ten_thousands, thousands, hundreds, tens, ones, latin, cjk, labelled=False,
+                )
             elif int(number) >= 1000:
                 thousands, rem = divmod(int(number), 1000)
                 hundreds, rem = divmod(rem, 100)
@@ -954,7 +958,10 @@ class LessonTakeaway(_Board):
             )
             num.move_to(box)
             tiles.add(VGroup(box, num))
-        tiles.arrange(RIGHT, buff=0.08)
+        # A five-digit chip row needs air between the boxes. Shorter
+        # chips, including every P1 and P2 takeaway, keep the old gap.
+        wide = len(values) > 1 and any(int(value) >= 10000 for value in values)
+        tiles.arrange(RIGHT, buff=0.36 if wide else 0.08)
         return tiles
 
     def _cue_pair_box(self):
@@ -1049,6 +1056,7 @@ class LessonTakeaway(_Board):
         ones: int,
         latin: str,
         cjk: str,
+        labelled: bool = True,
     ):
         """A small five-place cue. An empty place is a 0, not a missing column."""
 
@@ -1104,6 +1112,9 @@ class LessonTakeaway(_Board):
             bits.arrange_in_grid(rows=(int(n) + used - 1) // used, cols=used, buff=0.02)
             cols.append(bits)
         places = VGroup(*cols).arrange(RIGHT, buff=0.04)
+        places.vf_share = None
+        if not labelled:
+            return places
         number = (
             int(ten_thousands) * 10000
             + int(thousands) * 1000

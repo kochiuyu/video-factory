@@ -135,7 +135,7 @@ beats:
   - kind: tens
     count: 61042
   - kind: tiles
-    values: [40509, 4509]
+    values: [4509, 40509]
   s1_en: 50206 is fifty thousand two hundred and six. Keep both zeros.
   s1_zh: 50206是五万零二百零六。两个零都要留下。
   s1_zh_hk: 50206係五萬零二百零六。兩個零都要留低。

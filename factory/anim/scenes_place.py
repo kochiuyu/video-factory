@@ -357,9 +357,11 @@ class NumberBlocks(_Board):
         heads = []
         for kind, name in zip(kinds, names):
             models = pic.vf_columns[kind]
-            # Noto's 十 is a symmetric cross and reads as a plus above the
-            # blocks. 十位 keeps the same place and shows the vertical stroke.
-            shown = "十位" if str(name) == "十" else str(name)
+            # A four-digit 十 is a symmetric cross and reads as a plus.
+            # 十位 keeps that place and shows the vertical stroke.
+            # Five-digit headings stay the single characters
+            # 万 千 百 十 个, or 萬 千 百 十 個.
+            shown = "十位" if str(name) == "十" and len(kinds) < 5 else str(name)
             head = self._label(shown, latin, cjk, 1.0 if self._cjk_heading(shown) else 0.85)
             head.vf_text = shown
             head.vf_place_head = True
@@ -1521,11 +1523,21 @@ class NumberBlocks(_Board):
         # Set after the cards exist. A five-digit winner ring needs more
         # room above the place headings. Four-digit compares keep 0.12.
         card_buff = 0.12
+        # Five-digit 16:9 compares share one heading line. A taller
+        # thousand stack must not lift its numeral above the other card.
+        # Four-digit compares stay centre-aligned.
+        share_top = {"on": False}
 
         def _arrange_pair():
             for card in (left_card, right_card):
                 card.arrange(DOWN, buff=card_buff)
-            pair.arrange(across, buff=pair_buff)
+            if share_top["on"]:
+                pair.arrange(RIGHT, buff=pair_buff, aligned_edge=UP)
+                if sign is not None:
+                    mid = (float(left_card.get_center()[1]) + float(right_card.get_center()[1])) / 2.0
+                    sign.shift(UP * (mid - float(sign.get_center()[1])))
+            else:
+                pair.arrange(across, buff=pair_buff)
 
         if symbol:
             mark = "<" if a < b else ">" if a > b else "="
@@ -1537,6 +1549,8 @@ class NumberBlocks(_Board):
         _left, _right, _bot, _top, max_w, max_h = self._limits()
         four_cards = [card for card in (left_card, right_card) if getattr(card[1], "vf_names", None)]
         five_digit = any(len(getattr(card[1], "vf_names", []) or []) >= 5 for card in four_cards)
+        if five_digit and not portrait:
+            share_top["on"] = True
         if five_digit:
             card_buff = 0.32
             _arrange_pair()

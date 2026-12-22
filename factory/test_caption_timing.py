@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Caption holds from Edge word times, with speech-weight fallback."""
+"""Caption holds from TTS word times, with speech-weight fallback."""
 
 from __future__ import annotations
 
@@ -517,6 +517,45 @@ class WordSidecar(unittest.TestCase):
             self.assertFalse(words_sidecar_ok(en))
             self.assertIsNone(load_word_times(en))
 
+    def test_google_sidecar_roundtrip_aligns_like_edge(self) -> None:
+        pages = ["The mean", "is the total"]
+        words = [
+            _word("The", 0.20, 0.40),
+            _word("mean", 0.40, 0.80),
+            _word("is", 1.00, 1.20),
+            _word("the", 1.20, 1.40),
+            _word("total", 1.40, 1.90),
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            dest = Path(td) / "intro.mp3"
+            dest.write_bytes(b"google-audio")
+            write_words_sidecar(dest, words, backend="google")
+            payload = json.loads(words_sidecar(dest).read_text(encoding="utf-8"))
+            self.assertEqual(payload["backend"], "google")
+            loaded = load_word_times(dest)
+            self.assertEqual(loaded, words)
+            holds, how = holds_for_pages(4.0, pages, loaded)
+            self.assertEqual(how, CAP_TIME_WORDS)
+            self.assertAlmostEqual(holds[0], 1.0)
+            self.assertAlmostEqual(sum(holds), 4.0)
+            staged_pages, staged_holds, _idx, staged_how = pages_for_stages(
+                "The mean is the total", 4.0, 1, chunks=["The mean is the total"], words=loaded
+            )
+            self.assertEqual(staged_how, CAP_TIME_WORDS)
+            self.assertAlmostEqual(sum(staged_holds), 4.0)
+            self.assertGreaterEqual(len(staged_pages), 1)
+
+    def test_unknown_sidecar_backend_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            dest = Path(td) / "intro.mp3"
+            dest.write_bytes(b"x")
+            words_sidecar(dest).write_text(
+                json.dumps({"backend": "other", "words": [_word("Hello", 0.1, 0.4)]}),
+                encoding="utf-8",
+            )
+            self.assertIsNone(load_word_times(dest))
+            self.assertFalse(words_sidecar_ok(dest))
+
     def test_commit_keeps_sidecar_with_the_mp3_and_drops_a_stale_one(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -702,6 +741,73 @@ class DecimalPointIsNotSentenceEnd(unittest.TestCase):
                 ["Before noon, write a.m.", "After noon, write p.m."],
             )
             self.assertEqual(fn("Say 8:05 a.m."), ["Say 8:05 a.m."])
+
+
+class CaptionPreviewDiagnostics(unittest.TestCase):
+    def _lesson(self) -> dict:
+        return {
+            "id": "PREVIEW-QA",
+            "beats": [{
+                "id": "hook",
+                "visual": "title_card",
+                "seconds": 25,
+                "en": "Keep reading until the last sentence lands on its own page.",
+                "zh": "平均数是平衡点。",
+            }],
+        }
+
+    def test_preview_emits_the_same_orphan_warnings_as_mux(self) -> None:
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+
+        import build
+
+        lesson = self._lesson()
+        cells = {"en": ("en", "en", "en")}
+        durations = [25.0]
+        lang_durations = {"en": [25.0]}
+
+        def mux_pages(beat, dur, sub_lang, audio_lang=None, quiet=False):
+            return build.preview_beat_pages_and_holds(
+                lesson, beat, dur, sub_lang, audio_lang, quiet=quiet, stage_cards=False,
+            )
+
+        with patch.dict(os.environ, {"VF_CAPTION_GREEDY": "1"}):
+            mux_log = StringIO()
+            with redirect_stdout(mux_log):
+                mux_msgs = build.check_holds_and_orphans(
+                    lesson, cells, lang_durations, durations, mux_pages,
+                )
+            preview_log = StringIO()
+            with redirect_stdout(preview_log):
+                preview_msgs = build.check_preview_holds_and_orphans(
+                    lesson, cells, stage_cards=False,
+                )
+        mux_orphans = [row for row in mux_msgs if row.startswith("orphan:")]
+        preview_orphans = [row for row in preview_msgs if row.startswith("orphan:")]
+        self.assertTrue(mux_orphans)
+        self.assertEqual(preview_orphans, mux_orphans)
+        for row in mux_orphans:
+            self.assertIn(f"warn: {row}", mux_log.getvalue())
+            self.assertIn(f"warn: {row}", preview_log.getvalue())
+        self.assertTrue(any(row.startswith("hold:") for row in preview_msgs))
+
+    def test_preview_reports_caption_coverage_miss_without_tts(self) -> None:
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+
+        import build
+
+        lesson = self._lesson()
+        cells = {"en": ("en", "en", "en")}
+        log = StringIO()
+        with patch.object(build, "caption_pages", return_value=["Keep reading"]):
+            with redirect_stdout(log):
+                msgs = build.check_preview_holds_and_orphans(lesson, cells, stage_cards=False)
+        self.assertTrue(any(row.startswith("caption coverage miss:") for row in msgs))
+        self.assertIn("caption coverage miss:", log.getvalue())
 
 
 if __name__ == "__main__":

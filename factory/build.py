@@ -72,6 +72,7 @@ from mux import (  # noqa: E402
     stage_scripts,
     stamp_caption,
     write_srt,
+    _caption_letters,
 )
 from paths import fonts_dir  # noqa: E402
 from modules import build_minicourse, build_module, is_minicourse, is_module, load_module  # noqa: E402
@@ -685,6 +686,78 @@ def check_holds_and_orphans(lesson, cells, lang_durations, durations, pages_fn) 
     return msgs
 
 
+def preview_beat_pages_and_holds(
+    lesson: dict,
+    beat: dict,
+    dur: float,
+    sub_lang: str,
+    spoken_lang: str | None = None,
+    quiet: bool = False,
+    stage_cards: bool = True,
+) -> tuple[list[str], list[float], list[int], list[int], str]:
+    """Caption pages for --caption-preview. Planned beat seconds, no TTS words."""
+    from anim import frame_size
+
+    text = beat_text(beat, sub_lang)
+    keep_units = bool(lesson.get("caption_keep"))
+    frame = frame_size(lesson)
+    if str(beat.get("visual") or "") == "animated":
+        from anim import pages_for_animated
+
+        pages, holds, plan, still_idx, how = pages_for_animated(
+            beat, text, dur, sub_lang, None, keep_units, frame_size=frame
+        )
+        return pages, holds, plan, still_idx, how
+    plan = stage_plan(beat, dur) if stage_cards else [0]
+    if plan == [0]:
+        pages = caption_pages(text, keep_units, frame_size=frame)
+        holds, how = holds_for_pages(dur, pages, None)
+        still_idx = [0] * max(1, len(pages))
+        return pages, holds, plan, still_idx, how
+    chunks = stage_scripts(beat, sub_lang, len(plan))
+    pages = []
+    still_idx = []
+    for i, chunk in enumerate(chunks):
+        bits = caption_pages(chunk, keep_units, frame_size=frame)
+        pages.extend(bits)
+        still_idx.extend([i] * len(bits))
+    shown = pages or [" "]
+    holds, how = holds_for_pages(dur, shown, None)
+    return shown, holds, plan, still_idx or [0], how
+
+
+def check_preview_holds_and_orphans(
+    lesson: dict,
+    cells: dict,
+    stage_cards: bool = True,
+) -> list[str]:
+    """Same hold / orphan / coverage diagnostics as mux, using planned seconds."""
+    durations = [float(beat.get("seconds") or 12) for beat in lesson["beats"]]
+    langs = list(dict.fromkeys(voice for voice, _, _ in cells.values()))
+    lang_durations = {lang: list(durations) for lang in langs}
+
+    def pages_fn(beat, dur, sub_lang, audio_lang=None, quiet=False):
+        return preview_beat_pages_and_holds(
+            lesson, beat, dur, sub_lang, audio_lang, quiet=quiet, stage_cards=stage_cards,
+        )
+
+    msgs = check_holds_and_orphans(lesson, cells, lang_durations, durations, pages_fn)
+    seen: set[str] = set()
+    for _name, (_audio, sub_lang, _slide) in cells.items():
+        if sub_lang in seen:
+            continue
+        seen.add(sub_lang)
+        for beat, dur in zip(lesson["beats"], durations):
+            pages, _holds, _plan, _idx, _how = pages_fn(beat, dur, sub_lang, quiet=True)
+            src = _caption_letters(beat_text(beat, sub_lang))
+            got = _caption_letters("".join(pages))
+            if src and got != src:
+                line = f"caption coverage miss: {len(got)} of {len(src)} chars"
+                print(line)
+                msgs.append(line)
+    return msgs
+
+
 def prepare_short(
     source: Path, root: Path, *, label_lang: str, tts: bool,
     slides_only: bool, caption_preview: bool, wanted_cells: list[str] | None,
@@ -1040,6 +1113,10 @@ def _assemble_logged(
             for preview in previews:
                 report.artifact(preview, "caption_preview")
         print(f"caption-preview: wrote {len(previews)} stamped frames; skipped TTS and mux")
+        warnings = check_preview_holds_and_orphans(lesson, cells, stage_cards=stage_cards)
+        if report:
+            for warning in warnings:
+                report.warn(warning)
         clock.lap("caption preview")
         if write_pdfs:
             _write_preview_pdfs(lesson["id"], out_root, ("captions",))

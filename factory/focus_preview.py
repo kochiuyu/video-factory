@@ -10,6 +10,7 @@ import copy
 import json
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -132,14 +133,19 @@ def tex_probe_lesson(style: str | None = None) -> dict:
 def content_below(image: Image.Image, y: int) -> bool:
     """True when teaching pixels sit at or below y. Side rails are ignored."""
     rgb = image.convert("RGB")
-    bg = rgb.getpixel((W // 2, 8))
-    px = rgb.load()
-    width, height = rgb.size
-    for yy in range(max(0, y), height):
-        for xx in range(28, width - 28):
-            if px[xx, yy] != bg:
-                return True
-    return False
+    try:
+        bg = rgb.getpixel((W // 2, 8))
+        px = rgb.load()
+        if px is None:
+            return False
+        width, height = rgb.size
+        for yy in range(max(0, y), height):
+            for xx in range(28, width - 28):
+                if px[xx, yy] != bg:
+                    return True
+        return False
+    finally:
+        rgb.close()
 
 
 def _beat(lesson: dict, beat_id: str) -> tuple[int, dict]:
@@ -296,11 +302,11 @@ def write_sheets(dest: Path | None = None) -> list[Path]:
     base = load_production_mean()
     focus = focus_preview_lesson(base)
     written: list[Path] = []
-    manifest = {
+    manifest: dict[str, Any] = {
         "source_lesson": "lessons/STAT/STAT-M01-T02-MEAN.yaml",
         "source_bytes_unchanged": True,
         "mixes": list(MIXES),
-        "caption_safe_top": caption_safe_top(H),
+        "caption_safe_top": caption_safe_top(int(H)),
         "phone_width": PHONE_W,
         "columns": ["baseline default layout", "focus layout"],
         "sheets": [],

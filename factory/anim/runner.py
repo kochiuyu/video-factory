@@ -19,6 +19,19 @@ from .fonts import _manim_version, cjk_family, latin_family, require_manim
 from .scenes import _scene_types
 from .spec import CREAM, frame_size
 
+
+def _silent_movie_ok(path: Path) -> bool:
+    """True when the silent cache is a readable movie with duration > 0."""
+    from ff import probe_duration
+
+    try:
+        if not path.is_file() or path.stat().st_size < 256:
+            return False
+        return float(probe_duration(path)) > 0
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
 def render_animated_clip(
     beat: dict,
     lesson: dict,
@@ -54,7 +67,14 @@ def render_animated_clip(
     spec = scene_spec(beat, label_lang_code)
     key = cache_key(spec, durs, label_lang_code, frame, _manim_version(), marks)
     silent = _silent_path(cache_dir, label_lang_code, str(beat.get("id") or "beat"), key)
-    if not silent.is_file() or silent.stat().st_size < 256:
+    if _silent_movie_ok(silent):
+        print(f"anim: reuse {silent.name}", flush=True)
+    else:
+        if silent.exists():
+            try:
+                silent.unlink()
+            except OSError:
+                pass
         silent.parent.mkdir(parents=True, exist_ok=True)
         print(
             f"anim: render {beat.get('id')} {label_lang(label_lang_code)} "
@@ -69,8 +89,6 @@ def render_animated_clip(
             ),
             encoding="utf-8",
         )
-    else:
-        print(f"anim: reuse {silent.name}", flush=True)
     audio_len = probe_duration(Path(audio))
     total = max(audio_len, sum(durs), 0.05)
     _mux(silent, Path(audio), pages if captions else [], holds if captions else [], dest, frame, fps, total, progress_bar)

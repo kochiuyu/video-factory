@@ -118,7 +118,8 @@ class SweepKeepsStampedIntermediates(unittest.TestCase):
             self.assertTrue((clips / "01_opening.mp4.stamp").is_file())
             self.assertTrue(caption.is_file())
             self.assertTrue((captions / "01_opening_01.png.stamp").is_file())
-            self.assertFalse(padded.exists())
+            self.assertTrue(padded.is_dir())
+            self.assertTrue((padded / "opening.mp3").is_file())
             self.assertFalse(bars.exists())
             self.assertFalse(concat.exists())
             self.assertTrue(raw.is_file())
@@ -280,7 +281,8 @@ class ClipReuseOnRebuild(unittest.TestCase):
                     self.assertTrue((clip.parent / "01_opening.mp4.stamp").is_file())
                     self.assertTrue(caption_dir.is_dir())
                     self.assertTrue(any(caption_dir.glob("*.png")))
-                    self.assertFalse((lesson_out / "audio" / "padded").exists())
+                    padded = lesson_out / "audio" / "padded" / "en" / "opening.mp3"
+                    self.assertTrue(padded.is_file())
                     first_mtime = clip.stat().st_mtime_ns
                     first_bytes = clip.read_bytes()
                     first_calls = encode_calls["n"]

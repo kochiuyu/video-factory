@@ -300,9 +300,9 @@ def narration_word_times(audio_root: Path, spoken_lang: str, beat_id: str) -> li
 def _stamp_mtime_from_source(src: Path, dest: Path) -> None:
     """Keep padded-audio fingerprints stable across rebuilds.
 
-    Clip stamps hash size + mtime. Sweep deletes ``audio/padded/``, so the
-    next build rewrites those files. Copying the raw MP3 mtime keeps the
-    existing 16:9 clip stamp payload identical when speech did not change.
+    Clip stamps hash size + mtime. Copying the raw MP3 mtime keeps the
+    existing 16:9 clip stamp payload identical when speech did not change,
+    including after a reused pad is restamped in place.
     """
     st = src.stat()
     os.utime(dest, ns=(st.st_atime_ns, st.st_mtime_ns))
@@ -313,13 +313,21 @@ def _pad_source_mark(dest: Path) -> Path:
     return dest.with_name(dest.name + ".src")
 
 
-def _write_pad_source_mark(src: Path, dest: Path) -> None:
+def _pad_seconds_key(seconds: float) -> float:
+    return round(float(seconds), 3)
+
+
+def _write_pad_source_mark(src: Path, dest: Path, seconds: float) -> None:
     st = src.stat()
-    payload = {"size": st.st_size, "mtime_ns": st.st_mtime_ns}
+    payload = {
+        "size": st.st_size,
+        "mtime_ns": st.st_mtime_ns,
+        "seconds": _pad_seconds_key(seconds),
+    }
     _pad_source_mark(dest).write_text(json.dumps(payload, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def _pad_source_matches(src: Path, dest: Path) -> bool:
+def _pad_source_matches(src: Path, dest: Path, seconds: float | None = None) -> bool:
     """True when the padded file was built from this exact source MP3."""
     try:
         saved = json.loads(_pad_source_mark(dest).read_text(encoding="utf-8"))
@@ -328,7 +336,17 @@ def _pad_source_matches(src: Path, dest: Path) -> bool:
     if not isinstance(saved, dict):
         return False
     st = src.stat()
-    return saved.get("size") == st.st_size and saved.get("mtime_ns") == st.st_mtime_ns
+    if saved.get("size") != st.st_size or saved.get("mtime_ns") != st.st_mtime_ns:
+        return False
+    if seconds is None:
+        return True
+    saved_seconds = saved.get("seconds")
+    if saved_seconds is None:
+        return False
+    try:
+        return abs(float(saved_seconds) - _pad_seconds_key(seconds)) < 0.0005
+    except (TypeError, ValueError):
+        return False
 
 
 def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
@@ -337,11 +355,12 @@ def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
     Reuse ``dest`` only when its duration matches and the source MP3 still
     has the size and mtime recorded at pad time. A re-synthesized file,
     including one whose mtime moved backward or whose size changed under
-    the same mtime, is padded again. The padded file's mtime is copied
-    from the source so clip stamps keep hashing the same payload.
+    the same mtime, is padded again. A changed pad/hold length also
+    rebuilds. The padded file's mtime is copied from the source so clip
+    stamps keep hashing the same payload.
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.is_file() and _pad_source_matches(src, dest) and audio_ok(dest):
+    if dest.is_file() and _pad_source_matches(src, dest, seconds) and audio_ok(dest):
         try:
             if abs(probe_duration(dest) - float(seconds)) < 0.08:
                 _stamp_mtime_from_source(src, dest)
@@ -372,7 +391,7 @@ def pad_audio(src: Path, seconds: float, dest: Path) -> Path:
             tmp.unlink(missing_ok=True)
         except OSError:
             pass
-    _write_pad_source_mark(src, written)
+    _write_pad_source_mark(src, written, seconds)
     _stamp_mtime_from_source(src, written)
     return written
 
@@ -386,7 +405,16 @@ def _unlink_quiet(*paths: Path) -> None:
             pass
 
 
+def concat_audio_key(parts: list[Path]) -> str:
+    """Stamp payload for a joined narration track. Order is part of the key."""
+    return digest_obj({"parts": [file_fingerprint(p) for p in parts], "join": "concat-audio"})
+
+
 def concat_audio(parts: list[Path], out_path: Path) -> Path:
+    key = concat_audio_key(parts)
+    if stamp_ok(out_path, key) and audio_ok(out_path):
+        print(f"concat-audio: reuse {out_path.name}")
+        return out_path
     lst = out_path.with_suffix(".concat.txt")
     tmp = out_path.with_suffix(".tmp.mp3")
     try:
@@ -407,7 +435,9 @@ def concat_audio(parts: list[Path], out_path: Path) -> Path:
                 str(tmp),
             ]
         )
-        return atomic_replace(tmp, out_path)
+        written = atomic_replace(tmp, out_path)
+        write_mark(written, key)
+        return written
     finally:
         _unlink_quiet(lst, tmp)
 
@@ -547,10 +577,12 @@ def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
     """Drop build leftovers once the deliverables are on disk.
 
     Keep cells, slides, stamped beat clips, caption overlays, caption
-    previews, PDFs, quizzes, SRT, covers, and the raw speech. Remove
-    padded audio, bar frames, concat lists, and leftover TTS scratch
-    files (*.part.mp3, *.part.mp3.words.json, *.boundary.ndjson).
-    Set VF_KEEP_INTERMEDIATES=1 to skip.
+    previews, PDFs, quizzes, SRT, covers, raw speech, and reusable
+    ``audio/padded`` tracks so the next rebuild can skip pad and concat.
+    Remove bar frames, concat lists, and leftover TTS scratch files
+    (*.part.mp3, *.part.mp3.words.json, *.boundary.ndjson).
+    ``videos`` is kept for callers; padded audio is no longer wiped after
+    a successful video build. Set VF_KEEP_INTERMEDIATES=1 to skip.
     """
     if os.environ.get("VF_KEEP_INTERMEDIATES", "").strip().lower() in {"1", "true", "yes", "on"}:
         return
@@ -565,8 +597,9 @@ def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
         shutil.rmtree(path, ignore_errors=True)
         removed += 1
 
-    if videos:
-        drop_tree(out_dir / "audio" / "padded")
+    # ``videos`` used to wipe padded audio after a successful mux. Those
+    # files are now a rebuild cache: pad_audio reuses them when the source
+    # MP3 and target duration still match.
     drop_tree(out_dir / "preview" / "_bars")
     for path in out_dir.rglob("*"):
         if not path.is_file():
@@ -600,16 +633,47 @@ def _write_preview_pdfs(lid: str, out_root: Path, kinds: tuple[str, ...]) -> Non
         print("pdf:", ", ".join(p.name for p in written))
 
 
-def load_audio_tracks(lesson: dict, audio_root: Path, required: list[str]) -> dict[str, list[Path]]:
-    """Load every complete narration track.
+def selected_voices(cells: dict) -> list[str]:
+    """Narration tracks used by the selected cells, in cell order."""
+    return list(dict.fromkeys(voice for voice, _, _ in cells.values()))
 
-    Required tracks must be readable. Other complete tracks are included so
-    `clock: shared` can pad across languages. The default clock times each
-    loaded language on its own speech.
+
+def narration_langs_for_cells(lesson: dict, cells: dict) -> list[str]:
+    """Voices to synthesize and probe for this cut selection.
+
+    Default all-cells builds keep every script track. Own-clock partial
+    builds only need the selected voices. Shared-clock builds still need
+    every participating script track so beat lengths stay aligned.
+    """
+    selected = selected_voices(cells)
+    if not selected:
+        return []
+    if owns_speech_clock(lesson):
+        return selected
+    participating = list(script_langs(lesson))
+    for voice in selected:
+        if voice not in participating:
+            participating.append(voice)
+    return participating
+
+
+def load_audio_tracks(
+    lesson: dict,
+    audio_root: Path,
+    required: list[str],
+    langs: list[str] | None = None,
+) -> dict[str, list[Path]]:
+    """Load complete narration tracks needed for this build.
+
+    Required tracks must be readable. ``langs`` defaults to every script
+    track. Pass the voices from ``narration_langs_for_cells`` so an
+    own-clock ``--cells en`` build does not probe unused languages, while
+    ``clock: shared`` still loads every participating track.
     """
     tracks: dict[str, list[Path]] = {}
     missing: list[str] = []
-    for lang in script_langs(lesson):
+    wanted = list(langs) if langs is not None else script_langs(lesson)
+    for lang in wanted:
         parts = [audio_root / lang / f"{beat['id']}.mp3" for beat in lesson["beats"]]
         unusable = [part for part in parts if not audio_ok(part)]
         if not unusable:
@@ -813,8 +877,10 @@ def prepare_short(
                     "voices": {lang: voice_for(lang) for lang in script_langs(lesson)},
                 }
         else:
-            required = list(dict.fromkeys(voice for voice, _, _ in cells.values()))
-            tracks = load_audio_tracks(lesson, out_dir / "audio", required)
+            required = selected_voices(cells)
+            tracks = load_audio_tracks(
+                lesson, out_dir / "audio", required, langs=narration_langs_for_cells(lesson, cells),
+            )
             if report:
                 report.item["narration"] = {"backend": "local", "tracks": list(tracks)}
     if report:
@@ -965,7 +1031,7 @@ def _assemble_logged(
     contact_sheet: bool,
     report: BuildReport | None,
 ) -> list[Path]:
-    langs = list(dict.fromkeys(voice for voice, _, _ in cells.values()))
+    langs = selected_voices(cells)
     audio_root = out_dir / "audio"
     _attach_log(out_dir, lesson.get("id", lesson_path.stem), out_root)
     export_lesson_quiz(lesson, out_dir)
@@ -1139,10 +1205,10 @@ def _assemble_logged(
         clock.total()
         return []
     if tts:
-        audio_langs = script_langs(lesson)
+        audio_langs = narration_langs_for_cells(lesson, cells)
         print("tts: preparing narration")
         synthesize_lesson(lesson, audio_root, overwrite=force_tts, langs=audio_langs)
-        tracks = load_audio_tracks(lesson, audio_root, audio_langs)
+        tracks = load_audio_tracks(lesson, audio_root, audio_langs, langs=audio_langs)
     clock.lap("speech")
     raw_len = {lang: [probe_duration(path) for path in parts] for lang, parts in tracks.items()}
     durations = [max(values) for values in _zip_eq(*raw_len.values(), what="speech durations")]

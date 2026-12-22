@@ -8,8 +8,9 @@ from pathlib import Path
 import yaml
 
 from build_report import BuildReport
-from ff import probe_duration
-from mux import concat_clips
+from cache import stamp_ok, write_mark
+from ff import probe_duration, video_ok
+from mux import concat_clips, concat_clips_key
 from pack import parse_speeds, write_experiment_pack
 from quiz import export_module_quiz
 from catalog import MODULES, lesson_path, out_dir as lesson_out_dir
@@ -323,7 +324,12 @@ def build_module(
         dest = cell_dir / f"{mid}_{name}.mp4"
         print(f"progress: module-join {name}")
         print(f"module concat: {dest.name} ({len(clips)} lessons)")
-        concat_clips(clips, dest)
+        join_key = concat_clips_key(clips)
+        if stamp_ok(dest, join_key) and video_ok(dest):
+            print(f"module concat: reuse {dest.name}")
+        else:
+            concat_clips(clips, dest)
+            write_mark(dest, join_key)
         _concat_srts(srt_parts, srt_dir / f"{name}.srt")
         duration = probe_duration(dest)
         print("cell:", dest, f"({duration:.1f}s)")

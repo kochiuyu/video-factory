@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import io
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
 import warnings
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,6 +18,7 @@ from PIL import Image
 
 import build
 import cover
+import diagnose
 import ff
 import focus_preview
 import glyphs
@@ -149,6 +152,47 @@ class PaintHandleTests(unittest.TestCase):
             self.assertTrue(dest.is_file())
             leaked = [image for image in opened if not _closed(image)]
             self.assertEqual(leaked, [])
+
+    def test_diagnose_probe_png_is_written_and_closed_before_unlink(self) -> None:
+        opened: list[Image.Image] = []
+        real_new = Image.new
+
+        def track_new(*args, **kwargs):
+            image = real_new(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        lesson = {
+            "id": "ONE",
+            "title_en": "Mean",
+            "title_zh": "均值",
+            "beats": [{
+                "id": "hook",
+                "visual": "title_card",
+                "seconds": 8,
+                "title_en": "Mean",
+                "title_zh": "均值",
+                "en": "A balance point.",
+                "zh": "平衡点。",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lessons = root / "lessons"
+            nested = lessons / "STAT" / "ONE.yaml"
+            nested.parent.mkdir(parents=True)
+            nested.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            out_dir = root / "out"
+            probe = out_dir / "cjk_probe.png"
+            with patch.object(diagnose, "LESSONS", lessons), patch.dict(
+                os.environ, {"VF_OUT": str(out_dir)},
+            ), patch("PIL.Image.new", side_effect=track_new), redirect_stdout(io.StringIO()):
+                diagnose.main()
+            self.assertTrue(probe.is_file())
+            leaked = [image for image in opened if not _closed(image)]
+            self.assertEqual(leaked, [], f"{len(leaked)} PIL image(s) stayed open")
+            probe.unlink()
+            self.assertFalse(probe.exists())
 
 
 class PdfAndFocusHandleTests(unittest.TestCase):

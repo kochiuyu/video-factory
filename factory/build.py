@@ -48,7 +48,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from ff import audio_ok, atomic_replace, check_call, concat_escape, require as require_ffmpeg  # noqa: E402
+from ff import audio_ok, atomic_replace, check_call, concat_escape, require as require_ffmpeg, video_ok  # noqa: E402
 from langs import (  # noqa: E402
     beat_text,
     bilingual_pair,
@@ -166,6 +166,14 @@ def _clip_key(
     if (width, height) != (1920, 1080):
         payload["frame"] = [width, height]
     return digest_obj(payload)
+
+
+def _reuse_video(path: Path, key: str) -> bool:
+    """Reuse a stamped clip or cell only when the movie is readable.
+
+    Probe duration only after the stamp hits, so a miss does not pay for ffmpeg.
+    """
+    return stamp_ok(path, key) and video_ok(path)
 
 
 def _run_one_clip(stills, holds, audio, clip, key, bar: bool, size: tuple[int, int] = (1920, 1080)) -> Path:
@@ -1201,7 +1209,7 @@ def _assemble_logged(
                     captions=True, progress_bar=progress_bar, words=spoken_words,
                 )
                 clips.append(clip)
-                if stamp_ok(clip, clip_key):
+                if _reuse_video(clip, clip_key):
                     print(f"clip: reuse {clip.name}")
                 else:
                     print(f"clip: start {clip.name} (animated)", flush=True)
@@ -1218,7 +1226,7 @@ def _assemble_logged(
                         captions=False, progress_bar=progress_bar, words=spoken_words,
                     )
                     nocap_clips.append(raw_clip)
-                    if stamp_ok(raw_clip, raw_key):
+                    if _reuse_video(raw_clip, raw_key):
                         print(f"clip: reuse {raw_clip.name}")
                     else:
                         render_animated_clip(
@@ -1243,7 +1251,7 @@ def _assemble_logged(
                 stamped, holds, audio, progress_bar, cap="on", cap_time=cap_time, size=frame,
             )
             clips.append(clip)
-            if stamp_ok(clip, clip_key):
+            if _reuse_video(clip, clip_key):
                 print(f"clip: reuse {clip.name}")
             else:
                 pending.append((clip, stamped, holds, audio, clip_key, f"{name}/{beat['id']}", progress_bar, frame))
@@ -1253,7 +1261,7 @@ def _assemble_logged(
                     stills[: len(holds)], holds, audio, progress_bar, cap="off", cap_time=cap_time, size=frame,
                 )
                 nocap_clips.append(raw_clip)
-                if stamp_ok(raw_clip, raw_key):
+                if _reuse_video(raw_clip, raw_key):
                     print(f"clip: reuse {raw_clip.name}")
                 else:
                     pending.append(
@@ -1275,7 +1283,7 @@ def _assemble_logged(
         print(f"concat: {name} ({len(clips)} beats)")
         print(f"progress: concat {cell_i}/{n_cells} {name}")
         join_key = digest_obj({"clips": [file_fingerprint(p) for p in clips]})
-        reused = stamp_ok(dest, join_key)
+        reused = _reuse_video(dest, join_key)
         if reused:
             print(f"concat: reuse {dest.name}")
         else:
@@ -1291,7 +1299,7 @@ def _assemble_logged(
             off = out_dir / "cells" / f"{lesson['id']}_{name}_nocap.mp4"
             print(f"concat: {name}_nocap ({len(nocap_clips)} beats)")
             off_key = digest_obj({"clips": [file_fingerprint(p) for p in nocap_clips], "cap": "off"})
-            reused = stamp_ok(off, off_key)
+            reused = _reuse_video(off, off_key)
             if reused:
                 print(f"concat: reuse {off.name}")
             else:

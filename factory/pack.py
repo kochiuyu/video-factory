@@ -7,7 +7,7 @@ import csv
 import shutil
 from pathlib import Path
 
-from ff import atomic_replace, check_call, probe_duration
+from ff import atomic_replace, check_call, probe_duration, video_ok
 
 DEFAULT_SPEEDS = (1.0, 1.25, 1.5, 2.0)
 VOICE_LABEL = {
@@ -71,7 +71,7 @@ def speed_copy(src: Path, dest: Path, speed: float) -> Path:
     from cache import digest_obj, file_fingerprint, stamp_ok, write_mark
 
     key = digest_obj({"src": file_fingerprint(src), "speed": round(float(speed), 4)})
-    if stamp_ok(dest, key):
+    if stamp_ok(dest, key) and video_ok(dest):
         print(f"pack: reuse {dest.name}")
         return dest
     if abs(speed - 1.0) < 1e-6:

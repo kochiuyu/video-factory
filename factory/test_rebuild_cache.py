@@ -17,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build
 import ff
+import pack
+from cache import digest_obj, file_fingerprint, stamp_ok, write_mark
 from mux import concat_clips, write_concat
 from slides import render_lesson_slides, stage_plan, write_stage_slides
 from theme import load_theme
@@ -31,6 +33,14 @@ def _release_build_logs(previous):
         for handle in getattr(stream, "streams", [])[1:]:
             handle.close()
     sys.stdout, sys.stderr = stdout, stderr
+
+
+def _write_movie(dest: Path, seconds: float = 0.4) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    ff.check_call([
+        "-y", "-f", "lavfi", "-i", f"color=c=black:s=64x64:d={seconds:.3f}",
+        "-pix_fmt", "yuv420p", str(dest),
+    ])
 
 
 def _tiny_lesson() -> dict:
@@ -288,6 +298,130 @@ class ClipReuseOnRebuild(unittest.TestCase):
                     self.assertIn("clip: reuse", log.getvalue())
             finally:
                 _release_build_logs(previous)
+
+    def test_junk_stamped_clip_and_concat_rebuild(self) -> None:
+        lesson = _tiny_lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            source = root / f"{lesson['id']}.yaml"
+            source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            out_root = root / "out"
+            audio = out_root / "lessons" / lesson["id"] / "audio" / "en" / "opening.mp3"
+            audio.parent.mkdir(parents=True)
+            ff.check_call([
+                "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.8",
+                "-c:a", "libmp3lame", str(audio),
+            ])
+            env = {
+                "VF_CLIP_JOBS": "1",
+                "VF_BEAT_FADE": "0",
+                "VF_PAD_CAP": "",
+            }
+            previous = sys.stdout, sys.stderr
+            encode_calls = {"n": 0}
+            real_encode = build.make_beat_clip
+
+            def counting_encode(*args, **kwargs):
+                encode_calls["n"] += 1
+                return real_encode(*args, **kwargs)
+
+            try:
+                with patch.dict(os.environ, env), patch.object(build, "make_beat_clip", counting_encode):
+                    with redirect_stdout(StringIO()):
+                        build.build(
+                            source, out_root, "en",
+                            tts=False, wanted_cells=["en"], match_titles=True,
+                            progress_bar=False, write_pdfs=False,
+                        )
+                    lesson_out = out_root / "lessons" / lesson["id"]
+                    clip = lesson_out / "clips" / "en" / "01_opening.mp4"
+                    cell = lesson_out / "cells" / f"{lesson['id']}_en.mp4"
+                    clip_stamp = clip.parent / "01_opening.mp4.stamp"
+                    cell_stamp = cell.parent / f"{cell.name}.stamp"
+                    self.assertTrue(ff.video_ok(clip))
+                    self.assertTrue(ff.video_ok(cell))
+                    first_calls = encode_calls["n"]
+                    clip_key = clip_stamp.read_text(encoding="utf-8")
+
+                    clip.write_bytes(b"not-a-movie-" + b"x" * 256)
+                    self.assertGreaterEqual(clip.stat().st_size, 256)
+                    self.assertEqual(clip_stamp.read_text(encoding="utf-8"), clip_key)
+                    with redirect_stdout(StringIO()) as junk_clip_log:
+                        build.build(
+                            source, out_root, "en",
+                            tts=False, wanted_cells=["en"], match_titles=True,
+                            progress_bar=False, write_pdfs=False,
+                        )
+                    self.assertGreater(encode_calls["n"], first_calls)
+                    self.assertNotIn("clip: reuse", junk_clip_log.getvalue())
+                    self.assertTrue(ff.video_ok(clip))
+                    self.assertNotEqual(clip.read_bytes()[:12], b"not-a-movie-")
+
+                    after_clip_calls = encode_calls["n"]
+                    cell_key = cell_stamp.read_text(encoding="utf-8")
+                    cell.write_bytes(b"not-a-movie-" + b"x" * 256)
+                    self.assertGreaterEqual(cell.stat().st_size, 256)
+                    self.assertEqual(cell_stamp.read_text(encoding="utf-8"), cell_key)
+                    with redirect_stdout(StringIO()) as junk_cell_log:
+                        build.build(
+                            source, out_root, "en",
+                            tts=False, wanted_cells=["en"], match_titles=True,
+                            progress_bar=False, write_pdfs=False,
+                        )
+                    self.assertEqual(encode_calls["n"], after_clip_calls)
+                    self.assertIn("clip: reuse", junk_cell_log.getvalue())
+                    self.assertNotIn("concat: reuse", junk_cell_log.getvalue())
+                    self.assertTrue(ff.video_ok(cell))
+                    self.assertNotEqual(cell.read_bytes()[:12], b"not-a-movie-")
+            finally:
+                _release_build_logs(previous)
+
+    def test_reuse_probes_video_only_when_stamp_hits(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "clip.mp4"
+            _write_movie(path)
+            write_mark(path, "clip-key")
+            with patch.object(build, "video_ok", wraps=build.video_ok) as probe:
+                self.assertFalse(build._reuse_video(path, "other-key"))
+                probe.assert_not_called()
+                self.assertTrue(build._reuse_video(path, "clip-key"))
+                probe.assert_called_once_with(path)
+
+
+class PackReuseRequiresReadableVideo(unittest.TestCase):
+    def test_placeholder_pack_bytes_are_not_reused_and_real_video_is(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "cell.mp4"
+            dest = root / "pack" / "cell.mp4"
+            _write_movie(src)
+            copied = pack.speed_copy(src, dest, 1.0)
+            self.assertEqual(copied, dest)
+            self.assertTrue(ff.video_ok(dest))
+            self.assertTrue(stamp_ok(dest, digest_obj({
+                "src": file_fingerprint(src), "speed": 1.0,
+            })))
+            first_bytes = dest.read_bytes()
+
+            dest.write_bytes(b"kept-reuse-bytes")
+            self.assertTrue(stamp_ok(dest, digest_obj({
+                "src": file_fingerprint(src), "speed": 1.0,
+            })))
+            rebuilt = pack.speed_copy(src, dest, 1.0)
+            self.assertEqual(rebuilt, dest)
+            self.assertNotEqual(dest.read_bytes(), b"kept-reuse-bytes")
+            self.assertTrue(ff.video_ok(dest))
+            self.assertEqual(dest.read_bytes(), src.read_bytes())
+            self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
+            rebuilt_mtime = dest.stat().st_mtime_ns
+            rebuilt_bytes = dest.read_bytes()
+
+            reused = pack.speed_copy(src, dest, 1.0)
+            self.assertEqual(reused, dest)
+            self.assertEqual(dest.read_bytes(), rebuilt_bytes)
+            self.assertEqual(dest.read_bytes(), first_bytes)
+            self.assertEqual(dest.stat().st_mtime_ns, rebuilt_mtime)
+            self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
 
 
 if __name__ == "__main__":

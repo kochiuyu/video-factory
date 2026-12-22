@@ -1076,5 +1076,78 @@ class ContactSheetSeriesIndex(unittest.TestCase):
             self.assertEqual(row["fit_warning_count"], 1)
 
 
+class ContactSheetCaptions(unittest.TestCase):
+    def test_default_sheets_stay_uncaptioned(self):
+        lesson = _lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "lessons" / lesson["id"]
+            _paint(lesson, out_dir / "slides" / "en")
+            write_lesson_sheets(
+                lesson, out_dir, wanted_cells=["en"], match_titles=True, out_root=root,
+            )
+            payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertFalse(payload.get("captions"))
+            self.assertTrue(all(not tile.get("caption") for tile in payload["cells"]["en"]["tiles"]))
+
+    def test_captions_stamp_bars_and_safe_overlay(self):
+        lesson = _lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plain_dir = root / "plain" / "lessons" / lesson["id"]
+            cap_dir = root / "caps" / "lessons" / lesson["id"]
+            _paint(lesson, plain_dir / "slides" / "en")
+            _paint(lesson, cap_dir / "slides" / "en")
+            write_lesson_sheets(
+                lesson, plain_dir, wanted_cells=["en"], match_titles=True, out_root=root / "plain",
+            )
+            with _engine_guard():
+                write_lesson_sheets(
+                    lesson, cap_dir, wanted_cells=["en"], match_titles=True,
+                    captions=True, out_root=root / "caps",
+                )
+            plain = json.loads((plain_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            captioned = json.loads((cap_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertTrue(captioned["captions"])
+            tiles = captioned["cells"]["en"]["tiles"]
+            self.assertTrue(any(tile.get("caption") for tile in tiles), tiles)
+            box = plain["cells"]["en"]["tiles"][0]["box"]
+            plain_image = _open_copy(plain_dir / "contact-sheets" / "en.png")
+            cap_image = _open_copy(cap_dir / "contact-sheets" / "en.png")
+            try:
+                self.assertEqual(plain_image.size, cap_image.size)
+                y = box[3] - 8
+                changed = False
+                for x in range(box[0] + 8, box[2] - 8, 4):
+                    if plain_image.getpixel((x, y)) != cap_image.getpixel((x, y)):
+                        changed = True
+                        break
+                self.assertTrue(changed, "captioned tiles should paint a caption bar or safe overlay")
+            finally:
+                plain_image.close()
+                cap_image.close()
+
+    def test_cli_captions_and_with_captions_flags(self):
+        lesson = _lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            yaml_path = _write_yaml(root, lesson)
+            out_dir = root / "out" / "lessons" / lesson["id"]
+            _paint(lesson, out_dir / "slides" / "en")
+            contact_main([
+                str(yaml_path), "--out", str(root / "out"), "--cells", "en",
+                "--match-titles", "--captions",
+            ])
+            payload = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertTrue(payload["captions"])
+            contact_main([
+                str(yaml_path), "--out", str(root / "out"), "--cells", "en",
+                "--match-titles", "--with-captions",
+            ])
+            again = json.loads((out_dir / "contact-sheets" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertTrue(again["captions"])
+            self.assertTrue((out_dir / "contact-sheets" / "en.png").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

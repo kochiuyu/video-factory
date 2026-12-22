@@ -246,6 +246,61 @@ class FitCheck(unittest.TestCase):
             self.assertNotIn("fit-check:", proc.stdout)
             self.assertNotIn("landscape fit:", proc.stdout)
 
+    def test_strict_fit_fails_overflow_warnings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write_lesson(Path(tmp), _lesson(id="VAL-STRICT", beats=[_beat(title_en=LONG_TITLE)]))
+            env = {**os.environ, "PYTHONUTF8": "1"}
+            env.pop("VF_STRICT_FIT", None)
+            warned = subprocess.run(
+                [sys.executable, str(FACTORY / "validate.py"), str(path), "--fit-check"],
+                capture_output=True, encoding="utf-8", env=env, timeout=60,
+            )
+            self.assertEqual(warned.returncode, 0, warned.stdout + warned.stderr)
+            strict = subprocess.run(
+                [sys.executable, str(FACTORY / "validate.py"), str(path), "--strict-fit"],
+                capture_output=True, encoding="utf-8", env=env, timeout=60,
+            )
+            self.assertNotEqual(strict.returncode, 0, strict.stdout + strict.stderr)
+            self.assertIn("landscape overflow:", strict.stdout)
+            self.assertIn("strict-fit:", strict.stdout)
+
+    def test_strict_fit_env_implies_fit_check_and_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write_lesson(Path(tmp), _lesson(id="VAL-STRICT-ENV", beats=[_beat(title_en=LONG_TITLE)]))
+            env = {**os.environ, "PYTHONUTF8": "1", "VF_STRICT_FIT": "1"}
+            proc = subprocess.run(
+                [sys.executable, str(FACTORY / "validate.py"), str(path)],
+                capture_output=True, encoding="utf-8", env=env, timeout=60,
+            )
+            self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("fit-check:", proc.stdout)
+            self.assertIn("strict-fit:", proc.stdout)
+
+    def test_strict_fit_clean_lesson_still_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write_lesson(Path(tmp), _lesson(id="VAL-STRICT-OK"))
+            env = {**os.environ, "PYTHONUTF8": "1"}
+            env.pop("VF_STRICT_FIT", None)
+            proc = subprocess.run(
+                [sys.executable, str(FACTORY / "validate.py"), str(path), "--fit-check", "--strict-fit"],
+                capture_output=True, encoding="utf-8", env=env, timeout=60,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("fit-check: 0 warning(s)", proc.stdout)
+
+    def test_default_validate_ignores_strict_fit_env_when_unset_path_stays_quiet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write_lesson(Path(tmp), _lesson(beats=[_beat(title_en=LONG_TITLE)]))
+            env = {**os.environ, "PYTHONUTF8": "1"}
+            env.pop("VF_STRICT_FIT", None)
+            proc = subprocess.run(
+                [sys.executable, str(FACTORY / "validate.py"), str(path)],
+                capture_output=True, encoding="utf-8", env=env, timeout=60,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertNotIn("fit-check:", proc.stdout)
+            self.assertNotIn("strict-fit:", proc.stdout)
+
     def test_build_preflight_fit_check_does_not_write_output_or_call_ffmpeg(self):
         import build
 

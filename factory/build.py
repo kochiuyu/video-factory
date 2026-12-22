@@ -892,6 +892,7 @@ def _assemble_logged(
                         theme=theme,
                         force=True,
                         second_lang=second,
+                        slide_style=lesson.get("slide_style"),
                     )
                 write_stamp(slide_dir, stamp)
                 write_fit_warnings(slide_dir, stamp, fit_warnings)
@@ -1031,6 +1032,7 @@ def _assemble_logged(
                 durations,
                 theme=theme,
                 second_lang=second,
+                slide_style=lesson.get("slide_style"),
             )
         print("stage stills:", out_dir / "slides" / folder)
     clock.lap("stage stills")

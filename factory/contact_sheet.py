@@ -646,6 +646,7 @@ def _ensure_slides(
         if stage_cards:
             write_stage_slides(
                 lesson, slide_dir, code, durations, theme=theme, force=True, second_lang=second,
+                slide_style=lesson.get("slide_style"),
             )
         warnings.extend(fit_warnings)
     stamp = lesson_stamp(lesson, theme, code, second, stage_cards)

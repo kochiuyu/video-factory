@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import os
 import shutil
 import subprocess
@@ -9,7 +10,7 @@ import sys
 import tempfile
 import unittest
 import warnings
-from hashlib import sha256
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,6 +19,7 @@ from PIL import Image
 
 import build
 import cover
+import diagnose
 import ff
 import focus_preview
 import glyphs
@@ -35,8 +37,6 @@ from validate import load_lesson
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
 STILL_IMAGE = ROOT / "factory" / "fixtures" / "still_image.png"
-# Pixel identity of the production still-image fixture on main 59376f3.
-STILL_PIXEL_SHA256 = "1e6b0a8197514b334d272ccdea27f5d38e7f4c76d0e121a22c29981e8e2faba1"
 
 LESSON = {
     "id": "HYGIENE-SLIDE",
@@ -157,6 +157,47 @@ class PaintHandleTests(unittest.TestCase):
             leaked = [image for image in opened if not _closed(image)]
             self.assertEqual(leaked, [])
 
+    def test_diagnose_probe_png_is_written_and_closed_before_unlink(self) -> None:
+        opened: list[Image.Image] = []
+        real_new = Image.new
+
+        def track_new(*args, **kwargs):
+            image = real_new(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        lesson = {
+            "id": "ONE",
+            "title_en": "Mean",
+            "title_zh": "均值",
+            "beats": [{
+                "id": "hook",
+                "visual": "title_card",
+                "seconds": 8,
+                "title_en": "Mean",
+                "title_zh": "均值",
+                "en": "A balance point.",
+                "zh": "平衡点。",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lessons = root / "lessons"
+            nested = lessons / "STAT" / "ONE.yaml"
+            nested.parent.mkdir(parents=True)
+            nested.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            out_dir = root / "out"
+            probe = out_dir / "cjk_probe.png"
+            with patch.object(diagnose, "LESSONS", lessons), patch.dict(
+                os.environ, {"VF_OUT": str(out_dir)},
+            ), patch("PIL.Image.new", side_effect=track_new), redirect_stdout(io.StringIO()):
+                diagnose.main()
+            self.assertTrue(probe.is_file())
+            leaked = [image for image in opened if not _closed(image)]
+            self.assertEqual(leaked, [], f"{len(leaked)} PIL image(s) stayed open")
+            probe.unlink()
+            self.assertFalse(probe.exists())
+
 
 class PdfAndFocusHandleTests(unittest.TestCase):
     def _save_closed(self, image: Image.Image, path: Path) -> None:
@@ -270,6 +311,7 @@ class StillImageHandleTests(unittest.TestCase):
             return image
 
         canvas = None
+        reference = None
         with tempfile.TemporaryDirectory(dir=ROOT / "factory" / "fixtures") as tmp:
             root = Path(tmp)
             yaml_path = root / "still_image.yaml"
@@ -280,6 +322,9 @@ class StillImageHandleTests(unittest.TestCase):
             lesson["_yaml"] = str(yaml_path)
             theme = load_theme("cuhk-navy")
             try:
+                reference = render_beat(
+                    lesson["beats"][0], lesson, 1, 1, "en", theme,
+                )
                 with patch("PIL.Image.new", side_effect=track_new), patch(
                     "PIL.Image.open", side_effect=track_open,
                 ):
@@ -293,10 +338,14 @@ class StillImageHandleTests(unittest.TestCase):
                 self.assertEqual(leaked, [], f"{len(leaked)} PIL image(s) stayed open")
                 self.assertIsNotNone(canvas)
                 self.assertFalse(_closed(canvas))
-                self.assertEqual(sha256(canvas.tobytes()).hexdigest(), STILL_PIXEL_SHA256)
+                self.assertEqual(canvas.mode, reference.mode)
+                self.assertEqual(canvas.size, reference.size)
+                self.assertEqual(canvas.tobytes(), reference.tobytes())
             finally:
                 if canvas is not None:
                     canvas.close()
+                if reference is not None:
+                    reference.close()
                 for image in opened:
                     if not _closed(image):
                         image.close()

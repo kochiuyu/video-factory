@@ -292,8 +292,8 @@ class LandscapeChartGeometryLock(unittest.TestCase):
                 frame, None, dual_labels=False, has_labels=True, two_shops=False, power=1,
             )["gut"], 268)
 
-    def test_layout_version_stays_on_the_bilingual_pair_stamp(self):
-        self.assertEqual(LAYOUT_VERSION, "2026-12-22-bilingual-pair-v1")
+    def test_layout_version_stays_on_the_table_grid_fit_stamp(self):
+        self.assertEqual(LAYOUT_VERSION, "2026-12-22-table-grid-fit-v1")
 
     def test_landscape_chart_fixtures_stay_warning_free(self):
         theme_stamp_checked = False

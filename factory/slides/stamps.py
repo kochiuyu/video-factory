@@ -9,7 +9,7 @@ import threading
 from pathlib import Path
 from cache import digest_obj, png_readable
 
-LAYOUT_VERSION = "2026-12-22-bilingual-pair-v1"
+LAYOUT_VERSION = "2026-12-22-table-grid-fit-v1"
 
 # Documented face overrides. They join layout_flags only when the resolved
 # path differs from the no-override face, so a missing file keeps the stamp.

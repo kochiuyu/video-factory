@@ -1,0 +1,181 @@
+# P3-NUM-12. Mirrors MathQuiz path division / lesson p3-shareplaces.
+# Official titles: "Share tens and ones" / "平分十和个" / "平分十和個".
+# 68 shared between 2 → 34. Six tens give 3 tens each; eight ones give 4 ones each.
+# Together: 84 ÷ 2 = 42 remainder 0; 96 ÷ 3 = 32 remainder 0.
+# https://github.com/kochiuyu/mathquiz p3-division-data.js (id p3-shareplaces, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-12
+title_en: Share tens and ones
+title_zh: 平分十和个
+title_zh_hk: 平分十和個
+duration_target_s: 104
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Share tens and ones
+  title_zh: 平分十和个
+  title_zh_hk: 平分十和個
+  s1_en: What is 68 shared between 2?
+  s1_zh: 把68平分成2组，每组多少？
+  s1_zh_hk: 將68平分成2組，每組幾多呀？
+
+- id: share-sixty-eight
+  visual: animated
+  scene: column_div
+  mode: share
+  a: 68
+  b: 2
+  seconds: 16
+  s1_en: Share 68 between 2 groups. Start with the tens.
+  s1_zh: 把68平分成2组。先分十。
+  s1_zh_hk: 將68平分成2組。先分十。
+  s2_en: 6 tens shared by 2 is 3 tens each. Write 3 above the tens.
+  s2_zh: 6个十平分给2组，每组3个十。十位上方写3。
+  s2_zh_hk: 6個十平分俾2組，每組3個十。十位上面寫3。
+  s3_en: 8 ones shared by 2 is 4 ones each. Each group has 34. The remainder is 0.
+  s3_zh: 8个一平分给2组，每组4个一。每组34。余数是0。
+  s3_zh_hk: 8個一平分俾2組，每組4個一。每組34。餘數係0。
+
+- id: column-sixty-eight
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 68
+  b: 2
+  seconds: 14
+  s1_en: Write 68 divided by 2 in columns. Start with the tens.
+  s1_zh: 把68除以2写成竖式。从十位开始。
+  s1_zh_hk: 將68除以2寫成直式。由十位開始。
+  s2_en: 6 tens divided by 2 is 3. Write 3 above the 6.
+  s2_zh: 6个十除以2是3。在6的上方写3。
+  s2_zh_hk: 6個十除以2係3。喺6上面寫3。
+  s3_en: 8 ones divided by 2 is 4. 68 divided by 2 is 34 remainder 0.
+  s3_zh: 8个一除以2是4。68除以2是34余0。
+  s3_zh_hk: 8個一除以2係4。68除以2係34餘0。
+
+- id: greatest-place
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Remember
+  kicker_zh: 记住
+  kicker_zh_hk: 記住
+  title_en: Start with the greatest place
+  title_zh: 从最高位开始
+  title_zh_hk: 由最高位開始
+  step1_en: Divide this place
+  step1_zh: 先除这一位
+  step1_zh_hk: 先除呢一位
+  step2_en: Write that quotient digit
+  step2_zh: 写下这一位的商
+  step2_zh_hk: 寫低呢一位嘅商
+  step3_en: Then move to the next place
+  step3_zh: 再处理下一位
+  step3_zh_hk: 再處理下一位
+  s1_en: Start with the greatest place.
+  s1_zh: 从最高位开始。
+  s1_zh_hk: 由最高位開始。
+  s2_en: Divide, then write that place in the quotient.
+  s2_zh: 先除，再写下这一位的商。
+  s2_zh_hk: 先除，再寫低呢一位嘅商。
+  s3_en: Then move to the next smaller place. Sharing by 1 keeps the same amount.
+  s3_zh: 然后处理下一个较小的数位。除以1，数量不变。
+  s3_zh_hk: 然後處理下一個較細嘅數位。除以1，數量不變。
+
+- id: eighty-four
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 84
+  b: 2
+  seconds: 14
+  s1_en: What is 84 divided by 2?
+  s1_zh: 84除以2是多少？
+  s1_zh_hk: 84除以2係幾多呀？
+  s2_en: 8 tens divided by 2 is 4. Write 4.
+  s2_zh: 8个十除以2是4。写4。
+  s2_zh_hk: 8個十除以2係4。寫4。
+  s3_en: 4 ones divided by 2 is 2. 84 divided by 2 is 42 remainder 0.
+  s3_zh: 4个一除以2是2。84除以2是42余0。
+  s3_zh_hk: 4個一除以2係2。84除以2係42餘0。
+
+- id: ninety-six
+  visual: animated
+  scene: column_div
+  mode: column
+  a: 96
+  b: 3
+  seconds: 14
+  s1_en: What is 96 divided by 3?
+  s1_zh: 96除以3是多少？
+  s1_zh_hk: 96除以3係幾多呀？
+  s2_en: 9 tens divided by 3 is 3. Write 3.
+  s2_zh: 9个十除以3是3。写3。
+  s2_zh_hk: 9個十除以3係3。寫3。
+  s3_en: 6 ones divided by 3 is 2. 96 divided by 3 is 32 remainder 0.
+  s3_zh: 6个一除以3是2。96除以3是32余0。
+  s3_zh_hk: 6個一除以3係2。96除以3係32餘0。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Share, then write the column
+  title_zh: 先平分，再写竖式
+  title_zh_hk: 先平分，再寫直式
+  step1_en: Build 68 with tens and ones
+  step1_zh: 用十和一组出68
+  step1_zh_hk: 用十同一般出68
+  step2_en: Share between two mats
+  step2_zh: 平分到两张垫上
+  step2_zh_hk: 平分到兩張墊上
+  step3_en: Write 3 above 6 and 4 above 8
+  step3_zh: 3写在6上方，4写在8上方
+  step3_zh_hk: 3寫喺6上面，4寫喺8上面
+  s1_en: Build 68 with tens and ones.
+  s1_zh: 用十和一组出68。
+  s1_zh_hk: 用十同一般出68。
+  s2_en: Share them between two mats.
+  s2_zh: 把它们平分到两张垫上。
+  s2_zh_hk: 將佢哋平分到兩張墊上。
+  s3_en: Write the column. Point to the 3 tens and the 4 ones.
+  s3_zh: 写出竖式。指出3个十和4个一。
+  s3_zh_hk: 寫出直式。指出3個十同4個一。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Share tens and ones
+  title_zh: 平分十和个
+  title_zh_hk: 平分十和個
+  cues:
+  - kind: tiles
+    values: [68, 2, 34]
+  - kind: tiles
+    values: [6, 3, 8, 4]
+  - kind: tiles
+    values: [84, 2, 42]
+  - kind: tiles
+    values: [96, 3, 32]
+  s1_en: 68 shared between 2 is 34. Each group gets 3 tens and 4 ones.
+  s1_zh: 68平分成2组，每组34。每组3个十和4个一。
+  s1_zh_hk: 68平分成2組，每組34。每組3個十同4個一。
+  s2_en: Write 3 above the tens and 4 above the ones.
+  s2_zh: 3写在十位上方，4写在个位上方。
+  s2_zh_hk: 3寫喺十位上面，4寫喺個位上面。
+  s3_en: 84 divided by 2 is 42 remainder 0.
+  s3_zh: 84除以2是42余0。
+  s3_zh_hk: 84除以2係42餘0。
+  s4_en: 96 divided by 3 is 32 remainder 0.
+  s4_zh: 96除以3是32余0。
+  s4_zh_hk: 96除以3係32餘0。

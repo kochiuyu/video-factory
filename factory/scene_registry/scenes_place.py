@@ -1315,3 +1315,255 @@ class ColumnMul(SceneKind):
         }
 
 
+_DIV_MODES = ("share", "column", "check", "unfinished")
+_DIV_HEADERS = {
+    "en": ("O", "T", "H"),
+    "zh": ("个", "十", "百"),
+    "zh_hk": ("個", "十", "百"),
+}
+_DIV_TITLES = {
+    "share": {"en": "Share tens and ones", "zh": "平分十和个", "zh_hk": "平分十和個"},
+    "column": {"en": "From the highest place", "zh": "从最高位除起", "zh_hk": "由最高位除起"},
+    "check": {"en": "Check the division", "zh": "验算", "zh_hk": "驗算"},
+    "unfinished": {"en": "Not finished", "zh": "还没分完", "zh_hk": "未分完"},
+}
+_DIV_REMAINDER = {"en": "remainder", "zh": "余", "zh_hk": "餘"}
+_DIV_LEFT = {
+    "en": "{n} left",
+    "zh": "剩{n}",
+    "zh_hk": "剩{n}",
+}
+_DIV_EXCHANGE = {
+    "en": "{n} become {m}",
+    "zh": "{n}换成{m}",
+    "zh_hk": "{n}換成{m}",
+}
+_DIV_ZERO = {
+    "en": "Write 0",
+    "zh": "写0",
+    "zh_hk": "寫0",
+}
+_DIV_SHORT = {
+    "en": "Not enough yet",
+    "zh": "还不够分",
+    "zh_hk": "仲未夠分",
+}
+
+
+def _div_place_digits(n: int) -> list[int]:
+    text = str(int(n))
+    return [int(ch) for ch in text]
+
+
+def column_div_plan(a: int, b: int) -> dict:
+    """Short division of ``a`` (10–999) by ``b`` (1–9), from the highest place.
+
+    Each step is one dividend place, highest first. A leading place that is
+    still smaller than the divisor writes no quotient digit. An interior
+    place that cannot give one whole unit writes 0. A leftover at a place
+    is exchanged into the next smaller place.
+    """
+    a = int(a)
+    b = int(b)
+    digits = _div_place_digits(a)
+    width = len(digits)
+    current = 0
+    started = False
+    steps = []
+    written = {}
+    for offset, digit in enumerate(digits):
+        place = width - 1 - offset
+        incoming = current
+        current = current * 10 + digit
+        if not started and current < b and place > 0:
+            written[place] = None
+            steps.append({
+                "place": place,
+                "digit": digit,
+                "incoming": incoming,
+                "current": current,
+                "write": None,
+                "share": 0,
+                "left": current,
+                "started": False,
+            })
+            continue
+        started = True
+        write = current // b
+        left = current % b
+        written[place] = write
+        steps.append({
+            "place": place,
+            "digit": digit,
+            "incoming": incoming,
+            "current": current,
+            "write": write,
+            "share": write * b,
+            "left": left,
+            "started": True,
+        })
+        current = left
+    quotient = a // b
+    remainder = a % b
+    share_ok = all(((a // 10 ** place) % 10) % b == 0 for place in range(width))
+    return {
+        "a": a,
+        "b": b,
+        "quotient": quotient,
+        "remainder": remainder,
+        "width": width,
+        "steps": steps,
+        "written": written,
+        "product": b * quotient,
+        "check": b * quotient + remainder,
+        "share_ok": share_ok,
+        "quot_digits": len(str(quotient)),
+    }
+
+
+def _div_share_ok(a: int, b: int) -> bool:
+    width = len(str(int(a)))
+    return all(((int(a) // 10 ** place) % 10) % int(b) == 0 for place in range(width))
+
+
+class ColumnDiv(SceneKind):
+    """Opt-in column division. ``share_groups`` stays the small counter picture.
+
+    ``a`` is 10 to 999. ``b`` is 1 to 9. ``mode`` is ``share``, ``column``,
+    ``check``, or ``unfinished``. ``share`` shares each place with no leftover
+    and is a two-digit ``a``. ``column`` writes the quotient from the highest
+    place, including an exchange, a zero place, and a remainder. ``check``
+    multiplies the divisor by the quotient and adds the remainder.
+    ``unfinished`` needs ``q`` and ``r`` whose total matches but whose
+    remainder is not smaller than the divisor. Spoken lines are three for
+    ``share``, ``check``, and ``unfinished``. ``column`` is the setup plus
+    one line per written quotient digit.
+    """
+
+    name = "column_div"
+    steps = 3
+
+    def step_count(self, beat: dict) -> int:
+        mode = str((beat or {}).get("mode") or "").strip()
+        if mode == "column":
+            a = _as_int((beat or {}).get("a"))
+            b = _as_int((beat or {}).get("b"))
+            if a is not None and b is not None and 10 <= a <= 999 and 1 <= b <= 9:
+                return 1 + len(str(a // b))
+            return 3
+        return 3
+
+    def problems(self, beat: dict) -> list[str]:
+        found: list[str] = []
+        mode = str(beat.get("mode") or "").strip()
+        a = _as_int(beat.get("a"))
+        b = _as_int(beat.get("b"))
+        if mode not in _DIV_MODES:
+            found.append("column_div mode must be share, column, check, or unfinished.")
+        if a is None or not 10 <= a <= 999:
+            found.append("column_div needs a from 10 to 999.")
+        if b is None or not 1 <= b <= 9:
+            found.append("column_div needs b from 1 to 9.")
+        if mode == "share" and a is not None and not 10 <= a <= 99:
+            found.append("column_div share is for a two-digit number.")
+        if mode == "share" and a is not None and b is not None and 1 <= b <= 9 and not _div_share_ok(a, b):
+            found.append("column_div share needs every place to divide with no leftover.")
+        if mode == "unfinished":
+            q = _as_int(beat.get("q"))
+            r = _as_int(beat.get("r"))
+            if q is None or q < 0 or r is None or r < 0:
+                found.append("column_div unfinished needs q and r.")
+            elif a is not None and b is not None and 1 <= b <= 9:
+                if b * q + r != a:
+                    found.append("column_div unfinished needs b times q plus r to equal a.")
+                if r < b:
+                    found.append("column_div unfinished needs a remainder that is not smaller than b.")
+        return found
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        mode = str(beat.get("mode") or "column").strip()
+        if mode not in _DIV_MODES:
+            mode = "column"
+        title = _DIV_TITLES[mode].get(code, _DIV_TITLES[mode]["en"])
+        a = _as_int(beat.get("a")) or 0
+        b = _as_int(beat.get("b")) or 0
+        q = _as_int(beat.get("q"))
+        r = _as_int(beat.get("r"))
+        out = {
+            "title": title,
+            "mode": mode,
+            "a": a,
+            "b": b,
+            "q": 0 if q is None else q,
+            "r": 0 if r is None else r,
+            "quotient": 0,
+            "remainder": 0,
+            "headers": [],
+            "width": 0,
+            "steps": [],
+            "notes": [],
+            "remainder_word": _DIV_REMAINDER.get(code, _DIV_REMAINDER["en"]),
+        }
+        probe = dict(beat, mode=mode, a=a, b=b)
+        if q is not None:
+            probe["q"] = q
+        if r is not None:
+            probe["r"] = r
+        if self.problems(probe):
+            return out
+        plan = column_div_plan(a, b)
+        width = int(plan["width"])
+        names = _DIV_HEADERS.get(code, _DIV_HEADERS["en"])
+        notes = []
+        place_name = {
+            2: {"en": "hundred", "zh": "百", "zh_hk": "百"},
+            1: {"en": "ten", "zh": "十", "zh_hk": "十"},
+            0: {"en": "one", "zh": "一", "zh_hk": "一"},
+        }
+        for step in plan["steps"]:
+            if not step["started"]:
+                notes.append(_DIV_SHORT.get(code, _DIV_SHORT["en"]))
+                continue
+            bits = []
+            if step["incoming"]:
+                unit = place_name[step["place"] + 1][code]
+                now = step["current"]
+                incoming = int(step["incoming"])
+                if code == "en":
+                    unit_word = unit if incoming == 1 else unit + "s"
+                    verb = "becomes" if incoming == 1 else "become"
+                    bits.append(f"{incoming} {unit_word} {verb} {now}")
+                else:
+                    bits.append(_DIV_EXCHANGE[code].format(n=f"{incoming}{unit}", m=str(now)))
+            if step["write"] == 0:
+                bits.append(_DIV_ZERO.get(code, _DIV_ZERO["en"]))
+            if step["left"] and step["place"] > 0:
+                bits.append(_DIV_LEFT.get(code, _DIV_LEFT["en"]).format(n=step["left"]))
+            joiner = ". " if code == "en" else "，"
+            note = joiner.join(bits)
+            if note and code == "en" and not note.endswith("."):
+                note += "."
+            notes.append(note)
+        out.update(plan)
+        out["title"] = title
+        out["mode"] = mode
+        out["q"] = 0 if q is None else q
+        out["r"] = 0 if r is None else r
+        out["headers"] = [names[place] for place in range(width - 1, -1, -1)]
+        out["notes"] = notes
+        out["remainder_word"] = _DIV_REMAINDER.get(code, _DIV_REMAINDER["en"])
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        params = {
+            "mode": str(beat.get("mode") or "").strip(),
+            "a": int(beat.get("a")),
+            "b": int(beat.get("b")),
+        }
+        if params["mode"] == "unfinished":
+            params["q"] = int(beat.get("q"))
+            params["r"] = int(beat.get("r"))
+        return params
+
+

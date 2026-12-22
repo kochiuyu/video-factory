@@ -781,6 +781,10 @@ def _summary_line(checked: int, invalid: int) -> str:
     return f"validated {checked} lesson YAML file(s), {invalid} INVALID"
 
 
+def _warning_totals_line(warning_count: int, warned_lessons: int) -> str:
+    return f"warnings: {warning_count} in {warned_lessons} lesson(s)"
+
+
 def _validate_one_legacy(path: Path, *, fit_check: bool) -> int:
     """Single explicit file, no ``--quiet``: historical stdout and exit code."""
     lesson, errors, warns, fit_warns = _load_and_check(path, fit_check=fit_check)
@@ -796,6 +800,8 @@ def _validate_batch(targets: list[tuple[str, Path]], *, quiet: bool, fit_check: 
     label_path = len(targets) > 1
     invalid = 0
     checked = 0
+    warning_count = 0
+    warned_lessons = 0
     for kind, path in targets:
         header = f"INVALID {path}" if label_path else "INVALID"
         if kind == "missing":
@@ -815,6 +821,9 @@ def _validate_batch(targets: list[tuple[str, Path]], *, quiet: bool, fit_check: 
             _print_invalid(header, [str(exc)], [], fit_check=False, fit_warns=[])
             invalid += 1
             continue
+        if warns:
+            warning_count += len(warns)
+            warned_lessons += 1
         if errors:
             _print_invalid(header, errors, warns, fit_check=fit_check, fit_warns=fit_warns)
             invalid += 1
@@ -822,6 +831,10 @@ def _validate_batch(targets: list[tuple[str, Path]], *, quiet: bool, fit_check: 
         if not quiet:
             _print_ok(lesson, warns, fit_check=fit_check, fit_warns=fit_warns)
     print(_summary_line(checked, invalid))
+    # --quiet still hides per-lesson OK and WARN lines. One totals line keeps
+    # the warning count visible in CI without turning warnings into errors.
+    if quiet:
+        print(_warning_totals_line(warning_count, warned_lessons))
     if invalid or checked == 0:
         return 1
     return 0
@@ -842,7 +855,7 @@ def main(argv: list[str] | None = None) -> int:
         "-q",
         "--quiet",
         action="store_true",
-        help="Suppress per-file OK lines. Still print INVALID details, then a summary. Exit 1 if any file is invalid or none are found.",
+        help="Suppress per-file OK lines. Still print INVALID details, then a summary and a warning totals line. Exit 1 if any file is invalid or none are found.",
     )
     parser.add_argument(
         "--fit-check",

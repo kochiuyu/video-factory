@@ -551,6 +551,42 @@ class BatchCli(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(out, "OK VAL-CHECK 1 beats\n")
 
+    def test_quiet_prints_warning_totals_and_hides_individual_warnings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            warned = _write_lesson(
+                root,
+                _lesson(id="WARN-ONE", beats=[_beat(title_en=LONG_TITLE)]),
+            )
+            clean = _write_lesson(root, _lesson(id="CLEAN-TWO"))
+            code, out = _run_main(["--quiet", str(warned), str(clean)])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(
+            out,
+            "validated 2 lesson YAML file(s), 0 INVALID\n"
+            "warnings: 1 in 1 lesson(s)\n",
+        )
+        self.assertNotIn(" ~ WARN", out)
+        self.assertNotIn("OK WARN-ONE", out)
+        self.assertNotIn("OK CLEAN-TWO", out)
+        self.assertNotIn("bilingual budget", out)
+
+    def test_quiet_clean_lessons_print_zero_warning_totals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = _write_lesson(root, _lesson(id="CLEAN-ONE"))
+            second = _write_lesson(root, _lesson(id="CLEAN-TWO"))
+            code, out = _run_main(["--quiet", str(first), str(second)])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(
+            out,
+            "validated 2 lesson YAML file(s), 0 INVALID\n"
+            "warnings: 0 in 0 lesson(s)\n",
+        )
+        self.assertNotIn(" ~ WARN", out)
+        self.assertNotIn("OK CLEAN-ONE", out)
+        self.assertNotIn("OK CLEAN-TWO", out)
+
 
 if __name__ == "__main__":
     unittest.main()

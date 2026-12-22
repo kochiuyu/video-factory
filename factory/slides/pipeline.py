@@ -15,7 +15,7 @@ from slides.staging import (
     slice_durations,
     stage_plan,
 )
-from slides.stamps import beat_stamp
+from slides.stamps import _slide_style_token, beat_stamp
 
 
 
@@ -114,13 +114,31 @@ def _write_stage_plans(dest: Path, plans: dict) -> None:
     _stage_plan_path(dest).write_text(json.dumps(plans, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def _staged_still_ready(path: Path, beat, code, second_lang, theme, stage, fmt) -> bool:
-    expected = beat_stamp(beat, code, second_lang, theme, stage, format=fmt)
+def _lesson_for_style(lesson, style: str):
+    """Return a lesson whose slide_style matches the stamp token."""
+    if not isinstance(lesson, dict):
+        return lesson
+    if _slide_style_token(lesson.get("slide_style")) == style:
+        return lesson
+    painted = dict(lesson)
+    if style:
+        painted["slide_style"] = style
+    else:
+        painted.pop("slide_style", None)
+    return painted
+
+
+def _staged_still_ready(path: Path, beat, code, second_lang, theme, stage, fmt, slide_style) -> bool:
+    expected = beat_stamp(beat, code, second_lang, theme, stage, format=fmt, slide_style=slide_style)
     return path.is_file() and stamp_ok(path, expected)
 
 
-def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, force: bool = False, second_lang=None):
+def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, force: bool = False, second_lang=None, slide_style=None):
     theme = theme or load_theme(None)
+    if slide_style is None and isinstance(lesson, dict):
+        slide_style = lesson.get("slide_style")
+    style = _slide_style_token(slide_style)
+    paint_lesson = _lesson_for_style(lesson, style)
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
     beats = lesson.get("beats") or []
@@ -148,7 +166,7 @@ def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, for
         staged_paths = [dest / f"{i:02d}_{beat.get('id') or i}_s{st}.png" for st in plan]
         plan_unchanged = prev_plans.get(key) == list(plan)
         stamps_ok = all(
-            _staged_still_ready(path, beat, code, second_lang, theme, st, fmt)
+            _staged_still_ready(path, beat, code, second_lang, theme, st, fmt, style)
             for path, st in zip(staged_paths, plan)
         )
         if plan_unchanged and stamps_ok:
@@ -156,7 +174,7 @@ def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, for
             reused += len(staged_paths)
             continue
         for st, path in zip(plan, staged_paths):
-            jobs.append((beat, lesson, i, n, code, theme, path, st, second_lang))
+            jobs.append((beat, paint_lesson, i, n, code, theme, path, st, second_lang))
             painted.append((path, beat, st))
             written.append(path)
     if reused:
@@ -164,7 +182,7 @@ def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, for
     if jobs:
         _paint_jobs(jobs, "stage")
     for path, beat, st in painted:
-        write_mark(path, beat_stamp(beat, code, second_lang, theme, st, format=fmt))
+        write_mark(path, beat_stamp(beat, code, second_lang, theme, st, format=fmt, slide_style=style))
     _write_stage_plans(dest, next_plans)
     print("slides: wrote", dest)
     return written, holds_all

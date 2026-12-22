@@ -160,6 +160,7 @@ def render_caption_previews(
                     theme=theme,
                     force=True,
                     second_lang=second,
+                    slide_style=lesson.get("slide_style"),
                 )
                 if staged:
                     pack = staged

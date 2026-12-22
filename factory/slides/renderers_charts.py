@@ -5,7 +5,8 @@ from __future__ import annotations
 import math
 import re
 
-from slides.spec import W, readable_floor
+from slides.spec import W, frame_is_portrait, readable_floor
+from slides.chart_geom import axes_pads
 from slides.typography import (
     _center as _center_raw,
     _shared_layouts as _shared_layouts_raw,
@@ -93,7 +94,7 @@ def _chart_kind(beat: dict) -> str:
 
 def _axes(draw, box, theme, xlab, ylab) -> tuple[int, int, int, int]:
     x0, y0, x1, y1 = box
-    pad_l, pad_b, pad_t, pad_r = 96, 72, 18, 24
+    pad_l, pad_b, pad_t, pad_r = axes_pads()
     ax0, ay0 = x0 + pad_l, y1 - pad_b
     ax1, ay1 = x1 - pad_r, y0 + pad_t
     ink = theme["bg"]
@@ -101,9 +102,11 @@ def _axes(draw, box, theme, xlab, ylab) -> tuple[int, int, int, int]:
     draw.line([(ax0, ay0), (ax0, ay1)], fill=ink, width=3)
     if xlab:
         xf = fit_font(draw, xlab, 28, ax1 - ax0, False, 28, 2, role="caption")
-        _center(draw, (ax0, ay0 + 8, ax1, ay0 + 64), xlab, xf, theme["gold"], bold=False, role="caption")
+        xlab_bottom = ay0 + (80 if frame_is_portrait() else 64)
+        _center(draw, (ax0, ay0 + 8, ax1, xlab_bottom), xlab, xf, theme["gold"], bold=False, role="caption")
     if ylab:
-        yf = fit_font(draw, ylab, 28, 220, False, 28, 2, role="caption")
+        ylab_w = 200 if frame_is_portrait() else 220
+        yf = fit_font(draw, ylab, 28, ylab_w, False, 28, 2, role="caption")
         # vertical-ish label sitting left of the axis
         _center(draw, (x0 + 8, ay1, ax0 - 8, ay0), ylab, yf, theme["gold"], bold=False, role="caption")
     return ax0, ay1, ax1, ay0
@@ -111,6 +114,9 @@ def _axes(draw, box, theme, xlab, ylab) -> tuple[int, int, int, int]:
 
 def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Named schematic only. No live data. Stages: axes, marks, annotation."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_schematic_chart_portrait
+        return render_schematic_chart_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     kind = _chart_kind(beat)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
@@ -457,6 +463,9 @@ def _dag_layout(n: int, ax0, ay1, ax1, ay0) -> list[tuple[int, int]]:
 
 def render_dag(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Nodes, then edges, then one highlighted path plus a role tag."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_dag_portrait
+        return render_dag_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -558,6 +567,9 @@ def _mini_table(draw, beat, code, second, box, prefix, title_stem, rows, cols, s
 
 def render_pair(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Two small tables. Stage 1 fills the left, stage 2 the right, stage 3 the mark."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_pair_portrait
+        return render_pair_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -641,6 +653,9 @@ def _mini_hist(draw, box, heights, theme, mark_last=True):
 
 def render_pair_chart(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Two schematic histograms. Stage 1 draws the left, stage 2 the right, stage 3 the notes."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_pair_chart_portrait
+        return render_pair_chart_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -702,6 +717,9 @@ def _pair_cloud(draw, box, points, fit, theme, show_line):
 
 def render_pair_slope(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Two Mondays, two clouds, two green lines. Stage 1 left, stage 2 right, stage 3 the tilt."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_pair_slope_portrait
+        return render_pair_slope_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -761,6 +779,9 @@ def _one_box(draw, cx, scale, theme, lo, q1, med, q3, hi, flag=None):
 
 def render_pair_box(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Two boxplots on one cup scale. Stage 1 left, stage 2 right, stage 3 the far shop."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_pair_box_portrait
+        return render_pair_box_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -823,6 +844,9 @@ def render_pair_box(draw, beat, code, y, theme, stage=None, second=None) -> None
 
 def render_coin(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Two faces. Stage 1 chosen, stage 2 drawn, stage 3 the note."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_coin_portrait
+        return render_coin_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -854,6 +878,9 @@ def render_coin(draw, beat, code, y, theme, stage=None, second=None) -> None:
 
 def render_mix(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """One gap, two unnamed stories. Stage 1 the gap, stage 2 the split, stage 3 the note. No shares."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_mix_portrait
+        return render_mix_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -885,6 +912,9 @@ def render_mix(draw, beat, code, y, theme, stage=None, second=None) -> None:
 
 def render_shrink(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """A step pulled toward zero. Stage 1 the copy, stage 2 the pull, stage 3 the note."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_shrink_portrait
+        return render_shrink_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -921,6 +951,9 @@ def render_shrink(draw, beat, code, y, theme, stage=None, second=None) -> None:
 
 def render_turns(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """A row of Mondays. One is grey, in turn. Stage 1 the row, stage 2 the grey day, stage 3 the note."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_turns_portrait
+        return render_turns_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -1235,6 +1268,9 @@ def render_rank_line(draw, beat, code, y, theme, stage=None, second=None) -> Non
     labels (Shop A) sit small above each value and travel with it when sorted.
     The layout reserves the bracket and footer rows from stage 1, so nothing jumps.
     """
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_rank_line_portrait
+        return render_rank_line_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -1381,6 +1417,9 @@ def render_rank_line(draw, beat, code, y, theme, stage=None, second=None) -> Non
 
 def render_redraw(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Two redraws. Stage 1 left handful, stage 2 right, stage 3 the repeated row."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_redraw_portrait
+        return render_redraw_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -1567,6 +1606,9 @@ def freq_bars_problems(beat: dict) -> list[str]:
 
 def render_freq_bars(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Frequency bars for mode. Stage 1 labels, stage 2 bars+counts, stage 3 gold tallest + footer."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_freq_bars_portrait
+        return render_freq_bars_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -1820,6 +1862,9 @@ def _minus_sign(text: str) -> str:
 
 def render_balance_line(draw, beat, code, y, theme, stage=None, second=None) -> None:
     """Seesaw / mean balance line. Stage 1 values, stage 2 mean fulcrum, stage 3 left=right pulls + footer."""
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_balance_line_portrait
+        return render_balance_line_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -2128,6 +2173,9 @@ def render_box_line(draw, beat, code, y, theme, stage=None, second=None) -> None
     Optional `break: last` puts an axis break before one far value; optional
     `median` draws a line inside the box. The layout is pinned from stage 1.
     """
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_box_line_portrait
+        return render_box_line_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -2469,6 +2517,9 @@ def render_dev_bars(draw, beat, code, y, theme, stage=None, second=None) -> None
     read as small plain numbers (60^4 / 1,440^2 = 6.25); the mean of those is
     the variance ratio (power 2, = 1), skewness (3) or kurtosis (4).
     """
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_dev_bars_portrait
+        return render_dev_bars_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -2758,6 +2809,9 @@ def render_ratio_bars(draw, beat, code, y, theme, stage=None, second=None) -> No
     5%), the `mark` bar(s) turn gold, and the footer shows. Bar slots, the
     baseline and the full height are pinned on every stage.
     """
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_ratio_bars_portrait
+        return render_ratio_bars_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -2984,6 +3038,9 @@ def render_quad_ruler(draw, beat, code, y, theme, stage=None, second=None) -> No
     Stage 1: the ruler. Stage 2: tight-up / loose / tight-down clouds.
     Stage 3: gold pin at `r` + footer. Layout is pinned from stage 1.
     """
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_quad_ruler_portrait
+        return render_quad_ruler_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)
@@ -3110,6 +3167,9 @@ def render_quad_scatter(draw, beat, code, y, theme, stage=None, second=None) -> 
     mode = str(beat.get("mode") or "scatter").strip().lower()
     if mode in ("ruler", "scale", "r_scale"):
         return render_quad_ruler(draw, beat, code, y, theme, stage=stage, second=second)
+    if frame_is_portrait():
+        from slides.renderers_charts_portrait import render_quad_scatter_portrait
+        return render_quad_scatter_portrait(draw, beat, code, y, theme, stage=stage, second=second)
     box_y = y + 8
     box_h = _fill_h(box_y, 360)
     _panel(draw, (64, box_y, W - 64, box_y + box_h), theme["navy"], theme)

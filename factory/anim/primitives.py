@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from manim import (
     DOWN,
     LEFT,
@@ -260,7 +262,7 @@ def _part_dots(left_n: int, right_n: int, radius: float = 0.16, gone: int = 0, z
         return cols * (2 * radius) + (cols - 1) * gap
 
     def place(count: int, cx: float, color: str):
-        made = []
+        made: list[Any] = []
         if count <= 0:
             return made
         cols = _part_columns(count, False)

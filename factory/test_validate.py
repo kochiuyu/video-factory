@@ -138,6 +138,22 @@ class StructureChecks(unittest.TestCase):
                 (seconds, errors),
             )
 
+    def test_omitted_seconds_are_errors(self):
+        beat = _beat()
+        beat.pop("seconds")
+        lesson = _lesson(beats=[beat])
+        errors = validate(lesson, glyphs=False)
+        self.assertTrue(
+            any("seconds must be a positive number" in row for row in errors),
+            errors,
+        )
+        zero = _lesson(beats=[_beat(seconds=0)])
+        zero_errors = validate(zero, glyphs=False)
+        self.assertTrue(
+            any("seconds must be a positive number" in row for row in zero_errors),
+            zero_errors,
+        )
+
 
 class FitCheck(unittest.TestCase):
     def test_clean_landscape_lesson_has_no_fit_warnings(self):

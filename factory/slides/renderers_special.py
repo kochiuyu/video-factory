@@ -1125,8 +1125,9 @@ def render_beat(beat, lesson, index, n, lang_labels="en", theme=None, stage=None
         return img
     finally:
         if img is not None:
-            from slides.fit import record_caption_collision
+            from slides.fit import record_caption_collision, record_painted_collision
             record_caption_collision(img)
+            record_painted_collision(img, theme)
         if second_token is not None:
             _SLIDE_SECOND.reset(second_token)
         if lang_token is not None:

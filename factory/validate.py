@@ -30,6 +30,8 @@ FIT_WARNING_PREFIXES = (
     "portrait overflow:",
     "landscape caption:",
     "portrait caption:",
+    "landscape collision:",
+    "portrait collision:",
 )
 _STRICT_FIT_TRUE = frozenset({"1", "true", "yes", "on"})
 ALLOWED_QUIZ_TYPES = frozenset({"multiple_choice", "comprehension", "transfer"})
@@ -735,7 +737,7 @@ def strict_fit_requested(flag: bool = False) -> bool:
 
 
 def painted_fit_failures(warnings: list[str]) -> list[str]:
-    """Landscape / portrait fit, overflow, and caption warnings from ``--fit-check``."""
+    """Landscape / portrait fit, overflow, caption, and collision warnings from ``--fit-check``."""
     return [str(row) for row in warnings if str(row).startswith(FIT_WARNING_PREFIXES)]
 
 
@@ -937,7 +939,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--strict-fit",
         action="store_true",
-        help="Fail validation when painted fit, overflow, or caption warnings remain. Implies --fit-check. Same as VF_STRICT_FIT=1.",
+        help="Fail validation when painted fit, overflow, caption, or collision warnings remain. Implies --fit-check. Same as VF_STRICT_FIT=1.",
     )
     args = parser.parse_args(argv)
     strict_fit = strict_fit_requested(args.strict_fit)

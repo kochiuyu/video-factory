@@ -48,6 +48,7 @@ from .fonts import (
     prepare_fonts,
     require_manim,
 )
+from .pool import manim_workers, render_silent_movies_batch
 from .runner import (
     _make_scene,
     _mux,
@@ -125,12 +126,14 @@ __all__ = [
     "label_lang",
     "labels_for",
     "latin_family",
+    "manim_workers",
     "messy_spots",
     "ordinal_columns",
     "ordinal_visits",
     "pages_for_animated",
     "prepare_fonts",
     "render_animated_clip",
+    "render_silent_movies_batch",
     "require_manim",
     "scene_problems",
     "scene_spec",
@@ -149,6 +152,6 @@ __all__ = [
 
 # Submodule objects stay importable as ``anim.spec`` via the package machinery
 # only if bound; drop the bindings so the public surface matches the old module.
-for _name in ("cache", "cues", "fonts", "runner", "scenes", "spec", "takeaway"):
+for _name in ("cache", "cues", "fonts", "pool", "runner", "scenes", "spec", "takeaway"):
     globals().pop(_name, None)
 globals().pop("_name", None)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 from cache import digest_obj, file_fingerprint
@@ -9,6 +10,24 @@ from scene_registry import label_lang, scene_spec, schedule_marks, step_count
 
 from .fonts import _manim_version
 from .spec import frame_size
+
+
+def drawing_digest() -> str:
+    """Stable digest of animated drawing sources under ``factory/anim``.
+
+    Any edit to those files changes silent-clip cache keys. Unchanged sources
+    keep the same digest, so a rebuild can reuse the cached movie. Importing
+    this helper does not import Manim.
+    """
+    root = Path(__file__).resolve().parent
+    hasher = hashlib.sha256()
+    for path in sorted(root.glob("*.py"), key=lambda item: item.name):
+        hasher.update(path.name.encode("utf-8"))
+        hasher.update(b"\0")
+        hasher.update(path.read_bytes().replace(b"\r\n", b"\n"))
+        hasher.update(b"\0")
+    return hasher.hexdigest()[:20]
+
 
 def step_durations(holds: list[float], still_idx: list[int], n: int) -> list[float]:
     """Seconds each animation step stays up. The sum equals the beat audio.
@@ -49,9 +68,9 @@ def cache_key(
         "spec": spec,
         "durations": [round(float(d), 3) for d in durations],
         "marks": marks or [],
-        # Bump when a scene's motion changes but the spec does not, so a
-        # cached silent clip cannot keep an old hop.
-        "motion": 9,
+        # Drawing sources, not a manual bump. A motion fix that leaves
+        # parameters() unchanged still invalidates the silent clip.
+        "drawing": drawing_digest(),
         # column_mul now finishes every product before the product sentence.
         # Other scenes keep the same silent-clip key.
         "column_finish": 1 if str(spec.get("scene") or "") == "column_mul" else 0,

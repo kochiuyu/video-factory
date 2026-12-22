@@ -24,6 +24,17 @@ def require_manim():
             "Install the optional extra with: python -m pip install -r requirements-manim.txt "
             "Lessons without an animated scene do not need Manim."
         ) from exc
+    try:
+        import cairo  # noqa: F401
+        import manimpango  # noqa: F401
+    except ImportError as exc:
+        raise ManimNotInstalled(
+            "This lesson has an animated scene (visual: animated), and a Manim render "
+            "dependency (Cairo or Pango) is missing. On Debian or Ubuntu install "
+            "pkg-config, libcairo2-dev, libpango1.0-dev, and python3-dev, then "
+            "python -m pip install -r requirements-manim.txt. "
+            "Lessons without an animated scene do not need Manim."
+        ) from exc
     prepare_fonts()
     return manim
 

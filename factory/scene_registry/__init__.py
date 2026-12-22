@@ -23,6 +23,7 @@ from __future__ import annotations
 import types
 from typing import Any
 
+from scene_manifest import SCENE_NAMES
 from . import api
 from . import core
 from . import layout
@@ -146,6 +147,12 @@ api.SCENES = tuple(core.REGISTRY)
 api.STEP_COUNTS = {name: kind.steps for name, kind in core.REGISTRY.items()}
 core.SCENES = api.SCENES
 core.STEP_COUNTS = api.STEP_COUNTS
+
+if api.SCENES != SCENE_NAMES:
+    raise RuntimeError(
+        "scene_registry names drifted from scene_manifest.SCENE_NAMES: "
+        f"{api.SCENES!r} != {SCENE_NAMES!r}"
+    )
 
 # Re-export the original module surface, including helpers imported by anim.
 for _key, _value in _NS.items():
@@ -721,6 +728,7 @@ for _name in (
     "scenes_place",
     "scenes_shapes",
     "scenes_share",
+    "SCENE_NAMES",
 ):
     globals().pop(_name, None)
 globals().pop("_name", None)

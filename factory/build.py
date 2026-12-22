@@ -758,6 +758,26 @@ def check_preview_holds_and_orphans(
     return msgs
 
 
+def lesson_has_animated(lesson: dict) -> bool:
+    beats = lesson.get("beats") if isinstance(lesson, dict) else None
+    if not isinstance(beats, list):
+        return False
+    return any(isinstance(beat, dict) and str(beat.get("visual") or "") == "animated" for beat in beats)
+
+
+def require_manim_for_lesson(lesson: dict, *, slides_only: bool, caption_preview: bool) -> None:
+    """Fail before slides or TTS when an animated lesson cannot render.
+
+    Slide-only and caption-preview runs paint stills and do not call Manim.
+    Lessons with no ``visual: animated`` beat stay runnable without Manim.
+    """
+    if slides_only or caption_preview or not lesson_has_animated(lesson):
+        return
+    from anim.fonts import require_manim
+
+    require_manim()
+
+
 def prepare_short(
     source: Path, root: Path, *, label_lang: str, tts: bool,
     slides_only: bool, caption_preview: bool, wanted_cells: list[str] | None,
@@ -778,6 +798,7 @@ def prepare_short(
         print("note:", note)
         if report:
             report.warn(note)
+    require_manim_for_lesson(lesson, slides_only=slides_only, caption_preview=caption_preview)
 
     cells = selected_cells(lesson, wanted_cells)
     if not match_titles:

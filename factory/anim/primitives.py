@@ -1,32 +1,68 @@
-"""Shared Manim helpers. Imported only when a scene actually renders."""
+"""Shared Manim helpers. Importing this module does not import Manim."""
 
 from __future__ import annotations
 
-from typing import Any
-
-from manim import (
-    DOWN,
-    LEFT,
-    RIGHT,
-    UP,
-    AnimationGroup,
-    LaggedStart,
-    Circle,
-    Line,
-    RoundedRectangle,
-    Scene,
-    Star,
-    SurroundingRectangle,
-    Text,
-    VGroup,
-    config,
-)
+from functools import wraps
+from typing import Any, TYPE_CHECKING
 
 from scene_registry import ordinal_visits
 
+from .manim_bind import bind_manim
 from .spec import CREAM, GOLD, GREEN, NAVY, WHITE
 
+if TYPE_CHECKING:
+    from manim import (
+        DOWN,
+        LEFT,
+        RIGHT,
+        UP,
+        AnimationGroup,
+        LaggedStart,
+        Circle,
+        Line,
+        RoundedRectangle,
+        Scene,
+        Star,
+        SurroundingRectangle,
+        Text,
+        VGroup,
+        config,
+    )
 
+_MANIM_NAMES = (
+    "DOWN",
+    "LEFT",
+    "RIGHT",
+    "UP",
+    "Animation",
+    "AnimationGroup",
+    "LaggedStart",
+    "Circle",
+    "Line",
+    "RoundedRectangle",
+    "Scene",
+    "Star",
+    "SurroundingRectangle",
+    "Text",
+    "VGroup",
+    "config",
+)
+
+
+def _bind_manim() -> None:
+    bind_manim(globals(), _MANIM_NAMES)
+
+
+def _needs_manim(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        _bind_manim()
+        return fn(*args, **kwargs)
+
+    return wrapped
+
+
+@_needs_manim
 def _ordinal_label_height() -> float:
     """Place and count labels, in Manim units.
 
@@ -42,6 +78,7 @@ def _ordinal_label_height() -> float:
     return (base * (ph / ref)) / unit
 
 
+@_needs_manim
 def _count_label(word, latin, cjk, scale, *, size=48, color=None, max_width=None):
     """One count word at the shared scale.
 
@@ -57,21 +94,25 @@ def _count_label(word, latin, cjk, scale, *, size=48, color=None, max_width=None
     return glyph
 
 
+@_needs_manim
 def _seat_count_label(glyph, x: float, centre_y: float):
     """Put the ink centre on a fixed line. The line comes from a reference glyph."""
     glyph.move_to([x, centre_y, 0])
 
 
+@_needs_manim
 def font_for(text: str, latin: str, cjk: str) -> str:
     if any("\u4e00" <= ch <= "\u9fff" for ch in text or ""):
         return cjk
     return latin
 
 
+@_needs_manim
 def styled(text: str, latin: str, cjk: str, size: int):
     return Text(text or " ", font=font_for(text, latin, cjk), font_size=size, color=NAVY)
 
 
+@_needs_manim
 def counter(color: str, radius: float = 0.28):
     from manim import Circle
 
@@ -80,6 +121,7 @@ def counter(color: str, radius: float = 0.28):
     return dot
 
 
+@_needs_manim
 def _token_row(n: int, mark: int, cell: float = 0.46, one_row: bool = False):
     """Left-to-right tokens. The marked one holds a star. Returns the row group and the token list."""
     tokens = []
@@ -121,6 +163,7 @@ def _token_row(n: int, mark: int, cell: float = 0.46, one_row: bool = False):
     return lines, tokens
 
 
+@_needs_manim
 def _ordinal_cue(n: int, mark: int, kind: str, latin: str, cjk: str, word: str = "", total: str = "", label_frac: float = 0.85, one_row: bool = False):
     """A takeaway or hook picture of the same row. ``kind`` is hook, total, left, right, or both."""
     token_cell = 0.42
@@ -160,6 +203,7 @@ def _ordinal_cue(n: int, mark: int, kind: str, latin: str, cjk: str, word: str =
     return group
 
 
+@_needs_manim
 def _pair_columns(slots: int, portrait: bool) -> int:
     slots = max(1, int(slots))
     if portrait:
@@ -167,6 +211,7 @@ def _pair_columns(slots: int, portrait: bool) -> int:
     return min(5, slots)
 
 
+@_needs_manim
 def _pair_static(n: int, radius: float = 0.15, ring: bool = False):
     """Paired counters for a hook or a takeaway cue.
 
@@ -215,6 +260,7 @@ def _pair_static(n: int, radius: float = 0.15, ring: bool = False):
     return group
 
 
+@_needs_manim
 def _part_columns(count: int, portrait: bool) -> int:
     count = max(1, int(count))
     # Five beside two (7 = 5 + 2) stays on one row in both aspects.
@@ -224,6 +270,7 @@ def _part_columns(count: int, portrait: bool) -> int:
     return count
 
 
+@_needs_manim
 def _zero_mat(radius: float):
     """An empty mat: a place with nothing on it, not a counter taken away."""
     from manim import RoundedRectangle
@@ -241,6 +288,7 @@ def _zero_mat(radius: float):
     return mat
 
 
+@_needs_manim
 def _part_dots(left_n: int, right_n: int, radius: float = 0.16, gone: int = 0, zero_mat: bool = False):
     """Two coloured parts, or one green whole when the right part is omitted.
 
@@ -329,110 +377,123 @@ def _part_dots(left_n: int, right_n: int, radius: float = 0.16, gone: int = 0, z
 
 
 
-class _Board(Scene):
-    def spend(self, index: int, *anims) -> None:
-        total = 0.0
-        durs = getattr(self, "vf_durations", []) or []
-        if 0 <= index < len(durs):
-            total = float(durs[index])
-        fps = max(float(config.frame_rate or 15), 1.0)
-        frame = 1.0 / fps
-        if total <= frame / 2:
-            return
-        if not anims:
-            self.wait(total)
-            return
-        move = min(total * 0.72, total)
-        if total - move < frame:
-            move = total
-        move = max(move, frame)
-        if move > total:
-            move = total
-        self.play(*anims, run_time=move)
-        rest = total - move
-        if rest > frame / 2:
-            self.wait(rest)
+_BOARD_CLS = None
 
-    def spend_each(self, index: int, moves: list) -> None:
-        """Play motions one by one inside this step. The step still lasts its full hold."""
-        total = 0.0
-        durs = getattr(self, "vf_durations", []) or []
-        if 0 <= index < len(durs):
-            total = float(durs[index])
-        fps = max(float(config.frame_rate or 15), 1.0)
-        frame = 1.0 / fps
-        if total <= frame / 2 or not moves:
-            self.spend(index)
-            return
-        move = min(total * 0.82, total)
-        each = move / len(moves)
-        if each < frame:
-            # A function is called now, the same way the one-by-one path does.
-            built = [
-                item() if callable(item) and not hasattr(item, "build") else item
-                for item in moves
-            ]
-            self.spend(index, LaggedStart(*built, lag_ratio=0.85))
-            return
-        for item in moves:
-            built = item() if callable(item) and not hasattr(item, "build") else item
-            self.play(built, run_time=each)
-        rest = total - each * len(moves)
-        if rest > frame / 2:
-            self.wait(rest)
 
-    def marks_for(self, index: int) -> list:
-        rows = getattr(self, "vf_marks", None) or []
-        if 0 <= index < len(rows):
-            return list(rows[index])
-        return []
+def _board_class():
+    global _BOARD_CLS
+    if _BOARD_CLS is not None:
+        return _BOARD_CLS
+    _bind_manim()
 
-    def spend_marked(self, index: int, anims: list, marks: list, intro=None) -> None:
-        """Land each motion as its count word is spoken. The step still lasts its full hold."""
-        total = 0.0
-        durs = getattr(self, "vf_durations", []) or []
-        if 0 <= index < len(durs):
-            total = float(durs[index])
-        fps = max(float(config.frame_rate or 15), 1.0)
-        frame = 1.0 / fps
-        if not marks or len(marks) != len(anims) or total <= frame / 2:
-            # A function has to run at play time. Building every .animate
-            # first makes one mobject share a single target.
-            if any(callable(item) and not hasattr(item, "build") for item in anims):
-                sequence = ([intro] if intro is not None else []) + list(anims)
-                self.spend_each(index, sequence)
+    class _Board(Scene):
+        def spend(self, index: int, *anims) -> None:
+            total = 0.0
+            durs = getattr(self, "vf_durations", []) or []
+            if 0 <= index < len(durs):
+                total = float(durs[index])
+            fps = max(float(config.frame_rate or 15), 1.0)
+            frame = 1.0 / fps
+            if total <= frame / 2:
                 return
-            if intro is not None and anims:
-                self.spend(index, intro, LaggedStart(*anims, lag_ratio=0.12))
-            else:
-                self.spend_each(index, anims)
-            return
-        t = 0.0
-        if intro is not None:
-            intro_t = min(0.45, max(frame, total * 0.18), total)
-            self.play(intro, run_time=intro_t)
-            t = intro_t
-        for i, anim in enumerate(anims):
-            land = min(total, max(0.0, float(marks[i])))
-            nxt = float(marks[i + 1]) if i + 1 < len(marks) else total
-            gap = max(frame, nxt - land)
-            hop = min(0.34, max(frame, gap * 0.5))
-            start = min(total, max(t, land - hop))
-            if start - t > frame / 2:
-                self.wait(start - t)
-                t = start
-            run = min(hop, max(0.0, total - t))
-            if run <= frame / 2:
-                break
-            # A function is called now, so .animate reads the mobject where it
-            # actually is. Building several .animate hops up front makes them
-            # share one target, and the marker jumps to the last number.
-            built = anim() if callable(anim) and not hasattr(anim, "build") else anim
-            self.play(built, run_time=run)
-            t += run
-        if total - t > frame / 2:
-            self.wait(total - t)
+            if not anims:
+                self.wait(total)
+                return
+            move = min(total * 0.72, total)
+            if total - move < frame:
+                move = total
+            move = max(move, frame)
+            if move > total:
+                move = total
+            self.play(*anims, run_time=move)
+            rest = total - move
+            if rest > frame / 2:
+                self.wait(rest)
 
+        def spend_each(self, index: int, moves: list) -> None:
+            """Play motions one by one inside this step. The step still lasts its full hold."""
+            total = 0.0
+            durs = getattr(self, "vf_durations", []) or []
+            if 0 <= index < len(durs):
+                total = float(durs[index])
+            fps = max(float(config.frame_rate or 15), 1.0)
+            frame = 1.0 / fps
+            if total <= frame / 2 or not moves:
+                self.spend(index)
+                return
+            move = min(total * 0.82, total)
+            each = move / len(moves)
+            if each < frame:
+                # A function is called now, the same way the one-by-one path does.
+                built = [
+                    item() if callable(item) and not hasattr(item, "build") else item
+                    for item in moves
+                ]
+                self.spend(index, LaggedStart(*built, lag_ratio=0.85))
+                return
+            for item in moves:
+                built = item() if callable(item) and not hasattr(item, "build") else item
+                self.play(built, run_time=each)
+            rest = total - each * len(moves)
+            if rest > frame / 2:
+                self.wait(rest)
+
+        def marks_for(self, index: int) -> list:
+            rows = getattr(self, "vf_marks", None) or []
+            if 0 <= index < len(rows):
+                return list(rows[index])
+            return []
+
+        def spend_marked(self, index: int, anims: list, marks: list, intro=None) -> None:
+            """Land each motion as its count word is spoken. The step still lasts its full hold."""
+            total = 0.0
+            durs = getattr(self, "vf_durations", []) or []
+            if 0 <= index < len(durs):
+                total = float(durs[index])
+            fps = max(float(config.frame_rate or 15), 1.0)
+            frame = 1.0 / fps
+            if not marks or len(marks) != len(anims) or total <= frame / 2:
+                # A function has to run at play time. Building every .animate
+                # first makes one mobject share a single target.
+                if any(callable(item) and not hasattr(item, "build") for item in anims):
+                    sequence = ([intro] if intro is not None else []) + list(anims)
+                    self.spend_each(index, sequence)
+                    return
+                if intro is not None and anims:
+                    self.spend(index, intro, LaggedStart(*anims, lag_ratio=0.12))
+                else:
+                    self.spend_each(index, anims)
+                return
+            t = 0.0
+            if intro is not None:
+                intro_t = min(0.45, max(frame, total * 0.18), total)
+                self.play(intro, run_time=intro_t)
+                t = intro_t
+            for i, anim in enumerate(anims):
+                land = min(total, max(0.0, float(marks[i])))
+                nxt = float(marks[i + 1]) if i + 1 < len(marks) else total
+                gap = max(frame, nxt - land)
+                hop = min(0.34, max(frame, gap * 0.5))
+                start = min(total, max(t, land - hop))
+                if start - t > frame / 2:
+                    self.wait(start - t)
+                    t = start
+                run = min(hop, max(0.0, total - t))
+                if run <= frame / 2:
+                    break
+                # A function is called now, so .animate reads the mobject where it
+                # actually is. Building several .animate hops up front makes them
+                # share one target, and the marker jumps to the last number.
+                built = anim() if callable(anim) and not hasattr(anim, "build") else anim
+                self.play(built, run_time=run)
+                t += run
+            if total - t > frame / 2:
+                self.wait(total - t)
+    _BOARD_CLS = _Board
+    return _Board
+
+
+@_needs_manim
 def ten_cells():
     cells = VGroup()
     for _ in range(10):
@@ -450,6 +511,7 @@ def ten_cells():
     return cells
 
 
+@_needs_manim
 def equation(tokens: list[str], latin: str, size: int = 56):
     """Digits and operators on one line. A hyphen token is drawn as a minus.
 
@@ -473,6 +535,7 @@ def equation(tokens: list[str], latin: str, size: int = 56):
     return parts
 
 
+@_needs_manim
 def _safe_limits():
     """Caption-safe box in Manim units, matching the slide chip.
 
@@ -492,12 +555,14 @@ def _safe_limits():
     return -fw / 2 + side, fw / 2 - side, bottom, top
 
 
+@_needs_manim
 def _span_x(*mobs) -> float:
     left = min(float(m.get_left()[0]) for m in mobs)
     right = max(float(m.get_right()[0]) for m in mobs)
     return (left + right) / 2
 
 
+@_needs_manim
 def settle(group):
     left_lim, right_lim, bot_lim, top_lim = _safe_limits()
     max_w = right_lim - left_lim
@@ -518,6 +583,7 @@ def settle(group):
         group.shift(UP * (bot_lim - float(group.get_bottom()[1])))
 
 
+@_needs_manim
 def _wrapped(text: str, latin: str, cjk: str, size: int):
     raw = (text or "").strip() or " "
     parts: list[str] = []
@@ -538,6 +604,7 @@ def _wrapped(text: str, latin: str, cjk: str, size: int):
     return lines
 
 
+@_needs_manim
 def _mini_track(values, marked, latin: str):
     cells = VGroup()
     nums = VGroup()
@@ -562,6 +629,7 @@ def _mini_track(values, marked, latin: str):
     return VGroup(cells, nums, marker)
 
 
+@_needs_manim
 def _takeaway_cue(motif: str, index: int, latin: str):
     if motif == "ten_frame":
         if index == 1:
@@ -589,6 +657,7 @@ def _takeaway_cue(motif: str, index: int, latin: str):
     return dots
 
 
+@_needs_manim
 def _shape_title(text, latin, cjk):
     title = styled(str(text or " "), latin, cjk, 54)
     floor = _ordinal_label_height()
@@ -597,6 +666,7 @@ def _shape_title(text, latin, cjk):
     return title
 
 
+@_needs_manim
 def _shape_name(text, latin, cjk):
     label = styled(str(text or " "), latin, cjk, 48)
     floor = _ordinal_label_height()
@@ -605,6 +675,7 @@ def _shape_name(text, latin, cjk):
     return label
 
 
+@_needs_manim
 def _thicken_strokes(body, factor):
     """Manim scale grows points and leaves stroke widths in pixels."""
     if factor <= 1.01:
@@ -620,6 +691,7 @@ def _thicken_strokes(body, factor):
             sub.set_stroke(width=width * factor)
 
 
+@_needs_manim
 def _grow_money_cue(cue, cap, room_h):
     """Grow a money hook until it fills the band under the title.
 
@@ -640,6 +712,7 @@ def _grow_money_cue(cue, cap, room_h):
     _thicken_strokes(cue, factor)
 
 
+@_needs_manim
 def _grow_everyday(body, cap, room_h):
     """Grow a teaching diagram until it fills the room between title and caption.
 
@@ -675,6 +748,7 @@ def _grow_everyday(body, cap, room_h):
     body.vf_grow = factor
 
 
+@_needs_manim
 def _place_shape(board, title, body, grow=False):
     left, right, bot, top = _safe_limits()
     cap = (right - left) * 0.92
@@ -758,6 +832,7 @@ def _place_shape(board, title, body, grow=False):
     return title, body
 
 
+@_needs_manim
 def _orbit_point(point, pivot, theta: float):
     import math
 
@@ -769,6 +844,7 @@ def _orbit_point(point, pivot, theta: float):
     return np.array(pivot, dtype=float) + turned
 
 
+@_needs_manim
 def _upright_orbit(mob, pivot_mob, theta):
     """Move a letter around the turn and leave it upright."""
     from manim import Animation
@@ -788,6 +864,7 @@ def _upright_orbit(mob, pivot_mob, theta):
     return _Upright(mob)
 
 
+@_needs_manim
 def _spin_anims(picture):
     theta = float(getattr(picture, "vf_spin", 0) or 0)
     anims = []
@@ -804,6 +881,7 @@ def _spin_anims(picture):
     return anims
 
 
+@_needs_manim
 def _shift_anims(picture, step: int):
     """Slides that are not a turn. Empty unless a lesson opts in."""
     anims = []
@@ -816,6 +894,7 @@ def _shift_anims(picture, step: int):
     return anims
 
 
+@_needs_manim
 def _stroke_anims(picture, step: int):
     """Show a stroke without turning its fill on. Empty unless opted in."""
     anims = []
@@ -827,6 +906,7 @@ def _stroke_anims(picture, step: int):
     return anims
 
 
+@_needs_manim
 def _play_geometry(board, title, picture, grow=True):
     """Three spoken lines. Hidden parts, a slide, a turn, then the last mark.
 
@@ -896,6 +976,7 @@ def _play_geometry(board, title, picture, grow=True):
         board.spend(2)
 
 
+@_needs_manim
 def _keep_geometry(board, picture):
     """Leave the finished picture where tests can measure it."""
     for name in (
@@ -913,6 +994,7 @@ def _keep_geometry(board, picture):
             setattr(board, name, getattr(picture, name))
 
 
+@_needs_manim
 def _reveal_everyday(board, title, picture):
     """First line holds. Second line fades in the new part, or moves it."""
     for mob in picture.vf_later:
@@ -964,6 +1046,7 @@ def _reveal_everyday(board, title, picture):
         board.spend(2)
 
 
+@_needs_manim
 def _reveal_money(board, title, picture):
     """Same three holds as a note card, with a ring that points along a tray.
 
@@ -1041,6 +1124,7 @@ def _reveal_money(board, title, picture):
             board.spend(index)
 
 
+@_needs_manim
 def _shape_takeaway_cue(picture):
     from shape_draw import curved_line, flat_picture, join_picture, solid_picture, straight_line
 
@@ -1089,6 +1173,7 @@ def _shape_takeaway_cue(picture):
     return pic
 
 
+@_needs_manim
 def _play_face(board, title, picture):
     """The facing arrow quarter-turns. Compass labels stay where they are."""
     import math
@@ -1122,6 +1207,7 @@ def _play_face(board, title, picture):
     board.spend(2)
 
 
+@_needs_manim
 def _play_route(board, title, picture):
     """Reveal each leg on its own spoken line. North on the page stays up."""
     steps = list(getattr(picture, "vf_route_steps", None) or [[], [], []])
@@ -1142,6 +1228,18 @@ def _play_route(board, title, picture):
             board.spend(index)
 
 
+@_needs_manim
 def equation_line(raw: str, latin: str):
     tokens = [piece for piece in str(raw).split(" ") if piece]
     return equation(tokens, latin, 48)
+
+
+def __getattr__(name: str):
+    if name == "_Board":
+        cls = _board_class()
+        globals()["_Board"] = cls
+        return cls
+    if name in _MANIM_NAMES:
+        _bind_manim()
+        return globals()[name]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

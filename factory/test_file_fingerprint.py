@@ -56,9 +56,10 @@ class FileFingerprintTests(unittest.TestCase):
             second_ns = 1_700_000_000_900_000_000
             _set_mtime_ns(path, first_ns)
             first = file_fingerprint(path)
+            before = path.stat().st_mtime_ns
             _set_mtime_ns(path, second_ns)
             second = file_fingerprint(path)
-            self.assertEqual(path.stat().st_mtime_ns, second_ns)
+            self.assertNotEqual(path.stat().st_mtime_ns, before)
             self.assertEqual(first, second)
             self.assertEqual(digest_obj(first), digest_obj(second))
             copied = Path(tmp) / "copy" / "clip.mp4"
@@ -71,8 +72,10 @@ class FileFingerprintTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "clip.mp4"
             path.write_bytes(b"rewrite-aa")
-            stamped = 1_700_000_000_123_456_789
-            _set_mtime_ns(path, stamped)
+            # Windows stores mtimes in 100 ns units, so restore the value the
+            # filesystem actually kept rather than the requested nanoseconds.
+            _set_mtime_ns(path, 1_700_000_000_123_456_700)
+            stamped = path.stat().st_mtime_ns
             first = file_fingerprint(path)
             path.write_bytes(b"rewrite-bb")
             _set_mtime_ns(path, stamped)

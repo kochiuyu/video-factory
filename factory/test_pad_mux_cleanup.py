@@ -137,8 +137,8 @@ class PadAudioFingerprintTests(unittest.TestCase):
             src = root / "beat.mp3"
             dest = root / "padded" / "beat.wav"
             src.write_bytes(b"source-mp3-v1")
-            stamped = 1_700_000_200_000_000_000
-            _set_mtime_ns(src, stamped)
+            _set_mtime_ns(src, 1_700_000_200_000_000_000)
+            stamped = src.stat().st_mtime_ns
             with (
                 patch("build.audio_ok", return_value=True),
                 patch("build.probe_duration", return_value=2.0),

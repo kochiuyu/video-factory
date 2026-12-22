@@ -652,7 +652,6 @@ class SpeechAndClipCache(unittest.TestCase):
             "audio": file_fingerprint(audio),
             "bar": True,
             "cap": "on",
-            "still_fade": os.environ.get("VF_STILL_FADE", "0.18"),
             "beat_fade": os.environ.get("VF_BEAT_FADE", "0"),
             "fps": clip_fps(),
             "join": "concat",

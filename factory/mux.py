@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import unicodedata
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from ff import atomic_replace, check_call, concat_escape, probe_duration, video_ok  # noqa: F401
 
@@ -1782,3 +1783,347 @@ def concat_clips(clips: list[Path], out_path: Path) -> Path:
         return written
     finally:
         _unlink_quiet(listing, tmp)
+
+
+# Caption QA ----------------------------------------------------------------
+# Reading-rate gates sit well above normal factory speech so ordinary lessons
+# do not fail. page_speech_weight() estimates English at 2.3 words/s and CJK
+# at 4.2 characters/s. Sampled STAT/ACC/P1/LAE lessons peak near 2.3 words/s
+# and 4.0 characters/s on planned beat clocks. Broadcast captions are often
+# judged around 160-180 English words/min (~3 words/s). The warn line is a
+# little above that; the fail line is unreadable on a teaching still.
+QA_EN_WPS_WARN = 3.5
+QA_EN_WPS_FAIL = 5.0
+QA_CJK_CPS_WARN = 7.0
+QA_CJK_CPS_FAIL = 10.0
+QA_MIN_HOLD_S = 0.35  # same floor build.py uses when writing SRT cues
+
+ALIGN_MODE_WORDS = "word_timepoints"
+ALIGN_MODE_ESTIMATED = "estimated"
+ALIGN_MODE_FALLBACK = "fallback"
+
+_CJK_LANGS = frozenset({"zh", "zh_cn", "zhcn", "zh_hk", "zhhk", "hk"})
+
+
+def caption_alignment_mode(words_json: bool, how: str) -> str:
+    """Map mux timing (`tts-words` / `speech-weight`) onto the QA source names."""
+    if not words_json:
+        return ALIGN_MODE_ESTIMATED
+    if how == CAP_TIME_WORDS:
+        return ALIGN_MODE_WORDS
+    return ALIGN_MODE_FALLBACK
+
+
+def caption_rate_unit(lang: str, text: str = "") -> str:
+    """CJK tracks count characters per second; English counts words per second."""
+    code = str(lang or "").strip().lower()
+    if code in _CJK_LANGS or _is_cjk(text):
+        return "chars_per_sec"
+    return "words_per_sec"
+
+
+def caption_page_units(page: str, lang: str = "") -> tuple[float, str]:
+    """Readable units on one card: CJK letters, otherwise English words."""
+    body = (page or "").replace("\n", " ").strip()
+    unit = caption_rate_unit(lang, body)
+    if not body:
+        return 0.0, unit
+    if unit == "chars_per_sec":
+        return float(max(_cjk_letters(body), 1)), unit
+    return float(max(len(body.split()), 1)), unit
+
+
+def caption_page_rate(page: str, hold: float, lang: str = "") -> tuple[float, str, float]:
+    """Return (rate, unit, units) for one caption card."""
+    units, unit = caption_page_units(page, lang)
+    rate = units / max(float(hold), 0.05)
+    return rate, unit, units
+
+
+def _qa_issue(
+    severity: str,
+    code: str,
+    message: str,
+    *,
+    beat: str = "",
+    lang: str = "",
+    cell: str = "",
+) -> dict[str, str]:
+    row = {"severity": severity, "code": code, "message": message}
+    if beat:
+        row["beat"] = beat
+    if lang:
+        row["lang"] = lang
+    if cell:
+        row["cell"] = cell
+    return row
+
+
+def analyze_caption_beat(
+    *,
+    lang: str,
+    beat_id: str,
+    text: str,
+    pages: list[str],
+    holds: list[float],
+    duration: float,
+    alignment: str,
+    words_json: bool,
+    fallback_reason: str | None = None,
+    cell: str = "",
+    frame_size: tuple[int, int] | None = None,
+) -> dict[str, Any]:
+    """Score one beat's caption cards. Deterministic; no filesystem access."""
+    issues: list[dict[str, str]] = []
+    clean_pages = list(pages or [])
+    clean_holds = [float(h) for h in (holds or [])]
+    duration = max(float(duration), 0.0)
+    unit = caption_rate_unit(lang, text)
+    warn_rate = QA_CJK_CPS_WARN if unit == "chars_per_sec" else QA_EN_WPS_WARN
+    fail_rate = QA_CJK_CPS_FAIL if unit == "chars_per_sec" else QA_EN_WPS_FAIL
+
+    if not clean_pages:
+        issues.append(_qa_issue(
+            "error", "empty_pages",
+            f"{beat_id} ({lang}) has no caption pages",
+            beat=beat_id, lang=lang, cell=cell,
+        ))
+    if clean_pages and len(clean_pages) != len(clean_holds):
+        issues.append(_qa_issue(
+            "error", "hold_mismatch",
+            f"{beat_id} ({lang}) has {len(clean_pages)} pages but {len(clean_holds)} holds",
+            beat=beat_id, lang=lang, cell=cell,
+        ))
+
+    max_rate = 0.0
+    empty_pages = 0
+    short_holds = 0
+    page_rows: list[dict[str, Any]] = []
+    for index, page in enumerate(clean_pages):
+        hold = clean_holds[index] if index < len(clean_holds) else 0.0
+        body = (page or "").replace("\n", " ").strip()
+        rate, page_unit, units = caption_page_rate(page, hold, lang)
+        max_rate = max(max_rate, rate)
+        page_rows.append({
+            "index": index + 1,
+            "text": page,
+            "hold": round(hold, 3),
+            "units": units,
+            "rate": round(rate, 3),
+            "unit": page_unit,
+        })
+        if not body:
+            empty_pages += 1
+            issues.append(_qa_issue(
+                "error", "empty_page",
+                f"{beat_id} ({lang}) page {index + 1} is empty",
+                beat=beat_id, lang=lang, cell=cell,
+            ))
+            continue
+        if hold <= 0:
+            issues.append(_qa_issue(
+                "error", "broken_hold",
+                f"{beat_id} ({lang}) page {index + 1} has a non-positive hold",
+                beat=beat_id, lang=lang, cell=cell,
+            ))
+        elif hold < QA_MIN_HOLD_S:
+            short_holds += 1
+            issues.append(_qa_issue(
+                "warning", "short_hold",
+                f"{beat_id} ({lang}) page {index + 1} holds {hold:.2f}s (< {QA_MIN_HOLD_S:.2f}s)",
+                beat=beat_id, lang=lang, cell=cell,
+            ))
+        if rate >= fail_rate:
+            issues.append(_qa_issue(
+                "error", "reading_rate",
+                f"{beat_id} ({lang}) page {index + 1} reads at {rate:.2f} {page_unit} "
+                f"(fail >= {fail_rate:.1f})",
+                beat=beat_id, lang=lang, cell=cell,
+            ))
+        elif rate >= warn_rate:
+            issues.append(_qa_issue(
+                "warning", "reading_rate",
+                f"{beat_id} ({lang}) page {index + 1} reads at {rate:.2f} {page_unit} "
+                f"(warn >= {warn_rate:.1f})",
+                beat=beat_id, lang=lang, cell=cell,
+            ))
+
+    src = _caption_letters(text)
+    got = _caption_letters("".join(clean_pages))
+    if src and got != src:
+        issues.append(_qa_issue(
+            "error", "coverage",
+            f"{beat_id} ({lang}) caption letters {len(got)} of {len(src)}",
+            beat=beat_id, lang=lang, cell=cell,
+        ))
+
+    orphans = caption_orphans(text, frame_size=frame_size)
+    if clean_pages:
+        last = clean_pages[-1]
+        last_body = (last or "").replace("\n", " ").strip()
+        if last_body and len(clean_pages) > 1 and _card_short(last_body, _is_cjk(last_body) or unit == "chars_per_sec"):
+            tag = " | ".join(p.replace("\n", " ").strip() for p in clean_pages[-2:])
+            if tag not in orphans:
+                orphans = list(orphans) + [tag]
+    for row in orphans:
+        issues.append(_qa_issue(
+            "warning", "orphan",
+            f"{beat_id} ({lang}) tiny trailing fragment: {row}",
+            beat=beat_id, lang=lang, cell=cell,
+        ))
+
+    if duration > 0 and len(clean_pages) > max(1, int(duration / QA_MIN_HOLD_S) + 1):
+        issues.append(_qa_issue(
+            "warning", "page_count",
+            f"{beat_id} ({lang}) has {len(clean_pages)} pages in {duration:.1f}s",
+            beat=beat_id, lang=lang, cell=cell,
+        ))
+    if text.strip() and duration <= 0:
+        issues.append(_qa_issue(
+            "error", "page_count",
+            f"{beat_id} ({lang}) has captions but duration {duration:.2f}s",
+            beat=beat_id, lang=lang, cell=cell,
+        ))
+
+    if words_json and alignment == ALIGN_MODE_FALLBACK:
+        reason = fallback_reason or "speech-weight"
+        issues.append(_qa_issue(
+            "error", "alignment_fallback",
+            f"{beat_id} ({lang}) .words.json present but alignment fell back ({reason})",
+            beat=beat_id, lang=lang, cell=cell,
+        ))
+
+    errors = [row for row in issues if row["severity"] == "error"]
+    warnings = [row for row in issues if row["severity"] == "warning"]
+    return {
+        "cell": cell,
+        "lang": lang,
+        "beat": beat_id,
+        "duration": round(duration, 3),
+        "pages": len(clean_pages),
+        "alignment": alignment,
+        "words_json": bool(words_json),
+        "fallback_reason": fallback_reason,
+        "max_rate": round(max_rate, 3),
+        "rate_unit": unit,
+        "empty_pages": empty_pages,
+        "short_holds": short_holds,
+        "orphans": orphans,
+        "page_rows": page_rows,
+        "issues": issues,
+        "errors": errors,
+        "warnings": warnings,
+        "ok": not errors,
+    }
+
+
+def summarize_caption_qa(
+    lesson_id: str,
+    beats: list[dict[str, Any]],
+    *,
+    strict: bool = False,
+    preview: bool = False,
+) -> dict[str, Any]:
+    """Roll beat rows into the machine-readable caption QA summary."""
+    alignment = {ALIGN_MODE_WORDS: 0, ALIGN_MODE_ESTIMATED: 0, ALIGN_MODE_FALLBACK: 0}
+    errors: list[dict[str, str]] = []
+    warnings: list[dict[str, str]] = []
+    fallback_count = 0
+    words_json_beats = 0
+    orphan_count = 0
+    max_rate = 0.0
+    rate_unit = "words_per_sec"
+    max_rate_by_lang: dict[str, float] = {}
+    for row in beats:
+        mode = str(row.get("alignment") or ALIGN_MODE_ESTIMATED)
+        alignment[mode] = alignment.get(mode, 0) + 1
+        if row.get("words_json"):
+            words_json_beats += 1
+        if mode == ALIGN_MODE_FALLBACK:
+            fallback_count += 1
+        orphan_count += len(row.get("orphans") or [])
+        lang = str(row.get("lang") or "")
+        row_rate = float(row.get("max_rate") or 0.0)
+        max_rate_by_lang[lang] = max(max_rate_by_lang.get(lang, 0.0), row_rate)
+        max_rate = max(max_rate, row_rate)
+        if row.get("rate_unit") == "chars_per_sec":
+            rate_unit = "chars_per_sec"
+        errors.extend(row.get("errors") or [])
+        warnings.extend(row.get("warnings") or [])
+    return {
+        "lesson_id": lesson_id,
+        "ok": not errors,
+        "strict": bool(strict),
+        "preview": bool(preview),
+        "thresholds": {
+            "en_words_per_sec_warn": QA_EN_WPS_WARN,
+            "en_words_per_sec_fail": QA_EN_WPS_FAIL,
+            "cjk_chars_per_sec_warn": QA_CJK_CPS_WARN,
+            "cjk_chars_per_sec_fail": QA_CJK_CPS_FAIL,
+            "min_hold_s": QA_MIN_HOLD_S,
+            "notes": (
+                "English uses words/sec; zh and zh_hk use chars/sec. "
+                "Fail lines sit well above normal lesson speech "
+                "(~2.3 words/s, ~4.2 chars/s) so ordinary captions pass."
+            ),
+        },
+        "alignment": alignment,
+        "words_json_beats": words_json_beats,
+        "fallback_count": fallback_count,
+        "orphan_count": orphan_count,
+        "max_rate": round(max_rate, 3),
+        "max_rate_by_lang": {lang: round(rate, 3) for lang, rate in max_rate_by_lang.items()},
+        "rate_unit": rate_unit,
+        "errors": errors,
+        "warnings": warnings,
+        "beats": beats,
+    }
+
+
+def format_caption_qa_console(summary: dict[str, Any]) -> list[str]:
+    """Concise lines for --caption-preview and --strict-captions."""
+    alignment = summary.get("alignment") or {}
+    lines = [
+        "caption-qa: {lesson} words={words} estimated={estimated} fallback={fallback} "
+        "orphans={orphans} max_rate={rate:.2f} {unit} errors={errors} warnings={warnings}".format(
+            lesson=summary.get("lesson_id") or "",
+            words=int(alignment.get(ALIGN_MODE_WORDS) or 0),
+            estimated=int(alignment.get(ALIGN_MODE_ESTIMATED) or 0),
+            fallback=int(summary.get("fallback_count") or 0),
+            orphans=int(summary.get("orphan_count") or 0),
+            rate=float(summary.get("max_rate") or 0.0),
+            unit=summary.get("rate_unit") or "words_per_sec",
+            errors=len(summary.get("errors") or []),
+            warnings=len(summary.get("warnings") or []),
+        )
+    ]
+    sources: dict[str, set[str]] = {}
+    for row in summary.get("beats") or []:
+        lang = str(row.get("lang") or "")
+        sources.setdefault(lang, set()).add(str(row.get("alignment") or ALIGN_MODE_ESTIMATED))
+    by_lang = summary.get("max_rate_by_lang") or {}
+    for lang in sorted(sources):
+        used = ",".join(sorted(sources[lang]))
+        unit = "chars_per_sec" if lang in _CJK_LANGS else "words_per_sec"
+        rate = float(by_lang.get(lang) or 0.0)
+        lines.append(f"caption-qa: {lang} timing {used} max_rate={rate:.2f} {unit}")
+    for row in (summary.get("errors") or [])[:8]:
+        lines.append(f"caption-qa error: {row.get('message')}")
+    extra_err = len(summary.get("errors") or []) - 8
+    if extra_err > 0:
+        lines.append(f"caption-qa error: {extra_err} more")
+    if summary.get("ok"):
+        lines.append("caption-qa: ok")
+    elif summary.get("strict"):
+        lines.append(f"caption-qa: FAIL {len(summary.get('errors') or [])} error(s)")
+    else:
+        lines.append(f"caption-qa: {len(summary.get('errors') or [])} error(s) (strict off)")
+    return lines
+
+
+def write_caption_qa(summary: dict[str, Any], path: Path) -> Path:
+    """Write caption_qa.json. Parent folders are created as needed."""
+    dest = Path(path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return dest

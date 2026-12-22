@@ -21,7 +21,6 @@ from paths import default_worker_jobs
 from slides import (
     frame_spec_for_lesson,
     lesson_stamp,
-    list_slide_pngs,
     render_lesson_slides,
     stamp_matches,
     write_stamp,
@@ -86,6 +85,30 @@ def _stamp_caption_frame(
             pass
 
 
+def list_preview_pngs(folder: Path) -> list[Path]:
+    """Caption-preview stills, including staged ``_sN`` and multi-page ``_cN`` names.
+
+    ``list_slide_pngs()`` keeps only unstaged base slides. Preview folders store
+    the stamped frames themselves, so reuse must keep those suffixed names.
+    """
+    folder = Path(folder)
+    if not folder.is_dir():
+        return []
+    return sorted(path for path in folder.glob("*.png") if path.is_file())
+
+
+def _preview_frames_ready(folder: Path, expected: list[Path]) -> bool:
+    if not expected:
+        return False
+    present = {path.name for path in list_preview_pngs(folder)}
+    return all(path.name in present for path in expected)
+
+
+def _stage_num(path: Path) -> int:
+    match = re.search(r"_s(\d+)$", path.stem)
+    return int(match.group(1)) if match else 0
+
+
 def _beat_for_slide(path: Path, beats: list[dict]) -> dict | None:
     stem = path.stem
     core = re.sub(r"_s\d+$", "", stem)
@@ -96,6 +119,46 @@ def _beat_for_slide(path: Path, beats: list[dict]) -> dict | None:
             return beat
     print(f"preview warn: no beat id {bid!r} for {path.name}")
     return None
+
+
+def _plan_caption_preview_jobs(
+    pack: list[Path],
+    beats: list[dict],
+    lang: str,
+    dest_dir: Path,
+    cap_dir: Path,
+    frame_w: int,
+    frame_h: int,
+) -> tuple[list[tuple[Path, str, Path, Path, int, int]], list[str]]:
+    jobs: list[tuple[Path, str, Path, Path, int, int]] = []
+    failures: list[str] = []
+    grouped: dict[str, list[tuple[Path, dict]]] = {}
+    for slide in pack:
+        beat = _beat_for_slide(slide, beats)
+        if beat is None:
+            failures.append(f"preview skip unmatched {slide.name}")
+            continue
+        grouped.setdefault(beat["id"], []).append((slide, beat))
+    for items in grouped.values():
+        beat = items[0][1]
+        slides_for = [slide for slide, _ in items]
+        staged = [slide for slide in slides_for if _stage_num(slide)]
+        if staged:
+            slides_for = sorted(staged, key=_stage_num)
+        else:
+            slides_for = sorted(slides_for, key=lambda path: path.name)
+        chunks = stage_scripts(beat, lang, len(slides_for))
+        pages_all: list[str] = []
+        for slide, chunk in zip(slides_for, chunks):
+            pages = caption_pages(chunk, frame_size=(frame_w, frame_h))
+            pages_all.extend(pages)
+            for i, page in enumerate(pages, start=1):
+                stem = slide.stem if len(pages) == 1 else f"{slide.stem}_c{i}"
+                jobs.append((slide, page, cap_dir / f"{stem}.png", dest_dir / f"{stem}.png", frame_w, frame_h))
+        expected = "".join(chunks)
+        if _caption_letters(expected) != _caption_letters("".join(pages_all)):
+            print(f"preview coverage miss {beat.get('id')} {lang}")
+    return jobs, failures
 
 
 def render_caption_previews(
@@ -193,49 +256,22 @@ def render_caption_previews(
         cap_stamp = hashlib.sha256(
             json.dumps(cap_opts, sort_keys=True, ensure_ascii=False).encode("utf-8")
         ).hexdigest()[:20]
-        if stamp_matches(dest_dir, cap_stamp):
-            kept = list_slide_pngs(dest_dir)
+        cap_dir = out_dir / "preview" / "_bars" / lang
+        jobs, plan_failures = _plan_caption_preview_jobs(
+            pack, beats, lang, dest_dir, cap_dir, frame_w, frame_h,
+        )
+        expected = [job[3] for job in jobs]
+        if stamp_matches(dest_dir, cap_stamp) and _preview_frames_ready(dest_dir, expected):
+            kept = sorted(path for path in expected if path.is_file())
             written.extend(kept)
             print(f"preview reuse {folder} ({len(kept)} png)")
             print(f"progress: preview {plan_i}/{plan_n} {folder} reuse")
             print(f"timing: captions {folder} {time.perf_counter() - fold_t0:.1f}s")
             continue
+        failures.extend(plan_failures)
         dest_dir.mkdir(parents=True, exist_ok=True)
         for stale in dest_dir.glob("*.png"):
             stale.unlink()
-        cap_dir = out_dir / "preview" / "_bars" / lang
-        jobs: list[tuple[Path, str, Path, Path, int, int]] = []
-
-        def stage_num(path: Path) -> int:
-            m = re.search(r"_s(\d+)$", path.stem)
-            return int(m.group(1)) if m else 0
-
-        grouped: dict[str, list[tuple[Path, dict]]] = {}
-        for slide in pack:
-            beat = _beat_for_slide(slide, beats)
-            if beat is None:
-                failures.append(f"preview skip unmatched {slide.name}")
-                continue
-            grouped.setdefault(beat["id"], []).append((slide, beat))
-        for items in grouped.values():
-            beat = items[0][1]
-            slides_for = [s for s, _ in items]
-            staged = [s for s in slides_for if stage_num(s)]
-            if staged:
-                slides_for = sorted(staged, key=stage_num)
-            else:
-                slides_for = sorted(slides_for, key=lambda p: p.name)
-            chunks = stage_scripts(beat, lang, len(slides_for))
-            pages_all: list[str] = []
-            for slide, chunk in zip(slides_for, chunks):
-                pages = caption_pages(chunk, frame_size=(frame_w, frame_h))
-                pages_all.extend(pages)
-                for i, page in enumerate(pages, start=1):
-                    stem = slide.stem if len(pages) == 1 else f"{slide.stem}_c{i}"
-                    jobs.append((slide, page, cap_dir / f"{stem}.png", dest_dir / f"{stem}.png", frame_w, frame_h))
-            expected = "".join(chunks)
-            if _caption_letters(expected) != _caption_letters("".join(pages_all)):
-                print(f"preview coverage miss {beat.get('id')} {lang}")
         workers = _preview_workers()
         print(f"preview stamp {folder}: {len(jobs)} frames, {workers} workers")
         if jobs:

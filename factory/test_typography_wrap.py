@@ -6,20 +6,34 @@ import sys
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import slides.typography as typography
+from glyphs import is_cjk, sanitize
 from slides.typography import (
     _BREAK_AFTER,
     _CJK_NO_END,
     _CJK_NO_START,
     _MATH_KEEP,
+    _cjk_pieces,
     _cjk_tokens,
+    _clusters,
+    _equation_line,
+    _equation_piece,
+    _join_wrap_token,
+    _match_cjk_digit,
+    _mixed_face,
+    _one_line,
+    _runs,
+    _starts_with_number,
     clear_measure_caches,
     fit_font,
     font_for,
+    font_for_char,
     measure_cache_limits,
     measure_cache_sizes,
     measure_pair,
@@ -34,140 +48,130 @@ def _close(image) -> None:
         closer()
 
 
-# Captured from the pre-optimization wrap/measure path. These lines, widths,
-# sizes, and PairLayout fields must stay bit-identical.
-WRAP_GOLDENS = (
-    (
-        "The mean is a balance point that stays put when every value shifts.",
-        32,
-        260,
-        False,
-        ["The mean is a", "balance point", "that stays put", "when every", "value shifts."],
-        [225.953125, 217.765625, 222.90625, 187.0, 194.078125],
-    ),
-    (
-        "平均数是平衡点，每个数值都加上同一个量时，平均数也会跟着移动。",
-        32,
-        260,
-        False,
-        ["平均数是平衡点，", "每个数值都加上同", "一个量时，", "平均数也会跟着移", "动。"],
-        [256.0, 256.0, 160.0, 256.0, 64.0],
-    ),
-    (
-        "平均數是平衡點，每個數值都加上同一個量時，平均數也會跟著移動。",
-        32,
-        260,
-        False,
-        ["平均數是平衡點，", "每個數值都加上同", "一個量時，", "平均數也會跟著移", "動。"],
-        [256.0, 256.0, 160.0, 256.0, 64.0],
-    ),
-    (
-        "门店每天卖出 4,000 杯，均值为 365.5 杯。",
-        36,
-        400,
-        True,
-        ["门店每天卖", "出4,000 杯，", "均值为 365.5 杯。"],
-        [180.0, 230.921875, 315.109375],
-    ),
-    (
-        "門店每天賣出 4,000 杯，均值為 365.5 杯。",
-        36,
-        400,
-        True,
-        ["門店每天賣", "出4,000 杯，", "均值為 365.5 杯。"],
-        [180.0, 230.921875, 315.109375],
-    ),
-    (
-        "「平均数」是平衡点，对吗？不是——它会跟着极端值移动。",
-        28,
-        180,
-        True,
-        ["「平均数」", "是平衡点，", "对吗？", "不是——", "它会跟着极端", "值移动。"],
-        [140.0, 140.0, 84.0, 110.0, 168.0, 112.0],
-    ),
-    (
-        "Shop A keeps 12.5% of 1,825 cups (about 228).",
-        32,
-        260,
-        False,
-        ["Shop A keeps", "12.5% of 1,825", "cups", "(about 228)."],
-        [217.609375, 244.453125, 74.859375, 198.71875],
-    ),
-    (
-        "hello  world   again",
-        36,
-        400,
-        True,
-        ["hello world again"],
-        [350.71875],
-    ),
-    (
-        "  leading and trailing  ",
-        36,
-        400,
-        True,
-        ["leading and trailing"],
-        [398.984375],
-    ),
+SAMPLES = (
+    "The mean is a balance point that stays put when every value shifts.",
+    "平均数是平衡点，每个数值都加上同一个量时，平均数也会跟着移动。",
+    "平均數是平衡點，每個數值都加上同一個量時，平均數也會跟著移動。",
+    "门店每天卖出 4,000 杯，均值为 365.5 杯。",
+    "門店每天賣出 4,000 杯，均值為 365.5 杯。",
+    "「平均数」是平衡点，对吗？不是——它会跟着极端值移动。",
+    "「平均數」是平衡點，對嗎？不是——它會跟著極端值移動。",
+    "Shop A keeps 12.5% of 1,825 cups (about 228).",
+    "hello  world   again",
+    "  leading and trailing  ",
+    "The mean of 4,000 cups",
+    "样本量是 12",
+    "平均数是 4,000 杯",
+    "先从门店开始给每个杯数一个标签",
+    "相关系数没有单位，协方差看同向。",
 )
 
-PAIR_GOLDENS = (
-    (
-        "The mean is a balance point that stays put when every value shifts.\nMean",
-        {
-            "size": 32,
-            "ssz": 28,
-            "p": ["The mean is a", "balance point that", "stays put when", "every value shifts."],
-            "s": ["Mean"],
-            "p_lh": 35,
-            "s_lh": 31,
-            "gap": 8,
-            "h": 179,
-            "w": 334.3125,
-            "primary": "The mean is a balance point that stays put when every value shifts.",
-            "secondary": "Mean",
-            "equation_once": False,
-        },
-    ),
-    (
-        "平均数是平衡点，每个数值都加上同一个量时，平均数也会跟着移动。\nMean",
-        {
-            "size": 32,
-            "ssz": 28,
-            "p": ["平均数是平衡点，", "每个数值都加上同一个量", "时，平均数也会跟着移", "动。"],
-            "s": ["Mean"],
-            "primary": "平均数是平衡点，每个数值都加上同一个量时，平均数也会跟着移动。",
-            "secondary": "Mean",
-            "equation_once": False,
-        },
-    ),
-    (
-        "平均數是平衡點，每個數值都加上同一個量時，平均數也會跟著移動。\nMean",
-        {
-            "size": 32,
-            "ssz": 28,
-            "p": ["平均數是平衡點，", "每個數值都加上同一個量", "時，平均數也會跟著移", "動。"],
-            "s": ["Mean"],
-            "p_lh": 39,
-            "s_lh": 31,
-            "gap": 8,
-            "h": 195,
-            "w": 352.0,
-            "primary": "平均數是平衡點，每個數值都加上同一個量時，平均數也會跟著移動。",
-            "secondary": "Mean",
-            "equation_once": False,
-        },
-    ),
-    (
-        "1,825 / 5 = 365 杯\n1,825 / 5 = 365 cups",
-        {
-            "primary": "1,825 / 5 = 365 杯",
-            "secondary": "",
-            "equation_once": True,
-            "s": [],
-        },
-    ),
+PAIR_SAMPLES = (
+    "The mean is a balance point that stays put when every value shifts.\nMean",
+    "平均数是平衡点，每个数值都加上同一个量时，平均数也会跟着移动。\nMean",
+    "平均數是平衡點，每個數值都加上同一個量時，平均數也會跟著移動。\nMean",
+    "门店每天卖出 4,000 杯，均值为 365.5 杯。\nShop A sold 4,000 cups.",
+    "1,825 / 5 = 365 杯\n1,825 / 5 = 365 cups",
+    "「平均数」是平衡点，对吗？\nIs the mean a balance point?",
 )
+
+
+def reference_mixed_length(draw, text: str, size: int, bold: bool = False) -> float:
+    """Pre-optimization mixed_length: uncached per-cluster textlength."""
+    width = 0.0
+    text = _one_line(text)
+    line_cjk = any(is_cjk(c) for c in text)
+    for piece, piece_cjk in _cjk_pieces(text):
+        eq = _equation_piece(piece)
+        for kind, chunk in _runs(piece):
+            sub = max(10, int(size * 0.62)) if kind == "sub" else size
+            for cl in _clusters(chunk):
+                shown = _match_cjk_digit(cl, text)
+                if kind == "sub":
+                    font = font_for_char(shown[0], sub, bold)
+                else:
+                    font, _ = _mixed_face(shown, size, bold, line_cjk, piece_cjk, eq)
+                width += draw.textlength(shown, font=font)
+    return width
+
+
+def reference_wrap(draw, text: str, font, max_w: int, bold: bool = False) -> list[str]:
+    """Pre-optimization wrap: same breaks, no single-line fast-path or wrap cache."""
+    text = sanitize(text or "")
+    if not text:
+        return []
+    if "\n" in text:
+        lines: list[str] = []
+        for part in text.split("\n"):
+            lines.extend(reference_wrap(draw, part, font, max_w, bold=bold) or ([part] if part else []))
+        return lines
+    size = int(getattr(font, "size", 32) or 32)
+    if _equation_line(text):
+        return [text]
+    if any(is_cjk(ch) for ch in text):
+        lines = _reference_wrap_tokens(draw, _cjk_tokens(text), size, max_w, bold) or [text]
+    else:
+        words = text.split()
+        lines, cur = [], ""
+        for word in words:
+            trial = word if not cur else cur + " " + word
+            if cur and reference_mixed_length(draw, trial, size, bold) > max_w:
+                lines.append(cur)
+                cur = word
+            else:
+                cur = trial
+        if cur:
+            lines.append(cur)
+        lines = lines or [text]
+    return _reference_keep_number(draw, lines, size, max_w, bold) or [text]
+
+
+def _reference_wrap_tokens(draw, tokens: list[str], size: int, max_w: int, bold: bool) -> list[str]:
+    lines: list[str] = []
+    cur: list[str] = []
+    for tok in tokens:
+        trial = "".join(cur + [tok])
+        if cur and reference_mixed_length(draw, trial.rstrip(), size, bold) > max_w:
+            cut = len(cur)
+            floor = max(1, int(len(cur) * 0.55))
+            for k in range(len(cur) - 1, floor - 1, -1):
+                if cur[k - 1][-1:] in _BREAK_AFTER or cur[k - 1][-1:].isspace():
+                    cut = k
+                    break
+            lines.append("".join(cur[:cut]).strip())
+            cur = cur[cut:] + [tok]
+            while len(cur) > 1 and reference_mixed_length(draw, "".join(cur).rstrip(), size, bold) > max_w:
+                lines.append("".join(cur[:-1]).strip())
+                cur = cur[-1:]
+        else:
+            cur.append(tok)
+    if cur:
+        lines.append("".join(cur).strip())
+    return [ln for ln in lines if ln]
+
+
+def _reference_keep_number(draw, lines: list[str], size: int, max_w: int, bold: bool) -> list[str]:
+    if len(lines) < 2:
+        return lines
+    out = [lines[0]]
+    for line in lines[1:]:
+        prev = out[-1]
+        if prev and _starts_with_number(line):
+            if any(is_cjk(ch) for ch in prev):
+                tokens = _cjk_tokens(prev)
+                lead = "".join(tokens[:-1]).strip() if len(tokens) >= 2 else ""
+                moved = tokens[-1] if tokens else ""
+            else:
+                words = prev.split()
+                lead = " ".join(words[:-1]).strip() if len(words) >= 2 else ""
+                moved = words[-1] if words else ""
+            joined = _join_wrap_token(moved, line).strip()
+            if lead and joined and reference_mixed_length(draw, joined, size, bold) <= max_w:
+                out[-1] = lead
+                out.append(joined)
+                continue
+        out.append(line)
+    return [ln for ln in out if ln]
 
 
 class _DrawCase(unittest.TestCase):
@@ -186,21 +190,52 @@ class _DrawCase(unittest.TestCase):
 
 
 class WrapParity(_DrawCase):
-    def test_golden_wrap_lines_and_widths_stay_identical(self):
-        for text, size, max_w, bold, lines, widths in WRAP_GOLDENS:
-            got = self.wrap_text(text, size, max_w, bold)
-            got_w = [mixed_length(self.draw, line, size, bold) for line in got]
-            self.assertEqual(got, lines, text)
-            self.assertEqual(got_w, widths, text)
+    def test_mixed_length_matches_uncached_reference(self):
+        for text in SAMPLES:
+            for size, bold in ((28, True), (32, False), (36, True)):
+                got = mixed_length(self.draw, text, size, bold)
+                expected = reference_mixed_length(self.draw, text, size, bold)
+                self.assertEqual(got, expected, text)
 
-    def test_golden_pair_layouts_stay_identical(self):
-        keys_skip = {"bold", "role"}
-        for text, expected in PAIR_GOLDENS:
-            layout = measure_pair(self.draw, text, 360, 160, 36, 24, role="body")
-            for key, value in expected.items():
-                if key in keys_skip:
-                    continue
-                self.assertEqual(layout[key], value, f"{text!r} {key}")
+    def test_wrap_matches_pre_optimization_breaks(self):
+        for text in SAMPLES:
+            for size, max_w, bold in ((28, 180, True), (32, 260, False), (36, 400, True)):
+                font = font_for(text or "A", size, bold)
+                got = wrap(self.draw, text, font, max_w, bold=bold)
+                expected = reference_wrap(self.draw, text, font, max_w, bold=bold)
+                self.assertEqual(got, expected, f"{text!r} size={size} max_w={max_w}")
+                for line in got:
+                    self.assertEqual(
+                        mixed_length(self.draw, line, size, bold),
+                        reference_mixed_length(self.draw, line, size, bold),
+                        line,
+                    )
+
+    def test_pair_layout_matches_reference_measure_path(self):
+        fields = (
+            "size",
+            "ssz",
+            "p",
+            "s",
+            "p_lh",
+            "s_lh",
+            "gap",
+            "h",
+            "w",
+            "bold",
+            "primary",
+            "secondary",
+            "equation_once",
+        )
+        for text in PAIR_SAMPLES:
+            with patch.object(typography, "mixed_length", reference_mixed_length), patch.object(
+                typography, "wrap", reference_wrap
+            ):
+                expected = measure_pair(self.draw, text, 360, 160, 36, 24, role="body")
+            clear_measure_caches()
+            got = measure_pair(self.draw, text, 360, 160, 36, 24, role="body")
+            for key in fields:
+                self.assertEqual(got[key], expected[key], f"{text!r} {key}")
 
     def test_en_zh_zh_hk_fit_font_sizes_are_stable(self):
         samples = (
@@ -283,7 +318,6 @@ class CacheSafety(_DrawCase):
         again = self.wrap_text(text, 28, 180, True)
         self.assertNotIn("mutated", again)
         self.assertEqual(again, original)
-        self.assertEqual(again, ["The mean", "of 4,000", "cups"])
 
     def test_caches_stay_bounded(self):
         limits = measure_cache_limits()

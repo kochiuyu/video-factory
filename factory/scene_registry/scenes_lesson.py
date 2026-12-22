@@ -994,6 +994,12 @@ def takeaway_cue_picture(spec) -> tuple | None:
             if number is None or not 0 <= number <= 99999:
                 return None
             numbers.append(number)
+        # Six chips on one row shrink to fit. split draws two rows of three
+        # at the same chip size. Omit it and the row stays one line.
+        if spec.get("split"):
+            if len(numbers) != 6:
+                return None
+            return ("tiles", tuple(numbers), "split")
         return ("tiles", tuple(numbers))
     if kind == "pairs":
         boxes = _as_int(spec.get("n"))

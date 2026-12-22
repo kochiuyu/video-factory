@@ -3672,6 +3672,17 @@ class ColumnMul(ColumnCalc):
             box.set_fill(opacity=0)
             boxes[info["place"]] = box
 
+        # A leftover carry writes a new leading digit past the places of a.
+        # The last place box stops at that highest place of a, so the finished
+        # highlight is a separate box around every product digit.
+        product_box = None
+        if extra:
+            product_members = list(top_digits.values()) + [mul_digit] + list(answers.values())
+            product_box = SurroundingRectangle(
+                VGroup(*product_members), color=GOLD, buff=step * 0.07, stroke_width=6,
+            )
+            product_box.set_fill(opacity=0)
+
         bits = (
             list(headers.values())
             + list(top_digits.values())
@@ -3680,6 +3691,8 @@ class ColumnMul(ColumnCalc):
             + list(carries.values())
             + list(boxes.values())
         )
+        if product_box is not None:
+            bits.append(product_box)
         grid = VGroup(*bits)
         title = self._glyph(str(labels.get("title") or " "), step, 1.0)
         title.next_to(grid, UP, buff=0.26)
@@ -3704,6 +3717,8 @@ class ColumnMul(ColumnCalc):
             mob.set_opacity(0)
         for box in boxes.values():
             box.set_stroke(opacity=0)
+        if product_box is not None:
+            product_box.set_stroke(opacity=0)
         self.add(group)
         self.vf_title = title
         self.vf_grid = grid
@@ -3712,6 +3727,7 @@ class ColumnMul(ColumnCalc):
         self.vf_answers = answers
         self.vf_carries = carries
         self.vf_boxes = boxes
+        self.vf_product_box = product_box
         self.vf_mul = mul_digit
         self.vf_times = times
         self.vf_rule = rule
@@ -3758,6 +3774,14 @@ class ColumnMul(ColumnCalc):
                         return extra_mob.animate.set_opacity(1)
 
                     moves.append(write_extra)
+                if product_box is not None:
+                    def finish(place_box=box, done=product_box):
+                        return AnimationGroup(
+                            place_box.animate.set_stroke(opacity=0),
+                            done.animate.set_stroke(opacity=1),
+                        )
+
+                    moves.append(finish)
             self.spend_each(1 + place, moves)
-            prev = box
+            prev = product_box if place == last_place and product_box is not None else box
 

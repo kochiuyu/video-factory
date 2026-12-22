@@ -987,6 +987,13 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(takeaway_cue_picture({"kind": "tiles", "values": [2040, 2400, 4002]}), ("tiles", (2040, 2400, 4002)))
         self.assertEqual(takeaway_cue_picture({"kind": "tiles", "values": [10000]}), ("tiles", (10000,)))
         self.assertIsNone(takeaway_cue_picture({"kind": "tiles", "values": [100000]}))
+        six = [213, 3, 639, 305, 5, 1525]
+        self.assertEqual(takeaway_cue_picture({"kind": "tiles", "values": six}), ("tiles", tuple(six)))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "tiles", "values": six, "split": True}),
+            ("tiles", tuple(six), "split"),
+        )
+        self.assertIsNone(takeaway_cue_picture({"kind": "tiles", "values": [213, 3, 639], "split": True}))
         self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 250, "n": 3}), ("groups", 250, 3, 0))
         self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 500, "n": 6}), ("groups", 500, 6, 0))
         self.assertEqual(takeaway_cue_picture({"kind": "groups", "a": 1000, "n": 3}), ("groups", 1000, 3, 0))

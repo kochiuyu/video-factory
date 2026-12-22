@@ -2996,6 +2996,113 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(zero.vf_total, 824)
         self.assertIn(1, zero.vf_digits)
 
+        def contains(box, mob, slop=0.02):
+            return (
+                float(mob.get_left()[0]) >= float(box.get_left()[0]) - slop
+                and float(mob.get_right()[0]) <= float(box.get_right()[0]) + slop
+                and float(mob.get_bottom()[1]) >= float(box.get_bottom()[1]) - slop
+                and float(mob.get_top()[1]) <= float(box.get_top()[1]) + slop
+            )
+
+        def finished_box(scene):
+            box = getattr(scene, "vf_product_box", None)
+            if box is not None and float(box.get_stroke_opacity()) > 0.8:
+                return box
+            shown_boxes = [
+                item for item in scene.vf_boxes.values()
+                if float(item.get_stroke_opacity()) > 0.8
+            ]
+            self.assertEqual(len(shown_boxes), 1)
+            return shown_boxes[0]
+
+        for product_a, product_b, product in ((364, 4, 1456), (28, 4, 112), (206, 4, 824)):
+            row = beat(mode="column", a=product_a, b=product_b)
+            for w, h in ((1920, 1080), (1080, 1920)):
+                scene = render(row, w, h)
+                self.assertEqual(scene.vf_total, product)
+                box = finished_box(scene)
+                for place, digit in scene.vf_answers.items():
+                    self.assertGreater(float(digit.get_fill_opacity()), 0.8, (product, place, w, h))
+                    self.assertTrue(contains(box, digit), (product, place, getattr(digit, "text", ""), w, h))
+                # The ones step still marks only that place. Its box must not
+                # already cover the highest digit of the factor.
+                ones = scene.vf_boxes[0]
+                highest = scene.vf_digits[max(scene.vf_digits)]
+                self.assertFalse(contains(ones, highest, slop=-0.02), (product, w, h))
+
+    def test_p3_multiply_takeaway_chips_keep_one_size(self):
+        """P3-NUM-08's last takeaway row keeps the same chip size as the rows above."""
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+        lesson = load_lesson(P3 / "P3-NUM-08.yaml")
+        takeaway = next(item for item in lesson["beats"] if item["id"] == "takeaway")
+        self.assertEqual(
+            takeaway_cue_picture(takeaway["cues"][-1]),
+            ("tiles", (213, 3, 639, 305, 5, 1525), "split"),
+        )
+
+        def chips_of(cue):
+            found = []
+
+            def walk(mob):
+                kids = list(getattr(mob, "submobjects", []) or [])
+                texts = [getattr(kid, "text", None) for kid in kids]
+                if any(text for text in texts) and len(kids) == 2:
+                    found.append(mob)
+                    return
+                for kid in kids:
+                    walk(kid)
+
+            walk(cue)
+            return found
+
+        for lang in ("en", "zh", "zh_hk"):
+            spec = scene_spec(takeaway, lang)
+            for w, h in ((1920, 1080), (1080, 1920)):
+                scene = _make_scene(spec, [0.3] * step_count(takeaway))
+                with tempconfig({
+                    "pixel_width": w,
+                    "pixel_height": h,
+                    "frame_width": 8.0 * w / h,
+                    "frame_height": 8.0,
+                    "frame_rate": 15,
+                    "disable_caching": True,
+                    "preview": False,
+                    "write_to_movie": False,
+                }):
+                    scene.render(preview=False)
+                rows = [row[0] for row in scene.vf_takeaway_rows]
+                heights = []
+                for cue in rows:
+                    chips = chips_of(cue)
+                    self.assertTrue(chips, lang)
+                    heights.append(min(float(chip.height) for chip in chips))
+                last = chips_of(rows[-1])
+                self.assertEqual(len(last), 6, lang)
+                labels = []
+                for chip in last:
+                    labels.extend(getattr(kid, "text", "") for kid in chip.submobjects if getattr(kid, "text", ""))
+                self.assertEqual(labels, ["213", "3", "639", "305", "5", "1525"], lang)
+                # Two rows of three, one calculation on each line.
+                self.assertGreater(float(last[0].get_center()[1]), float(last[3].get_center()[1]) + 0.05, lang)
+                self.assertAlmostEqual(float(last[0].get_center()[1]), float(last[2].get_center()[1]), places=2)
+                self.assertAlmostEqual(float(last[3].get_center()[1]), float(last[5].get_center()[1]), places=2)
+                above = min(heights[:-1])
+                self.assertGreaterEqual(heights[-1], above * 0.92, (lang, w, h, heights))
+                self.assertLessEqual(heights[-1], max(heights[:-1]) * 1.05, (lang, w, h, heights))
+                prev_bottom = float(scene.vf_takeaway_rows[2].get_bottom()[1])
+                self.assertGreater(prev_bottom, float(rows[-1].get_top()[1]) + 0.02, (lang, w, h))
+                if h > w:
+                    word = scene.vf_takeaway_rows[3][1]
+                    self.assertGreater(float(rows[-1].get_bottom()[1]), float(word.get_top()[1]) + 0.02, (lang, w, h))
+
     def test_five_digit_polish_lines_up_compares_and_chips(self):
         """Compare icons, heading rows, Chinese places, and numeral chips."""
         try:

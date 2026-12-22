@@ -150,6 +150,7 @@ beats:
     values: [364, 4, 1456]
   - kind: tiles
     values: [213, 3, 639, 305, 5, 1525]
+    split: true
   s1_en: 206 times 4 is 824.
   s1_zh: 206乘4是824。
   s1_zh_hk: 206乘4係824。

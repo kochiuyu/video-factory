@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 LESSONS = ROOT / "lessons"
 MODULES = ROOT / "modules"
@@ -134,6 +136,17 @@ def _yaml_name(lid_or_file: str) -> str:
     return name
 
 
+def _name_sort_key(path: Path) -> tuple[str, str]:
+    """Case-sensitive name, then POSIX path. Stable on Windows and POSIX."""
+    return (path.name, path.as_posix())
+
+
+def _sorted_subdirs(folder: Path) -> list[Path]:
+    if not folder.is_dir():
+        return []
+    return sorted((path for path in folder.iterdir() if path.is_dir()), key=_name_sort_key)
+
+
 def lesson_path(lid_or_file: str) -> Path | None:
     name = _yaml_name(lid_or_file)
     area = area_for_id(name)
@@ -142,8 +155,8 @@ def lesson_path(lid_or_file: str) -> Path | None:
         LESSONS / name,
     ]
     if LESSONS.is_dir():
-        for sub in sorted(LESSONS.iterdir()):
-            if not sub.is_dir() or sub.name.startswith(".") or sub.name in HIDDEN_DIRS:
+        for sub in _sorted_subdirs(LESSONS):
+            if sub.name.startswith(".") or sub.name in HIDDEN_DIRS:
                 continue
             candidates.append(sub / name)
     seen: set[Path] = set()
@@ -167,31 +180,239 @@ def iter_lesson_paths(*, include_hidden: bool = False) -> list[Path]:
     found: dict[str, Path] = {}
     if not LESSONS.is_dir():
         return []
-    for path in LESSONS.glob("*.yaml"):
+    for path in sorted(LESSONS.glob("*.yaml"), key=_name_sort_key):
         found[path.name] = path
-    for sub in sorted(LESSONS.iterdir()):
-        if not sub.is_dir() or sub.name.startswith("."):
+    for sub in _sorted_subdirs(LESSONS):
+        if sub.name.startswith("."):
             continue
         if sub.name in HIDDEN_DIRS and not include_hidden:
             continue
-        for path in sub.glob("*.yaml"):
+        for path in sorted(sub.glob("*.yaml"), key=_name_sort_key):
             found[path.name] = path
-    return sorted(found.values(), key=lambda p: p.name)
+    return sorted(found.values(), key=_name_sort_key)
 
 
 def iter_module_paths() -> list[Path]:
     if not MODULES.is_dir():
         return []
-    return sorted(MODULES.glob("*.yaml"), key=lambda p: p.name)
-
-
+    return sorted(MODULES.glob("*.yaml"), key=_name_sort_key)
 
 
 def iter_minicourse_paths() -> list[Path]:
     """Collections of standalone shorts. Not concatenated modules."""
     if not MINICOURSES.is_dir():
         return []
-    return sorted(MINICOURSES.glob("*.yaml"), key=lambda p: p.name)
+    return sorted(MINICOURSES.glob("*.yaml"), key=_name_sort_key)
+
+
+def _rel_posix(path: Path, root: Path | None = None) -> str:
+    if root is None:
+        return path.as_posix()
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def _report_root(
+    lessons_dir: Path | None,
+    modules_dir: Path | None,
+    minicourses_dir: Path | None,
+) -> Path | None:
+    if lessons_dir is None and modules_dir is None and minicourses_dir is None:
+        return ROOT
+    lesson_root = LESSONS if lessons_dir is None else Path(lessons_dir)
+    module_root = MODULES if modules_dir is None else Path(modules_dir)
+    mini_root = MINICOURSES if minicourses_dir is None else Path(minicourses_dir)
+    try:
+        if (
+            lesson_root.resolve() == LESSONS.resolve()
+            and module_root.resolve() == MODULES.resolve()
+            and mini_root.resolve() == MINICOURSES.resolve()
+        ):
+            return ROOT
+    except OSError:
+        return None
+    return None
+
+
+def _read_yaml_mapping(path: Path) -> dict | None:
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _lesson_yaml_files(
+    lessons_dir: Path,
+    *,
+    include_hidden: bool = False,
+) -> list[Path]:
+    """Every lesson YAML, including duplicate filenames in different folders."""
+    found: list[Path] = []
+    if not lessons_dir.is_dir():
+        return []
+    found.extend(path for path in lessons_dir.glob("*.yaml") if path.is_file())
+    for sub in _sorted_subdirs(lessons_dir):
+        if sub.name.startswith("."):
+            continue
+        if sub.name in HIDDEN_DIRS and not include_hidden:
+            continue
+        found.extend(path for path in sub.glob("*.yaml") if path.is_file())
+    return sorted(found, key=_name_sort_key)
+
+
+def _collection_yaml_files(folder: Path) -> list[Path]:
+    if not folder.is_dir():
+        return []
+    return sorted((path for path in folder.glob("*.yaml") if path.is_file()), key=_name_sort_key)
+
+
+def _lesson_file_in(lessons_dir: Path, lid_or_file: str) -> Path | None:
+    """Resolve a lesson id against ``lessons_dir`` with the same candidate order as ``lesson_path``."""
+    name = _yaml_name(lid_or_file)
+    area = area_for_id(name)
+    candidates = [
+        lessons_dir / area / name,
+        lessons_dir / name,
+    ]
+    if lessons_dir.is_dir():
+        for sub in _sorted_subdirs(lessons_dir):
+            if sub.name.startswith(".") or sub.name in HIDDEN_DIRS:
+                continue
+            candidates.append(sub / name)
+    seen: set[Path] = set()
+    for path in candidates:
+        if path in seen:
+            continue
+        seen.add(path)
+        if path.is_file():
+            return path
+    return None
+
+
+def find_duplicate_lesson_ids(
+    *,
+    lessons_dir: Path | None = None,
+    modules_dir: Path | None = None,
+    minicourses_dir: Path | None = None,
+    include_hidden: bool = False,
+) -> dict[str, list[str]]:
+    """Duplicate YAML ``id`` values mapped to sorted POSIX paths.
+
+    Lessons, modules, and minicourses share one id namespace. An empty dict
+    means every discovered file has a unique id.
+    """
+    lesson_root = LESSONS if lessons_dir is None else Path(lessons_dir)
+    module_root = MODULES if modules_dir is None else Path(modules_dir)
+    mini_root = MINICOURSES if minicourses_dir is None else Path(minicourses_dir)
+    by_id: dict[str, list[str]] = {}
+    files = (
+        _lesson_yaml_files(lesson_root, include_hidden=include_hidden)
+        + _collection_yaml_files(module_root)
+        + _collection_yaml_files(mini_root)
+    )
+    report_root = _report_root(lessons_dir, modules_dir, minicourses_dir)
+    for path in files:
+        data = _read_yaml_mapping(path)
+        if not data:
+            continue
+        lid = data.get("id")
+        if not isinstance(lid, str) or not lid.strip():
+            continue
+        key = lid.strip()
+        by_id.setdefault(key, []).append(_rel_posix(path, report_root))
+    duplicates = {
+        lid: sorted(paths)
+        for lid, paths in sorted(by_id.items())
+        if len(paths) > 1
+    }
+    return duplicates
+
+
+def catalog_integrity_issues(
+    *,
+    lessons_dir: Path | None = None,
+    modules_dir: Path | None = None,
+    minicourses_dir: Path | None = None,
+    include_hidden: bool = False,
+) -> list[str]:
+    """Deterministic corpus issues: duplicate ids, broken members, ambiguous names.
+
+    Discovery helpers stay unchanged: this scan reports problems that
+    ``iter_lesson_paths()`` would otherwise collapse by filename.
+    """
+    lesson_root = LESSONS if lessons_dir is None else Path(lessons_dir)
+    module_root = MODULES if modules_dir is None else Path(modules_dir)
+    mini_root = MINICOURSES if minicourses_dir is None else Path(minicourses_dir)
+    report_root = _report_root(lessons_dir, modules_dir, minicourses_dir)
+    issues: list[str] = []
+
+    lesson_files = _lesson_yaml_files(lesson_root, include_hidden=include_hidden)
+    module_files = _collection_yaml_files(module_root)
+    mini_files = _collection_yaml_files(mini_root)
+
+    by_name: dict[str, list[Path]] = {}
+    for path in lesson_files:
+        by_name.setdefault(path.name, []).append(path)
+    for name, paths in sorted(by_name.items()):
+        if len(paths) < 2:
+            continue
+        listed = ", ".join(_rel_posix(path, report_root) for path in sorted(paths, key=_name_sort_key))
+        issues.append(f"Ambiguous lesson filename {name}: {listed}")
+
+    for path in lesson_files + module_files + mini_files:
+        data = _read_yaml_mapping(path)
+        rel = _rel_posix(path, report_root)
+        if data is None:
+            issues.append(f"Unreadable YAML mapping: {rel}")
+            continue
+        lid = data.get("id")
+        if not isinstance(lid, str) or not lid.strip():
+            issues.append(f"Missing id in {rel}")
+            continue
+        if lid.strip() != path.stem:
+            issues.append(f"Id {lid.strip()} does not match filename {path.name} ({rel})")
+
+    for lid, dup_paths in find_duplicate_lesson_ids(
+        lessons_dir=lesson_root,
+        modules_dir=module_root,
+        minicourses_dir=mini_root,
+        include_hidden=include_hidden,
+    ).items():
+        issues.append(f"Duplicate id {lid}: {', '.join(dup_paths)}")
+
+    def _member_exists(member: str) -> bool:
+        if lessons_dir is None:
+            return lesson_path(member) is not None
+        return _lesson_file_in(lesson_root, member) is not None
+
+    for path in module_files + mini_files:
+        data = _read_yaml_mapping(path)
+        if not data:
+            continue
+        rel = _rel_posix(path, report_root)
+        members = data.get("lessons")
+        if members is None:
+            issues.append(f"Missing lessons list in {rel}")
+            continue
+        if not isinstance(members, list):
+            issues.append(f"lessons must be a list in {rel}")
+            continue
+        seen_members: set[str] = set()
+        for raw in members:
+            member = str(raw).strip() if raw is not None else ""
+            if not member:
+                issues.append(f"Empty lesson reference in {rel}")
+                continue
+            if member in seen_members:
+                issues.append(f"Duplicate lesson reference {member} in {rel}")
+            seen_members.add(member)
+            if not _member_exists(member):
+                issues.append(f"Broken lesson reference {member} in {rel}")
+
+    return issues
 
 
 def is_module_id(lid: str) -> bool:

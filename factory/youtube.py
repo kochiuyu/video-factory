@@ -23,6 +23,7 @@ import re
 from pathlib import Path
 
 from langs import is_tri, language_label, parse_cell, slide_folder
+from series_links import atomic_write_text, series_links_issues, youtube_url_kind
 
 TITLE_GUIDE = 100
 # Exclusive ceiling. len(description) >= DESCRIPTION_MAX is an error:
@@ -31,10 +32,17 @@ TITLE_GUIDE = 100
 # trim, and ASCII angle-bracket replacement). The replacement does not
 # change the count.
 DESCRIPTION_MAX = 2500
+# YouTube Studio hard limit for a description.
+YOUTUBE_DESCRIPTION_MAX = 5000
 DESCRIPTION_KEYS = ("description_en", "description_zh", "description_zh_hk")
 # Built description (series header + links + body) above this is a warning.
 DESCRIPTION_WARN = 2300
 SERIES_FILE_NAMES = ("series_links.json", "series_links.yaml", "series_links.yml")
+PORTRAIT_FORMATS = frozenset({"9:16", "portrait"})
+_CHAPTER_LINE = re.compile(
+    r"^\s*(?:(?P<hours>\d{1,2}):)?(?P<minutes>\d{1,3}):(?P<seconds>\d{2})(?:\s+(?P<title>.*))?$"
+)
+_SHORTS_TAG = re.compile(r"#shorts\b", re.IGNORECASE)
 
 # ---------------------------------------------------------------------------
 # Series numbering (title prefix, description header, prev/next links).
@@ -460,7 +468,7 @@ def youtube_errors(lesson: dict) -> list[str]:
                 " and description_zh_hk."
             )
         else:
-            known = set(DESCRIPTION_KEYS)
+            known = set(DESCRIPTION_KEYS) | {"chapters"}
             for key, value in raw.items():
                 if key == "series":
                     if value is not None and not isinstance(value, dict):
@@ -474,6 +482,10 @@ def youtube_errors(lesson: dict) -> list[str]:
                                 errors.append(f"youtube.series has unknown field {sk}.")
                             elif sv is not None and not isinstance(sv, str):
                                 errors.append(f"youtube.series.{sk} must be a string URL.")
+                    continue
+                if key == "chapters":
+                    if value is not None and not isinstance(value, (str, list)):
+                        errors.append("youtube.chapters must be a string or a list of chapter rows.")
                     continue
                 if key not in known:
                     errors.append(f"youtube has unknown field {key}.")
@@ -496,6 +508,213 @@ def youtube_errors(lesson: dict) -> list[str]:
     return errors
 
 
+def parse_chapter_timestamp(value: str) -> int | None:
+    """Seconds from ``0:00``, ``00:00``, ``1:02``, or ``1:02:03``. ``None`` if invalid."""
+    text = str(value or "").strip()
+    match = re.match(
+        r"^(?:(?P<hours>\d{1,2}):)?(?P<minutes>\d{1,3}):(?P<seconds>\d{2})$",
+        text,
+    )
+    if not match:
+        line = _CHAPTER_LINE.match(text)
+        if not line:
+            return None
+        match = line
+    hours_raw = match.group("hours")
+    hours = int(hours_raw or 0)
+    minutes = int(match.group("minutes"))
+    seconds = int(match.group("seconds"))
+    if seconds > 59:
+        return None
+    if hours_raw is not None and minutes > 59:
+        return None
+    return hours * 3600 + minutes * 60 + seconds
+
+
+def _chapter_rows_from_text(text: str) -> list[tuple[str, str]]:
+    rows: list[tuple[str, str]] = []
+    for raw in str(text or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        match = _CHAPTER_LINE.match(line)
+        if not match:
+            continue
+        stamp_end = match.start("title") if match.group("title") is not None else len(line)
+        stamp = line[:stamp_end].strip()
+        title = (match.group("title") or "").strip()
+        if parse_chapter_timestamp(stamp) is None:
+            continue
+        rows.append((stamp, title))
+    return rows
+
+
+def chapter_rows(lesson: dict, description: str = "") -> list[tuple[str, str]]:
+    """Chapter rows from ``youtube.chapters`` or timestamp lines in the description."""
+    block = lesson.get("youtube")
+    raw = block.get("chapters") if isinstance(block, dict) else None
+    rows: list[tuple[str, str]] = []
+    if isinstance(raw, str) and raw.strip():
+        rows = _chapter_rows_from_text(raw)
+    elif isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, str):
+                parsed = _chapter_rows_from_text(item)
+                if parsed:
+                    rows.extend(parsed)
+                else:
+                    rows.append((item.strip(), ""))
+            elif isinstance(item, dict):
+                stamp = str(item.get("time") or item.get("start") or item.get("timestamp") or "").strip()
+                title = str(item.get("title") or item.get("title_en") or "").strip()
+                rows.append((stamp, title))
+            else:
+                rows.append((str(item), ""))
+    if rows:
+        return rows
+    extracted = _chapter_rows_from_text(description)
+    if extracted and any(parse_chapter_timestamp(stamp) == 0 for stamp, _title in extracted):
+        return extracted
+    return []
+
+
+def chapter_issues(lesson: dict, description: str = "", *, label: str = "") -> list[str]:
+    """Start at 0:00, strictly increasing timestamps, and non-empty titles."""
+    rows = chapter_rows(lesson, description)
+    if not rows:
+        block = lesson.get("youtube")
+        raw = block.get("chapters") if isinstance(block, dict) else None
+        if raw in (None, "", []):
+            return []
+        prefix = f"{label}: " if label else ""
+        return [f"{prefix}YouTube chapters are present but no valid timestamp rows were found."]
+    issues: list[str] = []
+    prefix = f"{label}: " if label else ""
+    first_seconds = parse_chapter_timestamp(rows[0][0])
+    if first_seconds != 0:
+        issues.append(f"{prefix}YouTube chapters must start at 0:00 or 00:00.")
+    previous = -1
+    for stamp, title in rows:
+        seconds = parse_chapter_timestamp(stamp)
+        if seconds is None:
+            issues.append(f"{prefix}YouTube chapter timestamp {stamp!r} is invalid.")
+            continue
+        if not str(title).strip():
+            issues.append(f"{prefix}YouTube chapter at {stamp} has an empty title.")
+        if seconds <= previous:
+            issues.append(
+                f"{prefix}YouTube chapter timestamps must be strictly increasing;"
+                f" {stamp} is not after the previous chapter."
+            )
+        previous = seconds
+    return issues
+
+
+def lesson_format(lesson: dict) -> str:
+    return str(lesson.get("format") or "").strip().lower()
+
+
+def is_portrait_lesson(lesson: dict) -> bool:
+    return lesson_format(lesson) in PORTRAIT_FORMATS
+
+
+def shorts_issues(lesson: dict, cell: str, title: str, description: str) -> list[str]:
+    """Portrait / 9:16 Shorts metadata. Landscape 16:9 lessons stay unchanged."""
+    fmt = lesson_format(lesson)
+    tagged = bool(_SHORTS_TAG.search(title) or _SHORTS_TAG.search(description))
+    if fmt in PORTRAIT_FORMATS:
+        issues = []
+        if not tagged:
+            issues.append(
+                f"Portrait 9:16 YouTube metadata for {cell} should include #Shorts"
+                " in the title or description."
+            )
+        if len(title) > TITLE_GUIDE:
+            issues.append(
+                f"Portrait 9:16 YouTube title for {cell} is {len(title)} characters"
+                f" (limit {TITLE_GUIDE})."
+            )
+        return issues
+    return []
+
+
+def sidecar_issues(
+    lesson: dict,
+    cell: str,
+    links: dict | None = None,
+) -> list[str]:
+    """Title, description, chapter, and Shorts checks for one sidecar."""
+    issues: list[str] = []
+    try:
+        title = youtube_title(lesson, cell)
+        description = description_for_cell(lesson, cell, links)
+    except ValueError as exc:
+        return [str(exc)]
+    if len(title) > TITLE_GUIDE:
+        issues.append(
+            f"YouTube title for {cell} is {len(title)} characters (limit {TITLE_GUIDE})."
+        )
+    if len(description) > YOUTUBE_DESCRIPTION_MAX:
+        issues.append(
+            f"YouTube description for {cell} is {len(description)} characters"
+            f" (limit {YOUTUBE_DESCRIPTION_MAX})."
+        )
+    issues.extend(chapter_issues(lesson, description, label=cell))
+    issues.extend(shorts_issues(lesson, cell, title, description))
+    return issues
+
+
+def _language_limit_warnings(lesson: dict) -> list[str]:
+    warnings: list[str] = []
+    block = lesson.get("youtube")
+    if isinstance(block, dict):
+        for key in DESCRIPTION_KEYS:
+            raw = block.get(key)
+            if not isinstance(raw, str):
+                continue
+            body = normalize_description(raw)
+            if len(body) > YOUTUBE_DESCRIPTION_MAX:
+                warnings.append(
+                    f"youtube.{key} is {len(body)} characters;"
+                    f" YouTube descriptions must be <= {YOUTUBE_DESCRIPTION_MAX}."
+                )
+    for voice, cell in (("en", "en"), ("zh", "zh"), ("zh_hk", "hk")):
+        title_key = "title_zh_hk" if voice == "zh_hk" else f"title_{voice}"
+        if voice == "zh_hk" and not str(lesson.get("title_zh_hk") or lesson.get("title_zh") or "").strip():
+            continue
+        if voice != "zh_hk" and not str(lesson.get(title_key) or "").strip():
+            continue
+        try:
+            title = youtube_title(lesson, cell)
+        except ValueError:
+            continue
+        # Existing title_issue already reports the 100-character guidance.
+        # This pass only records the hard YouTube title ceiling when the
+        # tagged title is over the limit and title_issue stayed silent.
+        status, _message = title_issue(lesson, cell)
+        if len(title) > TITLE_GUIDE and status == "ok":
+            warnings.append(
+                f"YouTube title for {cell} is {len(title)} characters (limit {TITLE_GUIDE})."
+            )
+    return warnings
+
+
+def _series_url_warnings(lesson: dict) -> list[str]:
+    block = lesson.get("youtube")
+    series = block.get("series") if isinstance(block, dict) else None
+    if not isinstance(series, dict):
+        return []
+    warnings: list[str] = []
+    for key, value in series.items():
+        if key == "total" or not isinstance(value, str) or not value.strip():
+            continue
+        expected = "playlist" if str(key).startswith("playlist_url_") else "video"
+        kind = youtube_url_kind(value)
+        if kind != expected:
+            warnings.append(f"youtube.series.{key} is a malformed {expected} URL: {value!r}.")
+    return warnings
+
+
 def youtube_warnings(lesson: dict, cells=None, links: dict | None = None) -> list[str]:
     """Title-length warnings. ``cells`` limits the check to a build selection."""
     if cells is None:
@@ -505,20 +724,57 @@ def youtube_warnings(lesson: dict, cells=None, links: dict | None = None) -> lis
     else:
         names = list(cells)
     warnings: list[str] = []
+    seen: set[str] = set()
+
+    def add(message: str) -> None:
+        if message and message not in seen:
+            seen.add(message)
+            warnings.append(message)
+
+    for message in _language_limit_warnings(lesson):
+        add(message)
+    for message in _series_url_warnings(lesson):
+        add(message)
+    if links:
+        known: list[str] = []
+        if isinstance(links, dict):
+            for entry in links.values():
+                if isinstance(entry, dict):
+                    known.extend(str(item) for item in (entry.get("order") or []) if item)
+        for message in series_links_issues(links, known or None):
+            add(message)
+    checked_descriptions: set[str] = set()
     for name in names:
         status, message = title_issue(lesson, name)
         if status == "warn":
-            warnings.append(message)
+            add(message)
         try:
             built = description_for_cell(lesson, name, links)
+            title = youtube_title(lesson, name)
         except ValueError:
             continue
         if len(built) > DESCRIPTION_WARN:
-            warnings.append(
+            add(
                 f"YouTube description for {name} is {len(built)} characters with the"
                 f" series header and links (warning above {DESCRIPTION_WARN},"
                 f" limit {DESCRIPTION_MAX})."
             )
+        if len(built) > YOUTUBE_DESCRIPTION_MAX:
+            add(
+                f"YouTube description for {name} is {len(built)} characters"
+                f" (limit {YOUTUBE_DESCRIPTION_MAX})."
+            )
+        body = description_body(lesson, name)
+        chapter_key = body or name
+        if chapter_key not in checked_descriptions:
+            checked_descriptions.add(chapter_key)
+            for issue in chapter_issues(lesson, built, label=name):
+                add(issue)
+        for issue in shorts_issues(lesson, name, title, built):
+            add(issue)
+    if not names:
+        for issue in chapter_issues(lesson, "", label=""):
+            add(issue)
     return warnings
 
 
@@ -532,6 +788,6 @@ def write_youtube_sidecars(lesson: dict, cells: dict, out_dir: Path, links: dict
         title = youtube_title(lesson, name)
         body = description_for_cell(lesson, name, links)
         path = folder / f"{lid}_{name}.youtube.txt"
-        path.write_text(sidecar_text(title, body), encoding="utf-8")
+        atomic_write_text(path, sidecar_text(title, body))
         written.append(path)
     return written

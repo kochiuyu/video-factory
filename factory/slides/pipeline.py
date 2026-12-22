@@ -128,8 +128,8 @@ def _lesson_for_style(lesson, style: str):
     return painted
 
 
-def _staged_still_ready(path: Path, beat, code, second_lang, theme, stage, fmt, slide_style) -> bool:
-    expected = beat_stamp(beat, code, second_lang, theme, stage, format=fmt, slide_style=slide_style)
+def _staged_still_ready(path: Path, beat, code, second_lang, theme, stage, fmt, slide_style, lesson=None) -> bool:
+    expected = beat_stamp(beat, code, second_lang, theme, stage, format=fmt, slide_style=slide_style, lesson=lesson)
     return path.is_file() and stamp_ok(path, expected)
 
 
@@ -166,7 +166,7 @@ def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, for
         staged_paths = [dest / f"{i:02d}_{beat.get('id') or i}_s{st}.png" for st in plan]
         plan_unchanged = prev_plans.get(key) == list(plan)
         stamps_ok = all(
-            _staged_still_ready(path, beat, code, second_lang, theme, st, fmt, style)
+            _staged_still_ready(path, beat, code, second_lang, theme, st, fmt, style, paint_lesson)
             for path, st in zip(staged_paths, plan)
         )
         if plan_unchanged and stamps_ok:
@@ -182,7 +182,7 @@ def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, for
     if jobs:
         _paint_jobs(jobs, "stage")
     for path, beat, st in painted:
-        write_mark(path, beat_stamp(beat, code, second_lang, theme, st, format=fmt, slide_style=style))
+        write_mark(path, beat_stamp(beat, code, second_lang, theme, st, format=fmt, slide_style=style, lesson=paint_lesson))
     _write_stage_plans(dest, next_plans)
     print("slides: wrote", dest)
     return written, holds_all

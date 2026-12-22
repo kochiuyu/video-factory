@@ -351,6 +351,13 @@ class AnimatedTimingTest(unittest.TestCase):
         self.assertNotEqual(base, cache_key(spec, [1, 1, 1], "en", (1920, 1080), "0.18.1"))
         other = dict(spec, count=14)
         self.assertNotEqual(base, cache_key(other, [1, 1, 1], "en", (1920, 1080), "0.19.2"))
+        column = {"scene": "column_mul", "mode": "column", "a": 18, "b": 4, "lang": "en"}
+        column_key = cache_key(column, [1, 1, 1], "en", (1920, 1080), "0.19.2")
+        self.assertNotEqual(column_key, cache_key(dict(column, a=24), [1, 1, 1], "en", (1920, 1080), "0.19.2"))
+        self.assertEqual(
+            cache_key(spec, [1, 1, 1], "en", (1920, 1080), "0.19.2"),
+            base,
+        )
 
     def test_takeaway_breaks_only_at_punctuation_or_spaces(self):
         from anim import takeaway_pieces

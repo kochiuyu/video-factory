@@ -1,8 +1,9 @@
-"""Slide stamps follow theme pixels, slide_style, painted lesson source, and font overrides.
+"""Slide stamps follow theme pixels, slide_style, painted lesson source, painted lesson titles, and font overrides.
 
-The default cuhk-navy digest stays the historical payload so cached lessons
-are not repainted when nothing visual changed. A lesson with no source keeps
-the same beat stamps and staged reuse. VF_FONT_* overrides join the stamp
+The default cuhk-navy digest stays stable when nothing visual changed.
+Painted lesson titles join the payload, so the frozen still-image digest
+includes those keys. A lesson with no source keeps the same beat stamps
+when the title is not footered. VF_FONT_* overrides join the stamp
 only when the resolved face path actually changes. A usable override also
 follows that face's file bytes, so rewriting the same path invalidates cache.
 """
@@ -41,7 +42,7 @@ from validate import load_lesson
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
 FIXTURE_IMAGE = ROOT / "factory" / "fixtures" / "still_image.png"
-FIXTURE_STAMP = "e9caa5c0e8c69f8d6919"
+FIXTURE_STAMP = "e1b578373b413feb2f6e"
 _FONT_OVERRIDE_ENVS = (
     "VF_FONT_LATIN",
     "VF_FONT_LATIN_BOLD",
@@ -136,6 +137,11 @@ def _legacy_lesson_digest(lesson, theme, code, second, stage_cards) -> str:
     }
     if source_payload:
         payload["source"] = source_payload
+    from slides.stamps import _lesson_painted_titles
+
+    title_payload = _lesson_painted_titles(lesson, code, second)
+    if title_payload:
+        payload["titles"] = title_payload
     return digest_obj(payload)
 
 
@@ -523,6 +529,112 @@ class SlideCacheCompleteness(unittest.TestCase):
             self.assertEqual(lesson_stamp(lesson, theme, "en", None, True), stamp)
 
 
+class LessonStampPaintedTitles(unittest.TestCase):
+    def test_changing_only_title_en_changes_lesson_and_beat_stamps(self):
+        lesson = _cache_lesson()
+        beat = lesson["beats"][0]
+        theme = load_theme("cuhk-navy")
+        lesson_before = lesson_stamp(lesson, theme, "en", None, True)
+        beat_before = beat_stamp(beat, "en", None, theme, 0, lesson=lesson)
+        lesson["title_en"] = "Cache renamed"
+        self.assertNotEqual(lesson_stamp(lesson, theme, "en", None, True), lesson_before)
+        self.assertNotEqual(
+            beat_stamp(beat, "en", None, theme, 0, lesson=lesson),
+            beat_before,
+        )
+
+    def test_changing_objective_en_does_not_change_stamps(self):
+        lesson = _cache_lesson()
+        lesson["objective_en"] = "Keep the cache honest."
+        beat = lesson["beats"][0]
+        theme = load_theme("cuhk-navy")
+        lesson_before = lesson_stamp(lesson, theme, "en", None, True)
+        beat_before = beat_stamp(beat, "en", None, theme, 0, lesson=lesson)
+        lesson["objective_en"] = "A different objective that slides never paint."
+        self.assertEqual(lesson_stamp(lesson, theme, "en", None, True), lesson_before)
+        self.assertEqual(
+            beat_stamp(beat, "en", None, theme, 0, lesson=lesson),
+            beat_before,
+        )
+
+    def test_empty_beat_title_fallback_still_follows_lesson_title(self):
+        lesson = _cache_lesson()
+        lesson["beats"][0]["title_en"] = ""
+        lesson["beats"][0]["title_zh"] = ""
+        beat = lesson["beats"][0]
+        theme = load_theme("cuhk-navy")
+        before = beat_stamp(beat, "en", None, theme, 0, lesson=lesson)
+        lesson["title_en"] = "Fallback title"
+        self.assertNotEqual(beat_stamp(beat, "en", None, theme, 0, lesson=lesson), before)
+
+    def test_whatis_contrast_does_not_hash_an_unpainted_lesson_title(self):
+        beat = _whatis_contrast_beat()
+        theme = load_theme("cuhk-navy")
+        lesson = _whatis_lesson()
+        legacy = _legacy_beat_digest(beat, "en", None, theme, 1)
+        self.assertEqual(beat_stamp(beat, "en", None, theme, 1, lesson=lesson), legacy)
+        lesson["title_en"] = "A different What-is title"
+        self.assertEqual(beat_stamp(beat, "en", None, theme, 1, lesson=lesson), legacy)
+
+    def test_rebuild_after_title_change_does_not_reuse_old_slides(self):
+        lesson = _cache_lesson()
+        theme = load_theme("cuhk-navy")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / f"{lesson['id']}.yaml"
+            source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            out = root / "out"
+            previous = sys.stdout, sys.stderr
+            try:
+                build(
+                    source, out, "en",
+                    tts=False, slides_only=True, wanted_cells=["en"],
+                    theme_name="cuhk-navy", progress_bar=False,
+                    stage_cards=True, write_pdfs=False,
+                )
+                slide_dir = out / "lessons" / lesson["id"] / "slides" / "en"
+                stamp = lesson_stamp(lesson, theme, "en", None, True)
+                self.assertTrue(stamp_matches(slide_dir, stamp))
+                before = _png_bytes(slide_dir)
+                self.assertTrue(before)
+                pngs = sorted(slide_dir.glob("*.png"))
+                frozen = 1_700_000_000
+                for path in pngs:
+                    os.utime(path, (frozen, frozen))
+
+                build(
+                    source, out, "en",
+                    tts=False, slides_only=True, wanted_cells=["en"],
+                    theme_name="cuhk-navy", progress_bar=False,
+                    stage_cards=True, write_pdfs=False,
+                )
+                log_path = out / "lessons" / lesson["id"] / "build.log"
+                reuse_log = log_path.read_text(encoding="utf-8")
+                self.assertIn("progress: slides 1/1 en reuse", _last_build_log(reuse_log))
+                self.assertEqual(_png_bytes(slide_dir), before)
+                for path in pngs:
+                    self.assertEqual(int(path.stat().st_mtime), frozen, path.name)
+
+                lesson["title_en"] = "Cache renamed"
+                source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+                changed = lesson_stamp(lesson, theme, "en", None, True)
+                self.assertNotEqual(changed, stamp)
+                self.assertFalse(stamp_matches(slide_dir, changed))
+                build(
+                    source, out, "en",
+                    tts=False, slides_only=True, wanted_cells=["en"],
+                    theme_name="cuhk-navy", progress_bar=False,
+                    stage_cards=True, write_pdfs=False,
+                )
+                after_log = log_path.read_text(encoding="utf-8")
+                self.assertNotIn("progress: slides 1/1 en reuse", _last_build_log(after_log))
+                self.assertIn("slides: paint", _last_build_log(after_log))
+                self.assertTrue(stamp_matches(slide_dir, changed))
+                self.assertNotEqual(_png_bytes(slide_dir), before)
+            finally:
+                sys.stdout, sys.stderr = previous
+
+
 class BeatStampLegacyDigest(unittest.TestCase):
     def test_default_cuhk_navy_and_empty_style_match_legacy_digest(self):
         beat = _beat()
@@ -642,7 +754,12 @@ class BeatStampLessonSource(unittest.TestCase):
         two_column = _beat()
         sourced = _lesson()
         sourced["source_en"] = "Packet-backed glossary drafts, lae-companion"
+        unsourced = _lesson()
         self.assertEqual(
+            beat_stamp(two_column, "en", None, theme, 1, lesson=sourced),
+            beat_stamp(two_column, "en", None, theme, 1, lesson=unsourced),
+        )
+        self.assertNotEqual(
             beat_stamp(two_column, "en", None, theme, 1, lesson=sourced),
             _legacy_beat_digest(two_column, "en", None, theme, 1),
         )
@@ -689,32 +806,32 @@ class StageSlideRepaint(unittest.TestCase):
             dest = Path(tmp) / "slides"
             write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
             staged = [dest / f"01_vs_s{stage}.png" for stage in plan]
-            self._expect(staged, beat, theme, plan, None, fresh=True)
+            self._expect(staged, beat, theme, plan, None, lesson, fresh=True)
 
             self._freeze(staged)
             write_stage_slides(lesson, dest, "en", [12.0], theme=theme, slide_style="")
-            self._expect(staged, beat, theme, plan, None, fresh=False)
+            self._expect(staged, beat, theme, plan, None, lesson, fresh=False)
 
             lesson["slide_style"] = "focus"
             write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
-            self._expect(staged, beat, theme, plan, "focus", fresh=True)
+            self._expect(staged, beat, theme, plan, "focus", lesson, fresh=True)
 
             self._freeze(staged)
             write_stage_slides(lesson, dest, "en", [12.0], theme=theme, slide_style=" Focus ")
-            self._expect(staged, beat, theme, plan, "focus", fresh=False)
+            self._expect(staged, beat, theme, plan, "focus", lesson, fresh=False)
 
             write_stage_slides(lesson, dest, "en", [12.0], theme=theme, slide_style="compact")
-            self._expect(staged, beat, theme, plan, "compact", fresh=True)
+            self._expect(staged, beat, theme, plan, "compact", lesson, fresh=True)
 
             tinted = dict(theme)
             tinted["gold"] = (9, 8, 7)
             tinted["blobs"] = False
             write_stage_slides(lesson, dest, "en", [12.0], theme=tinted, slide_style="compact")
-            self._expect(staged, beat, tinted, plan, "compact", fresh=True)
+            self._expect(staged, beat, tinted, plan, "compact", lesson, fresh=True)
 
             self._freeze(staged)
             write_stage_slides(lesson, dest, "en", [12.0], theme=tinted, slide_style="compact")
-            self._expect(staged, beat, tinted, plan, "compact", fresh=False)
+            self._expect(staged, beat, tinted, plan, "compact", lesson, fresh=False)
 
     def test_junk_staged_png_is_repainted_and_intact_stills_reuse(self):
         lesson = _lesson()
@@ -730,7 +847,7 @@ class StageSlideRepaint(unittest.TestCase):
                 _assert_png(path)
             self._freeze(staged)
             write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
-            self._expect(staged, beat, theme, plan, None, fresh=False)
+            self._expect(staged, beat, theme, plan, None, lesson, fresh=False)
 
             junk = dest / "01_vs_s2.png"
             mark = junk.with_name(junk.name + ".stamp")
@@ -749,11 +866,13 @@ class StageSlideRepaint(unittest.TestCase):
         for path in paths:
             os.utime(path, (1_700_000_000, 1_700_000_000))
 
-    def _expect(self, paths, beat, theme, plan, style, fresh: bool) -> None:
+    def _expect(self, paths, beat, theme, plan, style, lesson, fresh: bool) -> None:
         for path, stage in zip(paths, plan):
             self.assertTrue(path.is_file(), path)
             mark = path.with_name(path.name + ".stamp")
-            expected = beat_stamp(beat, "en", None, theme, stage, slide_style=style)
+            expected = beat_stamp(
+                beat, "en", None, theme, stage, slide_style=style, lesson=lesson,
+            )
             self.assertEqual(mark.read_text(encoding="utf-8").strip(), expected, path.name)
             stamped_at = int(path.stat().st_mtime)
             if fresh:
@@ -797,14 +916,19 @@ class StageSlideLessonSource(unittest.TestCase):
             dest = Path(tmp) / "slides"
             write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
             staged = [dest / f"01_vs_s{stage}.png" for stage in plan]
-            self._expect_plain(staged, beat, theme, plan, fresh=True)
+            self._expect_plain(staged, beat, theme, plan, lesson, fresh=True)
 
             self._freeze(staged)
             write_stage_slides(lesson, dest, "en", [12.0], theme=theme)
-            self._expect_plain(staged, beat, theme, plan, fresh=False)
+            self._expect_plain(staged, beat, theme, plan, lesson, fresh=False)
             for path, stage in zip(staged, plan):
                 mark = path.with_name(path.name + ".stamp")
                 self.assertEqual(
+                    mark.read_text(encoding="utf-8").strip(),
+                    beat_stamp(beat, "en", None, theme, stage, lesson=lesson),
+                    path.name,
+                )
+                self.assertNotEqual(
                     mark.read_text(encoding="utf-8").strip(),
                     _legacy_beat_digest(beat, "en", None, theme, stage),
                     path.name,
@@ -826,11 +950,11 @@ class StageSlideLessonSource(unittest.TestCase):
             else:
                 self.assertEqual(stamped_at, 1_700_000_000, path.name)
 
-    def _expect_plain(self, paths, beat, theme, plan, fresh: bool) -> None:
+    def _expect_plain(self, paths, beat, theme, plan, lesson, fresh: bool) -> None:
         for path, stage in zip(paths, plan):
             self.assertTrue(path.is_file(), path)
             mark = path.with_name(path.name + ".stamp")
-            expected = beat_stamp(beat, "en", None, theme, stage)
+            expected = beat_stamp(beat, "en", None, theme, stage, lesson=lesson)
             self.assertEqual(mark.read_text(encoding="utf-8").strip(), expected, path.name)
             stamped_at = int(path.stat().st_mtime)
             if fresh:

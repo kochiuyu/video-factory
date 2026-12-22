@@ -51,10 +51,18 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from cache import (
+    file_fingerprint,
+    folder_stamp_ok,
+    png_readable,
+    sha256_obj,
+    write_folder_stamp,
+)
 from catalog import existing_out_dir, lesson_path, out_dir as lesson_out_dir, out_root as resolve_out_root
 from langs import bilingual_pair, label_code, parse_wanted, selected_cells
 from paths import latin_regular
 from slides import (
+    LAYOUT_VERSION,
     apply_theme_fonts,
     cached_or_measure_fit_warnings,
     capture_landscape_fit_warnings,
@@ -1093,6 +1101,188 @@ def write_summary_json(path: Path, payload: dict[str, Any]) -> Path:
     return dest
 
 
+def _jsonable(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, Path):
+        return value.name
+    return value
+
+
+def _public_lesson(lesson: dict) -> dict[str, Any]:
+    return {
+        str(key): _jsonable(lesson[key])
+        for key in lesson
+        if not str(key).startswith("_")
+    }
+
+
+def _theme_stamp_record(theme: dict | None, theme_name: str | None) -> dict[str, Any]:
+    record: dict[str, Any] = {"name": str(theme_name or (theme or {}).get("id") or "cuhk-navy")}
+    if isinstance(theme, dict):
+        record["theme"] = _jsonable({key: theme[key] for key in sorted(theme) if key != "file"})
+    name = str(theme_name or record["name"] or "cuhk-navy")
+    theme_path = Path(__file__).resolve().parents[1] / "themes" / f"{name}.yaml"
+    if theme_path.is_file():
+        record["file"] = file_fingerprint(theme_path)
+    return record
+
+
+def _caption_option_record() -> dict[str, str]:
+    return {
+        "size": os.environ.get("VF_CAPTION_SIZE", ""),
+        "align": os.environ.get("VF_CAPTION_ALIGN", ""),
+        "lines": os.environ.get("VF_CAPTION_LINES", ""),
+        "opacity": os.environ.get("VF_CAPTION_OPACITY", ""),
+    }
+
+
+def _fingerprint_named(folder: Path, name: str) -> list[dict[str, Any]]:
+    root = Path(folder)
+    if not root.is_dir():
+        return []
+    found: list[dict[str, Any]] = []
+    for path in sorted(root.rglob(name), key=lambda item: item.as_posix().replace("\\", "/")):
+        if not path.is_file():
+            continue
+        fingerprint = file_fingerprint(path)
+        try:
+            fingerprint["rel"] = path.relative_to(root).as_posix()
+        except ValueError:
+            fingerprint["rel"] = path.name
+        found.append(fingerprint)
+    return found
+
+
+def _fingerprint_tree(folder: Path, suffixes: tuple[str, ...]) -> list[dict[str, Any]]:
+    root = Path(folder)
+    if not root.is_dir():
+        return []
+    found: list[dict[str, Any]] = []
+    for path in sorted(root.rglob("*"), key=lambda item: item.as_posix().replace("\\", "/")):
+        if not path.is_file() or path.suffix.lower() not in suffixes:
+            continue
+        fingerprint = file_fingerprint(path)
+        try:
+            fingerprint["rel"] = path.relative_to(root).as_posix()
+        except ValueError:
+            fingerprint["rel"] = path.name
+        found.append(fingerprint)
+    return found
+
+
+def contact_sheet_stamp(
+    lesson: dict,
+    out_dir: Path,
+    *,
+    yaml_path: Path | None = None,
+    wanted_cells: list[str] | None = None,
+    match_titles: bool = False,
+    label_lang: str = "en",
+    theme_name: str | None = None,
+    theme: dict | None = None,
+    render: bool = False,
+    measure_fit: bool = False,
+    stage_cards: bool = True,
+    cols: int | None = None,
+    extra_warnings: list[str] | None = None,
+    captions: bool = False,
+    format_override: str | None = None,
+    summary_json: bool = False,
+    badges: bool = True,
+    layout: SheetLayout | None = None,
+) -> str:
+    """Deterministic SHA-256 stamp for one lesson contact-sheet run."""
+    payload = {
+        "kind": "contact-sheet",
+        "layout_version": LAYOUT_VERSION,
+        "lesson": _public_lesson(lesson if isinstance(lesson, dict) else {}),
+        "yaml": file_fingerprint(Path(yaml_path)) if yaml_path is not None else {"missing": True},
+        "theme": _theme_stamp_record(theme, theme_name),
+        "format": lesson_format_token(lesson),
+        "format_override": normalize_format_token(format_override),
+        "captions": bool(captions),
+        "fit_check": bool(measure_fit),
+        "measure_fit": bool(measure_fit),
+        "summary_json": bool(summary_json),
+        "render": bool(render),
+        "stage_cards": bool(stage_cards),
+        "cols": cols,
+        "badges": bool(badges),
+        "match_titles": bool(match_titles),
+        "label_lang": label_lang,
+        "wanted_cells": list(wanted_cells or []),
+        "caption_options": _caption_option_record() if captions else {},
+        "warnings": list(extra_warnings or []),
+        "layout": {
+            "tile_w": layout.tile_w,
+            "cols": layout.cols,
+            "frame_w": layout.frame_w,
+            "frame_h": layout.frame_h,
+            "sample_h": layout.sample_h,
+            "portrait": layout.portrait,
+            "format_token": layout.format_token,
+        } if layout is not None else None,
+        "slides": _fingerprint_tree(Path(out_dir) / "slides", (".png",)),
+        "fit_warnings": _fingerprint_named(Path(out_dir) / "slides", ".fit-warnings.json"),
+        "preview": _fingerprint_tree(Path(out_dir) / "preview", (".png",)),
+        "clips": _fingerprint_tree(Path(out_dir) / "clips", (".mp4",)),
+        "anim": _fingerprint_tree(Path(out_dir) / "anim", (".mp4",)),
+        "anim_portrait": _fingerprint_tree(Path(out_dir) / "9x16" / "anim", (".mp4",)),
+    }
+    return sha256_obj(payload)
+
+
+def _load_cached_sheet_manifest(dest: Path) -> dict[str, Any] | None:
+    manifest_path = Path(dest) / MANIFEST_NAME
+    if not manifest_path.is_file():
+        return None
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    sheets = payload.get("sheets") or []
+    if not isinstance(sheets, list) or not sheets:
+        return None
+    for item in sheets:
+        name = item.get("file") if isinstance(item, dict) else item
+        if not name or not png_readable(Path(dest) / str(name)):
+            return None
+    return payload
+
+
+def _reuse_lesson_sheets(
+    dest: Path,
+    manifest: dict[str, Any],
+    layout: SheetLayout,
+    *,
+    summary_json: bool,
+) -> dict[str, Any]:
+    written: list[str] = []
+    for item in manifest.get("sheets") or []:
+        name = item.get("file") if isinstance(item, dict) else item
+        if not name:
+            continue
+        sheet_path = Path(dest) / str(name)
+        written.append(str(sheet_path))
+        print(f"contact-sheet: reuse {sheet_path}")
+    manifest_path = Path(dest) / MANIFEST_NAME
+    written.append(str(manifest_path))
+    print(f"contact-sheet: reuse {manifest_path}")
+    reused = dict(manifest)
+    if summary_json:
+        summary_path = write_summary_json(Path(dest) / SUMMARY_NAME, lesson_summary_payload(reused, layout))
+        if str(summary_path) not in written:
+            written.append(str(summary_path))
+        reused["summary"] = str(summary_path)
+    reused["written"] = written
+    return reused
+
+
 def series_index_entry(
     lesson: dict,
     manifest: dict,
@@ -1163,6 +1353,7 @@ def write_lesson_sheets(
     format_override: str | None = None,
     summary_json: bool = False,
     badges: bool = True,
+    force: bool = False,
 ) -> dict:
     """Write one labelled grid per cell, plus a JSON manifest, into the lesson output folder."""
     lesson = apply_format_override(lesson, format_override)
@@ -1183,6 +1374,37 @@ def write_lesson_sheets(
     layout = sheet_layout_for_lesson(
         lesson, cols, format_override=format_override, sample_size=sample_slide_size(out_dir),
     )
+    if render:
+        for _name, (voice, caption_lang, slides) in cells.items():
+            code, second = bilingual_pair(voice, caption_lang, slides)
+            folder = slide_folder_name(code, second)
+            slide_dir = out_dir / "slides" / folder
+            _ensure_slides(
+                lesson, slide_dir, code, second, theme, render=True, stage_cards=stage_cards,
+            )
+    stamp = contact_sheet_stamp(
+        lesson,
+        out_dir,
+        yaml_path=yaml_path,
+        wanted_cells=wanted_cells,
+        match_titles=match_titles,
+        label_lang=label_lang,
+        theme_name=theme_name,
+        theme=theme,
+        render=render,
+        measure_fit=measure_fit,
+        stage_cards=stage_cards,
+        cols=cols,
+        extra_warnings=raw_warnings,
+        captions=captions,
+        format_override=format_override,
+        summary_json=summary_json,
+        badges=badges,
+        layout=layout,
+    )
+    cached = None if force else _load_cached_sheet_manifest(dest)
+    if cached is not None and folder_stamp_ok(dest, stamp):
+        return _reuse_lesson_sheets(dest, cached, layout, summary_json=summary_json)
     frame_size = (layout.frame_w, layout.frame_h)
     beats_by_id = {
         str(beat.get("id") or ""): beat
@@ -1233,6 +1455,7 @@ def write_lesson_sheets(
             written_paths.append(str(summary_path))
         manifest["written"] = written_paths
         manifest["summary"] = str(summary_path)
+    write_folder_stamp(dest, stamp)
     return manifest
 
 
@@ -1434,6 +1657,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--measure-fit",
+        "--fit-check",
+        dest="measure_fit",
         action="store_true",
         help="Measure slide text fit in memory and badge tiles under the readable floor.",
     )
@@ -1472,6 +1697,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip warning and clean-tile borders. Manifest warnings are still recorded.",
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Rewrite contact sheets even when the content stamp matches.",
+    )
     return parser
 
 
@@ -1507,6 +1737,7 @@ def main(argv: list[str] | None = None) -> int:
                 format_override=args.format,
                 summary_json=write_summary,
                 badges=not args.no_badges,
+                force=bool(args.force),
             )
             if batch_run or write_summary:
                 index_entries.append(series_index_entry(

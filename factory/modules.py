@@ -104,6 +104,7 @@ def build_minicourse(
     slides_only: bool = False,
     caption_preview: bool = False,
     contact_sheet: bool = False,
+    force: bool = False,
     report: BuildReport | None = None,
 ) -> list[Path]:
     """Paint each short. Do not concatenate, and do not apply the six-lesson module cap."""
@@ -144,6 +145,7 @@ def build_minicourse(
         experiment_pack=experiment_pack,
         pack_speeds=pack_speeds,
         pack_nocap=pack_nocap,
+        force=force,
     )
     videos = []
     failures = []
@@ -239,6 +241,7 @@ def build_module(
     slides_only: bool = False,
     caption_preview: bool = False,
     contact_sheet: bool = False,
+    force: bool = False,
     report: BuildReport | None = None,
 ) -> list[Path]:
     from build import StepClock, build
@@ -273,6 +276,7 @@ def build_module(
         pack_speeds=None,
         pack_nocap=False,
         write_pdfs=False,
+        force=force,
     )
     n = len(members)
     clock = StepClock(report)
@@ -299,7 +303,7 @@ def build_module(
             from pdfexport import export_preview_pdfs
 
             kind = ("captions",) if caption_preview else ("slides",)
-            pdfs = export_preview_pdfs(mid, out_root, kind)
+            pdfs = export_preview_pdfs(mid, out_root, kind, force=force)
             if pdfs:
                 print("pdf:", ", ".join(p.name for p in pdfs))
         except Exception as exc:  # noqa: BLE001

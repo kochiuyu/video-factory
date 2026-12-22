@@ -6,7 +6,7 @@ import os
 import threading
 
 from pathlib import Path
-from cache import digest_obj, file_sha256, png_readable
+from cache import digest_obj, file_sha256, folder_stamp_ok, png_readable, read_stamp_text, write_folder_stamp
 
 LAYOUT_VERSION = "2026-12-22-whatis-takeaway-fit-v1"
 
@@ -312,16 +312,12 @@ def lesson_stamp(lesson, theme, code, second, stage_cards) -> str:
 
 
 def read_stamp(folder: Path) -> str:
-    """Return the cached slide stamp, or "" when `.stamp` is missing."""
-    mark = Path(folder) / ".stamp"
-    if not mark.is_file():
-        return ""
-    return mark.read_text(encoding="utf-8").strip()
+    """Return the cached slide stamp, or "" when `.stamp` is missing or unreadable."""
+    return read_stamp_text(Path(folder) / ".stamp")
 
 
 def stamp_matches(folder: Path, stamp: str) -> bool:
-    mark = folder / ".stamp"
-    return mark.is_file() and mark.read_text(encoding="utf-8").strip() == stamp
+    return folder_stamp_ok(folder, stamp)
 
 
 def expected_cached_slides(
@@ -389,8 +385,7 @@ def stamp_cache_reusable(
 
 
 def write_stamp(folder: Path, stamp: str) -> None:
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / ".stamp").write_text(stamp + "\n", encoding="utf-8")
+    write_folder_stamp(folder, stamp)
 
 
 def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_style=None, lesson=None) -> str:

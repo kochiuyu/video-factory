@@ -8,7 +8,6 @@ Default landscape pages stay 1920×1080. A lesson ``format`` of ``9:16`` or
 
 from __future__ import annotations
 
-import hashlib
 import re
 from pathlib import Path
 from typing import Any
@@ -16,9 +15,15 @@ from typing import Any
 import yaml
 from PIL import Image, ImageDraw
 
+from cache import (
+    file_fingerprint,
+    read_stamp_text,
+    sha256_obj,
+    write_mark,
+)
 from catalog import lesson_path, out_dir as lesson_out_dir
 from modules import load_module
-from slides import draw_mixed, mixed_length
+from slides import LAYOUT_VERSION, draw_mixed, mixed_length
 
 LANDSCAPE_SIZE = (1920, 1080)
 PORTRAIT_SIZE = (1080, 1920)
@@ -306,25 +311,102 @@ def pdf_readable(path: Path) -> bool:
     return bool(re.match(rb"\d+\s+\d+\s+obj", marker))
 
 
+def _jsonable(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, Path):
+        return value.name
+    return value
+
+
+def _theme_record(theme: dict | str | None) -> dict[str, Any]:
+    if isinstance(theme, dict):
+        payload = {key: theme[key] for key in sorted(theme) if key != "file"}
+        return {"id": str(theme.get("id") or ""), "theme": _jsonable(payload)}
+    name = (theme or "").strip() if isinstance(theme, str) else ""
+    if name in {"", "default", "cuhk", "navy"}:
+        name = "cuhk-navy"
+    record: dict[str, Any] = {"name": name}
+    theme_path = Path(__file__).resolve().parents[1] / "themes" / f"{name}.yaml"
+    if theme_path.is_file():
+        record["file"] = file_fingerprint(theme_path)
+    return record
+
+
+def _lesson_yaml_record(lid: str, lesson: dict | None) -> dict[str, Any]:
+    record: dict[str, Any] = {"id": lid}
+    path = lesson_path(lid)
+    if path is not None and path.is_file():
+        record["yaml"] = file_fingerprint(path)
+    loaded = lesson if isinstance(lesson, dict) else _load_lesson_dict(lid)
+    if isinstance(loaded, dict):
+        public = {
+            key: loaded[key]
+            for key in loaded
+            if not str(key).startswith("_")
+        }
+        record["spec"] = _jsonable(public)
+    return record
+
+
+def _banner_record(frame: tuple[int, int]) -> dict[str, Any]:
+    return {
+        "page_bg": PAGE_BG,
+        "landscape": list(LANDSCAPE_SIZE),
+        "portrait": list(PORTRAIT_SIZE),
+        "frame": [int(frame[0]), int(frame[1])],
+        "footer": "Video factory preview pack",
+    }
+
+
 def _pdf_key(
     out_root: Path,
     lids: list[str],
     folder: str,
     root_name: str,
     frame: tuple[int, int] = LANDSCAPE_SIZE,
+    *,
+    lid: str | None = None,
+    kind: str | None = None,
+    kinds: tuple[str, ...] | None = None,
+    lesson: dict | None = None,
+    theme: dict | str | None = None,
+    size: tuple[int, int] | None = None,
 ) -> str:
-    parts: list[str] = []
+    assets: list[dict[str, Any]] = []
+    yaml_records: list[dict[str, Any]] = []
     for child in lids:
+        yaml_records.append(_lesson_yaml_record(child, lesson if child == (lid or child) else None))
         for path in _pngs(lesson_out_dir(child, module=False, root=out_root) / root_name / folder):
-            try:
-                st = path.stat()
-            except OSError:
-                continue
-            parts.append(f"{child}/{path.name}:{st.st_mtime_ns}:{st.st_size}")
-    raw = "v2-cjk\n" + "\n".join(parts)
-    if frame != LANDSCAPE_SIZE:
-        raw += f"\nframe:{frame[0]}x{frame[1]}"
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+            fingerprint = file_fingerprint(path)
+            fingerprint["lesson"] = child
+            fingerprint["folder"] = folder
+            fingerprint["root"] = root_name
+            assets.append(fingerprint)
+    payload = {
+        "kind": "preview-pdf",
+        "layout_version": LAYOUT_VERSION,
+        "lid": lid or (lids[0] if lids else ""),
+        "members": list(lids),
+        "folder": folder,
+        "language": folder,
+        "pdf_kind": kind or root_name,
+        "root_name": root_name,
+        "kinds": list(kinds or ()),
+        "frame": [int(frame[0]), int(frame[1])],
+        "size": [int(size[0]), int(size[1])] if size is not None else None,
+        "theme": _theme_record(theme),
+        "banner": _banner_record(frame),
+        "yaml": yaml_records,
+        "assets": assets,
+    }
+    return sha256_obj(payload)
+
+
+def _stamp_matches(dest: Path, key: str) -> bool:
+    return dest.is_file() and read_stamp_text(dest.with_name(dest.name + ".stamp")) == key
 
 
 def export_preview_pdfs(
@@ -335,6 +417,8 @@ def export_preview_pdfs(
     lesson: dict | None = None,
     size: tuple[int, int] | None = None,
     frame_spec: Any = None,
+    theme: dict | str | None = None,
+    force: bool = False,
 ) -> list[Path]:
     """Write slides PDFs, caption PDFs, or both."""
     lids = _member_ids(out_root, lid)
@@ -362,6 +446,31 @@ def export_preview_pdfs(
     )
 
     def pack(folder: str, kind: str, title: str, root_name: str) -> None:
+        files_exist = False
+        for child in lids:
+            if _pngs(lesson_out_dir(child, module=False, root=out_root) / root_name / folder):
+                files_exist = True
+                break
+        if not files_exist:
+            return
+        dest = dest_dir / f"{lid}_{folder.replace('+', '-')}_{kind}.pdf"
+        key = _pdf_key(
+            out_root,
+            lids,
+            folder,
+            root_name,
+            frame,
+            lid=lid,
+            kind=kind,
+            kinds=kinds,
+            lesson=lesson,
+            theme=theme,
+            size=size,
+        )
+        if not force and _stamp_matches(dest, key) and pdf_readable(dest):
+            written.append(dest)
+            print(f"pdf: reuse {dest.name}")
+            return
         label = LANG_LABEL.get(folder, folder)
         pages: list[Image.Image] = [_banner(f"{lid}  ·  {label}", title, frame)]
         total = 0
@@ -376,23 +485,9 @@ def export_preview_pdfs(
             for im in pages:
                 im.close()
             return
-        dest = dest_dir / f"{lid}_{folder.replace('+', '-')}_{kind}.pdf"
-        key = _pdf_key(out_root, lids, folder, root_name, frame)
-        mark = dest.with_name(dest.name + ".stamp")
-        if (
-            dest.is_file()
-            and mark.is_file()
-            and mark.read_text(encoding="utf-8").strip() == key
-            and pdf_readable(dest)
-        ):
-            written.append(dest)
-            print(f"pdf: reuse {dest.name}")
-            for im in pages:
-                im.close()
-            return
         path = _write_pdf(pages, dest)
         if path:
-            mark.write_text(key + "\n", encoding="utf-8")
+            write_mark(path, key)
             written.append(path)
             print(f"pdf: {path.name}")
 

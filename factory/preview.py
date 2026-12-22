@@ -10,16 +10,15 @@ from pathlib import Path
 
 from PIL import Image
 
-import hashlib
-import json
 import os
 import time
 
-from cache import png_readable
+from cache import file_fingerprint, png_readable, sha256_obj
 from langs import bilingual_pair, label_code, script_langs
 from mux import _caption_card, _caption_letters, caption_pages, stage_scripts
 from paths import default_worker_jobs
 from slides import (
+    LAYOUT_VERSION,
     frame_spec_for_lesson,
     lesson_stamp,
     render_lesson_slides,
@@ -173,6 +172,7 @@ def render_caption_previews(
     theme: dict | None = None,
     stage_cards: bool = True,
     cells: dict[str, tuple[str, str, str]] | None = None,
+    force: bool = False,
 ) -> list[Path]:
     langs = list(langs) if langs else script_langs(lesson)
     spec = frame_spec_for_lesson(lesson)
@@ -250,24 +250,48 @@ def render_caption_previews(
             continue
         dest_dir = out_dir / "preview" / folder
         cap_opts = {
+            "kind": "caption-preview",
+            "layout_version": LAYOUT_VERSION,
             "size": os.environ.get("VF_CAPTION_SIZE", ""),
             "align": os.environ.get("VF_CAPTION_ALIGN", ""),
             "lines": os.environ.get("VF_CAPTION_LINES", ""),
             "opacity": os.environ.get("VF_CAPTION_OPACITY", ""),
             "lang": lang,
+            "folder": folder,
+            "code": code,
+            "second": second,
+            "match_titles": bool(match_titles),
+            "stage_cards": bool(stage_cards),
+            "frame": [int(frame_w), int(frame_h)],
+            "theme": {
+                key: theme[key]
+                for key in sorted(theme)
+                if key != "file"
+            } if isinstance(theme, dict) else None,
             "slides": lesson_stamp(lesson, theme, code, second, stage_cards),
+            "slide_files": [
+                {**file_fingerprint(path), "name": path.name}
+                for path in pack
+            ],
             "scripts": [stage_scripts(beat, lang, 8) for beat in beats],
+            "lesson": {
+                key: lesson[key]
+                for key in lesson
+                if not str(key).startswith("_")
+            } if isinstance(lesson, dict) else {},
             "v": "2026-09-19-preview-stage-lines",
         }
-        cap_stamp = hashlib.sha256(
-            json.dumps(cap_opts, sort_keys=True, ensure_ascii=False).encode("utf-8")
-        ).hexdigest()[:20]
+        cap_stamp = sha256_obj(cap_opts)
         cap_dir = out_dir / "preview" / "_bars" / lang
         jobs, plan_failures = _plan_caption_preview_jobs(
             pack, beats, lang, dest_dir, cap_dir, frame_w, frame_h,
         )
         expected = [job[3] for job in jobs]
-        if stamp_matches(dest_dir, cap_stamp) and _preview_frames_ready(dest_dir, expected):
+        if (
+            not force
+            and stamp_matches(dest_dir, cap_stamp)
+            and _preview_frames_ready(dest_dir, expected)
+        ):
             kept = sorted(path for path in expected if path.is_file())
             written.extend(kept)
             print(f"preview reuse {folder} ({len(kept)} png)")

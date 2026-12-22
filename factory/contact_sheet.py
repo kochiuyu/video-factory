@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Opt-in labelled contact sheets for visual QA.
 
-Compose grids from existing slide PNGs. Paint missing stills only when
-asked. Never call TTS or mux video. Animated beats use a still when one
-exists, otherwise a keyframe from a cached MP4 already on disk, otherwise
-a placeholder tile. Keyframe extraction never starts Manim or TTS.
+Compose grids from existing slide PNGs. With render, paint missing stills
+and repaint when the lesson stamp is stale. Without render, read the PNGs
+already on disk. Never call TTS or mux video. Animated beats use a still
+when one exists, otherwise a keyframe from a cached MP4 already on disk,
+otherwise a placeholder tile. Keyframe extraction never starts Manim or TTS.
 """
 
 from __future__ import annotations
@@ -52,6 +53,7 @@ from slides import (
     capture_landscape_fit_warnings,
     frame_spec_for_lesson,
     lesson_stamp,
+    read_stamp,
     render_lesson_slides,
     stage_count,
     write_fit_warnings,
@@ -621,7 +623,15 @@ def _ensure_slides(
     render: bool,
     stage_cards: bool,
 ) -> list[str]:
+    """Reuse slide PNGs when they are present.
+
+    With ``render``, also require a matching lesson stamp and repaint when it
+    is missing or stale. Without ``render``, leave files on disk unchanged.
+    """
     warnings: list[str] = []
+    expected_stamp = ""
+    if render:
+        expected_stamp = lesson_stamp(lesson, theme, code, second, stage_cards)
     missing_paint = False
     for index, beat in enumerate(lesson.get("beats") or [], start=1):
         if str(beat.get("visual") or "") == "animated":
@@ -635,6 +645,8 @@ def _ensure_slides(
         if stage_cards and stage_count(beat) > 1 and not staged:
             missing_paint = True
             break
+    if render and read_stamp(slide_dir) != expected_stamp:
+        missing_paint = True
     if not missing_paint:
         return warnings
     if not render:
@@ -649,9 +661,8 @@ def _ensure_slides(
                 slide_style=lesson.get("slide_style"),
             )
         warnings.extend(fit_warnings)
-    stamp = lesson_stamp(lesson, theme, code, second, stage_cards)
-    write_stamp(slide_dir, stamp)
-    write_fit_warnings(slide_dir, stamp, warnings)
+    write_stamp(slide_dir, expected_stamp)
+    write_fit_warnings(slide_dir, expected_stamp, warnings)
     return warnings
 
 
@@ -923,7 +934,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--render",
         action="store_true",
-        help="Paint missing slide stills (slides only). Does not synthesize speech or mux video.",
+        help="Paint missing or stale slide stills (slides only). Does not synthesize speech or mux video.",
     )
     parser.add_argument(
         "--measure-fit",

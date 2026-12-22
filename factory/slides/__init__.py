@@ -94,6 +94,7 @@ from slides.stamps import (
     beat_stamp,
     layout_flags,
     lesson_stamp,
+    read_stamp,
     stamp_matches,
     write_stamp,
 )
@@ -466,6 +467,7 @@ __all__ = [
     "ratio_means",
     "ratio_sds",
     "read_fit_warnings",
+    "read_stamp",
     "render_balance_line",
     "render_beat",
     "render_big_number",

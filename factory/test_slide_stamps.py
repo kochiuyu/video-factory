@@ -76,6 +76,7 @@ def _lesson() -> dict:
         "title_en": "Stages",
         "title_zh": "阶段",
         "title_zh_hk": "階段",
+        "duration_target_s": 12,
         "beats": [_beat()],
     }
 
@@ -319,6 +320,7 @@ def _cache_lesson() -> dict:
         "title_en": "Cache",
         "title_zh": "缓存",
         "title_zh_hk": "快取",
+        "duration_target_s": 20,
         "beats": [
             {
                 "id": "open",

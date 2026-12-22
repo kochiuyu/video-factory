@@ -171,6 +171,7 @@ class BuildResults(unittest.TestCase):
         lesson = {
             "id": "STAT-M01-T01-SMOKE",
             "clock": "shared",
+            "duration_target_s": 2,
             "title_en": "Example",
             "title_zh": "\u793a\u4f8b",
             "title_zh_hk": "\u793a\u4f8b",

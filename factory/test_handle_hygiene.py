@@ -646,6 +646,7 @@ class BuildLogCleanupTests(unittest.TestCase):
             "title_en": "Mean",
             "title_zh": "均值",
             "title_zh_hk": "均值",
+            "duration_target_s": 8,
             "beats": [{
                 "id": "hook",
                 "visual": "title_card",

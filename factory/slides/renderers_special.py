@@ -328,7 +328,103 @@ def render_module_open(draw, beat, lesson, code, theme, second=None) -> None:
         top = yy + max(10, int(main_sz * 0.45))
 
 
+def _close_next_label(text: str) -> str:
+    return "" if not text else (f"{text}：" if any(is_cjk(c) for c in text) else f"{text}: ")
+
+
+def _close_next_layout(draw, beat, code, second) -> tuple[int, list, list, int, int]:
+    """Measure wrapped NEXT lines. Returns height, primary lines, secondary lines, sizes."""
+    nxt = field2(beat, "next", code, second)
+    if not nxt:
+        return 0, [], [], 0, 0
+    label = field2(beat, "next_label", code, second) or {"en": "NEXT", "zh": "下一讲", "zh_hk": "下一講"}.get(code, "NEXT")
+    lab_main, lab_sub = _split_pair(label)
+    main, sub = _split_pair(nxt)
+    max_w = int(W) - 144
+    floor = readable_floor("caption")
+    body = _close_next_label(lab_main) + main
+    nf = fit_font(draw, body, 32, max_w, False, floor, 5, role="caption")
+    nsz = int(getattr(nf, "size", 32) or 32)
+    lines = wrap(draw, body, nf, max_w, False) or [body]
+    line_h = int(nsz * max(1.12, _line_factor(main or body)))
+    height = line_h * max(1, len(lines))
+    sub_lines: list[str] = []
+    ssz = 0
+    if sub:
+        sub_body = _close_next_label(lab_sub) + sub
+        sf = fit_font(draw, sub_body, 28, max_w, False, floor, 5, role="caption")
+        ssz = int(getattr(sf, "size", 28) or 28)
+        sub_lines = wrap(draw, sub_body, sf, max_w, False) or [sub_body]
+        height += 10 + int(ssz * max(1.12, _line_factor(sub))) * max(1, len(sub_lines))
+    return height, lines, sub_lines, nsz, ssz
+
+
+def _paint_close_next_portrait(draw, beat, code, theme, second, top: int, safe: int) -> None:
+    """Wrapped NEXT line stacked above the portrait caption-safe floor."""
+    height, lines, sub_lines, nsz, ssz = _close_next_layout(draw, beat, code, second)
+    if not lines:
+        return
+    left = 72
+    yy = int(top) + 28
+    if yy + height > safe:
+        yy = max(int(top) + 12, safe - height)
+    line_h = int(nsz * max(1.12, _line_factor(lines[0])))
+    for ln in lines:
+        if yy + line_h > safe + 2:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("caption", "height", nsz)
+            break
+        draw_mixed(draw, (left, yy), ln, nsz, theme["muted"], False)
+        yy += line_h
+    if not sub_lines:
+        return
+    yy += 10
+    sub_h = int(ssz * max(1.12, _line_factor(sub_lines[0])))
+    for ln in sub_lines:
+        if yy + sub_h > safe + 2:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("caption", "height", ssz)
+            break
+        draw_mixed(draw, (left, yy), ln, ssz, theme["muted"], False)
+        yy += sub_h
+
+
+def _render_module_close_portrait(draw, beat, lesson, code, theme, second=None) -> None:
+    """Portrait close card: title, claim panel, then NEXT, all above caption-safe."""
+    title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
+    claim = field2(beat, "claim", code, second)
+    nxt = field2(beat, "next", code, second)
+    kicker = field2(beat, "kicker", code, second) or {"en": "CLOSE", "zh": "收束", "zh_hk": "收束"}.get(code, "CLOSE")
+    left = 72
+    draw_mixed(draw, (left, 88), kicker, SCALE["kicker"], theme["gold"], True)
+    primary, secondary = _split_pair(title)
+    top = _big_title_block(draw, primary, secondary, theme, 168)
+    safe = int(_content_bottom())
+    next_h = 0
+    if nxt:
+        next_h = _close_next_layout(draw, beat, code, second)[0] + 36
+    if claim:
+        claim_top = top + 36
+        claim_limit = safe - next_h
+        room = claim_limit - claim_top
+        claim_h = room if room >= 220 else max(160, room)
+        _panel(draw, (56, claim_top, int(W) - 56, claim_top + claim_h), theme["navy"], theme)
+        cf = fit_font(
+            draw, claim, 48, int(W) - 200, True, readable_floor("claim"), 8, claim_h - 48, role="claim",
+        )
+        _center(
+            draw, (88, claim_top + 24, int(W) - 88, claim_top + claim_h - 24),
+            claim, cf, theme["white"], role="claim",
+        )
+        top = claim_top + claim_h
+    if nxt:
+        _paint_close_next_portrait(draw, beat, code, theme, second, top, safe)
+
+
 def render_module_close(draw, beat, lesson, code, theme, second=None) -> None:
+    if frame_is_portrait():
+        _render_module_close_portrait(draw, beat, lesson, code, theme, second)
+        return
     title = field2(beat, "title", code, second) or field2(lesson, "title", code, second)
     claim = field2(beat, "claim", code, second)
     nxt = field2(beat, "next", code, second)
@@ -441,7 +537,22 @@ def _whatis_split(text: str) -> tuple[str, str]:
     return primary, secondary
 
 
-def _fit_whatis_lines(draw, text: str, max_w: int, cap: int, floor: int, max_lines: int, bold: bool, *, role=None):
+def _whatis_line_step(size: int, text: str) -> int:
+    return int(size * max(1.12, _line_factor(text)))
+
+
+def _whatis_block_h(lines, size: int) -> int:
+    return sum(_whatis_line_step(size, ln) for ln in (lines or []))
+
+
+def _whatis_frame() -> tuple[int, int, int]:
+    """Left inset, wrap width, and caption-safe teaching floor."""
+    if frame_is_portrait():
+        return 72, int(W) - 144, int(_content_bottom()) - 24
+    return 96, int(W) - 192, int(_content_bottom())
+
+
+def _fit_whatis_lines(draw, text: str, max_w: int, cap: int, floor: int, max_lines: int, bold: bool, *, role=None, max_h=None):
     """Largest size at or under cap. Does not shrink to reserve a second language."""
     from slides.fit import _record_landscape_fit, _record_layout_overflow
 
@@ -452,18 +563,22 @@ def _fit_whatis_lines(draw, text: str, max_w: int, cap: int, floor: int, max_lin
     while size >= floor:
         lines = _whatis_wrap(draw, text, size, max_w, bold) or [text]
         widest = max((_whatis_length(draw, ln, size, bold) for ln in lines), default=0)
-        if len(lines) <= max_lines and widest <= max_w:
+        tall = _whatis_block_h(lines, size)
+        if len(lines) <= max_lines and widest <= max_w and (max_h is None or tall <= max_h):
             _record_landscape_fit(role, size)
             return size, lines
         size -= 2
     lines = _whatis_wrap(draw, text, floor, max_w, bold) or [text]
     widest = max((_whatis_length(draw, ln, floor, bold) for ln in lines), default=0)
+    tall = _whatis_block_h(lines, floor)
     _record_landscape_fit(role, floor)
     reasons = []
     if widest > max_w:
         reasons.append("width")
     if len(lines) > max_lines:
         reasons.append("lines")
+    if max_h is not None and tall > max_h:
+        reasons.append("height")
     if reasons:
         _record_layout_overflow(role, "+".join(reasons), floor)
     return floor, lines
@@ -674,21 +789,51 @@ def _paint_whatis_label(draw, label: str, theme, x: int, y: int) -> int:
     return y + 28
 
 
-def _paint_whatis_prose(draw, text: str, x, y, max_w, theme, cap, floor, max_lines, bold=True) -> int:
+def _paint_whatis_prose(draw, text: str, x, y, max_w, theme, cap, floor, max_lines, bold=True, max_h=None) -> int:
     """Navy prose. A second language, when present, sits under the primary at a smaller size."""
     primary, secondary = _whatis_split(text)
-    size, lines = _fit_whatis_lines(draw, primary, max_w, cap, floor, max_lines, bold, role="body")
+    primary_h = max_h
+    if max_h is not None and secondary:
+        primary_h = max(48, int(max_h * 0.62))
+    size, lines = _fit_whatis_lines(
+        draw, primary, max_w, cap, floor, max_lines, bold, role="body", max_h=primary_h,
+    )
     y = _paint_whatis_lines(draw, lines, x, y, size, theme["navy"], bold)
     if secondary:
         y += max(16, int(size * 0.28))
         sub = max(32, int(size * 0.62))
-        sub_size, sub_lines = _fit_whatis_lines(draw, secondary, max_w, sub, 28, max_lines + 1, False, role="caption")
+        sub_floor = readable_floor("caption") if frame_is_portrait() else 28
+        sub_h = None if max_h is None else max(40, int(max_h) - _whatis_block_h(lines, size) - 16)
+        sub_size, sub_lines = _fit_whatis_lines(
+            draw, secondary, max_w, sub, sub_floor, max_lines + 1, False, role="caption", max_h=sub_h,
+        )
         y = _paint_whatis_lines(draw, sub_lines, x, y, sub_size, theme["navy"], False)
+    if max_h is not None and frame_is_portrait():
+        safe = int(_content_bottom()) - 24
+        if y > safe:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("body", "height", size)
     return y
+
+
+def _portrait_whatis_lines(avail: int, floor: int, minimum: int) -> int:
+    step = max(1, _whatis_line_step(floor, "Ag"))
+    return max(int(minimum), int(avail) // step)
 
 
 def _render_whatis_statement(draw, theme, role: str, text: str, cap: int, floor: int, max_lines: int) -> None:
     _whatis_clear_field(draw, theme)
+    if frame_is_portrait():
+        x, max_w, safe = _whatis_frame()
+        y = _paint_whatis_label(draw, role, theme, x, 96)
+        avail = max(80, safe - (y + 8))
+        port_floor = max(readable_floor("body"), min(int(floor), 44))
+        port_cap = min(int(cap), 64)
+        lines = _portrait_whatis_lines(avail, port_floor, max_lines)
+        _paint_whatis_prose(
+            draw, text, x, y + 8, max_w, theme, port_cap, port_floor, lines, bold=True, max_h=avail,
+        )
+        return
     x = 96
     max_w = W - 192
     y = _paint_whatis_label(draw, role, theme, x, 80)
@@ -702,45 +847,91 @@ def _render_whatis_contrast(draw, beat, code, theme, second, stage=None) -> None
     still paints both lines, so an unstaged lesson does not change.
     """
     _whatis_clear_field(draw, theme)
-    x = 96
-    max_w = W - 192
-    cap, floor = 58, 48
+    portrait = frame_is_portrait()
+    if portrait:
+        x, max_w, safe = _whatis_frame()
+        cap, floor = 52, max(readable_floor("body"), 40)
+        y = 72
+        gap = 36
+    else:
+        x = 96
+        max_w = W - 192
+        cap, floor = 58, 48
+        y = 56
+        gap = 28
+        safe = 0
     show_what, show_not = _whatis_contrast_visible(beat, stage)
-    y = 56
     blocks = []
     if show_what:
         blocks.append((0, "what"))
     if show_not:
         blocks.append((1, "not"))
-    for which, stem in blocks:
+    for index, (which, stem) in enumerate(blocks):
         y = _paint_whatis_label(draw, _contrast_head(code, second, which), theme, x, y)
+        max_h = None
+        max_lines = 4
+        if portrait:
+            remain = max(1, len(blocks) - index)
+            avail = max(80, (safe - y - 4 - gap * (remain - 1)) // remain)
+            max_h = avail
+            max_lines = _portrait_whatis_lines(avail, floor, 4)
         y = _paint_whatis_prose(
-            draw, field2(beat, stem, code, second), x, y + 4, max_w, theme, cap, floor, 4, bold=True,
+            draw, field2(beat, stem, code, second), x, y + 4, max_w, theme, cap, floor, max_lines, bold=True, max_h=max_h,
         )
-        y += 28
+        y += gap
+
+
+def _whatis_stamp_block(draw, stamp: str, max_w: int) -> int:
+    primary, secondary = _whatis_split(stamp)
+    size, lines = _fit_whatis_lines(draw, primary, max_w, 36, 28, 2 if not frame_is_portrait() else 3, False, role="caption")
+    block = int(size * 1.2) * max(1, len(lines))
+    if secondary:
+        block += int(size * 0.7) * 2
+    return block
 
 
 def _render_whatis_example(draw, beat, code, theme, second) -> None:
     """Large example sentence. The classroom stamp is a short line, not a filled bar."""
     _whatis_clear_field(draw, theme)
-    x = 96
-    max_w = W - 192
+    portrait = frame_is_portrait()
+    if portrait:
+        x, max_w, safe = _whatis_frame()
+        label_y = 96
+        cap, floor, max_lines = 60, max(readable_floor("body"), 40), 8
+    else:
+        x = 96
+        max_w = W - 192
+        label_y = 80
+        cap, floor, max_lines = 68, 56, 4
+        safe = int(_content_bottom())
     role = _whatis_role(beat, "whatis_example", code, second)
-    y = _paint_whatis_label(draw, role, theme, x, 80)
-    _paint_whatis_prose(
-        draw, field2(beat, "body", code, second), x, y + 8, max_w, theme, 68, 56, 4, bold=True,
-    )
+    y = _paint_whatis_label(draw, role, theme, x, label_y)
     stamp = field2(beat, "stamp", code, second)
+    max_h = None
+    if portrait:
+        stamp_reserve = 0
+        if stamp:
+            stamp_reserve = _whatis_stamp_block(draw, stamp, max_w) + 56
+        max_h = max(80, safe - stamp_reserve - (y + 8))
+        max_lines = _portrait_whatis_lines(max_h, floor, 4)
+    _paint_whatis_prose(
+        draw, field2(beat, "body", code, second), x, y + 8, max_w, theme, cap, floor, max_lines, bold=True, max_h=max_h,
+    )
     if not stamp:
         return
     primary, secondary = _whatis_split(stamp)
-    size, lines = _fit_whatis_lines(draw, primary, max_w, 36, 28, 2, False, role="caption")
+    stamp_floor = readable_floor("caption") if portrait else 28
+    stamp_lines = 3 if portrait else 2
+    size, lines = _fit_whatis_lines(draw, primary, max_w, 36, stamp_floor, stamp_lines, False, role="caption")
     block = int(size * 1.2) * max(1, len(lines))
     if secondary:
         block += int(size * 0.7) * 2
-    y = _content_bottom() - 28 - block
+    y = (safe if portrait else _content_bottom()) - (24 if portrait else 28) - block
     draw.rectangle([x, y - 18, x + 84, y - 12], fill=theme["gold"])
-    _paint_whatis_prose(draw, stamp, x, y, max_w, theme, 36, 28, 2, bold=False)
+    _paint_whatis_prose(
+        draw, stamp, x, y, max_w, theme, 36, stamp_floor, stamp_lines, bold=False,
+        max_h=(block + 8) if portrait else None,
+    )
 
 
 def _gold_rule_bottom(draw, theme) -> int:
@@ -759,7 +950,13 @@ def _gold_rule_bottom(draw, theme) -> int:
 
 def _paint_centered_whatis(draw, text: str, theme, y: int, size: int) -> int:
     lh = int(size * max(1.12, _line_factor(text)))
-    for ln in _whatis_wrap(draw, text, size, W - 240, True) or [text]:
+    max_w = int(W) - (160 if frame_is_portrait() else 240)
+    safe = int(_content_bottom()) - 24 if frame_is_portrait() else None
+    for ln in _whatis_wrap(draw, text, size, max_w, True) or [text]:
+        if safe is not None and y + lh > safe:
+            from slides.fit import _record_layout_overflow
+            _record_layout_overflow("hook", "height", size)
+            break
         tw = _whatis_length(draw, ln, size, True)
         _draw_whatis_text(draw, ((W - tw) / 2, y), ln, size, theme["navy"], True)
         y += lh
@@ -776,10 +973,17 @@ def _render_whatis_title(draw, beat, lesson, code, theme, second) -> None:
         render_title_card(draw, beat, lesson, code, theme, second=None)
         other = field_native(beat, "title", second) or field_native(lesson, "title", second)
         if other:
-            _paint_centered_whatis(draw, other, theme, _gold_rule_bottom(draw, theme) + 36, 64)
+            sub = 56 if frame_is_portrait() else 64
+            _paint_centered_whatis(draw, other, theme, _gold_rule_bottom(draw, theme) + 36, sub)
         return
-    max_w = W - 200
-    size, lines = _fit_whatis_lines(draw, title, max_w, SCALE["hook"], 88, 3, True, role="hook")
+    portrait = frame_is_portrait()
+    max_w = int(W) - (160 if portrait else 200)
+    hook_floor = readable_floor("hook") if portrait else 88
+    max_lines = 4 if portrait else 3
+    max_h = (int(_content_bottom()) - 220) if portrait else None
+    size, lines = _fit_whatis_lines(
+        draw, title, max_w, SCALE["hook"], hook_floor, max_lines, True, role="hook", max_h=max_h,
+    )
     top = _title_card_top(int(size * 1.08) * max(1, len(lines)) + 36)
     for ln in lines:
         tw = _whatis_length(draw, ln, size, True)
@@ -790,7 +994,8 @@ def _render_whatis_title(draw, beat, lesson, code, theme, second) -> None:
         return
     other = field_native(beat, "title", second) or field_native(lesson, "title", second)
     if other:
-        _paint_centered_whatis(draw, other, theme, top + 26 + 36, 64)
+        sub = 56 if portrait else 64
+        _paint_centered_whatis(draw, other, theme, top + 26 + 36, sub)
 
 
 def render_whatis(draw, beat, lesson, visual, code, theme, second, index, n, stage=None) -> None:

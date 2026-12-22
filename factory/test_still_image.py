@@ -224,7 +224,11 @@ class StillImageValidation(unittest.TestCase):
             self.assertFalse(any("not found" in err for err in errors), errors)
 
             cut_jpg = folder / "cut.jpg"
-            Image.new("RGB", (12, 12), BLUE).save(cut_jpg, "JPEG")
+            shot = Image.new("RGB", (12, 12), BLUE)
+            try:
+                shot.save(cut_jpg, "JPEG")
+            finally:
+                shot.close()
             cut_jpg.write_bytes(cut_jpg.read_bytes()[:-10])
             jpg_lesson = _lesson(
                 [_beat(image="cut.jpg")],
@@ -236,7 +240,11 @@ class StillImageValidation(unittest.TestCase):
             self.assertFalse(any("not found" in err for err in errors), errors)
 
             intact = folder / "intact.jpg"
-            Image.new("RGB", (12, 12), BLUE).save(intact, "JPEG")
+            shot = Image.new("RGB", (12, 12), BLUE)
+            try:
+                shot.save(intact, "JPEG")
+            finally:
+                shot.close()
             intact_lesson = _lesson(
                 [_beat(image="intact.jpg")],
                 _yaml=str(yaml_path),

@@ -1,4 +1,4 @@
-"""Staged beat stamps follow theme pixels and slide_style.
+"""Slide stamps follow theme pixels and slide_style.
 
 The default cuhk-navy digest stays the historical payload so cached lessons
 are not repainted when nothing visual changed.
@@ -7,13 +7,33 @@ are not repainted when nothing visual changed.
 from __future__ import annotations
 
 import os
+import shutil
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+import yaml
+
+from build import build
 from cache import digest_obj
-from slides import LAYOUT_VERSION, beat_stamp, layout_flags, stage_plan, write_stage_slides
+from slides import (
+    LAYOUT_VERSION,
+    beat_stamp,
+    layout_flags,
+    lesson_stamp,
+    stage_plan,
+    stamp_matches,
+    write_stage_slides,
+)
 from theme import DEFAULTS, load_theme, resolve
+from validate import load_lesson
+
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
+FIXTURE_STAMP = "b3001b527aa6d8d5f62f"
 
 
 def _beat() -> dict:
@@ -42,6 +62,36 @@ def _lesson() -> dict:
     }
 
 
+def _legacy_lesson_digest(lesson, theme, code, second, stage_cards) -> str:
+    """Digest lesson_stamp produced before theme pixels joined the payload."""
+    theme_id = (theme or {}).get("id") if isinstance(theme, dict) else theme
+    payload = {
+        "v": LAYOUT_VERSION,
+        "id": lesson.get("id"),
+        "code": code,
+        "second": second,
+        "stage": bool(stage_cards),
+        "theme": theme_id,
+        "flags": layout_flags(theme),
+        "beats": digest_obj(lesson.get("beats") or []),
+    }
+    fmt = str(lesson.get("format") or "").strip()
+    if fmt and fmt not in {"16:9", "landscape"}:
+        payload["format"] = fmt
+    style = str(lesson.get("slide_style") or "").strip().lower()
+    if style:
+        payload["slide_style"] = style
+    source_keys = ("source", "source_en", "source_zh", "source_zh_cn", "source_zh_hk")
+    source_payload = {
+        key: str(lesson.get(key)).strip()
+        for key in source_keys
+        if str(lesson.get(key) or "").strip()
+    }
+    if source_payload:
+        payload["source"] = source_payload
+    return digest_obj(payload)
+
+
 def _legacy_beat_digest(beat, code, second, theme, stage, fmt=None) -> str:
     """Digest beat_stamp produced before theme pixels and slide_style."""
     payload = {
@@ -56,6 +106,130 @@ def _legacy_beat_digest(beat, code, second, theme, stage, fmt=None) -> str:
     if text and text not in {"16:9", "landscape"}:
         payload["format"] = text
     return digest_obj(payload)
+
+
+def _copy_themes(dest: Path) -> Path:
+    shutil.copytree(ROOT / "themes", dest)
+    return dest
+
+
+def _tint_theme_yaml(path: Path, *, key: str, value: str) -> None:
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    data[key] = value
+    path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+
+
+def _png_bytes(slide_dir: Path) -> dict[str, bytes]:
+    return {path.name: path.read_bytes() for path in sorted(slide_dir.glob("*.png"))}
+
+
+class LessonStampLegacyDigest(unittest.TestCase):
+    def test_default_cuhk_navy_matches_frozen_legacy_digest(self):
+        os.environ.pop("VF_LEGACY_REVEAL", None)
+        os.environ.pop("VF_TYPOGRAPHY", None)
+        lesson = load_lesson(FIXTURE)
+        loaded = load_theme("cuhk-navy")
+        themes = (
+            None,
+            {},
+            "cuhk-navy",
+            loaded,
+            resolve(None),
+            resolve(dict(DEFAULTS)),
+            {
+                "id": "renamed-but-same-pixels",
+                "label": "same paint",
+                "bg": "#F7F4EE",
+                "ink": "#141C28",
+                "muted": "#5A6473",
+                "white": "#FFFFFF",
+                "navy": "#0B1F3A",
+                "gold": "#C4A35A",
+                "emerald": "#1F6F5B",
+                "wash": "#ECE4D2",
+                "wash2": "#E8E0CE",
+                "blobs": True,
+                "corner": "yes",
+            },
+        )
+        self.assertEqual(lesson_stamp(lesson, loaded, "en", None, True), FIXTURE_STAMP)
+        self.assertEqual(lesson_stamp(lesson, "cuhk-navy", "en", None, True), FIXTURE_STAMP)
+        self.assertEqual(lesson_stamp(lesson, resolve(None), "en", None, True), FIXTURE_STAMP)
+        for theme in themes:
+            with self.subTest(theme=type(theme).__name__):
+                got = lesson_stamp(lesson, theme, "en", None, True)
+                self.assertEqual(got, _legacy_lesson_digest(lesson, theme, "en", None, True))
+
+    def test_same_id_theme_with_modified_hex_changes_lesson_stamp(self):
+        lesson = _lesson()
+        theme = load_theme("cuhk-navy")
+        base = lesson_stamp(lesson, theme, "en", None, True)
+        self.assertEqual(base, _legacy_lesson_digest(lesson, theme, "en", None, True))
+        tinted_navy = dict(theme)
+        tinted_navy["navy"] = "#112233"
+        tinted_gold = dict(theme)
+        tinted_gold["gold"] = "#AABBCC"
+        self.assertEqual(tinted_navy["id"], "cuhk-navy")
+        self.assertEqual(tinted_gold["id"], "cuhk-navy")
+        self.assertNotEqual(lesson_stamp(lesson, tinted_navy, "en", None, True), base)
+        self.assertNotEqual(lesson_stamp(lesson, tinted_gold, "en", None, True), base)
+        self.assertNotEqual(
+            lesson_stamp(lesson, tinted_navy, "en", None, True),
+            lesson_stamp(lesson, tinted_gold, "en", None, True),
+        )
+
+
+class LessonStampBuildRepaint(unittest.TestCase):
+    def test_slides_only_repaints_when_same_id_theme_colour_changes(self):
+        lesson = _lesson()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            themes = _copy_themes(root / "themes")
+            source = root / f"{lesson['id']}.yaml"
+            source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            out = root / "out"
+            previous = sys.stdout, sys.stderr
+            try:
+                with mock.patch("theme.THEMES", themes):
+                    build(
+                        source, out, "en",
+                        tts=False, slides_only=True, wanted_cells=["en"],
+                        theme_name="cuhk-navy", progress_bar=False,
+                        stage_cards=True, write_pdfs=False,
+                    )
+                    slide_dir = out / "lessons" / lesson["id"] / "slides" / "en"
+                    theme = load_theme("cuhk-navy")
+                    stamp = lesson_stamp(lesson, theme, "en", None, True)
+                    self.assertTrue(stamp_matches(slide_dir, stamp))
+                    before = _png_bytes(slide_dir)
+                    self.assertTrue(before)
+
+                    build(
+                        source, out, "en",
+                        tts=False, slides_only=True, wanted_cells=["en"],
+                        theme_name="cuhk-navy", progress_bar=False,
+                        stage_cards=True, write_pdfs=False,
+                    )
+                    self.assertTrue(stamp_matches(slide_dir, stamp))
+                    self.assertEqual(_png_bytes(slide_dir), before)
+
+                    _tint_theme_yaml(themes / "cuhk-navy.yaml", key="gold", value="#1A2B3C")
+                    tinted = load_theme("cuhk-navy")
+                    self.assertEqual(tinted["id"], "cuhk-navy")
+                    tinted_stamp = lesson_stamp(lesson, tinted, "en", None, True)
+                    self.assertNotEqual(tinted_stamp, stamp)
+                    self.assertFalse(stamp_matches(slide_dir, tinted_stamp))
+
+                    build(
+                        source, out, "en",
+                        tts=False, slides_only=True, wanted_cells=["en"],
+                        theme_name="cuhk-navy", progress_bar=False,
+                        stage_cards=True, write_pdfs=False,
+                    )
+                    self.assertTrue(stamp_matches(slide_dir, tinted_stamp))
+                    self.assertNotEqual(_png_bytes(slide_dir), before)
+            finally:
+                sys.stdout, sys.stderr = previous
 
 
 class BeatStampLegacyDigest(unittest.TestCase):

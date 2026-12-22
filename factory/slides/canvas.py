@@ -134,6 +134,31 @@ def draw_footer(draw, title: str, index: int, n: int, theme: dict) -> None:
         x += 2 * r + gap
 
 
+def _title_fits_lines(draw, text, cap, max_w, bold, role, max_lines) -> bool:
+    """True when some size at or above the floor wraps within max_lines."""
+    floor = readable_floor(role)
+    size = max(12, int(cap))
+    while size >= floor:
+        font = font_for(text, size, bold=bold)
+        lines = wrap(draw, text, font, max_w, bold=bold) or [sanitize(text)]
+        widest = max((mixed_length(draw, ln, size, bold) for ln in lines), default=0)
+        if widest <= max_w and len(lines) <= max_lines:
+            return True
+        size -= 2
+    return False
+
+
+def _title_max_lines(draw=None, text="", cap=0, max_w=0, bold=True, role="title") -> int:
+    """Portrait titles prefer 3 lines and may use 4. Landscape titles stay at 2."""
+    if not frame_is_portrait():
+        return 2
+    if draw is None or not text:
+        return 3
+    if _title_fits_lines(draw, text, cap, max_w, bold, role, 3):
+        return 3
+    return 4
+
+
 def _fit_title_lines(draw, text, cap, max_w, bold, role, max_lines=2):
     """Fit a title at or above its floor. Wrap before shrinking under the floor."""
     floor = readable_floor(role)
@@ -146,33 +171,57 @@ def _fit_title_lines(draw, text, cap, max_w, bold, role, max_lines=2):
     return size, lines
 
 
+def _title_band_metrics(block: int, bar_gap: int, secondary: bool, portrait: bool, line_count: int) -> tuple[int, int, int]:
+    """Return (band_h, text_top_pad, below_gap) so wrapped titles clear the gold bar.
+
+    Landscape keeps the historical 132 / 168 minima and the 20px teaching gap.
+    Portrait grows with the painted block; a third or fourth title line also
+    gets extra clearance above the gold underline and below the band.
+    """
+    pad = 20 if secondary else 24
+    min_h = 168 if secondary else 132
+    band_h = max(min_h, pad + block + bar_gap)
+    below = 20
+    if portrait and line_count >= 3:
+        # Keep the last title line off the gold bar and the teaching card.
+        band_h = max(band_h, pad + block + bar_gap + 8)
+        below = 28
+    text_top = max(16, (band_h - bar_gap - block) // 2)
+    return band_h, text_top, below
+
+
 def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
     max_w = W - 200
     primary, secondary = _split_pair(title)
     bar_gap = 22
+    portrait = frame_is_portrait()
     if not secondary:
-        if frame_is_portrait():
+        if portrait:
             cap = SCALE["title"]
         else:
             cap = 84 if any(is_cjk(ch) for ch in primary) else SCALE["title"]
-        size, lines = _fit_title_lines(draw, primary, cap, max_w, True, "title", 2)
+        max_lines = _title_max_lines(draw, primary, cap, max_w, True, "title")
+        size, lines = _fit_title_lines(draw, primary, cap, max_w, True, "title", max_lines)
         line_h = int(size * _line_factor(primary))
         block = line_h * max(1, len(lines))
-        band_h = max(132, 24 + block + bar_gap)
-        sub_lines, sub_size = [], 0
+        band_h, text_top, below = _title_band_metrics(block, bar_gap, False, portrait, len(lines))
+        sub_lines, sub_size, sub_h = [], 0, 0
     else:
         main, sub = DUAL["title"]
-        size, lines = _fit_title_lines(draw, primary, main, max_w, True, "title", 2)
+        max_lines = _title_max_lines(draw, primary, main, max_w, True, "title")
+        size, lines = _fit_title_lines(draw, primary, main, max_w, True, "title", max_lines)
         sub_cap = max(readable_floor("title_sub"), min(sub, int(size * 0.48)))
         sub_size, sub_lines = _fit_title_lines(draw, secondary, sub_cap, max_w, False, "title_sub", 2)
         line_h = int(size * _line_factor(primary))
         sub_h = int(sub_size * _line_factor(secondary))
         block = line_h * max(1, len(lines)) + 8 + sub_h * max(1, len(sub_lines))
-        band_h = max(168, 20 + block + bar_gap)
+        band_h, text_top, below = _title_band_metrics(
+            block, bar_gap, True, portrait, len(lines),
+        )
     draw.rectangle([0, y, W, y + band_h], fill=theme["navy"])
     draw.rectangle([0, y, 14, y + band_h], fill=theme["gold"])
     draw.rectangle([64, y + band_h - 14, 280, y + band_h - 8], fill=theme["gold"])
-    yy = y + max(16, (band_h - bar_gap - block) // 2)
+    yy = y + text_top
     layout = fitted_pair_layout(
         lines,
         sub_lines,
@@ -196,7 +245,7 @@ def draw_title(draw, title: str, theme: dict, y: int = 112) -> int:
         align="left",
         valign="top",
     )
-    return y + band_h + 20
+    return y + band_h + below
 
 
 def _tag(draw, x, y, text, theme) -> None:

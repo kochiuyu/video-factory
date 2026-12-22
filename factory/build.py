@@ -90,7 +90,7 @@ from slides import (  # noqa: E402
     list_slide_pngs,
     render_lesson_slides,
     stage_plan,
-    stamp_matches,
+    stamp_cache_reusable,
     stills_for_beat,
     write_fit_warnings,
     write_stamp,
@@ -927,7 +927,9 @@ def _assemble_logged(
         stamp = lesson_stamp(lesson, theme, code, second, stage_cards)
         fold_t0 = time.perf_counter()
         with capture_landscape_fit_warnings() as fit_warnings:
-            if stamp_matches(slide_dir, stamp):
+            if stamp_cache_reusable(
+                slide_dir, stamp, lesson, stage_cards=stage_cards, durations=preview_holds,
+            ):
                 slide_sets[(code, second)] = list_slide_pngs(slide_dir)
                 fit_warnings.extend(cached_or_measure_fit_warnings(
                     slide_dir, stamp, lesson, theme, code, second,

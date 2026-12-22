@@ -173,6 +173,70 @@ def stamp_matches(folder: Path, stamp: str) -> bool:
     return mark.is_file() and mark.read_text(encoding="utf-8").strip() == stamp
 
 
+def expected_cached_slides(
+    folder: Path,
+    lesson,
+    *,
+    stage_cards: bool,
+    durations=None,
+) -> list[Path]:
+    """Base stills, plus planned staged ``_sN.png`` files when staging is on.
+
+    Animated beats paint no slide PNG. Staged names follow the same
+    ``force=True`` plan the build path writes.
+    """
+    from slides.staging import stage_plan
+
+    folder = Path(folder)
+    beats = (lesson or {}).get("beats") or []
+    expected: list[Path] = []
+    for index, beat in enumerate(beats, start=1):
+        if str((beat or {}).get("visual") or "") == "animated":
+            continue
+        bid = (beat or {}).get("id") or index
+        expected.append(folder / f"{index:02d}_{bid}.png")
+        if not stage_cards:
+            continue
+        if durations is not None and index - 1 < len(durations):
+            dur = float(durations[index - 1])
+        else:
+            dur = float((beat or {}).get("seconds") or 12)
+        plan = stage_plan(beat, dur, force=True)
+        if plan == [0]:
+            continue
+        for stage in plan:
+            expected.append(folder / f"{index:02d}_{bid}_s{stage}.png")
+    return expected
+
+
+def cached_slides_complete(
+    folder: Path,
+    lesson,
+    *,
+    stage_cards: bool,
+    durations=None,
+) -> bool:
+    """True when every expected base and staged PNG for this lesson is on disk."""
+    expected = expected_cached_slides(
+        folder, lesson, stage_cards=stage_cards, durations=durations,
+    )
+    return all(path.is_file() for path in expected)
+
+
+def stamp_cache_reusable(
+    folder: Path,
+    stamp: str,
+    lesson,
+    *,
+    stage_cards: bool,
+    durations=None,
+) -> bool:
+    """Reuse a stamped slide folder only when the stamp and every expected PNG match."""
+    return stamp_matches(folder, stamp) and cached_slides_complete(
+        folder, lesson, stage_cards=stage_cards, durations=durations,
+    )
+
+
 def write_stamp(folder: Path, stamp: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / ".stamp").write_text(stamp + "\n", encoding="utf-8")

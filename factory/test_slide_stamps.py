@@ -16,6 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 import yaml
+from PIL import Image
 
 from build import build
 from cache import digest_obj
@@ -24,7 +25,9 @@ from slides import (
     beat_stamp,
     layout_flags,
     lesson_stamp,
+    list_slide_pngs,
     stage_plan,
+    stamp_cache_reusable,
     stamp_matches,
     write_stage_slides,
 )
@@ -260,6 +263,168 @@ class LessonStampBuildRepaint(unittest.TestCase):
                     self.assertNotEqual(_png_bytes(slide_dir), before)
             finally:
                 sys.stdout, sys.stderr = previous
+
+
+def _cache_lesson() -> dict:
+    return {
+        "id": "STAMP-CACHE",
+        "title_en": "Cache",
+        "title_zh": "缓存",
+        "beats": [
+            {
+                "id": "open",
+                "visual": "title_card",
+                "seconds": 8,
+                "kicker_en": "STAT",
+                "title_en": "What the mean keeps",
+                "title_zh": "平均数留下什么",
+                "en": "The mean is a balance point.",
+                "zh": "平均数是平衡点。",
+            },
+            {
+                "id": "why",
+                "visual": "two_column",
+                "seconds": 12,
+                "kicker_en": "COMPARE",
+                "title_en": "Two views",
+                "title_zh": "两种看法",
+                "left_en": "The mean uses every value.",
+                "left_zh": "均值用到每一个数。",
+                "right_en": "The median ignores the gap.",
+                "right_zh": "中位数不管差距。",
+                "en": "Mean versus median.",
+                "zh": "均值对中位数。",
+            },
+        ],
+    }
+
+
+def _unlink_png(path: Path) -> None:
+    """Drop a cached still. Callers must close any PIL handle first."""
+    path.unlink()
+
+
+def _base_png_count(lesson: dict) -> int:
+    return sum(
+        1
+        for beat in lesson.get("beats") or []
+        if str((beat or {}).get("visual") or "") != "animated"
+    )
+
+
+def _last_build_log(log: str) -> str:
+    marker = "===== "
+    if marker not in log:
+        return log
+    return log.rsplit(marker, 1)[-1]
+
+
+def _slides_only_count(log: str) -> int:
+    found = None
+    for line in _last_build_log(log).splitlines():
+        if line.startswith("slides-only: wrote "):
+            found = int(line.split()[2])
+    if found is None:
+        raise AssertionError(f"slides-only count missing from log:\n{log}")
+    return found
+
+
+def _assert_png(path: Path) -> None:
+    with Image.open(path) as image:
+        image.load()
+        if image.size[0] < 1 or image.size[1] < 1:
+            raise AssertionError(f"empty PNG: {path}")
+
+
+class SlideCacheCompleteness(unittest.TestCase):
+    def _build(self, source: Path, out: Path) -> str:
+        previous = sys.stdout, sys.stderr
+        try:
+            build(
+                source, out, "en",
+                tts=False, slides_only=True, wanted_cells=["en"],
+                theme_name="cuhk-navy", progress_bar=False,
+                stage_cards=True, write_pdfs=False,
+            )
+        finally:
+            sys.stdout, sys.stderr = previous
+        log_path = out / "lessons" / "STAMP-CACHE" / "build.log"
+        return log_path.read_text(encoding="utf-8")
+
+    def _prepare(self, root: Path) -> tuple[dict, Path, Path, Path]:
+        lesson = _cache_lesson()
+        source = root / f"{lesson['id']}.yaml"
+        source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+        out = root / "out"
+        self._build(source, out)
+        slide_dir = out / "lessons" / lesson["id"] / "slides" / "en"
+        return lesson, source, out, slide_dir
+
+    def test_stamp_text_alone_does_not_reuse_a_missing_base_png(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lesson, _source, _out, slide_dir = self._prepare(Path(tmp))
+            theme = load_theme("cuhk-navy")
+            stamp = lesson_stamp(lesson, theme, "en", None, True)
+            holds = [float(beat.get("seconds") or 12) for beat in lesson["beats"]]
+            missing = slide_dir / "02_why.png"
+            self.assertTrue(missing.is_file())
+            _unlink_png(missing)
+            self.assertTrue(stamp_matches(slide_dir, stamp))
+            self.assertFalse(stamp_cache_reusable(
+                slide_dir, stamp, lesson, stage_cards=True, durations=holds,
+            ))
+            self.assertEqual(len(list_slide_pngs(slide_dir)), _base_png_count(lesson) - 1)
+
+    def test_slides_only_repaints_a_deleted_base_png(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lesson, source, out, slide_dir = self._prepare(Path(tmp))
+            missing = slide_dir / "02_why.png"
+            self.assertTrue(missing.is_file())
+            _unlink_png(missing)
+            log = self._build(source, out)
+            self.assertTrue(missing.is_file())
+            _assert_png(missing)
+            self.assertEqual(len(list_slide_pngs(slide_dir)), _base_png_count(lesson))
+            self.assertEqual(_slides_only_count(log), _base_png_count(lesson))
+            self.assertNotIn("progress: slides 1/1 en reuse", _last_build_log(log))
+            self.assertIn("slides: paint", _last_build_log(log))
+
+    def test_slides_only_repaints_a_deleted_staged_png(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lesson, source, out, slide_dir = self._prepare(Path(tmp))
+            beat = lesson["beats"][1]
+            self.assertEqual(stage_plan(beat, 12.0, force=True), [1, 2, 3])
+            missing = slide_dir / "02_why_s2.png"
+            self.assertTrue(missing.is_file())
+            _unlink_png(missing)
+            log = self._build(source, out)
+            self.assertTrue(missing.is_file())
+            _assert_png(missing)
+            self.assertEqual(len(list_slide_pngs(slide_dir)), _base_png_count(lesson))
+            self.assertEqual(_slides_only_count(log), _base_png_count(lesson))
+            self.assertNotIn("progress: slides 1/1 en reuse", _last_build_log(log))
+            self.assertIn("slides: paint", _last_build_log(log))
+
+    def test_intact_cache_reuse_keeps_png_mtimes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lesson, source, out, slide_dir = self._prepare(Path(tmp))
+            theme = load_theme("cuhk-navy")
+            stamp = lesson_stamp(lesson, theme, "en", None, True)
+            holds = [float(beat.get("seconds") or 12) for beat in lesson["beats"]]
+            self.assertTrue(stamp_cache_reusable(
+                slide_dir, stamp, lesson, stage_cards=True, durations=holds,
+            ))
+            pngs = sorted(slide_dir.glob("*.png"))
+            self.assertTrue(pngs)
+            frozen = 1_700_000_000
+            for path in pngs:
+                os.utime(path, (frozen, frozen))
+            log = self._build(source, out)
+            self.assertIn("progress: slides 1/1 en reuse", _last_build_log(log))
+            self.assertEqual(_slides_only_count(log), _base_png_count(lesson))
+            for path in pngs:
+                self.assertEqual(int(path.stat().st_mtime), frozen, path.name)
+            self.assertEqual(lesson_stamp(lesson, theme, "en", None, True), stamp)
 
 
 class BeatStampLegacyDigest(unittest.TestCase):

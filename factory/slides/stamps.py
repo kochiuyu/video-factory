@@ -30,6 +30,7 @@ _FONT_RESOLVE_LOCK = threading.Lock()
 _THEME_COLOURS = ("bg", "ink", "muted", "white", "navy", "gold", "emerald", "wash", "wash2")
 _THEME_DECOR = ("blobs", "corner")
 _SOURCE_KEYS = ("source", "source_en", "source_zh", "source_zh_cn", "source_zh_hk")
+_TITLE_KEYS = ("title", "title_en", "title_zh", "title_zh_cn", "title_zh_hk")
 _WHATIS_VISUALS = {
     "whatis_title",
     "whatis_definition",
@@ -112,6 +113,95 @@ def _painted_lesson_source(beat, lesson, code, second) -> dict:
     if not painted:
         return {}
     return payload
+
+
+def _lesson_title_payload(lesson) -> dict:
+    """Non-empty lesson-level title keys. Empty when the lesson sets none."""
+    if not isinstance(lesson, dict):
+        return {}
+    return {
+        key: str(lesson.get(key)).strip()
+        for key in _TITLE_KEYS
+        if str(lesson.get(key) or "").strip()
+    }
+
+
+def _focus_slide_style(lesson, slide_style=None) -> bool:
+    if slide_style is None and isinstance(lesson, dict):
+        slide_style = lesson.get("slide_style")
+    return _slide_style_token(slide_style) == "focus"
+
+
+def _lesson_footer_title(lesson, code) -> str:
+    """Lesson title the non-focus footer paints, matching render_beat."""
+    from langs import field, field_native
+
+    if not isinstance(lesson, dict):
+        return ""
+    return field_native(lesson, "title", code) or field(lesson, "title", code)
+
+
+def _beat_paints_lesson_title_fallback(beat, lesson, code, second) -> bool:
+    """True when this card uses the lesson title because the beat title is empty."""
+    from langs import field_native
+    from slides.typography import field2
+
+    if not isinstance(beat, dict) or not isinstance(lesson, dict):
+        return False
+    visual = str(beat.get("visual") or "")
+    if visual == "animated":
+        return False
+    if visual == "whatis_title":
+        if not field_native(beat, "title", code) and field_native(lesson, "title", code):
+            return True
+        if second and not field_native(beat, "title", second) and field_native(lesson, "title", second):
+            return True
+        return False
+    if visual in _WHATIS_VISUALS:
+        return False
+    if field2(beat, "title", code, second):
+        return False
+    return bool(field2(lesson, "title", code, second))
+
+
+def _beat_footer_paints_lesson_title(beat, lesson, code, slide_style=None) -> bool:
+    """Non-focus, non-What-is cards footer the lesson title."""
+    if not isinstance(beat, dict):
+        return False
+    visual = str(beat.get("visual") or "")
+    if visual == "animated" or visual in _WHATIS_VISUALS:
+        return False
+    if _focus_slide_style(lesson, slide_style):
+        return False
+    return bool(_lesson_footer_title(lesson, code))
+
+
+def _painted_lesson_titles(beat, lesson, code, second, slide_style=None) -> dict:
+    """Lesson title keys this beat paints in the footer or as a title fallback.
+
+    What-is cards footer a source line, not the lesson title. Focus cards skip
+    the usual footer. Either case joins titles only when a fallback paints them.
+    """
+    payload = _lesson_title_payload(lesson)
+    if not payload:
+        return {}
+    if _beat_footer_paints_lesson_title(beat, lesson, code, slide_style):
+        return payload
+    if _beat_paints_lesson_title_fallback(beat, lesson, code, second):
+        return payload
+    return {}
+
+
+def _lesson_painted_titles(lesson, code, second) -> dict:
+    """Lesson title keys painted by any still beat in this language cell."""
+    payload = _lesson_title_payload(lesson)
+    if not payload or not isinstance(lesson, dict):
+        return {}
+    style = lesson.get("slide_style")
+    for beat in lesson.get("beats") or []:
+        if _painted_lesson_titles(beat, lesson, code, second, style):
+            return payload
+    return {}
 
 
 def _still_picture_fingerprint(beat, lesson) -> dict:
@@ -205,6 +295,12 @@ def lesson_stamp(lesson, theme, code, second, stage_cards) -> str:
     source_payload = _lesson_source_payload(lesson)
     if source_payload:
         payload["source"] = source_payload
+    # Non-focus cards footer the lesson title, and several cards fall back to
+    # it when the beat title is empty. Join those keys only when a still beat
+    # paints them, so a lesson whose title never appears keeps the old digest.
+    title_payload = _lesson_painted_titles(lesson, code, second)
+    if title_payload:
+        payload["titles"] = title_payload
     # YAML hashes the image path string. Join the resolved picture content hash
     # only when a still_image beat is present, so replacing that file in place
     # invalidates the slide cache and lessons with no still keep the old digest.
@@ -317,6 +413,11 @@ def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_s
     source_payload = _painted_lesson_source(beat, lesson, code, second)
     if source_payload:
         payload["source"] = source_payload
+    # Staged reuse follows beat_stamp. Join lesson titles when this card
+    # footers or falls back to them, so a title edit cannot keep old PNGs.
+    title_payload = _painted_lesson_titles(beat, lesson, code, second, slide_style)
+    if title_payload:
+        payload["titles"] = title_payload
     # still_image is unstaged, but the beat stamp still has to follow the
     # picture bytes. Other visuals keep the historical beat digest.
     if isinstance(beat, dict) and str(beat.get("visual") or "") == "still_image":

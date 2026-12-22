@@ -10,6 +10,9 @@ on:
       - factory/build.py
       - factory/validate.py
       - factory/slides/**
+      - factory/theme.py
+      - factory/paths.py
+      - factory/langs.py
       - factory/mux.py
       - factory/preview.py
       - factory/ff.py
@@ -29,6 +32,9 @@ on:
       - factory/build.py
       - factory/validate.py
       - factory/slides/**
+      - factory/theme.py
+      - factory/paths.py
+      - factory/langs.py
       - factory/mux.py
       - factory/preview.py
       - factory/ff.py

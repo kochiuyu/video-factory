@@ -7,6 +7,7 @@ import re
 import unicodedata
 
 from pathlib import Path
+from typing import cast
 from PIL import (
     ImageDraw,
     ImageFont,
@@ -60,7 +61,7 @@ def _font(path, size: int) -> ImageFont.FreeTypeFont:
     except Exception:
         font = ImageFont.load_default()
     _font_cache[key] = font
-    return font
+    return cast(ImageFont.FreeTypeFont, font)
 
 
 def font_for(text: str, size: int, bold: bool = False) -> ImageFont.FreeTypeFont:

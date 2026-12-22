@@ -92,7 +92,7 @@ def render_math(
         fig = Figure(figsize=(14, 3.2), dpi=160)
         fig.patch.set_alpha(0.0)
         canvas = FigureCanvasAgg(fig)
-        ax = fig.add_axes([0, 0, 1, 1])
+        ax = fig.add_axes((0, 0, 1, 1))
         ax.set_axis_off()
         ax.set_xlim(0, 1)
         ax.set_ylim(0, 1)

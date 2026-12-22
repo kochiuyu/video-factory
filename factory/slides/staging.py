@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
-STAGEABLE = {
+STAGEABLE: dict[Any, int] = {
     "definition_card": 2, "formula": 2, "two_column": 3, "example": 3,
     "takeaway": 3, "three_column": 3, "steps": 3, "payoff_matrix": 5,
     "table_grid": 3, "series": 3, "rank_line": 3, "freq_bars": 3, "balance_line": 3, "box_line": 3, "dev_bars": 3, "ratio_bars": 3, "quad_scatter": 3, "schematic_chart": 3, "dag": 3, "pair": 3, "pair_chart": 3, "pair_box": 3, "pair_slope": 3, "redraw": 3, "turns": 3, "shrink": 3, "mix": 3, "coin": 3,
@@ -77,6 +78,7 @@ def slice_durations(duration: float, stages: list[int]) -> list[float]:
     n = max(1, len(stages))
     if n == 1:
         return [float(duration)]
+    weights: tuple[float, ...]
     if n == 2:
         weights = (0.45, 0.55)
     elif n == 3:

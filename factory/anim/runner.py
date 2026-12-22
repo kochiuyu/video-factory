@@ -220,7 +220,11 @@ def _mux(video, audio, pages, holds, dest, frame, fps, total, progress_bar: bool
     ]
     try:
         check_call(cmd, timeout=300)
+        atomic_replace(tmp, dest)
     finally:
         shutil.rmtree(overlay_dir, ignore_errors=True)
-    atomic_replace(tmp, dest)
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
 

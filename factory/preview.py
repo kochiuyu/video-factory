@@ -80,6 +80,10 @@ def _stamp_caption_frame(
             overlay.close()
         if base is not None:
             base.close()
+        try:
+            bar_path.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def _beat_for_slide(path: Path, beats: list[dict]) -> dict | None:

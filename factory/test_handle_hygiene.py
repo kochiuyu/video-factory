@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import yaml
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import build
 import cover
@@ -351,6 +351,164 @@ class StillImageHandleTests(unittest.TestCase):
                         image.close()
             yaml_path.unlink()
             image_path.unlink()
+
+
+def _measure_punct_frac(ch: str) -> tuple[float, float]:
+    from slides.typography import font_for_char
+
+    size = 200
+    font = font_for_char(ch, size, True)
+    img = Image.new("L", (size + 24, size + 48), 255)
+    try:
+        ImageDraw.Draw(img).text((8, 8), ch, font=font, fill=0)
+        px = img.load()
+        cols = [x for x in range(size + 24) if any(px[x, y] < 180 for y in range(size + 48))]
+        return (0.0, 1.0) if not cols else ((cols[0] - 8) / size, (cols[-1] - 8) / size)
+    finally:
+        img.close()
+
+
+class WhatisPunctHandleTests(unittest.TestCase):
+    def test_punct_frac_closes_probe_and_keeps_cached_fractions(self) -> None:
+        from slides import _PUNCT_FRAC, _punct_frac
+
+        mark = "，"
+        opened: list[Image.Image] = []
+        real_new = Image.new
+        previous = dict(_PUNCT_FRAC)
+
+        def track_new(*args, **kwargs):
+            image = real_new(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        try:
+            _PUNCT_FRAC.pop(mark, None)
+            expected = _measure_punct_frac(mark)
+            with patch("PIL.Image.new", side_effect=track_new):
+                got = _punct_frac(mark)
+                cached = _punct_frac(mark)
+            self.assertEqual(got, expected)
+            self.assertEqual(cached, expected)
+            self.assertEqual(_PUNCT_FRAC.get(mark), expected)
+            probes = [image for image in opened if image.mode == "L" and image.size == (224, 248)]
+            self.assertEqual(len(probes), 1)
+            leaked = [image for image in opened if not _closed(image)]
+            self.assertEqual(leaked, [], f"{len(leaked)} PIL image(s) stayed open")
+        finally:
+            _PUNCT_FRAC.clear()
+            _PUNCT_FRAC.update(previous)
+            for image in opened:
+                if not _closed(image):
+                    image.close()
+
+    def test_punct_frac_closes_probe_when_measurement_raises(self) -> None:
+        from slides import _PUNCT_FRAC, _punct_frac
+
+        mark = "。"
+        opened: list[Image.Image] = []
+        real_new = Image.new
+        previous = dict(_PUNCT_FRAC)
+
+        def track_new(*args, **kwargs):
+            image = real_new(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        def probe_closed(image: Image.Image) -> bool:
+            try:
+                real_load(image)
+            except ValueError:
+                return True
+            return False
+
+        def boom_load(image, *args, **kwargs):
+            if image.mode == "L" and image.size == (224, 248):
+                raise RuntimeError("punct measure failed")
+            return real_load(image, *args, **kwargs)
+
+        real_load = Image.Image.load
+        try:
+            _PUNCT_FRAC.pop(mark, None)
+            with patch("PIL.Image.new", side_effect=track_new), patch(
+                "PIL.Image.Image.load", boom_load,
+            ):
+                with self.assertRaises(RuntimeError):
+                    _punct_frac(mark)
+            self.assertNotIn(mark, _PUNCT_FRAC)
+            probes = [image for image in opened if image.mode == "L" and image.size == (224, 248)]
+            self.assertEqual(len(probes), 1)
+            leaked = [image for image in probes if not probe_closed(image)]
+            self.assertEqual(leaked, [], f"{len(leaked)} PIL image(s) stayed open")
+        finally:
+            _PUNCT_FRAC.clear()
+            _PUNCT_FRAC.update(previous)
+            for image in opened:
+                if not probe_closed(image):
+                    image.close()
+
+    def test_whatis_paint_closes_punct_probe_and_keeps_pixels(self) -> None:
+        from slides import _PUNCT_FRAC, render_beat
+
+        lesson = load_lesson(ROOT / "lessons" / "LAE-W" / "LAE-W-T01-LAE.yaml")
+        beat = next(item for item in lesson["beats"] if item.get("visual") == "whatis_definition")
+        theme = load_theme("cuhk-navy")
+        opened: list[Image.Image] = []
+        real_new = Image.new
+        real_open = Image.open
+        previous = dict(_PUNCT_FRAC)
+        canvas = None
+        reference = None
+
+        def track_new(*args, **kwargs):
+            image = real_new(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        def track_open(*args, **kwargs):
+            image = real_open(*args, **kwargs)
+            opened.append(image)
+            return image
+
+        try:
+            _PUNCT_FRAC.clear()
+            reference = render_beat(beat, lesson, 2, len(lesson["beats"]), "zh", theme)
+            _PUNCT_FRAC.clear()
+            with patch("PIL.Image.new", side_effect=track_new), patch(
+                "PIL.Image.open", side_effect=track_open,
+            ):
+                canvas = render_beat(beat, lesson, 2, len(lesson["beats"]), "zh", theme)
+            leaked = [
+                image for image in opened
+                if image is not canvas and not _closed(image)
+            ]
+            self.assertEqual(leaked, [], f"{len(leaked)} PIL image(s) stayed open")
+            self.assertGreaterEqual(len(opened), 1)
+            self.assertIsNotNone(canvas)
+            self.assertFalse(_closed(canvas))
+            self.assertEqual(canvas.mode, reference.mode)
+            self.assertEqual(canvas.size, reference.size)
+            self.assertEqual(canvas.tobytes(), reference.tobytes())
+            with tempfile.TemporaryDirectory() as tmp:
+                slide = Path(tmp) / "whatis.png"
+                canvas.save(slide)
+                canvas.close()
+                canvas = None
+                reference.close()
+                reference = None
+                self.assertTrue(slide.is_file())
+                slide.unlink()
+                self.assertFalse(slide.exists())
+        finally:
+            _PUNCT_FRAC.clear()
+            _PUNCT_FRAC.update(previous)
+            if canvas is not None:
+                canvas.close()
+            if reference is not None:
+                reference.close()
+            for image in opened:
+                if not _closed(image):
+                    image.close()
 
 
 class ProbeTimeoutTests(unittest.TestCase):

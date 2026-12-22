@@ -65,7 +65,7 @@ def _text(value) -> str:
 
 
 def _beat_columns(beats: list[dict]) -> list[str]:
-    present = set()
+    present: set[str] = set()
     for beat in beats:
         present.update(beat.keys())
     cols = ["beat_id", "visual", "seconds"]
@@ -137,6 +137,7 @@ def _write_readme(wb: Workbook, lesson_id: str) -> None:
 def _write_lesson(wb: Workbook, lesson: dict) -> None:
     ws = wb.create_sheet("Lesson")
     headers = ["field", "en", "zh", "zh_hk"]
+    col: int | str
     for col, name in enumerate(headers, start=1):
         ws.cell(1, col, name)
     rows = [
@@ -167,7 +168,7 @@ def _write_beats(wb: Workbook, lesson: dict) -> None:
     cols = _beat_columns(beats)
     for c, name in enumerate(cols, start=1):
         ws.cell(1, c, name)
-    speech_at = {name: cols.index(name) + 1 for name in ("en", "s1_en", "zh", "s1_zh") if name in cols}
+    speech_at: dict[str, int] = {name: cols.index(name) + 1 for name in ("en", "s1_en", "zh", "s1_zh") if name in cols}
     for r, beat in enumerate(beats, start=2):
         for c, name in enumerate(cols, start=1):
             if name == "words_en":

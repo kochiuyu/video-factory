@@ -17,7 +17,7 @@ def file_fingerprint(path: Path) -> dict:
     if not path.is_file():
         return {"path": path.name, "missing": True}
     st = path.stat()
-    return {"path": path.name, "size": st.st_size, "mtime": int(st.st_mtime)}
+    return {"path": path.name, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
 
 
 def mark_path(target: Path) -> Path:

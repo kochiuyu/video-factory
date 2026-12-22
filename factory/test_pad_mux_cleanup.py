@@ -25,7 +25,7 @@ def _set_mtime_ns(path: Path, mtime_ns: int) -> None:
 def _assert_clip_stamp_mtime(test: unittest.TestCase, src: Path, dest: Path) -> None:
     """Clip keys hash the padded file's size and the source mtime copied onto it."""
     test.assertEqual(dest.stat().st_mtime_ns, src.stat().st_mtime_ns)
-    test.assertEqual(file_fingerprint(dest)["mtime"], file_fingerprint(src)["mtime"])
+    test.assertEqual(file_fingerprint(dest)["mtime_ns"], file_fingerprint(src)["mtime_ns"])
     test.assertNotEqual(file_fingerprint(dest)["size"], file_fingerprint(src)["size"])
 
 

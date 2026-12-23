@@ -127,4 +127,60 @@
   filterCatalog("#visual-catalog", "#visual-empty", "#visual-filters");
   filterCatalog("#scene-catalog", "#scene-empty", "#scene-filters");
   filterCatalog("#cli-catalog", "#cli-empty", "#cli-filters");
+
+  const lightbox = document.createElement("div");
+  lightbox.id = "lightbox";
+  lightbox.className = "lightbox";
+  lightbox.hidden = true;
+  lightbox.innerHTML =
+    '<div class="lightbox-backdrop" data-close="1"></div>' +
+    '<figure class="lightbox-frame" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption">' +
+    '<button type="button" class="lightbox-close" data-close="1">Close</button>' +
+    '<img id="lightbox-img" alt="">' +
+    '<figcaption id="lightbox-caption"></figcaption>' +
+    "</figure>";
+  document.body.appendChild(lightbox);
+  const lightboxImg = lightbox.querySelector("#lightbox-img");
+  const lightboxCaption = lightbox.querySelector("#lightbox-caption");
+  let lightboxReturn = null;
+
+  function openLightbox(src, alt, caption) {
+    lightboxReturn = document.activeElement;
+    lightboxImg.src = src;
+    lightboxImg.alt = alt || caption || "Rendered preview";
+    lightboxCaption.textContent = caption || alt || "";
+    lightbox.hidden = false;
+    document.body.classList.add("lightbox-open");
+    const closeBtn = lightbox.querySelector(".lightbox-close");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeLightbox() {
+    if (lightbox.hidden) return;
+    lightbox.hidden = true;
+    lightboxImg.removeAttribute("src");
+    document.body.classList.remove("lightbox-open");
+    if (lightboxReturn && typeof lightboxReturn.focus === "function") lightboxReturn.focus();
+  }
+
+  document.addEventListener("click", (ev) => {
+    const zoom = ev.target.closest(".zoom");
+    if (zoom) {
+      ev.preventDefault();
+      const image = zoom.querySelector("img");
+      const src = zoom.getAttribute("data-full") || (image && image.getAttribute("src")) || "";
+      const alt = (image && image.getAttribute("alt")) || "";
+      const caption = zoom.getAttribute("data-caption") || alt;
+      if (src) openLightbox(src, alt, caption);
+      return;
+    }
+    if (ev.target.closest("[data-close]")) closeLightbox();
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (!lightbox.hidden && ev.key === "Escape") {
+      ev.preventDefault();
+      closeLightbox();
+    }
+  });
 })();

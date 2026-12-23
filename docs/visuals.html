@@ -44,6 +44,8 @@
       <a href="#type">Typography</a>
       <a href="#floors">Type floors</a>
       <a href="#focus">Focus chrome</a>
+      <a href="#aspect">16:9 and 9:16</a>
+      <a href="#covers">Covers</a>
     </nav>
 
     <main>
@@ -51,12 +53,12 @@
       <div class="hero" id="overview">
         <p class="kicker">Chapter 3 · Slides</p>
         <h1>Slide layouts, themes, and typography</h1>
-        <p class="lede">All 39 names in <code>validate.ALLOWED_VISUALS</code>. 33 slide visuals dispatch through <code>RENDERERS</code>. Five <code>whatis_*</code> cards go through <code>render_whatis</code>. <code>animated</code> is not a slide renderer. 29 of the 39 names appear in the current 642-lesson corpus.</p>
+        <p class="lede">All 39 names in <code>validate.ALLOWED_VISUALS</code>. 33 slide visuals dispatch through <code>RENDERERS</code>. Five <code>whatis_*</code> cards go through <code>render_whatis</code>. <code>animated</code> is not a slide renderer. 29 of the 39 names appear in the current 642-lesson corpus. Each static visual card below shows a still painted by the live <code>factory/slides</code> engine. Click a preview to open it full size.</p>
       </div>
 
       <section id="catalog">
         <h2>All 39 visual types</h2>
-        <p>Search this chapter or filter by category. Each card lists the renderer, fields, validation, stages, landscape/portrait behaviour, and a copyable YAML example.</p>
+        <p>Search this chapter or filter by category. Each card lists the renderer, fields, validation, stages, landscape/portrait behaviour, a copyable YAML example, and a rendered still. Real lesson beats are used when the visual appears in <code>lessons/</code>. The ten unused schema visuals use minimal valid synthetic beats painted by the same renderer.</p>
         <div class="filters" id="visual-filters">
           <button class="chip active" type="button" data-cat="all">All</button>
           <button class="chip" type="button" data-cat="core">Core cards</button>
@@ -72,6 +74,13 @@
           <article class="visual" id="visual-title_card" data-cat="core">
             <h3><code>title_card</code></h3>
             <p class="meta">core · slides.renderers_core.render_title_card · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-title_card.webp" data-caption="lessons/ACC/ACC-01.yaml beat pause1">
+                <img src="assets/visual-title_card.webp" alt="Rendered title_card slide from lessons/ACC/ACC-01.yaml beat pause1" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-01.yaml beat pause1</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required stem: title. Optional kicker_*. Unstaged en/zh/zh_hk.</p>
             <p><strong>Validation.</strong> One still. Speech is unstaged.</p>
             <p><strong>Stages.</strong> 1 still. Unstaged speech.</p>
@@ -101,6 +110,13 @@ zh_hk: 睇同一張報酬表。甲車，貴定平。未好估乙會點標。先�
           <article class="visual" id="visual-definition_card" data-cat="core">
             <h3><code>definition_card</code></h3>
             <p class="meta">core · slides.renderers_core.render_definition · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-definition_card.webp" data-caption="lessons/ACC/ACC-04.yaml beat term">
+                <img src="assets/visual-definition_card.webp" alt="Rendered definition_card slide from lessons/ACC/ACC-04.yaml beat term" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-04.yaml beat term</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required: formula or formula_tex. Optional gloss_*.</p>
             <p><strong>Validation.</strong> Staged speech s1_* and s2_*. formula_tex is matplotlib mathtext.</p>
             <p><strong>Stages.</strong> 2: s1 then s2.</p>
@@ -137,6 +153,13 @@ zh_hk: 核心就呢一句。乙標貴嗰陣，甲標平更賺；乙標平嗰陣�
           <article class="visual" id="visual-two_column" data-cat="core">
             <h3><code>two_column</code></h3>
             <p class="meta">core · slides.renderers_core.render_two_column · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-two_column.webp" data-caption="lessons/ACC/ACC-M01-AC.yaml beat example">
+                <img src="assets/visual-two_column.webp" alt="Rendered two_column slide from lessons/ACC/ACC-M01-AC.yaml beat example" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-M01-AC.yaml beat example</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required: left_*, right_*.</p>
             <p><strong>Validation.</strong> Three speech stages. Warning if both columns contain digits.</p>
             <p><strong>Stages.</strong> 3: left, right, both. Unspoken panel is dimmed; spoken panel gets a gold outline. VF_LEGACY_REVEAL=1 restores the old reveal.</p>
@@ -179,6 +202,13 @@ s3_zh_hk: 減價一旦佔優，你就唔係喺度睇性格。你係喺航站樓�
           <article class="visual" id="visual-formula" data-cat="core">
             <h3><code>formula</code></h3>
             <p class="meta">core · slides.renderers_core.render_formula · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-formula.webp" data-caption="lessons/ACC/ACC-M01-AC.yaml beat formula">
+                <img src="assets/visual-formula.webp" alt="Rendered formula slide from lessons/ACC/ACC-M01-AC.yaml beat formula" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-M01-AC.yaml beat formula</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required: formula or formula_tex. Optional gloss_*, formula_tex_zh / formula_tex_zh_hk.</p>
             <p><strong>Validation.</strong> Two stages. Two equations on one card join with \qquad in one formula_tex. Matplotlib mathtext does not support begin{aligned}/array.</p>
             <p><strong>Stages.</strong> 2: s1 then s2.</p>
@@ -212,6 +242,13 @@ zh_hk: 用一組假設嘅A店數字。抽測十個龍頭。樣本均值係七十
           <article class="visual" id="visual-takeaway" data-cat="core">
             <h3><code>takeaway</code></h3>
             <p class="meta">core · slides.renderers_core.render_takeaway · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-takeaway.webp" data-caption="lessons/ACC/ACC-01.yaml beat takeaway">
+                <img src="assets/visual-takeaway.webp" alt="Rendered takeaway slide from lessons/ACC/ACC-01.yaml beat takeaway" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-01.yaml beat takeaway</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required: q1_* and q2_* in EN / 简 / 繁.</p>
             <p><strong>Validation.</strong> validate.py fails if either question is missing. Three stages.</p>
             <p><strong>Stages.</strong> 3: q1, q2, both.</p>
@@ -246,6 +283,13 @@ zh_hk: 兩問都要問。兩問都係，甲嘅平就佔優過貴，貴就被佔�
           <article class="visual" id="visual-example" data-cat="core">
             <h3><code>example</code></h3>
             <p class="meta">core · slides.renderers_core.render_example · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-example.webp" data-caption="lessons/ACC/ACC-M02-DP.yaml beat van">
+                <img src="assets/visual-example.webp" alt="Rendered example slide from lessons/ACC/ACC-M02-DP.yaml beat van" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-M02-DP.yaml beat van</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> setup_* and result_*, falling back to left_* / right_*.</p>
             <p><strong>Validation.</strong> Three stages.</p>
             <p><strong>Stages.</strong> 3: setup, result, both.</p>
@@ -280,6 +324,13 @@ zh_hk: 有人睇完一列就停。唔好停。平一定要喺乙可能標嘅每�
           <article class="visual" id="visual-three_column" data-cat="core">
             <h3><code>three_column</code></h3>
             <p class="meta">core · slides.renderers_core.render_three_column · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-three_column.webp" data-caption="lessons/ACC/ACC-M02-DP.yaml beat views">
+                <img src="assets/visual-three_column.webp" alt="Rendered three_column slide from lessons/ACC/ACC-M02-DP.yaml beat views" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-M02-DP.yaml beat views</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required: col1_*, col2_*, col3_*.</p>
             <p><strong>Validation.</strong> Three stages.</p>
             <p><strong>Stages.</strong> 3: one column per stage, then the finished card.</p>
@@ -318,6 +369,13 @@ zh_hk: 睇呢三個名。甲車標一個價。乙車標一個價。客人睇完�
           <article class="visual" id="visual-big_number" data-cat="core">
             <h3><code>big_number</code></h3>
             <p class="meta">core · slides.renderers_core.render_big_number · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-big_number.webp" data-caption="lessons/ACC/ACC-M02-DP.yaml beat life">
+                <img src="assets/visual-big_number.webp" alt="Rendered big_number slide from lessons/ACC/ACC-M02-DP.yaml beat life" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-M02-DP.yaml beat life</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> number or formula; optional unit_*, caption_*.</p>
             <p><strong>Validation.</strong> Unstaged speech. Number floor 96 landscape / 72 portrait.</p>
             <p><strong>Stages.</strong> 1 still.</p>
@@ -353,6 +411,13 @@ zh_hk: 使用年限就是時鐘。貨車用五年，就由五個期間分擔淨�
           <article class="visual" id="visual-steps" data-cat="core">
             <h3><code>steps</code></h3>
             <p class="meta">core · slides.renderers_core.render_steps · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-steps.webp" data-caption="lessons/ACC/ACC-03.yaml beat reveal">
+                <img src="assets/visual-steps.webp" alt="Rendered steps slide from lessons/ACC/ACC-03.yaml beat reveal" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-03.yaml beat reveal</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> step1_* … step3_* stay three columns. step4_* / step5_* switch to a numbered stack. Optional ex1_* … ex5_*. layout: rows draws 1–3 steps as full-width rows. layout: calculation with exactly four steps is a focus-layout opt-in.</p>
             <p><strong>Validation.</strong> 4–5 rows need one speech stage per row. 3 columns take at most s1…s3. Numbered prefixes such as 1. are warned and stripped.</p>
             <p><strong>Stages.</strong> 3 for a 3-column card; 4 or 5 for a numbered stack.</p>
@@ -390,6 +455,13 @@ zh_hk: 左超過一半，你停右。唔到一半，你停左。啱啱一半，�
           <article class="visual" id="visual-module_open" data-cat="chrome">
             <h3><code>module_open</code></h3>
             <p class="meta">chrome · slides.renderers_special.render_module_open · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-module_open.webp" data-caption="lessons/ACC/ACC-M01-IN.yaml beat hook">
+                <img src="assets/visual-module_open.webp" alt="Rendered module_open slide from lessons/ACC/ACC-M01-IN.yaml beat hook" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-M01-IN.yaml beat hook</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Unit title plus item1_* … item4_*. Optional kicker_* replaces the OPEN stamp.</p>
             <p><strong>Validation.</strong> Unstaged speech. Used on {MODULE}-IN.</p>
             <p><strong>Stages.</strong> 1 still.</p>
@@ -430,6 +502,13 @@ item4_zh_hk: 坐唔住嘅抽查</pre>
           <article class="visual" id="visual-module_close" data-cat="chrome">
             <h3><code>module_close</code></h3>
             <p class="meta">chrome · slides.renderers_special.render_module_close · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-module_close.webp" data-caption="lessons/ACC/ACC-M01-OUT.yaml beat hook">
+                <img src="assets/visual-module_close.webp" alt="Rendered module_close slide from lessons/ACC/ACC-M01-OUT.yaml beat hook" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-M01-OUT.yaml beat hook</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required claim_*. Optional next_* and next_label_*. kicker_* replaces CLOSE.</p>
             <p><strong>Validation.</strong> Unstaged speech. Used on {MODULE}-OUT.</p>
             <p><strong>Stages.</strong> 1 still.</p>
@@ -465,6 +544,13 @@ zh_hk: 再睇一遍。有蔭嗰一側定一句，推得動闊路。門口兩格�
           <article class="visual" id="visual-payoff_matrix" data-cat="core">
             <h3><code>payoff_matrix</code></h3>
             <p class="meta">core · slides.renderers_core.render_payoff_matrix · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-payoff_matrix.webp" data-caption="lessons/GAME/GAME-M01-OUT.yaml beat table">
+                <img src="assets/visual-payoff_matrix.webp" alt="Rendered payoff_matrix slide from lessons/GAME/GAME-M01-OUT.yaml beat table" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/GAME/GAME-M01-OUT.yaml beat table</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> row_player_*, col_player_*, row1_*, row2_*, col1_*, col2_*, c11 c12 c21 c22. Optional note_*, highlight: c12.</p>
             <p><strong>Validation.</strong> Up to five speech stages.</p>
             <p><strong>Stages.</strong> Up to 5.</p>
@@ -520,6 +606,13 @@ zh_hk: 淨讀甲嘅數字。乙標貴，甲標貴得 3，標平得 5。乙標平
           <article class="visual" id="visual-table_grid" data-cat="core">
             <h3><code>table_grid</code></h3>
             <p class="meta">core · slides.renderers_special.render_table_grid_fitted · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-table_grid.webp" data-caption="lessons/ACC/ACC-01.yaml beat ledger">
+                <img src="assets/visual-table_grid.webp" alt="Rendered table_grid slide from lessons/ACC/ACC-01.yaml beat ledger" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-01.yaml beat ledger</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> rows 2–4, cols 2 or 3, row*_*, col*_*, c11…. Optional footer_*, stamp_*, highlight, highlight_s*, caption_s*_*, c*_fmt / fmts, reveal: cols.</p>
             <p><strong>Validation.</strong> blank / mark / quiet cell formats. A six-cell grid reserves a caption band. reveal: cols is accepted and unused in current lesson YAML.</p>
             <p><strong>Stages.</strong> 3.</p>
@@ -580,6 +673,13 @@ s3_zh_hk: 一個虛構嘅隨機試驗，將同意參與嘅訂閱各分一百個�
           <article class="visual" id="visual-series" data-cat="core">
             <h3><code>series</code></h3>
             <p class="meta">core · slides.renderers_core.render_series · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-series.webp" data-caption="lessons/STAT/STAT-M01-T01-INTRO.yaml beat data">
+                <img src="assets/visual-series.webp" alt="Rendered series slide from lessons/STAT/STAT-M01-T01-INTRO.yaml beat data" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/STAT/STAT-M01-T01-INTRO.yaml beat data</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> row1/row2, col1–col6, c11–c26, optional footer, optional tag_*. reveal: cells | row_cells | first_row. rows: 1 draws one row.</p>
             <p><strong>Validation.</strong> Default stage 2 fills row 1, stage 3 fills row 2 and the footer. reveal: cells paints row-1 cells during s1; stage count stays 3. reveal: row_cells and reveal: first_row are accepted and unused in current lesson YAML. Live STAT-M01-T02-MEAN uses reveal: cells.</p>
             <p><strong>Stages.</strong> 3.</p>
@@ -655,6 +755,13 @@ tag_zh_hk: 星期一杯數</pre>
           <article class="visual" id="visual-rank_line" data-cat="chart">
             <h3><code>rank_line</code></h3>
             <p class="meta">chart · slides.renderers_charts.render_rank_line · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-rank_line.webp" data-caption="lessons/STAT/STAT-M01-T01-INTRO.yaml beat picture">
+                <img src="assets/visual-rank_line.webp" alt="Rendered rank_line slide from lessons/STAT/STAT-M01-T01-INTRO.yaml beat picture" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/STAT/STAT-M01-T01-INTRO.yaml beat picture</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> values 3–6 (semicolon, YAML list, or v1_*…v6_*). order: sorted|as_given. mark: middle|none|ends|1-based places. Optional labels, span, span_*, break: last or a place, footer_*.</p>
             <p><strong>Validation.</strong> Fewer than 3 or more than 6 values fails. Label count must match values. Language value lists must be the same length.</p>
             <p><strong>Stages.</strong> 3: written → ordered → mark/span/footer.</p>
@@ -705,6 +812,13 @@ s3_zh_hk: 而家搵D店：佢喺第4位。數吓有幾多間唔高過390：C店�
           <article class="visual" id="visual-freq_bars" data-cat="chart">
             <h3><code>freq_bars</code></h3>
             <p class="meta">chart · slides.renderers_charts.render_freq_bars · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-freq_bars.webp" data-caption="lessons/STAT/STAT-M01-T04-MODE.yaml beat count">
+                <img src="assets/visual-freq_bars.webp" alt="Rendered freq_bars slide from lessons/STAT/STAT-M01-T04-MODE.yaml beat count" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/STAT/STAT-M01-T04-MODE.yaml beat count</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> counts 2–6. labels or l1_*…l6_*. mark: tallest|none|all|1-based. Optional footer_*.</p>
             <p><strong>Validation.</strong> Fewer than 2 or more than 6 bars, or missing counts, fails.</p>
             <p><strong>Stages.</strong> 3: labels → bars+counts → tallest/none + footer.</p>
@@ -749,6 +863,13 @@ s3_zh_hk: 280高過40，亦高過100。中杯係顧客揀得最多嘅規格。�
           <article class="visual" id="visual-balance_line" data-cat="chart">
             <h3><code>balance_line</code></h3>
             <p class="meta">chart · slides.renderers_charts.render_balance_line · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-balance_line.webp" data-caption="lessons/STAT/STAT-M01-T02-MEAN.yaml beat balance">
+                <img src="assets/visual-balance_line.webp" alt="Rendered balance_line slide from lessons/STAT/STAT-M01-T02-MEAN.yaml beat balance" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/STAT/STAT-M01-T02-MEAN.yaml beat balance</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> values 3–6 numbers. mean (aliases center, fulcrum) required. Optional labels, left_*, right_*, footer_*.</p>
             <p><strong>Validation.</strong> Non-numeric values or missing mean fails.</p>
             <p><strong>Stages.</strong> 3: values → fulcrum → pulls + footer.</p>
@@ -798,6 +919,13 @@ s3_zh_hk: 低過平均數嗰兩日，係65加35，即係100杯。高過平均數
           <article class="visual" id="visual-box_line" data-cat="chart">
             <h3><code>box_line</code></h3>
             <p class="meta">chart · slides.renderers_charts.render_box_line · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-box_line.webp" data-caption="lessons/STAT/STAT-M01-T07-IQR.yaml beat box">
+                <img src="assets/visual-box_line.webp" alt="Rendered box_line slide from lessons/STAT/STAT-M01-T07-IQR.yaml beat box" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/STAT/STAT-M01-T07-IQR.yaml beat box</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> values 3–8 numbers. Optional q1, q3, median, span_*, break: last, fences: on or two numbers, footer_*, tag_*.</p>
             <p><strong>Validation.</strong> Q1 above Q3, quartiles outside the values, break other than last, fences inside the box, or fences+break with the far value not above the upper fence, all fail.</p>
             <p><strong>Stages.</strong> 3. With fences: values+box → fences → outliers + footer.</p>
@@ -845,6 +973,13 @@ s3_zh_hk: 由Q1到Q3畫一個盒，入面大約係中間一半嘅店。佢嘅闊
           <article class="visual" id="visual-dev_bars" data-cat="chart">
             <h3><code>dev_bars</code></h3>
             <p class="meta">chart · slides.renderers_charts.render_dev_bars · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-dev_bars.webp" data-caption="lessons/STAT/STAT-M01-T08-VARSTD.yaml beat distance">
+                <img src="assets/visual-dev_bars.webp" alt="Rendered dev_bars slide from lessons/STAT/STAT-M01-T08-VARSTD.yaml beat distance" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/STAT/STAT-M01-T08-VARSTD.yaml beat distance</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> values 3–6, mean required, optional labels, power 1|2|3|4, mark far|none|all|places, values_b, name_a_*/name_b_*, signed_first, standardize, tag_*, footer_*.</p>
             <p><strong>Validation.</strong> power outside 1–4, values_b length mismatch, or mark outside the bars fails.</p>
             <p><strong>Stages.</strong> 3. power 1: dots → signed bars → far. power 2–4: products → powered bars → far.</p>
@@ -893,6 +1028,13 @@ s3_zh_hk: 最遠嗰兩日都離咗65杯，一日清閒，一日忙。呢啲「�
           <article class="visual" id="visual-ratio_bars" data-cat="chart">
             <h3><code>ratio_bars</code></h3>
             <p class="meta">chart · slides.renderers_charts.render_ratio_bars · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-ratio_bars.webp" data-caption="lessons/STAT/STAT-M01-T09-CV.yaml beat size">
+                <img src="assets/visual-ratio_bars.webp" alt="Rendered ratio_bars slide from lessons/STAT/STAT-M01-T09-CV.yaml beat size" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/STAT/STAT-M01-T09-CV.yaml beat size</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> means and sds, 2–4 shops. Optional labels, unit_*, mark highest|lowest|none|all|places, tag_* / tag1_*…tag3_*, footer_*.</p>
             <p><strong>Validation.</strong> Mean at or below zero, sd above its mean, or label count mismatch fails. CV percents are computed.</p>
             <p><strong>Stages.</strong> 3: raw SDs → own average → CV shares.</p>
@@ -943,6 +1085,13 @@ s3_zh_hk: 將每一片睇成佔自己條棒幾多。300入面嘅30，係十分�
           <article class="visual" id="visual-quad_scatter" data-cat="chart">
             <h3><code>quad_scatter</code></h3>
             <p class="meta">chart · slides.renderers_charts.render_quad_scatter · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-quad_scatter.webp" data-caption="lessons/STAT/STAT-M01-T13-COV.yaml beat plot">
+                <img src="assets/visual-quad_scatter.webp" alt="Rendered quad_scatter slide from lessons/STAT/STAT-M01-T13-COV.yaml beat plot" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/STAT/STAT-M01-T13-COV.yaml beat plot</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Scatter: xs and ys, 3–8 points. Optional mean_x/mean_y, labels, x_axis_*/y_axis_*, mark same|opposite|none|all|places. mode: ruler needs r and no xs/ys; optional left_*/mid_*/right_*.</p>
             <p><strong>Validation.</strong> Mismatched xs/ys lengths, fewer than 3 or more than 8 points, or a bad mark fails.</p>
             <p><strong>Stages.</strong> 3. Scatter: points → means → products. Ruler: ruler → clouds → pin at r.</p>
@@ -1035,6 +1184,13 @@ s3_zh_hk: 我哋呢五間店釘喺接近正一嘅位置。呢個係呢份數據�
           <article class="visual" id="visual-schematic_chart" data-cat="chart">
             <h3><code>schematic_chart</code></h3>
             <p class="meta">chart · slides.renderers_charts.render_schematic_chart · Schema shape; unused in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-schematic_chart.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
+                <img src="assets/visual-schematic_chart.webp" alt="Rendered schematic_chart slide from a minimal valid synthetic beat (unused in current lesson YAML)" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · a minimal valid synthetic beat (unused in current lesson YAML)</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> chart: histogram|scatter|boxplot|two_line|residual|guesses. Scatter reads points, flag, bins, fit, curve, kink. Band reads band / band_lo / band_hi. two_line reads event_* and dash_*.</p>
             <p><strong>Validation.</strong> Three stages. Unused in current lesson YAML.</p>
             <p><strong>Stages.</strong> 3.</p>
@@ -1063,6 +1219,13 @@ s3_zh_hk: 標出被標嘅點。</pre>
           <article class="visual" id="visual-dag" data-cat="chart">
             <h3><code>dag</code></h3>
             <p class="meta">chart · slides.renderers_charts.render_dag · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-dag.webp" data-caption="lessons/STAT/STAT-M01-T14-CORR.yaml beat trap">
+                <img src="assets/visual-dag.webp" alt="Rendered dag slide from lessons/STAT/STAT-M01-T14-CORR.yaml beat trap" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/STAT/STAT-M01-T14-CORR.yaml beat trap</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Nodes n1_id + n1_* … n5_* or nodes. Edges e1: X->T or edges list. highlight: X->Y. Optional role_*.</p>
             <p><strong>Validation.</strong> Three stages.</p>
             <p><strong>Stages.</strong> 3: nodes → edges → highlight+role.</p>
@@ -1119,6 +1282,13 @@ s3_zh_hk: 所以儀表板上嘅關聯刻度講嘅係「去查呢對變量」，�
           <article class="visual" id="visual-pair" data-cat="pair">
             <h3><code>pair</code></h3>
             <p class="meta">pair · slides.renderers_charts.render_pair · Schema shape; unused in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-pair.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
+                <img src="assets/visual-pair.webp" alt="Rendered pair slide from a minimal valid synthetic beat (unused in current lesson YAML)" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · a minimal valid synthetic beat (unused in current lesson YAML)</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> left_*/right_* titles. Left lc11…, right rc11…. Up to 3 rows and 2 columns. Optional footer_*, highlight, fmts.</p>
             <p><strong>Validation.</strong> Three stages. Unused in current lesson YAML.</p>
             <p><strong>Stages.</strong> 3: left table, right table, mark.</p>
@@ -1151,6 +1321,13 @@ s3_zh_hk: 標出改過嗰一格。</pre>
           <article class="visual" id="visual-pair_chart" data-cat="pair">
             <h3><code>pair_chart</code></h3>
             <p class="meta">pair · slides.renderers_charts.render_pair_chart · Schema shape; unused in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-pair_chart.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
+                <img src="assets/visual-pair_chart.webp" alt="Rendered pair_chart slide from a minimal valid synthetic beat (unused in current lesson YAML)" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · a minimal valid synthetic beat (unused in current lesson YAML)</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> left_*/right_*, left_bars/right_bars comma-separated heights 0 to 1. Optional notes and footer.</p>
             <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
             <p><strong>Stages.</strong> 3: left, right, notes.</p>
@@ -1179,6 +1356,13 @@ s3_zh_hk: 讀註釋。</pre>
           <article class="visual" id="visual-pair_box" data-cat="pair">
             <h3><code>pair_box</code></h3>
             <p class="meta">pair · slides.renderers_charts.render_pair_box · Schema shape; unused in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-pair_box.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
+                <img src="assets/visual-pair_box.webp" alt="Rendered pair_box slide from a minimal valid synthetic beat (unused in current lesson YAML)" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · a minimal valid synthetic beat (unused in current lesson YAML)</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> left_*/right_* plus lo/q1/med/q3/hi/flag twins. Ticks tick_lo/tick_mid/tick_hi. flag_from.</p>
             <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
             <p><strong>Stages.</strong> 3.</p>
@@ -1218,6 +1402,13 @@ s3_zh_hk: 頁腳單獨成帶。</pre>
           <article class="visual" id="visual-pair_slope" data-cat="pair">
             <h3><code>pair_slope</code></h3>
             <p class="meta">pair · slides.renderers_charts.render_pair_slope · Schema shape; unused in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-pair_slope.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
+                <img src="assets/visual-pair_slope.webp" alt="Rendered pair_slope slide from a minimal valid synthetic beat (unused in current lesson YAML)" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · a minimal valid synthetic beat (unused in current lesson YAML)</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> left_*/right_*, left_points/right_points as x,y; x,y, left_fit/right_fit.</p>
             <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
             <p><strong>Stages.</strong> 3: left Monday, right Monday, the tilt.</p>
@@ -1248,6 +1439,13 @@ s3_zh_hk: 斜率。</pre>
           <article class="visual" id="visual-redraw" data-cat="pair">
             <h3><code>redraw</code></h3>
             <p class="meta">pair · slides.renderers_charts.render_redraw · Schema shape; unused in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-redraw.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
+                <img src="assets/visual-redraw.webp" alt="Rendered redraw slide from a minimal valid synthetic beat (unused in current lesson YAML)" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · a minimal valid synthetic beat (unused in current lesson YAML)</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> left_*/right_*, chips l1_*…l3_* and r1_*…r3_*.</p>
             <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
             <p><strong>Stages.</strong> 3. Second right chip turns gold on the last still.</p>
@@ -1280,6 +1478,13 @@ s3_zh_hk: 放返嗰一行變金。</pre>
           <article class="visual" id="visual-turns" data-cat="pair">
             <h3><code>turns</code></h3>
             <p class="meta">pair · slides.renderers_charts.render_turns · Schema shape; unused in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-turns.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
+                <img src="assets/visual-turns.webp" alt="Rendered turns slide from a minimal valid synthetic beat (unused in current lesson YAML)" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · a minimal valid synthetic beat (unused in current lesson YAML)</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> days or days_en/zh/zh_hk. hold is the grey day, 1-based. Optional footer_*.</p>
             <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
             <p><strong>Stages.</strong> 3: the row, the held day, the note.</p>
@@ -1306,6 +1511,13 @@ s3_zh_hk: 註釋。</pre>
           <article class="visual" id="visual-shrink" data-cat="pair">
             <h3><code>shrink</code></h3>
             <p class="meta">pair · slides.renderers_charts.render_shrink · Schema shape; unused in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-shrink.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
+                <img src="assets/visual-shrink.webp" alt="Rendered shrink slide from a minimal valid synthetic beat (unused in current lesson YAML)" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · a minimal valid synthetic beat (unused in current lesson YAML)</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> full and pulled bar lengths. Optional unit_*, footer_*.</p>
             <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
             <p><strong>Stages.</strong> 3: the copy, the pull, the note.</p>
@@ -1333,6 +1545,13 @@ s3_zh_hk: 註釋。</pre>
           <article class="visual" id="visual-mix" data-cat="pair">
             <h3><code>mix</code></h3>
             <p class="meta">pair · slides.renderers_charts.render_mix · Schema shape; unused in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-mix.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
+                <img src="assets/visual-mix.webp" alt="Rendered mix slide from a minimal valid synthetic beat (unused in current lesson YAML)" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · a minimal valid synthetic beat (unused in current lesson YAML)</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> gap_* bar label, left_*/right_* unnamed parts. Optional footer_*.</p>
             <p><strong>Validation.</strong> Unused in current lesson YAML. Do not name the shares.</p>
             <p><strong>Stages.</strong> 3: the gap, the split, the note.</p>
@@ -1360,6 +1579,13 @@ s3_zh_hk: 註釋。</pre>
           <article class="visual" id="visual-coin" data-cat="pair">
             <h3><code>coin</code></h3>
             <p class="meta">pair · slides.renderers_charts.render_coin · Schema shape; unused in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-coin.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
+                <img src="assets/visual-coin.webp" alt="Rendered coin slide from a minimal valid synthetic beat (unused in current lesson YAML)" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · a minimal valid synthetic beat (unused in current lesson YAML)</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> left_* chosen face, right_* drawn face. Optional footer_*.</p>
             <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
             <p><strong>Stages.</strong> 3: chosen, drawn, the note.</p>
@@ -1386,6 +1612,13 @@ s3_zh_hk: 註釋。</pre>
           <article class="visual" id="visual-still_image" data-cat="opt-in">
             <h3><code>still_image</code></h3>
             <p class="meta">opt-in · slides.renderers_special.render_still_image · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-still_image.webp" data-caption="lessons/ACC/ACC-01.yaml beat hook">
+                <img src="assets/visual-still_image.webp" alt="Rendered still_image slide from lessons/ACC/ACC-01.yaml beat hook" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/ACC/ACC-01.yaml beat hook</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required image (.jpg/.jpeg/.png inside the repo) and title_*. Optional kicker_*, caption_* or footer_*.</p>
             <p><strong>Validation.</strong> URL, .., absolute path outside the repo, wrong suffix, or staged s1_* speech fails. Factory looks beside the lesson YAML, then the repo root. ACC-01 uses art/tarts-scene.jpg.</p>
             <p><strong>Stages.</strong> 1 still. Unstaged speech.</p>
@@ -1419,6 +1652,13 @@ zh_hk: 你喺香港開住一間麵包店。你將「打烊」個牌翻轉嗰陣�
           <article class="visual" id="visual-whatis_title" data-cat="whatis">
             <h3><code>whatis_title</code></h3>
             <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-whatis_title.webp" data-caption="lessons/LAE-W/LAE-W-T01-LAE.yaml beat hook">
+                <img src="assets/visual-whatis_title.webp" alt="Rendered whatis_title slide from lessons/LAE-W/LAE-W-T01-LAE.yaml beat hook" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/LAE-W/LAE-W-T01-LAE.yaml beat hook</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required title_*. Optional source_* footer.</p>
             <p><strong>Validation.</strong> Unstaged speech. One still.</p>
             <p><strong>Stages.</strong> 1.</p>
@@ -1443,6 +1683,13 @@ zh_hk: 電子圍欄聽落好似地圖上嘅一條線，又好似適飛空域辨�
           <article class="visual" id="visual-whatis_definition" data-cat="whatis">
             <h3><code>whatis_definition</code></h3>
             <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-whatis_definition.webp" data-caption="lessons/LAE-W/LAE-W-T01-LAE.yaml beat define">
+                <img src="assets/visual-whatis_definition.webp" alt="Rendered whatis_definition slide from lessons/LAE-W/LAE-W-T01-LAE.yaml beat define" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/LAE-W/LAE-W-T01-LAE.yaml beat define</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required sentence_*. Optional kicker_*.</p>
             <p><strong>Validation.</strong> Unstaged speech.</p>
             <p><strong>Stages.</strong> 1.</p>
@@ -1469,6 +1716,13 @@ zh_hk: 電子圍欄係一種電子或程序上嘅界限，用嚟把小型無人�
           <article class="visual" id="visual-whatis_example" data-cat="whatis">
             <h3><code>whatis_example</code></h3>
             <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-whatis_example.webp" data-caption="lessons/LAE-W/LAE-W-T01-LAE.yaml beat example">
+                <img src="assets/visual-whatis_example.webp" alt="Rendered whatis_example slide from lessons/LAE-W/LAE-W-T01-LAE.yaml beat example" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/LAE-W/LAE-W-T01-LAE.yaml beat example</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required body_* and stamp_*.</p>
             <p><strong>Validation.</strong> stamp_* is required. Unstaged speech.</p>
             <p><strong>Stages.</strong> 1.</p>
@@ -1501,6 +1755,13 @@ zh_hk: 我哋唔好淨係望住海報上面嗰架飛行器，而係想像一次�
           <article class="visual" id="visual-whatis_contrast" data-cat="whatis">
             <h3><code>whatis_contrast</code></h3>
             <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-whatis_contrast.webp" data-caption="lessons/LAE-W/LAE-W-T02-BAND.yaml beat contrast">
+                <img src="assets/visual-whatis_contrast.webp" alt="Rendered whatis_contrast slide from lessons/LAE-W/LAE-W-T02-BAND.yaml beat contrast" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/LAE-W/LAE-W-T02-BAND.yaml beat contrast</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required what_* and not_*.</p>
             <p><strong>Validation.</strong> Headings stay What it is / What it is not. Live LAE-W-T19-GEOFENCE uses staged s1_*…s3_*.</p>
             <p><strong>Stages.</strong> 1 still by default; staged contrast paints what then not when s1_* exists.</p>
@@ -1540,6 +1801,13 @@ s3_zh_hk: 電子圍欄唔係適飛空域辨識，唔係 containment 嘅全部，
           <article class="visual" id="visual-whatis_takeaway" data-cat="whatis">
             <h3><code>whatis_takeaway</code></h3>
             <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-whatis_takeaway.webp" data-caption="lessons/LAE-W/LAE-W-T01-LAE.yaml beat rule">
+                <img src="assets/visual-whatis_takeaway.webp" alt="Rendered whatis_takeaway slide from lessons/LAE-W/LAE-W-T01-LAE.yaml beat rule" width="760" height="428" loading="lazy">
+              </button>
+              <figcaption>Engine render · lessons/LAE-W/LAE-W-T01-LAE.yaml beat rule</figcaption>
+            </figure>
+
             <p><strong>Fields.</strong> Required rule_*.</p>
             <p><strong>Validation.</strong> Unstaged speech. One rule, not two numbered review questions.</p>
             <p><strong>Stages.</strong> 1.</p>
@@ -1652,6 +1920,34 @@ s3_zh_hk: 十加三就係十三。</pre>
             </div>
             <footer>blobs: false · corner: true</footer>
           </article>
+        </div>
+        <h3>Same teaching beat in all four themes</h3>
+        <p>These four stills are the same <code>two_column</code> beat from <code>lessons/STAT/STAT-M01-T02-MEAN.yaml</code> (<code>limit</code>), painted by <code>slides.render_beat</code> with each shipped theme. <code>cuhk-navy-type2</code> keeps the navy/gold palette and turns on <code>typography: 2</code>, so the panel copy is regular weight. Click a still to zoom.</p>
+        <div class="strip">
+          <figure>
+            <button type="button" class="zoom" data-full="assets/theme-cuhk-navy.webp" data-caption="cuhk-navy · STAT-M01-T02-MEAN beat limit">
+              <img src="assets/theme-cuhk-navy.webp" alt="STAT mean two_column beat painted in cuhk-navy" width="760" height="428" loading="lazy">
+            </button>
+            <figcaption>cuhk-navy · default</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/theme-cuhk-navy-type2.webp" data-caption="cuhk-navy-type2 · STAT-M01-T02-MEAN beat limit">
+              <img src="assets/theme-cuhk-navy-type2.webp" alt="STAT mean two_column beat painted in cuhk-navy-type2" width="760" height="428" loading="lazy">
+            </button>
+            <figcaption>cuhk-navy-type2 · typography 2</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/theme-slate-minimal.webp" data-caption="slate-minimal · STAT-M01-T02-MEAN beat limit">
+              <img src="assets/theme-slate-minimal.webp" alt="STAT mean two_column beat painted in slate-minimal" width="760" height="428" loading="lazy">
+            </button>
+            <figcaption>slate-minimal</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/theme-high-contrast.webp" data-caption="high-contrast · STAT-M01-T02-MEAN beat limit">
+              <img src="assets/theme-high-contrast.webp" alt="STAT mean two_column beat painted in high-contrast" width="760" height="428" loading="lazy">
+            </button>
+            <figcaption>high-contrast</figcaption>
+          </figure>
         </div>
         <h3>Author a new theme YAML</h3>
         <p>Copy a file in <code>themes/</code> and change hex colours. Restart the console. The new <code>id</code> appears in the dropdown. Do not invent a new card layout in a theme file.</p>
@@ -1770,6 +2066,72 @@ corner: true</pre>
             <h3><code>slide_style: focus</code></h3>
             <p>Opt-in. Compact headings. Decorative corner and bottom footer omitted. Teaching area stops 16 px above the largest caption chip (56 px type, three lines). No lesson YAML on <code>main</code> currently sets this. Optional beat switches <code>layout: calculation</code>, <code>reveal: row_cells</code>, and <code>reveal: first_row</code> are documented and unused in current lesson YAML.</p>
           </article>
+        </div>
+        <h3>Same beat, default chrome vs focus</h3>
+        <p>Both stills paint <code>lessons/STAT/STAT-M01-T02-MEAN.yaml</code> beat <code>balance</code> (<code>balance_line</code>) in <code>cuhk-navy</code>. The right-hand still sets <code>slide_style: focus</code> on the lesson dict before <code>render_beat</code>. Focus drops the kicker chip, footer, blobs, and corner.</p>
+        <div class="strip pair">
+          <figure>
+            <button type="button" class="zoom" data-full="assets/chrome-default.webp" data-caption="Default chrome · STAT-M01-T02-MEAN beat balance">
+              <img src="assets/chrome-default.webp" alt="balance_line beat with default chrome" width="760" height="428" loading="lazy">
+            </button>
+            <figcaption>Default chrome</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/chrome-focus.webp" data-caption="slide_style: focus · STAT-M01-T02-MEAN beat balance">
+              <img src="assets/chrome-focus.webp" alt="balance_line beat with slide_style focus" width="760" height="428" loading="lazy">
+            </button>
+            <figcaption><code>slide_style: focus</code></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="aspect">
+        <h2>16:9 landscape and 9:16 portrait</h2>
+        <p>No lesson YAML on <code>main</code> currently sets <code>format: 9:16</code>. These portrait stills set <code>format: 9:16</code> on the in-memory lesson, then call the same <code>render_beat</code> path the corpus-fit job uses. The core card is beat <code>limit</code> (<code>two_column</code>). The chart is beat <code>balance</code> (<code>balance_line</code>). Both come from <code>lessons/STAT/STAT-M01-T02-MEAN.yaml</code>.</p>
+        <div class="strip aspect">
+          <figure>
+            <button type="button" class="zoom" data-full="assets/aspect-core-16x9.webp" data-caption="two_column · 16:9 · STAT-M01-T02-MEAN beat limit">
+              <img src="assets/aspect-core-16x9.webp" alt="two_column core card in 16:9" width="760" height="428" loading="lazy">
+            </button>
+            <figcaption>Core card · 16:9</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/aspect-core-9x16.webp" data-caption="two_column · 9:16 · STAT-M01-T02-MEAN beat limit">
+              <img src="assets/aspect-core-9x16.webp" alt="two_column core card in 9:16" width="450" height="800" loading="lazy">
+            </button>
+            <figcaption>Core card · 9:16</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/aspect-chart-16x9.webp" data-caption="balance_line · 16:9 · STAT-M01-T02-MEAN beat balance">
+              <img src="assets/aspect-chart-16x9.webp" alt="balance_line chart in 16:9" width="760" height="428" loading="lazy">
+            </button>
+            <figcaption>Chart · 16:9</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/aspect-chart-9x16.webp" data-caption="balance_line · 9:16 · STAT-M01-T02-MEAN beat balance">
+              <img src="assets/aspect-chart-9x16.webp" alt="balance_line chart in 9:16" width="450" height="800" loading="lazy">
+            </button>
+            <figcaption>Chart · 9:16</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="covers">
+        <h2>YouTube covers</h2>
+        <p>These covers were painted by <code>factory/cover.py</code> from <code>lessons/LAE-W/LAE-W-T01-LAE.yaml</code> with slide language <code>en+zh</code>. The course lines mix Latin <code>DOTE5891</code> with CJK, and the bilingual chip uses mixed wrapping. The portrait cover sets <code>format: 9:16</code> on the in-memory lesson so <code>cover.paint</code> uses the 1080×1920 path. A full build writes <code>covers/&lt;id&gt;_&lt;cell&gt;.png</code>. The standalone CLI writes <code>&lt;id&gt;_slides-&lt;slide&gt;_speech-&lt;speech&gt;.png</code>.</p>
+        <div class="strip pair">
+          <figure>
+            <button type="button" class="zoom" data-full="assets/cover-landscape.webp" data-caption="cover.py landscape · LAE-W-T01-LAE · slides en+zh">
+              <img src="assets/cover-landscape.webp" alt="Landscape cover for LAE-W-T01-LAE with mixed Latin and CJK" width="760" height="428" loading="lazy">
+            </button>
+            <figcaption>Landscape 1920×1080 cover</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/cover-portrait.webp" data-caption="cover.py portrait · LAE-W-T01-LAE · slides en+zh">
+              <img src="assets/cover-portrait.webp" alt="Portrait cover for LAE-W-T01-LAE with mixed Latin and CJK" width="450" height="800" loading="lazy">
+            </button>
+            <figcaption>Portrait 1080×1920 cover</figcaption>
+          </figure>
         </div>
       </section>
 

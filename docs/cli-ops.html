@@ -39,6 +39,7 @@
     <nav class="sidebar" id="sidebar" aria-label="On this page">
       <h2>On this page</h2>
       <a href="#overview">Overview</a>
+      <a href="#recipes">Operator recipes</a>
       <a href="#cli">CLI scripts</a>
       <a href="#env">Environment variables</a>
       <a href="#cache">Cache and resume</a>
@@ -52,6 +53,44 @@
         <h1>CLI reference, environment variables, caching, and exports</h1>
         <p class="lede">Flags below are taken from <code>argparse</code> definitions in <code>factory/</code>. Libraries with no CLI of their own — <code>preview.py</code>, <code>focus_preview.py</code>, <code>modules.py</code>, <code>bundle.py</code>, <code>pack.py</code>, <code>quiz.py</code>, <code>catalog.py</code>, <code>youtube.py</code>, <code>pdfexport.py</code> — are invoked through <code>build.py</code> or the console.</p>
       </div>
+
+      <section id="recipes">
+        <h2>Operator recipes</h2>
+        <h3>First-time setup</h3>
+        <pre>python3 -m pip install -r requirements.txt
+python3 factory/diagnose.py
+python3 factory/validate.py lessons/STAT/STAT-M01-T02-MEAN.yaml
+python3 factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en</pre>
+        <p>Optional Manim: <code>python3 -m pip install -r requirements-manim.txt</code>. Default output is <code>&lt;Downloads&gt;/video-factory-out</code>. Override with <code>--out</code> or <code>$VF_OUT</code>. If Downloads cannot be used, the root falls back to <code>&lt;repo&gt;/out</code>.</p>
+        <h3>Fast visual iteration</h3>
+        <pre>python3 factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --slides-only --theme cuhk-navy
+python3 factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --slides-only --theme slate-minimal</pre>
+        <p><code>--slides-only</code> paints PNGs, writes cell covers, and writes a slides preview PDF. It skips TTS and mux. Theme files live in <code>themes/</code>. Rendered theme stills are in <a href="visuals.html#themes">the visuals chapter</a>.</p>
+        <h3>Painted fit-check</h3>
+        <pre>python3 factory/validate.py lessons/STAT/STAT-M01-T02-MEAN.yaml --fit-check
+python3 factory/validate.py lessons/STAT/STAT-M01-T02-MEAN.yaml --strict-fit
+python3 factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --preflight --fit-check</pre>
+        <p>On <code>build.py</code>, <code>--fit-check</code> requires <code>--preflight</code>. <code>--strict-fit</code> implies fit-check and fails when painted warnings remain. Warning prefixes are listed in <a href="qa-ci.html#fit">the QA chapter</a>.</p>
+        <h3>Batch module and minicourse builds</h3>
+        <pre>python3 factory/build.py --all --slides-only
+python3 factory/build.py --all --include-modules
+python3 factory/build.py --all-modules</pre>
+        <p><code>--include-modules</code> requires <code>--all</code>, <code>--all-modules</code>, or <code>--resume</code>. Module YAML lives in <code>modules/</code>. STAT minicourse lists live in <code>minicourses/</code>. Building a minicourse index paints each short and does not concatenate them. Lesson pool default is 1 so a full corpus batch cannot OOM.</p>
+        <h3>Recover an interrupted run</h3>
+        <pre>python3 factory/build.py --resume "$VF_OUT/reports/&lt;run_id&gt;.json" --only-failed
+python3 factory/build.py --all --resume "$VF_OUT/reports/&lt;run_id&gt;.json"</pre>
+        <p><code>--resume REPORT</code> rebuilds failed or incomplete lessons. <code>--only-failed</code> keeps that restriction explicit. The report path is printed as <code>build-report: "reports/&lt;run_id&gt;.json"</code>.</p>
+        <h3>Faculty Excel round-trip</h3>
+        <pre>python3 factory/xlsx_lesson.py export lessons/STAT/STAT-M01-T02-MEAN.yaml
+python3 factory/xlsx_lesson.py export lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.xlsx
+python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.xlsx</pre>
+        <p>Sheets: Read me, Lesson, hidden <code>_visuals</code>, Beats, Glossary, Quiz. Empty spreadsheet cells stay absent. Space-only text is kept. Import writes a <code>.bak</code> once and refuses the write if <code>validate.py</code> fails. Glossary extra keys such as <code>zh_zh_hk</code> round-trip. Needs <code>openpyxl</code>.</p>
+        <h3>Contact-sheet QA</h3>
+        <pre>python3 factory/contact_sheet.py lessons/STAT/STAT-M01-T02-MEAN.yaml --render --fit-check
+python3 factory/contact_sheet.py lessons/STAT/STAT-M01-T02-MEAN.yaml --captions --summary-json --force
+python3 factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --slides-only --contact-sheet</pre>
+        <p>Sheets write under <code>contact-sheets/</code> with a JSON manifest. <code>--captions</code> stamps caption-bar previews. Portrait sheets default to 6 columns; landscape defaults to 4.</p>
+      </section>
 
       <section id="cli">
         <h2>CLI scripts</h2>
@@ -79,14 +118,14 @@
                 <tr><td><code>--force</code></td><td>Regenerate caption-preview frames, contact sheets, and preview PDFs even when stamps match.</td></tr>
                 <tr><td><code>--preflight</code></td><td>Check inputs without rendering or contacting a speech provider.</td></tr>
                 <tr><td><code>--fit-check</code></td><td>With <code>--preflight</code>, paint beat slides in memory and report fit warnings. Requires <code>--preflight</code>.</td></tr>
-                <tr><td><code>--slides-only</code></td><td>Paint PNGs and stop.</td></tr>
+                <tr><td><code>--slides-only</code></td><td>Paint PNGs, write cell covers, write a slides preview PDF, and stop. Skips TTS and mux.</td></tr>
                 <tr><td><code>--caption-preview</code></td><td>Paint slides and stamp caption bars; no TTS or mux.</td></tr>
                 <tr><td><code>--strict-captions</code></td><td>Fail when caption QA reports severe errors. Sets <code>VF_STRICT_CAPTIONS=1</code>.</td></tr>
                 <tr><td><code>--contact-sheet</code></td><td>After slides, write labelled contact-sheet PNGs and a JSON manifest.</td></tr>
                 <tr><td><code>--cells</code></td><td>Primary language or primary+second, e.g. <code>en+zh</code>.</td></tr>
                 <tr><td><code>--match-titles</code></td><td>Paint slide titles in the cell language.</td></tr>
                 <tr><td><code>--all</code></td><td>Build every YAML in <code>lessons/</code>.</td></tr>
-                <tr><td><code>--include-modules</code></td><td>With <code>--all</code>, also build <code>modules/*.yaml</code> and <code>minicourses/*.yaml</code>.</td></tr>
+                <tr><td><code>--include-modules</code></td><td>Also build <code>modules/*.yaml</code> and <code>minicourses/*.yaml</code>. Requires <code>--all</code>, <code>--all-modules</code>, or <code>--resume</code>.</td></tr>
                 <tr><td><code>--all-modules</code></td><td>Build every module and minicourse YAML.</td></tr>
                 <tr><td><code>--resume REPORT</code></td><td>Resume a prior build report and rebuild only failed or incomplete lessons.</td></tr>
                 <tr><td><code>--only-failed</code></td><td>With <code>--resume</code>, rebuild only failed or incomplete lessons.</td></tr>
@@ -151,12 +190,12 @@ python factory/build.py --all --slides-only --theme cuhk-navy</pre>
 
           <article class="card" data-cat="preview" id="cli-preview-libs">
             <h3>Preview libraries (no argparse)</h3>
-            <p><code>preview.py</code> writes caption-preview stills during <code>--caption-preview</code>. Jobs: <code>VF_PREVIEW_JOBS</code>, else <code>VF_CLIP_JOBS</code>, else <code>default_worker_jobs()</code> (Windows 1, else 3). <code>focus_preview.py</code> is the focus-layout preview helper used by the console. <code>pdfexport.py</code> writes preview PDFs after a build.</p>
+            <p><code>preview.py</code> writes caption-preview stills during <code>--caption-preview</code>. Jobs: <code>VF_PREVIEW_JOBS</code>, else <code>VF_CLIP_JOBS</code>, else <code>default_worker_jobs()</code> (Windows 1, else 3). <code>focus_preview.py</code> is the focus-layout preview helper used by the console. <code>pdfexport.py</code> writes preview PDFs on <code>--slides-only</code> and <code>--caption-preview</code>.</p>
           </article>
 
           <article class="card" data-cat="ops" id="cli-xlsx">
             <h3><code>python factory/xlsx_lesson.py</code></h3>
-            <p>No argparse. <code>export LESSON.yaml [sheet.xlsx]</code> and <code>import LESSON.yaml sheet.xlsx</code>. Sheets: Lesson, hidden Visuals, Beats, Glossary, Quiz. Empty spreadsheet cells stay absent. Space-only text is kept. Import writes a <code>.bak</code> once and refuses the write if <code>validate.py</code> fails. Glossary extra keys such as <code>zh_zh_hk</code> round-trip. Needs <code>openpyxl</code>.</p>
+            <p>No argparse. <code>export LESSON.yaml [sheet.xlsx]</code> and <code>import LESSON.yaml sheet.xlsx</code>. Sheets: Read me, Lesson, hidden <code>_visuals</code>, Beats, Glossary, Quiz. Empty spreadsheet cells stay absent. Space-only text is kept. Import writes a <code>.bak</code> once and refuses the write if <code>validate.py</code> fails. Glossary extra keys such as <code>zh_zh_hk</code> round-trip. Needs <code>openpyxl</code>.</p>
             <pre>python3 factory/xlsx_lesson.py export lessons/STAT/STAT-M01-T02-MEAN.yaml
 python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.xlsx</pre>
           </article>
@@ -193,7 +232,7 @@ python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.
 
           <article class="card" data-cat="ops" id="cli-exports">
             <h3>Export libraries invoked by build</h3>
-            <p><code>quiz.py</code> writes HTML/CSV/JSON. <code>pack.py</code> writes experiment packs. <code>bundle.py</code> writes course zips for ECON, ACC (includes AUD), GBA, LAE, GAME. <code>youtube.py</code> writes <code>.youtube.txt</code>. <code>modules.py</code> joins module YAML after shorts exist. <code>catalog.py</code> resolves paths and the output root.</p>
+            <p><code>quiz.py</code> writes CSV, student HTML, and key HTML. <code>pack.py</code> writes experiment packs. <code>bundle.py</code> writes course zips for ECON, ACC (includes AUD), GBA, LAE, GAME. <code>youtube.py</code> writes <code>.youtube.txt</code>. <code>modules.py</code> joins module YAML after shorts exist. <code>catalog.py</code> resolves paths and the output root.</p>
           </article>
         </div>
       </section>
@@ -213,7 +252,7 @@ python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.
             <tr><td><code>VF_TTS_RATE</code> / <code>VF_TTS_VOLUME</code> / <code>VF_TTS_PITCH</code></td><td><code>+0%</code> / <code>+0%</code> / <code>+0Hz</code></td><td>Edge prosody.</td></tr>
             <tr><td><code>VF_TTS_STRICT_SIDECAR</code></td><td>off</td><td>Refuse Google cache reuse when word sidecar is missing.</td></tr>
             <tr><td><code>VF_VOICE_EN</code> / <code>VF_VOICE_ZH</code> / <code>VF_VOICE_ZH_CN</code> / <code>VF_VOICE_ZH_HK</code></td><td>Edge or Google defaults</td><td>Voice names.</td></tr>
-            <tr><td><code>VF_VOICE_EN_GOOGLE</code> / <code>VF_VOICE_ZH_CN_GOOGLE</code> / <code>VF_VOICE_ZH_HK_GOOGLE</code></td><td>Google defaults</td><td>Google-only voice overrides.</td></tr>
+            <tr><td><code>VF_VOICE_EN_GOOGLE</code> / <code>VF_VOICE_ZH_CN_GOOGLE</code> / <code>VF_VOICE_ZH_HK_GOOGLE</code></td><td>Google defaults</td><td>Read by <code>_google_voice()</code> on the <code>edge-then-google</code> fallback path. Primary <code>VF_TTS=google</code> uses <code>VF_VOICE_EN</code> / <code>VF_VOICE_ZH_CN</code> / <code>VF_VOICE_ZH_HK</code>.</td></tr>
             <tr><td><code>VF_GOOGLE_TTS_KEY</code> / <code>GOOGLE_API_KEY</code> / <code>GOOGLE_CLOUD_API_KEY</code></td><td>unset</td><td>Google TTS key, first non-empty wins.</td></tr>
             <tr><td><code>VF_GOOGLE_TTS_KEY_FILE</code></td><td>unset</td><td>Read the Google key from a file.</td></tr>
             <tr><td><code>VF_LOUDNESS</code></td><td>on</td><td><code>0/off/false/no/disable/disabled</code> turns mastering off.</td></tr>
@@ -235,7 +274,7 @@ python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.
             <tr><td><code>VF_CAPTION_FONT</code></td><td>OS caption face</td><td>Caption font name. Windows YaHei, macOS PingFang SC, else Noto Sans CJK SC.</td></tr>
             <tr><td><code>VF_NO_JIEBA</code></td><td>off</td><td>Skip jieba caption tokens.</td></tr>
             <tr><td><code>VF_FPS</code></td><td>15</td><td>Mux frame rate.</td></tr>
-            <tr><td><code>VF_STILL_FADE</code></td><td>0.18</td><td>Still-chain fade seconds.</td></tr>
+            <tr><td><code>VF_STILL_FADE</code></td><td>0.18</td><td>Printed on the <code>motion:</code> log line. Current <code>make_beat_clip</code> concatenates stills and does not dissolve them. The clip cache key omits this value.</td></tr>
             <tr><td><code>VF_BEAT_FADE</code></td><td>0</td><td>Beat fade seconds.</td></tr>
             <tr><td><code>VF_PROGRESS_BAR</code></td><td>1</td><td>Gold beat bar. Off values disable it.</td></tr>
             <tr><td><code>VF_STAGE_CARDS</code></td><td>1</td><td>Staged stills. Off values hold the finished slide.</td></tr>
@@ -267,13 +306,131 @@ python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.
 
       <section id="cache">
         <h2>Caching, stamps, manifests, resume</h2>
+        <h3>SHA-256 content-addressed fingerprints</h3>
         <ul>
-          <li>Artifact fingerprints use SHA-256. <code>cache.digest_obj</code> stores a 20-hex prefix; <code>sha256_obj</code> and <code>file_sha256</code> store the full digest.</li>
-          <li>Slide stamps include <code>LAYOUT_VERSION</code> (<code>2026-12-23-wave7-full-portrait-fit-v1</code>), theme colours that differ from cuhk-navy defaults, <code>legacy_reveal</code>, typography level, title/body fonts, focus layout, and font-override paths plus file hashes.</li>
-          <li>Preview stamps cover PDFs, contact sheets, and caption previews. <code>--force</code> rewrites them even when stamps match.</li>
-          <li>Build reports use <code>build_report.SCHEMA_VERSION = 2</code>. Beat statuses: <code>ok</code>, <code>failed</code>, <code>skipped</code>.</li>
+          <li><code>cache.digest_obj(obj)</code> canonicalizes the payload, dumps JSON with sorted keys, and stores the first 20 hex characters of SHA-256. Slide folder stamps, TTS MP3 stamps, and clip keys use this 20-hex form.</li>
+          <li><code>cache.sha256_obj(obj)</code> stores the full 64-character digest. Preview, PDF, and contact-sheet stamps use this form. Canonical JSON here also sets <code>separators=(",", ":")</code>.</li>
+          <li><code>cache.file_sha256(path)</code> hashes raw file bytes in 64 KiB chunks and closes the handle before returning.</li>
+          <li><code>canonical_obj</code> turns <code>Path</code> into POSIX strings, sorts dict keys and sets, collapses <code>-0.0</code> to <code>0.0</code>, and rejects unstable <code>repr</code> or cycles.</li>
+        </ul>
+        <h3>Slide stamps</h3>
+        <p><code>lesson_stamp</code> always includes <code>v</code> (<code>LAYOUT_VERSION = 2026-12-23-wave7-full-portrait-fit-v1</code>), <code>id</code>, <code>code</code>, <code>second</code>, <code>stage</code>, <code>theme</code>, <code>flags</code>, and <code>beats</code> (<code>digest_obj</code> of the beat list). Conditional keys join only when they change painted pixels: <code>pixels</code> for theme colours or decorations that differ from resolved cuhk-navy defaults, <code>format</code> for non-landscape frames, <code>slide_style</code>, lesson <code>source</code>, painted lesson <code>titles</code>, and <code>stills</code> fingerprints for <code>still_image</code> beats. <code>layout_flags</code> carries <code>legacy_reveal</code>, typography level, title/body fonts, <code>focus_layout</code>, and font-override paths plus file hashes.</p>
+        <h3>Preview stamps</h3>
+        <ul>
+          <li>Caption preview: <code>sha256_obj(cap_opts)</code> on <code>preview/&lt;folder&gt;/.stamp</code>. Payload includes layout version, caption env, lesson stamp, slide fingerprints, scripts, and the public lesson dict.</li>
+          <li>Preview PDF: <code>{name}.pdf.stamp</code> with <code>kind: "preview-pdf"</code>, layout version, YAML fingerprints, PNG assets, theme, and banner.</li>
+          <li>Contact sheet: <code>contact-sheets/.stamp</code> with <code>kind: "contact-sheet"</code>, layout version, lesson, YAML fingerprint, theme, format, flags, and fingerprints of slides, preview, clips, and anim trees.</li>
+          <li><code>build.py --force</code> rewrites caption-preview frames, contact sheets, and preview PDFs even when stamps match.</li>
+        </ul>
+        <h3>If you change X, what rebuilds?</h3>
+        <table>
+          <thead><tr><th>If you change</th><th>Rebuilds</th><th>Stays cached</th></tr></thead>
+          <tbody>
+            <tr><td><code>LAYOUT_VERSION</code></td><td>All stamped slide PNGs; caption/clip/cell work that depends on those stills; preview PDFs, contact sheets, caption previews; manifest <code>engine.layout_version</code>.</td><td>TTS MP3s, unless speech text also changed.</td></tr>
+            <tr><td>Theme colours or <code>blobs</code>/<code>corner</code> that differ from cuhk-navy defaults</td><td>Slides, downstream caption/clip/cell artifacts, preview sidecars.</td><td>TTS MP3s.</td></tr>
+            <tr><td><code>typography: 2</code>, <code>VF_TYPOGRAPHY</code>, <code>VF_LEGACY_REVEAL</code>, title/body fonts, <code>VF_FONT_*</code></td><td>Slides through <code>layout_flags</code>; downstream paint and mux.</td><td>TTS MP3s.</td></tr>
+            <tr><td><code>VF_STAGE_CARDS</code> / <code>--no-stage-cards</code></td><td>Slide set and stamps (<code>stage</code> flag); holds and clips.</td><td>TTS MP3s.</td></tr>
+            <tr><td><code>format: 9:16</code> or <code>portrait</code></td><td>Slides, clips (<code>frame</code> in the clip key), covers, preview sidecars.</td><td>TTS MP3s.</td></tr>
+            <tr><td><code>slide_style: focus</code></td><td>Slides and downstream paint/mux.</td><td>TTS MP3s.</td></tr>
+            <tr><td>Beat YAML or speech text</td><td>Slides if on-screen fields change. TTS if speech text, voice, or backend changes. Pad/concat/mux after a new MP3.</td><td>Unrelated beats whose stamps still match.</td></tr>
+            <tr><td><code>VF_LOUDNESS</code>, <code>VF_LOUDNESS_LUFS</code>, <code>VF_TRUE_PEAK_DBTP</code></td><td>Pad, concat, clips, and cells. Pad <code>.src</code> marks store the loudness settings.</td><td>TTS MP3s and <code>.words.json</code>.</td></tr>
+            <tr><td><code>VF_CAPTION_SIZE</code>, lines, align, opacity</td><td>Caption PNGs, clips, cells, caption-preview, contact sheets with <code>--captions</code>.</td><td>Slide PNGs and TTS MP3s.</td></tr>
+            <tr><td><code>still_image</code> file bytes</td><td>That lesson’s slides and downstream artifacts.</td><td>TTS MP3s.</td></tr>
+            <tr><td>Manim drawing code or scene parameters</td><td>Animated silent movies through <code>drawing_digest()</code>.</td><td>Unrelated slide lessons.</td></tr>
+          </tbody>
+        </table>
+        <h3>Annotated <code>build_manifest.json</code></h3>
+        <p><code>factory.manifest.SCHEMA_VERSION = 1</code>. A real English build of <code>STAT-M01-T02-MEAN</code> wrote these top-level keys, sorted by <code>canonical_dumps</code>:</p>
+        <pre>{
+  "artifacts": [
+    {"kind": "audio", "path": "audio/en.wav", "sha256": "…", "size": 70876878},
+    {"kind": "audio", "path": "audio/en/answer.mp3", "sha256": "…", "size": 122688},
+    {"kind": "sidecar", "path": "audio/en/answer.mp3.words.json", "sha256": "…", "size": 2700}
+  ],
+  "content_digest": "f22e26d07b5e53247a1a96bef9539a020fd505c0a1d91f579c4f2ef3914e7c4a",
+  "engine": {
+    "digest": "76364d72c81702ea6ae127ba2e1327542594ccedd492822cffb4cdcc3a7cd954",
+    "drawing_digest": "477091430e8f5a002037",
+    "layout_version": "2026-12-23-wave7-full-portrait-fit-v1"
+  },
+  "kind": "lesson",
+  "lesson_id": "STAT-M01-T02-MEAN",
+  "loudness": {
+    "audio/padded/en/answer.wav.src": {
+      "loudness_enabled": true,
+      "loudness_gain_db": 3.7,
+      "loudness_limited": true,
+      "loudness_skipped": false,
+      "loudness_version": 1,
+      "target_lufs": -16.0,
+      "true_peak_dbtp": -1.5
+    }
+  },
+  "schema_version": 1,
+  "yaml": {
+    "path": "STAT-M01-T02-MEAN.yaml",
+    "sha256": "55e7d014230d1687de559f34b60707f1aee16a44757758ec103b32b45abad121",
+    "size": 24037
+  }
+}</pre>
+        <p>Artifact <code>kind</code> values include <code>slide</code>, <code>audio</code>, <code>caption</code>, <code>video</code>, <code>sidecar</code>, <code>pdf</code>, <code>cover</code>, and <code>clip</code>. SRT files and caption PNGs both use kind <code>caption</code>. The English STAT mean manifest listed 198 artifacts: 31 slides, 17 audio files, 8 word sidecars, 132 caption files, 8 clips, 1 cell video, and 1 cover. It skips <code>preview/</code>, <code>contact-sheets/</code>, stamps, quiz files, and <code>.youtube.txt</code>. A normal video mux does not write a PDF, so this run’s manifest has no <code>pdf</code> kind.</p>
+        <h3>Annotated BuildReport v2</h3>
+        <p><code>build_report.SCHEMA_VERSION = 2</code>. The same English run wrote:</p>
+        <pre>{
+  "schema_version": 2,
+  "run_id": "12da3f9501b9402da6878a67462e08ec",
+  "started_at": "2026-12-23T13:53:31.942540+00:00",
+  "mode": "video",
+  "settings": {
+    "label_lang": "en",
+    "tts": true,
+    "force_tts": false,
+    "slides_only": false,
+    "caption_preview": false,
+    "contact_sheet": false,
+    "wanted_cells": ["en"],
+    "theme_name": "cuhk-navy",
+    "progress_bar": true,
+    "stage_cards": true
+  },
+  "items": [
+    {
+      "source": "STAT-M01-T02-MEAN.yaml",
+      "source_sha256": "55e7d014230d1687de559f34b60707f1aee16a44757758ec103b32b45abad121",
+      "status": "complete",
+      "warnings": ["hold: STAT-M01-T02-MEAN beat hook stage base (en voice) stays 34.6s on one still (&gt; 20s); split that stage's script into two chunks or add a stage so the slide changes sooner"],
+      "phases": [{"phase": "preflight", "elapsed_s": 0.673}, {"phase": "slides", "elapsed_s": 1.649}, {"phase": "speech", "elapsed_s": 5.981}, {"phase": "stage stills", "elapsed_s": 8.439}, {"phase": "video en", "elapsed_s": 66.242}, {"phase": "covers", "elapsed_s": 0.063}],
+      "cuts": {
+        "en": {
+          "voice": "en",
+          "captions": "en",
+          "slides": "en",
+          "status": "built",
+          "path": "lessons/STAT-M01-T02-MEAN/cells/STAT-M01-T02-MEAN_en.mp4",
+          "duration_s": 369.22
+        }
+      },
+      "beats": {
+        "en/hook": {
+          "beat_id": "hook",
+          "status": "ok",
+          "lang": "en",
+          "tts_backend": "edge",
+          "tts_sidecar": "generated",
+          "loudness": {"loudness_gain_db": 3.7, "loudness_limited": true, "loudness_skipped": false, "target_lufs": -16.0, "true_peak_dbtp": -1.5, "loudness_enabled": true},
+          "diagnostics": {"cache_hit": false, "silence": {"duration_s": 34.6, "is_mostly_silent": false}}
+        }
+      }
+    }
+  ],
+  "status": "complete",
+  "failed_sources": [],
+  "elapsed_s": 88.768
+}</pre>
+        <p>Run-level keys are <code>schema_version</code>, <code>run_id</code>, <code>started_at</code>, <code>mode</code>, <code>settings</code>, <code>items</code>, then <code>status</code>, <code>failed_sources</code>, and <code>elapsed_s</code> on write. A resume merge may add <code>resume_run_id</code>. Item keys include <code>source</code>, <code>source_sha256</code>, <code>parent</code>, <code>warnings</code>, <code>phases</code>, <code>cuts</code>, <code>artifacts</code>, <code>sidecars</code>, <code>beats</code>, <code>diagnostics</code>, <code>lesson_id</code>, <code>theme</code>, <code>narration</code>, <code>status</code>, and <code>elapsed_s</code>. Beat statuses are <code>ok</code>, <code>failed</code>, and <code>skipped</code>. <code>classify_sidecar</code> maps <code>words</code>, <code>srt</code>, <code>pdf</code>, <code>quiz</code>, <code>cover</code>, <code>manifest</code> (<code>manifest.json</code> or <code>*.manifest.json</code>), and <code>silent_movie</code>. <code>build.py</code> also records <code>build_manifest.json</code> as kind <code>manifest</code> through <code>_record_build_manifest_sidecar</code>.</p>
+        <ul>
+          <li>Reports write to <code>&lt;out&gt;/reports/&lt;run_id&gt;.json</code>. Batch mode also writes <code>reports/lessons/&lt;stem&gt;.json</code> and <code>&lt;lesson_out&gt;/build_report.json</code>.</li>
           <li><code>--resume REPORT</code> rebuilds failed or incomplete lessons. <code>--only-failed</code> keeps that restriction explicit.</li>
-          <li>Batch: <code>--all</code>, <code>--include-modules</code>, <code>--all-modules</code>. Lesson pool default 1 so a full corpus batch cannot OOM.</li>
           <li>Animated cache keys include <code>drawing_digest()</code> of hashed Python under <code>factory/anim/</code> and the registry, plus scene parameters.</li>
         </ul>
       </section>
@@ -284,8 +441,9 @@ python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.
           <li>Excel round-trip keeps extra glossary keys and exact whitespace, including trailing spaces. Blank cells clear a field. Tests: <code>factory/test_xlsx_roundtrip.py</code>.</li>
           <li>Covers wrap mixed-script titles. Corpus cover fit is locked by <code>test_cover_fit.py</code> for 642 lessons × 3 languages × 2 aspects.</li>
           <li>Contact sheets: <code>--render</code>, portrait <code>--format</code>, fit badges, batch series folders.</li>
-          <li>Preview PDFs write after a successful cell build unless stamps match.</li>
-          <li>Quiz / pack / bundle exports write beside the lesson or under <code>_packs</code>.</li>
+          <li>Preview PDFs write on <code>--slides-only</code> and <code>--caption-preview</code> unless stamps match. A normal video mux does not call <code>_write_preview_pdfs</code>.</li>
+          <li>Quiz CSV/HTML, packs, and bundles write beside the lesson or under <code>_packs</code>.</li>
+          <li>Build covers are <code>covers/&lt;id&gt;_&lt;cell&gt;.png</code>. The standalone <code>cover.py</code> CLI writes <code>&lt;id&gt;_slides-&lt;slide&gt;_speech-&lt;speech&gt;.png</code>. Rendered mixed-script covers are in <a href="visuals.html#covers">the visuals chapter</a>.</li>
           <li>YouTube sidecars: one <code>.youtube.txt</code> per requested cell.</li>
         </ul>
       </section>

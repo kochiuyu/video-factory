@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Audio, TTS, captions · Video Factory</title>
-  <meta name="description" content="TTS providers, PCM loudness, caption wrap, SRT parity, and FFmpeg muxing.">
+  <meta name="description" content="TTS providers, clock math, PCM loudness, caption alignment, SRT parity, and FFmpeg muxing.">
   <link rel="stylesheet" href="manual.css">
   <link rel="icon" href="favicon.ico">
 </head>
@@ -39,10 +39,12 @@
     <nav class="sidebar" id="sidebar" aria-label="On this page">
       <h2>On this page</h2>
       <a href="#overview">Overview</a>
-      <a href="#tts">TTS</a>
+      <a href="#tts">TTS architecture</a>
+      <a href="#clock">Timing and clocks</a>
       <a href="#pcm">PCM and loudness</a>
-      <a href="#captions">Captions</a>
+      <a href="#captions">Caption engine</a>
       <a href="#mux">Mux and diagnose</a>
+      <a href="#troubleshoot">Troubleshooting</a>
     </nav>
 
     <main>
@@ -50,85 +52,165 @@
       <div class="hero" id="overview">
         <p class="kicker">Chapter 4 · Audio and mux</p>
         <h1>Audio, TTS, loudness, captions, and muxing</h1>
-        <p class="lede">Narration is synthesized or reused, padded on a single PCM path, mastered per language, then burned in with captions that share wrap with the SRT sidecar. Facts below come from <code>factory/tts.py</code>, <code>loudness.py</code>, <code>mux.py</code>, <code>build.py</code>, <code>ff.py</code>, and <code>diagnose.py</code>.</p>
+        <p class="lede">Narration is synthesized or reused, padded on a single PCM path, mastered per language, then burned in with captions that share wrap with the SRT sidecar. Facts below come from <code>factory/tts.py</code>, <code>loudness.py</code>, <code>mux.py</code>, <code>build.py</code>, <code>ff.py</code>, <code>preview.py</code>, and <code>diagnose.py</code>. A worked English build of <code>STAT-M01-T02-MEAN</code> is traced in the <a href="index.html#walkthrough">overview chapter</a>.</p>
       </div>
 
       <section id="tts">
-        <h2>TTS providers, voices, cache, retries</h2>
-        <p>Default backend is Microsoft Edge neural voices via <code>edge-tts</code>. <code>VF_TTS=google</code> (also <code>gcloud</code>, <code>google-cloud</code>, <code>gcp</code>) selects Google Cloud TTS.</p>
+        <h2>TTS provider architecture</h2>
+        <p><code>tts_backend()</code> reads <code>VF_TTS</code>. Unset or any other value selects <code>edge</code>. <code>google</code>, <code>gcloud</code>, <code>google-cloud</code>, and <code>gcp</code> select Google Cloud TTS. <code>edge-then-google</code>, <code>edge+google</code>, and <code>fallback</code> try Edge first, then Google.</p>
         <table>
-          <thead><tr><th>Language</th><th>Edge default</th><th>Google default</th><th>Override</th></tr></thead>
+          <thead><tr><th>Language</th><th>Edge default</th><th>Google default</th><th>Primary override</th></tr></thead>
           <tbody>
-            <tr><td>English</td><td><code>en-US-GuyNeural</code></td><td><code>en-US-Neural2-D</code></td><td><code>VF_VOICE_EN</code> / <code>VF_VOICE_EN_GOOGLE</code></td></tr>
-            <tr><td>Putonghua</td><td><code>zh-CN-YunxiNeural</code></td><td><code>cmn-CN-Neural2-C</code></td><td><code>VF_VOICE_ZH_CN</code> or <code>VF_VOICE_ZH</code> / <code>VF_VOICE_ZH_CN_GOOGLE</code></td></tr>
-            <tr><td>Cantonese</td><td><code>zh-HK-WanLungNeural</code></td><td><code>yue-HK-Neural2-D</code></td><td><code>VF_VOICE_ZH_HK</code> / <code>VF_VOICE_ZH_HK_GOOGLE</code></td></tr>
+            <tr><td>English</td><td><code>en-US-GuyNeural</code></td><td><code>en-US-Neural2-D</code></td><td><code>VF_VOICE_EN</code></td></tr>
+            <tr><td>Putonghua</td><td><code>zh-CN-YunxiNeural</code></td><td><code>cmn-CN-Neural2-C</code></td><td><code>VF_VOICE_ZH_CN</code> or <code>VF_VOICE_ZH</code></td></tr>
+            <tr><td>Cantonese</td><td><code>zh-HK-WanLungNeural</code></td><td><code>yue-HK-Neural2-D</code></td><td><code>VF_VOICE_ZH_HK</code></td></tr>
           </tbody>
         </table>
+        <p><code>voice_for(language)</code> uses those primary overrides for both Edge and <code>VF_TTS=google</code>. <code>VF_VOICE_EN_GOOGLE</code>, <code>VF_VOICE_ZH_CN_GOOGLE</code>, and <code>VF_VOICE_ZH_HK_GOOGLE</code> are read by <code>_google_voice()</code> on the <code>edge-then-google</code> fallback path.</p>
+        <h3>Edge vs Google word times</h3>
         <ul>
-          <li>Edge rate/volume/pitch: <code>VF_TTS_RATE</code> default <code>+0%</code>, <code>VF_TTS_VOLUME</code> default <code>+0%</code>, <code>VF_TTS_PITCH</code> default <code>+0Hz</code>.</li>
-          <li>Google key: <code>VF_GOOGLE_TTS_KEY</code>, else <code>GOOGLE_API_KEY</code>, else <code>GOOGLE_CLOUD_API_KEY</code>. Optional <code>VF_GOOGLE_TTS_KEY_FILE</code>.</li>
-          <li>Retries: <code>VF_TTS_TRIES</code> default 4, wait <code>VF_TTS_WAIT</code> default 2 s, call timeout <code>VF_TTS_TIMEOUT</code> default 75 s. Parallel TTS jobs: <code>VF_TTS_JOBS</code> default 3.</li>
-          <li>Each beat writes <code>&lt;beat&gt;.mp3</code> under <code>audio/{en,zh_cn,zh_hk}/</code> and, when available, <code>&lt;beat&gt;.mp3.words.json</code>.</li>
-          <li>Google writes the same sidecar when the synthesize response includes SSML mark timepoints. Studio / Chirp / Gemini / Journey voices reject or ignore <code>&lt;mark&gt;</code>. A cached Google MP3 is reused when <code>.words.json</code> is missing; status <code>missing_on_cache_hit</code> prints a warning. <code>VF_TTS_STRICT_SIDECAR=1</code> refuses that silent reuse. <code>--force-tts</code> regenerates.</li>
-          <li><code>--no-tts</code> requires existing MP3s. Rebuilds skip unused TTS when the speech digest still matches.</li>
-          <li><code>measure_wav_silence</code> reports leading and trailing silence on 16-bit PCM WAV narration. It is read-only. A full build calls it after decode so the report can flag a silent or clipped beat.</li>
-          <li>Scratch leftovers such as <code>*.part.mp3</code>, <code>*.part.mp3.words.json</code>, and <code>*.boundary.ndjson</code> are cleaned after a successful beat unless intermediates are kept.</li>
+          <li>Edge uses <code>edge-tts</code>. Word boundaries arrive as NDJSON. <code>EDGE_TICKS_PER_SECOND = 10_000_000</code>. <code>word_times_required()</code> is true only for Edge, so a cache hit also requires a readable <code>.words.json</code> sidecar.</li>
+          <li>Google synthesizes through REST <code>text:synthesize</code>. Marked requests go to the v1beta1 URL with SSML <code>&lt;mark name="w{i}"/&gt;</code>, a closing mark <code>GOOGLE_MARK_END = "vfend"</code>, and <code>enableTimePointing: ["SSML_MARK"]</code>.</li>
+          <li>Studio, Chirp, Gemini, and Journey voice families reject or ignore marks (<code>_GOOGLE_NO_MARK_FAMILIES</code>). On <code>_GoogleMarksRejected</code> the factory prints <code>tts: Google SSML marks unavailable (...); plain synthesis</code> and falls back to unmarked v1 synthesis.</li>
+          <li>Google key lookup order includes <code>VF_GOOGLE_TTS_KEY</code>, <code>GOOGLE_API_KEY</code>, <code>GOOGLE_CLOUD_API_KEY</code>, a root <code>.env</code>, <code>secrets/google-tts-key.txt</code>, <code>VF_GOOGLE_TTS_KEY_FILE</code>, <code>.google-tts-key</code>, and <code>google-tts-key.txt</code>.</li>
         </ul>
+        <h3>Cache, retries, sidecar reuse</h3>
+        <ul>
+          <li>Speech stamp: <code>digest_obj(_speech_payload(text, lang))</code>. Payload includes backend, text, voice, rate, volume, pitch, and for Edge <code>timestamps: "edge-words"</code>.</li>
+          <li><code>_reuse_speech</code> requires the MP3 to exist, <code>audio_ok</code>, <code>stamp_ok</code>, and, for Edge, <code>words_sidecar_ok</code>.</li>
+          <li>A cached Google MP3 may be reused when <code>.words.json</code> is missing. The console prints <code>tts: sidecar missing_on_cache_hit {lang}/{beat}; cached audio reused without resynthesis</code>. <code>VF_TTS_STRICT_SIDECAR=1</code> refuses that reuse and tells you to pass <code>--force-tts</code>.</li>
+          <li>Retries: <code>VF_TTS_TRIES</code> default 4, wait <code>VF_TTS_WAIT</code> default 2 s times the attempt number, call timeout <code>VF_TTS_TIMEOUT</code> default 75 s. Parallel jobs: <code>VF_TTS_JOBS</code> default 3, cap 4.</li>
+          <li>Edge prosody: <code>VF_TTS_RATE</code> <code>+0%</code>, <code>VF_TTS_VOLUME</code> <code>+0%</code>, <code>VF_TTS_PITCH</code> <code>+0Hz</code>. Google maps rate to speaking rate clamped 0.25–4.0 and pitch to semitones <code>hz/10</code> clamped ±20. Volume is Edge-only.</li>
+          <li>Scratch files are <code>{stem}.{pid}.{attempt}.part.mp3</code>. After a successful beat, <code>sweep_intermediates</code> removes <code>*.part.mp3</code>, <code>*.part.mp3.words.json</code>, and <code>*.boundary.ndjson</code> unless <code>VF_KEEP_INTERMEDIATES=1</code>.</li>
+        </ul>
+        <h3>Incremental rebuilds skip unpaid TTS</h3>
+        <p>Unchanged speech plus a matching stamp prints <code>progress: speech … reuse</code> and does not call the provider. <code>--no-tts</code> loads existing MP3s through <code>load_audio_tracks</code>. Own-clock partial builds only probe the languages required by <code>--cells</code>. A loudness-target change rebuilds pad, concat, and mux; <code>factory/test_loudness_master.py</code> asserts the MP3 and <code>.words.json</code> bytes stay unchanged under <code>--no-tts</code>.</p>
+        <h3>Silence diagnostics</h3>
+        <p><code>measure_wav_silence(wav_path, threshold_dbfs=-50.0)</code> is read-only. <code>MOSTLY_SILENT_MIN_S = 0.05</code>. A full build records leading and trailing silence on each padded <code>audio/padded/{lang}/{beat}.wav</code> inside the beat diagnostics of BuildReport v2.</p>
         <pre>python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --no-tts
 python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --force-tts</pre>
       </section>
 
+      <section id="clock">
+        <h2>Timing and clock math</h2>
+        <p>Default clock is own speech. <code>clock: own</code> is an explicit alias. <code>clock: shared</code> opts into one shared beat length. No lesson YAML on <code>main</code> currently sets <code>clock: shared</code>.</p>
+        <h3><code>clock: own</code></h3>
+        <ol>
+          <li>Probe each MP3: <code>raw_len[lang][i] = probe_duration(mp3)</code>.</li>
+          <li><code>speech_breath_durations</code> adds <code>OWN_BREATH_S = 0.4</code> to every beat of every language: <code>lang_durations[lang][i] = raw_len[lang][i] + 0.4</code>.</li>
+          <li>The video timeline for staging uses the longest language after breath: <code>durations[i] = max(lang_durations[lang][i] for lang in langs)</code>.</li>
+        </ol>
+        <p>The English STAT mean build logged <code>clock: own speech + 0.4s breath (no shared pad)</code> and <code>hook 34.2+0.4s</code>.</p>
+        <h3><code>clock: shared</code></h3>
+        <ol>
+          <li><code>durations[i] = max(raw_len[lang][i])</code>. Shared mode does not add the 0.4 s breath.</li>
+          <li><code>capped_durations</code> pads each language toward that shared length. <code>VF_PAD_CAP</code> / <code>--pad-cap</code> caps the added silence: <code>min(shared, raw + cap)</code>. A negative cap is ignored.</li>
+        </ol>
+        <h3>Staged reveal split durations</h3>
+        <p><code>slides.staging.slice_durations(duration, stages)</code> splits one beat clock across stage stills.</p>
+        <ul>
+          <li><code>MIN_STAGE_BEAT = 5.0</code>. Below that, <code>stage_plan</code> returns <code>[0]</code> and the finished slide holds for the whole beat.</li>
+          <li><code>MIN_SLICE = 1.2</code>. Two stages need at least <code>2.4</code> s. Three stages need at least <code>3.6</code> s, otherwise the planner may keep two stages or fall back to one still.</li>
+          <li>Weights: 2 stages <code>(0.45, 0.55)</code>; 3 stages <code>(0.30, 0.35, 0.35)</code>; otherwise equal <code>1/n</code>.</li>
+          <li><code>_clamp_slices</code> raises each part to <code>MIN_SLICE</code>, rescales to the beat duration, then writes the remainder into the last slice. If the last slice would fall under <code>MIN_SLICE</code>, the beat collapses to one still of the full duration.</li>
+        </ul>
+      </section>
+
       <section id="pcm">
         <h2>Single-PCM WAV narration and loudness</h2>
-        <p><code>build.py</code> decodes each MP3 once to 48 kHz stereo <code>pcm_s16le</code> WAV (<code>PAD_SAMPLE_RATE = 48000</code>, <code>PAD_CHANNELS = 2</code>, <code>PAD_CODEC = pcm_s16le</code>). Pads reuse when duration is within <code>PAD_REUSE_SLACK_S = 0.08</code>. Concatenation is a stream copy of those WAV pads.</p>
-        <p>Default clock is own speech plus 0.4 s breath. Shared clock pads each beat to the longest language; <code>VF_PAD_CAP</code> / <code>--pad-cap</code> can cap that pad.</p>
+        <p><code>build.py</code> decodes each MP3 once to 48 kHz stereo <code>pcm_s16le</code> WAV (<code>PAD_SAMPLE_RATE = 48000</code>, <code>PAD_CHANNELS = 2</code>, <code>PAD_CODEC = pcm_s16le</code>). Pad FFmpeg uses <code>apad=whole_dur={seconds}</code> with <code>-t</code>, <code>-ar 48000</code>, <code>-ac 2</code>, <code>-c:a pcm_s16le</code>. Pads reuse when duration is within <code>PAD_REUSE_SLACK_S = 0.08</code> and the <code>.wav.src</code> mark still matches. Concatenation is a stream copy of those WAV pads into <code>audio/{lang}.wav</code>.</p>
         <table>
           <thead><tr><th>Setting</th><th>Default</th><th>Override</th></tr></thead>
           <tbody>
-            <tr><td>Integrated loudness</td><td>−16 LUFS (<code>TARGET_LUFS</code>)</td><td><code>VF_LOUDNESS_LUFS</code></td></tr>
-            <tr><td>True-peak ceiling</td><td>−1.5 dBTP (<code>TRUE_PEAK_DBTP</code>)</td><td><code>VF_TRUE_PEAK_DBTP</code></td></tr>
+            <tr><td>Integrated loudness</td><td>−16 LUFS (<code>TARGET_LUFS = -16.0</code>)</td><td><code>VF_LOUDNESS_LUFS</code></td></tr>
+            <tr><td>True-peak ceiling</td><td>−1.5 dBTP (<code>TRUE_PEAK_DBTP = -1.5</code>)</td><td><code>VF_TRUE_PEAK_DBTP</code></td></tr>
             <tr><td>Silence skip</td><td>−70 LUFS (<code>SILENCE_LUFS</code>)</td><td>—</td></tr>
-            <tr><td>Gain clamp</td><td>±24 dB</td><td>—</td></tr>
-            <tr><td>Master switch</td><td>on</td><td><code>VF_LOUDNESS=0/off/false/no/disable</code> turns it off</td></tr>
+            <tr><td>Gain clamp</td><td>±24 dB (<code>MAX_BOOST_DB</code> / <code>MAX_CUT_DB</code>)</td><td>—</td></tr>
+            <tr><td>Gain epsilon</td><td>0.05 dB (<code>GAIN_EPSILON_DB</code>)</td><td>—</td></tr>
+            <tr><td>Master switch</td><td>on (<code>LOUDNESS_VERSION = 1</code>)</td><td><code>VF_LOUDNESS=0/off/false/no/disable/disabled</code></td></tr>
           </tbody>
         </table>
-        <p>One integrated-loudness measurement is taken across a language’s padded beats so every beat gets the same gain. Beat-to-beat levels stay natural. A loudness-target change rebuilds pad, concat, and mux. It does not resynthesize TTS when the speech cache still matches. Cache payload includes <code>loudness_version</code>, enabled flag, target LUFS, and true-peak ceiling.</p>
-        <p>Padded WAV tracks live under <code>audio/padded</code> so the next rebuild can skip pad and concat when the stamp still matches. Copying or restoring <code>audio/</code> keeps those padded tracks.</p>
+        <h3>Exact FFmpeg filter pipeline</h3>
+        <ol>
+          <li>Measure the joined language track with <code>ebur128=peak=true</code>. The runtime master does not use <code>loudnorm</code>.</li>
+          <li><code>plan_loudness</code> sets <code>gain = target - I</code>, clamped to ±24 dB. If measured true peak plus gain would exceed the dBTP ceiling, <code>limited</code> becomes true.</li>
+          <li><code>apply_loudness_plan</code> builds the filter list in this order: <code>volume={gain_db:.3f}dB</code> when mastering is on, not skipped, and <code>|gain| &gt;= 0.05</code>; then, if limited, <code>aresample=192000</code>, <code>alimiter=limit={10^(dBTP/20):.6f}:attack=5:release=50:level=false:latency=true</code>, <code>aresample=48000</code>.</li>
+          <li>Output stays PCM: <code>-t {duration}</code>, <code>-ar 48000</code>, <code>-ac 2</code>, <code>-c:a pcm_s16le</code>.</li>
+        </ol>
+        <p>One integrated-loudness measurement is taken across a language’s padded beats so every beat gets the same gain. Beat-to-beat levels stay natural. The English STAT mean run logged <code>en loudness: I=-19.7 -&gt; -16.0 LUFS gain=+3.70 dB peak&lt;=-1.5 dBTP limited</code>.</p>
+        <p>A loudness-target change rebuilds pad, concat, and mux. It does not resynthesize TTS when the speech cache still matches. The pad <code>.src</code> mark stores <code>loudness_version</code>, <code>loudness_enabled</code>, <code>target_lufs</code>, and <code>true_peak_dbtp</code> through <code>loudness_settings_mark()</code>. Padded WAV tracks live under <code>audio/padded</code> so the next rebuild can skip pad and concat when the stamp still matches.</p>
       </section>
 
       <section id="captions">
-        <h2>Caption engine</h2>
+        <h2>Caption engine internals</h2>
         <ul>
-          <li>Default size <code>CAPTION_SIZE_DEFAULT = 42</code>, clamped to <code>CAPTION_SIZE_MIN = 24</code> … <code>CAPTION_SIZE_MAX = 56</code> via <code>VF_CAPTION_SIZE</code>.</li>
-          <li>Default lines <code>CAPTION_LINES_DEFAULT = 1</code>, max 3. Lesson <code>caption_lines</code> or <code>VF_CAPTION_LINES</code>.</li>
+          <li>Default size <code>CAPTION_SIZE_DEFAULT = 42</code>. Burn-in chips clamp to <code>CAPTION_SIZE_MIN = 24</code> … <code>CAPTION_SIZE_MAX = 56</code> via <code>VF_CAPTION_SIZE</code>. Wrap inside <code>caption_pages</code> currently clamps size with <code>max(24, min(72, size))</code>.</li>
+          <li>Default lines <code>CAPTION_LINES_DEFAULT = 1</code>, max 3. Lesson <code>caption_lines</code> or <code>VF_CAPTION_LINES</code>. When lines are 1, each wrap piece is its own card. When lines are greater than 1, up to N wrapped lines join with a newline on one card.</li>
           <li>Wrap width is <code>CAPTION_PILL_MAX - 2 * CAPTION_PAD_X</code> = 1180 − 56 = 1124 px on landscape. Portrait uses the narrower pill for a 1080-wide frame; tests lock 960 px portrait wrap.</li>
-          <li>Align default <code>center</code> (<code>VF_CAPTION_ALIGN</code>). Opacity default 72 (<code>VF_CAPTION_OPACITY</code>). Optional <code>VF_CAPTION_BAR</code>.</li>
+          <li>Align default <code>center</code> (<code>VF_CAPTION_ALIGN</code>). Opacity default 72 (<code>VF_CAPTION_OPACITY</code>, clamp 30–90). Optional <code>VF_CAPTION_BAR</code>.</li>
           <li>A card should carry at least <code>CAP_MIN_WORDS = 3</code> English words or <code>CAP_MIN_CJK = 4</code> CJK letters. The wrapper balances cards. <code>VF_CAPTION_GREEDY=1</code> restores the legacy fill.</li>
           <li><code>caption_keep</code> keeps <code>Cap. 448G</code> as one unit and treats a period before a closing quote as not a sentence end. A full stop between digits is a decimal point.</li>
           <li>CJK wrap prefers punctuation and keeps common compounds together when jieba is installed. <code>VF_NO_JIEBA=1</code> skips jieba.</li>
-          <li>Word-time alignment: exact letter match against the TTS sidecar, then bounded edit-cost recovery; otherwise speech-weight fallback.</li>
-          <li>Burn-in and <code>.srt</code> share <code>caption_pages</code>. <code>write_srt</code> does not wrap a second time. Character-count wrapping is not used.</li>
-          <li>Caption-collision QA and caption preview stills: <code>--caption-preview</code> paints slides and stamps caption bars with no TTS or mux. <code>--strict-captions</code> or <code>VF_STRICT_CAPTIONS=1</code> fails on severe caption QA errors.</li>
-          <li>50 lessons on <code>main</code> set <code>caption_lines: 2</code>. Eight LAE-W lessons set <code>caption_keep: true</code>.</li>
+          <li>50 P2 lessons on <code>main</code> set <code>caption_lines: 2</code>. Eight LAE-W lessons set <code>caption_keep: true</code>.</li>
+        </ul>
+        <h3>Word-time alignment tolerance</h3>
+        <p><code>align_word_times</code> first tries exact letter match against the TTS sidecar (<code>_exact_page_starts</code>). If that fails, <code>_tolerant_page_starts</code> runs a bounded edit-cost recovery:</p>
+        <ul>
+          <li><code>_ALIGN_BUDGET_CAP = 8</code>, <code>_ALIGN_PAGE_CAP = 3</code>, <code>_ALIGN_MIN_MATCH_RATIO = 0.6</code>.</li>
+          <li>Lesson budget: <code>max(1, min(8, (n + 9) // 10))</code> where <code>n</code> is caption length.</li>
+          <li>Per-page edit cap: <code>1</code> if page length is under 6, else <code>max(1, min(3, (page_len + 4) // 5))</code>, then limited by remaining budget.</li>
+          <li>Failure reasons include <code>ALIGN_TOLERANCE_EXCEEDED</code>, <code>ALIGN_AMBIGUOUS</code>, <code>ALIGN_LEFTOVER_WORDS</code>, and <code>ALIGN_LETTER_MISMATCH</code>.</li>
+        </ul>
+        <p>If alignment fails, <code>holds_for_pages</code> falls back to speech-weight: English words / 2.3, CJK characters / 4.2. Timing modes are <code>tts-words</code> (<code>CAP_TIME_WORDS</code>) and <code>speech-weight</code> (<code>CAP_TIME_WEIGHT</code>). Full-build SRT cues use <code>t + max(hold - 0.02, 0.35)</code>.</p>
+        <h3>Burn-in vs <code>.srt</code> parity</h3>
+        <p>Burn-in and <code>.srt</code> share <code>caption_pages</code>. <code>write_srt</code> does not wrap a second time. Character-count wrapping is not used. The main encode path stamps caption PNG overlays through <code>stamp_caption</code> rather than libass <code>subtitles=</code>.</p>
+        <h3>Caption-collision QA and preview cards</h3>
+        <ul>
+          <li>Caption QA (<code>emit_caption_qa</code>) checks reading rate, holds, orphans, and alignment fallback. Warn/fail rates: English 3.5 / 5.0 words per second; CJK 7.0 / 10.0 characters per second. Results write <code>preview/caption_qa.json</code>.</li>
+          <li>Painted caption-band collision is a separate slide-paint check in <code>slides/fit.py</code> (<code>record_caption_collision</code>, <code>record_painted_collision</code>). Fit-check and contact-sheet badges use that path.</li>
+          <li><code>--caption-preview</code> paints slides and stamps caption bars with no TTS or mux. <code>--strict-captions</code> or <code>VF_STRICT_CAPTIONS=1</code> fails on severe caption QA errors with <code>strict-captions: N caption QA error(s)</code>.</li>
         </ul>
         <pre>python factory/build.py lessons/P2/P2-EVY-02.yaml --caption-preview --cells en
 python factory/contact_sheet.py lessons/P2/P2-EVY-02.yaml --render --captions --cells en</pre>
       </section>
 
       <section id="mux">
-        <h2>FFmpeg muxing</h2>
+        <h2>FFmpeg muxing pipeline</h2>
         <ul>
-          <li>Beat clips, still chains, and language cells go through <code>ff.py</code>. Default FPS <code>VF_FPS=15</code>. Still fade default <code>VF_STILL_FADE=0.18</code>. Beat fade default <code>VF_BEAT_FADE=0</code>.</li>
+          <li>Per beat, stamped stills become <code>clips/{cell}/{nn}_{beat}.mp4</code> through <code>make_beat_clip</code>. The cell is a stream-copy concat of those clips, with a re-encode fallback if concat fails.</li>
+          <li>Default FPS <code>VF_FPS=15</code>, clamped 10–30. Beat fade default <code>VF_BEAT_FADE=0</code>. <code>VF_STILL_FADE</code> default <code>0.18</code> is printed on the <code>motion:</code> log line; the current <code>make_beat_clip</code> concat path does not dissolve stills, and the clip cache key omits that value.</li>
           <li>Gold progress rail is on unless <code>--no-progress-bar</code> or <code>VF_PROGRESS_BAR</code> is off. Stage cards are on unless <code>--no-stage-cards</code> or <code>VF_STAGE_CARDS</code> is off.</li>
-          <li>Clip jobs: Windows 1, else 3, cap 4. Pad jobs: Windows 1, else 3, cap 4. Cell jobs: Windows 1, else 2, cap 4. Lesson jobs: default 1, cap 2. Overrides: <code>VF_CLIP_JOBS</code>, <code>VF_PAD_JOBS</code>, <code>VF_CELL_JOBS</code>, <code>VF_LESSON_JOBS</code>.</li>
-          <li>Temp files are cleaned unless <code>VF_KEEP_INTERMEDIATES=1</code>. Windows file-handle safety uses <code>paths.replace_file</code> retries for WinError 32.</li>
-          <li>FFmpeg lookup: <code>FFMPEG</code> or <code>VF_FFMPEG</code>, then common install paths, then PATH. ffprobe: <code>FFPROBE</code> or <code>VF_FFPROBE</code>. Timeout default 180 s, override <code>VF_FFMPEG_TIMEOUT</code>.</li>
+          <li>Clip jobs: Windows 1, else 3, cap 4. Pad jobs: Windows 1, else 3, cap 4. Cell jobs: Windows 1, else 2, cap 4. Lesson jobs: default 1, cap 2. Overrides: <code>VF_CLIP_JOBS</code>, <code>VF_PAD_JOBS</code>, <code>VF_CELL_JOBS</code>, <code>VF_LESSON_JOBS</code>. When cell jobs are greater than 1, clip workers drop to 1 so pools do not nest. Pad work also takes the <code>_pad_gate()</code> semaphore.</li>
+          <li>Temp files are cleaned unless <code>VF_KEEP_INTERMEDIATES=1</code>. Windows file-handle safety uses <code>paths.replace_file</code> with 8 attempts on WinError 32.</li>
+          <li>FFmpeg lookup: <code>FFMPEG</code> or <code>VF_FFMPEG</code>, then PATH, then common install paths, then <code>imageio_ffmpeg</code>. ffprobe: <code>FFPROBE</code> or <code>VF_FFPROBE</code>. Timeout default 180 s, override <code>VF_FFMPEG_TIMEOUT</code>.</li>
         </ul>
         <h3>diagnose.py preflight</h3>
-        <p><code>python factory/diagnose.py</code> prints platform, Latin/CJK faces, bundled fallbacks, caption font, a CJK probe PNG, glyph sample, and a glyph scan of lesson YAML. <code>--json</code> emits machine-readable diagnostics. <code>--import-manim</code> imports Manim when collecting diagnostics (off by default). Missing CJK font exits 2. Optional <code>VF_FONT_CJK_HK</code> is read by diagnose.</p>
+        <p><code>python factory/diagnose.py</code> prints platform, Latin/CJK faces, bundled fallbacks, caption font, a CJK probe PNG at <code>&lt;out&gt;/cjk_probe.png</code>, glyph sample, and a glyph scan of lesson YAML. <code>--json</code> emits machine-readable diagnostics, including TTS backend readiness and whether ffmpeg lists <code>libx264</code>, <code>aac</code>, and <code>pcm_s16le</code>. The JSON filter list still names <code>loudnorm</code>; the live loudness master measures with <code>ebur128</code>. <code>--import-manim</code> imports Manim when collecting diagnostics (off by default). Missing CJK font exits 2 with <code>FAIL: no CJK font.</code> Optional <code>VF_FONT_CJK_HK</code> is read by diagnose.</p>
         <pre>python factory/diagnose.py
 python factory/diagnose.py --json
 python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --preflight</pre>
+      </section>
+
+      <section id="troubleshoot">
+        <h2>Audio and caption troubleshooting</h2>
+        <table>
+          <thead><tr><th>What you see</th><th>Likely cause</th><th>What to run</th></tr></thead>
+          <tbody>
+            <tr><td><code>Google Cloud TTS is selected but no API key was found.</code></td><td><code>VF_TTS=google</code> with no key in the lookup list.</td><td>Set a key. <code>python factory/diagnose.py --json</code> reports <code>tts.google_credentials_present</code>.</td></tr>
+            <tr><td><code>tts: Google SSML marks unavailable (...); plain synthesis</code></td><td>Studio / Chirp / Gemini / Journey voice, or the beta endpoint rejected marks.</td><td>Expected for those families. Captions fall back to speech-weight unless a sidecar exists.</td></tr>
+            <tr><td><code>tts: sidecar missing_on_cache_hit ...</code></td><td>Cached Google MP3 without <code>.words.json</code>.</td><td><code>--force-tts</code>, or set <code>VF_TTS_STRICT_SIDECAR=1</code> to refuse silent reuse.</td></tr>
+            <tr><td><code>Speech service refused the connection (403)</code></td><td>Edge host blocked or rate-limited.</td><td>Retry later, or set <code>VF_TTS=google</code> / <code>edge-then-google</code>.</td></tr>
+            <tr><td><code>tts retry N/M ...</code></td><td>Transient TTS failure.</td><td>Automatic. Raise <code>VF_TTS_TRIES</code> or <code>VF_TTS_WAIT</code> if the provider is slow.</td></tr>
+            <tr><td><code>Missing or unreadable audio: ...</code></td><td><code>--no-tts</code> with a missing MP3.</td><td>Drop <code>--no-tts</code> or restore the MP3s under <code>audio/{lang}/</code>.</td></tr>
+            <tr><td><code>ffmpeg was not found...</code></td><td>No ffmpeg on the search path.</td><td>Install ffmpeg or set <code>FFMPEG</code> / <code>VF_FFMPEG</code>.</td></tr>
+            <tr><td><code>loudness: skip silent/degenerate I=...</code></td><td>Joined track at or below −70 LUFS.</td><td>Inspect the silent beat. Rebuild speech if TTS wrote near-silence.</td></tr>
+            <tr><td><code>caption timing: ... word match failed (...); speech-weight</code></td><td>Sidecar letters drifted past the alignment budget.</td><td>Compare the spoken script with <code>.words.json</code>. <code>--force-tts</code> regenerates both.</td></tr>
+            <tr><td><code>strict-captions: N caption QA error(s)</code></td><td>Reading-rate, hold, orphan, or alignment errors with strict mode on.</td><td><code>python factory/build.py ... --caption-preview --strict-captions</code> and read <code>preview/caption_qa.json</code>.</td></tr>
+            <tr><td><code>warn: hold: ... stays 34.6s on one still (&gt; 20s)</code></td><td>One still held longer than <code>VF_HOLD_WARN</code>.</td><td>Split the stage script or add a stage. <code>--strict-hold</code> fails above <code>VF_HOLD_FAIL</code> (30 s).</td></tr>
+            <tr><td><code>FAIL: no CJK font.</code></td><td>Diagnose found no CJK face.</td><td>Install or bundle a CJK font. Hong Kong override: <code>VF_FONT_CJK_HK</code>.</td></tr>
+            <tr><td><code>Missing slide for {cell}/{beat}</code></td><td>Stage PNG missing after paint.</td><td>Rebuild slides. Check <code>stage_plan</code> and <code>VF_STAGE_CARDS</code>.</td></tr>
+          </tbody>
+        </table>
       </section>
 
       <footer class="page">

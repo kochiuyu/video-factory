@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Author's Guide · Video Factory</title>
+  <meta name="description" content="Plain-language guide for planning, translating, and reviewing Video Factory lesson videos without writing code.">
+  <link rel="stylesheet" href="manual.css">
+  <link rel="icon" href="favicon.ico">
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to content</a>
+  <header class="topbar">
+    <button class="menu-btn" id="menu-btn" type="button" aria-controls="sidebar">Menu</button>
+    <div class="brand">
+      <strong>Video Factory</strong>
+      <span>Author's Guide · kochiuyu / video-factory</span>
+    </div>
+    <div class="search-wrap">
+      <label class="skip" for="manual-search">Search manual</label>
+      <input id="manual-search" type="search" placeholder="Search all chapters…" autocomplete="off">
+    </div>
+    <nav class="top-links">
+      <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
+      <a href="SOP-faculty.html">Faculty SOP</a>
+    </nav>
+  </header>
+  <nav class="chapters" aria-label="Manual chapters">
+      <a href="guide.html">Author's Guide</a>
+      <a href="index.html">1. Overview</a>
+      <a href="schema.html">2. Schema</a>
+      <a href="visuals.html">3. Visuals</a>
+      <a href="audio-captions.html">4. Audio</a>
+      <a href="manim.html">5. Manim</a>
+      <a href="cli-ops.html">6. CLI &amp; ops</a>
+      <a href="qa-ci.html">7. QA &amp; CI</a>
+  </nav>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="On this page">
+      <h2>On this page</h2>
+      <a href="#overview">Start here</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#excel">Excel workflow</a>
+      <a href="#picker">Visual picker</a>
+      <a href="#review">Review a draft</a>
+      <a href="#glossary">Glossary</a>
+    </nav>
+
+    <main>
+
+      <div class="hero" id="overview">
+        <p class="kicker">Non-technical · Start here</p>
+        <h1>Author's Guide</h1>
+        <p class="lede">This page is for professors, teaching assistants, research assistants, translators, and curriculum partners. You can plan a lesson, edit the spoken lines, translate a draft, or review a finished video without writing Python, YAML, or command-line instructions. The seven numbered chapters stay the engineering reference when someone on the team needs the technical detail.</p>
+      </div>
+
+      <section id="how-it-works">
+        <h2>How it works in 3 steps</h2>
+        <p>A Video Factory lesson is a short teaching video. You write what students should hear and see. A colleague who runs the factory turns that draft into finished files. You stay with the teaching: the words, the pictures, the languages, and whether the result is ready for class.</p>
+
+        <div class="steps-plain">
+          <article>
+            <p class="step-num">Step 1</p>
+            <h3>Write the script, or edit it in a spreadsheet</h3>
+            <p>Each lesson is a sequence of short moments. In each moment the narrator says a few sentences, and one picture sits on screen. You can draft those moments in ordinary language, then move the spoken lines and on-screen labels into an Excel workbook. Translators work in the same workbook: English, Putonghua, and Cantonese sit side by side.</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/visual-title_card.webp" data-caption="A title card opens a lesson">
+                <img src="assets/visual-title_card.webp" alt="Rendered title card from a live lesson" width="760" height="428">
+              </button>
+              <figcaption>A lesson often opens on a title card, then moves through the teaching pictures.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <p class="step-num">Step 2</p>
+            <h3>Choose the picture, the colours, and the shape of the video</h3>
+            <p>For each moment you pick the kind of picture that matches the teaching goal: two ideas side by side, a short list of steps, a formula, a chart, or an animated primary-school math scene. You also choose a colour look, and whether the video is wide for a classroom screen or tall for a phone.</p>
+            <div class="strip pair">
+              <figure>
+                <button type="button" class="zoom" data-full="assets/visual-two_column.webp" data-caption="Two ideas side by side">
+                  <img src="assets/visual-two_column.webp" alt="Rendered two-column comparison slide" width="760" height="428">
+                </button>
+                <figcaption>Two ideas, side by side</figcaption>
+              </figure>
+              <figure>
+                <button type="button" class="zoom" data-full="assets/theme-cuhk-navy.webp" data-caption="Default navy and gold look">
+                  <img src="assets/theme-cuhk-navy.webp" alt="The same teaching card in the default navy and gold colours" width="760" height="428">
+                </button>
+                <figcaption>Default navy and gold colours</figcaption>
+              </figure>
+            </div>
+          </article>
+          <article>
+            <p class="step-num">Step 3</p>
+            <h3>Receive the finished videos and review files</h3>
+            <p>The factory returns a 16:9 or 9:16 MP4 for each language you asked for, matching subtitle files, a cover image for the video listing, and a contact sheet that tiles every picture in the lesson. Watch the video, scan the contact sheet, and send notes beat by beat.</p>
+            <div class="strip pair">
+              <figure>
+                <button type="button" class="zoom" data-full="assets/cover-landscape.webp" data-caption="Landscape cover image">
+                  <img src="assets/cover-landscape.webp" alt="Landscape cover painted for a live lesson" width="760" height="428">
+                </button>
+                <figcaption>Cover for a wide 16:9 video</figcaption>
+              </figure>
+              <figure>
+                <button type="button" class="zoom" data-full="assets/cover-portrait.webp" data-caption="Portrait cover image">
+                  <img src="assets/cover-portrait.webp" alt="Portrait cover painted for a live lesson" width="450" height="800">
+                </button>
+                <figcaption>Cover for a tall 9:16 video</figcaption>
+              </figure>
+            </div>
+          </article>
+        </div>
+        <p class="note">You do not need to run the factory yourself. Ask the operator for the Excel workbook, the preview video, the subtitle file, the cover, and the contact sheet. If you later need the technical names, they live in the numbered chapters.</p>
+      </section>
+
+      <section id="excel">
+        <h2>No-code Excel workflow</h2>
+        <p>YAML remains the saved lesson file. The Excel workbook is a copy made for people. You edit the yellow cells, send the workbook back, and the operator imports it. You never need to open the YAML file.</p>
+        <div class="callout">
+          <strong>Ask the operator for a workbook.</strong> They export the current lesson to Excel, you edit it, and they import the same file. If the edited lesson would no longer be valid, the import is refused and the saved lesson stays as it was.
+        </div>
+
+        <h3 id="excel-sheets">The six sheets</h3>
+        <p>Every exported workbook uses these sheet names, in this order. Do not rename a sheet, and do not add a sheet.</p>
+        <table>
+          <thead><tr><th>Sheet name</th><th>What you use it for</th></tr></thead>
+          <tbody>
+            <tr><td><code>Read me</code></td><td>Short instructions printed in the workbook. Read this first.</td></tr>
+            <tr><td><code>Lesson</code></td><td>The lesson title, objective, course name, audience, and target length.</td></tr>
+            <tr><td><code>Beats</code></td><td>One row per moment in the video: the picture, the spoken lines, and the on-screen labels.</td></tr>
+            <tr><td><code>Glossary</code></td><td>Key terms in English, Putonghua, and Cantonese. A filled sheet replaces the glossary. An empty sheet is ignored.</td></tr>
+            <tr><td><code>Quiz</code></td><td>Review questions and answers. A filled sheet replaces the quiz. An empty sheet is ignored.</td></tr>
+            <tr><td><code>_visuals</code></td><td>A hidden list of picture names. The <code>visual</code> column on <code>Beats</code> uses this list as a dropdown. Leave it hidden.</td></tr>
+          </tbody>
+        </table>
+        <p>The <code>Read me</code> sheet says: edit yellow cells; do not rename column headers or the <code>beat_id</code>; do not add a sheet. Speech sits in <code>en</code> / <code>zh</code> / <code>zh_hk</code>. If a card reveals in steps, use <code>s1</code>, <code>s2</code>, <code>s3</code> instead of the single <code>en</code> column.</p>
+
+        <h3 id="excel-lesson">Lesson sheet columns</h3>
+        <p>The <code>Lesson</code> sheet has four columns: <code>field</code>, <code>en</code>, <code>zh</code>, and <code>zh_hk</code>. The <code>field</code> column is a label. Edit the language cells.</p>
+        <table>
+          <thead><tr><th>field</th><th>en</th><th>zh</th><th>zh_hk</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code></td><td>Short English title</td><td>Putonghua title</td><td>Cantonese title</td></tr>
+            <tr><td><code>objective</code></td><td>What the student should be able to do</td><td>Same, in Putonghua</td><td>Same, in Cantonese</td></tr>
+            <tr><td><code>course</code></td><td>Course or module name</td><td>Putonghua course name</td><td>Cantonese course name</td></tr>
+            <tr><td><code>audience</code></td><td>Who the lesson is for</td><td>Putonghua audience line</td><td>Cantonese audience line</td></tr>
+            <tr><td><code>duration_target_s</code></td><td>Target length in seconds</td><td>Leave blank</td><td>Leave blank</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="excel-beats">Beats sheet columns</h3>
+        <p>Each row on <code>Beats</code> is one moment. The first columns are always:</p>
+        <ul>
+          <li><code>beat_id</code> — the short name of this moment. It is shaded grey. Do not rename it.</li>
+          <li><code>visual</code> — the picture type, chosen from a dropdown.</li>
+          <li><code>seconds</code> — a planning length for this moment.</li>
+          <li><code>kicker_en</code>, <code>kicker_zh</code>, <code>kicker_zh_hk</code> — the small label above the title.</li>
+          <li><code>title_en</code>, <code>title_zh</code>, <code>title_zh_hk</code> — the on-screen title.</li>
+          <li><code>en</code>, <code>zh</code>, <code>zh_hk</code> — the spoken lines when the card does not reveal in steps.</li>
+          <li><code>s1_en</code>, <code>s1_zh</code>, <code>s1_zh_hk</code>, then <code>s2_*</code>, <code>s3_*</code>, and further stages if the lesson already uses them — spoken lines for a card that reveals in steps.</li>
+          <li><code>words_en</code> and <code>chars_zh</code> — live counts as you type. They are not imported.</li>
+        </ul>
+        <p>After those columns, the sheet adds only the on-screen labels this lesson actually uses, such as <code>left_en</code> / <code>left_zh</code> / <code>left_zh_hk</code> for a two-column card, or <code>step1_en</code> for a steps card. Yellow cells are the ones meant for editing. Grey is reserved for <code>beat_id</code>.</p>
+        <p>If a card reveals in steps, write the speech in <code>s1_en</code>, <code>s1_zh</code>, and <code>s1_zh_hk</code> (and the later <code>s2</code> / <code>s3</code> columns). Leave the single <code>en</code> / <code>zh</code> / <code>zh_hk</code> cells empty on that row. If a card is one still picture, use <code>en</code> / <code>zh</code> / <code>zh_hk</code> and leave the <code>s1</code> columns empty.</p>
+
+        <h3 id="excel-glossary-quiz">Glossary and Quiz sheets</h3>
+        <p>The <code>Glossary</code> sheet starts with <code>en</code>, <code>zh</code>, <code>zh_hk</code>, and <code>lock</code>. Write <code>yes</code> in <code>lock</code> when a term must stay exactly as written. Extra columns already on the sheet, such as <code>zh_zh_hk</code>, should be kept.</p>
+        <p>The <code>Quiz</code> sheet columns are <code>id</code>, <code>type</code>, <code>en</code>, <code>zh</code>, <code>zh_hk</code>, <code>answer_en</code>, <code>answer_zh</code>, <code>answer_zh_hk</code>, and a hidden <code>original_id</code>. Leave <code>original_id</code> hidden. Question types already used by the factory are <code>multiple_choice</code>, <code>comprehension</code>, and <code>transfer</code>.</p>
+
+        <h3 id="excel-translate">How to translate or edit without touching YAML</h3>
+        <ol>
+          <li>Ask the operator to export the lesson to Excel.</li>
+          <li>Open the workbook. Read the <code>Read me</code> sheet.</li>
+          <li>On <code>Lesson</code>, check the titles and the target length.</li>
+          <li>On <code>Beats</code>, work row by row. Translate or rewrite the yellow speech and label cells. Keep numbers, formulas, and shop names consistent across languages.</li>
+          <li>Use <code>words_en</code> and <code>chars_zh</code> as a length check. A very long line is hard to speak and hard to caption.</li>
+          <li>Update <code>Glossary</code> so locked terms stay aligned. Update <code>Quiz</code> if the questions should match the new wording.</li>
+          <li>Save the workbook. Do not rename headers, sheets, or <code>beat_id</code> values.</li>
+          <li>Send the workbook back. The operator imports it. A backup of the previous lesson is kept once. If a required line is missing, the import stops and nothing is overwritten.</li>
+        </ol>
+        <div class="note">
+          <p>A blank cell clears that field. A cell that contains only spaces is kept as spaces. Beats that you delete from the sheet are still kept in the lesson. A new <code>beat_id</code> is added at the end. If you need to remove a moment, tell the operator rather than deleting the row and hoping it disappears.</p>
+        </div>
+      </section>
+
+      <section id="picker">
+        <h2>“I want to show X” Visual &amp; Manim Picker</h2>
+        <p>Start from the teaching goal, then open the matching preview. Each link jumps to a rendered card in the visuals gallery or the Manim gallery. You can click a still there to see it full size.</p>
+
+        <div class="picker-grid">
+          <article class="picker-card" id="picker-compare">
+            <h3>I want to compare two ideas</h3>
+            <p>Use a two-column card when students should see both sides at once. Use a “what it is / what it is not” card when the lesson is drawing a sharp contrast.</p>
+            <figure class="preview">
+              <a href="visuals.html#visual-two_column">
+                <img src="assets/visual-two_column.webp" alt="Preview of a two-column comparison card" width="760" height="428">
+              </a>
+              <figcaption><a href="visuals.html#visual-two_column">two_column</a> · also <a href="visuals.html#visual-whatis_contrast">whatis_contrast</a></figcaption>
+            </figure>
+          </article>
+          <article class="picker-card" id="picker-steps">
+            <h3>I want a step-by-step workflow</h3>
+            <p>Use a steps card for a short procedure. Three steps sit in columns. Four or five steps stack as a numbered list.</p>
+            <figure class="preview">
+              <a href="visuals.html#visual-steps">
+                <img src="assets/visual-steps.webp" alt="Preview of a step-by-step card" width="760" height="428">
+              </a>
+              <figcaption><a href="visuals.html#visual-steps">steps</a></figcaption>
+            </figure>
+          </article>
+          <article class="picker-card" id="picker-formula">
+            <h3>I want a formula or a worked example</h3>
+            <p>Use a formula card to name the rule. Use an example card to walk from the setup to the result. A definition card is useful when a term needs a short gloss beside the formula.</p>
+            <figure class="preview">
+              <a href="visuals.html#visual-formula">
+                <img src="assets/visual-formula.webp" alt="Preview of a formula card" width="760" height="428">
+              </a>
+              <figcaption><a href="visuals.html#visual-formula">formula</a> · <a href="visuals.html#visual-example">example</a> · <a href="visuals.html#visual-definition_card">definition_card</a></figcaption>
+            </figure>
+          </article>
+          <article class="picker-card" id="picker-chart">
+            <h3>I want a data chart</h3>
+            <p>Pick the chart that matches the question. Frequency bars count how often something happens. A series table shows the raw numbers. A balance line shows the mean as a fulcrum.</p>
+            <div class="strip pair">
+              <figure>
+                <a href="visuals.html#visual-freq_bars">
+                  <img src="assets/visual-freq_bars.webp" alt="Preview of a frequency bar chart" width="760" height="428">
+                </a>
+                <figcaption><a href="visuals.html#visual-freq_bars">freq_bars</a></figcaption>
+              </figure>
+              <figure>
+                <a href="visuals.html#visual-balance_line">
+                  <img src="assets/visual-balance_line.webp" alt="Preview of a mean balance-line chart" width="760" height="428">
+                </a>
+                <figcaption><a href="visuals.html#visual-balance_line">balance_line</a> · <a href="visuals.html#visual-series">series</a></figcaption>
+              </figure>
+            </div>
+          </article>
+          <article class="picker-card" id="picker-manim">
+            <h3>I want an animated primary-school math visual</h3>
+            <p>Use a Manim scene when the picture should move with the spoken line: counting objects, making a ten, splitting a whole, or writing a column sum.</p>
+            <div class="strip pair">
+              <figure>
+                <a href="manim.html#scene-ten_and_ones">
+                  <img src="assets/manim/ten_and_ones.webp" alt="Preview of the ten-and-ones animated scene" width="800" height="450">
+                </a>
+                <figcaption><a href="manim.html#scene-ten_and_ones">ten_and_ones</a></figcaption>
+              </figure>
+              <figure>
+                <a href="manim.html#scene-part_whole">
+                  <img src="assets/manim/part_whole.webp" alt="Preview of the part-whole animated scene" width="800" height="450">
+                </a>
+                <figcaption><a href="manim.html#scene-part_whole">part_whole</a> · <a href="manim.html#scene-count_objects">count_objects</a> · <a href="manim.html#scene-column_calc">column_calc</a></figcaption>
+              </figure>
+            </div>
+          </article>
+          <article class="picker-card" id="picker-other">
+            <h3>Other common teaching goals</h3>
+            <ul>
+              <li>Open or close a lesson: <a href="visuals.html#visual-title_card">title_card</a>, <a href="visuals.html#visual-takeaway">takeaway</a></li>
+              <li>Show one large result: <a href="visuals.html#visual-big_number">big_number</a></li>
+              <li>Show a table or ledger: <a href="visuals.html#visual-table_grid">table_grid</a></li>
+              <li>Show three viewpoints: <a href="visuals.html#visual-three_column">three_column</a></li>
+              <li>Use a photograph or diagram you already have: <a href="visuals.html#visual-still_image">still_image</a></li>
+              <li>Open a primary-school lesson with motion: <a href="manim.html#scene-lesson_hook">lesson_hook</a></li>
+            </ul>
+          </article>
+        </div>
+
+        <h3 id="picker-lookup">Quick lookup</h3>
+        <table>
+          <thead><tr><th>If you want to show…</th><th>Start with</th><th>Preview</th></tr></thead>
+          <tbody>
+            <tr><td>Comparing two ideas</td><td><code>two_column</code></td><td><a href="visuals.html#visual-two_column">visuals.html#visual-two_column</a></td></tr>
+            <tr><td>What something is, and what it is not</td><td><code>whatis_contrast</code></td><td><a href="visuals.html#visual-whatis_contrast">visuals.html#visual-whatis_contrast</a></td></tr>
+            <tr><td>A step-by-step workflow</td><td><code>steps</code></td><td><a href="visuals.html#visual-steps">visuals.html#visual-steps</a></td></tr>
+            <tr><td>A formula</td><td><code>formula</code></td><td><a href="visuals.html#visual-formula">visuals.html#visual-formula</a></td></tr>
+            <tr><td>A worked example</td><td><code>example</code></td><td><a href="visuals.html#visual-example">visuals.html#visual-example</a></td></tr>
+            <tr><td>A data chart</td><td><code>freq_bars</code>, <code>series</code>, <code>balance_line</code></td><td><a href="visuals.html#visual-freq_bars">visuals.html#visual-freq_bars</a></td></tr>
+            <tr><td>Animated counting or place value</td><td><code>ten_and_ones</code>, <code>count_objects</code></td><td><a href="manim.html#scene-ten_and_ones">manim.html#scene-ten_and_ones</a></td></tr>
+            <tr><td>Animated parts of a whole</td><td><code>part_whole</code></td><td><a href="manim.html#scene-part_whole">manim.html#scene-part_whole</a></td></tr>
+            <tr><td>Animated column arithmetic</td><td><code>column_calc</code></td><td><a href="manim.html#scene-column_calc">manim.html#scene-column_calc</a></td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="themes">Choosing a colour theme</h3>
+        <p>The layout of the cards stays the same. Only the colours change. Pick one look for a course and keep it, so students are not jumping between palettes. These four stills are the same teaching card in each shipped theme.</p>
+        <div class="strip">
+          <figure>
+            <button type="button" class="zoom" data-full="assets/theme-cuhk-navy.webp" data-caption="cuhk-navy · default">
+              <img src="assets/theme-cuhk-navy.webp" alt="Teaching card in the default navy and gold theme" width="760" height="428">
+            </button>
+            <figcaption><strong>cuhk-navy</strong> — the usual choice. Navy, gold, and cream. Best for most university lessons.</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/theme-cuhk-navy-type2.webp" data-caption="cuhk-navy-type2">
+              <img src="assets/theme-cuhk-navy-type2.webp" alt="Teaching card in the navy theme with lighter body type" width="760" height="428">
+            </button>
+            <figcaption><strong>cuhk-navy-type2</strong> — the same colours, with lighter body text so the title leads. Useful when a card is dense.</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/theme-slate-minimal.webp" data-caption="slate-minimal">
+              <img src="assets/theme-slate-minimal.webp" alt="Teaching card in the grey slate-minimal theme" width="760" height="428">
+            </button>
+            <figcaption><strong>slate-minimal</strong> — a quieter grey lecture look, with less decoration.</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/theme-high-contrast.webp" data-caption="high-contrast">
+              <img src="assets/theme-high-contrast.webp" alt="Teaching card in the high-contrast theme" width="760" height="428">
+            </button>
+            <figcaption><strong>high-contrast</strong> — black, white, and gold. Choose this when readability on a projector matters most.</figcaption>
+          </figure>
+        </div>
+        <p>More theme notes live in <a href="visuals.html#themes">the visuals chapter</a>.</p>
+
+        <h3 id="aspect">Choosing 16:9 or 9:16</h3>
+        <p>Wide 16:9 is the classroom and laptop shape. Tall 9:16 is the phone shape. Ask for one shape per delivery. The same lesson can be painted both ways, but the pictures rearrange, so review the shape students will actually watch.</p>
+        <div class="strip aspect">
+          <figure>
+            <button type="button" class="zoom" data-full="assets/aspect-core-16x9.webp" data-caption="two_column · 16:9">
+              <img src="assets/aspect-core-16x9.webp" alt="Two-column card in wide 16:9" width="760" height="428">
+            </button>
+            <figcaption>16:9 · classroom, laptop, and ordinary video pages</figcaption>
+          </figure>
+          <figure>
+            <button type="button" class="zoom" data-full="assets/aspect-core-9x16.webp" data-caption="two_column · 9:16">
+              <img src="assets/aspect-core-9x16.webp" alt="Two-column card in tall 9:16" width="450" height="800">
+            </button>
+            <figcaption>9:16 · phones and short vertical video</figcaption>
+          </figure>
+        </div>
+        <p>Side-by-side comparisons of cards and charts are in <a href="visuals.html#aspect">the visuals chapter</a>.</p>
+      </section>
+
+      <section id="review">
+        <h2>Reviewing a draft video</h2>
+        <p>Ask for three things: the preview MP4, the subtitle file, and the contact sheet. The contact sheet tiles every beat, so you can scan the whole lesson before you watch. Then watch the video once in each language you care about.</p>
+        <div class="strip">
+          <figure>
+            <img src="assets/visual-title_card.webp" alt="Title card still, as it would appear as one tile on a contact sheet" width="760" height="428">
+            <figcaption>Beat 1 · title</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/visual-series.webp" alt="Series table still, as it would appear as one tile on a contact sheet" width="760" height="428">
+            <figcaption>Beat 2 · numbers</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/visual-steps.webp" alt="Steps card still, as it would appear as one tile on a contact sheet" width="760" height="428">
+            <figcaption>Beat 3 · steps</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/visual-takeaway.webp" alt="Takeaway card still, as it would appear as one tile on a contact sheet" width="760" height="428">
+            <figcaption>Last beat · takeaway</figcaption>
+          </figure>
+        </div>
+        <p class="note">These four stills are real factory renders. A contact sheet places tiles like these in lesson order, so a wrong number or a crowded card is easy to spot.</p>
+
+        <h3 id="review-checklist">Author QA checklist</h3>
+        <ul class="checklist">
+          <li><strong>Spoken Mandarin and Cantonese sound natural.</strong> Read the <code>zh</code> and <code>zh_hk</code> lines aloud. A literal translation that follows English word order will sound stiff. Prefer the sentence a teacher would actually say in that language.</li>
+          <li><strong>On-screen text is readable.</strong> Titles, labels, and captions should be large enough on a phone and on a projector. If a line wraps into a cramped block, shorten the wording.</li>
+          <li><strong>Pacing feels calm.</strong> Each beat should finish one idea. If the narrator is still explaining while the next card appears, the line is too long or the beat is too short.</li>
+          <li><strong>Math and numbers match.</strong> Check every figure on the card against the spoken line, the subtitle, and the source table. A mean, a total, a fraction, or a shop ranking that disagrees is a stop-and-fix.</li>
+          <li><strong>Languages stay aligned.</strong> The English, Putonghua, and Cantonese versions should teach the same claim, with the same numbers, even when the sentences are not word-for-word copies.</li>
+          <li><strong>The contact sheet tells the story.</strong> Flip through the tiles in order. The opening should pose the question, the middle should do the work, and the last card should leave the student with the takeaway.</li>
+        </ul>
+
+        <h3 id="review-feedback">How to give beat-by-beat feedback</h3>
+        <p>Name the beat, the language, and the change. A useful note looks like this:</p>
+        <div class="note">
+          <p>Beat <code>balance</code>, Cantonese speech: “the mean is the balance point” is clear; please keep 平均數, and change the second sentence so it sounds spoken rather than translated. The number 4.2 on the card is correct.</p>
+        </div>
+        <ul>
+          <li>Use the <code>beat_id</code> from the Excel <code>Beats</code> sheet, or the tile number on the contact sheet.</li>
+          <li>Say which language is wrong: English, Putonghua, or Cantonese. A slide label and a spoken line can fail separately.</li>
+          <li>Quote the current wording, then give the replacement. “Make this more natural” is harder to act on than a rewritten sentence.</li>
+          <li>Separate teaching notes from picture notes. “The second step is missing the units” is a wording fix. “The bars are hard to tell apart” is a picture fix.</li>
+          <li>If a glossary term is locked, say so, so a later edit does not paraphrase it.</li>
+        </ul>
+      </section>
+
+      <section id="glossary">
+        <h2>Plain-language glossary</h2>
+        <dl class="glossary">
+          <div id="term-lesson"><dt>Lesson</dt><dd>One short teaching video, with its titles, spoken lines, pictures, and review questions kept together.</dd></div>
+          <div id="term-beat"><dt>Beat</dt><dd>One moment in a lesson: a single picture on screen, plus the sentences spoken while that picture is showing.</dd></div>
+          <div id="term-visual"><dt>Visual</dt><dd>The kind of picture used for a beat, such as a two-column comparison, a steps card, or a bar chart.</dd></div>
+          <div id="term-theme"><dt>Theme</dt><dd>The colour look of the slides, such as navy and gold, quiet grey, or high contrast.</dd></div>
+          <div id="term-aspect"><dt>Aspect ratio</dt><dd>The shape of the video: wide 16:9 for a classroom screen, or tall 9:16 for a phone.</dd></div>
+          <div id="term-contact"><dt>Contact sheet</dt><dd>One image that tiles every beat of a lesson so you can scan the whole short at a glance.</dd></div>
+          <div id="term-manim"><dt>Manim scene</dt><dd>An animated primary-school math picture that moves in time with the spoken lines.</dd></div>
+          <div id="term-cover"><dt>Cover</dt><dd>The title image used as the thumbnail for the finished video.</dd></div>
+          <div id="term-srt"><dt>Subtitles / SRT</dt><dd>The caption text that appears with the video, saved as an SRT file a player can turn on.</dd></div>
+          <div id="term-excel"><dt>Excel roundtrip</dt><dd>Exporting a lesson to a spreadsheet, editing or translating it there, and bringing those edits back into the lesson.</dd></div>
+        </dl>
+        <p>When you are ready for field names, clocks, and build commands, continue with the <a href="index.html">engine manual</a>. Classroom playback steps for a finished pack are on the <a href="SOP-faculty.html">Faculty SOP</a>.</p>
+      </section>
+
+      <footer class="page">
+        Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. Static HTML, CSS, and JS. Open <code>docs/guide.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code> at <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>.
+      </footer>
+    </main>
+  </div>
+  <script src="manual.js"></script>
+</body>
+</html>

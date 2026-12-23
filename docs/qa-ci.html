@@ -17,8 +17,8 @@
       <span>Engine manual · kochiuyu / video-factory</span>
     </div>
     <div class="search-wrap">
-      <label class="skip" for="manual-search">Search this chapter</label>
-      <input id="manual-search" type="search" placeholder="Search this chapter…" autocomplete="off">
+      <label class="skip" for="manual-search">Search manual</label>
+      <input id="manual-search" type="search" placeholder="Search all chapters…" autocomplete="off">
     </div>
     <nav class="top-links">
       <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
@@ -26,6 +26,7 @@
     </nav>
   </header>
   <nav class="chapters" aria-label="Manual chapters">
+      <a href="guide.html">Author's Guide</a>
       <a href="index.html">1. Overview</a>
       <a href="schema.html">2. Schema</a>
       <a href="visuals.html">3. Visuals</a>
@@ -190,7 +191,7 @@ python factory/validate.py --quiet --fit-check --strict-fit \
 python -m unittest factory.test_collision_qa.CorpusTableGridCollision -q
 python -m unittest factory.test_corpus_ci -q</pre>
         <h3>corpus-fit walkthrough</h3>
-        <p>The job sets <code>VF_FULL_CORPUS_FIT=1</code> and runs only <code>FullCorpusPaintedFit</code>. Two methods still named <code>test_landscape_636_lessons_match_clean_fit_baseline</code> and <code>test_synthetic_portrait_636_lessons_match_clean_fit_baseline</code> assert <code>CORPUS_LESSON_COUNT = 642</code>. Both <code>LANDSCAPE_FIT_ALLOWLIST</code> and <code>PORTRAIT_FIT_ALLOWLIST</code> are empty, and both tests require zero painted-fit failures.</p>
+        <p>The job sets <code>VF_FULL_CORPUS_FIT=1</code> and runs only <code>FullCorpusPaintedFit</code>. Two methods still named <code>test_landscape_636_lessons_match_clean_fit_baseline</code> and <code>test_synthetic_portrait_636_lessons_match_clean_fit_baseline</code> assert <code>CORPUS_LESSON_COUNT = 647</code>. Both <code>LANDSCAPE_FIT_ALLOWLIST</code> and <code>PORTRAIT_FIT_ALLOWLIST</code> are empty, and both tests require zero painted-fit failures.</p>
         <h3>unittest, lint, and Manim</h3>
         <ul>
           <li>Unittest installs <code>requirements.txt</code> and runs <code>python -m unittest discover -s factory</code> on Ubuntu and Windows with <code>fail-fast: false</code>.</li>
@@ -214,8 +215,8 @@ python -m unittest factory.test_corpus_ci -q</pre>
           <tbody>
             <tr><td><code>validate.py --fit-check</code></td><td>CI painted-layout; local preflight</td><td>In-memory paint reports landscape/portrait fit, overflow, caption, and collision warnings.</td></tr>
             <tr><td>Painted collision QA</td><td><code>test_collision_qa.CorpusTableGridCollision</code></td><td>Every corpus <code>table_grid</code> beat: 271 beats × 5 language mixes, zero collisions.</td></tr>
-            <tr><td>Full-corpus 16:9 + synthetic 9:16</td><td><code>FullCorpusPaintedFit</code> in the corpus-fit job</td><td>642 lessons. <code>LANDSCAPE_FIT_ALLOWLIST</code> and <code>PORTRAIT_FIT_ALLOWLIST</code> are empty. Method names still say <code>636</code>; the assertion uses <code>CORPUS_LESSON_COUNT = 642</code>.</td></tr>
-            <tr><td>Cover title fit</td><td><code>test_cover_fit.py</code></td><td>642 lessons × 3 slide languages × 2 aspects. Overflow list must be empty. Assertion: <code>checked == 642 * 3 * 2</code>.</td></tr>
+            <tr><td>Full-corpus 16:9 + synthetic 9:16</td><td><code>FullCorpusPaintedFit</code> in the corpus-fit job</td><td>647 lessons. <code>LANDSCAPE_FIT_ALLOWLIST</code> and <code>PORTRAIT_FIT_ALLOWLIST</code> are empty. Method names still say <code>636</code>; the assertion uses <code>CORPUS_LESSON_COUNT = 647</code>.</td></tr>
+            <tr><td>Cover title fit</td><td><code>test_cover_fit.py</code></td><td>647 lessons × 3 slide languages × 2 aspects. Overflow list must be empty. Assertion: <code>checked == 647 * 3 * 2</code>.</td></tr>
             <tr><td>Lossless xlsx roundtrip</td><td><code>test_xlsx_roundtrip.py</code></td><td><code>zh_zh_hk</code> extras survive; trailing spaces survive; blank cells still clear a field.</td></tr>
             <tr><td>Offline anim QA</td><td><code>test_anim_corpus_qa.py</code></td><td>Every registered scene is probed; all animated lessons pass 16:9 and 9:16 caption-safe layout QA; CLI <code>--all</code> works without Manim.</td></tr>
             <tr><td><code>ruff</code> + <code>mypy</code></td><td>lint-and-validate</td><td>Ruff on <code>factory/</code>. mypy lists all 85 production factory modules. Test files stay outside that list.</td></tr>
@@ -232,7 +233,7 @@ python -m unittest factory.test_corpus_ci -q</pre>
             <ul>
               <li>YAML parses, ids match filenames, visuals and stems are legal.</li>
               <li>Painted text stays above readable floors or reports a warning.</li>
-              <li>The 642-lesson corpus paints clean in 16:9 and synthetic 9:16 with empty allowlists.</li>
+              <li>The 647-lesson corpus paints clean in 16:9 and synthetic 9:16 with empty allowlists.</li>
               <li>Cover titles fit. Excel extras round-trip. Caption wrap matches SRT.</li>
               <li>Animated layout stays caption-safe without requiring a human to open Manim.</li>
             </ul>

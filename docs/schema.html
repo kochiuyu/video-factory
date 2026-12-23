@@ -17,8 +17,8 @@
       <span>Engine manual · kochiuyu / video-factory</span>
     </div>
     <div class="search-wrap">
-      <label class="skip" for="manual-search">Search this chapter</label>
-      <input id="manual-search" type="search" placeholder="Search this chapter…" autocomplete="off">
+      <label class="skip" for="manual-search">Search manual</label>
+      <input id="manual-search" type="search" placeholder="Search all chapters…" autocomplete="off">
     </div>
     <nav class="top-links">
       <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
@@ -26,6 +26,7 @@
     </nav>
   </header>
   <nav class="chapters" aria-label="Manual chapters">
+      <a href="guide.html">Author's Guide</a>
       <a href="index.html">1. Overview</a>
       <a href="schema.html">2. Schema</a>
       <a href="visuals.html">3. Visuals</a>
@@ -41,6 +42,7 @@
       <a href="#overview">Overview</a>
       <a href="#lesson-fields">Lesson fields</a>
       <a href="#beat-fields">Beat fields</a>
+      <a href="#animated-beats">Animated beats</a>
       <a href="#speech">Speech</a>
       <a href="#glossary-quiz">Glossary, quiz, YouTube</a>
       <a href="#cells">Cell matrix</a>
@@ -139,6 +141,32 @@
         <p><code>example</code> and <code>big_number</code> have extra branches: <code>example</code> needs setup/result or left/right; <code>big_number</code> needs <code>number</code> or <code>formula</code>. Chart visuals (<code>rank_line</code>, <code>freq_bars</code>, <code>balance_line</code>, <code>box_line</code>, <code>dev_bars</code>, <code>ratio_bars</code>, <code>quad_scatter</code>) are checked by dedicated problem functions.</p>
       </section>
 
+      <section id="animated-beats">
+        <h2>Animated beats</h2>
+        <p>Set <code>visual: animated</code> and <code>scene: &lt;name&gt;</code> on a beat to use a Manim scene. This is a per-beat choice: the beats before and after it can remain static slides.</p>
+        <h3>The <code>scene</code> field</h3>
+        <p>Use one of the 37 canonical scene names in <a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_manifest.py" target="_blank" rel="noopener noreferrer"><code>factory/scene_manifest.py</code></a> (<code>SCENE_NAMES</code>). The validator in <a href="https://github.com/kochiuyu/video-factory/blob/main/factory/validate.py" target="_blank" rel="noopener noreferrer"><code>factory/validate.py</code></a> checks animated beats through <code>scene_registry.scene_problems</code> without importing Manim.</p>
+        <h3>Step-synced speech</h3>
+        <p>Each scene defines <code>step_count(beat)</code>. If it returns <var>N</var>, write one spoken line for each step, numbered from 1 through <var>N</var>. The step count can depend on the fields of the beat.</p>
+        <table>
+          <thead><tr><th>Scene</th><th>Spoken steps</th></tr></thead>
+          <tbody>
+            <tr><td><code>lesson_hook</code></td><td>1</td></tr>
+            <tr><td><code>fraction_model</code></td><td>3</td></tr>
+            <tr><td><code>one_ten</code></td><td>4</td></tr>
+            <tr><td><code>lesson_takeaway</code></td><td>3, or 4 when <code>s4_*</code> is written</td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li><strong>English:</strong> <code>s1_en</code> through <code>sN_en</code> are required.</li>
+          <li><strong>Chinese:</strong> <code>s1_zh</code> through <code>sN_zh</code> are required.</li>
+          <li><strong>Hong Kong Chinese:</strong> if any <code>zh_hk</code> key is present on the beat, supply the complete sequence <code>s1_zh_hk</code> through <code>sN_zh_hk</code>.</li>
+        </ul>
+        <p>For example, a three-step <code>fraction_model</code> beat needs <code>s1_en</code>, <code>s2_en</code>, <code>s3_en</code>, <code>s1_zh</code>, <code>s2_zh</code>, and <code>s3_zh</code>. If it includes Hong Kong Chinese, it also needs <code>s1_zh_hk</code>, <code>s2_zh_hk</code>, and <code>s3_zh_hk</code>.</p>
+        <h3>Scene-specific parameters</h3>
+        <p>Put scene parameters directly on the beat, at the same indentation as <code>scene</code>. Do not nest them under a separate <code>params</code> mapping. Depending on the scene, these fields can include <code>mode</code>, <code>widths</code>, <code>count</code>, <code>motif</code>, <code>grade</code>, or <code>a</code> and <code>b</code>. Each scene's <code>SceneKind.problems(beat)</code> checks its own parameter contract in <a href="https://github.com/kochiuyu/video-factory/tree/main/factory/scene_registry" target="_blank" rel="noopener noreferrer"><code>factory/scene_registry/</code></a>. The shared registry API is in <a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/api.py" target="_blank" rel="noopener noreferrer"><code>factory/scene_registry/api.py</code></a>.</p>
+        <p>See <a href="manim.html#catalog">Chapter 5 (Manim scenes)</a> for all 37 scenes and their parameter contracts, or jump to the <a href="#examples">worked YAML examples</a>.</p>
+      </section>
       <section id="speech">
         <h2>Speech: unstaged vs staged</h2>
         <p>Voice and captions join stage lines in order. Guidance, not a build fail: around 70 English words or 140 简/繁 characters fits a 20s card. Expand <code>seconds</code> when a beginner explanation needs more room.</p>
@@ -283,7 +311,7 @@ s3_en: If Cut dominates, you are not watching a personality. You are watching th
 s3_zh: 降价一旦占优，你就不是在看性格。你是在航站楼里看咖啡车那张表。
 s3_zh_hk: 減價一旦佔優，你就唔係喺度睇性格。你係喺航站樓睇咖啡車嗰張表。</pre>
         <h3>9:16 portrait lesson (schema shape)</h3>
-        <p>No lesson YAML on <code>main</code> currently sets <code>format</code>. Portrait CI paints the 642-lesson corpus as synthetic 9:16. This shape is the accepted opt-in:</p>
+        <p>No lesson YAML on <code>main</code> currently sets <code>format</code>. Portrait CI paints the 647-lesson corpus as synthetic 9:16. This shape is the accepted opt-in:</p>
         <pre>id: ACC-M01-IN
 format: 9:16          # also accepted: portrait
 duration_target_s: 28
@@ -372,6 +400,35 @@ caption_keep: true
 title_en: What is a drone?
 title_zh: 什么是 drone？
 title_zh_hk: 咩係 drone？</pre>
+        <h3>Animated beat (live <code>P3-NUM-24</code> <code>fraction_model</code>)</h3>
+        <pre># Loading the original hook and two-equal-halves beats, including
+        # all en, zh and zh_hk speech, from lessons/P3/P3-NUM-24.yaml.</pre>
+        <script>
+        (() => {
+          const pre = document.currentScript.previousElementSibling;
+          const source = 'https://raw.githubusercontent.com/kochiuyu/video-factory/main/lessons/P3/P3-NUM-24.yaml';
+          fetch(source).then(response => {
+            if (!response.ok) throw new Error('Lesson unavailable');
+            return response.text();
+          }).then(yaml => {
+            const lines = yaml.replace(/\r\n?/g, '\n').split('\n');
+            function beat(id) {
+              const start = lines.findIndex(line => {
+                const match = line.match(/^ *- +id: *['"]?([\w-]+)['"]? *(?:#.*)?$/);
+                return match && match[1] === id;
+              });
+              if (start < 0) throw new Error('Missing beat: ' + id);
+              const indent = lines[start].match(/^ */)[0].length;
+              let end = start + 1;
+              while (end < lines.length && (!lines[end].trim() || lines[end].match(/^ */)[0].length > indent)) end++;
+              return lines.slice(start, end).map(line => line.slice(indent)).join('\n').trimEnd();
+            }
+            pre.textContent = [beat('hook'), beat('two-equal-halves')].join('\n\n');
+          }).catch(() => {
+            pre.textContent = '# The original beats could not be loaded.\n# Copy hook (lesson_hook) and two-equal-halves (fraction_model) from:\n# ' + source;
+          });
+        })();
+        </script>
       </section>
 
       <footer class="page">

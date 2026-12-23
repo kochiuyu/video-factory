@@ -1,0 +1,208 @@
+# P3-NUM-29. Mirrors MathQuiz path fractionops / lesson p3-samedenominator.
+# Official titles: "Compare equal-sized parts" / "比较相同大小的份" / "比較相同大小的份".
+# Three fifths is more than two fifths. Equal marked amounts give =. Zero parts give zero.
+# Together: 1/5 and 3/5 → <; 4/6 and 2/6 → >.
+# https://github.com/kochiuyu/mathquiz p3-fractionops-data.js (id p3-samedenominator, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-29
+title_en: Compare equal-sized parts
+title_zh: 比较相同大小的份
+title_zh_hk: 比較相同大小的份
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Compare equal-sized parts
+  title_zh: 比较相同大小的份
+  title_zh_hk: 比較相同大小的份
+  s1_en: Two strips are the same size. One shows three fifths. The other shows two fifths. Which is more?
+  s1_zh: 两条纸带一样大。一条表示五分之三，另一条表示五分之二。哪一条比较多？
+  s1_zh_hk: 兩條紙帶一樣大。一條表示五分之三，另一條表示五分之二。邊條多啲呀？
+
+- id: three-fifths-more
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 3
+  a_parts: 5
+  b_marked: 2
+  b_parts: 5
+  seconds: 14
+  s1_en: Compare fractions of the same-sized whole. Both strips have five equal parts.
+  s1_zh: 比较同样大小的整体。两条纸带都分成五等份。
+  s1_zh_hk: 比較同樣大細嘅整體。兩條紙帶都分成五等份。
+  s2_en: The denominators match, so each equal part has the same size. Compare how many parts are marked.
+  s2_zh: 分母相同，每等份同样大。比较标记了多少份。
+  s2_zh_hk: 分母相同，每等份同樣大。比較標記咗幾多份。
+  s3_en: Three fifths is more than two fifths. 3/5 > 2/5.
+  s3_zh: 五分之三比五分之二多。3/5 > 2/5。
+  s3_zh_hk: 五分之三多過五分之二。3/5 > 2/5。
+
+- id: covered-lengths
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 3
+  a_parts: 5
+  b_marked: 2
+  b_parts: 5
+  seconds: 14
+  s1_en: Line up the ends of the equal-sized strips. Look at the covered lengths.
+  s1_zh: 把同大纸带的两端对齐。看覆盖的长度。
+  s1_zh_hk: 將同大紙帶嘅兩端對齊。睇覆蓋嘅長度。
+  s2_en: Three marked fifths cover more of the strip than two marked fifths.
+  s2_zh: 标记三份五等份，比标记两份覆盖得更长。
+  s2_zh_hk: 標記三份五等份，比標記兩份覆蓋得更長。
+  s3_en: The longer covered length is the greater fraction.
+  s3_zh: 覆盖较长的，就是较大的分数。
+  s3_zh_hk: 覆蓋較長嘅，就係較大嘅分數。
+
+- id: equal-and-zero
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 0
+  a_parts: 5
+  b_marked: 0
+  b_parts: 5
+  seconds: 14
+  s1_en: Equal marked amounts give =. These two strips both have zero parts marked.
+  s1_zh: 标记量相同，就用等号。这两条纸带都没有标记。
+  s1_zh_hk: 標記量相同，就用等號。呢兩條紙帶都冇標記。
+  s2_en: Zero parts give zero. 0/5 = 0, and 0/5 = 0/5.
+  s2_zh: 没有标记就是零。0/5 = 0，所以 0/5 = 0/5。
+  s2_zh_hk: 冇標記就係零。0/5 = 0，所以 0/5 = 0/5。
+  s3_en: All parts marked give one whole. 5/5 = 1.
+  s3_zh: 全部标记就是一个整体。5/5 = 1。
+  s3_zh_hk: 全部標記就係一個整體。5/5 = 1。
+
+- id: check-before-symbol
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Before the symbol
+  kicker_zh: 写符号之前
+  kicker_zh_hk: 寫符號之前
+  title_en: Check the whole and the parts
+  title_zh: 先核对整体和等分
+  title_zh_hk: 先核對整體同等分
+  step1_en: Same-sized wholes
+  step1_zh: 整体大小相同
+  step1_zh_hk: 整體大細相同
+  step2_en: Equal partitions
+  step2_zh: 等分方法相同
+  step2_zh_hk: 等分方法相同
+  step3_en: Then write <, >, or =
+  step3_zh: 再写 <、> 或 =
+  step3_zh_hk: 再寫 <、> 或 =
+  s1_en: Always check that the wholes have the same size.
+  s1_zh: 先核对两个整体大小相同。
+  s1_zh_hk: 先核對兩個整體大細相同。
+  s2_en: Then check that the equal partitions match.
+  s2_zh: 再核对等分方法相同。
+  s2_zh_hk: 再核對等分方法相同。
+  s3_en: Only then write <, >, or =.
+  s3_zh: 然后才写 <、> 或 =。
+  s3_zh_hk: 然後先寫 <、> 或 =。
+
+- id: together-one-three
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 1
+  a_parts: 5
+  b_marked: 3
+  b_parts: 5
+  seconds: 14
+  s1_en: Together. Compare 1/5 with 3/5. Both wholes have the same size. Which is less?
+  s1_zh: 一起看。比较1/5和3/5。两个整体一样大。哪个比较小？
+  s1_zh_hk: 一齊睇。比較1/5同3/5。兩個整體一樣大。邊個細啲呀？
+  s2_en: Each part is one fifth. One marked part covers less than three marked parts.
+  s2_zh: 每份都是五分之一。标记一份，比标记三份覆盖得少。
+  s2_zh_hk: 每份都係五分之一。標記一份，比標記三份覆蓋得少。
+  s3_en: 1/5 < 3/5. Compare the covered lengths of the equal-sized strips.
+  s3_zh: 1/5 < 3/5。比较同大纸带的覆盖长度。
+  s3_zh_hk: 1/5 < 3/5。比較同大紙帶嘅覆蓋長度。
+
+- id: together-four-two
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 4
+  a_parts: 6
+  b_marked: 2
+  b_parts: 6
+  seconds: 14
+  s1_en: Together. Compare 4/6 with 2/6. Both wholes have the same size. Which is greater?
+  s1_zh: 一起看。比较4/6和2/6。两个整体一样大。哪个比较大？
+  s1_zh_hk: 一齊睇。比較4/6同2/6。兩個整體一樣大。邊個大啲呀？
+  s2_en: Each part is one sixth. Four marked parts cover more than two marked parts.
+  s2_zh: 每份都是六分之一。标记四份，比标记两份覆盖得多。
+  s2_zh_hk: 每份都係六分之一。標記四份，比標記兩份覆蓋得多。
+  s3_en: 4/6 > 2/6. Compare the covered lengths of the equal-sized strips.
+  s3_zh: 4/6 > 2/6。比较同大纸带的覆盖长度。
+  s3_zh_hk: 4/6 > 2/6。比較同大紙帶嘅覆蓋長度。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Align, explain, then write
+  title_zh: 对齐、口述，再写符号
+  title_zh_hk: 對齊、口述，再寫符號
+  step1_en: Same partitions on two strips
+  step1_zh: 两条纸带作相同等分
+  step1_zh_hk: 兩條紙帶作相同等分
+  step2_en: Mark different numbers of parts
+  step2_zh: 标记不同的份数
+  step2_zh_hk: 標記唔同嘅份數
+  step3_en: Align the ends and explain
+  step3_zh: 两端对齐并口述比较
+  step3_zh_hk: 兩端對齊並口述比較
+  s1_en: Make two same-sized paper strips with the same equal partitions.
+  s1_zh: 把两条同大的纸带作相同等分。
+  s1_zh_hk: 將兩條同大嘅紙帶作相同等分。
+  s2_en: Mark different numbers of parts, and align the ends.
+  s2_zh: 标记不同份数，并把两端对齐。
+  s2_zh_hk: 標記唔同份數，並將兩端對齊。
+  s3_en: Explain the comparison aloud before writing a symbol. Include equality and zero.
+  s3_zh: 先口述比较，再写符号。也试相等和零。
+  s3_zh_hk: 先口述比較，再寫符號。亦試相等同零。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Compare equal-sized parts
+  title_zh: 比较相同大小的份
+  title_zh_hk: 比較相同大小的份
+  cues:
+  - kind: tiles
+    values: [3, 5]
+  - kind: tiles
+    values: [0, 5]
+  - kind: tiles
+    values: [1, 5]
+  - kind: tiles
+    values: [4, 6]
+  s1_en: "Three fifths is more than two fifths. Same-sized parts: compare how many are marked."
+  s1_zh: 五分之三比五分之二多。每份同样大时，比较标记了多少份。
+  s1_zh_hk: 五分之三多過五分之二。每份同樣大時，比較標記咗幾多份。
+  s2_en: Equal marked amounts give =. Zero parts give zero. All parts give one whole.
+  s2_zh: 标记量相同用等号。没有标记是零。全部标记是一个整体。
+  s2_zh_hk: 標記量相同用等號。冇標記係零。全部標記係一個整體。
+  s3_en: 1/5 is less than 3/5. The covered length of 1/5 is shorter.
+  s3_zh: 1/5小于3/5。1/5覆盖的长度比较短。
+  s3_zh_hk: 1/5細過3/5。1/5覆蓋嘅長度短啲。
+  s4_en: 4/6 is greater than 2/6. The covered length of 4/6 is longer.
+  s4_zh: 4/6大于2/6。4/6覆盖的长度比较长。
+  s4_zh_hk: 4/6大過2/6。4/6覆蓋嘅長度長啲。

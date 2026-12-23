@@ -1,0 +1,203 @@
+# P3-NUM-32. Mirrors MathQuiz path fractionops / lesson p3-picturesubtract.
+# Official titles: "Remove pictured shares" / "取走图中的份" / "取走圖中的份".
+# Cross out the removed share and count what remains. Removing all leaves zero.
+# Together: fraction remaining → 5/8 then 0/5 (numerators 5 and 0).
+# https://github.com/kochiuyu/mathquiz p3-fractionops-data.js (id p3-picturesubtract, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-32
+title_en: Remove pictured shares
+title_zh: 取走图中的份
+title_zh_hk: 取走圖中的份
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Remove pictured shares
+  title_zh: 取走图中的份
+  title_zh_hk: 取走圖中的份
+  s1_en: Seven eighths are marked. Two of those parts are taken away. How much remains?
+  s1_zh: 标记了八分之七。其中两份被取走。还剩多少？
+  s1_zh_hk: 標記咗八分之七。其中兩份被取走。仲剩幾多呀？
+
+- id: cross-out-two
+  visual: animated
+  scene: fraction_model
+  mode: remove
+  parts: 8
+  marked: 7
+  removed: 2
+  seconds: 14
+  s1_en: Start with the marked part of one whole. Seven of eight equal parts are marked.
+  s1_zh: 从整体中已标记的部分开始。八等份中标记了七份。
+  s1_zh_hk: 由整體入面已經標記嘅部分開始。八等份入面標記咗七份。
+  s2_en: Cross out the share being removed. Two marked parts are taken away.
+  s2_zh: 划去要取走的份。取走两份已标记的部分。
+  s2_zh_hk: 劃去要取走嘅份。取走兩份已經標記嘅部分。
+  s3_en: Count the marked parts that are not crossed out. Five eighths remain. 7/8 − 2/8 = 5/8.
+  s3_zh: 数没有划去的标记部分。剩下八分之五。7/8 − 2/8 = 5/8。
+  s3_zh_hk: 數冇劃去嘅標記部分。剩低八分之五。7/8 − 2/8 = 5/8。
+
+- id: denominator-stays
+  visual: animated
+  scene: fraction_model
+  mode: remove
+  parts: 8
+  marked: 7
+  removed: 2
+  seconds: 14
+  s1_en: The denominator still describes the whole partition, not the number left.
+  s1_zh: 分母仍表示整体的等分，不是剩余的份数。
+  s1_zh_hk: 分母仍然表示整體嘅等分，唔係剩低嘅份數。
+  s2_en: Five parts remain, and the whole still has eight equal parts, so the remainder is 5/8.
+  s2_zh: 剩下五份，整体仍有八等份，所以剩余是5/8。
+  s2_zh_hk: 剩低五份，整體仍然有八等份，所以剩餘係5/8。
+  s3_en: Explain what remains before you write the equation.
+  s3_zh: 先解释剩下多少，再写算式。
+  s3_zh_hk: 先解釋剩低幾多，再寫算式。
+
+- id: remove-all
+  visual: animated
+  scene: fraction_model
+  mode: remove
+  parts: 5
+  marked: 4
+  removed: 4
+  seconds: 14
+  s1_en: Now four fifths are marked, and all four marked parts are removed.
+  s1_zh: 现在标记了五分之四，这四份全部取走。
+  s1_zh_hk: 而家標記咗五分之四，呢四份全部取走。
+  s2_en: Count the marked parts that remain. None remain.
+  s2_zh: 数剩下的标记部分。一份也没有剩下。
+  s2_zh_hk: 數剩低嘅標記部分。一份都冇剩低。
+  s3_en: Removing all the marked parts leaves zero. 4/5 − 4/5 = 0/5.
+  s3_zh: 把标记全部取走，就剩下零。4/5 − 4/5 = 0/5。
+  s3_zh_hk: 將標記全部取走，就剩低零。4/5 − 4/5 = 0/5。
+
+- id: remove-zero
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Remove
+  kicker_zh: 取走
+  kicker_zh_hk: 取走
+  title_en: Cross out, then count
+  title_zh: 先划去，再数剩下
+  title_zh_hk: 先劃去，再數剩低
+  step1_en: Start from the marked share
+  step1_zh: 从已标记的份开始
+  step1_zh_hk: 由已經標記嘅份開始
+  step2_en: Cross out the removed share
+  step2_zh: 划去要取走的份
+  step2_zh_hk: 劃去要取走嘅份
+  step3_en: Removing zero keeps the amount
+  step3_zh: 取走零，原量不变
+  step3_zh_hk: 取走零，原量不變
+  s1_en: Start with the marked part of one whole.
+  s1_zh: 从整体中已标记的部分开始。
+  s1_zh_hk: 由整體入面已經標記嘅部分開始。
+  s2_en: Cross out the share being removed, and count what remains.
+  s2_zh: 划去要取走的份，再数剩下多少。
+  s2_zh_hk: 劃去要取走嘅份，再數剩低幾多。
+  s3_en: Removing zero leaves the original amount. The denominator still names the whole partition.
+  s3_zh: 取走零，原量不变。分母仍表示整体的等分。
+  s3_zh_hk: 取走零，原量不變。分母仍然表示整體嘅等分。
+
+- id: together-five
+  visual: animated
+  scene: fraction_model
+  mode: remove
+  parts: 8
+  marked: 7
+  removed: 2
+  seconds: 14
+  s1_en: Together. The outlined strip is one whole. Crossed parts are removed from the originally marked share. What fraction remains?
+  s1_zh: 一起看。框里的纸带是一个整体。从原来标记的量中取走划去的份。剩下几分之几？
+  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。由原來標記嘅量取走劃去嘅份。剩低幾分之幾呀？
+  s2_en: Seven eighths were marked. Two eighths are removed. Seven minus two is five.
+  s2_zh: 原来标记八分之七。取走八分之二。七减二等于五。
+  s2_zh_hk: 原來標記八分之七。取走八分之二。七減二等於五。
+  s3_en: 5/8 remains. The whole still has 8 equal parts. The numerator from the picture is 5.
+  s3_zh: 剩下5/8。整体仍有8等份。图中的分子是5。
+  s3_zh_hk: 剩低5/8。整體仍然有8等份。圖中嘅分子係5。
+
+- id: together-zero
+  visual: animated
+  scene: fraction_model
+  mode: remove
+  parts: 5
+  marked: 4
+  removed: 4
+  seconds: 14
+  s1_en: Together. The outlined strip is one whole. Crossed parts are removed from the originally marked share. What fraction remains?
+  s1_zh: 一起看。框里的纸带是一个整体。从原来标记的量中取走划去的份。剩下几分之几？
+  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。由原來標記嘅量取走劃去嘅份。剩低幾分之幾呀？
+  s2_en: Four fifths were marked, and all four marked parts are removed.
+  s2_zh: 原来标记五分之四，这四份全部取走。
+  s2_zh_hk: 原來標記五分之四，呢四份全部取走。
+  s3_en: 0/5 remains. Removing all the marked parts leaves zero. The numerator from the picture is 0.
+  s3_zh: 剩下0/5。标记全部取走，就剩下零。图中的分子是0。
+  s3_zh_hk: 剩低0/5。標記全部取走，就剩低零。圖中嘅分子係0。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Show, speak, then subtract
+  title_zh: 展示、口述，再写减法
+  title_zh_hk: 展示、口述，再寫減法
+  step1_en: Show the starting share
+  step1_zh: 展示原来的份
+  step1_zh_hk: 展示原來嘅份
+  step2_en: Show the removed share
+  step2_zh: 展示取走的份
+  step2_zh_hk: 展示取走嘅份
+  step3_en: Include a zero result
+  step3_zh: 也做结果是零的一题
+  step3_zh_hk: 亦做結果係零嘅一題
+  s1_en: Use a fresh strip, or an outlined set split into equal groups. Show the starting share.
+  s1_zh: 用新纸带，或框起并分成等组的物件。展示原来的份。
+  s1_zh_hk: 用新紙帶，或框起並分成等組嘅物件。展示原來嘅份。
+  s2_en: Show the removed share, and explain the remainder aloud.
+  s2_zh: 展示取走的份，并口述剩下多少。
+  s2_zh_hk: 展示取走嘅份，並口述剩低幾多。
+  s3_en: Then write a subtraction equation. Include a result of zero.
+  s3_zh: 然后写减法横式。也要包括结果是零的情况。
+  s3_zh_hk: 然後寫減法橫式。亦要包括結果係零嘅情況。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Remove pictured shares
+  title_zh: 取走图中的份
+  title_zh_hk: 取走圖中的份
+  cues:
+  - kind: tiles
+    values: [7, 2, 8]
+  - kind: tiles
+    values: [5, 8]
+  - kind: tiles
+    values: [5]
+  - kind: tiles
+    values: [0]
+  s1_en: Cross out the removed share and count what remains. 7/8 − 2/8 = 5/8.
+  s1_zh: 划去取走的份，再数剩下多少。7/8 − 2/8 = 5/8。
+  s1_zh_hk: 劃去取走嘅份，再數剩低幾多。7/8 − 2/8 = 5/8。
+  s2_en: The denominator still names the whole partition. Removing all leaves zero.
+  s2_zh: 分母仍表示整体的等分。全部取走就剩下零。
+  s2_zh_hk: 分母仍然表示整體嘅等分。全部取走就剩低零。
+  s3_en: The first together picture leaves 5 eighths.
+  s3_zh: 第一张一起看的图，剩下5个八分之一。
+  s3_zh_hk: 第一張一齊睇嘅圖，剩低5個八分之一。
+  s4_en: The second together picture leaves 0 fifths.
+  s4_zh: 第二张一起看的图，剩下0个五分之一。
+  s4_zh_hk: 第二張一齊睇嘅圖，剩低0個五分之一。

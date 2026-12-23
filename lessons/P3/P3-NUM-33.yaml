@@ -1,0 +1,222 @@
+# P3-NUM-33. Mirrors MathQuiz path fractionops / lesson p3-threefractions.
+# Official titles: "Explain three pictured shares" / "解释三个图示分数" / "解釋三個圖示分數".
+# Three shares joined, or a start with two removals. Same denominator throughout.
+# Together: marked altogether → 5/6; remaining → 2/8 (numerators 5 and 2).
+# Join and remove each show two shares. This lesson uses those modes in order,
+# then a marked strip for the three-share total, because one picture cannot
+# letter A, B, and C or cross out two removal groups.
+# https://github.com/kochiuyu/mathquiz p3-fractionops-data.js (id p3-threefractions, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-33
+title_en: Explain three pictured shares
+title_zh: 解释三个图示分数
+title_zh_hk: 解釋三個圖示分數
+duration_target_s: 130
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Explain three pictured shares
+  title_zh: 解释三个图示分数
+  title_zh_hk: 解釋三個圖示分數
+  s1_en: A strip in sixths shows three shares. One part is A, two parts are B, and two parts are C. How much is marked altogether?
+  s1_zh: 一条六等份纸带上有三个份。一份是A，两份是B，两份是C。一共标记了多少？
+  s1_zh_hk: 一條六等份紙帶上有三個份。一份係A，兩份係B，兩份係C。一共標記咗幾多呀？
+
+- id: join-first-two
+  visual: animated
+  scene: fraction_model
+  mode: join
+  parts: 6
+  a: 1
+  b: 2
+  seconds: 14
+  s1_en: A picture may show three shares being joined. Keep the same denominator throughout.
+  s1_zh: 图可以表示三个份合在一起。全题保持相同的分母。
+  s1_zh_hk: 圖可以表示三個份合埋一齊。全題保持相同嘅分母。
+  s2_en: First join A and B. One sixth plus two sixths is three sixths.
+  s2_zh: 先合并A和B。六分之一加六分之二，等于六分之三。
+  s2_zh_hk: 先合併A同B。六分之一加六分之二，等於六分之三。
+  s3_en: The intermediate amount is 3/6. Every share stays between zero and one.
+  s3_zh: 中间量是3/6。每一份都在零和一个整体之间。
+  s3_zh_hk: 中間量係3/6。每一份都喺零同一個整體之間。
+
+- id: join-third
+  visual: animated
+  scene: fraction_model
+  mode: join
+  parts: 6
+  a: 3
+  b: 2
+  seconds: 14
+  s1_en: Now join the third share. The three sixths already joined take two more sixths.
+  s1_zh: 再合并第三个份。已经合起来的六分之三，再加入两个六分之一。
+  s1_zh_hk: 再合併第三個份。已經合埋嘅六分之三，再加入兩個六分之一。
+  s2_en: Three sixths plus two sixths is five sixths. Use addition only in this calculation.
+  s2_zh: 六分之三加六分之二，等于六分之五。这一题只用加法。
+  s2_zh_hk: 六分之三加六分之二，等於六分之五。呢一題淨係用加法。
+  s3_en: Altogether 1/6 + 2/6 + 2/6 = 5/6. Explain the intermediate amount, then the final amount.
+  s3_zh: 一共是1/6 + 2/6 + 2/6 = 5/6。先解释中间量，再说最后的量。
+  s3_zh_hk: 一共係1/6 + 2/6 + 2/6 = 5/6。先解釋中間量，再講最後嘅量。
+
+- id: first-removal
+  visual: animated
+  scene: fraction_model
+  mode: remove
+  parts: 8
+  marked: 7
+  removed: 2
+  seconds: 14
+  s1_en: Another picture starts with a marked share and takes away two groups.
+  s1_zh: 另一张图从已标记的量开始，分两次取走。
+  s1_zh_hk: 另一張圖由已經標記嘅量開始，分兩次取走。
+  s2_en: Seven eighths are marked. First remove two eighths. Seven minus two is five.
+  s2_zh: 标记了八分之七。先取走八分之二。七减二等于五。
+  s2_zh_hk: 標記咗八分之七。先取走八分之二。七減二等於五。
+  s3_en: The intermediate amount is 5/8. Use subtraction only in this calculation.
+  s3_zh: 中间量是5/8。这一题只用减法。
+  s3_zh_hk: 中間量係5/8。呢一題淨係用減法。
+
+- id: second-removal
+  visual: animated
+  scene: fraction_model
+  mode: remove
+  parts: 8
+  marked: 5
+  removed: 3
+  seconds: 14
+  s1_en: Then remove three more eighths from the five eighths that remain.
+  s1_zh: 再从剩下的八分之五取走八分之三。
+  s1_zh_hk: 再由剩低嘅八分之五取走八分之三。
+  s2_en: Five minus three is two. Two eighths remain.
+  s2_zh: 五减三等于二。剩下八分之二。
+  s2_zh_hk: 五減三等於二。剩低八分之二。
+  s3_en: 7/8 − 2/8 − 3/8 = 2/8. The denominator stays 8 throughout.
+  s3_zh: 7/8 − 2/8 − 3/8 = 2/8。分母一直是8。
+  s3_zh_hk: 7/8 − 2/8 − 3/8 = 2/8。分母一直係8。
+
+- id: one-operation
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Three shares
+  kicker_zh: 三个份
+  kicker_zh_hk: 三個份
+  title_en: One operation, same denominator
+  title_zh: 一种运算，相同分母
+  title_zh_hk: 一種運算，相同分母
+  step1_en: Add only, or subtract only
+  step1_zh: 只用加法，或只用减法
+  step1_zh_hk: 淨係用加法，或淨係用減法
+  step2_en: Keep the same denominator
+  step2_zh: 全题保持相同分母
+  step2_zh_hk: 全題保持相同分母
+  step3_en: Say the middle amount, then the last
+  step3_zh: 先说中间量，再说最后的量
+  step3_zh_hk: 先講中間量，再講最後嘅量
+  s1_en: Use just addition, or just subtraction, in one calculation.
+  s1_zh: 一题只用加法，或只用减法。
+  s1_zh_hk: 一題淨係用加法，或淨係用減法。
+  s2_en: Keep the same denominator throughout. Do not mix addition and subtraction.
+  s2_zh: 全题保持相同分母。不要把加法和减法混在一起。
+  s2_zh_hk: 全題保持相同分母。唔好將加法同減法撈埋一齊。
+  s3_en: Explain the intermediate amount, then the final amount. Each result stays between zero and one.
+  s3_zh: 先解释中间量，再说最后的量。每个结果都在零和一个整体之间。
+  s3_zh_hk: 先解釋中間量，再講最後嘅量。每個結果都喺零同一個整體之間。
+
+- id: together-five
+  visual: animated
+  scene: fraction_model
+  mode: mark
+  parts: 6
+  marked: 5
+  seconds: 14
+  s1_en: Together. The outlined strip is one whole. The lettered shares do not overlap. What fraction is marked altogether?
+  s1_zh: 一起看。框里的纸带是一个整体。字母标记的份不重叠。一共标记了几分之几？
+  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。字母標記嘅份唔重疊。一共標記咗幾分之幾呀？
+  s2_en: One part is A, two parts are B, and two parts are C. One plus two plus two is five.
+  s2_zh: 一份是A，两份是B，两份是C。一加二加二等于五。
+  s2_zh_hk: 一份係A，兩份係B，兩份係C。一加二加二等於五。
+  s3_en: Altogether 5/6. The whole still has 6 equal parts. The numerator from the picture is 5.
+  s3_zh: 一共是5/6。整体仍有6等份。图中的分子是5。
+  s3_zh_hk: 一共係5/6。整體仍然有6等份。圖中嘅分子係5。
+
+- id: together-two
+  visual: animated
+  scene: fraction_model
+  mode: mark
+  parts: 8
+  marked: 2
+  seconds: 14
+  s1_en: Together. The outlined strip is one whole. Two groups are removed from the originally marked share. What fraction remains?
+  s1_zh: 一起看。框里的纸带是一个整体。从原来标记的量中取走两组。剩下几分之几？
+  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。由原來標記嘅量取走兩組。剩低幾分之幾呀？
+  s2_en: Seven eighths were marked. Two eighths and three eighths are removed. Seven minus two minus three is two.
+  s2_zh: 原来标记八分之七。取走八分之二和八分之三。七减二再减三等于二。
+  s2_zh_hk: 原來標記八分之七。取走八分之二同八分之三。七減二再減三等於二。
+  s3_en: 2/8 remains. The whole still has 8 equal parts. The numerator from the picture is 2.
+  s3_zh: 剩下2/8。整体仍有8等份。图中的分子是2。
+  s3_zh_hk: 剩低2/8。整體仍然有8等份。圖中嘅分子係2。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw three like shares
+  title_zh: 画三个同分母的份
+  title_zh_hk: 畫三個同分母嘅份
+  step1_en: Addition only, or subtraction only
+  step1_zh: 纯加，或纯减
+  step1_zh_hk: 淨係加，或淨係減
+  step2_en: Explain the actions in order
+  step2_zh: 按次序口述每一步
+  step2_zh_hk: 按次序口述每一步
+  step3_en: Ask a partner to check
+  step3_zh: 请同伴核对
+  step3_zh_hk: 請同伴核對
+  s1_en: Draw a new picture for three like-denominator fractions, using only addition or only subtraction.
+  s1_zh: 为三个同分母分数画一张新图，只用加法或只用减法。
+  s1_zh_hk: 為三個同分母分數畫一張新圖，淨係用加法或淨係用減法。
+  s2_en: Explain the actions in order before recording a horizontal equation.
+  s2_zh: 按次序口述每一步，再写横式。
+  s2_zh_hk: 按次序口述每一步，再寫橫式。
+  s3_en: Ask a partner to check the whole, the equal partitions, and each intermediate amount.
+  s3_zh: 请同伴核对整体、等分，以及每个中间量。
+  s3_zh_hk: 請同伴核對整體、等分，以及每個中間量。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Explain three pictured shares
+  title_zh: 解释三个图示分数
+  title_zh_hk: 解釋三個圖示分數
+  cues:
+  - kind: tiles
+    values: [1, 2, 2]
+  - kind: tiles
+    values: [5, 6]
+  - kind: tiles
+    values: [5]
+  - kind: tiles
+    values: [2]
+  s1_en: Three shares can join, or a start can lose two groups. Use one operation only.
+  s1_zh: 三个份可以合在一起，也可以从原量分两次取走。一题只用一种运算。
+  s1_zh_hk: 三個份可以合埋一齊，亦可以由原量分兩次取走。一題淨係用一種運算。
+  s2_en: 1/6 + 2/6 + 2/6 = 5/6. Keep the same denominator throughout.
+  s2_zh: 1/6 + 2/6 + 2/6 = 5/6。全题保持相同分母。
+  s2_zh_hk: 1/6 + 2/6 + 2/6 = 5/6。全題保持相同分母。
+  s3_en: The first together picture marks 5 sixths altogether.
+  s3_zh: 第一张一起看的图，一共标记5个六分之一。
+  s3_zh_hk: 第一張一齊睇嘅圖，一共標記5個六分之一。
+  s4_en: The second together picture leaves 2 eighths. 7/8 − 2/8 − 3/8 = 2/8.
+  s4_zh: 第二张一起看的图，剩下2个八分之一。7/8 − 2/8 − 3/8 = 2/8。
+  s4_zh_hk: 第二張一齊睇嘅圖，剩低2個八分之一。7/8 − 2/8 − 3/8 = 2/8。

@@ -1,0 +1,203 @@
+# P3-NUM-31. Mirrors MathQuiz path fractionops / lesson p3-pictureadd.
+# Official titles: "Join pictured shares" / "合并图中的份" / "合併圖中的份".
+# Strip in eighths: two A parts and three B parts cover five eighths.
+# Together: lettered shares altogether → 5/8 then 3/6 (numerators 5 and 3).
+# https://github.com/kochiuyu/mathquiz p3-fractionops-data.js (id p3-pictureadd, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-31
+title_en: Join pictured shares
+title_zh: 合并图中的份
+title_zh_hk: 合併圖中的份
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Join pictured shares
+  title_zh: 合并图中的份
+  title_zh_hk: 合併圖中的份
+  s1_en: A strip is in eighths. Two parts are A, and three parts are B. How much is marked altogether?
+  s1_zh: 一条纸带分成八等份。两份是A，三份是B。一共标记了多少？
+  s1_zh_hk: 一條紙帶分成八等份。兩份係A，三份係B。一共標記咗幾多呀？
+
+- id: two-and-three
+  visual: animated
+  scene: fraction_model
+  mode: join
+  parts: 8
+  a: 2
+  b: 3
+  seconds: 14
+  s1_en: The outlined strip is one whole, split into equal parts. A and B mark different shares that do not overlap.
+  s1_zh: 框里的纸带是一个整体，分成等份。A和B是不同的份，没有重叠。
+  s1_zh_hk: 框入面嘅紙帶係一個整體，分成等份。A同B係唔同嘅份，冇重疊。
+  s2_en: Two A parts and three B parts cover five eighths.
+  s2_zh: 两份A和三份B，合共覆盖八分之五。
+  s2_zh_hk: 兩份A同三份B，合共覆蓋八分之五。
+  s3_en: Say how much is marked altogether before you write an equation. 2/8 + 3/8 = 5/8.
+  s3_zh: 先口述一共标记多少，再写算式。2/8 + 3/8 = 5/8。
+  s3_zh_hk: 先口述一共標記幾多，再寫算式。2/8 + 3/8 = 5/8。
+
+- id: partition-stays
+  visual: animated
+  scene: fraction_model
+  mode: join
+  parts: 8
+  a: 2
+  b: 3
+  seconds: 14
+  s1_en: When the shares join, the partition stays the same. The whole still has eight equal parts.
+  s1_zh: 两份合在一起，等分方法不变。整体仍有八等份。
+  s1_zh_hk: 兩份合埋一齊，等分方法不變。整體仍然有八等份。
+  s2_en: Count the marked parts. Two plus three is five, so the total is 5/8.
+  s2_zh: 数标记的份。二加三等于五，所以一共是5/8。
+  s2_zh_hk: 數標記嘅份。二加三等於五，所以一共係5/8。
+  s3_en: You do not need to give the answer in simplest form.
+  s3_zh: 不需要把答案写成最简分数。
+  s3_zh_hk: 唔需要將答案寫成最簡分數。
+
+- id: other-picture
+  visual: animated
+  scene: fraction_model
+  mode: join
+  parts: 6
+  a: 2
+  b: 4
+  seconds: 14
+  s1_en: Try another picture. This strip is in sixths. Two parts are A, and four parts are B.
+  s1_zh: 再看另一张图。这条纸带分成六等份。两份是A，四份是B。
+  s1_zh_hk: 再睇另一張圖。呢條紙帶分成六等份。兩份係A，四份係B。
+  s2_en: The shares do not overlap. Two plus four is six marked parts.
+  s2_zh: 两份没有重叠。二加四等于六份标记。
+  s2_zh_hk: 兩份冇重疊。二加四等於六份標記。
+  s3_en: Altogether that is 6/6, one whole. 2/6 + 4/6 = 6/6.
+  s3_zh: 一共是6/6，也就是一个整体。2/6 + 4/6 = 6/6。
+  s3_zh_hk: 一共係6/6，亦即係一個整體。2/6 + 4/6 = 6/6。
+
+- id: say-then-write
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Join
+  kicker_zh: 合并
+  kicker_zh_hk: 合併
+  title_en: Speak first, then write
+  title_zh: 先口述，再写算式
+  title_zh_hk: 先口述，再寫算式
+  step1_en: Name the whole and the equal parts
+  step1_zh: 指出整体和等份
+  step1_zh_hk: 指出整體同等份
+  step2_en: Count A, then B, then altogether
+  step2_zh: 先数A，再数B，再说一共
+  step2_zh_hk: 先數A，再數B，再講一共
+  step3_en: Write the horizontal equation
+  step3_zh: 写下分数横式
+  step3_zh_hk: 寫低分數橫式
+  s1_en: Point to the outlined whole and the equal parts.
+  s1_zh: 指出框里的整体和等份。
+  s1_zh_hk: 指出框入面嘅整體同等份。
+  s2_en: Count the A parts, the B parts, and the total marked.
+  s2_zh: 数A的份、B的份，以及一共标记的份。
+  s2_zh_hk: 數A嘅份、B嘅份，以及一共標記嘅份。
+  s3_en: Then write the horizontal fraction equation. The denominator stays the same.
+  s3_zh: 然后写下分数横式。分母保持不变。
+  s3_zh_hk: 然後寫低分數橫式。分母保持不變。
+
+- id: together-five
+  visual: animated
+  scene: fraction_model
+  mode: join
+  parts: 8
+  a: 2
+  b: 3
+  seconds: 14
+  s1_en: Together. The outlined strip is one whole. The lettered shares do not overlap. What fraction is marked altogether?
+  s1_zh: 一起看。框里的纸带是一个整体。字母标记的份不重叠。一共标记了几分之几？
+  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。字母標記嘅份唔重疊。一共標記咗幾分之幾呀？
+  s2_en: Two parts are A, and three parts are B. Two plus three is five.
+  s2_zh: 两份是A，三份是B。二加三等于五。
+  s2_zh_hk: 兩份係A，三份係B。二加三等於五。
+  s3_en: Altogether 5/8. The whole still has 8 equal parts. The numerator from the picture is 5.
+  s3_zh: 一共是5/8。整体仍有8等份。图中的分子是5。
+  s3_zh_hk: 一共係5/8。整體仍然有8等份。圖中嘅分子係5。
+
+- id: together-three
+  visual: animated
+  scene: fraction_model
+  mode: join
+  parts: 6
+  a: 1
+  b: 2
+  seconds: 14
+  s1_en: Together. The outlined strip is one whole. The lettered shares do not overlap. What fraction is marked altogether?
+  s1_zh: 一起看。框里的纸带是一个整体。字母标记的份不重叠。一共标记了几分之几？
+  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。字母標記嘅份唔重疊。一共標記咗幾分之幾呀？
+  s2_en: One part is A, and two parts are B. One plus two is three.
+  s2_zh: 一份是A，两份是B。一加二等于三。
+  s2_zh_hk: 一份係A，兩份係B。一加二等於三。
+  s3_en: Altogether 3/6. The whole still has 6 equal parts. The numerator from the picture is 3.
+  s3_zh: 一共是3/6。整体仍有6等份。图中的分子是3。
+  s3_zh_hk: 一共係3/6。整體仍然有6等份。圖中嘅分子係3。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw, speak, then write
+  title_zh: 画图、口述，再写横式
+  title_zh_hk: 畫圖、口述，再寫橫式
+  step1_en: Two shares that do not overlap
+  step1_zh: 画两个不重叠的份
+  step1_zh_hk: 畫兩個唔重疊嘅份
+  step2_en: Total no greater than one
+  step2_zh: 总量不超过一个整体
+  step2_zh_hk: 總量唔超過一個整體
+  step3_en: Speak, then write the equation
+  step3_zh: 先口述，再写横式
+  step3_zh_hk: 先口述，再寫橫式
+  s1_en: Draw a new strip picture with two shares that do not overlap.
+  s1_zh: 画一张新的纸带图，两个份不要重叠。
+  s1_zh_hk: 畫一張新嘅紙帶圖，兩個份唔好重疊。
+  s2_en: Keep the total no greater than one whole.
+  s2_zh: 总量不要超过一个整体。
+  s2_zh_hk: 總量唔好超過一個整體。
+  s3_en: Explain it aloud, then write the horizontal fraction equation. An equivalent amount is fine.
+  s3_zh: 先口述，再写分数横式。能解释的等值答案也可以。
+  s3_zh_hk: 先口述，再寫分數橫式。能解釋嘅等值答案都可以。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Join pictured shares
+  title_zh: 合并图中的份
+  title_zh_hk: 合併圖中的份
+  cues:
+  - kind: tiles
+    values: [2, 3, 8]
+  - kind: tiles
+    values: [5, 8]
+  - kind: tiles
+    values: [5]
+  - kind: tiles
+    values: [3]
+  s1_en: Two A parts and three B parts on an eighths strip cover five eighths.
+  s1_zh: 八等份纸带上，两份A和三份B覆盖八分之五。
+  s1_zh_hk: 八等份紙帶上，兩份A同三份B覆蓋八分之五。
+  s2_en: The partition stays the same. 2/8 + 3/8 = 5/8. Simplest form is not required.
+  s2_zh: 等分方法不变。2/8 + 3/8 = 5/8。不要求最简分数。
+  s2_zh_hk: 等分方法不變。2/8 + 3/8 = 5/8。唔要求最簡分數。
+  s3_en: The first together picture marks 5 eighths altogether.
+  s3_zh: 第一张一起看的图，一共标记5个八分之一。
+  s3_zh_hk: 第一張一齊睇嘅圖，一共標記5個八分之一。
+  s4_en: The second together picture marks 3 sixths altogether.
+  s4_zh: 第二张一起看的图，一共标记3个六分之一。
+  s4_zh_hk: 第二張一齊睇嘅圖，一共標記3個六分之一。

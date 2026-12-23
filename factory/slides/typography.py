@@ -627,21 +627,17 @@ def wrap(draw, text: str, font, max_w: int, bold: bool = False) -> list[str]:
         if fitted is not None:
             lines = fitted
         elif any(is_cjk(ch) for ch in text):
-            lines = _wrap_tokens(
-                draw, _glue_relation_tokens(_cjk_tokens(text), draw, size, max_w, bold), size, max_w, bold,
-            ) or [text]
+            raw_tokens = _cjk_tokens(text)
+            lines = _wrap_tokens(draw, raw_tokens, size, max_w, bold) or [text]
+            glued = _maybe_glue_wrap(draw, text, raw_tokens, size, max_w, bold, True)
+            if glued is not None:
+                lines = glued
         else:
-            words = _glue_relation_tokens(text.split(), draw, size, max_w, bold)
-            lines, cur = [], ""
-            for word in words:
-                trial = word if not cur else cur + " " + word
-                if cur and mixed_length(draw, trial, size, bold) > max_w:
-                    lines.append(cur); cur = word
-                else:
-                    cur = trial
-            if cur:
-                lines.append(cur)
-            lines = lines or [text]
+            raw_tokens = text.split()
+            lines = _wrap_latin_tokens(draw, raw_tokens, size, max_w, bold) or [text]
+            glued = _maybe_glue_wrap(draw, text, raw_tokens, size, max_w, bold, False)
+            if glued is not None:
+                lines = glued
         lines = _keep_number_with_lead(draw, lines, size, max_w, bold) or [text]
     _lru_put(_WRAP_CACHE, cache_key, tuple(lines), _WRAP_MAX)
     return lines
@@ -663,6 +659,52 @@ def _trailing_space(tok: str) -> str:
     raw = tok or ""
     stripped = raw.rstrip()
     return raw[len(stripped):]
+
+
+def _relation_count(text: str) -> int:
+    return sum((text or "").count(op) for op in "=≈")
+
+
+def _wrap_latin_tokens(draw, tokens: list[str], size: int, max_w: int, bold: bool) -> list[str]:
+    lines, cur = [], ""
+    for word in tokens:
+        trial = word if not cur else cur + " " + word
+        if cur and mixed_length(draw, trial, size, bold) > max_w:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = trial
+    if cur:
+        lines.append(cur)
+    return [ln for ln in lines if ln]
+
+
+def _maybe_glue_wrap(
+    draw,
+    text: str,
+    raw_tokens: list[str],
+    size: int,
+    max_w: int,
+    bold: bool,
+    cjk: bool,
+) -> list[str] | None:
+    """Glue a single embedded equation, unless that wrap needs more lines."""
+    if _relation_count(text) != 1:
+        return None
+    glued_tokens = _glue_relation_tokens(raw_tokens, draw, size, max_w, bold)
+    if glued_tokens == raw_tokens:
+        return None
+    if cjk:
+        glued = _wrap_tokens(draw, glued_tokens, size, max_w, bold) or [text]
+        plain = _wrap_tokens(draw, raw_tokens, size, max_w, bold) or [text]
+    else:
+        glued = _wrap_latin_tokens(draw, glued_tokens, size, max_w, bold) or [text]
+        plain = _wrap_latin_tokens(draw, raw_tokens, size, max_w, bold) or [text]
+    if len(glued) > len(plain):
+        return None
+    if any(mixed_length(draw, ln, size, bold) > max_w for ln in glued):
+        return None
+    return glued
 
 
 def _glue_relation_tokens(

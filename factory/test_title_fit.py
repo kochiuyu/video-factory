@@ -279,6 +279,12 @@ class EmbeddedEquationTitleFit(unittest.TestCase):
         landscape = painted_fit_failures(fit_check_warnings(load_lesson(self.ABTEST)))
         self.assertEqual(landscape, [])
 
+    def test_loglg_multi_equation_claim_keeps_portrait_line_budget(self):
+        path = LESSONS / "STAT" / "STAT-M06-T13-LOGLG.yaml"
+        self.assertTrue(path.is_file(), path)
+        warnings = painted_fit_failures(fit_check_warnings(_portrait_lesson(load_lesson(path))))
+        self.assertEqual(warnings, [])
+
     def test_mkt20_and_ops07_embedded_equation_cells_fit_portrait(self):
         for name in ("MKT/MKT-20.yaml", "OPS/OPS-07.yaml"):
             path = LESSONS / name

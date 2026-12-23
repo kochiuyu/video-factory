@@ -51,6 +51,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,7 +100,7 @@ HOST = "127.0.0.1"
 PORT = 8765
 
 _job_lock = threading.Lock()
-_job: dict = {
+_job: dict[str, Any] = {
     "status": "idle",
     "log": "",
     "step": "Idle",
@@ -381,8 +382,8 @@ def lesson_inspect(filename: str) -> dict:
                 if not values.get(key):
                     gaps.append(f"{where}: missing {label} ({lab})")
 
-    beats = []
-    gaps = []
+    beats: list[dict[str, Any]] = []
+    gaps: list[str] = []
     need(trio(lesson, "title"), "lesson", "title", required=True)
     for stem in ("course", "audience", "objective", "kicker"):
         need(trio(lesson, stem), "lesson", stem)
@@ -430,7 +431,7 @@ def lesson_inspect(filename: str) -> dict:
         gloss = trio(beat, "gloss")
         kicker = trio(beat, "kicker")
         bid = beat.get("id") or f"beat-{i}"
-        row = {
+        row: dict[str, Any] = {
             "n": i,
             "id": bid,
             "visual": beat.get("visual") or "",
@@ -477,8 +478,9 @@ def lesson_inspect(filename: str) -> dict:
         for stem in local:
             need(row[stem], bid, stem)
         for stem in extra:
-            if stem in row and isinstance(row[stem], dict) and any(row[stem].values()):
-                need(row[stem], bid, stem)
+            stem_values = row.get(stem)
+            if stem in row and isinstance(stem_values, dict) and any(stem_values.values()):
+                need(stem_values, bid, stem)
     glossary = []
     for gi, raw_g in enumerate(lesson.get("glossary") or [], start=1):
         if not isinstance(raw_g, dict):
@@ -529,7 +531,7 @@ def lesson_inspect(filename: str) -> dict:
 
 
 def _dump_yaml(data: dict) -> str:
-    def represent_str(dumper, value):
+    def represent_str(dumper: Any, value: str) -> Any:
         style = "|" if "\n" in value else None
         return dumper.represent_scalar("tag:yaml.org,2002:str", value, style=style)
 
@@ -606,7 +608,7 @@ def save_light_edits(filename: str, payload: dict) -> dict:
         except (TypeError, ValueError):
             pass
     by_id = {str(b.get("id")): b for b in lesson.get("beats") or []}
-    rebuilt = []
+    rebuilt: list[dict[str, Any]] = []
     for row in payload.get("beats") or []:
         bid = str(row.get("id") or "").strip() or f"beat-{len(rebuilt)+1}"
         beat = by_id.get(bid) or {"id": bid}
@@ -736,7 +738,7 @@ def export_pdf_now(filename: str, kind: str = "") -> dict:
 
 def _quiz_urls(lid: str) -> list[str]:
     folder = lesson_out_dir(lid) / "quiz"
-    urls = []
+    urls: list[str] = []
     if folder.is_dir():
         urls.extend(media_href(lid, "quiz", p.name) for p in sorted(folder.iterdir()) if p.is_file())
     for child in _member_ids(lid):
@@ -856,8 +858,8 @@ def _paint_langs(lid: str) -> tuple[list[str], list[str], list[str]]:
     return slides, caps, videos
 
 
-def _list_cache_key() -> tuple:
-    parts = []
+def _list_cache_key() -> tuple[tuple[str, int, int] | tuple[str, int, str], ...]:
+    parts: list[tuple[str, int, int] | tuple[str, int, str]] = []
     from catalog import iter_lesson_paths, iter_minicourse_paths, iter_module_paths
 
     for path in list(iter_lesson_paths()) + list(iter_module_paths()) + list(iter_minicourse_paths()):
@@ -1173,7 +1175,7 @@ def _blend(lo: int, hi: int, a: int, b: int) -> int:
 class ProgressMeter:
     """Map build-log lines onto a monotonic percent that matches real work."""
 
-    def __init__(self, slides_only: bool = False, caption_preview: bool = False):
+    def __init__(self, slides_only: bool = False, caption_preview: bool = False) -> None:
         self.slides_only = slides_only
         self.caption_preview = caption_preview
         self.pct = 2
@@ -1435,7 +1437,7 @@ def run_build(
             step="Starting",
             detail=path.name if path else "all lessons",
             pct=2,
-            lesson="--all" if all_lessons else path.name,
+            lesson="--all" if all_lessons else (path.name if path is not None else ""),
             cells=[],
             elapsed="0:00",
             elapsed_s=0,
@@ -1462,9 +1464,9 @@ def run_build(
         )
         chunks: list[str] = []
         assert proc.stdout is not None
-        videos = []
+        videos: list[str] = []
         report_url = ""
-        report_summary = {}
+        report_summary: dict[str, Any] = {}
         output_root = out_root().resolve()
         for raw in proc.stdout:
             chunks.append(raw)
@@ -1497,6 +1499,10 @@ def run_build(
             lid = "batch"
             lesson_name = "--all"
         else:
+            if path is None:
+                with _job_lock:
+                    _job.update(status="error", log="YAML file not found.", step="Build failed", detail="YAML file not found.", pct=0, cells=[])
+                return
             try:
                 lesson = _load_console_yaml(path)
             except Exception:
@@ -1517,7 +1523,10 @@ def run_build(
         cell_urls = list(dict.fromkeys(videos))
         slides, previews = [], []
         if not all_lessons and not preflight:
-            ids = (lesson.get("lessons") or []) if _is_collection_yaml(path) else [lid]
+            if path is None or not isinstance(lesson, dict):
+                ids = [lid]
+            else:
+                ids = (lesson.get("lessons") or []) if _is_collection_yaml(path) else [lid]
             for child in ids:
                 slides.extend(_slide_urls(child))
                 previews.extend(_preview_urls(child))
@@ -4193,7 +4202,7 @@ refresh();
 
 
 class Handler(BaseHTTPRequestHandler):
-    def _json(self, code: int, payload) -> None:
+    def _json(self, code: int, payload: Any) -> None:
         raw = json.dumps(payload).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -4407,7 +4416,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._json(404, {"error": "not found"})
 
-    def log_message(self, fmt: str, *args) -> None:
+    def log_message(self, fmt: str, *args: Any) -> None:
         sys.stderr.write(f"{self.address_string()} - {fmt % args}\n")
 
 

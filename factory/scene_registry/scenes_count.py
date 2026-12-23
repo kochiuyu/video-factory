@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 # Static imports for names ruff cannot see through _pull.
 from .core import (
     SceneKind,
@@ -17,7 +19,7 @@ from .core import (
 
 from . import core as _core
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith('__') or value is None:
@@ -41,7 +43,8 @@ class OneTen(SceneKind):
 
     def labels(self, beat: dict, lang: str) -> dict:
         copy = _copy(lang)
-        count = int(beat.get("count"))
+        count_raw: Any = beat.get("count")
+        count = int(count_raw)
         ones = 0 if count >= 20 else max(0, count - 10)
         return {
             "title": copy["full_frame"],
@@ -50,7 +53,8 @@ class OneTen(SceneKind):
         }
 
     def parameters(self, beat: dict) -> dict:
-        return {"count": int(beat.get("count"))}
+        count_raw: Any = beat.get("count")
+        return {"count": int(count_raw)}
 
 
 class TenAndOnes(SceneKind):
@@ -70,7 +74,8 @@ class TenAndOnes(SceneKind):
 
     def labels(self, beat: dict, lang: str) -> dict:
         copy = _copy(lang)
-        count = int(beat.get("count"))
+        count_raw: Any = beat.get("count")
+        count = int(count_raw)
         ones = 0 if count >= 20 else max(0, count - 10)
         if count >= 20:
             equation = ["20", "=", "10", "+", "10"]
@@ -89,7 +94,8 @@ class TenAndOnes(SceneKind):
         }
 
     def parameters(self, beat: dict) -> dict:
-        return {"count": int(beat.get("count"))}
+        count_raw: Any = beat.get("count")
+        return {"count": int(count_raw)}
 
 
 class MakeTen(SceneKind):
@@ -107,8 +113,10 @@ class MakeTen(SceneKind):
 
     def labels(self, beat: dict, lang: str) -> dict:
         copy = _copy(lang)
-        a = int(beat.get("a"))
-        b = int(beat.get("b"))
+        a_raw: Any = beat.get("a")
+        b_raw: Any = beat.get("b")
+        a = int(a_raw)
+        b = int(b_raw)
         move = 10 - a
         rest = b - move
         return {
@@ -118,7 +126,9 @@ class MakeTen(SceneKind):
         }
 
     def parameters(self, beat: dict) -> dict:
-        return {"a": int(beat.get("a")), "b": int(beat.get("b"))}
+        a_raw: Any = beat.get("a")
+        b_raw: Any = beat.get("b")
+        return {"a": int(a_raw), "b": int(b_raw)}
 
 
 class CountObjects(SceneKind):
@@ -168,7 +178,8 @@ class CountObjects(SceneKind):
         }
 
     def parameters(self, beat: dict) -> dict:
-        return {"mode": str(beat.get("mode") or "").strip(), "count": int(beat.get("count"))}
+        count_raw: Any = beat.get("count")
+        return {"mode": str(beat.get("mode") or "").strip(), "count": int(count_raw)}
 
 
 class NumberTrack(SceneKind):
@@ -196,8 +207,10 @@ class NumberTrack(SceneKind):
 
     def labels(self, beat: dict, lang: str) -> dict:
         copy = _copy(lang)
-        start = int(beat.get("start"))
-        end = int(beat.get("end"))
+        start_raw: Any = beat.get("start")
+        end_raw: Any = beat.get("end")
+        start = int(start_raw)
+        end = int(end_raw)
         onward = end > start
         return {
             "title": copy["on_title"] if onward else copy["back_title"],
@@ -208,11 +221,15 @@ class NumberTrack(SceneKind):
         }
 
     def parameters(self, beat: dict) -> dict:
-        start = int(beat.get("start"))
-        end = int(beat.get("end"))
+        start_raw: Any = beat.get("start")
+        end_raw: Any = beat.get("end")
+        low_raw: Any = beat.get("low")
+        high_raw: Any = beat.get("high")
+        start = int(start_raw)
+        end = int(end_raw)
         return {
-            "low": int(beat.get("low")),
-            "high": int(beat.get("high")),
+            "low": int(low_raw),
+            "high": int(high_raw),
             "start": start,
             "end": end,
             "crosses_ten": crosses_ten(start, end),
@@ -237,7 +254,7 @@ class OrdinalRow(SceneKind):
         mark = _as_int(beat.get("mark"))
         direction = str(beat.get("direction") or "").strip()
         mode = str(beat.get("mode") or "").strip()
-        problems = []
+        problems: list[str] = []
         if n is None or not 1 <= n <= 20:
             problems.append("ordinal_row n must be an integer from 1 to 20.")
         if direction not in {"left", "right"}:
@@ -253,8 +270,10 @@ class OrdinalRow(SceneKind):
 
     def labels(self, beat: dict, lang: str) -> dict:
         copy = _copy(lang)
-        n = int(beat.get("n"))
-        mark = int(beat.get("mark"))
+        n_raw: Any = beat.get("n")
+        mark_raw: Any = beat.get("mark")
+        n = int(n_raw)
+        mark = int(mark_raw)
         direction = str(beat.get("direction") or "").strip()
         mode = str(beat.get("mode") or "").strip()
         places = len(ordinal_visits(n, mark, direction, mode))
@@ -268,7 +287,7 @@ class OrdinalRow(SceneKind):
             title = copy["place_title"]
             note = copy["from_left"] if direction == "left" else copy["from_right"]
             answer = words[-1] if words else ""
-        out = {
+        out: dict[str, Any] = {
             "title": title,
             "note": note,
             "answer": answer,
@@ -283,9 +302,11 @@ class OrdinalRow(SceneKind):
         return out
 
     def parameters(self, beat: dict) -> dict:
-        out = {
-            "n": int(beat.get("n")),
-            "mark": int(beat.get("mark")),
+        n_raw: Any = beat.get("n")
+        mark_raw: Any = beat.get("mark")
+        out: dict[str, Any] = {
+            "n": int(n_raw),
+            "mark": int(mark_raw),
             "direction": str(beat.get("direction") or "").strip(),
             "mode": str(beat.get("mode") or "").strip(),
         }
@@ -313,7 +334,8 @@ class PairCounters(SceneKind):
 
     def labels(self, beat: dict, lang: str) -> dict:
         copy = _copy(lang)
-        n = int(beat.get("n"))
+        n_raw: Any = beat.get("n")
+        n = int(n_raw)
         pairs, leftover = divmod(n, 2)
         if label_lang(lang) == "en":
             words = [str(i) for i in range(1, pairs + 1)]
@@ -331,7 +353,8 @@ class PairCounters(SceneKind):
         }
 
     def parameters(self, beat: dict) -> dict:
-        return {"n": int(beat.get("n"))}
+        n_raw: Any = beat.get("n")
+        return {"n": int(n_raw)}
 
 
 def _part_bonds(beat: dict) -> list[list[int]] | None:
@@ -346,7 +369,7 @@ def _part_bonds(beat: dict) -> list[list[int]] | None:
         nums = [_as_int(n) for n in item]
         if any(n is None for n in nums):
             return None
-        bonds.append([int(n) for n in nums])
+        bonds.append([int(n) for n in nums if n is not None])
     return bonds
 
 
@@ -420,7 +443,10 @@ class PartWhole(SceneKind):
         found = _part_pair_problems(beat)
         if found:
             return found
-        a, b = _part_pair(beat)
+        pair = _part_pair(beat)
+        if pair is None:
+            raise TypeError("cannot unpack non-iterable NoneType object")
+        a, b = pair
         whole = a + b
         also = _as_int(beat.get("also")) if "also" in beat else None
         cover = str(beat.get("cover") or "").strip()
@@ -441,11 +467,14 @@ class PartWhole(SceneKind):
 
     def labels(self, beat: dict, lang: str) -> dict:
         copy = _copy(lang)
-        a, b = _part_pair(beat)
+        pair = _part_pair(beat)
+        if pair is None:
+            raise TypeError("cannot unpack non-iterable NoneType object")
+        a, b = pair
         whole = a + b
         also = _as_int(beat.get("also")) if "also" in beat else None
         cover = str(beat.get("cover") or "").strip()
-        out = {
+        out: dict[str, Any] = {
             "title": copy["part_title"],
             "a": a,
             "b": b,
@@ -472,8 +501,11 @@ class PartWhole(SceneKind):
         return out
 
     def parameters(self, beat: dict) -> dict:
-        a, b = _part_pair(beat)
-        params: dict = {"a": a, "b": b}
+        pair = _part_pair(beat)
+        if pair is None:
+            raise TypeError("cannot unpack non-iterable NoneType object")
+        a, b = pair
+        params: dict[str, Any] = {"a": a, "b": b}
         if "also" in beat:
             params["also"] = _as_int(beat.get("also"))
         cover = str(beat.get("cover") or "").strip()

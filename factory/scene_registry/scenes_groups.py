@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Any
+
 # Static imports for names ruff cannot see through _pull.
 from .core import _as_int
 from .scenes_count import _part_pair
@@ -16,7 +19,7 @@ from . import scenes_count as _scenes_count
 from . import scenes_lesson as _scenes_lesson
 from . import layout as _layout
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith('__') or value is None:
@@ -29,7 +32,7 @@ _pull(_scenes_lesson)
 _pull(_layout)
 
 # Bound by the package facade after every registry module is loaded.
-step_count = None
+step_count: Callable[[dict], int] | None = None
 
 
 _EQUAL_MODES = ("groups", "unequal", "rearrange", "sentence", "array", "facts", "split", "zero", "table")
@@ -48,7 +51,7 @@ def _equal_counts(beat: dict) -> list[int] | None:
     nums = [_as_int(v) for v in raw]
     if any(n is None for n in nums):
         return None
-    return [int(n) for n in nums]
+    return [int(n) for n in nums if n is not None]
 
 
 def equal_groups_moves(counts: list[int], each: int) -> list[int]:
@@ -189,7 +192,7 @@ def _split_problems(beat: dict) -> list[str]:
     return []
 
 
-def _product_tokens(raw) -> list[str] | None:
+def _product_tokens(raw: Any) -> list[str] | None:
     """Equation tokens for a table product. None when the cell is blank or invalid."""
     if raw is None or raw == "":
         return None
@@ -217,7 +220,7 @@ def _table_cells(beat: dict) -> tuple[list[dict], str | None]:
         return [], "equal_groups mode table action pairs needs 4 cells."
     if action == "track" and len(raw) > 3:
         return [], "equal_groups mode table action track shows at most 3 cells."
-    cells = []
+    cells: list[dict[str, Any]] = []
     for item in raw:
         if not isinstance(item, (list, tuple)) or len(item) < 2:
             return [], "equal_groups mode table cells are a factor pair and an optional product."
@@ -263,7 +266,7 @@ def _zero_problems(beat: dict) -> list[str]:
     return []
 
 
-def equal_groups_plan(beat: dict) -> dict:
+def equal_groups_plan(beat: dict) -> dict[str, Any]:
     """Numbers the ``equal_groups`` scene draws. The beat must already be valid."""
     problems = equal_groups_problems(beat)
     if problems:
@@ -323,7 +326,7 @@ def equal_groups_plan(beat: dict) -> dict:
     if mode == "array":
         rows, cols = int(beat["rows"]), int(beat["cols"])
         action = str(beat.get("action") or "").strip()
-        plan = {
+        plan: dict[str, Any] = {
             "mode": mode,
             "action": action,
             "rows": rows,
@@ -400,7 +403,7 @@ def equal_groups_plan(beat: dict) -> dict:
     return plan
 
 
-def _split_plan(beat: dict) -> dict:
+def _split_plan(beat: dict) -> dict[str, Any]:
     """Numbers for a fact split. ``op`` ``-`` starts at ``k`` groups and removes whole groups."""
     a, b, k = int(beat["a"]), int(beat["b"]), int(beat["k"])
     op = str(beat.get("op") or "+").strip()
@@ -483,9 +486,12 @@ def equal_groups_counts(beat: dict) -> list[tuple[int, int]]:
     return []
 
 
-def schedule_marks(beat: dict, durations: list[float], words) -> list[list[float]]:
+def schedule_marks(beat: dict, durations: list[float], words: Any) -> list[list[float]]:
     """Per-step landing offsets. An empty list means even spacing for that step."""
-    n_steps = step_count(beat)
+    count_steps = step_count
+    if count_steps is None:
+        raise TypeError("'NoneType' object is not callable")
+    n_steps = count_steps(beat)
     marks: list[list[float]] = [[] for _ in range(n_steps)]
     event = count_event(beat)
     if event and durations:

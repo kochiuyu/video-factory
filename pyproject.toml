@@ -36,8 +36,8 @@ python_version = "3.12"
 ignore_missing_imports = true
 mypy_path = "factory"
 explicit_package_bases = true
-# Gradual baseline: type-check the listed modules only. Followed factory
-# imports stay silent until a later pass annotates the rest of the tree.
+# Production factory modules. Followed imports stay silent so optional
+# third-party packages do not widen the checked set.
 follow_imports = "silent"
 files = [
     "factory/cache.py",
@@ -97,4 +97,30 @@ files = [
     "factory/anim/manim_bind.py",
     "factory/anim/scenes.py",
     "factory/scene_manifest.py",
+    "factory/angle_draw.py",
+    "factory/anim/layout_qa.py",
+    "factory/anim/pool.py",
+    "factory/anim/scenes_groups.py",
+    "factory/anim/scenes_lesson.py",
+    "factory/app.py",
+    "factory/everyday_draw.py",
+    "factory/manifest.py",
+    "factory/pictogram_draw.py",
+    "factory/quad_draw.py",
+    "factory/scene_registry/layout.py",
+    "factory/scene_registry/scenes_count.py",
+    "factory/scene_registry/scenes_direction.py",
+    "factory/scene_registry/scenes_groups.py",
+    "factory/scene_registry/scenes_lesson.py",
+    "factory/scene_registry/scenes_measure.py",
+    "factory/scene_registry/scenes_place.py",
+    "factory/scene_registry/scenes_shapes.py",
+    "factory/scene_registry/scenes_share.py",
+    "factory/slides/canvas.py",
+    "factory/slides/chart_geom.py",
+    "factory/slides/renderers_charts.py",
+    "factory/slides/renderers_charts_portrait.py",
+    "factory/slides/renderers_core.py",
+    "factory/slides/renderers_special.py",
+    "factory/youtube.py",
 ]

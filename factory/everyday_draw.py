@@ -8,10 +8,17 @@ from __future__ import annotations
 
 import calendar
 import math
+from typing import Any
 
 from shape_draw import CREAM, GOLD, GREEN, NAVY, SIDE, _round_outline
 
+DOWN: Any
+LEFT: Any
+RIGHT: Any
+UP: Any
+
 COIN_VALUES = (10, 20, 50, 100, 200, 500, 1000)
+_COIN_RADIUS_CACHE: dict[tuple[int, int], float] = {}
 WEEKDAYS = {
     "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     "zh": ["一", "二", "三", "四", "五", "六", "日"],
@@ -30,7 +37,7 @@ def price_text(cents: int) -> str:
     return f"${cents // 100}.{cents % 100:02d}"
 
 
-def _bind_directions():
+def _bind_directions() -> None:
     """Manim directions, bound once a picture is actually built."""
     global DOWN, LEFT, RIGHT, UP
     import manim
@@ -41,7 +48,7 @@ def _bind_directions():
     UP = manim.UP
 
 
-def _fresh(group):
+def _fresh(group: Any) -> Any:
     group.vf_later = []
     group.vf_strokes = []
     group.vf_align = None
@@ -49,7 +56,7 @@ def _fresh(group):
     return group
 
 
-def _bar(width: float, height: float = 0.42):
+def _bar(width: float, height: float = 0.42) -> Any:
     from manim import Rectangle
 
     bar = Rectangle(
@@ -63,7 +70,7 @@ def _bar(width: float, height: float = 0.42):
     return _round_outline(bar)
 
 
-def _pip(color: str = GOLD, radius: float = 0.12):
+def _pip(color: str = GOLD, radius: float = 0.12) -> Any:
     from manim import Circle
 
     return Circle(
@@ -75,7 +82,7 @@ def _pip(color: str = GOLD, radius: float = 0.12):
     )
 
 
-def _square(side: float):
+def _square(side: float) -> Any:
     from manim import Square
 
     tile = Square(
@@ -88,7 +95,7 @@ def _square(side: float):
     return _round_outline(tile)
 
 
-def _cell(label, fill: str = CREAM, min_w: float = 0.7, min_h: float = 0.58):
+def _cell(label: Any, fill: str = CREAM, min_w: float = 0.7, min_h: float = 0.58) -> Any:
     from manim import RoundedRectangle, VGroup
 
     box = RoundedRectangle(
@@ -107,7 +114,7 @@ def _cell(label, fill: str = CREAM, min_w: float = 0.7, min_h: float = 0.58):
     return cell
 
 
-def _blank_cell(width: float, height: float):
+def _blank_cell(width: float, height: float) -> Any:
     from manim import RoundedRectangle
 
     box = RoundedRectangle(
@@ -122,7 +129,7 @@ def _blank_cell(width: float, height: float):
     return _round_outline(box)
 
 
-def _pointer():
+def _pointer() -> Any:
     from manim import Triangle
 
     tri = Triangle(color=GREEN, stroke_width=0, fill_color=GREEN, fill_opacity=1)
@@ -131,7 +138,7 @@ def _pointer():
     return tri
 
 
-def _hand(length: float, degrees: float, width: float):
+def _hand(length: float, degrees: float, width: float) -> Any:
     from manim import ORIGIN, UP, Line
 
     hand = Line(ORIGIN, UP * length, color=NAVY, stroke_width=width)
@@ -139,7 +146,7 @@ def _hand(length: float, degrees: float, width: float):
     return hand
 
 
-def _unit_word(labels) -> str:
+def _unit_word(labels: dict[str, Any]) -> str:
     return str(labels.get("unit_word") or "cm")
 
 
@@ -149,7 +156,7 @@ def _reading(number: int, unit: str) -> str:
     return f"{number}{unit}"
 
 
-def _length_board(labels, write):
+def _length_board(labels: dict[str, Any], write: Any) -> Any:
     from manim import VGroup
 
     a, b = int(labels["a"]), int(labels["b"])
@@ -202,7 +209,7 @@ def _length_board(labels, write):
     return board
 
 
-def _distance_board(labels, write):
+def _distance_board(labels: dict[str, Any], write: Any) -> Any:
     from manim import Line, VGroup
 
     a, b = int(labels["a"]), int(labels["b"])
@@ -250,7 +257,7 @@ def _distance_board(labels, write):
     return board
 
 
-def _bend(start, end, up=True):
+def _bend(start: Any, end: Any, up: bool = True) -> Any:
     from manim import Line, VGroup
 
     sx, sy, _sz = [float(v) for v in start]
@@ -267,7 +274,7 @@ def _bend(start, end, up=True):
     return path
 
 
-def _tile_row(count: int, size: str):
+def _tile_row(count: int, size: str) -> Any:
     from manim import VGroup
 
     side = 0.4 if size == "small" else 0.8
@@ -275,7 +282,7 @@ def _tile_row(count: int, size: str):
     return VGroup(*tiles).arrange(RIGHT, buff=0)
 
 
-def _units_board(labels, write):
+def _units_board(labels: dict[str, Any], write: Any) -> Any:
     from manim import Rectangle, VGroup
 
     action = str(labels["action"])
@@ -322,7 +329,7 @@ def _units_board(labels, write):
     return board
 
 
-def _ruler(cm: int, write, numbered: bool):
+def _ruler(cm: int, write: Any, numbered: bool) -> Any:
     from manim import Line, VGroup
 
     step = 0.46
@@ -343,7 +350,7 @@ def _ruler(cm: int, write, numbered: bool):
     return group
 
 
-def _scale_board(labels, write):
+def _scale_board(labels: dict[str, Any], write: Any) -> Any:
     from manim import Rectangle, VGroup
 
     action = str(labels["action"])
@@ -388,7 +395,7 @@ def _scale_board(labels, write):
     return board
 
 
-def _reference_board(labels, write):
+def _reference_board(labels: dict[str, Any], write: Any) -> Any:
     from manim import VGroup
 
     action = str(labels["action"])
@@ -432,7 +439,7 @@ def _reference_board(labels, write):
     return board
 
 
-def _tools_board(labels, write):
+def _tools_board(labels: dict[str, Any], write: Any) -> Any:
     from manim import VGroup
 
     unit = _unit_word(labels)
@@ -453,7 +460,7 @@ def _tools_board(labels, write):
     return board
 
 
-def _metre_copy(lang: str) -> dict:
+def _metre_copy(lang: str) -> dict[str, Any]:
     """On-screen words for the opt-in metre pictures. Centimetre lessons never call this."""
     code = str(lang or "en")
     if code == "zh":
@@ -520,7 +527,7 @@ def _metre_copy(lang: str) -> dict:
     }
 
 
-def _metre_words(labels) -> dict:
+def _metre_words(labels: dict[str, Any]) -> dict[str, Any]:
     return _metre_copy(str(labels.get("lang") or "en"))
 
 
@@ -530,7 +537,7 @@ def _portrait() -> bool:
     return float(config.frame_width) < float(config.frame_height)
 
 
-def _mixed_record(metres: int, centimetres: int, words: dict) -> str:
+def _mixed_record(metres: int, centimetres: int, words: dict[str, Any]) -> str:
     if words["m"] == "m":
         if centimetres:
             return f"{metres} m {centimetres} cm"
@@ -540,13 +547,13 @@ def _mixed_record(metres: int, centimetres: int, words: dict) -> str:
     return f"{metres}{words['m']}"
 
 
-def _join_sum(parts: list[str], words: dict) -> str:
+def _join_sum(parts: list[str], words: dict[str, Any]) -> str:
     if words["cm"] == "cm":
         return " + ".join(parts)
     return "＋".join(parts)
 
 
-def _metre_strips(labels, write):
+def _metre_strips(labels: dict[str, Any], write: Any) -> Any:
     """Ten touching 10 cm strips, then the 1 m = 100 cm record.
 
     The strips are equal parts of the diagram. Their width is not a real centimetre.
@@ -581,7 +588,7 @@ def _metre_strips(labels, write):
     return board
 
 
-def _metre_joins(labels, write):
+def _metre_joins(labels: dict[str, Any], write: Any) -> Any:
     """Two metre placements share one endpoint. The next zero sits on that point."""
     from manim import Line, VGroup
 
@@ -596,7 +603,7 @@ def _metre_joins(labels, write):
     right_x = float(second.get_right()[0])
     y = float(first.get_center()[1])
 
-    def tick(x):
+    def tick(x: float) -> Any:
         mark = Line([x, y - 0.34, 0], [x, y + 0.34, 0], color=NAVY, stroke_width=4)
         return _round_outline(mark)
 
@@ -620,7 +627,7 @@ def _metre_joins(labels, write):
     return board
 
 
-def _metre_scale(labels, write):
+def _metre_scale(labels: dict[str, Any], write: Any) -> Any:
     """A labelled metre line. ``context`` is a ribbon or the straight distance A to B.
 
     ``route`` draws a longer walk on the last line. The scale is not actual size.
@@ -691,7 +698,7 @@ def _metre_scale(labels, write):
     return board
 
 
-def _metre_parts(labels, write):
+def _metre_parts(labels: dict[str, Any], write: Any) -> Any:
     """Equal boxes name the metres and any leftover centimetres. Width is not length."""
     from manim import RoundedRectangle, VGroup
 
@@ -778,7 +785,7 @@ def _metre_parts(labels, write):
     return board
 
 
-def _metre_records(labels, write):
+def _metre_records(labels: dict[str, Any], write: Any) -> Any:
     """Two mixed records. The last line rings the longer one."""
     from manim import Line, RoundedRectangle, VGroup
 
@@ -786,7 +793,7 @@ def _metre_records(labels, write):
     am, ac = int(labels.get("am") or 0), int(labels.get("ac") or 0)
     bm, bc = int(labels.get("bm") or 0), int(labels.get("bc") or 0)
 
-    def card(letter, metres, centimetres):
+    def card(letter: str, metres: int, centimetres: int) -> Any:
         head = write(f"{letter}:", 36)
         whole = write(_mixed_record(metres, 0, words), 36)
         rest = write(
@@ -839,7 +846,7 @@ def _metre_records(labels, write):
     return board
 
 
-def _metre_tools(labels, write):
+def _metre_tools(labels: dict[str, Any], write: Any) -> Any:
     """A metre ruler, a tape, and a trundle wheel. Several of them can work."""
     from manim import Circle, RoundedRectangle, VGroup
 
@@ -891,7 +898,7 @@ def _metre_tools(labels, write):
     return board
 
 
-def _metre_tool_cue(labels, write):
+def _metre_tool_cue(labels: dict[str, Any], write: Any) -> Any:
     """The takeaway picture. Landscape keeps the teaching cards.
 
     Portrait stacks those cards into a cell that is shorter than it is wide,
@@ -928,7 +935,7 @@ def _metre_tool_cue(labels, write):
     return VGroup(*cards).arrange(RIGHT, buff=0.28)
 
 
-def _cm_phrase(number: int, words: dict, about: bool = False) -> str:
+def _cm_phrase(number: int, words: dict[str, Any], about: bool = False) -> str:
     """A centimetre record. ``about`` marks an estimate, not a measurement."""
     if words["cm"] == "cm":
         body = f"{number} cm"
@@ -940,7 +947,7 @@ def _cm_phrase(number: int, words: dict, about: bool = False) -> str:
     return f"{words['about']}{gap}{body}"
 
 
-def _named_card(icon, name, write):
+def _named_card(icon: Any, name: Any, write: Any) -> Any:
     """One labelled card. The icon is a diagram, not a measured length."""
     from manim import RoundedRectangle, VGroup
 
@@ -962,7 +969,7 @@ def _named_card(icon, name, write):
     return card
 
 
-def _cue_choice_card(icon, name, write):
+def _cue_choice_card(icon: Any, name: Any, write: Any) -> Any:
     """A short takeaway card. Strokes stay thin, because a cue scale does not shrink them."""
     from manim import RoundedRectangle, VGroup
 
@@ -984,7 +991,7 @@ def _cue_choice_card(icon, name, write):
     return card
 
 
-def _body_choices(labels, write, cue: bool = False):
+def _body_choices(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """Arm span, arm length, or a pace. The last line says it is not 1 m.
 
     A portrait teaching beat stacks the three cards. A portrait takeaway cue
@@ -1027,7 +1034,7 @@ def _body_choices(labels, write, cue: bool = False):
     return board
 
 
-def _body_readings(labels, write):
+def _body_readings(labels: dict[str, Any], write: Any) -> Any:
     """Two centimetre readings. The example label is on screen from the first line."""
     from manim import RoundedRectangle, VGroup
 
@@ -1063,7 +1070,7 @@ def _body_readings(labels, write):
     return board
 
 
-def _body_copies(labels, write):
+def _body_copies(labels: dict[str, Any], write: Any) -> Any:
     """One reference length, then that many copies, then the approximate total."""
     from manim import VGroup
 
@@ -1095,7 +1102,7 @@ def _body_copies(labels, write):
     return board
 
 
-def _body_targets(labels, write):
+def _body_targets(labels: dict[str, Any], write: Any) -> Any:
     """A new object and a straight distance, then an estimate with no measured number."""
     from manim import Line, VGroup
 
@@ -1121,7 +1128,7 @@ def _body_targets(labels, write):
     return board
 
 
-def _metre_board(labels, write):
+def _metre_board(labels: dict[str, Any], write: Any) -> Any:
     action = str(labels.get("action") or "")
     if action == "choices":
         return _body_choices(labels, write)
@@ -1144,7 +1151,7 @@ def _metre_board(labels, write):
     return _metre_tools(labels, write)
 
 
-def measure_board(labels, write):
+def measure_board(labels: dict[str, Any], write: Any) -> Any:
     """The teaching picture. Step-1 pieces sit on ``vf_later`` and ``vf_strokes``."""
     _bind_directions()
     mode = str(labels.get("mode") or "")
@@ -1163,7 +1170,7 @@ def measure_board(labels, write):
     return _tools_board(labels, write)
 
 
-def _coin(cents: int, write):
+def _coin(cents: int, write: Any) -> Any:
     from manim import Circle, VGroup
 
     face = write(coin_face(cents), 30)
@@ -1182,7 +1189,7 @@ def _coin(cents: int, write):
     return group
 
 
-def _ring(target):
+def _ring(target: Any) -> Any:
     from manim import Circle
 
     ring = Circle(
@@ -1219,13 +1226,13 @@ def _row_counts(count: int) -> list[int]:
     return counts
 
 
-def _mark_coin_fill(board) -> None:
+def _mark_coin_fill(board: Any) -> None:
     """A row of several coins should grow out to the title-caption band."""
     if len(getattr(board, "vf_coins", []) or []) >= 4:
         board.vf_fill = "coins"
 
 
-def _coin_rows(tokens, per=None):
+def _coin_rows(tokens: Any, per: int | None = None) -> Any:
     from manim import VGroup
 
     if per is None:
@@ -1245,7 +1252,7 @@ def _coin_rows(tokens, per=None):
     return VGroup(*rows).arrange(DOWN, buff=0.3)
 
 
-def coin_board(labels, write):
+def coin_board(labels: dict[str, Any], write: Any) -> Any:
     _bind_directions()
     from manim import VGroup
 
@@ -1302,7 +1309,7 @@ def coin_board(labels, write):
     return board
 
 
-def _minute_face(hour: int, minute: int, write, radius: float, fives: bool, compact: bool = False):
+def _minute_face(hour: int, minute: int, write: Any, radius: float, fives: bool, compact: bool = False) -> Any:
     """Sixty minute ticks. The twelve-tick face never calls this.
 
     ``fives`` marks the five ticks between 12 and 1, then writes 60.
@@ -1414,7 +1421,7 @@ def _minute_face(hour: int, minute: int, write, radius: float, fives: bool, comp
     return group
 
 
-def _clock(hour: int, minute: int, write, radius: float = 1.7, every: bool = False, fives: bool = False, compact: bool = False):
+def _clock(hour: int, minute: int, write: Any, radius: float = 1.7, every: bool = False, fives: bool = False, compact: bool = False) -> Any:
     if every:
         return _minute_face(hour, minute, write, radius, fives, compact=compact)
     from manim import Circle, Line, VGroup
@@ -1491,7 +1498,7 @@ def _next_hour(hour: int) -> int:
     return 1 if int(hour) == 12 else int(hour) + 1
 
 
-def _forward_plan(hour: int, minute: int, duration: int) -> dict:
+def _forward_plan(hour: int, minute: int, duration: int) -> dict[str, Any]:
     """Where a forward count lands. At most one hour, because duration is 1 to 60.
 
     ``same`` stays inside the hour. ``cross`` reaches the next hour with some
@@ -1518,14 +1525,14 @@ def _forward_plan(hour: int, minute: int, duration: int) -> dict:
     return plan
 
 
-def _span_text(number: int, words: dict) -> str:
+def _span_text(number: int, words: dict[str, Any]) -> str:
     unit = str(words.get("unit") or "min")
     if unit == "min":
         return f"{int(number)} min"
     return f"{int(number)}{unit}"
 
 
-def _outline(target, width: float = 5, buff: float = 0.08):
+def _outline(target: Any, width: float = 5, buff: float = 0.08) -> Any:
     from manim import SurroundingRectangle
 
     ring = SurroundingRectangle(target, color=GREEN, buff=buff, stroke_width=width)
@@ -1534,7 +1541,7 @@ def _outline(target, width: float = 5, buff: float = 0.08):
     return ring
 
 
-def _struck(text: str, write, size: int, stroke: float = 4):
+def _struck(text: str, write: Any, size: int, stroke: float = 4) -> Any:
     """A reading with a cross through it. The cross is the picture of 'do not write this'.
 
     A single digit is about as wide as it is tall. A corner-to-corner cross
@@ -1582,17 +1589,17 @@ def _struck(text: str, write, size: int, stroke: float = 4):
     return group
 
 
-def _readout(text: str, write, size: int, fill: str = CREAM, min_w: float = 1.15):
+def _readout(text: str, write: Any, size: int, fill: str = CREAM, min_w: float = 1.15) -> Any:
     chip = _cell(write(text, size), fill, min_w=min_w, min_h=0.72)
     chip.vf_reading = text
     return chip
 
 
-def _tag(text: str, write, size: int):
+def _tag(text: Any, write: Any, size: int) -> Any:
     return write(str(text), size)
 
 
-def _mark_clearance(group) -> None:
+def _mark_clearance(group: Any) -> None:
     """Portrait takeaway only. A wrapped title can sit on a new cue.
 
     Landscape cues, and every earlier picture, leave the flag unset.
@@ -1601,7 +1608,7 @@ def _mark_clearance(group) -> None:
         group.vf_title_clearance = True
 
 
-def _digital_board(labels, write, cue: bool = False):
+def _digital_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """09:06 split into the hour, the colon, and the minute.
 
     Line 2 marks the hour. Line 3 marks the minute. A cue shows the finished
@@ -1650,7 +1657,7 @@ def _digital_board(labels, write, cue: bool = False):
     return board
 
 
-def _order_board(labels, write, cue: bool = False):
+def _order_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """Two same-morning times, left to right. A mid time sits between them.
 
     The row stays one line in both frames. It is not folded into a grid.
@@ -1734,7 +1741,7 @@ def _order_board(labels, write, cue: bool = False):
     return board
 
 
-def _records_board(labels, write, cue: bool = False):
+def _records_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """Two example minute records. The example label is on screen from the first line."""
     from manim import VGroup
 
@@ -1744,7 +1751,7 @@ def _records_board(labels, write, cue: bool = False):
     header = _tag(labels.get("example") or "Example", write, 28 if cue else 36)
     unit = str(labels.get("unit") or "min")
 
-    def card(name: str, minutes: int, fill: str):
+    def card(name: str, minutes: int, fill: str) -> Any:
         # One line, so a portrait row does not stack the name over the minutes.
         line = write(f"{name}  {_span_text(minutes, {'unit': unit})}", number_size)
         box = _cell(line, fill, min_w=0.4 if cue else 1.85, min_h=0.62 if cue else 0.9)
@@ -1805,7 +1812,7 @@ def _records_board(labels, write, cue: bool = False):
     return board
 
 
-def _forward_cue_board(labels, write, plan: dict):
+def _forward_cue_board(labels: dict[str, Any], write: Any, plan: dict[str, Any]) -> Any:
     """The times stay one row. A false reading sits under the duration.
 
     Putting 3:70 or 10-35 on the time row shrinks it to a scribble. Under the
@@ -1867,7 +1874,7 @@ def _forward_cue_board(labels, write, plan: dict):
     return board
 
 
-def _forward_board(labels, write, cue: bool = False):
+def _forward_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """Count forward from a start time. The row is one line, including a bridge hour.
 
     A finish answer is the clock time at the end. An elapsed answer is the
@@ -1965,7 +1972,7 @@ def _forward_board(labels, write, cue: bool = False):
     return board
 
 
-def _digital_cue(picture, write, lang: str):
+def _digital_cue(picture: Any, write: Any, lang: str) -> Any:
     from scene_registry import minute_face_words
 
     words = minute_face_words(lang)
@@ -1978,7 +1985,7 @@ def _digital_cue(picture, write, lang: str):
     }, write, cue=True)
 
 
-def _order_cue(picture, write, lang: str):
+def _order_cue(picture: Any, write: Any, lang: str) -> Any:
     from scene_registry import minute_face_words
 
     words = minute_face_words(lang)
@@ -1996,7 +2003,7 @@ def _order_cue(picture, write, lang: str):
     return _order_board(labels, write, cue=True)
 
 
-def _records_cue(picture, write, lang: str):
+def _records_cue(picture: Any, write: Any, lang: str) -> Any:
     from scene_registry import minute_face_words
 
     words = minute_face_words(lang)
@@ -2007,7 +2014,7 @@ def _records_cue(picture, write, lang: str):
     }, write, cue=True)
 
 
-def _forward_cue(picture, write, lang: str):
+def _forward_cue(picture: Any, write: Any, lang: str) -> Any:
     from scene_registry import minute_face_words
 
     words = minute_face_words(lang)
@@ -2020,14 +2027,14 @@ def _forward_cue(picture, write, lang: str):
     }, write, cue=True)
 
 
-def _hours_text(number: int, words: dict) -> str:
+def _hours_text(number: int, words: dict[str, Any]) -> str:
     unit = str(words.get("hours") or "h")
     if unit == "h":
         return f"{int(number)} h"
     return f"{int(number)}{unit}"
 
 
-def _day_count(number: int, words: dict) -> str:
+def _day_count(number: int, words: dict[str, Any]) -> str:
     unit = str(words.get("day_unit") or "days")
     if unit == "days":
         return f"{int(number)} days"
@@ -2040,7 +2047,7 @@ def _month_title(year: int, month: int, lang: str) -> str:
     return f"{int(year)}年{int(month)}月"
 
 
-def _finish_cue(group, chips):
+def _finish_cue(group: Any, chips: Any) -> Any:
     group.vf_chips = chips
     group.vf_one_row = chips[0] if len(chips) == 1 else group
     board = _fresh(group)
@@ -2051,7 +2058,7 @@ def _finish_cue(group, chips):
     return board
 
 
-def _halves_board(labels, write, cue: bool = False):
+def _halves_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """Midnight to noon, then noon to the next midnight. 12 hours and 12 hours.
 
     The picture is a duration. It does not write 13:00 or 24:00.
@@ -2085,7 +2092,7 @@ def _halves_board(labels, write, cue: bool = False):
     return board
 
 
-def _period_board(labels, write, cue: bool = False):
+def _period_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """A clock reading with a.m. or p.m. The digits alone do not name the period."""
     from manim import VGroup
 
@@ -2139,7 +2146,7 @@ def _period_board(labels, write, cue: bool = False):
     return board
 
 
-def _noon_board(labels, write, cue: bool = False):
+def _noon_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """12:00 on both clocks, named noon. No 12 a.m. or 12 p.m. label."""
     from manim import VGroup
 
@@ -2165,7 +2172,7 @@ def _noon_board(labels, write, cue: bool = False):
     return board
 
 
-def _midnight_board(labels, write, cue: bool = False):
+def _midnight_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """12:00 midnight. Monday ends and Tuesday begins. The same digits can be noon."""
     from manim import VGroup
 
@@ -2202,11 +2209,11 @@ def _midnight_board(labels, write, cue: bool = False):
     return board
 
 
-def _cards_board(labels, write, cue: bool = False):
+def _cards_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """A card just before midnight and a card just after it. Then the 24-hour day."""
     from manim import VGroup
 
-    def card(day: str, time: str, when: str):
+    def card(day: str, time: str, when: str) -> Any:
         head = write(day, 22 if cue else 30)
         reading = _readout(time, write, 24 if cue else 40, min_w=0.8)
         note = write(when, 18 if cue else 26)
@@ -2250,7 +2257,7 @@ def _cards_board(labels, write, cue: bool = False):
     return board
 
 
-def _boundary_board(labels, write, cue: bool = False):
+def _boundary_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     part = str(labels.get("part") or "noon")
     if part == "midnight":
         return _midnight_board(labels, write, cue)
@@ -2259,7 +2266,7 @@ def _boundary_board(labels, write, cue: bool = False):
     return _noon_board(labels, write, cue)
 
 
-def _sheet_cell(text, write, size: int, width: float, height: float, fill: str):
+def _sheet_cell(text: Any, write: Any, size: int, width: float, height: float, fill: str) -> Any:
     from manim import VGroup
 
     if text:
@@ -2279,7 +2286,7 @@ def _sheet_cell(text, write, size: int, width: float, height: float, fill: str):
     return cell
 
 
-def _month_sheet(year: int, month: int, labels, write, full: bool = True, cue: bool = False):
+def _month_sheet(year: int, month: int, labels: dict[str, Any], write: Any, full: bool = True, cue: bool = False) -> Any:
     """One month. The last numbered date is gold. Blank cells have no digit."""
     from manim import VGroup
 
@@ -2355,7 +2362,7 @@ def _month_sheet(year: int, month: int, labels, write, full: bool = True, cue: b
     return group
 
 
-def _overlaps(left, right, pad: float = 0.04) -> bool:
+def _overlaps(left: Any, right: Any, pad: float = 0.04) -> bool:
     return not (
         float(left.get_right()[0]) < float(right.get_left()[0]) - pad
         or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
@@ -2364,7 +2371,7 @@ def _overlaps(left, right, pad: float = 0.04) -> bool:
     )
 
 
-def _event_count_label(number: int, labels) -> str:
+def _event_count_label(number: int, labels: dict[str, Any]) -> str:
     lang = str(labels.get("lang") or "en")
     if lang == "en":
         unit = "day" if int(number) == 1 else "days"
@@ -2372,7 +2379,7 @@ def _event_count_label(number: int, labels) -> str:
     return _day_count(int(number), labels)
 
 
-def _event_date_label(triple, lang: str) -> str:
+def _event_date_label(triple: Any, lang: str) -> str:
     _year, month, day = int(triple[0]), int(triple[1]), int(triple[2])
     if lang == "en":
         return f"{day} {calendar.month_abbr[month]}"
@@ -2381,7 +2388,7 @@ def _event_date_label(triple, lang: str) -> str:
     return f"{month}月{day}日"
 
 
-def _mark_fill(box):
+def _mark_fill(box: Any) -> Any:
     """A gold wash inside a date cell. The date stays on top of it."""
     from manim import RoundedRectangle
 
@@ -2399,7 +2406,7 @@ def _mark_fill(box):
     return gold
 
 
-def _event_sheet(year: int, month: int, labels, write, marked: set[int], compact: bool = False):
+def _event_sheet(year: int, month: int, labels: dict[str, Any], write: Any, marked: set[int], compact: bool = False) -> Any:
     """One month for an event. The last date is not gold. Marks are opt-in washes."""
     from manim import VGroup
 
@@ -2532,7 +2539,7 @@ def _event_sheet(year: int, month: int, labels, write, marked: set[int], compact
     return group
 
 
-def _park_chip(chip, cell, sheet, others):
+def _park_chip(chip: Any, cell: Any, sheet: Any, others: Any) -> Any:
     """Put a chip under its own date, on that month, clear of the other month."""
     chip.next_to(sheet, DOWN, buff=0.08)
     half = float(chip.width) / 2.0
@@ -2552,7 +2559,7 @@ def _park_chip(chip, cell, sheet, others):
     return chip
 
 
-def _seat_under_date(chip, cell, sheet, sheets):
+def _seat_under_date(chip: Any, cell: Any, sheet: Any, sheets: Any) -> Any:
     """Put this chip under its date. A month below moves down, not the chip."""
     chip.next_to(cell, DOWN, buff=0.06)
     half = float(chip.width) / 2.0
@@ -2574,7 +2581,7 @@ def _seat_under_date(chip, cell, sheet, sheets):
     return chip
 
 
-def _event_cue(labels, write):
+def _event_cue(labels: dict[str, Any], write: Any) -> Any:
     """A takeaway chip names the count or the date. It is not a second calendar."""
     answer = str(labels.get("answer") or "count")
     marks = list(labels.get("marks") or [])
@@ -2593,15 +2600,24 @@ def _event_cue(labels, write):
     return board
 
 
-def _event_grid_board(labels, write):
+def _event_grid_board(labels: dict[str, Any], write: Any) -> Any:
     """Marked event dates on the length-grid months. Unmarked grids never call this."""
     from manim import VGroup
 
     lang = str(labels.get("lang") or "en")
     months = [(int(pair[0]), int(pair[1])) for pair in (labels.get("months") or [])]
-    marks = [tuple(int(part) for part in triple) for triple in (labels.get("marks") or [])]
-    early = {tuple(int(part) for part in triple) for triple in (labels.get("early") or [])}
-    step2 = {tuple(int(part) for part in triple) for triple in (labels.get("step2") or [])}
+    marks: list[tuple[int, int, int]] = [
+        (int(triple[0]), int(triple[1]), int(triple[2]))
+        for triple in (labels.get("marks") or [])
+    ]
+    early = {
+        (int(triple[0]), int(triple[1]), int(triple[2]))
+        for triple in (labels.get("early") or [])
+    }
+    step2 = {
+        (int(triple[0]), int(triple[1]), int(triple[2]))
+        for triple in (labels.get("step2") or [])
+    }
     by_month: dict[tuple[int, int], set[int]] = {}
     for year, month, day in marks:
         by_month.setdefault((year, month), set()).add(day)
@@ -2638,7 +2654,7 @@ def _event_grid_board(labels, write):
 
     chips = []
 
-    def add_chip(text, when, cell=None, sheet=None, fill=GOLD):
+    def add_chip(text: Any, when: int, cell: Any = None, sheet: Any = None, fill: str = GOLD) -> Any:
         chip = _readout(text, write, 40, fill, min_w=0.85)
         chip.vf_reading = text
         if cell is not None and sheet is not None:
@@ -2764,7 +2780,7 @@ def _event_grid_board(labels, write):
     return board
 
 
-def _length_grid_board(labels, write, cue: bool = False):
+def _length_grid_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     from manim import VGroup
 
     # Opt-in event dates. A length grid with no marks keeps the drawing below.
@@ -2856,7 +2872,7 @@ def _length_grid_board(labels, write, cue: bool = False):
     return board
 
 
-def _length_list_board(labels, write, cue: bool = False):
+def _length_list_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """The twelve lengths of one year. February is marked. Not a guess of 30."""
     from manim import VGroup
 
@@ -2865,7 +2881,7 @@ def _length_list_board(labels, write, cue: bool = False):
     lengths = [calendar.monthrange(year, month)[1] for month in range(1, 13)]
     heading = write(str(year), 28 if cue else 36)
 
-    def pair(month: int, last: int):
+    def pair(month: int, last: int) -> Any:
         short = calendar.month_abbr[month] if lang == "en" else f"{month}月"
         name = write(short, 16 if cue else 22)
         number = write(str(last), 20 if cue else 32)
@@ -2906,7 +2922,7 @@ def _length_list_board(labels, write, cue: bool = False):
     return board
 
 
-def _length_total_board(labels, write, cue: bool = False):
+def _length_total_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """365 or 366 from the month lengths. February's 28 or 29 is the evidence."""
     from manim import VGroup
 
@@ -2942,7 +2958,7 @@ def _length_total_board(labels, write, cue: bool = False):
     return board
 
 
-def _month_length_board(labels, write, cue: bool = False):
+def _month_length_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     part = str(labels.get("part") or "grid")
     if part == "list":
         return _length_list_board(labels, write, cue)
@@ -2951,13 +2967,13 @@ def _month_length_board(labels, write, cue: bool = False):
     return _length_grid_board(labels, write, cue)
 
 
-def _halves_cue(picture, write, lang: str):
+def _halves_cue(picture: Any, write: Any, lang: str) -> Any:
     from scene_registry import day_part_words
 
     return _halves_board(day_part_words(lang), write, cue=True)
 
 
-def _period_cue(picture, write, lang: str):
+def _period_cue(picture: Any, write: Any, lang: str) -> Any:
     from scene_registry import day_part_words
 
     words = day_part_words(lang)
@@ -2971,14 +2987,14 @@ def _period_cue(picture, write, lang: str):
     }, write, cue=True)
 
 
-def _boundary_cue(picture, write, lang: str):
+def _boundary_cue(picture: Any, write: Any, lang: str) -> Any:
     from scene_registry import day_part_words
 
     words = day_part_words(lang)
     return _boundary_board({"part": picture[2], "lang": lang, **words}, write, cue=True)
 
 
-def _blank_cell_cue(labels, write):
+def _blank_cell_cue(labels: dict[str, Any], write: Any) -> Any:
     """A takeaway picture of one empty cell. It is not a day count."""
     from manim import VGroup
 
@@ -2995,7 +3011,7 @@ def _blank_cell_cue(labels, write):
     return board
 
 
-def _length_cue(picture, write, lang: str):
+def _length_cue(picture: Any, write: Any, lang: str) -> Any:
     from scene_registry import day_part_words
 
     words = day_part_words(lang)
@@ -3011,7 +3027,7 @@ def _length_cue(picture, write, lang: str):
                 pairs.append([int(flat[index]), int(flat[index + 1])])
             labels["months"] = pairs
             return _blank_cell_cue(labels, write)
-    mark_flat: list = []
+    mark_flat: list[Any] = []
     answer = ""
     if "marks" in flat:
         cut = flat.index("marks")
@@ -3035,7 +3051,7 @@ def _length_cue(picture, write, lang: str):
     return _month_length_board(labels, write, cue=True)
 
 
-def day_board(labels, write):
+def day_board(labels: dict[str, Any], write: Any) -> Any:
     _bind_directions()
     from manim import VGroup
 
@@ -3170,7 +3186,7 @@ def day_board(labels, write):
 NOTE_ALT = "#D9E4F2"
 
 
-def _note_token(value: int, write, word: str, fill: str = CREAM):
+def _note_token(value: int, write: Any, word: str, fill: str = CREAM) -> Any:
     """A plain value card. No portrait, pattern, or banknote frame."""
     from manim import RoundedRectangle, VGroup
 
@@ -3194,7 +3210,7 @@ def _note_token(value: int, write, word: str, fill: str = CREAM):
     return token
 
 
-def _note_rows(tokens):
+def _note_rows(tokens: Any) -> Any:
     from manim import VGroup
 
     portrait = _portrait()
@@ -3224,7 +3240,7 @@ def _label_floor() -> float:
     return (base * (ph / ref)) / unit
 
 
-def _at_least(mob, floor: float | None = None):
+def _at_least(mob: Any, floor: float | None = None) -> Any:
     need = _label_floor() if floor is None else floor
     height = float(mob.height)
     if height > 0 and height < need:
@@ -3232,7 +3248,7 @@ def _at_least(mob, floor: float | None = None):
     return mob
 
 
-def _money_rows(tokens, per: int):
+def _money_rows(tokens: Any, per: int) -> Any:
     from manim import VGroup
 
     per = max(1, per)
@@ -3244,7 +3260,7 @@ def _money_rows(tokens, per: int):
     return VGroup(*rows).arrange(DOWN, buff=0.16)
 
 
-def _money_note(value: int, write, word: str):
+def _money_note(value: int, write: Any, word: str) -> Any:
     """A short value card. The amount is the label, so a crowded tray stays readable.
 
     The kind word is kept for the call, and is not drawn under the amount.
@@ -3271,7 +3287,7 @@ def _money_note(value: int, write, word: str):
     return token
 
 
-def _coin_token_radius(write) -> float:
+def _coin_token_radius(write: Any) -> float:
     """One circle for every labelled coin. The widest face sets the radius.
 
     Growing each circle to its own label made 50¢ larger than $2 and $1.
@@ -3283,7 +3299,7 @@ def _coin_token_radius(write) -> float:
         int(getattr(config, "pixel_width", 0) or 0),
         int(getattr(config, "pixel_height", 0) or 0),
     )
-    cached = getattr(_coin_token_radius, "_cache", {})
+    cached = _COIN_RADIUS_CACHE
     if key in cached:
         return cached[key]
     widest = 0.0
@@ -3294,11 +3310,10 @@ def _coin_token_radius(write) -> float:
         tallest = max(tallest, float(face.height))
     radius = max(widest / 2 + 0.18, tallest / 2 + 0.16, 0.42)
     cached[key] = radius
-    _coin_token_radius._cache = cached
     return radius
 
 
-def _money_coin(cents: int, write):
+def _money_coin(cents: int, write: Any) -> Any:
     from manim import Circle, VGroup
 
     face = _at_least(write(coin_face(cents), 36))
@@ -3321,20 +3336,20 @@ def _money_coin(cents: int, write):
     return group
 
 
-def _money_piece(kind: str, cents: int, write, word: str):
+def _money_piece(kind: str, cents: int, write: Any, word: str) -> Any:
     if kind == "note":
         return _money_note(int(cents) // 100, write, word)
     return _money_coin(int(cents), write)
 
 
-def _chip(text: str, write, fill: str = GOLD):
+def _chip(text: str, write: Any, fill: str = GOLD) -> Any:
     label = _at_least(write(str(text), 40))
     chip = _cell(label, fill, min_w=max(0.9, float(label.width) + 0.28), min_h=float(label.height) + 0.22)
     chip.vf_reading = str(text)
     return chip
 
 
-def _sum_chip(text: str, write):
+def _sum_chip(text: str, write: Any) -> Any:
     """One amount stays one string. A wide sum breaks at plus signs, never inside a price."""
     from manim import VGroup
 
@@ -3360,7 +3375,7 @@ def _sum_chip(text: str, write):
     return block
 
 
-def _tray_shell(tokens, title: str, write):
+def _tray_shell(tokens: Any, title: str, write: Any) -> Any:
     from manim import VGroup
 
     per = 2 if _portrait() else min(5, max(1, len(tokens)))
@@ -3381,7 +3396,7 @@ def _tray_shell(tokens, title: str, write):
     return group
 
 
-def _count_tray(labels, write):
+def _count_tray(labels: dict[str, Any], write: Any) -> Any:
     """Notes, then coins, then one price string. A ring points along the row."""
     from manim import VGroup
 
@@ -3411,7 +3426,7 @@ def _count_tray(labels, write):
     return board
 
 
-def _span_box(tokens, pad: float, color: str, stroke: float):
+def _span_box(tokens: Any, pad: float, color: str, stroke: float) -> Any:
     """A rounded outline around tokens that already belong to another group.
 
     A new VGroup would pull those tokens out of the row they sit in.
@@ -3437,14 +3452,14 @@ def _span_box(tokens, pad: float, color: str, stroke: float):
     return rect
 
 
-def _pair_outline(first, second):
+def _pair_outline(first: Any, second: Any) -> Any:
     """One ring around the two coins that make a dollar. It stays off the next coin."""
     rect = _span_box((first, second), 0.1, GREEN, 6)
     rect.vf_stroke_only = True
     return rect
 
 
-def _cent_count(labels, write):
+def _cent_count(labels: dict[str, Any], write: Any) -> Any:
     """50 cents, then 100 cents as one dollar, then the remaining coins. No total."""
     from manim import VGroup
 
@@ -3489,14 +3504,14 @@ def _cent_count(labels, write):
     return board
 
 
-def _record_boxes(labels, write):
+def _record_boxes(labels: dict[str, Any], write: Any) -> Any:
     """One note, then a dollars box, then a cents box."""
     from manim import RoundedRectangle, VGroup
 
     word = str(labels.get("note") or "Note")
     note = _money_note(int(labels.get("value") or 0), write, word)
 
-    def box(caption: str, number: int):
+    def box(caption: str, number: int) -> Any:
         name = _at_least(write(caption, 36))
         amount = _at_least(write(str(int(number)), 40))
         stack = VGroup(name, amount).arrange(DOWN, buff=0.08)
@@ -3529,7 +3544,7 @@ def _record_boxes(labels, write):
     return board
 
 
-def _spacer_like(token):
+def _spacer_like(token: Any) -> Any:
     """An invisible card that keeps a gap the same size as the note that fills it."""
     from manim import Rectangle
 
@@ -3543,7 +3558,7 @@ def _spacer_like(token):
     return box
 
 
-def _mark_gap_notes(tokens):
+def _mark_gap_notes(tokens: Any) -> Any:
     """Gold cards with a dashed edge. The dash stays on the note, inside the tray.
 
     A second box around the pair met the solid tray outline and the note beside it.
@@ -3570,7 +3585,7 @@ def _mark_gap_notes(tokens):
     return marks
 
 
-def _exchange_board(labels, write):
+def _exchange_board(labels: dict[str, Any], write: Any) -> Any:
     """Two trays of note tokens. A gap fills in on the last line."""
     from manim import VGroup
 
@@ -3644,7 +3659,7 @@ def _exchange_board(labels, write):
     return board
 
 
-def _exact_pay(labels, write):
+def _exact_pay(labels: dict[str, Any], write: Any) -> Any:
     """The price is one string. The tray under it is one way, not the only way."""
     from manim import VGroup
 
@@ -3674,7 +3689,7 @@ def _exact_pay(labels, write):
     return board
 
 
-def note_board(labels, write):
+def note_board(labels: dict[str, Any], write: Any) -> Any:
     """Note-value tokens or one price tag. Coins and change pictures do not call this."""
     _bind_directions()
     from manim import VGroup
@@ -3740,14 +3755,14 @@ def note_board(labels, write):
     return board
 
 
-def _fit_under(text, write, size, target, fill=GOLD, limit: float = 4.6):
+def _fit_under(text: Any, write: Any, size: int, target: Any, fill: str = GOLD, limit: float = 4.6) -> Any:
     """Put the words under these digits. A long line wraps, still centred there."""
     from manim import VGroup
 
     words = [piece for piece in str(text).split() if piece]
     limit = max(float(limit), float(target.width) + 0.2)
 
-    def line(body):
+    def line(body: Any) -> Any:
         return _readout(body, write, size, fill, min_w=0.6)
 
     if not words:
@@ -3755,7 +3770,7 @@ def _fit_under(text, write, size, target, fill=GOLD, limit: float = 4.6):
         chip.next_to(target, DOWN, buff=0.12)
         return chip
     rows = []
-    current = []
+    current: list[str] = []
     for word in words:
         trial = " ".join(current + [word])
         if current and float(line(trial).width) > limit:
@@ -3772,7 +3787,7 @@ def _fit_under(text, write, size, target, fill=GOLD, limit: float = 4.6):
     return chip
 
 
-def _price_tag(labels, write):
+def _price_tag(labels: dict[str, Any], write: Any) -> Any:
     """The price, then the dollar words, then the cents words beside those digits."""
     from manim import VGroup
 
@@ -3818,7 +3833,7 @@ def _price_tag(labels, write):
     return board
 
 
-def _cue_line(tokens, buff: float = 0.1):
+def _cue_line(tokens: Any, buff: float = 0.1) -> Any:
     from manim import VGroup
 
     if not tokens:
@@ -3826,18 +3841,18 @@ def _cue_line(tokens, buff: float = 0.1):
     return VGroup(*tokens).arrange(RIGHT, buff=buff)
 
 
-def _cue_note(value: int, write):
+def _cue_note(value: int, write: Any) -> Any:
     return _money_note(int(value), write, "")
 
 
-def _cue_arrow(height: float):
+def _cue_arrow(height: float) -> Any:
     arrow = _pointer()
     if float(arrow.height) > 0 and height > 0:
         arrow.scale(min(2.2, height * 0.42 / float(arrow.height)))
     return arrow
 
 
-def _cue_tray(pieces, write, words):
+def _cue_tray(pieces: Any, write: Any, words: dict[str, Any]) -> Any:
     """The notes and the coins, not a price chip standing in for the tray."""
     from manim import VGroup
 
@@ -3852,7 +3867,7 @@ def _cue_tray(pieces, write, words):
     return VGroup(*bits).arrange(DOWN, buff=0.1)
 
 
-def _cue_cents(coins, write):
+def _cue_cents(coins: Any, write: Any) -> Any:
     """Every cent coin, with one ring around the two that make 100 cents."""
     from manim import VGroup
 
@@ -3864,7 +3879,7 @@ def _cue_cents(coins, write):
     return VGroup(*bits)
 
 
-def _cue_exchange(give, receive, gap, write, words):
+def _cue_exchange(give: Any, receive: Any, gap: Any, write: Any, words: dict[str, Any]) -> Any:
     """Both sides of an exchange. A count chip is not the picture."""
     from manim import VGroup
 
@@ -3891,7 +3906,7 @@ def _cue_exchange(give, receive, gap, write, words):
     return VGroup(gave, arrow, got).arrange(RIGHT, buff=0.1)
 
 
-def _cue_pay(picture, write, words, item: str):
+def _cue_pay(picture: Any, write: Any, words: dict[str, Any], item: str) -> Any:
     """The price as one string, beside one way to make it."""
     from manim import VGroup
 
@@ -3908,7 +3923,7 @@ def _cue_pay(picture, write, words, item: str):
     return VGroup(head, row).arrange(DOWN, buff=0.1)
 
 
-def _note_icon(picture, write, lang: str):
+def _note_icon(picture: Any, write: Any, lang: str) -> Any:
     """A small cue. Teaching cards keep the larger note_board."""
     from scene_registry import note_words
 
@@ -3964,7 +3979,7 @@ def _note_icon(picture, write, lang: str):
     return _note_token(10, write, words["note"])
 
 
-def everyday_icon(picture, write, lang: str = "en"):
+def everyday_icon(picture: Any, write: Any, lang: str = "en") -> Any:
     """A small cue or hook picture. It stays readable beside one sentence."""
     _bind_directions()
     from manim import VGroup

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any, Literal
 import math
 import re
 
@@ -34,7 +35,7 @@ from slides.renderers_core import (
 )
 
 
-def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h=None, *, role="body"):
+def fit_font(draw: Any, text: str, size: int, max_w: int, bold: bool = True, min_size: int = 28, max_lines: int = 3, max_h: int | None = None, *, role: str | None = 'body') -> Any:
     """Chart faces default to the body role so unroled shrinks stay measurable."""
     floor = max(int(min_size), readable_floor(role, min_size))
     return _fit_font_raw(
@@ -42,14 +43,11 @@ def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h
     )
 
 
-def _center(draw, box, text, font, fill, bold: bool = True, *, role="body"):
+def _center(draw: Any, box: Any, text: str, font: Any, fill: Any, bold: bool = True, *, role: str = 'body') -> Any:
     return _center_raw(draw, box, text, font, fill, bold, role=role)
 
 
-def _block_layout(
-    draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_lines=3,
-    sub_max_lines=2, bold=True, _shrinking=False, *, role="body",
-):
+def _block_layout(draw: Any, text: str, max_w: int, max_h: int | None, cap: int, floor: int = 24, sub_ratio: float = 0.66, max_lines: int = 3, sub_max_lines: int = 2, bold: bool = True, _shrinking: bool = False, *, role: str = 'body') -> Any:
     floor = max(int(floor), readable_floor(role, floor))
     return _measure_pair_raw(
         draw, text, max_w, max_h, cap, floor, sub_ratio, max(max_lines, 2),
@@ -57,10 +55,7 @@ def _block_layout(
     )
 
 
-def _shared_layouts(
-    draw, texts, max_w, max_h, cap, floor, sub_ratio, max_lines,
-    sub_max_lines=2, bold=True, role="body",
-):
+def _shared_layouts(draw: Any, texts: Any, max_w: int, max_h: int | None, cap: int, floor: int, sub_ratio: float, max_lines: int, sub_max_lines: int = 2, bold: bool = True, role: str = 'body') -> Any:
     floor = max(int(floor), readable_floor(role, floor))
     return _shared_layouts_raw(
         draw, texts, max_w, max_h, cap, floor, sub_ratio, max(max_lines, 2),
@@ -68,10 +63,7 @@ def _shared_layouts(
     )
 
 
-def _paint_chart_text(
-    draw, xy, text, max_w, size, fill, sub_fill=None, bold=True,
-    align="left", role="caption", max_h=88,
-):
+def _paint_chart_text(draw: Any, xy: Any, text: str, max_w: int, size: int, fill: Any, sub_fill: Any = None, bold: bool = True, align: str = 'left', role: str = 'caption', max_h: int = 88) -> int:
     """Paint a chart label through the shared bilingual pair path."""
     if not text:
         return 0
@@ -83,7 +75,7 @@ def _paint_chart_text(
 
 
 
-def _chart_kind(beat: dict) -> str:
+def _chart_kind(beat: dict[str, Any]) -> str:
     raw = str(beat.get("chart") or beat.get("kind") or "scatter").strip().lower().replace("-", "_")
     aliases = {"hist": "histogram", "event_study": "two_line", "event": "two_line", "did": "two_line", "resid": "residual", "box": "boxplot", "means": "guesses", "strip": "guesses"}
     raw = aliases.get(raw, raw)
@@ -92,7 +84,7 @@ def _chart_kind(beat: dict) -> str:
     return raw
 
 
-def _axes(draw, box, theme, xlab, ylab) -> tuple[int, int, int, int]:
+def _axes(draw: Any, box: Any, theme: dict[str, Any], xlab: str, ylab: str) -> tuple[int, int, int, int]:
     x0, y0, x1, y1 = box
     pad_l, pad_b, pad_t, pad_r = axes_pads()
     ax0, ay0 = x0 + pad_l, y1 - pad_b
@@ -112,7 +104,7 @@ def _axes(draw, box, theme, xlab, ylab) -> tuple[int, int, int, int]:
     return ax0, ay1, ax1, ay0
 
 
-def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_schematic_chart(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Named schematic only. No live data. Stages: axes, marks, annotation."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_schematic_chart_portrait
@@ -173,18 +165,18 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
         xmax = max(xs) * 1.15 or 1
         crowd = _num(beat, "crowd_max", 520)
         flag_from = _num(beat, "flag_from", 4000)
-        def px(v):
+        def px(v: float) -> int:
             return ax0 + int(aw * min(v, xmax) / xmax)
-        def py(v):
+        def py(v: float) -> int:
             if v >= flag_from:
                 return ay1 + 18
             return ay0 - int((ay0 - ay1 - 70) * min(v, crowd) / crowd)
-        for x, yv in parsed:
-            if flag and abs(x - flag[0]) < 1 and abs(yv - flag[1]) < 1 and not _show(stage, 3):
+        for xv, yv in parsed:
+            if flag and abs(xv - flag[0]) < 1 and abs(yv - flag[1]) < 1 and not _show(stage, 3):
                 continue
-            marked = flag and abs(x - flag[0]) < 1 and abs(yv - flag[1]) < 1
+            marked = flag and abs(xv - flag[0]) < 1 and abs(yv - flag[1]) < 1
             r = 10 if marked else 8
-            cx, cy = px(x), py(yv)
+            cx, cy = px(xv), py(yv)
             draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=gold if marked else bg)
         bins = []
         for part in str(beat.get("bins") or "").replace("|", ";").split(";"):
@@ -213,7 +205,7 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
         if len(fit) >= 2 and _show(stage, 3):
             band = _num(beat, "band", 0) if beat.get("band") not in (None, "") else None
             wide = _num(beat, "wide", 0) if beat.get("wide") not in (None, "") else None
-            def _ribbon(offset, fill, outline=False):
+            def _ribbon(offset: Any, fill: Any, outline: bool = False) -> None:
                 if not offset:
                     return
                 upper = [(px(x), py(yv + offset)) for x, yv in fit]
@@ -266,7 +258,7 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
         hi = max(vals + extras) + 20
         span = hi - lo or 1
         cy = (ay0 + ay1) // 2
-        def gx(v):
+        def gx(v: float) -> int:
             return ax0 + int(aw * (v - lo) / span)
         draw.line([(ax0, cy), (ax1, cy)], fill=bg, width=3)
         if band_lo is not None and band_hi is not None and _show(stage, 3):
@@ -309,10 +301,10 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
         # comparison (emerald) and treated (bg), event at 0.55
         ev = ax0 + int(aw * 0.55)
         draw.line([(ev, ay1 + 8), (ev, ay0)], fill=theme["muted"], width=2)
-        mark = field2(beat, "event", code, second) or "T"
-        tw = mixed_length(draw, mark, 32, True)
-        draw_mixed(draw, (ev - tw / 2, ay1 + 10), mark, 32, theme["gold"], True)
-        def _poly(pts, color, width=4, dash=False):
+        event_mark = field2(beat, "event", code, second) or "T"
+        tw = mixed_length(draw, event_mark, 32, True)
+        draw_mixed(draw, (ev - tw / 2, ay1 + 10), event_mark, 32, theme["gold"], True)
+        def _poly(pts: Any, color: Any, width: int = 4, dash: bool = False) -> None:
             pix = [(ax0 + int(aw * a), ay0 - int(ah * b)) for a, b in pts]
             if not dash:
                 draw.line(pix, fill=color, width=width)
@@ -372,19 +364,19 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
         mid = (ay0 + ay1) // 2
         draw.line([(ax0, mid), (ax1, mid)], fill=theme["muted"], width=2)
         if parsed and len(fit) >= 2:
-            x0, y0 = fit[0]
-            x1, y1 = fit[1]
-            slope = (y1 - y0) / (x1 - x0) if x1 != x0 else 0
+            fx0, fy0 = fit[0]
+            fx1, fy1 = fit[1]
+            slope = (fy1 - fy0) / (fx1 - fx0) if fx1 != fx0 else 0
             rows = []
-            for x, yv in parsed:
-                pred = y0 + slope * (x - x0)
-                rows.append((x, yv - pred, flag_y is not None and abs(yv - flag_y) < 1))
+            for xv, yv in parsed:
+                pred = fy0 + slope * (xv - fx0)
+                rows.append((xv, yv - pred, flag_y is not None and abs(yv - flag_y) < 1))
             xs = [r[0] for r in rows]
             xmin, xmax = min(xs), max(xs)
             span = (xmax - xmin) or 1
             crowd = _num(beat, "crowd_max", 80)
-            for x, resid, marked in rows:
-                cx = ax0 + int(aw * (x - xmin) / span)
+            for xv, resid, marked in rows:
+                cx = ax0 + int(aw * (xv - xmin) / span)
                 if marked and _show(stage, 3):
                     cy = ay1 + 18
                     draw.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=gold)
@@ -396,8 +388,8 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
         else:
             pts = [(0.10, 8), (0.18, -14), (0.26, 6), (0.34, -10), (0.42, 16),
                    (0.50, -6), (0.58, 22), (0.66, -18), (0.74, 28), (0.82, -24), (0.90, 34)]
-            for px, dy in pts:
-                cx = ax0 + int(aw * px)
+            for frac, dy in pts:
+                cx = ax0 + int(aw * frac)
                 cy = mid - dy
                 draw.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=bg)
             if _show(stage, 3):
@@ -406,7 +398,7 @@ def render_schematic_chart(draw, beat, code, y, theme, stage=None, second=None) 
             _paint_chart_text(draw, (ax0 + 16, ay1 + 12), note, max(240, aw - 32), 32, gold, gold, True)
 
 
-def _dag_nodes(beat, code, second=None) -> list[tuple[str, str]]:
+def _dag_nodes(beat: dict[str, Any], code: str, second: str | None = None) -> list[tuple[str, str]]:
     nodes = []
     for i in range(1, 6):
         nid = str(beat.get(f"n{i}_id") or beat.get(f"n{i}") or "").strip()
@@ -421,7 +413,7 @@ def _dag_nodes(beat, code, second=None) -> list[tuple[str, str]]:
     return [(p, p) for p in parts[:5]]
 
 
-def _dag_edges(beat) -> list[tuple[str, str]]:
+def _dag_edges(beat: dict[str, Any]) -> list[tuple[str, str]]:
     edges = []
     raw_list = beat.get("edges")
     if isinstance(raw_list, list):
@@ -447,7 +439,7 @@ def _dag_edges(beat) -> list[tuple[str, str]]:
     return edges
 
 
-def _dag_layout(n: int, ax0, ay1, ax1, ay0) -> list[tuple[int, int]]:
+def _dag_layout(n: int, ax0: int, ay1: int, ax1: int, ay0: int) -> list[tuple[int, int]]:
     cx, cy = (ax0 + ax1) // 2, (ay1 + ay0) // 2
     dx, dy = (ax1 - ax0) // 3, (ay0 - ay1) // 3
     if n <= 1:
@@ -461,7 +453,7 @@ def _dag_layout(n: int, ax0, ay1, ax1, ay0) -> list[tuple[int, int]]:
     return [(cx - dx, cy - dy), (cx + dx, cy - dy), (cx - dx, cy + dy), (cx, cy + dy // 6), (cx + dx, cy + dy)]
 
 
-def render_dag(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_dag(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Nodes, then edges, then one highlighted path plus a role tag."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_dag_portrait
@@ -509,7 +501,7 @@ def render_dag(draw, beat, code, y, theme, stage=None, second=None) -> None:
             )
     if _show(stage, 1):
         for (nid, lab), (cx, cy) in zip(nodes, pts):
-            lit = hi and nid in hi and _show(stage, 3)
+            lit = bool(hi) and nid in hi and _show(stage, 3)
             fill = theme["gold"] if lit else theme.get("white") or (247, 244, 238)
             draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill)
             lf = fit_font(draw, lab, 32, 2 * r - 16, True, 32, 3, 2 * r - 20)
@@ -520,7 +512,7 @@ def render_dag(draw, beat, code, y, theme, stage=None, second=None) -> None:
         _center(draw, (100, box_y + box_h - role_h - 12, W - 100, box_y + box_h - 12), role, rf, theme["gold"], role="caption")
 
 
-def _mini_table(draw, beat, code, second, box, prefix, title_stem, rows, cols, stage, show_from, highlight, theme):
+def _mini_table(draw: Any, beat: dict[str, Any], code: str, second: str | None, box: Any, prefix: str, title_stem: str, rows: int, cols: Any, stage: int | None, show_from: int, highlight: Any, theme: dict[str, Any]) -> None:
     x0, y0, x1, y1 = box
     title = field2(beat, title_stem, code, second) or ""
     if title:
@@ -565,7 +557,7 @@ def _mini_table(draw, beat, code, second, box, prefix, title_stem, rows, cols, s
             _paint_cell(draw, (cx, ry, cx + cw, ry + ch), val, theme, lit=lit, fmt=_cell_fmt(beat, key), show=show)
 
 
-def render_pair(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_pair(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Two small tables. Stage 1 fills the left, stage 2 the right, stage 3 the mark."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_pair_portrait
@@ -587,7 +579,7 @@ def render_pair(draw, beat, code, y, theme, stage=None, second=None) -> None:
     mid = 64 + (W - 128 - gap) // 2
     left_box = (84, inner_top, mid, inner_bottom)
     right_box = (mid + gap, inner_top, W - 84, inner_bottom)
-    def dims(prefix, default_rows):
+    def dims(prefix: str, default_rows: int) -> tuple[int, int]:
         try:
             rows = int(beat.get(f"{prefix}rows") or default_rows)
         except (TypeError, ValueError):
@@ -606,7 +598,7 @@ def render_pair(draw, beat, code, y, theme, stage=None, second=None) -> None:
         _center(draw, (100, box_y + box_h - 46, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
-def _num_list(beat, key, default):
+def _num_list(beat: dict[str, Any], key: str, default: Any) -> list[float]:
     raw = beat.get(key)
     if raw is None or raw == "":
         return list(default)
@@ -623,7 +615,7 @@ def _num_list(beat, key, default):
     return out or list(default)
 
 
-def _num(beat, key, default):
+def _num(beat: dict[str, Any], key: str, default: Any) -> float:
     raw = beat.get(key)
     if raw is None or raw == "":
         return default
@@ -633,7 +625,7 @@ def _num(beat, key, default):
         return default
 
 
-def _mini_hist(draw, box, heights, theme, mark_last=True):
+def _mini_hist(draw: Any, box: Any, heights: Any, theme: dict[str, Any], mark_last: bool = True) -> None:
     x0, y0, x1, y1 = box
     ax0, ay0 = x0 + 36, y1 - 28
     ax1, ay1 = x1 - 12, y0 + 8
@@ -651,7 +643,7 @@ def _mini_hist(draw, box, heights, theme, mark_last=True):
         draw.rectangle([x, top, x + bw, ay0 - 1], fill=fill)
 
 
-def render_pair_chart(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_pair_chart(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Two schematic histograms. Stage 1 draws the left, stage 2 the right, stage 3 the notes."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_pair_chart_portrait
@@ -696,7 +688,7 @@ def render_pair_chart(draw, beat, code, y, theme, stage=None, second=None) -> No
         _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
-def _pair_cloud(draw, box, points, fit, theme, show_line):
+def _pair_cloud(draw: Any, box: Any, points: Any, fit: Any, theme: dict[str, Any], show_line: bool) -> None:
     x0, y0, x1, y1 = box
     xs = [p[0] for p in points] or [0, 1]
     ys = [p[1] for p in points] + [p[1] for p in fit]
@@ -704,9 +696,9 @@ def _pair_cloud(draw, box, points, fit, theme, show_line):
     ymin, ymax = min(ys), max(ys)
     spanx = (xmax - xmin) or 1
     spany = (ymax - ymin) or 1
-    def px(x):
+    def px(x: float) -> int:
         return x0 + 16 + int((x1 - x0 - 32) * (x - xmin) / spanx)
-    def py(yv):
+    def py(yv: float) -> int:
         return y1 - 16 - int((y1 - y0 - 32) * (yv - ymin) / spany)
     for x, yv in points:
         cx, cy = px(x), py(yv)
@@ -715,7 +707,7 @@ def _pair_cloud(draw, box, points, fit, theme, show_line):
         draw.line([(px(a), py(b)) for a, b in fit], fill=theme["emerald"], width=4)
 
 
-def render_pair_slope(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_pair_slope(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Two Mondays, two clouds, two green lines. Stage 1 left, stage 2 right, stage 3 the tilt."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_pair_slope_portrait
@@ -735,7 +727,7 @@ def render_pair_slope(draw, beat, code, y, theme, stage=None, second=None) -> No
     inner_bottom = box_y + box_h - (58 if footer else 20)
     mid = 64 + (W - 128 - gap) // 2
 
-    def pairs(key):
+    def pairs(key: str) -> list[tuple[float, float]]:
         out = []
         for part in str(beat.get(key) or "").replace("|", ";").split(";"):
             bits = [b.strip() for b in part.split(",") if b.strip()]
@@ -763,8 +755,8 @@ def render_pair_slope(draw, beat, code, y, theme, stage=None, second=None) -> No
         _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
-def _one_box(draw, cx, scale, theme, lo, q1, med, q3, hi, flag=None):
-    def y(v):
+def _one_box(draw: Any, cx: float, scale: Any, theme: dict[str, Any], lo: float, q1: float, med: float, q3: float, hi: float, flag: Any = None) -> None:
+    def y(v: float) -> Any:
         return scale(v)
     ink = theme["bg"]
     draw.line([(cx, y(lo)), (cx, y(hi))], fill=ink, width=4)
@@ -777,7 +769,7 @@ def _one_box(draw, cx, scale, theme, lo, q1, med, q3, hi, flag=None):
         draw.ellipse([cx - 10, fy - 10, cx + 10, fy + 10], fill=theme["gold"])
 
 
-def render_pair_box(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_pair_box(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Two boxplots on one cup scale. Stage 1 left, stage 2 right, stage 3 the far shop."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_pair_box_portrait
@@ -811,7 +803,7 @@ def render_pair_box(draw, beat, code, y, theme, stage=None, second=None) -> None
     crowd_top = top + 90
     crowd = _num(beat, "crowd_max", 520)
     flag_from = _num(beat, "flag_from", 4000)
-    def scale(v):
+    def scale(v: float) -> float:
         if v >= flag_from:
             return top + 18
         return bottom - (bottom - crowd_top) * (min(v, crowd) / crowd)
@@ -842,7 +834,7 @@ def render_pair_box(draw, beat, code, y, theme, stage=None, second=None) -> None
         _center(draw, (140, box_y + box_h - foot_band - 4, W - 140, box_y + box_h - 10), footer, ff, theme["gold"], role="caption")
 
 
-def render_coin(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_coin(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Two faces. Stage 1 chosen, stage 2 drawn, stage 3 the note."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_coin_portrait
@@ -876,7 +868,7 @@ def render_coin(draw, beat, code, y, theme, stage=None, second=None) -> None:
         _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
-def render_mix(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_mix(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """One gap, two unnamed stories. Stage 1 the gap, stage 2 the split, stage 3 the note. No shares."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_mix_portrait
@@ -910,7 +902,7 @@ def render_mix(draw, beat, code, y, theme, stage=None, second=None) -> None:
         _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
-def render_shrink(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_shrink(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """A step pulled toward zero. Stage 1 the copy, stage 2 the pull, stage 3 the note."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_shrink_portrait
@@ -930,7 +922,7 @@ def render_shrink(draw, beat, code, y, theme, stage=None, second=None) -> None:
     ax0, ax1 = 220, W - 180
     cy = box_y + box_h // 2 - 8
     span = full or 1
-    def end(v):
+    def end(v: float) -> int:
         return ax0 + int((ax1 - ax0) * max(v, 0) / span)
     draw.line([(ax0, cy), (ax1, cy)], fill=theme["bg"], width=3)
     draw.line([(ax0, cy - 18), (ax0, cy + 18)], fill=theme["bg"], width=3)
@@ -949,7 +941,7 @@ def render_shrink(draw, beat, code, y, theme, stage=None, second=None) -> None:
         _center(draw, (100, box_y + box_h - 48, W - 100, box_y + box_h - 12), footer, ff, theme["gold"], role="caption")
 
 
-def render_turns(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_turns(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """A row of Mondays. One is grey, in turn. Stage 1 the row, stage 2 the grey day, stage 3 the note."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_turns_portrait
@@ -997,7 +989,7 @@ _RANK_MARK_ENDS = {"ends", "end", "extremes", "minmax", "min_max"}
 _RANK_SPAN_ALL = {"ends", "all", "full", "extremes", "minmax", "min_max"}
 
 
-def _split_rank_list(raw) -> list[str]:
+def _split_rank_list(raw: Any) -> list[str]:
     """Semicolon list, or a YAML list. Commas stay inside a value (4,200)."""
     if raw is None or raw is False:
         return []
@@ -1017,14 +1009,14 @@ def _rank_value_keys(code: str) -> tuple[str, ...]:
     return ("values_en", "values")
 
 
-def _values_for(beat: dict, code: str) -> list[str]:
+def _values_for(beat: dict[str, Any], code: str) -> list[str]:
     for key in _rank_value_keys(code):
         if key in beat and beat.get(key) not in (None, ""):
             return _split_rank_list(beat.get(key))
     return []
 
 
-def _vstem_count(beat: dict) -> int:
+def _vstem_count(beat: dict[str, Any]) -> int:
     n = 0
     for i in range(1, 7):
         if not any(str(beat.get(f"v{i}{suf}") or "").strip() for suf in ("", "_en", "_zh", "_zh_cn", "_zh_hk")):
@@ -1033,7 +1025,7 @@ def _vstem_count(beat: dict) -> int:
     return n
 
 
-def rank_value_count(beat: dict) -> int:
+def rank_value_count(beat: dict[str, Any]) -> int:
     """How many chips this beat names, before the 6-chip paint cap."""
     lists = [row for row in (_values_for(beat, code) for code in ("en", "zh", "zh_hk")) if row]
     if lists:
@@ -1041,18 +1033,18 @@ def rank_value_count(beat: dict) -> int:
     return _vstem_count(beat)
 
 
-def _order_token(beat: dict) -> str:
+def _order_token(beat: dict[str, Any]) -> str:
     return str(beat.get("order") or "").strip().lower().replace("-", "_").replace(" ", "_")
 
 
-def rank_order_mode(beat: dict) -> str:
+def rank_order_mode(beat: dict[str, Any]) -> str:
     """sorted rearranges; as_given keeps the written order."""
     if _order_token(beat) in _RANK_GIVEN:
         return "as_given"
     return "sorted"
 
 
-def _rank_number(text: str):
+def _rank_number(text: str) -> float | None:
     primary = str(text or "").split("\n", 1)[0].strip()
     token = (
         primary.replace(",", "")
@@ -1088,7 +1080,7 @@ def rank_middles(n: int) -> list[int]:
     return [n // 2 - 1, n // 2]
 
 
-def rank_marks_middle(beat: dict) -> bool:
+def rank_marks_middle(beat: dict[str, Any]) -> bool:
     raw = str(beat.get("mark") or "").strip().lower()
     return raw not in _RANK_MARK_OFF and raw not in _RANK_MARK_ENDS and not _rank_index_token(raw)
 
@@ -1107,7 +1099,7 @@ def _rank_indices(raw: str, n: int) -> list[int]:
     return sorted(set(out))
 
 
-def rank_marked(beat: dict, n: int) -> list[int]:
+def rank_marked(beat: dict[str, Any], n: int) -> list[int]:
     """0-based ordered positions to gold on stage 3.
 
     mark: middle (default) -> one middle (odd) or two middles (even);
@@ -1123,7 +1115,7 @@ def rank_marked(beat: dict, n: int) -> list[int]:
     return rank_middles(n)
 
 
-def rank_span(beat: dict, n: int):
+def rank_span(beat: dict[str, Any], n: int) -> tuple[int, int] | None:
     """(lo, hi) 0-based ordered positions for the stage-3 bracket, or None.
 
     span: ends (or all) -> whole line; span: 2-4 -> positions 2 to 4 (1-based).
@@ -1144,7 +1136,7 @@ def rank_span(beat: dict, n: int):
     return None
 
 
-def rank_break(beat: dict, n: int):
+def rank_break(beat: dict[str, Any], n: int) -> int | None:
     """0-based ordered position that sits after an axis break, or None.
 
     break: 5 puts a gap with // marks before the 5th place (one far value).
@@ -1170,14 +1162,14 @@ def _rank_label_keys(code: str) -> tuple[str, ...]:
     return ("labels_en", "labels")
 
 
-def _rank_labels_for(beat: dict, code: str) -> list[str]:
+def _rank_labels_for(beat: dict[str, Any], code: str) -> list[str]:
     for key in _rank_label_keys(code):
         if key in beat and beat.get(key) not in (None, ""):
             return _split_rank_list(beat.get(key))
     return []
 
 
-def _rank_lstem_count(beat: dict) -> int:
+def _rank_lstem_count(beat: dict[str, Any]) -> int:
     n = 0
     for i in range(1, 7):
         if not any(str(beat.get(f"l{i}{suf}") or "").strip() for suf in ("", "_en", "_zh", "_zh_cn", "_zh_hk")):
@@ -1186,7 +1178,7 @@ def _rank_lstem_count(beat: dict) -> int:
     return n
 
 
-def rank_labels(beat: dict, code: str = "en", second: str | None = None) -> list[str]:
+def rank_labels(beat: dict[str, Any], code: str = 'en', second: str | None = None) -> list[str]:
     """Optional small caption per chip (Shop A). Travels with its value when sorted."""
     primary = _rank_labels_for(beat, code)
     if primary:
@@ -1211,7 +1203,7 @@ def rank_sorted_order(cells: list[str]) -> list[int]:
     return sorted(range(len(cells)), key=lambda i: (cells[i].split("\n", 1)[0].casefold(), i))
 
 
-def rank_cells(beat: dict, code: str = "en", second: str | None = None) -> list[str]:
+def rank_cells(beat: dict[str, Any], code: str = 'en', second: str | None = None) -> list[str]:
     """Up to six chips. `values` wins; otherwise v1..v6. Second language sits under the first."""
     primary = _values_for(beat, code)
     if primary:
@@ -1229,7 +1221,7 @@ def rank_cells(beat: dict, code: str = "en", second: str | None = None) -> list[
     return [field2(beat, f"v{i}", code, second) for i in range(1, n + 1)][:6]
 
 
-def rank_line_problems(beat: dict) -> list[str]:
+def rank_line_problems(beat: dict[str, Any]) -> list[str]:
     problems = []
     n = rank_value_count(beat)
     if n < 3 or n > 6:
@@ -1259,7 +1251,7 @@ def rank_line_problems(beat: dict) -> list[str]:
     return problems
 
 
-def render_rank_line(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_rank_line(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """An ordered value line. Stage 1 as written, stage 2 ordered, stage 3 gold mark(s),
     optional span bracket + span text, and footer.
 
@@ -1334,7 +1326,7 @@ def render_rank_line(draw, beat, code, y, theme, stage=None, second=None) -> Non
             lefts.append(xx)
             xx += chip_w + gap
         if show_ordered and n >= 2:
-            if use_break:
+            if use_break and brk is not None:
                 gx0 = lefts[brk - 1] + chip_w + gap // 2
                 gx1 = lefts[brk] - gap // 2
                 draw.line([(x0, y_line), (gx0 + 10, y_line)], fill=theme["gold"], width=5)
@@ -1415,7 +1407,7 @@ def render_rank_line(draw, beat, code, y, theme, stage=None, second=None) -> Non
         paint_pair(draw, (100, box_y + box_h - foot + 8, W - 100, box_y + box_h - 16), fl, theme["gold"], theme["bg"])
 
 
-def render_redraw(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_redraw(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Two redraws. Stage 1 left handful, stage 2 right, stage 3 the repeated row."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_redraw_portrait
@@ -1468,7 +1460,7 @@ _FREQ_MARK_ALL = {"all", "every", "each"}
 _FREQ_MARK_TALL = {"tallest", "max", "mode", "highest", ""}
 
 
-def _split_freq_list(raw) -> list[str]:
+def _split_freq_list(raw: Any) -> list[str]:
     """Semicolon list, or a YAML list. Commas stay inside a label."""
     if raw is None or raw is False:
         return []
@@ -1488,14 +1480,14 @@ def _freq_label_keys(code: str) -> tuple[str, ...]:
     return ("labels_en", "labels")
 
 
-def _freq_labels_for(beat: dict, code: str) -> list[str]:
+def _freq_labels_for(beat: dict[str, Any], code: str) -> list[str]:
     for key in _freq_label_keys(code):
         if key in beat and beat.get(key) not in (None, ""):
             return _split_freq_list(beat.get(key))
     return []
 
 
-def _freq_lstem_count(beat: dict) -> int:
+def _freq_lstem_count(beat: dict[str, Any]) -> int:
     n = 0
     for i in range(1, 7):
         if not any(str(beat.get(f"l{i}{suf}") or "").strip() for suf in ("", "_en", "_zh", "_zh_cn", "_zh_hk")):
@@ -1504,7 +1496,7 @@ def _freq_lstem_count(beat: dict) -> int:
     return n
 
 
-def freq_counts(beat: dict) -> list[float]:
+def freq_counts(beat: dict[str, Any]) -> list[float]:
     raw = beat.get("counts")
     if raw is None or raw == "":
         return []
@@ -1524,7 +1516,7 @@ def freq_counts(beat: dict) -> list[float]:
     return out
 
 
-def freq_bar_count(beat: dict) -> int:
+def freq_bar_count(beat: dict[str, Any]) -> int:
     counts = freq_counts(beat)
     if counts:
         return len(counts)
@@ -1534,7 +1526,7 @@ def freq_bar_count(beat: dict) -> int:
     return _freq_lstem_count(beat)
 
 
-def freq_labels(beat: dict, code: str = "en", second: str | None = None) -> list[str]:
+def freq_labels(beat: dict[str, Any], code: str = 'en', second: str | None = None) -> list[str]:
     """Category labels under the bars. labels wins; otherwise l1..l6."""
     primary = _freq_labels_for(beat, code)
     if primary:
@@ -1552,11 +1544,11 @@ def freq_labels(beat: dict, code: str = "en", second: str | None = None) -> list
     return [field2(beat, f"l{i}", code, second) for i in range(1, n + 1)][:6]
 
 
-def _freq_mark_token(beat: dict) -> str:
+def _freq_mark_token(beat: dict[str, Any]) -> str:
     return str(beat.get("mark") or "").strip().lower().replace("-", "_").replace(" ", "_")
 
 
-def freq_marked_indices(beat: dict) -> list[int]:
+def freq_marked_indices(beat: dict[str, Any]) -> list[int]:
     """0-based bars to gold on stage 3. Default: every bar that ties for the maximum count."""
     counts = freq_counts(beat)
     n = len(counts) or freq_bar_count(beat)
@@ -1586,7 +1578,7 @@ def freq_marked_indices(beat: dict) -> list[int]:
     return [i for i, c in enumerate(counts) if c == top]
 
 
-def freq_bars_problems(beat: dict) -> list[str]:
+def freq_bars_problems(beat: dict[str, Any]) -> list[str]:
     problems = []
     n = freq_bar_count(beat)
     if n < 2 or n > 6:
@@ -1604,7 +1596,7 @@ def freq_bars_problems(beat: dict) -> list[str]:
     return problems
 
 
-def render_freq_bars(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_freq_bars(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Frequency bars for mode. Stage 1 labels, stage 2 bars+counts, stage 3 gold tallest + footer."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_freq_bars_portrait
@@ -1679,7 +1671,7 @@ def render_freq_bars(draw, beat, code, y, theme, stage=None, second=None) -> Non
 
 
 
-def _split_balance_list(raw) -> list[str]:
+def _split_balance_list(raw: Any) -> list[str]:
     """Semicolon list, or a YAML list. Commas stay inside a value (1,200)."""
     if raw is None or raw is False:
         return []
@@ -1699,14 +1691,14 @@ def _balance_value_keys(code: str) -> tuple[str, ...]:
     return ("values_en", "values")
 
 
-def _balance_values_for(beat: dict, code: str) -> list[str]:
+def _balance_values_for(beat: dict[str, Any], code: str) -> list[str]:
     for key in _balance_value_keys(code):
         if key in beat and beat.get(key) not in (None, ""):
             return _split_balance_list(beat.get(key))
     return []
 
 
-def _balance_vstem_count(beat: dict) -> int:
+def _balance_vstem_count(beat: dict[str, Any]) -> int:
     n = 0
     for i in range(1, 7):
         if not any(str(beat.get(f"v{i}{suf}") or "").strip() for suf in ("", "_en", "_zh", "_zh_cn", "_zh_hk")):
@@ -1715,14 +1707,14 @@ def _balance_vstem_count(beat: dict) -> int:
     return n
 
 
-def balance_value_count(beat: dict) -> int:
+def balance_value_count(beat: dict[str, Any]) -> int:
     lists = [row for row in (_balance_values_for(beat, code) for code in ("en", "zh", "zh_hk")) if row]
     if lists:
         return max(len(row) for row in lists)
     return _balance_vstem_count(beat)
 
 
-def balance_cells(beat: dict, code: str = "en", second: str | None = None) -> list[str]:
+def balance_cells(beat: dict[str, Any], code: str = 'en', second: str | None = None) -> list[str]:
     """Up to six chips. `values` wins; otherwise v1..v6."""
     primary = _balance_values_for(beat, code)
     if primary:
@@ -1748,14 +1740,14 @@ def _balance_label_keys(code: str) -> tuple[str, ...]:
     return ("labels_en", "labels")
 
 
-def _balance_labels_for(beat: dict, code: str) -> list[str]:
+def _balance_labels_for(beat: dict[str, Any], code: str) -> list[str]:
     for key in _balance_label_keys(code):
         if key in beat and beat.get(key) not in (None, ""):
             return _split_balance_list(beat.get(key))
     return []
 
 
-def _balance_lstem_count(beat: dict) -> int:
+def _balance_lstem_count(beat: dict[str, Any]) -> int:
     n = 0
     for i in range(1, 7):
         if not any(str(beat.get(f"l{i}{suf}") or "").strip() for suf in ("", "_en", "_zh", "_zh_cn", "_zh_hk")):
@@ -1764,7 +1756,7 @@ def _balance_lstem_count(beat: dict) -> int:
     return n
 
 
-def balance_labels(beat: dict, code: str = "en", second: str | None = None) -> list[str]:
+def balance_labels(beat: dict[str, Any], code: str = 'en', second: str | None = None) -> list[str]:
     """Optional shop/category labels above the chips. labels wins; otherwise l1..l6."""
     primary = _balance_labels_for(beat, code)
     if primary:
@@ -1782,7 +1774,7 @@ def balance_labels(beat: dict, code: str = "en", second: str | None = None) -> l
     return [field2(beat, f"l{i}", code, second) for i in range(1, n + 1)][:6]
 
 
-def balance_mean(beat: dict):
+def balance_mean(beat: dict[str, Any]) -> float | None:
     """Fulcrum. `mean` wins; `center` is an alias."""
     for key in ("mean", "center", "fulcrum"):
         raw = beat.get(key)
@@ -1794,7 +1786,7 @@ def balance_mean(beat: dict):
     return None
 
 
-def balance_numbers(beat: dict) -> list[float]:
+def balance_numbers(beat: dict[str, Any]) -> list[float]:
     cells = balance_cells(beat, "en")
     nums = []
     for cell in cells:
@@ -1805,7 +1797,7 @@ def balance_numbers(beat: dict) -> list[float]:
     return nums
 
 
-def balance_deviations(beat: dict) -> list[float]:
+def balance_deviations(beat: dict[str, Any]) -> list[float]:
     nums = balance_numbers(beat)
     mean = balance_mean(beat)
     if mean is None or not nums:
@@ -1813,7 +1805,7 @@ def balance_deviations(beat: dict) -> list[float]:
     return [n - mean for n in nums]
 
 
-def balance_pulls(beat: dict) -> tuple[float, float]:
+def balance_pulls(beat: dict[str, Any]) -> tuple[float, float]:
     """Absolute left pull and right pull from the mean."""
     left = right = 0.0
     for d in balance_deviations(beat):
@@ -1830,7 +1822,7 @@ def _fmt_pull(n: float) -> str:
     return str(n)
 
 
-def balance_problems(beat: dict) -> list[str]:
+def balance_problems(beat: dict[str, Any]) -> list[str]:
     problems = []
     n = balance_value_count(beat)
     if n < 3 or n > 6:
@@ -1860,7 +1852,7 @@ def _minus_sign(text: str) -> str:
     return text
 
 
-def render_balance_line(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_balance_line(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Seesaw / mean balance line. Stage 1 values, stage 2 mean fulcrum, stage 3 left=right pulls + footer."""
     if frame_is_portrait():
         from slides.renderers_charts_portrait import render_balance_line_portrait
@@ -1955,7 +1947,7 @@ def render_balance_line(draw, beat, code, y, theme, stage=None, second=None) -> 
         # Mean label beside the fulcrum, pinned on stages 2 and 3 (no jump).
         # Side = the one with more free room before the next value's tick /
         # deviation number; falls back under the fulcrum (stage 2) if both are tight.
-        def _dev_half(num):
+        def _dev_half(num: float) -> float:
             d = num - mean
             t = "0" if d == 0 else (f"+{_fmt_pull(d)}" if d > 0 else f"\u2212{_fmt_pull(-d)}")
             return mixed_length(draw, t, 34, True) / 2 + 18
@@ -2052,7 +2044,7 @@ _BOX_TAG = {"en": "MIDDLE HALF", "zh": "中间一半", "zh_hk": "中間一半"}
 _BOX_FENCE_TAG = {"en": "FENCES", "zh": "围栏", "zh_hk": "圍欄"}
 
 
-def box_numbers(beat: dict) -> list[float]:
+def box_numbers(beat: dict[str, Any]) -> list[float]:
     """Numeric values, in the order written (box_line sorts them on the axis)."""
     raw = beat.get("values")
     if raw in (None, ""):
@@ -2066,14 +2058,14 @@ def box_numbers(beat: dict) -> list[float]:
     return nums
 
 
-def box_cells(beat: dict) -> list[str]:
+def box_cells(beat: dict[str, Any]) -> list[str]:
     raw = beat.get("values")
     if raw in (None, ""):
         raw = beat.get("values_en")
     return _split_balance_list(raw)
 
 
-def _box_scalar(beat: dict, key: str):
+def _box_scalar(beat: dict[str, Any], key: str) -> float | None:
     raw = beat.get(key)
     if raw is None or raw == "":
         return None
@@ -2086,7 +2078,7 @@ def _nearest_rank(sorted_nums: list[float], p: float) -> float:
     return sorted_nums[place - 1]
 
 
-def box_quartiles(beat: dict) -> tuple:
+def box_quartiles(beat: dict[str, Any]) -> tuple[float | None, float | None]:
     """(q1, q3). Given `q1` / `q3` win; otherwise nearest rank: place = p × n, rounded up."""
     nums = sorted(box_numbers(beat))
     if not nums:
@@ -2100,7 +2092,7 @@ def box_quartiles(beat: dict) -> tuple:
     return q1, q3
 
 
-def box_fences(beat: dict):
+def box_fences(beat: dict[str, Any]) -> tuple[float, float] | Literal["bad"] | None:
     """(lower, upper) fences, None when off, or "bad" when unreadable.
 
     `fences: on` (or true / 1.5) gives Q1 − 1.5 × IQR and Q3 + 1.5 × IQR;
@@ -2117,12 +2109,13 @@ def box_fences(beat: dict):
         return (q1 - 1.5 * iqr, q3 + 1.5 * iqr)
     parts = _split_balance_list(raw)
     nums = [_rank_number(p) for p in parts]
-    if len(nums) != 2 or any(n is None for n in nums):
+    if len(nums) != 2 or nums[0] is None or nums[1] is None:
         return "bad"
-    return (min(nums), max(nums))
+    lo_f, hi_f = nums[0], nums[1]
+    return (min(lo_f, hi_f), max(lo_f, hi_f))
 
 
-def box_line_problems(beat: dict) -> list[str]:
+def box_line_problems(beat: dict[str, Any]) -> list[str]:
     problems = []
     cells = box_cells(beat)
     n = len(cells)
@@ -2164,7 +2157,7 @@ def _box_fmt(v: float) -> str:
     return f"{v:g}"
 
 
-def render_box_line(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_box_line(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """One horizontal box on a number line.
 
     Stage 1 the values as dots on the line, stage 2 Q1 and Q3 marked gold,
@@ -2199,6 +2192,8 @@ def render_box_line(draw, beat, code, y, theme, stage=None, second=None) -> None
     if not nums or len(cells) != len(nums):
         return
     q1, q3 = box_quartiles(beat)
+    if q1 is None or q3 is None:
+        return
     med = _box_scalar(beat, "median")
     footer = _minus_sign(field2(beat, "footer", code, second) or field2(beat, "note", code, second))
     span_text = _minus_sign(field2(beat, "span", code, second) or "")
@@ -2380,7 +2375,7 @@ _DEV_TAG = {
 _DEV_MEAN = {"en": "mean", "zh": "平均数", "zh_hk": "平均數"}
 
 
-def _dev_list(beat: dict, key: str) -> list[float]:
+def _dev_list(beat: dict[str, Any], key: str) -> list[float]:
     raw = beat.get(key)
     if raw in (None, ""):
         raw = beat.get(f"{key}_en")
@@ -2393,14 +2388,14 @@ def _dev_list(beat: dict, key: str) -> list[float]:
     return nums
 
 
-def _dev_count(beat: dict, key: str) -> int:
+def _dev_count(beat: dict[str, Any], key: str) -> int:
     raw = beat.get(key)
     if raw in (None, ""):
         raw = beat.get(f"{key}_en")
     return len(_split_balance_list(raw))
 
 
-def dev_power(beat: dict) -> int:
+def dev_power(beat: dict[str, Any]) -> int:
     raw = beat.get("power")
     if raw in (None, ""):
         return 1
@@ -2410,7 +2405,7 @@ def dev_power(beat: dict) -> int:
         return 0
 
 
-def dev_deviations(beat: dict, key: str = "values") -> list[float]:
+def dev_deviations(beat: dict[str, Any], key: str = 'values') -> list[float]:
     nums = _dev_list(beat, key)
     mean = balance_mean(beat)
     if mean is None:
@@ -2418,7 +2413,7 @@ def dev_deviations(beat: dict, key: str = "values") -> list[float]:
     return [v - mean for v in nums]
 
 
-def dev_standardize(beat: dict) -> bool:
+def dev_standardize(beat: dict[str, Any]) -> bool:
     return str(beat.get("standardize", "")).strip().lower() in ("1", "true", "yes", "on")
 
 
@@ -2429,11 +2424,11 @@ def _dev_sigma(devs: list[float]) -> float:
     return (sum(d * d for d in devs) / len(devs)) ** 0.5
 
 
-def _dev_mark_token(beat: dict) -> str:
+def _dev_mark_token(beat: dict[str, Any]) -> str:
     return str(beat.get("mark") if beat.get("mark") is not None else "far").strip().lower()
 
 
-def dev_marked(beat: dict) -> list[int]:
+def dev_marked(beat: dict[str, Any]) -> list[int]:
     """0-based bars lit gold on stage 3. far (default) = the largest distance(s)."""
     devs = dev_deviations(beat)
     n = len(devs)
@@ -2450,7 +2445,7 @@ def dev_marked(beat: dict) -> list[int]:
     return [i - 1 for i in _rank_indices(tok, n)]
 
 
-def dev_bars_problems(beat: dict) -> list[str]:
+def dev_bars_problems(beat: dict[str, Any]) -> list[str]:
     problems = []
     n = _dev_count(beat, "values")
     if n < 3 or n > 6:
@@ -2490,7 +2485,7 @@ def _dev_fmt(v: float, signed: bool = False) -> str:
     return f"+{body}" if signed else body
 
 
-def _dev_pair_text(table: dict, code: str, second, fmt: str) -> str:
+def _dev_pair_text(table: dict, code: str, second: Any, fmt: str) -> str:
     one = fmt.format(table.get(code, table["en"]))
     if second and second != code:
         other = fmt.format(table.get(second, table["en"]))
@@ -2499,7 +2494,7 @@ def _dev_pair_text(table: dict, code: str, second, fmt: str) -> str:
     return one
 
 
-def render_dev_bars(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_dev_bars(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Signed distance bars around a mean line.
 
     power 1 (default): stage 1 the days as dots above or below the mean line,
@@ -2558,7 +2553,7 @@ def render_dev_bars(draw, beat, code, y, theme, stage=None, second=None) -> None
     muted = _blend(theme["navy"], white, 0.62)
     # ---- legend for two shops (tag row, right side)
     if db:
-        def _leg(stem, default):
+        def _leg(stem: str, default: str) -> str:
             txt = field2(beat, stem, code, second) or default
             a, b = _split_pair(txt)
             return f"{a}  {b}" if b else a
@@ -2608,7 +2603,7 @@ def render_dev_bars(draw, beat, code, y, theme, stage=None, second=None) -> None
     up_room = zero_y - (top + lab)
     down_room = top + lab + H_ - zero_y
 
-    def _scale(pos, neg):
+    def _scale(pos: float, neg: float) -> float:
         cands = []
         if pos > 0:
             cands.append(up_room / pos)
@@ -2622,6 +2617,7 @@ def render_dev_bars(draw, beat, code, y, theme, stage=None, second=None) -> None
     gut = 268  # mean label gutter on the left; bilingual "mean = n" stays one line at 32
     x_left, x_right = 100 + gut, W - 110
     slot = (x_right - x_left) / n
+    offs: tuple[float, ...]
     if db:
         bw = int(max(44, min(120, slot * 0.34)))
         offs = (-bw / 2 - 6, bw / 2 + 6)
@@ -2710,10 +2706,10 @@ def render_dev_bars(draw, beat, code, y, theme, stage=None, second=None) -> None
             if p == 1:
                 sub = _box_fmt(raw_a[i])
             elif power_stage:
-                d = _dev_fmt(da[i], True)
-                sub = f"{d} × {d}" if p == 2 else f"({d})" + {3: "³", 4: "⁴"}[p]
+                d_txt = _dev_fmt(da[i], True)
+                sub = f"{d_txt} × {d_txt}" if p == 2 else f"({d_txt})" + {3: "³", 4: "⁴"}[p]
                 if std:
-                    sub = f"({d})" + {2: "²", 3: "³", 4: "⁴"}[p] + " / σ" + {2: "²", 3: "³", 4: "⁴"}[p]
+                    sub = f"({d_txt})" + {2: "²", 3: "³", 4: "⁴"}[p] + " / σ" + {2: "²", 3: "³", 4: "⁴"}[p]
             else:
                 sub = ""
             if sub:
@@ -2733,15 +2729,15 @@ _RATIO_TAG = {
 _RATIO_AVG = {"en": "average", "zh": "平均", "zh_hk": "平均"}
 
 
-def ratio_means(beat: dict) -> list[float]:
+def ratio_means(beat: dict[str, Any]) -> list[float]:
     return _dev_list(beat, "means")
 
 
-def ratio_sds(beat: dict) -> list[float]:
+def ratio_sds(beat: dict[str, Any]) -> list[float]:
     return _dev_list(beat, "sds")
 
 
-def ratio_cvs(beat: dict) -> list[float]:
+def ratio_cvs(beat: dict[str, Any]) -> list[float]:
     """Coefficient of variation in percent, one per bar (SD / mean × 100)."""
     m, s = ratio_means(beat), ratio_sds(beat)
     if not m or len(m) != len(s) or any(v <= 0 for v in m):
@@ -2754,7 +2750,7 @@ def _ratio_pct(v: float) -> str:
     return f"{int(r)}%" if float(r).is_integer() else f"{r:g}%"
 
 
-def ratio_marked(beat: dict) -> list[int]:
+def ratio_marked(beat: dict[str, Any]) -> list[int]:
     """0-based bars lit gold on stage 3. highest (default) = the largest CV."""
     cvs = ratio_cvs(beat)
     n = len(cvs)
@@ -2772,7 +2768,7 @@ def ratio_marked(beat: dict) -> list[int]:
     return [i - 1 for i in _rank_indices(tok, n)]
 
 
-def ratio_bars_problems(beat: dict) -> list[str]:
+def ratio_bars_problems(beat: dict[str, Any]) -> list[str]:
     problems = []
     n = _dev_count(beat, "means")
     if n < 2 or n > 4:
@@ -2799,7 +2795,7 @@ def ratio_bars_problems(beat: dict) -> list[str]:
     return problems
 
 
-def render_ratio_bars(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_ratio_bars(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Coefficient of variation as a slice of each shop's own average.
 
     Stage 1: the standard deviations as bars on one shared scale (30 vs 150 —
@@ -2908,15 +2904,15 @@ _QUAD_TAG = {
 }
 
 
-def quad_xs(beat: dict) -> list[float]:
+def quad_xs(beat: dict[str, Any]) -> list[float]:
     return _dev_list(beat, "xs")
 
 
-def quad_ys(beat: dict) -> list[float]:
+def quad_ys(beat: dict[str, Any]) -> list[float]:
     return _dev_list(beat, "ys")
 
 
-def quad_mean_x(beat: dict):
+def quad_mean_x(beat: dict[str, Any]) -> float | None:
     raw = beat.get("mean_x")
     if raw not in (None, ""):
         num = _rank_number(str(raw))
@@ -2926,7 +2922,7 @@ def quad_mean_x(beat: dict):
     return (sum(xs) / len(xs)) if xs else None
 
 
-def quad_mean_y(beat: dict):
+def quad_mean_y(beat: dict[str, Any]) -> float | None:
     raw = beat.get("mean_y")
     if raw not in (None, ""):
         num = _rank_number(str(raw))
@@ -2936,7 +2932,7 @@ def quad_mean_y(beat: dict):
     return (sum(ys) / len(ys)) if ys else None
 
 
-def quad_products(beat: dict) -> list[float]:
+def quad_products(beat: dict[str, Any]) -> list[float]:
     xs, ys = quad_xs(beat), quad_ys(beat)
     mx, my = quad_mean_x(beat), quad_mean_y(beat)
     if not xs or len(xs) != len(ys) or mx is None or my is None:
@@ -2958,7 +2954,7 @@ def _quad_fmt(v: float) -> str:
     return "0"
 
 
-def quad_marked(beat: dict) -> list[int]:
+def quad_marked(beat: dict[str, Any]) -> list[int]:
     """0-based points lit gold on stage 3. same (default) = same-sign products."""
     prods = quad_products(beat)
     n = len(prods)
@@ -2979,7 +2975,7 @@ def quad_marked(beat: dict) -> list[int]:
     return [i - 1 for i in _rank_indices(tok, n)]
 
 
-def quad_scatter_problems(beat: dict) -> list[str]:
+def quad_scatter_problems(beat: dict[str, Any]) -> list[str]:
     problems = []
     mode = str(beat.get("mode") or "scatter").strip().lower()
     if mode in ("ruler", "scale", "r_scale"):
@@ -3025,14 +3021,14 @@ _QUAD_RULER_TAG = {
 }
 
 
-def quad_r_value(beat: dict):
+def quad_r_value(beat: dict[str, Any]) -> float | None:
     raw = beat.get("r") if beat.get("r") is not None else beat.get("value")
     if raw in (None, ""):
         return None
     return _rank_number(str(raw))
 
 
-def render_quad_ruler(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_quad_ruler(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Unit-free r scale from -1 to +1 with three mini clouds and a gold pin.
 
     Stage 1: the ruler. Stage 2: tight-up / loose / tight-down clouds.
@@ -3154,7 +3150,7 @@ def render_quad_ruler(draw, beat, code, y, theme, stage=None, second=None) -> No
 
 
 
-def render_quad_scatter(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_quad_scatter(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     """Scatter with mean cross-hairs and quadrant product signs.
 
     Stage 1: the points on the axes. Stage 2: mean lines and + / − quadrant
@@ -3223,10 +3219,10 @@ def render_quad_scatter(draw, beat, code, y, theme, stage=None, second=None) -> 
     x_lo, x_hi = x_lo - x_pad, x_hi + x_pad
     y_lo, y_hi = y_lo - y_pad, y_hi + y_pad
 
-    def px(v):
+    def px(v: float) -> float:
         return plot_l + (plot_r - plot_l) * (v - x_lo) / (x_hi - x_lo)
 
-    def py(v):
+    def py(v: float) -> float:
         return plot_b - (plot_b - plot_t) * (v - y_lo) / (y_hi - y_lo)
 
     # axes

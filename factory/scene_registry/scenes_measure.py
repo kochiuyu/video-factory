@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 # Static imports for names ruff cannot see through _pull.
 from .core import (
     SceneKind,
@@ -38,7 +40,7 @@ from . import scenes_place as _scenes_place
 from . import scenes_share as _scenes_share
 from . import scenes_shapes as _scenes_shapes
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith('__') or value is None:
@@ -68,7 +70,7 @@ def _unit_word(lang: str) -> str:
     return "cm" if label_lang(lang) == "en" else "厘米"
 
 
-def _copy_ints(beat: dict, params: dict, keys: tuple[str, ...]) -> None:
+def _copy_ints(beat: dict, params: dict[str, Any], keys: tuple[str, ...]) -> None:
     for key in keys:
         value = _as_int(beat.get(key))
         if value is not None:
@@ -181,7 +183,7 @@ class MeasureLine(SceneKind):
         return ["measure_line mode must be length, distance, units, scale, reference, tools, or metre."]
 
     def labels(self, beat: dict, lang: str) -> dict:
-        out = {
+        out: dict[str, Any] = {
             "title": _shape_heading(beat, lang, {
                 "en": "How long?",
                 "zh": "有多长？",
@@ -213,7 +215,7 @@ class MeasureLine(SceneKind):
         return out
 
     def parameters(self, beat: dict) -> dict:
-        params = {
+        params: dict[str, Any] = {
             "mode": str(beat.get("mode") or "").strip(),
             "action": str(beat.get("action") or "").strip(),
         }
@@ -291,7 +293,7 @@ class CoinRow(SceneKind):
         focus = _as_int(beat.get("focus"))
         if focus is None:
             focus = 0
-        out = {
+        out: dict[str, Any] = {
             "title": _shape_heading(beat, lang, {
                 "en": "How much?",
                 "zh": "是多少？",
@@ -310,7 +312,7 @@ class CoinRow(SceneKind):
 
     def parameters(self, beat: dict) -> dict:
         part = str(beat.get("part") or "").strip()
-        params = {"part": part}
+        params: dict[str, Any] = {"part": part}
         if beat.get("coins") is not None:
             params["coins"] = [int(item) for item in beat.get("coins") or []]
         if part == "price":
@@ -409,7 +411,7 @@ class DayTime(SceneKind):
 
         code = label_lang(lang)
         mode = str(beat.get("mode") or "").strip()
-        out = {
+        out: dict[str, Any] = {
             "title": _shape_heading(beat, lang, {
                 "en": "What time?",
                 "zh": "几点了？",
@@ -428,8 +430,10 @@ class DayTime(SceneKind):
         if mode == "clock" and beat.get("fives"):
             out["fives"] = True
         if mode == "calendar":
-            year = int(out.get("year") or 0)
-            month = int(out.get("month") or 0)
+            year_raw: Any = out.get("year") or 0
+            month_raw: Any = out.get("month") or 0
+            year = int(year_raw)
+            month = int(month_raw)
             if code == "en":
                 out["month_name"] = f"{calendar_mod.month_name[month]} {year}"
             else:
@@ -475,7 +479,7 @@ class DayTime(SceneKind):
         mode = str(beat.get("mode") or "").strip()
         if mode in {"digital", "order", "records", "forward", "halves", "period", "boundary", "length"}:
             return _opt_in_time_parameters(beat, mode)
-        params = {"mode": mode}
+        params: dict[str, Any] = {"mode": mode}
         _copy_ints(beat, params, ("hour", "minute", "start", "steps", "year", "month", "day"))
         hand = str(beat.get("hand") or "").strip()
         if hand:

@@ -8,7 +8,9 @@ and footer bands from the 1080×1920 frame.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from mux import caption_safe_top
 from slides.canvas import _content_bottom, _fill_h
@@ -97,7 +99,7 @@ def footer_band(text: str | None, *, default: int = 28) -> int:
     return (112 if dual else 88) if text else default
 
 
-def boxes_overlap(a, b, pad: int = 0) -> bool:
+def boxes_overlap(a: Sequence[float], b: Sequence[float], pad: int = 0) -> bool:
     """True when axis-aligned boxes share interior pixels."""
     ax0, ay0, ax1, ay1 = (int(v) for v in a)
     bx0, by0, bx1, by1 = (int(v) for v in b)
@@ -109,7 +111,7 @@ def boxes_overlap(a, b, pad: int = 0) -> bool:
     )
 
 
-def any_overlap(boxes, pad: int = 0) -> bool:
+def any_overlap(boxes: Iterable[Sequence[float] | None], pad: int = 0) -> bool:
     items = [box for box in boxes if box]
     for i, left in enumerate(items):
         for right in items[i + 1 :]:
@@ -204,7 +206,7 @@ def rank_chip_boxes(
     return chip_grid(n, frame, top=top, bottom=bottom, cols=n)
 
 
-def pair_box_layout(frame: ChartFrame, footer: str | None) -> dict:
+def pair_box_layout(frame: ChartFrame, footer: str | None) -> dict[str, Any]:
     """Two boxplots on one scale. Portrait places both boxes inside 1080px."""
     bilingual = bool(footer) and "\n" in str(footer)
     top = frame.box_y + (72 if frame.portrait else 64)
@@ -238,7 +240,7 @@ def pair_box_layout(frame: ChartFrame, footer: str | None) -> dict:
     }
 
 
-def freq_bar_layout(n: int, frame: ChartFrame, footer: str | None, dual_labels: bool) -> dict:
+def freq_bar_layout(n: int, frame: ChartFrame, footer: str | None, dual_labels: bool) -> dict[str, Any]:
     foot = footer_band(footer, default=28)
     label_band = (140 if dual_labels else 104) if frame.portrait else (128 if dual_labels else 96)
     count_band = 64 if frame.portrait else 58
@@ -270,7 +272,7 @@ def freq_bar_layout(n: int, frame: ChartFrame, footer: str | None, dual_labels: 
     }
 
 
-def ratio_bar_layout(n: int, frame: ChartFrame, footer: str | None, dual_labels: bool) -> dict:
+def ratio_bar_layout(n: int, frame: ChartFrame, footer: str | None, dual_labels: bool) -> dict[str, Any]:
     """Portrait stacks the SD note under each bar instead of beside it."""
     foot = footer_band(footer, default=16)
     label_band = (128 if dual_labels else 96) if frame.portrait else (120 if dual_labels else 88)
@@ -283,7 +285,7 @@ def ratio_bar_layout(n: int, frame: ChartFrame, footer: str | None, dual_labels:
         slot = (frame.inner_r - frame.inner_l) / max(n, 1)
         # Portrait percents stay on the number floor (72), so bars keep ~184px.
         bw = int(max(120, min(220, slot - 24)))
-        xs = [int(frame.inner_l + slot * i + (slot - bw) / 2) for i in range(n)]
+        xs: list[float] | list[int] = [int(frame.inner_l + slot * i + (slot - bw) / 2) for i in range(n)]
         note_w = int(slot - 16)
     else:
         slot = (int(W) - 200) / max(n, 1)
@@ -306,7 +308,7 @@ def ratio_bar_layout(n: int, frame: ChartFrame, footer: str | None, dual_labels:
     }
 
 
-def quad_scatter_layout(frame: ChartFrame, footer: str | None, *, y_axis: bool, x_axis: bool, dual: bool) -> dict:
+def quad_scatter_layout(frame: ChartFrame, footer: str | None, *, y_axis: bool, x_axis: bool, dual: bool) -> dict[str, Any]:
     foot = footer_band(footer, default=16)
     axis_band = (108 if dual else 96) if (frame.portrait and x_axis) else (88 if x_axis else 28)
     if frame.portrait:
@@ -335,7 +337,7 @@ def quad_scatter_layout(frame: ChartFrame, footer: str | None, *, y_axis: bool, 
     }
 
 
-def quad_ruler_layout(frame: ChartFrame, footer: str | None, bilingual: bool) -> dict:
+def quad_ruler_layout(frame: ChartFrame, footer: str | None, bilingual: bool) -> dict[str, Any]:
     foot = footer_band(footer, default=20)
     if frame.portrait:
         rail_y = frame.box_y + frame.box_h - foot - 64
@@ -405,7 +407,7 @@ def turns_boxes(n: int, frame: ChartFrame, footer: str | None) -> list[tuple[int
     return boxes
 
 
-def coin_layout(frame: ChartFrame, footer: str | None) -> dict:
+def coin_layout(frame: ChartFrame, footer: str | None) -> dict[str, Any]:
     foot = footer_band(footer, default=20)
     if frame.portrait:
         d = 240
@@ -421,7 +423,7 @@ def coin_layout(frame: ChartFrame, footer: str | None) -> dict:
     return {"d": d, "gap": gap, "cy": cy, "x": x, "stack": False, "foot": foot}
 
 
-def balance_layout(frame: ChartFrame, footer: str | None, has_labels: bool, dual_labels: bool) -> dict:
+def balance_layout(frame: ChartFrame, footer: str | None, has_labels: bool, dual_labels: bool) -> dict[str, Any]:
     foot = footer_band(footer, default=28)
     pull_band = 140 if frame.portrait else 124
     top = frame.box_y + (68 if frame.portrait else 58)
@@ -446,7 +448,7 @@ def balance_layout(frame: ChartFrame, footer: str | None, has_labels: bool, dual
     }
 
 
-def box_line_x(frame: ChartFrame, use_break: bool) -> dict:
+def box_line_x(frame: ChartFrame, use_break: bool) -> dict[str, Any]:
     if frame.portrait:
         x_left = frame.inner_l + 36
         x_right = frame.inner_r - 24
@@ -466,7 +468,7 @@ def box_line_x(frame: ChartFrame, use_break: bool) -> dict:
     }
 
 
-def dev_bars_layout(frame: ChartFrame, footer: str | None, *, dual_labels: bool, has_labels: bool, two_shops: bool, power: int) -> dict:
+def dev_bars_layout(frame: ChartFrame, footer: str | None, *, dual_labels: bool, has_labels: bool, two_shops: bool, power: int) -> dict[str, Any]:
     foot = footer_band(footer, default=20)
     label_band = ((124 if dual_labels else 96) if has_labels else 0) if frame.portrait else ((116 if dual_labels else 88) if has_labels else 0)
     sub_band = 0 if two_shops else (52 if frame.portrait else 44)

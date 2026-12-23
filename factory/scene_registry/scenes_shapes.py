@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 # Static imports for names ruff cannot see through _pull.
 from .core import (
     SceneKind,
@@ -18,7 +20,7 @@ from . import scenes_groups as _scenes_groups
 from . import scenes_place as _scenes_place
 from . import scenes_share as _scenes_share
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith('__') or value is None:
@@ -67,25 +69,25 @@ def _shape_heading(beat: dict, lang: str, fallback: dict[str, str]) -> str:
     return written or fallback.get(code, fallback["en"])
 
 
-def _named(table: dict, key: str, lang: str) -> str:
+def _named(table: dict, key: Any, lang: str) -> str:
     code = label_lang(lang)
     row = table.get(key) or {}
     return row.get(code, row.get("en", ""))
 
 
-def _quad_number(beat: dict, key: str, low: int, high: int):
+def _quad_number(beat: dict, key: str, low: int, high: int) -> int | None:
     number = _as_int((beat or {}).get(key))
     if number is None or not low <= number <= high:
         return None
     return number
 
 
-def _quad_sides(value, name: str) -> tuple[list[int] | None, str]:
+def _quad_sides(value: Any, name: str) -> tuple[list[int] | None, str]:
     if value is None:
         return [], ""
     if not isinstance(value, list):
         return None, f"flat_shape {name} must be a list of sides."
-    found = []
+    found: list[int] = []
     for item in value:
         number = _as_int(item)
         if number is None or number not in {0, 1, 2, 3} or number in found:
@@ -217,9 +219,9 @@ def _flat_quad_problems(beat: dict, part: str) -> list[str]:
     return []
 
 
-def _flat_quad_face(beat: dict, part: str) -> dict:
+def _flat_quad_face(beat: dict, part: str) -> dict[str, Any]:
     turn = _as_int(beat.get("turn")) if beat.get("turn") not in (None, "") else 0
-    face = {
+    face: dict[str, Any] = {
         "part": part,
         "w": _quad_number(beat, "w", 40, 220) or 0,
         "h": _quad_number(beat, "h", 40, 220) or 0,
@@ -293,7 +295,7 @@ class FlatShape(SceneKind):
                 "model": {"en": "Fix the corners", "zh": "改好四角", "zh_hk": "改好四角"},
                 "build": {"en": "Draw the shape", "zh": "画出图形", "zh_hk": "畫出圖形"},
             }
-            face = {"title": _shape_heading(beat, lang, titles[part])}
+            face: dict[str, Any] = {"title": _shape_heading(beat, lang, titles[part])}
             if part == "outline":
                 face["part"] = "outline"
                 return face
@@ -329,7 +331,7 @@ class FlatShape(SceneKind):
             return {"part": "build", "stage": _as_int(beat.get("stage")) or 0}
         if part in {"sides", "check", "model"}:
             face = _flat_quad_face(beat, part)
-            kept = {
+            kept: dict[str, Any] = {
                 "part": part,
                 "w": face["w"],
                 "h": face["h"],
@@ -428,7 +430,7 @@ class SolidShape(SceneKind):
 
     def labels(self, beat: dict, lang: str) -> dict:
         items = [str(item) for item in beat.get("items") or []]
-        out = {
+        out: dict[str, Any] = {
             "title": _shape_heading(beat, lang, {
                 "en": "Solid shapes",
                 "zh": "认识立体",
@@ -444,7 +446,7 @@ class SolidShape(SceneKind):
         return out
 
     def parameters(self, beat: dict) -> dict:
-        params = {
+        params: dict[str, Any] = {
             "part": str(beat.get("part") or "pair").strip(),
             "items": [str(item) for item in (beat.get("items") or [])],
             "turn": _as_int(beat.get("turn")) or 25,
@@ -474,7 +476,7 @@ _FACE_VIEW = {"en": "View", "zh": "图", "zh_hk": "圖"}
 _FACE_TAGS = {"B": "B", "Bp": "B′", "L": "L", "C": "C"}
 
 
-def _face_flag(value) -> bool:
+def _face_flag(value: Any) -> bool:
     if isinstance(value, bool):
         return value
     if isinstance(value, str):
@@ -482,7 +484,7 @@ def _face_flag(value) -> bool:
     return False
 
 
-def _face_part(value) -> str:
+def _face_part(value: Any) -> str:
     text = str(value or "").strip()
     if text in {"B'", "B′", "B’", "Bp"}:
         return "Bp"
@@ -503,7 +505,7 @@ def _face_name(family: str, n: int, lang: str) -> str:
 
 
 def _face_show(family: str, part: str) -> list[str]:
-    keys = []
+    keys: list[str] = []
     if family != "sphere":
         keys.append("B")
     if family in {"prism", "cylinder"}:
@@ -594,7 +596,7 @@ class SolidFaces(SceneKind):
                 return ["solid_faces items replace family, n, turn, outline, part, view, and named."]
             if not isinstance(items, list) or len(items) != 2 or any(not isinstance(item, dict) for item in items):
                 return ["solid_faces items must be two solids."]
-            found = []
+            found: list[str] = []
             for index, item in enumerate(items, start=1):
                 found.extend(_face_card_problems(item, f"item {index}"))
                 if _face_flag(item.get("view")):
@@ -617,10 +619,10 @@ class SolidFaces(SceneKind):
         }
 
     def parameters(self, beat: dict) -> dict:
-        cards = []
+        cards: list[dict[str, Any]] = []
         for card in _face_cards(beat):
             family = str(card.get("family") or "").strip()
-            item = {
+            item: dict[str, Any] = {
                 "family": family,
                 "turn": _as_int(card.get("turn")) or 0,
                 "outline": _face_flag(card.get("outline")),

@@ -6,12 +6,20 @@ Manim is imported only when a picture is built. Lessons that never name
 
 from __future__ import annotations
 
+from typing import Any
+
 from shape_draw import CREAM, GOLD, GREEN, NAVY
+
+DOWN: Any
+LEFT: Any
+RIGHT: Any
+UP: Any
+VGroup: Any
 
 CATS = ("pencil", "book", "ball")
 
 
-def chart_words(lang: str) -> dict:
+def chart_words(lang: str) -> dict[str, Any]:
     """On-screen chart words. zh is 简体. zh_hk is spoken Cantonese in 繁體."""
     table = {
         "en": {
@@ -57,7 +65,7 @@ def chart_words(lang: str) -> dict:
     return table.get(lang, table["en"])
 
 
-def _fresh(group):
+def _fresh(group: Any) -> Any:
     group.vf_later = []
     group.vf_last = []
     group.vf_exit = []
@@ -74,7 +82,7 @@ def _fresh(group):
     return group
 
 
-def _tag(mob, role: str):
+def _tag(mob: Any, role: str) -> Any:
     mob.vf_role = role
     return mob
 
@@ -109,7 +117,7 @@ def _room() -> tuple[float, float]:
     return fw - (0.95 if portrait else 1.05), fh - (3.15 if portrait else 2.55)
 
 
-def _label(text: str, write, floor: float):
+def _label(text: str, write: Any, floor: float) -> Any:
     glyph = write(text, 48)
     height = float(glyph.height) or 1.0
     if abs(height - floor) / height > 0.02:
@@ -117,7 +125,7 @@ def _label(text: str, write, floor: float):
     return _tag(glyph, "label")
 
 
-def _wrap_title(text: str, write, floor: float, max_w: float):
+def _wrap_title(text: str, write: Any, floor: float, max_w: float) -> Any:
     from manim import VGroup
 
     glyph = _label(text, write, floor)
@@ -135,7 +143,7 @@ def _wrap_title(text: str, write, floor: float, max_w: float):
     return _tag(block, "title")
 
 
-def _symbol(radius: float):
+def _symbol(radius: float) -> Any:
     from manim import Circle
 
     dot = Circle(
@@ -149,7 +157,7 @@ def _symbol(radius: float):
     return _tag(dot, "symbol")
 
 
-def _ring(target, pad: float = 0.05):
+def _ring(target: Any, pad: float = 0.05) -> Any:
     from manim import Circle
 
     radius = float(getattr(target, "vf_radius", 0.0) or 0.0)
@@ -163,7 +171,7 @@ def _ring(target, pad: float = 0.05):
     return _tag(ring, "ring")
 
 
-def _frame_ring(target, pad: float):
+def _frame_ring(target: Any, pad: float) -> Any:
     """A box around one category name, with room before the next name.
 
     A circle would cover the row beside a long label. The box uses the word's
@@ -186,7 +194,7 @@ def _frame_ring(target, pad: float):
     return _tag(rect, "ring")
 
 
-def _spacer(radius: float):
+def _spacer(radius: float) -> Any:
     """Keeps an empty category's place without drawing a data symbol."""
     from manim import RoundedRectangle
 
@@ -204,7 +212,7 @@ def _spacer(radius: float):
     return slot
 
 
-def _card(kind: str, side: float):
+def _card(kind: str, side: float) -> Any:
     """One model object card. Every card is the same size."""
     from manim import Circle, Line, RoundedRectangle, Triangle, VGroup
 
@@ -264,14 +272,14 @@ def _card(kind: str, side: float):
     return _tag(group, "card")
 
 
-def _cards_for(counts, side: float) -> list:
-    cards = []
+def _cards_for(counts: Any, side: float) -> list[Any]:
+    cards: list[Any] = []
     for kind, count in zip(CATS, counts):
         cards.extend(_card(kind, side) for _ in range(int(count)))
     return cards
 
 
-def _cross(target):
+def _cross(target: Any) -> Any:
     from manim import Line, VGroup
 
     span = max(float(target.width), float(target.height))
@@ -283,7 +291,7 @@ def _cross(target):
     return _tag(mark, "note")
 
 
-def _strike(target):
+def _strike(target: Any) -> Any:
     """A line through a wrong phrase. It stays the height of that phrase."""
     from manim import DL, Line, UR
 
@@ -315,11 +323,11 @@ def _budget() -> tuple[float, float]:
     return cap, max(2.2, room_h)
 
 
-def _note(text: str, write, floor: float):
+def _note(text: str, write: Any, floor: float) -> Any:
     return _tag(_label(text, write, floor), "note")
 
 
-def _empty_slot(radius: float):
+def _empty_slot(radius: float) -> Any:
     from manim import RoundedRectangle
 
     slot = RoundedRectangle(
@@ -336,7 +344,7 @@ def _empty_slot(radius: float):
     return _tag(slot, "empty")
 
 
-def _key_box(write, words: dict, floor: float, radius: float):
+def _key_box(write: Any, words: dict[str, Any], floor: float, radius: float) -> Any:
     """The example circle lives in the key. It is not a data symbol."""
     from manim import RoundedRectangle, VGroup
 
@@ -363,7 +371,7 @@ def _key_box(write, words: dict, floor: float, radius: float):
     return _tag(group, "key"), circle
 
 
-def _horizontal(counts, write, words: dict, floor: float, max_w: float, *, title: bool, key: bool):
+def _horizontal(counts: Any, write: Any, words: dict[str, Any], floor: float, max_w: float, *, title: bool, key: bool) -> Any:
     """Equal circles in rows that share a left edge. Empty rows keep a label."""
     from manim import Line, VGroup
 
@@ -439,7 +447,7 @@ def _horizontal(counts, write, words: dict, floor: float, max_w: float, *, title
     return picture
 
 
-def _vertical(counts, write, words: dict, floor: float, max_w: float, *, title: bool, key: bool, cells: bool):
+def _vertical(counts: Any, write: Any, words: dict[str, Any], floor: float, max_w: float, *, title: bool, key: bool, cells: bool) -> Any:
     """Equal cells stacked from one baseline. Empty columns keep their name."""
     from manim import Line, RoundedRectangle, VGroup
 
@@ -524,7 +532,7 @@ def _vertical(counts, write, words: dict, floor: float, max_w: float, *, title: 
     return picture
 
 
-def _group_row(kind: str, count: int, name: str, write, floor: float, side: float):
+def _group_row(kind: str, count: int, name: str, write: Any, floor: float, side: float) -> Any:
     from manim import VGroup
 
     label = _label(name, write, floor)
@@ -537,7 +545,7 @@ def _group_row(kind: str, count: int, name: str, write, floor: float, side: floa
     return row, list(cards), badge
 
 
-def _card_groups(counts, write, words: dict, floor: float, max_w: float, *, badges: bool):
+def _card_groups(counts: Any, write: Any, words: dict[str, Any], floor: float, max_w: float, *, badges: bool) -> Any:
     side = min(floor * 1.35, max_w * 0.12)
     side = max(floor * 0.9, side)
     rows = []
@@ -580,7 +588,7 @@ def _card_groups(counts, write, words: dict, floor: float, max_w: float, *, badg
     return picture
 
 
-def _mixed_cards(counts, floor: float, max_w: float):
+def _mixed_cards(counts: Any, floor: float, max_w: float) -> Any:
     """A loose cluster. Two cards overlap, so one is easy to miss."""
     from manim import VGroup
 
@@ -607,7 +615,7 @@ def _mixed_cards(counts, floor: float, max_w: float):
     return picture
 
 
-def _jumble(counts, floor: float, box):
+def _jumble(counts: Any, floor: float, box: Any) -> Any:
     """The same cards, pulled toward the middle so the sort has a start."""
     from manim import VGroup
 
@@ -622,7 +630,7 @@ def _jumble(counts, floor: float, box):
     return VGroup(*cards), cards
 
 
-def _pair_lines(upper, lower, n: int):
+def _pair_lines(upper: Any, lower: Any, n: int) -> Any:
     from manim import Line, VGroup
 
     lines = []
@@ -637,7 +645,7 @@ def _pair_lines(upper, lower, n: int):
     return VGroup(*lines)
 
 
-def _decorate_bar(height: float):
+def _decorate_bar(height: float) -> Any:
     from manim import Rectangle, VGroup
 
     bar = Rectangle(
@@ -654,20 +662,20 @@ def _decorate_bar(height: float):
     return group
 
 
-def _show(mob):
+def _show(mob: Any) -> Any:
     if getattr(mob, "vf_stroke_only", False):
         return mob.animate.set_stroke(opacity=1)
     return mob.animate.set_opacity(1)
 
 
-def _hide(mob):
+def _hide(mob: Any) -> None:
     if getattr(mob, "vf_stroke_only", False):
         mob.set_stroke(opacity=0)
     else:
         mob.set_opacity(0)
 
 
-def _board(labels: dict, write):
+def _board(labels: dict[str, Any], write: Any) -> Any:
     """The finished picture, with later parts hidden by :func:`play_pictogram`."""
     from manim import VGroup
 
@@ -680,10 +688,10 @@ def _board(labels: dict, write):
     portrait = _portrait()
     focus = int(labels.get("focus") or 0)
 
-    def across(spec, *, title=True, key=True):
+    def across(spec: Any, *, title: bool = True, key: bool = True) -> Any:
         return _horizontal(spec, write, words, floor, max_w * (0.96 if portrait else 0.9), title=title, key=key)
 
-    def up(spec, *, title=True, key=True, cells=False):
+    def up(spec: Any, *, title: bool = True, key: bool = True, cells: bool = False) -> Any:
         return _vertical(
             spec, write, words, floor, max_w * (0.92 if portrait else 0.72),
             title=title, key=key, cells=cells,
@@ -948,7 +956,7 @@ def _board(labels: dict, write):
     return picture
 
 
-def play_pictogram(board, title, picture, place) -> None:
+def play_pictogram(board: Any, title: Any, picture: Any, place: Any) -> None:
     """Three spoken lines. Later marks appear on the line that names them."""
     for mob in list(picture.vf_later) + list(picture.vf_last) + list(picture.vf_seq) + list(picture.vf_seq_last):
         _hide(mob)
@@ -956,13 +964,13 @@ def play_pictogram(board, title, picture, place) -> None:
     board.vf_title = title
     board.vf_picture = picture
 
-    def appear(mob):
-        def go(mob=mob):
+    def appear(mob: Any) -> Any:
+        def go(mob: Any = mob) -> Any:
             return _show(mob)
         return go
 
-    def vanish(mob):
-        def go(mob=mob):
+    def vanish(mob: Any) -> Any:
+        def go(mob: Any = mob) -> Any:
             return mob.animate.set_opacity(0)
         return go
 
@@ -986,7 +994,7 @@ def play_pictogram(board, title, picture, place) -> None:
         board.spend(2)
 
 
-def _hook(labels: dict, write):
+def _hook(labels: dict[str, Any], write: Any) -> Any:
     """A small hook picture. Teaching beats use the full board."""
     kind = str(labels.get("kind") or "mixed")
     counts = tuple(int(n) for n in (labels.get("counts") or ((3, 2, 4) if kind == "mixed" else (4, 2, 3))))
@@ -1002,7 +1010,7 @@ def _hook(labels: dict, write):
     return picture
 
 
-def _cue(picture, write, lang: str):
+def _cue(picture: Any, write: Any, lang: str) -> Any:
     """One takeaway picture. A uniform scale later keeps the gaps."""
     part = picture[1]
     counts = tuple(picture[2])
@@ -1080,7 +1088,7 @@ def _cue(picture, write, lang: str):
 # Manim directions are bound when a picture is built. The helpers above call
 # them after that import. Importing this module does not import Manim, so the
 # names are filled on first use.
-def _bind():
+def _bind() -> None:
     global DOWN, LEFT, RIGHT, UP, VGroup
     import manim
 
@@ -1091,21 +1099,21 @@ def _bind():
     VGroup = manim.VGroup
 
 
-def _ensure():
+def _ensure() -> None:
     if "RIGHT" not in globals():
         _bind()
 
 
-def pictogram_board(labels: dict, write):  # noqa: F811
+def pictogram_board(labels: dict[str, Any], write: Any) -> Any:  # noqa: F811
     _ensure()
     return _board(labels, write)
 
 
-def hook_icon(labels: dict, write):  # noqa: F811
+def hook_icon(labels: dict[str, Any], write: Any) -> Any:  # noqa: F811
     _ensure()
     return _hook(labels, write)
 
 
-def chart_cue(picture, write, lang: str):  # noqa: F811
+def chart_cue(picture: Any, write: Any, lang: str) -> Any:  # noqa: F811
     _ensure()
     return _cue(picture, write, lang)

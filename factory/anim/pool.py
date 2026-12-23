@@ -196,7 +196,16 @@ def _resolve_renderer(renderer: SilentRenderer | str | None) -> SilentRenderer:
     return renderer
 
 
-def _default_silent_renderer(beat, spec, durs, marks, frame, fps, dest, media_dir=None) -> None:
+def _default_silent_renderer(
+    beat: Any,
+    spec: Any,
+    durs: Any,
+    marks: Any,
+    frame: Any,
+    fps: Any,
+    dest: Any,
+    media_dir: Any = None,
+) -> None:
     from .fonts import require_manim
     from .runner import _render_silent
 

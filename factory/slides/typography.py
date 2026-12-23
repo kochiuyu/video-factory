@@ -627,9 +627,11 @@ def wrap(draw, text: str, font, max_w: int, bold: bool = False) -> list[str]:
         if fitted is not None:
             lines = fitted
         elif any(is_cjk(ch) for ch in text):
-            lines = _wrap_tokens(draw, _cjk_tokens(text), size, max_w, bold) or [text]
+            lines = _wrap_tokens(
+                draw, _glue_relation_tokens(_cjk_tokens(text), draw, size, max_w, bold), size, max_w, bold,
+            ) or [text]
         else:
-            words = text.split()
+            words = _glue_relation_tokens(text.split(), draw, size, max_w, bold)
             lines, cur = [], ""
             for word in words:
                 trial = word if not cur else cur + " " + word
@@ -645,9 +647,118 @@ def wrap(draw, text: str, font, max_w: int, bold: bool = False) -> list[str]:
     return lines
 
 
+_REL_OPS = frozenset({"=", "≈"})
+_SHORT_UNIT = re.compile(r"^[A-Za-z]{1,5}$")
+_CLAUSE_OPEN = frozenset("([（")
+_CLAUSE_CLOSE = frozenset(")]）")
+_SENTENCE_PUNCT = frozenset("?？!！;；")
+_MATH_OPS_BESIDES_REL = frozenset("+-−×÷/*^()[]")
+
+
+def _token_core(tok: str) -> str:
+    return (tok or "").strip()
+
+
+def _trailing_space(tok: str) -> str:
+    raw = tok or ""
+    stripped = raw.rstrip()
+    return raw[len(stripped):]
+
+
+def _glue_relation_tokens(
+    tokens: list[str],
+    draw=None,
+    size: int = 32,
+    max_w: int | None = None,
+    bold: bool = False,
+) -> list[str]:
+    """Keep an embedded `lhs = rhs` (and a short unit) as one wrap token.
+
+    Prose that merely contains an equation can still wrap at word boundaries,
+    without splitting `p = 0.035` or `HK$1 = 1 point` across lines. If the
+    glued clause itself is wider than the box, leave the original tokens so
+    wrap can still break inside the clause rather than overflow.
+    """
+    if not tokens:
+        return tokens
+    out: list[str] = []
+    i, n = 0, len(tokens)
+    while i < n:
+        if (
+            i + 2 < n
+            and _token_core(tokens[i + 1]) in _REL_OPS
+            and _token_core(tokens[i])
+            and _token_core(tokens[i + 2])
+        ):
+            left = tokens[i].rstrip()
+            op = _token_core(tokens[i + 1])
+            right_tok = tokens[i + 2]
+            chunk = f"{left} {op} {_token_core(right_tok)}"
+            last = right_tok
+            next_i = i + 3
+            if next_i < n and _SHORT_UNIT.match(_token_core(tokens[next_i])):
+                last = tokens[next_i]
+                chunk = f"{chunk} {_token_core(last)}"
+                next_i += 1
+            if max_w is not None and mixed_length(draw, chunk, size, bold) > max_w:
+                out.append(tokens[i])
+                i += 1
+                continue
+            out.append(chunk + _trailing_space(last))
+            i = next_i
+            continue
+        out.append(tokens[i])
+        i += 1
+    return out
+
+
+def _has_clause_comma(line: str) -> bool:
+    """True when a comma is prose punctuation, not a thousands separator or interval."""
+    depth = 0
+    for i, ch in enumerate(line):
+        if ch in _CLAUSE_OPEN:
+            depth += 1
+        elif ch in _CLAUSE_CLOSE:
+            depth = max(0, depth - 1)
+        elif ch in ",，" and depth == 0:
+            prev_digit = i > 0 and line[i - 1].isdigit()
+            next_digit = i + 1 < len(line) and line[i + 1].isdigit()
+            if not (prev_digit and next_digit):
+                return True
+    return False
+
+
+def _has_glued_relation(line: str) -> bool:
+    for i, ch in enumerate(line):
+        if ch in _REL_OPS:
+            left_space = i > 0 and line[i - 1].isspace()
+            right_space = i + 1 < len(line) and line[i + 1].isspace()
+            if not left_space and not right_space:
+                return True
+    return False
+
+
+def _prose_with_embedded_equation(line: str) -> bool:
+    """A title, claim, or cell that contains `=` / `≈` but is still a sentence."""
+    if any(ch in _SENTENCE_PUNCT for ch in line):
+        return True
+    if _has_clause_comma(line):
+        return True
+    # `t=0` inside "Order at t=0: …" is a clause, not a standalone formula.
+    # Compact formulas such as `n=(Z* σ / E)^2` keep their math operators.
+    if _has_glued_relation(line) and " " in line:
+        return not any(op in line for op in _MATH_OPS_BESIDES_REL)
+    return False
+
+
 def _equation_line(line: str) -> bool:
     """A short equation ("10,900 / 5 = 2,180", "平方之和 = 10,900") is one
-    unbreakable unit: the font shrinks before the line is allowed to wrap."""
+    unbreakable unit: the font shrinks before the line is allowed to wrap.
+
+    Prose titles and claims that merely contain an embedded equation stay
+    wrappable, so a 9:16 title such as "Ten headlines, one raw p = 0.035"
+    can break at word boundaries instead of overflowing as one math line.
+    """
     line = (line or "").strip()
     if not line or len(line) > 40 or sum(line.count(op) for op in "=≈") != 1:
         return False
@@ -655,7 +766,9 @@ def _equation_line(line: str) -> bool:
         return False
     rhs = re.split(r"[=≈]", line, maxsplit=1)[1]
     # the right side is a result (a number, maybe a short unit), not a sentence
-    return any(c.isdigit() for c in rhs) and sum(1 for c in rhs if c.isascii() and c.isalpha()) <= 5
+    if not (any(c.isdigit() for c in rhs) and sum(1 for c in rhs if c.isascii() and c.isalpha()) <= 5):
+        return False
+    return not _prose_with_embedded_equation(line)
 
 
 _EQ_SHRINK = 0.7  # an equation may shrink to 70% of the fitted size to stay on one line

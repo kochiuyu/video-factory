@@ -40,6 +40,7 @@
       <h2>On this page</h2>
       <a href="#overview">Overview</a>
       <a href="#integration">Integration</a>
+      <a href="#anatomy">Anatomy of a scene</a>
       <a href="#showcase">Motion Showcase</a>
       <a href="#catalog">36 scenes</a>
       <a href="#cache">Cache and QA</a>
@@ -66,6 +67,129 @@
 python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
       </section>
 
+
+      <section id="anatomy">
+        <h2>Anatomy of a Manim Scene</h2>
+        <p>A new <code>visual: animated</code> name is a four-part contract. YAML checks live in <code>factory/scene_registry/</code> and do not import Manim. Drawing lives in <code>factory/anim/</code> and loads only at render time. The names in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>, <code>scene_registry.SCENES</code>, and <code>anim.scenes.drawing_scene_names()</code> must stay equal. <code>factory/validate.py</code> calls <code>scene_problems(beat)</code> for every animated beat.</p>
+        <ol>
+          <li>Subclass <code>SceneKind</code>. Set <code>name</code> and <code>steps</code>. Implement <code>problems</code>, <code>labels</code>, and <code>parameters</code>.</li>
+          <li>Add the class to <code>factory/scene_registry/__init__.py</code> so the loader calls <code>core.register(_REGISTER[_name]())</code>. Keep registry order equal to <code>SCENE_NAMES</code>.</li>
+          <li>Draw a <code>_Board</code> subclass under the same name. Add the <code>DRAWING_SCENES</code> row in <code>factory/scene_manifest.py</code>. <code>anim.scenes._scene_types()</code> imports that row.</li>
+          <li>Document the YAML fields in <code>docs/ANIMATED_SCENES.md</code>.</li>
+        </ol>
+        <h3>Inputs the renderer actually passes</h3>
+        <ul>
+          <li><strong>Params.</strong> <code>scene_spec(beat, lang)</code> copies <code>kind.parameters(beat)</code> into the spec and stores <code>kind.labels(beat, lang)</code> under <code>labels</code>. Those parameter values enter the silent-movie cache key. <code>anim.runner._make_scene</code> then copies spec fields onto the drawing instance: <code>vf_labels</code>, <code>vf_count</code>, <code>vf_a</code>, <code>vf_b</code>, <code>vf_mode</code>, <code>vf_n</code>, <code>vf_mark</code>, <code>vf_direction</code>, <code>vf_low</code>, <code>vf_high</code>, <code>vf_start</code>, <code>vf_end</code>, plus <code>vf_durations</code> and <code>vf_marks</code>.</li>
+          <li><strong>Language.</strong> <code>label_lang(lang)</code> maps a cell to <code>en</code>, <code>zh</code>, or <code>zh_hk</code>. The spec stores that code. <code>_make_scene</code> sets <code>vf_lang</code> and <code>vf_fonts = (latin_family(), cjk_family(spec["lang"]))</code>. Spoken lines stay on the beat as <code>s1_en</code>, <code>s1_zh</code>, and optional <code>s1_zh_hk</code>, one line per step.</li>
+          <li><strong>Aspect.</strong> <code>anim.spec.frame_size(lesson)</code> returns 1080×1920 when the lesson <code>format</code> is <code>9:16</code> or <code>portrait</code>, otherwise 1920×1080. Drawing code reads the live Manim frame, for example <code>portrait = config.frame_width &lt; config.frame_height</code>.</li>
+          <li><strong>Palette.</strong> Animated scenes do not import <code>factory/theme.py</code>. <code>factory/anim/spec.py</code> holds <code>CREAM</code>, <code>NAVY</code>, <code>GREEN</code>, <code>GOLD</code>, and <code>WHITE</code>. <code>_render_silent</code> sets Manim <code>background_color</code> to <code>CREAM</code>.</li>
+        </ul>
+        <h3>Adding a New Scene</h3>
+        <p>The skeleton below copies the live <code>OneTen</code> registry class and the matching <code>OneTen(_Board)</code> drawing class. Replace the placeholder name. Keep the method names and signatures.</p>
+        <details class="snippet" open>
+          <summary>1. Registry class in factory/scene_registry/</summary>
+          <pre># factory/scene_registry/scenes_count.py  (pattern from class OneTen)
+from .core import SceneKind, _as_int, _copy
+
+class ExampleCount(SceneKind):
+    """Short docstring for the new picture."""
+
+    name = "example_count"   # YAML scene: value; must match SCENE_NAMES
+    steps = 3                # one spoken line per motion: s1, s2, s3
+
+    def problems(self, beat: dict) -&gt; list[str]:
+        count = _as_int(beat.get("count"))
+        if count is None or not 10 &lt;= count &lt;= 20:
+            return ["example_count count must be an integer from 10 to 20."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -&gt; dict:
+        # _copy calls label_lang(lang), so en / zh / zh_hk all resolve.
+        copy = _copy(lang)
+        count = int(beat.get("count"))
+        return {
+            "title": copy["full_frame"],
+            "one_ten": copy["one_ten"],
+        }
+
+    def parameters(self, beat: dict) -&gt; dict:
+        # JSON-friendly values that change the picture and the cache key.
+        return {"count": int(beat.get("count"))}</pre>
+        </details>
+        <details class="snippet">
+          <summary>2. Name tables and registration</summary>
+          <pre># factory/scene_manifest.py
+SCENE_NAMES: tuple[str, ...] = (
+    # ... existing names in documented order ...
+    "example_count",
+)
+
+DRAWING_SCENES: tuple[tuple[str, str, str], ...] = (
+    # (scene name, anim module, drawing class)
+    ("example_count", "scenes_count", "ExampleCount"),
+)
+
+# factory/scene_registry/__init__.py
+# Import the module that defines ExampleCount, then add the class name to:
+#   _REGISTER, the core.register(...) loop, the explicit re-export,
+#   and __all__.
+# After the loop:
+#   api.SCENES = tuple(core.REGISTRY)
+#   if api.SCENES != SCENE_NAMES: raise RuntimeError(...)
+from . import scenes_count
+ExampleCount = scenes_count.ExampleCount</pre>
+        </details>
+        <details class="snippet">
+          <summary>3. Drawing class in factory/anim/</summary>
+          <pre># factory/anim/scenes_count.py  (pattern from class OneTen)
+from manim import config
+from .primitives import _Board, styled, ten_cells, counter
+from .spec import GREEN
+
+class ExampleCount(_Board):
+    def construct(self):
+        count = max(10, min(20, int(self.vf_count)))
+        labels = self.vf_labels
+        latin, cjk = self.vf_fonts
+        portrait = config.frame_width &lt; config.frame_height
+        title = styled(labels.get("title") or "", latin, cjk, 40)
+        # self.vf_lang is en, zh, or zh_hk.
+        # self.spend(step_index, *anims) holds each motion for that line.</pre>
+        </details>
+        <details class="snippet">
+          <summary>4. YAML beat and QA commands</summary>
+          <pre># lesson beat
+- id: define
+  visual: animated
+  scene: example_count
+  count: 13
+  seconds: 14
+  s1_en: Here are ten counters.
+  s1_zh: 这里有十个圆片。
+  s2_en: This is one ten.
+  s2_zh: 这就是一个十。
+  s3_en: How many are outside?
+  s3_zh: 外面有几个？
+
+# schema check (calls scene_problems; does not import Manim)
+python factory/validate.py path/to/lesson.yaml
+
+# unit tests, including registry/drawing name equality
+python -m unittest factory.test_anim_unit -q
+
+# layout QA on 16:9 and 9:16
+python -m factory.anim.layout_qa --all
+python -m factory.anim.layout_qa path/to/lesson.yaml
+
+# CI animated-scene job
+python -m unittest discover -s factory -p 'test_anim*.py'
+
+# render after Manim is installed
+python factory/build.py path/to/lesson.yaml --cells en</pre>
+        </details>
+        <p class="note">Live <code>one_ten</code> uses four spoken lines (<code>steps = 4</code>). The skeleton uses three so the YAML sample stays short. Match <code>steps</code> to the lines the drawing actually plays.</p>
+      </section>
+
       <section id="showcase">
         <h2>Motion Showcase</h2>
         <p>Eight short muted clips from the live Manim pipeline, spanning counting, number bonds, column arithmetic, equations, shapes, clocks, pictograms, and money. Each clip uses the matching WebP still as its poster. Playback stays muted and loops; motion starts when the clip is on screen unless the browser asks for reduced motion.</p>
@@ -75,6 +199,7 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
               <source src="assets/manim/clips/ten_and_ones.mp4" type="video/mp4">
             </video>
             <h3><a href="#scene-ten_and_ones"><code>ten_and_ones</code></a></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L60" target="_blank" rel="noopener noreferrer">View source</a></p>
             <p class="family">Count</p>
             <p>Counters fill a ten-frame, leftover ones sit beside it, and the sentence writes 13 = 10 + 3.</p>
           </article>
@@ -83,6 +208,7 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
               <source src="assets/manim/clips/part_whole.mp4" type="video/mp4">
             </video>
             <h3><a href="#scene-part_whole"><code>part_whole</code></a></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L427" target="_blank" rel="noopener noreferrer">View source</a></p>
             <p class="family">Count</p>
             <p>Two parts sit under a bond; covering one part leaves the subtraction 12 − 8 = 4.</p>
           </article>
@@ -91,6 +217,7 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
               <source src="assets/manim/clips/column_calc.mp4" type="video/mp4">
             </video>
             <h3><a href="#scene-column_calc"><code>column_calc</code></a></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_place.py#L918" target="_blank" rel="noopener noreferrer">View source</a></p>
             <p class="family">Place / column</p>
             <p>Column addition writes from the ones, then a carry slides into the tens.</p>
           </article>
@@ -99,6 +226,7 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
               <source src="assets/manim/clips/mixed_calc.mp4" type="video/mp4">
             </video>
             <h3><a href="#scene-mixed_calc"><code>mixed_calc</code></a></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_place.py#L1808" target="_blank" rel="noopener noreferrer">View source</a></p>
             <p class="family">Place / column</p>
             <p>The same three numbers settle as 18 + 6 × 3 beside (18 + 6) × 3.</p>
           </article>
@@ -107,6 +235,7 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
               <source src="assets/manim/clips/shape_join.mp4" type="video/mp4">
             </video>
             <h3><a href="#scene-shape_join"><code>shape_join</code></a></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_shapes.py#L365" target="_blank" rel="noopener noreferrer">View source</a></p>
             <p class="family">Shapes</p>
             <p>Two pieces slide together and the last line traces only the outside.</p>
           </article>
@@ -115,6 +244,7 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
               <source src="assets/manim/clips/day_time.mp4" type="video/mp4">
             </video>
             <h3><a href="#scene-day_time"><code>day_time</code></a></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_measure.py#L328" target="_blank" rel="noopener noreferrer">View source</a></p>
             <p class="family">Measure / time</p>
             <p>The minute hand moves to half past seven on a labelled clock face.</p>
           </article>
@@ -123,6 +253,7 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
               <source src="assets/manim/clips/pictogram.mp4" type="video/mp4">
             </video>
             <h3><a href="#scene-pictogram"><code>pictogram</code></a></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_notes.py#L559" target="_blank" rel="noopener noreferrer">View source</a></p>
             <p class="family">Notes / charts</p>
             <p>Equal circles fill the pencil, book, and ball rows beside the key.</p>
           </article>
@@ -131,6 +262,7 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
               <source src="assets/manim/clips/money_change.mp4" type="video/mp4">
             </video>
             <h3><a href="#scene-money_change"><code>money_change</code></a></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_share.py#L557" target="_blank" rel="noopener noreferrer">View source</a></p>
             <p class="family">Groups / money</p>
             <p>Payment and price rename one dollar as 100 cents, then the change appears.</p>
           </article>
@@ -139,7 +271,7 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
 
       <section id="catalog">
         <h2>All 36 registered scenes</h2>
-        <p>Search this chapter or filter by category. Each card shows a settled keyframe from a live Manim render of a real lesson or demo beat, then the registry notes and YAML. Click a still to open it full size.</p>
+        <p>Search this chapter or filter by category. Each card shows a settled keyframe from a live Manim render of a real lesson or demo beat, then the registry notes and YAML. Click a still to open it full size. View source opens the <code>SceneKind</code> class in <code>factory/scene_registry/</code> on GitHub.</p>
         <div class="filters" id="scene-filters">
           <button class="chip active" type="button" data-cat="all">All</button>
           <button class="chip" type="button" data-cat="count">Count</button>
@@ -156,6 +288,7 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
 
           <article class="scene" id="scene-one_ten" data-cat="count">
             <h3><code>one_ten</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L32" target="_blank" rel="noopener noreferrer">View source</a> · <code>OneTen</code> in <code>factory/scene_registry/scenes_count.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/one_ten.webp" data-caption="Manim render · examples/demo-ten-and-ones.yaml beat define">
@@ -190,6 +323,7 @@ s4_zh_hk: 三個。</pre>
 
           <article class="scene" id="scene-ten_and_ones" data-cat="count">
             <h3><code>ten_and_ones</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L60" target="_blank" rel="noopener noreferrer">View source</a> · <code>TenAndOnes</code> in <code>factory/scene_registry/scenes_count.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/ten_and_ones.webp" data-caption="Manim render · examples/demo-ten-and-ones.yaml beat thirteen">
@@ -222,6 +356,7 @@ s3_zh_hk: 十加三就係十三。</pre>
 
           <article class="scene" id="scene-make_ten" data-cat="count">
             <h3><code>make_ten</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L101" target="_blank" rel="noopener noreferrer">View source</a> · <code>MakeTen</code> in <code>factory/scene_registry/scenes_count.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code> · unused in current lesson YAML; present in examples/demo-ten-and-ones.yaml</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/make_ten.webp" data-caption="Manim render · examples/demo-ten-and-ones.yaml beat make-ten">
@@ -254,6 +389,7 @@ s3_zh_hk: 七個。十加七就係十七。</pre>
 
           <article class="scene" id="scene-count_objects" data-cat="count">
             <h3><code>count_objects</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L134" target="_blank" rel="noopener noreferrer">View source</a> · <code>CountObjects</code> in <code>factory/scene_registry/scenes_count.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/count_objects.webp" data-caption="Manim render · lessons/P1/P1-NUM-01.yaml beat count">
@@ -286,6 +422,7 @@ s3_zh_hk: 五個。最後講嘅呢個數，就係有幾多個。</pre>
 
           <article class="scene" id="scene-number_track" data-cat="count">
             <h3><code>number_track</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L185" target="_blank" rel="noopener noreferrer">View source</a> · <code>NumberTrack</code> in <code>factory/scene_registry/scenes_count.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/number_track.webp" data-caption="Manim render · lessons/P1/P1-NUM-03.yaml beat across-ten">
@@ -320,6 +457,7 @@ s3_zh_hk: 八加三係十一。合埋係十一。</pre>
 
           <article class="scene" id="scene-ordinal_row" data-cat="count">
             <h3><code>ordinal_row</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L239" target="_blank" rel="noopener noreferrer">View source</a> · <code>OrdinalRow</code> in <code>factory/scene_registry/scenes_count.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/ordinal_row.webp" data-caption="Manim render · lessons/P1/P1-NUM-04.yaml beat from-left">
@@ -355,6 +493,7 @@ s3_zh_hk: 八係有幾多個。</pre>
 
           <article class="scene" id="scene-pair_counters" data-cat="count">
             <h3><code>pair_counters</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L318" target="_blank" rel="noopener noreferrer">View source</a> · <code>PairCounters</code> in <code>factory/scene_registry/scenes_count.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/pair_counters.webp" data-caption="Manim render · lessons/P1/P1-NUM-05.yaml beat eight">
@@ -386,6 +525,7 @@ s3_zh_hk: 51024係雙數。</pre>
 
           <article class="scene" id="scene-part_whole" data-cat="count">
             <h3><code>part_whole</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L427" target="_blank" rel="noopener noreferrer">View source</a> · <code>PartWhole</code> in <code>factory/scene_registry/scenes_count.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/part_whole.webp" data-caption="Manim render · lessons/P1/P1-NUM-06.yaml beat cover">
@@ -419,6 +559,7 @@ s3_zh_hk: 攞走三個，剩返五個。</pre>
 
           <article class="scene" id="scene-number_blocks" data-cat="place">
             <h3><code>number_blocks</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_place.py#L74" target="_blank" rel="noopener noreferrer">View source</a> · <code>NumberBlocks</code> in <code>factory/scene_registry/scenes_place.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/number_blocks.webp" data-caption="Manim render · lessons/P1/P1-NUM-13.yaml beat twentyfour">
@@ -453,6 +594,7 @@ s3_zh_hk: 所以46152 &lt; 46812。較低嘅數位唔能夠改變呢個結果。
 
           <article class="scene" id="scene-estimate_group" data-cat="place">
             <h3><code>estimate_group</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_place.py#L415" target="_blank" rel="noopener noreferrer">View source</a> · <code>EstimateGroup</code> in <code>factory/scene_registry/scenes_place.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/estimate_group.webp" data-caption="Manim render · lessons/P1/P1-NUM-18.yaml beat close">
@@ -479,6 +621,7 @@ s1_zh_hk: 睇下呢一堆。大約有幾多個呀？</pre>
 
           <article class="scene" id="scene-row_match" data-cat="place">
             <h3><code>row_match</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_place.py#L1205" target="_blank" rel="noopener noreferrer">View source</a> · <code>RowMatch</code> in <code>factory/scene_registry/scenes_place.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/row_match.webp" data-caption="Manim render · lessons/P1/P1-NUM-21.yaml beat fewer">
@@ -506,6 +649,7 @@ s1_zh_hk: 呢一行有八個。呢一行有五個。</pre>
 
           <article class="scene" id="scene-place_sum" data-cat="place">
             <h3><code>place_sum</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_place.py#L570" target="_blank" rel="noopener noreferrer">View source</a> · <code>PlaceSum</code> in <code>factory/scene_registry/scenes_place.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/place_sum.webp" data-caption="Manim render · lessons/P1/P1-NUM-22.yaml beat plain">
@@ -540,6 +684,7 @@ s3_zh_hk: 十六加三，係十九。</pre>
 
           <article class="scene" id="scene-column_calc" data-cat="place">
             <h3><code>column_calc</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_place.py#L918" target="_blank" rel="noopener noreferrer">View source</a> · <code>ColumnCalc</code> in <code>factory/scene_registry/scenes_place.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/column_calc.webp" data-caption="Manim render · lessons/P3/P3-NUM-22.yaml beat altogether-forty-one">
@@ -580,6 +725,7 @@ s5_zh_hk: 千位。1加2係3。1256加2341係3597。</pre>
 
           <article class="scene" id="scene-column_mul" data-cat="place">
             <h3><code>column_mul</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_place.py#L1332" target="_blank" rel="noopener noreferrer">View source</a> · <code>ColumnMul</code> in <code>factory/scene_registry/scenes_place.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/column_mul.webp" data-caption="Manim render · lessons/P3/P3-NUM-10.yaml beat five-cards">
@@ -614,6 +760,7 @@ s3_zh_hk: 4乘2個十，再加3個十，係11個十。寫1個十同1個百。積
 
           <article class="scene" id="scene-column_div" data-cat="place">
             <h3><code>column_div</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_place.py#L1523" target="_blank" rel="noopener noreferrer">View source</a> · <code>ColumnDiv</code> in <code>factory/scene_registry/scenes_place.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/column_div.webp" data-caption="Manim render · lessons/P3/P3-NUM-12.yaml beat column-sixty-eight">
@@ -647,6 +794,7 @@ s3_zh_hk: 8個一平分俾2組，每組4個一。每組34。餘數係0。</pre>
 
           <article class="scene" id="scene-mixed_calc" data-cat="place">
             <h3><code>mixed_calc</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_place.py#L1808" target="_blank" rel="noopener noreferrer">View source</a> · <code>MixedCalc</code> in <code>factory/scene_registry/scenes_place.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_mixed.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/mixed_calc.webp" data-caption="Manim render · lessons/P3/P3-NUM-19.yaml beat compare-brackets">
@@ -684,6 +832,7 @@ s3_zh_hk: 再計3乘6，得到18。一共18粒。</pre>
 
           <article class="scene" id="scene-equal_groups" data-cat="groups">
             <h3><code>equal_groups</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_share.py#L240" target="_blank" rel="noopener noreferrer">View source</a> · <code>EqualGroups</code> in <code>factory/scene_registry/scenes_share.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_share.py</code> · drawing <code>factory/anim/scenes_groups.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/equal_groups.webp" data-caption="Manim render · lessons/P2/P2-NUM-12.yaml beat three-fours">
@@ -720,6 +869,7 @@ s3_zh_hk: 每盤四粒圓形、兩粒方形。4加2係6。</pre>
 
           <article class="scene" id="scene-share_groups" data-cat="groups">
             <h3><code>share_groups</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_share.py#L1036" target="_blank" rel="noopener noreferrer">View source</a> · <code>ShareGroups</code> in <code>factory/scene_registry/scenes_share.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_share.py</code> · drawing <code>factory/anim/scenes_groups.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/share_groups.webp" data-caption="Manim render · lessons/P2/P2-NUM-35.yaml beat fourteen">
@@ -754,6 +904,7 @@ s3_zh_hk: 先寫低第一步嘅商4，再做下一步。</pre>
 
           <article class="scene" id="scene-money_change" data-cat="groups">
             <h3><code>money_change</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_share.py#L557" target="_blank" rel="noopener noreferrer">View source</a> · <code>MoneyChange</code> in <code>factory/scene_registry/scenes_share.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_share.py</code> · drawing <code>factory/anim/scenes_groups.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/money_change.webp" data-caption="Manim render · lessons/P2/P2-NUM-33.yaml beat ruler">
@@ -797,6 +948,7 @@ s3_zh_hk: 減去3元80分。找贖係6元20分。</pre>
 
           <article class="scene" id="scene-shape_line" data-cat="shapes">
             <h3><code>shape_line</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_shapes.py#L99" target="_blank" rel="noopener noreferrer">View source</a> · <code>ShapeLine</code> in <code>factory/scene_registry/scenes_shapes.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/shape_line.webp" data-caption="Manim render · lessons/P1/P1-SHP-01.yaml beat lines">
@@ -832,6 +984,7 @@ s3_zh_hk: 三個位置。</pre>
 
           <article class="scene" id="scene-flat_shape" data-cat="shapes">
             <h3><code>flat_shape</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_shapes.py#L247" target="_blank" rel="noopener noreferrer">View source</a> · <code>FlatShape</code> in <code>factory/scene_registry/scenes_shapes.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/flat_shape.webp" data-caption="Manim render · lessons/P1/P1-SHP-02.yaml beat four">
@@ -867,6 +1020,7 @@ s3_zh_hk: 三條直邊。</pre>
 
           <article class="scene" id="scene-shape_join" data-cat="shapes">
             <h3><code>shape_join</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_shapes.py#L365" target="_blank" rel="noopener noreferrer">View source</a> · <code>ShapeJoin</code> in <code>factory/scene_registry/scenes_shapes.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/shape_join.webp" data-caption="Manim render · lessons/P1/P1-SHP-03.yaml beat five">
@@ -901,6 +1055,7 @@ s3_zh_hk: 外邊有四條邊。</pre>
 
           <article class="scene" id="scene-solid_shape" data-cat="shapes">
             <h3><code>solid_shape</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_shapes.py#L396" target="_blank" rel="noopener noreferrer">View source</a> · <code>SolidShape</code> in <code>factory/scene_registry/scenes_shapes.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/solid_shape.webp" data-caption="Manim render · lessons/P1/P1-SHP-04.yaml beat ball">
@@ -941,6 +1096,7 @@ s3_zh_hk: 要睇成個立體。唔好只睇一小塊。</pre>
 
           <article class="scene" id="scene-solid_faces" data-cat="shapes">
             <h3><code>solid_faces</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_shapes.py#L577" target="_blank" rel="noopener noreferrer">View source</a> · <code>SolidFaces</code> in <code>factory/scene_registry/scenes_shapes.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/solid_faces.webp" data-caption="Manim render · lessons/P2/P2-SHP-01.yaml beat trace">
@@ -983,6 +1139,7 @@ s3_zh_hk: 三角柱體。三角錐體。</pre>
 
           <article class="scene" id="scene-object_place" data-cat="shapes">
             <h3><code>object_place</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_shapes.py#L648" target="_blank" rel="noopener noreferrer">View source</a> · <code>ObjectPlace</code> in <code>factory/scene_registry/scenes_shapes.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/object_place.webp" data-caption="Manim render · lessons/P1/P1-SHP-07.yaml beat again">
@@ -1021,6 +1178,7 @@ s3_zh_hk: 按你望嘅方向講。你嘅左邊係呢一邊。</pre>
 
           <article class="scene" id="scene-shape_angle" data-cat="direction">
             <h3><code>shape_angle</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_direction.py#L57" target="_blank" rel="noopener noreferrer">View source</a> · <code>ShapeAngle</code> in <code>factory/scene_registry/scenes_direction.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/shape_angle.webp" data-caption="Manim render · lessons/P2/P2-SHP-06.yaml beat same">
@@ -1058,6 +1216,7 @@ s3_zh_hk: 兩條邊都相合。呢個張口係直角。</pre>
 
           <article class="scene" id="scene-shape_perp" data-cat="direction">
             <h3><code>shape_perp</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_direction.py#L207" target="_blank" rel="noopener noreferrer">View source</a> · <code>ShapePerp</code> in <code>factory/scene_registry/scenes_direction.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/shape_perp.webp" data-caption="Manim render · lessons/P2/P2-SHP-10.yaml beat cross">
@@ -1094,6 +1253,7 @@ s3_zh_hk: 將線斜住放。都係相交成直角。</pre>
 
           <article class="scene" id="scene-shape_distance" data-cat="direction">
             <h3><code>shape_distance</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_direction.py#L255" target="_blank" rel="noopener noreferrer">View source</a> · <code>ShapeDistance</code> in <code>factory/scene_registry/scenes_direction.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/shape_distance.webp" data-caption="Manim render · lessons/P2/P2-SHP-11.yaml beat compare">
@@ -1130,6 +1290,7 @@ s3_zh_hk: 喺紙上比較呢啲長短。</pre>
 
           <article class="scene" id="scene-shape_compass" data-cat="direction">
             <h3><code>shape_compass</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_direction.py#L310" target="_blank" rel="noopener noreferrer">View source</a> · <code>ShapeCompass</code> in <code>factory/scene_registry/scenes_direction.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/shape_compass.webp" data-caption="Manim render · lessons/P2/P2-SHP-12.yaml beat names">
@@ -1167,6 +1328,7 @@ s3_zh_hk: 呢度P喺O嘅北面。只係呢幅圖，北喺上面。</pre>
 
           <article class="scene" id="scene-measure_line" data-cat="everyday">
             <h3><code>measure_line</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_measure.py#L112" target="_blank" rel="noopener noreferrer">View source</a> · <code>MeasureLine</code> in <code>factory/scene_registry/scenes_measure.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/measure_line.webp" data-caption="Manim render · lessons/P1/P1-EVY-01.yaml beat ends">
@@ -1204,6 +1366,7 @@ s3_zh_hk: 第二條長啲。</pre>
 
           <article class="scene" id="scene-coin_row" data-cat="everyday">
             <h3><code>coin_row</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_measure.py#L244" target="_blank" rel="noopener noreferrer">View source</a> · <code>CoinRow</code> in <code>factory/scene_registry/scenes_measure.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/coin_row.webp" data-caption="Manim render · lessons/P1/P1-EVY-07.yaml beat dollar">
@@ -1240,6 +1403,7 @@ s3_zh_hk: 先講元，再講毫。</pre>
 
           <article class="scene" id="scene-day_time" data-cat="everyday">
             <h3><code>day_time</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_measure.py#L328" target="_blank" rel="noopener noreferrer">View source</a> · <code>DayTime</code> in <code>factory/scene_registry/scenes_measure.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/day_time.webp" data-caption="Manim render · lessons/P1/P1-EVY-10.yaml beat half">
@@ -1274,6 +1438,7 @@ s3_zh_hk: 星期日之後係星期一。</pre>
 
           <article class="scene" id="scene-note_value" data-cat="notes">
             <h3><code>note_value</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_notes.py#L195" target="_blank" rel="noopener noreferrer">View source</a> · <code>NoteValue</code> in <code>factory/scene_registry/scenes_notes.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_notes.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/note_value.webp" data-caption="Manim render · lessons/P2/P2-EVY-19.yaml beat equal">
@@ -1311,6 +1476,7 @@ s3_zh_hk: 仲有五毫。</pre>
 
           <article class="scene" id="scene-pictogram" data-cat="notes">
             <h3><code>pictogram</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_notes.py#L559" target="_blank" rel="noopener noreferrer">View source</a> · <code>Pictogram</code> in <code>factory/scene_registry/scenes_notes.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_notes.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/pictogram.webp" data-caption="Manim render · lessons/P2/P2-EVY-24.yaml beat rows">
@@ -1350,6 +1516,7 @@ s3_zh_hk: 鉛筆4個，書本2個，球3個。</pre>
 
           <article class="scene" id="scene-lesson_hook" data-cat="lesson">
             <h3><code>lesson_hook</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_lesson.py#L172" target="_blank" rel="noopener noreferrer">View source</a> · <code>LessonHook</code> in <code>factory/scene_registry/scenes_lesson.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_lesson.py</code> · drawing <code>factory/anim/scenes_lesson.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/lesson_hook.webp" data-caption="Manim render · lessons/P1/P1-NUM-04.yaml beat hook">
@@ -1379,6 +1546,7 @@ s1_zh_hk: 46152同46812，邊個細呀？</pre>
 
           <article class="scene" id="scene-lesson_takeaway" data-cat="lesson">
             <h3><code>lesson_takeaway</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_lesson.py#L1248" target="_blank" rel="noopener noreferrer">View source</a> · <code>LessonTakeaway</code> in <code>factory/scene_registry/scenes_lesson.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_lesson.py</code> · drawing <code>factory/anim/scenes_lesson.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/lesson_takeaway.webp" data-caption="Manim render · lessons/P1/P1-NUM-01.yaml beat takeaway">

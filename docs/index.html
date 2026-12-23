@@ -42,6 +42,7 @@
       <a href="#mental-model">Mental model</a>
       <a href="#corpus">Live corpus</a>
       <a href="#pipeline">Build pipeline</a>
+      <a href="#walkthrough">Worked lesson walkthrough</a>
       <a href="#modules">Module map</a>
       <a href="#chapters">Deep-dive chapters</a>
     </nav>
@@ -68,7 +69,7 @@
           </article>
           <article>
             <h3>Publishing</h3>
-            <p>A build writes MP4 cells, covers, preview PDFs, contact sheets, quiz files, optional experiment packs, course zips, and one <code>.youtube.txt</code> paste file beside each requested cell. Nothing is posted automatically. Default output is <code>&lt;Downloads&gt;/video-factory-out</code>, overridden by <code>--out</code> or <code>$VF_OUT</code>. If Downloads cannot be used, output falls back to <code>&lt;repo&gt;/out</code>.</p>
+            <p>A video build writes MP4 cells, covers, quiz files, optional experiment packs, course zips, and one <code>.youtube.txt</code> paste file beside each requested cell. Preview PDFs write on <code>--slides-only</code> and <code>--caption-preview</code>. Contact sheets write when <code>--contact-sheet</code> is set or <code>contact_sheet.py</code> is run. Nothing is posted automatically. Default output is <code>&lt;Downloads&gt;/video-factory-out</code>, overridden by <code>--out</code> or <code>$VF_OUT</code>. If Downloads cannot be used, output falls back to <code>&lt;repo&gt;/out</code>.</p>
           </article>
         </div>
         <p>A leftover flat <code>lessons/&lt;ID&gt;.yaml</code> still builds. Drafts live in <code>lessons/_inbox/</code>; retired files in <code>lessons/_attic/</code>. Those two folders are skipped by the sidebar and by “build every lesson.” Module files live in <code>modules/</code>. STAT minicourse lists live in <code>minicourses/</code>. Building a minicourse index paints each short and does not concatenate them.</p>
@@ -170,8 +171,75 @@
           <li><strong>PCM pad, concat, loudness.</strong> <code>build.py</code> decodes each MP3 once to 48 kHz stereo <code>pcm_s16le</code> WAV, pads the beat clock, concatenates by stream copy, then <code>loudness.py</code> applies one gain per language toward −16 LUFS with a −1.5 dBTP ceiling.</li>
           <li><strong>Captions and SRT.</strong> <code>mux.caption_pages</code> wraps burn-in cards and SRT cues with the same pixel width. Word times from the TTS sidecar drive holds when they align; otherwise timing falls back to speech-weight.</li>
           <li><strong>Mux.</strong> <code>build.py</code> encodes beat clips, still chains, and language cells through <code>ff.py</code> / FFmpeg. Parallel pad, clip, and cell pools stay serial on Windows unless the matching <code>VF_*_JOBS</code> override is set.</li>
-          <li><strong>Sidecars.</strong> Covers (<code>cover.py</code>), caption previews (<code>preview.py</code>), contact sheets, preview PDFs (<code>pdfexport.py</code>), quiz HTML/CSV/JSON (<code>quiz.py</code>), optional packs (<code>pack.py</code>), course zips (<code>bundle.py</code>), and YouTube paste files (<code>youtube.py</code>).</li>
+          <li><strong>Sidecars.</strong> Covers (<code>cover.py</code>), caption previews (<code>preview.py</code>), contact sheets when <code>--contact-sheet</code> is set, preview PDFs on <code>--slides-only</code> and <code>--caption-preview</code> (<code>pdfexport.py</code>), quiz CSV and HTML (<code>quiz.py</code>), optional packs (<code>pack.py</code>), course zips (<code>bundle.py</code>), and YouTube paste files (<code>youtube.py</code>).</li>
         </ol>
+      </section>
+
+      <section id="walkthrough">
+        <h2>Worked end-to-end lesson walkthrough</h2>
+        <p>This walkthrough traces the live lesson <code>lessons/STAT/STAT-M01-T02-MEAN.yaml</code> (<code>id: STAT-M01-T02-MEAN</code>, title <em>What is the mean?</em>). A real English-cell build of that file on this tree wrote the directory below. The factory has no <code>audio/raw/</code> folder: narration MP3s land in <code>audio/en/</code>, <code>audio/zh_cn/</code>, and <code>audio/zh_hk/</code>.</p>
+        <h3>1. YAML source</h3>
+        <p>The lesson is eight beats: <code>hook</code> (<code>title_card</code>), <code>data</code> (<code>series</code>), <code>arithmetic</code> (<code>steps</code>), <code>name_mean</code> (<code>title_card</code>), <code>formula</code> (<code>steps</code>), <code>balance</code> (<code>balance_line</code>), <code>limit</code> (<code>two_column</code>), <code>answer</code> (<code>takeaway</code>). Speech is a trio: <code>en</code>, <code>zh</code>, <code>zh_hk</code>. Default cells are therefore <code>en</code>, <code>zh</code>, and <code>hk</code>. Clock is omitted, so the build uses own speech plus <code>OWN_BREATH_S = 0.4</code>.</p>
+        <pre>python factory/validate.py lessons/STAT/STAT-M01-T02-MEAN.yaml
+python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --out "$VF_OUT"</pre>
+        <p>The English-only run used here printed <code>clock: own speech + 0.4s breath</code>, <code>en loudness: I=-19.7 -&gt; -16.0 LUFS gain=+3.70 dB peak&lt;=-1.5 dBTP limited</code>, and finished cell <code>STAT-M01-T02-MEAN_en.mp4</code> at 369.2 s. Hold warnings above <code>VF_HOLD_WARN</code> (20 s) were recorded; they do not fail the build unless <code>--strict-hold</code> is set.</p>
+        <h3>2. Output root and lesson folder</h3>
+        <p><code>catalog.out_root()</code> prefers <code>--out</code>, then <code>$VF_OUT</code>, then <code>&lt;Downloads&gt;/video-factory-out</code>, then <code>&lt;repo&gt;/out</code>. Lesson outputs live under <code>&lt;root&gt;/lessons/STAT-M01-T02-MEAN/</code>. Reports live under <code>&lt;root&gt;/reports/</code>.</p>
+        <pre>&lt;out&gt;/
+  last_build.log
+  reports/&lt;run_id&gt;.json
+  reports/lessons/STAT-M01-T02-MEAN.json
+  lessons/STAT-M01-T02-MEAN/
+    build.log
+    build_report.json
+    build_manifest.json
+    narration_jobs.json
+    slides/en/
+      .stamp
+      01_hook.png
+      02_data.png
+      02_data_s1.png … 02_data_s6.png
+      03_arithmetic.png + _s1…_s4
+      04_name_mean.png
+      05_formula.png + staged stills
+      06_balance.png + staged stills
+      07_limit.png + staged stills
+      08_answer.png + staged stills
+    audio/en/&lt;beat&gt;.mp3
+    audio/en/&lt;beat&gt;.mp3.words.json
+    audio/en/&lt;beat&gt;.mp3.stamp
+    audio/padded/en/&lt;beat&gt;.wav
+    audio/padded/en/&lt;beat&gt;.wav.src
+    audio/en.wav
+    audio/en.wav.stamp
+    captions/en/01_hook_01.png …
+    preview/en/…
+    clips/en/01_hook.mp4 … 08_answer.mp4
+    cells/STAT-M01-T02-MEAN_en.mp4
+    cells/STAT-M01-T02-MEAN_en.youtube.txt
+    srt/en.srt
+    covers/STAT-M01-T02-MEAN_en.png
+    quiz/STAT-M01-T02-MEAN_quiz.csv
+    quiz/STAT-M01-T02-MEAN_quiz.html
+    quiz/STAT-M01-T02-MEAN_quiz_key.html</pre>
+        <p>A default tri-cell build repeats the language folders for <code>zh</code>/<code>zh_cn</code> and <code>hk</code>/<code>zh_hk</code>. Slide folders use <code>en</code>, <code>zh</code>, <code>zh_hk</code>. Cell names use <code>en</code>, <code>zh</code>, <code>hk</code>.</p>
+        <h3>3. What each stage wrote</h3>
+        <ul>
+          <li><strong>Slides.</strong> <code>slides.render_lesson_slides</code> painted 8 finished stills, then 23 staged stills because <code>VF_STAGE_CARDS</code> defaults on. Folder stamp is <code>slides/en/.stamp</code>.</li>
+          <li><strong>TTS.</strong> Edge wrote <code>audio/en/&lt;beat&gt;.mp3</code> plus <code>.words.json</code> and a 20-hex <code>.stamp</code>. The English run logged word-time counts such as <code>tts: en/hook 98 word times</code>.</li>
+          <li><strong>PCM pad and join.</strong> Each MP3 became 48 kHz stereo <code>pcm_s16le</code> under <code>audio/padded/en/</code>. Own-clock durations were speech plus 0.4 s, for example <code>hook 34.2+0.4s</code>. Joined narration is <code>audio/en.wav</code>.</li>
+          <li><strong>Captions and SRT.</strong> Burn-in cards landed in <code>captions/en/</code>. Timing mode on this run was <code>tts-words</code> for every beat. The sidecar is <code>srt/en.srt</code>.</li>
+          <li><strong>Clips and cell.</strong> Beat clips are <code>clips/en/01_hook.mp4</code> through <code>08_answer.mp4</code>. The muxed cell is <code>cells/STAT-M01-T02-MEAN_en.mp4</code>.</li>
+          <li><strong>Cover, quiz, YouTube.</strong> Build covers use <code>covers/&lt;id&gt;_&lt;cell&gt;.png</code>. Quiz export is CSV plus student HTML and key HTML. YouTube paste text is <code>cells/&lt;id&gt;_&lt;cell&gt;.youtube.txt</code>.</li>
+          <li><strong>Manifest and report.</strong> <code>build_manifest.json</code> uses <code>schema_version: 1</code>. BuildReport v2 uses <code>schema_version: 2</code> at <code>reports/&lt;run_id&gt;.json</code>, with a lesson copy at <code>build_report.json</code>.</li>
+        </ul>
+        <h3>4. Artifacts that need an extra flag</h3>
+        <ul>
+          <li>Preview PDF: <code>--slides-only</code> wrote <code>pdf/STAT-M01-T02-MEAN_en_slides.pdf</code>. A normal video mux does not call <code>_write_preview_pdfs</code>.</li>
+          <li>Contact sheet: pass <code>--contact-sheet</code> or run <code>python factory/contact_sheet.py</code>. Output is <code>contact-sheets/&lt;cell&gt;.png</code> plus <code>contact-sheets/manifest.json</code>.</li>
+          <li>Caption-preview stills: <code>--caption-preview</code> paints caption bars with no TTS or mux.</li>
+        </ul>
+        <p>Annotated JSON for the manifest and BuildReport v2 is in the <a href="cli-ops.html#cache">CLI chapter</a>. Rendered stills from this lesson appear in the <a href="visuals.html#themes">visuals chapter</a>.</p>
       </section>
 
       <section id="modules">
@@ -194,11 +262,11 @@
         <h2>Deep-dive chapters</h2>
         <div class="chapter-grid">
           <a class="chapter-card" href="schema.html"><strong>2. Lesson YAML schema</strong><span>Lesson and beat fields, multilingual cells, clocks, glossary, quiz, and copyable YAML examples.</span></a>
-          <a class="chapter-card" href="visuals.html"><strong>3. Slide layouts and themes</strong><span>All 39 visuals, validation constraints, stages, 16:9 / 9:16 behaviour, themes, type floors, and focus chrome.</span></a>
-          <a class="chapter-card" href="audio-captions.html"><strong>4. Audio, TTS, captions</strong><span>Providers, PCM loudness, caption wrap, SRT parity, muxing, and diagnose preflight.</span></a>
+          <a class="chapter-card" href="visuals.html"><strong>3. Slide layouts and themes</strong><span>All 39 visuals with engine-rendered stills, themes, type floors, focus chrome, 16:9 / 9:16, and covers.</span></a>
+          <a class="chapter-card" href="audio-captions.html"><strong>4. Audio, TTS, captions</strong><span>Provider architecture, clock math, PCM loudness, caption alignment, muxing, and troubleshooting.</span></a>
           <a class="chapter-card" href="manim.html"><strong>5. Animated scenes</strong><span>All 36 registered Manim scenes, cache digests, process pool, and offline layout QA.</span></a>
-          <a class="chapter-card" href="cli-ops.html"><strong>6. CLI, env, cache, exports</strong><span>Flag-by-flag CLI tables, every VF_* variable, stamps, resume, Excel, covers, and YouTube sidecars.</span></a>
-          <a class="chapter-card" href="qa-ci.html"><strong>7. QA, CI, decision guide</strong><span>Six CI jobs, deterministic gates, honest limits, and what it takes to change a theme, visual, or scene.</span></a>
+          <a class="chapter-card" href="cli-ops.html"><strong>6. CLI, env, cache, exports</strong><span>Operator recipes, SHA-256 stamps, invalidation matrix, BuildReport v2, Excel, covers, and YouTube sidecars.</span></a>
+          <a class="chapter-card" href="qa-ci.html"><strong>7. QA, CI, decision guide</strong><span>Painted-fit loop, six CI jobs, Windows constraints, honest limits, and a deeper change guide.</span></a>
         </div>
       </section>
 

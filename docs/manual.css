@@ -362,6 +362,96 @@ details.ref {
 }
 
 .hit { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.preview { margin: 0.55rem 0 0.45rem; }
+.preview img, .strip img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  border-radius: 8px;
+}
+.zoom:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.preview figcaption, .strip figcaption {
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-top: 0.28rem;
+}
+.strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.6rem 0 0.4rem;
+  align-items: start;
+}
+.strip figure { margin: 0; }
+.strip.pair { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.strip.aspect { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+
+body.lightbox-open { overflow: hidden; }
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+}
+.lightbox[hidden] { display: none; }
+.lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 31, 58, 0.84);
+}
+.lightbox-frame {
+  position: relative;
+  z-index: 1;
+  margin: 1rem;
+  max-width: min(96vw, 1100px);
+  max-height: 92vh;
+  background: var(--paper);
+  border-radius: 14px;
+  padding: 2.2rem 0.7rem 0.75rem;
+  box-shadow: var(--shadow);
+}
+.lightbox-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(92vh - 6.2rem);
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+.lightbox-frame figcaption {
+  margin: 0.45rem 0.2rem 0;
+  color: var(--navy);
+  font-size: 0.88rem;
+}
+.lightbox-close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.45rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--navy);
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.28rem 0.65rem;
+  cursor: pointer;
+}
+
 footer.page {
   color: var(--muted);
   font-size: 0.85rem;

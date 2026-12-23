@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QA, CI, decision guide · Video Factory</title>
-  <meta name="description" content="CI jobs, deterministic QA gates, honest limits, and a change decision guide.">
+  <meta name="description" content="Painted-fit loop, CI jobs, Windows constraints, honest limits, and a change decision guide.">
   <link rel="stylesheet" href="manual.css">
   <link rel="icon" href="favicon.ico">
 </head>
@@ -31,14 +31,15 @@
       <a href="visuals.html">3. Visuals</a>
       <a href="audio-captions.html">4. Audio</a>
       <a href="manim.html">5. Manim</a>
-      <a href="cli-ops.html">6. CLI & ops</a>
-      <a href="qa-ci.html">7. QA & CI</a>
+      <a href="cli-ops.html">6. CLI &amp; ops</a>
+      <a href="qa-ci.html">7. QA &amp; CI</a>
   </nav>
 
   <div class="shell">
     <nav class="sidebar" id="sidebar" aria-label="On this page">
       <h2>On this page</h2>
       <a href="#overview">Overview</a>
+      <a href="#fit">Painted fit loop</a>
       <a href="#ci">CI jobs</a>
       <a href="#gates">QA gates</a>
       <a href="#limits">Honest limits</a>
@@ -51,8 +52,70 @@
       <div class="hero" id="overview">
         <p class="kicker">Chapter 7 · QA and CI</p>
         <h1>QA gates, testing, CI, and the decision guide</h1>
-        <p class="lede">Six CI checks across three workflows. Commands and triggers below are copied from <code>.github/workflows/</code>. Automated gates prove painted fit, caption parity, and schema validity. They do not replace a human watch of speech, pacing, or teaching claims.</p>
+        <p class="lede">Six CI checks across three workflows. Commands and triggers below are copied from <code>.github/workflows/</code>. Automated gates prove painted fit, caption parity, and schema validity. They do not replace a human watch of speech, pacing, or teaching claims. Operator recipes for local fit-check and contact sheets live in the <a href="cli-ops.html#recipes">CLI chapter</a>.</p>
       </div>
+
+      <section id="fit">
+        <h2>Painted-fit and auto-shrink loop</h2>
+        <p><code>validate.py --fit-check</code> paints every non-animated beat in memory through <code>slides.render_beat</code>. It never writes the lesson output directory and never calls TTS, ffmpeg, or Manim. Paint targets are every mono script language and every bilingual pair those scripts can form, including cells such as <code>zh+en</code>. Staged stills from <code>stage_plan</code> are painted as well. After each paint, <code>validate._close_image</code> closes the Pillow handle.</p>
+        <h3>How a face is fitted</h3>
+        <ol>
+          <li><code>slides.typography.fit_font</code> starts at the target size and shrinks by 2 px while the wrapped text is wider than the box, taller than <code>max_h</code>, or uses more than <code>max_lines</code>.</li>
+          <li>The floor is <code>max(18, min_size, readable_floor(role))</code>. Landscape floors live in <code>slides.spec.LANDSCAPE_FLOORS</code>. Portrait floors live in <code>PORTRAIT_FLOORS</code> and sit higher for several roles so a phone-readable shrink can still warn.</li>
+          <li>Short equations prefer one line. <code>_EQ_SHRINK = 0.7</code> lets an equation shrink to 70% of the fitted size before wrap. Below the readable floor the fitter wraps rather than shrinking further.</li>
+          <li><code>measure_pair</code> fits a bilingual primary/secondary pair the same way. Role tracking stays on so floors and overflow warnings stay intact.</li>
+          <li>After the chosen face is returned, <code>_record_landscape_fit</code> warns only when the painted size is still under the floor. <code>_record_layout_overflow</code> warns when text still overflows or lines were dropped. Paint itself is unchanged.</li>
+        </ol>
+        <table>
+          <thead><tr><th>Role</th><th>Landscape floor</th><th>Portrait floor</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code></td><td>64</td><td>52</td></tr>
+            <tr><td><code>title_sub</code></td><td>32</td><td>28</td></tr>
+            <tr><td><code>hook</code></td><td>88</td><td>64</td></tr>
+            <tr><td><code>hook_bilingual</code> / <code>hook_sub</code></td><td>64 / 32</td><td>48 / 28</td></tr>
+            <tr><td><code>claim</code> / <code>body</code></td><td>32 / 32</td><td>36 / 32</td></tr>
+            <tr><td><code>formula</code></td><td>48</td><td>40</td></tr>
+            <tr><td><code>number</code> / <code>unit</code></td><td>96 / 28</td><td>72 / 28</td></tr>
+            <tr><td><code>caption</code> / <code>still_title</code></td><td>28 / 32</td><td>28 / 36</td></tr>
+          </tbody>
+        </table>
+        <h3>Collision and caption-band checks</h3>
+        <ul>
+          <li><code>record_caption_collision</code> scans teaching pixels in the caption chip band. Raising <code>VF_CAPTION_SIZE</code> or <code>VF_CAPTION_LINES</code> lifts that band. Focus layout already keeps content clear. A hit writes a <code>caption:</code> warning with <code>content_bottom</code>, <code>caption_safe_top</code>, <code>size</code>, <code>lines</code>, and <code>style</code>.</li>
+          <li><code>record_painted_collision</code> warns when teaching pixels enter the caption band (<code>reason=caption_bleed</code>). Decoration wash, side bars, and the lesson-title footer are ignored.</li>
+          <li><code>record_table_collision</code> and <code>record_table_paint_collision</code> check table-grid geometry and painted pixels. Reasons include <code>footer_overlap</code>, <code>row_exceeds_panel</code>, <code>panel_exceeds_content</code>, <code>row_exceeds_content</code>, <code>box_overlaps_footer</code>, <code>painted_footer_overlap</code>, <code>painted_exceeds_content</code>, <code>painted_panel_exceeds_content</code>, and <code>painted_caption_bleed</code>.</li>
+          <li><code>render_beat</code> calls <code>record_caption_collision</code> and <code>record_painted_collision</code> after the still is painted. Table renderers also record geometry collisions.</li>
+        </ul>
+        <h3>Warning strings and how to read them</h3>
+        <p><code>validate.FIT_WARNING_PREFIXES</code> are <code>landscape fit:</code>, <code>portrait fit:</code>, <code>landscape overflow:</code>, <code>portrait overflow:</code>, <code>landscape caption:</code>, <code>portrait caption:</code>, <code>landscape collision:</code>, and <code>portrait collision:</code>. Default validation prints these as warnings and still exits 0. <code>--strict-fit</code> or <code>VF_STRICT_FIT=1</code> fails when any of those prefixes remain.</p>
+        <p>A live English fit-check of <code>lessons/STAT/STAT-M01-T02-MEAN.yaml</code> on this tree returned 0 warnings. The overflow lesson used by <code>factory/test_validate.py</code> paints an 80-character title on a <code>definition_card</code> and reports:</p>
+        <pre>landscape overflow: beat=define lang=en role=title size=64 reason=width
+landscape overflow: beat=define lang=en role=title_sub size=32 reason=width
+portrait overflow: beat=define lang=en role=title size=52 reason=width
+portrait overflow: beat=define lang=en role=title_sub size=28 reason=width</pre>
+        <p>The same overflow lesson reports overflow only. The fitter stopped at the readable floor (64 landscape, 52 portrait) and then recorded overflow because the title still exceeded the width. A <code>fit:</code> warning means the painted size itself landed under the floor.</p>
+        <p>The table-grid detector, recorded outside a beat paint, writes strings such as:</p>
+        <pre>landscape collision: beat=? lang=? role=table_grid reason=footer_overlap last_row_bottom=857 footer_top=839
+landscape collision: beat=? lang=? role=table_grid reason=box_overlaps_footer box_bottom=857 footer_top=839
+landscape collision: beat=? lang=? role=table_grid reason=panel_exceeds_content panel_bottom=940 content_bottom=924</pre>
+        <p>A finished <code>render_beat</code> fills <code>beat=</code> and <code>lang=</code> from the active slide context. Caption-band hits use this template:</p>
+        <pre>landscape caption: beat=&lt;id&gt; lang=&lt;lang&gt; role=caption content_bottom=&lt;n&gt; caption_safe_top=&lt;n&gt; size=&lt;n&gt; lines=&lt;n&gt; style=default collides with caption area
+landscape collision: beat=&lt;id&gt; lang=&lt;lang&gt; role=caption reason=caption_bleed caption_safe_top=&lt;n&gt; content_bottom=&lt;n&gt; hit_x=&lt;n&gt; hit_y=&lt;n&gt;</pre>
+        <h3>How to fix a painted warning</h3>
+        <table>
+          <thead><tr><th>Prefix</th><th>What it means</th><th>What to change</th></tr></thead>
+          <tbody>
+            <tr><td><code>fit:</code></td><td>The painted face is under the readable floor for that role.</td><td>Shorten the on-screen string, split the beat, or give the renderer more box. Raising the floor is a layout change and needs a <code>LAYOUT_VERSION</code> bump plus full-corpus fit.</td></tr>
+            <tr><td><code>overflow:</code></td><td>Text still exceeds width, height, or line count after shrinking to the floor.</td><td>Cut characters. Bilingual budgets in <code>text_length_warnings</code> are an earlier signal. For titles, wrap or shorten; do not rely on shrinking under the floor.</td></tr>
+            <tr><td><code>caption:</code></td><td>Teaching pixels sit in the caption chip band.</td><td>Move content up, reduce caption size/lines, or switch that lesson to <code>slide_style: focus</code> and re-run fit-check in both frames.</td></tr>
+            <tr><td><code>collision:</code></td><td>A table box, panel, or painted pixel crossed a reserved band.</td><td>Reduce rows or cell copy, or fix the table geometry. <code>CorpusTableGridCollision</code> scans every corpus <code>table_grid</code> beat.</td></tr>
+          </tbody>
+        </table>
+        <pre>python factory/validate.py lessons/STAT/STAT-M01-T02-MEAN.yaml --fit-check
+python factory/validate.py lessons/STAT/STAT-M01-T02-MEAN.yaml --strict-fit
+python factory/contact_sheet.py lessons/STAT/STAT-M01-T02-MEAN.yaml --render --fit-check</pre>
+        <p>Warm slide reuse can replay <code>.fit-warnings.json</code> when the folder stamp still matches. Contact-sheet <code>--fit-check</code> badges tiles under the readable floor. <code>build.py --fit-check</code> requires <code>--preflight</code>.</p>
+      </section>
 
       <section id="ci">
         <h2>Six CI jobs</h2>
@@ -92,8 +155,17 @@
           </tbody>
         </table>
         <p>That is six jobs: painted-layout, corpus-fit, unittest (counted once as a matrix job in the workflow file, run on Ubuntu and Windows), lint-and-validate, and manim. The unittest matrix produces two check runs.</p>
+        <p>Observed GitHub Actions durations for the 23 Dec 2026 <code>main</code> push of the seven-chapter manual: painted-layout about 2 min 53 s, corpus-fit about 17 min 48 s, unittest Ubuntu about 6 min 12 s, unittest Windows about 7 min 13 s, lint-and-validate about 42 s. The latest successful <code>manim.yml</code> run on <code>main</code> that day took about 7 min 11 s. Later runs vary with corpus size and runner load.</p>
         <p>The Manim workflow is path-filtered. It runs on changes under <code>factory/anim/</code>, <code>factory/scene_registry/</code>, slide/theme/font paths, P1–P3 lessons, <code>requirements-manim.txt</code>, and <code>examples/demo-ten-and-ones.yaml</code>, among the other paths listed in <code>.github/workflows/manim.yml</code>.</p>
-        <h3>Exact painted-layout commands</h3>
+        <h3>painted-layout walkthrough</h3>
+        <ol>
+          <li>Checkout, Python 3.12, <code>pip install -r requirements.txt</code>. <code>PYTHONUTF8=1</code>.</li>
+          <li>Strict painted fit-check on chart fixtures. <code>factory/fixtures/still_image.yaml</code> is a missing-art fixture and already fails default validation, so it is omitted here.</li>
+          <li>Strict painted fit-check on nine cross-series lessons: STAT mean, ACC-01, LAE-M01-IN, LAE-W-T02-BAND, STAT-M01-T14-CORR, P1-EVY-01, P2-EVY-01, P3-NUM-01, GAME-M01-PO.</li>
+          <li><code>python -m unittest factory.test_collision_qa.CorpusTableGridCollision -q</code>. This class walks every lesson YAML, paints every <code>table_grid</code> beat in five language mixes, and asserts <code>beats == 271</code> and zero collisions.</li>
+          <li><code>python -m unittest factory.test_corpus_ci -q</code>. This module covers LAE-W What-is fit, series samples, portrait-ready families, cover/PDF banners, and caption/SRT parity. <code>FullCorpusPaintedFit</code> is skipped here because <code>VF_FULL_CORPUS_FIT</code> is unset.</li>
+          <li>Captioned contact sheet on <code>factory/fixtures/freq_bars.yaml</code> with <code>--render --captions --no-stage-cards</code>, then a Python assert that the manifest has captions, tiles, and a sheet larger than 400×200.</li>
+        </ol>
         <pre>python factory/validate.py --quiet --fit-check --strict-fit \
   factory/fixtures/balance_line.yaml \
   factory/fixtures/box_line.yaml \
@@ -117,12 +189,20 @@ python factory/validate.py --quiet --fit-check --strict-fit \
 
 python -m unittest factory.test_collision_qa.CorpusTableGridCollision -q
 python -m unittest factory.test_corpus_ci -q</pre>
-        <p><code>factory/fixtures/still_image.yaml</code> is a missing-art fixture and already fails default validation. Painted QA covers the remaining chart fixtures.</p>
+        <h3>corpus-fit walkthrough</h3>
+        <p>The job sets <code>VF_FULL_CORPUS_FIT=1</code> and runs only <code>FullCorpusPaintedFit</code>. Two methods still named <code>test_landscape_636_lessons_match_clean_fit_baseline</code> and <code>test_synthetic_portrait_636_lessons_match_clean_fit_baseline</code> assert <code>CORPUS_LESSON_COUNT = 642</code>. Both <code>LANDSCAPE_FIT_ALLOWLIST</code> and <code>PORTRAIT_FIT_ALLOWLIST</code> are empty, and both tests require zero painted-fit failures.</p>
+        <h3>unittest, lint, and Manim</h3>
+        <ul>
+          <li>Unittest installs <code>requirements.txt</code> and runs <code>python -m unittest discover -s factory</code> on Ubuntu and Windows with <code>fail-fast: false</code>.</li>
+          <li>lint-and-validate installs <code>ruff==0.17.8</code> and <code>mypy==2.5.0</code>, then <code>ruff check factory/</code>, <code>mypy</code>, quiet fixture validation, and quiet lesson validation. Directory walks skip <code>youtube_titles.yaml</code>.</li>
+          <li>Manim installs <code>pkg-config libcairo2-dev libpango1.0-dev python3-dev ffmpeg fonts-noto-cjk</code>, then both requirements files, then <code>test_anim*.py</code>.</li>
+        </ul>
         <h3>Windows vs Ubuntu</h3>
         <ul>
-          <li><code>paths.default_worker_jobs()</code> returns <code>1</code> on Windows and <code>3</code> elsewhere.</li>
-          <li>Clip, pad, and cell pools stay serial on Windows unless the matching <code>VF_*_JOBS</code> override is set.</li>
-          <li><code>paths.replace_file</code> retries WinError 32 when Dropbox, Defender, or a preview lock holds a file.</li>
+          <li><code>paths.default_worker_jobs()</code> returns <code>1</code> on Windows (<code>os.name == "nt"</code>) and <code>3</code> elsewhere.</li>
+          <li>Clip, pad, preview, slide, and cell pools stay serial on Windows unless the matching <code>VF_*_JOBS</code> override is set. Caps: clip/pad 4, cell 4, lesson 2.</li>
+          <li><code>paths.replace_file</code> retries up to 8 times when Dropbox, Defender, or a preview lock holds a file (WinError 32).</li>
+          <li>Handle-hygiene tests close Pillow images after paint, fit, cover, caption-card, diagnose probe, still-image, and caption-stamp paths. They also assert the Windows one-worker default and the POSIX three-worker default.</li>
           <li>Unittest CI runs on both <code>ubuntu-latest</code> and <code>windows-latest</code>.</li>
         </ul>
       </section>
@@ -133,13 +213,13 @@ python -m unittest factory.test_corpus_ci -q</pre>
           <thead><tr><th>Gate</th><th>Where</th><th>What it proves</th></tr></thead>
           <tbody>
             <tr><td><code>validate.py --fit-check</code></td><td>CI painted-layout; local preflight</td><td>In-memory paint reports landscape/portrait fit, overflow, caption, and collision warnings.</td></tr>
-            <tr><td>Painted collision QA</td><td><code>test_collision_qa.CorpusTableGridCollision</code></td><td>Table-grid collisions on the corpus sample used by CI.</td></tr>
-            <tr><td>Full-corpus 16:9 + synthetic 9:16</td><td><code>FullCorpusPaintedFit</code></td><td>642 lessons. <code>LANDSCAPE_FIT_ALLOWLIST</code> and <code>PORTRAIT_FIT_ALLOWLIST</code> are empty. Method names still say <code>636</code>; the assertion uses <code>CORPUS_LESSON_COUNT = 642</code>.</td></tr>
-            <tr><td>Cover title fit</td><td><code>test_cover_fit.py</code></td><td>642 lessons × 3 slide languages × 2 aspects. Overflow list must be empty.</td></tr>
+            <tr><td>Painted collision QA</td><td><code>test_collision_qa.CorpusTableGridCollision</code></td><td>Every corpus <code>table_grid</code> beat: 271 beats × 5 language mixes, zero collisions.</td></tr>
+            <tr><td>Full-corpus 16:9 + synthetic 9:16</td><td><code>FullCorpusPaintedFit</code> in the corpus-fit job</td><td>642 lessons. <code>LANDSCAPE_FIT_ALLOWLIST</code> and <code>PORTRAIT_FIT_ALLOWLIST</code> are empty. Method names still say <code>636</code>; the assertion uses <code>CORPUS_LESSON_COUNT = 642</code>.</td></tr>
+            <tr><td>Cover title fit</td><td><code>test_cover_fit.py</code></td><td>642 lessons × 3 slide languages × 2 aspects. Overflow list must be empty. Assertion: <code>checked == 642 * 3 * 2</code>.</td></tr>
             <tr><td>Lossless xlsx roundtrip</td><td><code>test_xlsx_roundtrip.py</code></td><td><code>zh_zh_hk</code> extras survive; trailing spaces survive; blank cells still clear a field.</td></tr>
             <tr><td>Offline anim QA</td><td><code>test_anim_corpus_qa.py</code></td><td>Every registered scene is probed; all animated lessons pass 16:9 and 9:16 caption-safe layout QA; CLI <code>--all</code> works without Manim.</td></tr>
             <tr><td><code>ruff</code> + <code>mypy</code></td><td>lint-and-validate</td><td>Ruff on <code>factory/</code>. mypy lists all 85 production factory modules. Test files stay outside that list.</td></tr>
-            <tr><td>Caption / SRT parity</td><td><code>test_corpus_ci</code> and <code>test_caption_parity.py</code></td><td>Burn-in cards and SRT cues share wrap.</td></tr>
+            <tr><td>Caption / SRT parity</td><td><code>test_corpus_ci.CaptionBurnSrtParity</code> and <code>test_caption_parity.py</code></td><td>Burn-in cards and SRT cues share wrap.</td></tr>
           </tbody>
         </table>
       </section>
@@ -172,16 +252,52 @@ python -m unittest factory.test_corpus_ci -q</pre>
 
       <section id="decide">
         <h2>What if I want to change X?</h2>
+        <p>Each row names the files a change actually touches, the compatibility impact on cached stills and existing YAML, and the maintenance cost after the change lands.</p>
         <table>
-          <thead><tr><th>Change</th><th>Where</th><th>Effort / impact</th></tr></thead>
+          <thead><tr><th>Change</th><th>Files touched</th><th>Compatibility</th><th>Maintenance cost</th></tr></thead>
           <tbody>
-            <tr><td>New colour theme</td><td>Copy a <code>themes/*.yaml</code>, change hex tokens, <code>blobs</code>/<code>corner</code>. Preview with <code>--slides-only --theme</code>.</td><td>Low. Layout stays. Slide stamps change when colours differ from cuhk-navy defaults.</td></tr>
-            <tr><td>Typography tweak</td><td><code>typography: 2</code> or <code>VF_TYPOGRAPHY=2</code>. Optional <code>title_font</code> / <code>body_font</code>.</td><td>Low to medium. Cache key includes typography, so stills re-render. Floors still apply.</td></tr>
-            <tr><td>Enable <code>slide_style: focus</code></td><td>Set the lesson field to <code>focus</code>. No current lesson does this.</td><td>Medium. Compact headings, no footer/corner, caption-safe teaching area. Re-run fit-check on that lesson in both frames.</td></tr>
-            <tr><td>Add a new visual layout</td><td><code>validate.ALLOWED_VISUALS</code>, <code>REQUIRED_STEMS</code> or a problem function, a renderer in <code>slides/</code>, SCHEMA, and corpus tests.</td><td>High. Needs landscape and portrait paint, bilingual budgets, and a CI sample.</td></tr>
-            <tr><td>Add a new chrome template</td><td><code>slides.canvas</code> / <code>renderers_special</code>, not a theme file.</td><td>High. Theme files only toggle colour and decoration.</td></tr>
-            <tr><td>Add a new Manim scene</td><td>Subclass <code>SceneKind</code> in <code>scene_registry/</code>, register it, draw it in <code>anim/</code>, add YAML to <code>ANIMATED_SCENES.md</code>, keep <code>SCENE_NAMES</code> in lockstep.</td><td>High. Needs parameter checks, cache key, 16:9 and 9:16 layout QA, and the path-filtered Manim workflow.</td></tr>
-            <tr><td>Visual redesign</td><td>Bump <code>LAYOUT_VERSION</code>, update floors if type sizes change, re-run full-corpus fit and cover fit.</td><td>Highest. Every cached still invalidates. Human review of contact sheets is still required.</td></tr>
+            <tr>
+              <td>Palette tweak</td>
+              <td>Copy or edit <code>themes/&lt;id&gt;.yaml</code> hex tokens, <code>blobs</code>, <code>corner</code>. Preview with <code>build.py --slides-only --theme</code>. Rendered theme stills are in <a href="visuals.html#themes">the visuals chapter</a>.</td>
+              <td>Low. Layout stays. Slide stamps join <code>pixels</code> only when colours or decorations differ from resolved cuhk-navy defaults, so those stills re-render. Existing YAML stays valid.</td>
+              <td>Low. Keep the theme file and re-check contact sheets. No renderer change.</td>
+            </tr>
+            <tr>
+              <td><code>typography: 2</code></td>
+              <td><code>themes/cuhk-navy-type2.yaml</code> or <code>VF_TYPOGRAPHY=2</code>. Optional <code>title_font</code> / <code>body_font</code>. Stamp path: <code>layout_flags</code> in <code>slides/stamps.py</code>.</td>
+              <td>Low to medium. Cache key includes typography, so stills re-render. Floors still apply. Existing lessons keep their YAML.</td>
+              <td>Low. Re-run fit-check on a bilingual sample. Type2 body is regular weight; confirm that on a contact sheet.</td>
+            </tr>
+            <tr>
+              <td>Enable <code>slide_style: focus</code></td>
+              <td>Set the lesson field to <code>focus</code>. Chrome lives in <code>slides.canvas</code> / <code>renderers_special</code>. Stamp joins <code>slide_style</code> only when the lesson sets it. No current lesson does this.</td>
+              <td>Medium. Compact headings, no footer/corner, caption-safe teaching area. Default-chrome caches stay valid for other lessons.</td>
+              <td>Medium. Re-run fit-check on that lesson in 16:9 and 9:16. Compare default vs focus stills in the visuals chapter.</td>
+            </tr>
+            <tr>
+              <td>Add a new visual layout</td>
+              <td><code>validate.ALLOWED_VISUALS</code>, <code>REQUIRED_STEMS</code> or a problem function, a renderer in <code>slides/renderers_*.py</code> and <code>RENDERERS</code>, SCHEMA, xlsx visual list, and corpus tests. Portrait charts also need <code>renderers_charts_portrait.py</code> when the landscape geometry does not fit 9:16.</td>
+              <td>High. Unknown visual names fail validation. Existing lessons stay valid until they opt in. New stills need landscape and portrait paint plus bilingual budgets.</td>
+              <td>High. Add a CI sample, type-floor coverage, and a contact-sheet review. Unused schema visuals already show how a renderer can exist before any lesson uses it.</td>
+            </tr>
+            <tr>
+              <td>Add a new chrome style</td>
+              <td><code>slides.canvas</code> / <code>renderers_special</code>, stamp payload if the style changes pixels, and fit-check caption-safe geometry. Theme files only toggle colour and decoration.</td>
+              <td>High. A new lesson field or style token must stay optional so current YAML keeps the default chrome.</td>
+              <td>High. Both frames, bilingual paints, caption-band collision, and human review of contact sheets.</td>
+            </tr>
+            <tr>
+              <td>Add a new Manim scene</td>
+              <td>Subclass <code>SceneKind</code> in <code>scene_registry/</code>, register it, draw it in <code>anim/</code>, add YAML notes to <code>ANIMATED_SCENES.md</code>, keep <code>SCENE_NAMES</code> in lockstep. Cache keys include <code>drawing_digest()</code>.</td>
+              <td>High. Unknown scene names fail <code>scene_problems</code>. Existing animated lessons stay valid.</td>
+              <td>High. Parameter checks, 16:9 and 9:16 layout QA, and the path-filtered Manim workflow.</td>
+            </tr>
+            <tr>
+              <td>Visual redesign</td>
+              <td>Bump <code>LAYOUT_VERSION</code> in <code>slides/stamps.py</code>, update floors in <code>slides/spec.py</code> if type sizes change, then re-run full-corpus fit and cover fit.</td>
+              <td>Highest. Every stamped still invalidates. Preview PDFs, contact sheets, and caption previews rebuild with the new layout version. TTS MP3s stay cached unless speech text also changed.</td>
+              <td>Highest. Empty allowlists mean any leftover warning fails corpus-fit. Human review of contact sheets is still required.</td>
+            </tr>
           </tbody>
         </table>
       </section>

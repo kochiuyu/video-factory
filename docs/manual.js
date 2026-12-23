@@ -183,4 +183,35 @@
       closeLightbox();
     }
   });
+
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const showcaseVideos = [...document.querySelectorAll(".motion-card video")];
+  showcaseVideos.forEach((video) => {
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    if (reduceMotion) {
+      video.removeAttribute("autoplay");
+      video.pause();
+    }
+  });
+  if (!reduceMotion && showcaseVideos.length) {
+    const tryPlay = (video) => {
+      const play = video.play();
+      if (play && typeof play.catch === "function") play.catch(() => {});
+    };
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const video = entry.target;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.35) tryPlay(video);
+          else video.pause();
+        });
+      }, { threshold: [0, 0.35, 0.7] });
+      showcaseVideos.forEach((video) => io.observe(video));
+    } else {
+      showcaseVideos.forEach(tryPlay);
+    }
+  }
 })();

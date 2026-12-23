@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Animated scenes · Video Factory</title>
-  <meta name="description" content="All 36 registered Manim scenes, cache digests, process pool, and layout QA.">
+  <meta name="description" content="All 36 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
   <link rel="stylesheet" href="manual.css">
   <link rel="icon" href="favicon.ico">
 </head>
@@ -40,6 +40,7 @@
       <h2>On this page</h2>
       <a href="#overview">Overview</a>
       <a href="#integration">Integration</a>
+      <a href="#showcase">Motion Showcase</a>
       <a href="#catalog">36 scenes</a>
       <a href="#cache">Cache and QA</a>
     </nav>
@@ -49,7 +50,7 @@
       <div class="hero" id="overview">
         <p class="kicker">Chapter 5 · Manim</p>
         <h1>Animated scenes and the scene registry</h1>
-        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 36 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim.</p>
+        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 36 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim. Each catalog card shows a settled keyframe from a live Manim render. Click a still to open it full size.</p>
       </div>
 
       <section id="integration">
@@ -65,8 +66,80 @@
 python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
       </section>
 
+      <section id="showcase">
+        <h2>Motion Showcase</h2>
+        <p>Eight short muted clips from the live Manim pipeline, spanning counting, number bonds, column arithmetic, equations, shapes, clocks, pictograms, and money. Each clip uses the matching WebP still as its poster. Playback stays muted and loops; motion starts when the clip is on screen unless the browser asks for reduced motion.</p>
+        <div class="motion-grid">
+          <article class="motion-card">
+            <video muted loop playsinline controls preload="metadata" poster="assets/manim/ten_and_ones.webp" width="854" height="480">
+              <source src="assets/manim/clips/ten_and_ones.mp4" type="video/mp4">
+            </video>
+            <h3><a href="#scene-ten_and_ones"><code>ten_and_ones</code></a></h3>
+            <p class="family">Count</p>
+            <p>Counters fill a ten-frame, leftover ones sit beside it, and the sentence writes 13 = 10 + 3.</p>
+          </article>
+          <article class="motion-card">
+            <video muted loop playsinline controls preload="metadata" poster="assets/manim/part_whole.webp" width="854" height="480">
+              <source src="assets/manim/clips/part_whole.mp4" type="video/mp4">
+            </video>
+            <h3><a href="#scene-part_whole"><code>part_whole</code></a></h3>
+            <p class="family">Count</p>
+            <p>Two parts sit under a bond; covering one part leaves the subtraction 12 − 8 = 4.</p>
+          </article>
+          <article class="motion-card">
+            <video muted loop playsinline controls preload="metadata" poster="assets/manim/column_calc.webp" width="854" height="480">
+              <source src="assets/manim/clips/column_calc.mp4" type="video/mp4">
+            </video>
+            <h3><a href="#scene-column_calc"><code>column_calc</code></a></h3>
+            <p class="family">Place / column</p>
+            <p>Column addition writes from the ones, then a carry slides into the tens.</p>
+          </article>
+          <article class="motion-card">
+            <video muted loop playsinline controls preload="metadata" poster="assets/manim/mixed_calc.webp" width="854" height="480">
+              <source src="assets/manim/clips/mixed_calc.mp4" type="video/mp4">
+            </video>
+            <h3><a href="#scene-mixed_calc"><code>mixed_calc</code></a></h3>
+            <p class="family">Place / column</p>
+            <p>The same three numbers settle as 18 + 6 × 3 beside (18 + 6) × 3.</p>
+          </article>
+          <article class="motion-card">
+            <video muted loop playsinline controls preload="metadata" poster="assets/manim/shape_join.webp" width="854" height="480">
+              <source src="assets/manim/clips/shape_join.mp4" type="video/mp4">
+            </video>
+            <h3><a href="#scene-shape_join"><code>shape_join</code></a></h3>
+            <p class="family">Shapes</p>
+            <p>Two pieces slide together and the last line traces only the outside.</p>
+          </article>
+          <article class="motion-card">
+            <video muted loop playsinline controls preload="metadata" poster="assets/manim/day_time.webp" width="854" height="480">
+              <source src="assets/manim/clips/day_time.mp4" type="video/mp4">
+            </video>
+            <h3><a href="#scene-day_time"><code>day_time</code></a></h3>
+            <p class="family">Measure / time</p>
+            <p>The minute hand moves to half past seven on a labelled clock face.</p>
+          </article>
+          <article class="motion-card">
+            <video muted loop playsinline controls preload="metadata" poster="assets/manim/pictogram.webp" width="854" height="480">
+              <source src="assets/manim/clips/pictogram.mp4" type="video/mp4">
+            </video>
+            <h3><a href="#scene-pictogram"><code>pictogram</code></a></h3>
+            <p class="family">Notes / charts</p>
+            <p>Equal circles fill the pencil, book, and ball rows beside the key.</p>
+          </article>
+          <article class="motion-card">
+            <video muted loop playsinline controls preload="metadata" poster="assets/manim/money_change.webp" width="854" height="480">
+              <source src="assets/manim/clips/money_change.mp4" type="video/mp4">
+            </video>
+            <h3><a href="#scene-money_change"><code>money_change</code></a></h3>
+            <p class="family">Groups / money</p>
+            <p>Payment and price rename one dollar as 100 cents, then the change appears.</p>
+          </article>
+        </div>
+      </section>
+
       <section id="catalog">
         <h2>All 36 registered scenes</h2>
+        <p>Search this chapter or filter by category. Each card shows a settled keyframe from a live Manim render of a real lesson or demo beat, then the registry notes and YAML. Click a still to open it full size.</p>
         <div class="filters" id="scene-filters">
           <button class="chip active" type="button" data-cat="all">All</button>
           <button class="chip" type="button" data-cat="count">Count</button>
@@ -84,6 +157,12 @@ python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
           <article class="scene" id="scene-one_ten" data-cat="count">
             <h3><code>one_ten</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/one_ten.webp" data-caption="Manim render · examples/demo-ten-and-ones.yaml beat define">
+                <img src="assets/manim/one_ten.webp" alt="Rendered Manim scene one_ten from examples/demo-ten-and-ones.yaml beat define" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · examples/demo-ten-and-ones.yaml beat define</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> count 10–20. Four spoken lines. Ten counters gather into one frame labelled one ten; leftover ones sit beside it.</p>
             <p><strong>16:9 / 9:16.</strong> One frame. Leftover ones sit beside it.</p>
             <details class="snippet">
@@ -112,6 +191,12 @@ s4_zh_hk: 三個。</pre>
           <article class="scene" id="scene-ten_and_ones" data-cat="count">
             <h3><code>ten_and_ones</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/ten_and_ones.webp" data-caption="Manim render · examples/demo-ten-and-ones.yaml beat thirteen">
+                <img src="assets/manim/ten_and_ones.webp" alt="Rendered Manim scene ten_and_ones from examples/demo-ten-and-ones.yaml beat thirteen" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · examples/demo-ten-and-ones.yaml beat thirteen</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> count 10–20. Three spoken lines. 13 = 10 + 3. count 20 fills two frames.</p>
             <p><strong>16:9 / 9:16.</strong> Two frames stack in 9:16; side by side in 16:9. One frame is unchanged.</p>
             <details class="snippet">
@@ -138,6 +223,12 @@ s3_zh_hk: 十加三就係十三。</pre>
           <article class="scene" id="scene-make_ten" data-cat="count">
             <h3><code>make_ten</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code> · unused in current lesson YAML; present in examples/demo-ten-and-ones.yaml</p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/make_ten.webp" data-caption="Manim render · examples/demo-ten-and-ones.yaml beat make-ten">
+                <img src="assets/manim/make_ten.webp" alt="Rendered Manim scene make_ten from examples/demo-ten-and-ones.yaml beat make-ten" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · examples/demo-ten-and-ones.yaml beat make-ten</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> a 1–9 and b large enough to fill empty cells, a+b within 20. Registered and unused by current lesson YAML; demo file examples/demo-ten-and-ones.yaml uses it.</p>
             <p><strong>16:9 / 9:16.</strong> Same make-ten motion on the portrait frame.</p>
             <details class="snippet">
@@ -164,6 +255,12 @@ s3_zh_hk: 七個。十加七就係十七。</pre>
           <article class="scene" id="scene-count_objects" data-cat="count">
             <h3><code>count_objects</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/count_objects.webp" data-caption="Manim render · lessons/P1/P1-NUM-01.yaml beat count">
+                <img src="assets/manim/count_objects.webp" alt="Rendered Manim scene count_objects from lessons/P1/P1-NUM-01.yaml beat count" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-01.yaml beat count</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> mode count|rearrange|zero. count 1–20, or 0 for zero. Three spoken lines.</p>
             <p><strong>16:9 / 9:16.</strong> Counters stay inside the safe margin.</p>
             <details class="snippet">
@@ -190,6 +287,12 @@ s3_zh_hk: 五個。最後講嘅呢個數，就係有幾多個。</pre>
           <article class="scene" id="scene-number_track" data-cat="count">
             <h3><code>number_track</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/number_track.webp" data-caption="Manim render · lessons/P1/P1-NUM-03.yaml beat across-ten">
+                <img src="assets/manim/number_track.webp" alt="Rendered Manim scene number_track from lessons/P1/P1-NUM-03.yaml beat across-ten" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-03.yaml beat across-ten</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> low, high, start, end. 0 <= low < high <= 30, track at most 20 steps. Three spoken lines.</p>
             <p><strong>16:9 / 9:16.</strong> 16:9 is one row. 9:16 wraps onto the next row only when a cell would be too small. A 0–20 track is six cells wide.</p>
             <details class="snippet">
@@ -218,6 +321,12 @@ s3_zh_hk: 八加三係十一。合埋係十一。</pre>
           <article class="scene" id="scene-ordinal_row" data-cat="count">
             <h3><code>ordinal_row</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/ordinal_row.webp" data-caption="Manim render · lessons/P1/P1-NUM-04.yaml beat from-left">
+                <img src="assets/manim/ordinal_row.webp" alt="Rendered Manim scene ordinal_row from lessons/P1/P1-NUM-04.yaml beat from-left" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-04.yaml beat from-left</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> n 1–20, mark 1-based from the left, direction left|right, mode ordinal|total. Optional one_row.</p>
             <p><strong>16:9 / 9:16.</strong> 9:16 uses the safe width; a long ordinal row snakes unless one_row: true.</p>
             <details class="snippet">
@@ -247,6 +356,12 @@ s3_zh_hk: 八係有幾多個。</pre>
           <article class="scene" id="scene-pair_counters" data-cat="count">
             <h3><code>pair_counters</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/pair_counters.webp" data-caption="Manim render · lessons/P1/P1-NUM-05.yaml beat eight">
+                <img src="assets/manim/pair_counters.webp" alt="Rendered Manim scene pair_counters from lessons/P1/P1-NUM-05.yaml beat eight" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-05.yaml beat eight</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> n 0–20. n//2 pairs slide together; leftover n%2 is ringed. Three spoken lines.</p>
             <p><strong>16:9 / 9:16.</strong> 9:16 long set uses three pairs across.</p>
             <details class="snippet">
@@ -272,6 +387,12 @@ s3_zh_hk: 51024係雙數。</pre>
           <article class="scene" id="scene-part_whole" data-cat="count">
             <h3><code>part_whole</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/part_whole.webp" data-caption="Manim render · lessons/P1/P1-NUM-06.yaml beat cover">
+                <img src="assets/manim/part_whole.webp" alt="Rendered Manim scene part_whole from lessons/P1/P1-NUM-06.yaml beat cover" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-06.yaml beat cover</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> a and b each 0–9, not both 0, sum 1–18. Optional also, cover, leave, whole. Three spoken lines.</p>
             <p><strong>16:9 / 9:16.</strong> A part of five or fewer stays one row. A longer part may wrap in 9:16.</p>
             <details class="snippet">
@@ -299,6 +420,12 @@ s3_zh_hk: 攞走三個，剩返五個。</pre>
           <article class="scene" id="scene-number_blocks" data-cat="place">
             <h3><code>number_blocks</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/number_blocks.webp" data-caption="Manim render · lessons/P1/P1-NUM-13.yaml beat twentyfour">
+                <img src="assets/manim/number_blocks.webp" alt="Rendered Manim scene number_blocks from lessons/P1/P1-NUM-13.yaml beat twentyfour" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-13.yaml beat twentyfour</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> mode tens|compare|order|hop|groups|numeral. Counts up to 99999 with place models. Three spoken lines.</p>
             <p><strong>16:9 / 9:16.</strong> Five-digit places: one row in 16:9, three above two in 9:16. Four values in order sit in two rows in 9:16.</p>
             <details class="snippet">
@@ -327,6 +454,12 @@ s3_zh_hk: 所以46152 &lt; 46812。較低嘅數位唔能夠改變呢個結果。
           <article class="scene" id="scene-estimate_group" data-cat="place">
             <h3><code>estimate_group</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/estimate_group.webp" data-caption="Manim render · lessons/P1/P1-NUM-18.yaml beat close">
+                <img src="assets/manim/estimate_group.webp" alt="Rendered Manim scene estimate_group from lessons/P1/P1-NUM-18.yaml beat close" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-18.yaml beat close</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> count 11–29 not a multiple of 10, part pile|ten|guess|count|close, one spoken line each. Optional reference 50|100 and times 2–6.</p>
             <p><strong>16:9 / 9:16.</strong> 9:16 three trays of 100 stack.</p>
             <details class="snippet">
@@ -347,6 +480,12 @@ s1_zh_hk: 睇下呢一堆。大約有幾多個呀？</pre>
           <article class="scene" id="scene-row_match" data-cat="place">
             <h3><code>row_match</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/row_match.webp" data-caption="Manim render · lessons/P1/P1-NUM-21.yaml beat fewer">
+                <img src="assets/manim/row_match.webp" alt="Rendered Manim scene row_match from lessons/P1/P1-NUM-21.yaml beat fewer" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-21.yaml beat fewer</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> a and b 0–12, part rows|match|gap|hold|equal. One spoken line each.</p>
             <p><strong>16:9 / 9:16.</strong> Counters and number stay at the 48/56 px label floor.</p>
             <details class="snippet">
@@ -368,6 +507,12 @@ s1_zh_hk: 呢一行有八個。呢一行有五個。</pre>
           <article class="scene" id="scene-place_sum" data-cat="place">
             <h3><code>place_sum</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/place_sum.webp" data-caption="Manim render · lessons/P1/P1-NUM-22.yaml beat plain">
+                <img src="assets/manim/place_sum.webp" alt="Rendered Manim scene place_sum from lessons/P1/P1-NUM-22.yaml beat plain" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-22.yaml beat plain</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> op add|sub, a and b 0–99, optional c for addition. Three spoken lines.</p>
             <p><strong>16:9 / 9:16.</strong> Ones under ones. Labels at the 48/56 px floor.</p>
             <details class="snippet">
@@ -396,6 +541,12 @@ s3_zh_hk: 十六加三，係十九。</pre>
           <article class="scene" id="scene-column_calc" data-cat="place">
             <h3><code>column_calc</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/column_calc.webp" data-caption="Manim render · lessons/P3/P3-NUM-22.yaml beat altogether-forty-one">
+                <img src="assets/manim/column_calc.webp" alt="Rendered Manim scene column_calc from lessons/P3/P3-NUM-22.yaml beat altogether-forty-one" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P3/P3-NUM-22.yaml beat altogether-forty-one</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> op add|sub|pair|chain. Numbers 0–999 unless wide: true (0–9999). Optional pace, heads, hold, lead.</p>
             <p><strong>16:9 / 9:16.</strong> Digits and headers at the 48/56 px floor. Carry at least 36/42 px.</p>
             <details class="snippet">
@@ -430,6 +581,12 @@ s5_zh_hk: 千位。1加2係3。1256加2341係3597。</pre>
           <article class="scene" id="scene-column_mul" data-cat="place">
             <h3><code>column_mul</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/column_mul.webp" data-caption="Manim render · lessons/P3/P3-NUM-10.yaml beat five-cards">
+                <img src="assets/manim/column_mul.webp" alt="Rendered Manim scene column_mul from lessons/P3/P3-NUM-10.yaml beat five-cards" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P3/P3-NUM-10.yaml beat five-cards</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> a 10–999, b 1–9, mode split|column|swap|ones.</p>
             <p><strong>16:9 / 9:16.</strong> Headers O T H Th. Digits at the 48/56 px floor.</p>
             <details class="snippet">
@@ -458,6 +615,12 @@ s3_zh_hk: 4乘2個十，再加3個十，係11個十。寫1個十同1個百。積
           <article class="scene" id="scene-column_div" data-cat="place">
             <h3><code>column_div</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/column_div.webp" data-caption="Manim render · lessons/P3/P3-NUM-12.yaml beat column-sixty-eight">
+                <img src="assets/manim/column_div.webp" alt="Rendered Manim scene column_div from lessons/P3/P3-NUM-12.yaml beat column-sixty-eight" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P3/P3-NUM-12.yaml beat column-sixty-eight</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> a 10–999, b 1–9, mode share|column|check|unfinished.</p>
             <p><strong>16:9 / 9:16.</strong> Headers O T H. Digits at the 48/56 px floor.</p>
             <details class="snippet">
@@ -485,6 +648,12 @@ s3_zh_hk: 8個一平分俾2組，每組4個一。每組34。餘數係0。</pre>
           <article class="scene" id="scene-mixed_calc" data-cat="place">
             <h3><code>mixed_calc</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_mixed.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/mixed_calc.webp" data-caption="Manim render · lessons/P3/P3-NUM-19.yaml beat compare-brackets">
+                <img src="assets/manim/mixed_calc.webp" alt="Rendered Manim scene mixed_calc from lessons/P3/P3-NUM-19.yaml beat compare-brackets" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P3/P3-NUM-19.yaml beat compare-brackets</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> mode brackets|twins|compare|priority|products. Numbers 0–999, results within 9999.</p>
             <p><strong>16:9 / 9:16.</strong> compare stacks the two readings in 9:16.</p>
             <details class="snippet">
@@ -516,6 +685,12 @@ s3_zh_hk: 再計3乘6，得到18。一共18粒。</pre>
           <article class="scene" id="scene-equal_groups" data-cat="groups">
             <h3><code>equal_groups</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_share.py</code> · drawing <code>factory/anim/scenes_groups.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/equal_groups.webp" data-caption="Manim render · lessons/P2/P2-NUM-12.yaml beat three-fours">
+                <img src="assets/manim/equal_groups.webp" alt="Rendered Manim scene equal_groups from lessons/P2/P2-NUM-12.yaml beat three-fours" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P2/P2-NUM-12.yaml beat three-fours</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> mode groups|unequal|rearrange|sentence|array|facts|split|zero|table plus mode-specific counts.</p>
             <p><strong>16:9 / 9:16.</strong> 9:16 long tray row uses two columns; a tall array scales to the frame.</p>
             <details class="snippet">
@@ -546,6 +721,12 @@ s3_zh_hk: 每盤四粒圓形、兩粒方形。4加2係6。</pre>
           <article class="scene" id="scene-share_groups" data-cat="groups">
             <h3><code>share_groups</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_share.py</code> · drawing <code>factory/anim/scenes_groups.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/share_groups.webp" data-caption="Manim render · lessons/P2/P2-NUM-35.yaml beat fourteen">
+                <img src="assets/manim/share_groups.webp" alt="Rendered Manim scene share_groups from lessons/P2/P2-NUM-35.yaml beat fourteen" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P2/P2-NUM-35.yaml beat fourteen</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> mode share|group, part fair|left. n 1–24, d 2–6 unless read is set (n 0–24, d 1–8).</p>
             <p><strong>16:9 / 9:16.</strong> read: pair keeps each question with its own picture and a divider in 9:16.</p>
             <details class="snippet">
@@ -574,6 +755,12 @@ s3_zh_hk: 先寫低第一步嘅商4，再做下一步。</pre>
           <article class="scene" id="scene-money_change" data-cat="groups">
             <h3><code>money_change</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_share.py</code> · drawing <code>factory/anim/scenes_groups.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/money_change.webp" data-caption="Manim render · lessons/P2/P2-NUM-33.yaml beat ruler">
+                <img src="assets/manim/money_change.webp" alt="Rendered Manim scene money_change from lessons/P2/P2-NUM-33.yaml beat ruler" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P2/P2-NUM-33.yaml beat ruler</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> part change|count|spend. Amounts [dollars, cents]. Three spoken lines.</p>
             <p><strong>16:9 / 9:16.</strong> English amount lines keep a word space. Labels at the 48/56 px floor.</p>
             <details class="snippet">
@@ -611,6 +798,12 @@ s3_zh_hk: 減去3元80分。找贖係6元20分。</pre>
           <article class="scene" id="scene-shape_line" data-cat="shapes">
             <h3><code>shape_line</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/shape_line.webp" data-caption="Manim render · lessons/P1/P1-SHP-01.yaml beat lines">
+                <img src="assets/manim/shape_line.webp" alt="Rendered Manim scene shape_line from lessons/P1/P1-SHP-01.yaml beat lines" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-SHP-01.yaml beat lines</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> part marks|lines|routes|links. marks counts n places 1–4. links uses straight 0|1|2, turn, story.</p>
             <p><strong>16:9 / 9:16.</strong> Labels at the 48/56 px floor.</p>
             <details class="snippet">
@@ -640,6 +833,12 @@ s3_zh_hk: 三個位置。</pre>
           <article class="scene" id="scene-flat_shape" data-cat="shapes">
             <h3><code>flat_shape</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/flat_shape.webp" data-caption="Manim render · lessons/P1/P1-SHP-02.yaml beat four">
+                <img src="assets/manim/flat_shape.webp" alt="Rendered Manim scene flat_shape from lessons/P1/P1-SHP-02.yaml beat four" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-SHP-02.yaml beat four</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> part one|row|turn and later outline|sides|check|model|build. kind triangle|quad|pentagon|hexagon|circle.</p>
             <p><strong>16:9 / 9:16.</strong> Turn keeps corner letters upright.</p>
             <details class="snippet">
@@ -669,6 +868,12 @@ s3_zh_hk: 三條直邊。</pre>
           <article class="scene" id="scene-shape_join" data-cat="shapes">
             <h3><code>shape_join</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/shape_join.webp" data-caption="Manim render · lessons/P1/P1-SHP-03.yaml beat five">
+                <img src="assets/manim/shape_join.webp" alt="Rendered Manim scene shape_join from lessons/P1/P1-SHP-03.yaml beat five" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-SHP-03.yaml beat five</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> result quad|triangle|pentagon|hexagon. Three spoken lines. Last line counts the outside only.</p>
             <p><strong>16:9 / 9:16.</strong> Labels at the 48/56 px floor.</p>
             <details class="snippet">
@@ -697,6 +902,12 @@ s3_zh_hk: 外邊有四條邊。</pre>
           <article class="scene" id="scene-solid_shape" data-cat="shapes">
             <h3><code>solid_shape</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/solid_shape.webp" data-caption="Manim render · lessons/P1/P1-SHP-04.yaml beat ball">
+                <img src="assets/manim/solid_shape.webp" alt="Rendered Manim scene solid_shape from lessons/P1/P1-SHP-04.yaml beat ball" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-SHP-04.yaml beat ball</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> items one or two of prism|cylinder|pyramid|cone|sphere. part pair|turn|stack. Optional turns.</p>
             <p><strong>16:9 / 9:16.</strong> Labels at the 48/56 px floor.</p>
             <details class="snippet">
@@ -731,6 +942,12 @@ s3_zh_hk: 要睇成個立體。唔好只睇一小塊。</pre>
           <article class="scene" id="scene-solid_faces" data-cat="shapes">
             <h3><code>solid_faces</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/solid_faces.webp" data-caption="Manim render · lessons/P2/P2-SHP-01.yaml beat trace">
+                <img src="assets/manim/solid_faces.webp" alt="Rendered Manim scene solid_faces from lessons/P2/P2-SHP-01.yaml beat trace" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P2/P2-SHP-01.yaml beat trace</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> family prism|pyramid|cylinder|cone|sphere. Prism/pyramid also n 3–6. Optional turn, outline, part B|Bp|L|C, view, named. items is two solids.</p>
             <p><strong>16:9 / 9:16.</strong> 9:16 pair is stacked with a divider.</p>
             <details class="snippet">
@@ -767,6 +984,12 @@ s3_zh_hk: 三角柱體。三角錐體。</pre>
           <article class="scene" id="scene-object_place" data-cat="shapes">
             <h3><code>object_place</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/object_place.webp" data-caption="Manim render · lessons/P1/P1-SHP-07.yaml beat again">
+                <img src="assets/manim/object_place.webp" alt="Rendered Manim scene object_place from lessons/P1/P1-SHP-07.yaml beat again" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-SHP-07.yaml beat again</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> layout row|column|depth. items ball|book|cup. Optional focus.</p>
             <p><strong>16:9 / 9:16.</strong> Labels at the 48/56 px floor.</p>
             <details class="snippet">
@@ -799,6 +1022,12 @@ s3_zh_hk: 按你望嘅方向講。你嘅左邊係呢一邊。</pre>
           <article class="scene" id="scene-shape_angle" data-cat="direction">
             <h3><code>shape_angle</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/shape_angle.webp" data-caption="Manim render · lessons/P2/P2-SHP-06.yaml beat same">
+                <img src="assets/manim/shape_angle.webp" alt="Rendered Manim scene shape_angle from lessons/P2/P2-SHP-06.yaml beat same" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P2/P2-SHP-06.yaml beat same</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> mode one|hinge|pair|kinds. a 15–170 drawing size, not a spoken degree. Optional len, turn, reference, b, overlay.</p>
             <p><strong>16:9 / 9:16.</strong> 9:16 pair is stacked with a divider.</p>
             <details class="snippet">
@@ -830,6 +1059,12 @@ s3_zh_hk: 兩條邊都相合。呢個張口係直角。</pre>
           <article class="scene" id="scene-shape_perp" data-cat="direction">
             <h3><code>shape_perp</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/shape_perp.webp" data-caption="Manim render · lessons/P2/P2-SHP-10.yaml beat cross">
+                <img src="assets/manim/shape_perp.webp" alt="Rendered Manim scene shape_perp from lessons/P2/P2-SHP-10.yaml beat cross" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P2/P2-SHP-10.yaml beat cross</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> mode cross|on|off. Optional turn and reference.</p>
             <p><strong>16:9 / 9:16.</strong> Set-square corner stays on the pair after turn.</p>
             <details class="snippet">
@@ -860,6 +1095,12 @@ s3_zh_hk: 將線斜住放。都係相交成直角。</pre>
           <article class="scene" id="scene-shape_distance" data-cat="direction">
             <h3><code>shape_distance</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/shape_distance.webp" data-caption="Manim render · lessons/P2/P2-SHP-11.yaml beat compare">
+                <img src="assets/manim/shape_distance.webp" alt="Rendered Manim scene shape_distance from lessons/P2/P2-SHP-11.yaml beat compare" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P2/P2-SHP-11.yaml beat compare</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> foot 0|1|2, part compare|shortest|spin. Optional turn and reference.</p>
             <p><strong>16:9 / 9:16.</strong> Square stays a square under spin.</p>
             <details class="snippet">
@@ -890,6 +1131,12 @@ s3_zh_hk: 喺紙上比較呢啲長短。</pre>
           <article class="scene" id="scene-shape_compass" data-cat="direction">
             <h3><code>shape_compass</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/shape_compass.webp" data-caption="Manim render · lessons/P2/P2-SHP-12.yaml beat names">
+                <img src="assets/manim/shape_compass.webp" alt="Rendered Manim scene shape_compass from lessons/P2/P2-SHP-12.yaml beat names" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P2/P2-SHP-12.yaml beat names</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> mode rose|map|route. turn is a quarter-turn. Map direction 0–3.</p>
             <p><strong>16:9 / 9:16.</strong> North stays at the top of the page on a route.</p>
             <details class="snippet">
@@ -921,6 +1168,12 @@ s3_zh_hk: 呢度P喺O嘅北面。只係呢幅圖，北喺上面。</pre>
           <article class="scene" id="scene-measure_line" data-cat="everyday">
             <h3><code>measure_line</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/measure_line.webp" data-caption="Manim render · lessons/P1/P1-EVY-01.yaml beat ends">
+                <img src="assets/manim/measure_line.webp" alt="Rendered Manim scene measure_line from lessons/P1/P1-EVY-01.yaml beat ends" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-EVY-01.yaml beat ends</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> mode length|distance|units|scale|reference|tools|metre plus an action except tools.</p>
             <p><strong>16:9 / 9:16.</strong> Portrait takeaway cues may drop below a two-line title; teaching pictures still stack choices on 9:16.</p>
             <details class="snippet">
@@ -952,6 +1205,12 @@ s3_zh_hk: 第二條長啲。</pre>
           <article class="scene" id="scene-coin_row" data-cat="everyday">
             <h3><code>coin_row</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/coin_row.webp" data-caption="Manim render · lessons/P1/P1-EVY-07.yaml beat dollar">
+                <img src="assets/manim/coin_row.webp" alt="Rendered Manim scene coin_row from lessons/P1/P1-EVY-07.yaml beat dollar" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-EVY-07.yaml beat dollar</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> part show|pair|price|total|swap|cent. Coin values 10,20,50,100,200,500,1000 cents.</p>
             <p><strong>16:9 / 9:16.</strong> Tokens are labelled values, not drawings of real coins.</p>
             <details class="snippet">
@@ -982,6 +1241,12 @@ s3_zh_hk: 先講元，再講毫。</pre>
           <article class="scene" id="scene-day_time" data-cat="everyday">
             <h3><code>day_time</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/day_time.webp" data-caption="Manim render · lessons/P1/P1-EVY-10.yaml beat half">
+                <img src="assets/manim/day_time.webp" alt="Rendered Manim scene day_time from lessons/P1/P1-EVY-10.yaml beat half" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-EVY-10.yaml beat half</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> mode clock|hops|week|months|calendar and later digital|order|records|forward|halves|period|boundary|length.</p>
             <p><strong>16:9 / 9:16.</strong> Portrait event cards keep the opening week and skip middle weeks with cream dots.</p>
             <details class="snippet">
@@ -1010,6 +1275,12 @@ s3_zh_hk: 星期日之後係星期一。</pre>
           <article class="scene" id="scene-note_value" data-cat="notes">
             <h3><code>note_value</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_notes.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/note_value.webp" data-caption="Manim render · lessons/P2/P2-EVY-19.yaml beat equal">
+                <img src="assets/manim/note_value.webp" alt="Rendered Manim scene note_value from lessons/P2/P2-EVY-19.yaml beat equal" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P2/P2-EVY-19.yaml beat equal</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> part row|same|tag and later tray|cents|record|exchange|pay. Tokens $10–$1000.</p>
             <p><strong>16:9 / 9:16.</strong> Cards are plain tokens, not drawings of real banknotes.</p>
             <details class="snippet">
@@ -1041,6 +1312,12 @@ s3_zh_hk: 仲有五毫。</pre>
           <article class="scene" id="scene-pictogram" data-cat="notes">
             <h3><code>pictogram</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_notes.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/pictogram.webp" data-caption="Manim render · lessons/P2/P2-EVY-24.yaml beat rows">
+                <img src="assets/manim/pictogram.webp" alt="Rendered Manim scene pictogram from lessons/P2/P2-EVY-24.yaml beat rows" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P2/P2-EVY-24.yaml beat rows</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> part mixed|sort|rows|title|labels|key|read|match|tie|columns|stack|both|sources|build|check. counts three integers 0–6.</p>
             <p><strong>16:9 / 9:16.</strong> Symbols are equal circles. Category labels are words, not colours.</p>
             <details class="snippet">
@@ -1074,6 +1351,12 @@ s3_zh_hk: 鉛筆4個，書本2個，球3個。</pre>
           <article class="scene" id="scene-lesson_hook" data-cat="lesson">
             <h3><code>lesson_hook</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_lesson.py</code> · drawing <code>factory/anim/scenes_lesson.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/lesson_hook.webp" data-caption="Manim render · lessons/P1/P1-NUM-04.yaml beat hook">
+                <img src="assets/manim/lesson_hook.webp" alt="Rendered Manim scene lesson_hook from lessons/P1/P1-NUM-04.yaml beat hook" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-04.yaml beat hook</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> motif counters|ten_frame|track|ordinal|pairs|parts|shapes|measure|money|time|charts. One spoken line s1. Optional grade P2|P3, shown.</p>
             <p><strong>16:9 / 9:16.</strong> 9:16 title and picture each fill the safe width. A long title wraps onto two centred lines.</p>
             <details class="snippet">
@@ -1097,6 +1380,12 @@ s1_zh_hk: 46152同46812，邊個細呀？</pre>
           <article class="scene" id="scene-lesson_takeaway" data-cat="lesson">
             <h3><code>lesson_takeaway</code></h3>
             <p class="meta">registry <code>factory/scene_registry/scenes_lesson.py</code> · drawing <code>factory/anim/scenes_lesson.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/lesson_takeaway.webp" data-caption="Manim render · lessons/P1/P1-NUM-01.yaml beat takeaway">
+                <img src="assets/manim/lesson_takeaway.webp" alt="Rendered Manim scene lesson_takeaway from lessons/P1/P1-NUM-01.yaml beat takeaway" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P1/P1-NUM-01.yaml beat takeaway</figcaption>
+            </figure>
             <p><strong>Parameters.</strong> Same motif. Three spoken lines, or four when s4 is written. Optional cues, bonds, shown.</p>
             <p><strong>16:9 / 9:16.</strong> 9:16 wrapped lines are centred. Heading lowers if it would touch the gold progress bar.</p>
             <details class="snippet">

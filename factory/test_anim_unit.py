@@ -2008,9 +2008,29 @@ class SceneRegistryTest(unittest.TestCase):
         joined = fraction(mode="join", parts=8, a=2, b=3)
         self.assertEqual(scene_problems(joined), [])
         self.assertEqual(labels_for(joined, "en")["answer"], "5")
+        self.assertNotIn("c", fraction_model_plan(joined))
+        self.assertNotIn("c", REGISTRY["fraction_model"].parameters(joined))
+        triple = fraction(mode="join", parts=6, a=1, b=2, c=2)
+        self.assertEqual(scene_problems(triple), [])
+        self.assertEqual(fraction_model_plan(triple)["joined"], 5)
+        self.assertEqual(labels_for(triple, "en")["answer"], "5")
+        self.assertIn(
+            "fraction_model mode join has a missing or out-of-range picture.",
+            scene_problems(fraction(mode="join", parts=6, a=1, b=2, c=4)),
+        )
         removed = fraction(mode="remove", parts=8, marked=5, removed=2)
         self.assertEqual(scene_problems(removed), [])
         self.assertEqual(labels_for(removed, "en")["answer"], "3")
+        self.assertNotIn("removed_b", fraction_model_plan(removed))
+        self.assertNotIn("removed_b", REGISTRY["fraction_model"].parameters(removed))
+        two_groups = fraction(mode="remove", parts=8, marked=7, removed=2, removed_b=3)
+        self.assertEqual(scene_problems(two_groups), [])
+        self.assertEqual(fraction_model_plan(two_groups)["left"], 2)
+        self.assertEqual(labels_for(two_groups, "en")["answer"], "2")
+        self.assertIn(
+            "fraction_model mode remove has a missing or out-of-range picture.",
+            scene_problems(fraction(mode="remove", parts=8, marked=7, removed=2, removed_b=6)),
+        )
         self.assertIn(
             "fraction_model mode must be equal, mark, set, bounds, overlay, compare, join, or remove.",
             scene_problems(fraction(mode="shade", parts=4, marked=1)),

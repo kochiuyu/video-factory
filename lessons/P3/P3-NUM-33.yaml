@@ -2,9 +2,8 @@
 # Official titles: "Explain three pictured shares" / "解释三个图示分数" / "解釋三個圖示分數".
 # Three shares joined, or a start with two removals. Same denominator throughout.
 # Together: marked altogether → 5/6; remaining → 2/8 (numerators 5 and 2).
-# Join and remove each show two shares. This lesson uses those modes in order,
-# then a marked strip for the three-share total, because one picture cannot
-# letter A, B, and C or cross out two removal groups.
+# Join uses optional c so A, B, and C share one strip. Remove uses optional
+# removed_b so crossed-out A and B leave the remaining marked share visible.
 # https://github.com/kochiuyu/mathquiz p3-fractionops-data.js (id p3-threefractions, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
 # Speech is for P3: one short idea per sentence. The question is answered on screen.
 id: P3-NUM-33
@@ -34,6 +33,7 @@ beats:
   parts: 6
   a: 1
   b: 2
+  c: 2
   seconds: 14
   s1_en: A picture may show three shares being joined. Keep the same denominator throughout.
   s1_zh: 图可以表示三个份合在一起。全题保持相同的分母。
@@ -41,21 +41,22 @@ beats:
   s2_en: First join A and B. One sixth plus two sixths is three sixths.
   s2_zh: 先合并A和B。六分之一加六分之二，等于六分之三。
   s2_zh_hk: 先合併A同B。六分之一加六分之二，等於六分之三。
-  s3_en: The intermediate amount is 3/6. Every share stays between zero and one.
-  s3_zh: 中间量是3/6。每一份都在零和一个整体之间。
-  s3_zh_hk: 中間量係3/6。每一份都喺零同一個整體之間。
+  s3_en: Then join C. The intermediate amount is 3/6, and altogether the strip shows 5/6.
+  s3_zh: 再合并C。中间量是3/6，纸带一共表示5/6。
+  s3_zh_hk: 再合併C。中間量係3/6，紙帶一共表示5/6。
 
 - id: join-third
   visual: animated
   scene: fraction_model
   mode: join
   parts: 6
-  a: 3
+  a: 1
   b: 2
+  c: 2
   seconds: 14
-  s1_en: Now join the third share. The three sixths already joined take two more sixths.
-  s1_zh: 再合并第三个份。已经合起来的六分之三，再加入两个六分之一。
-  s1_zh_hk: 再合併第三個份。已經合埋嘅六分之三，再加入兩個六分之一。
+  s1_en: The marks A, B, and C show the three shares. They do not overlap.
+  s1_zh: A、B、C表示三个份。它们没有重叠。
+  s1_zh_hk: A、B、C表示三個份。佢哋冇重疊。
   s2_en: Three sixths plus two sixths is five sixths. Use addition only in this calculation.
   s2_zh: 六分之三加六分之二，等于六分之五。这一题只用加法。
   s2_zh_hk: 六分之三加六分之二，等於六分之五。呢一題淨係用加法。
@@ -70,28 +71,30 @@ beats:
   parts: 8
   marked: 7
   removed: 2
+  removed_b: 3
   seconds: 14
   s1_en: Another picture starts with a marked share and takes away two groups.
   s1_zh: 另一张图从已标记的量开始，分两次取走。
   s1_zh_hk: 另一張圖由已經標記嘅量開始，分兩次取走。
-  s2_en: Seven eighths are marked. First remove two eighths. Seven minus two is five.
-  s2_zh: 标记了八分之七。先取走八分之二。七减二等于五。
-  s2_zh_hk: 標記咗八分之七。先取走八分之二。七減二等於五。
-  s3_en: The intermediate amount is 5/8. Use subtraction only in this calculation.
-  s3_zh: 中间量是5/8。这一题只用减法。
-  s3_zh_hk: 中間量係5/8。呢一題淨係用減法。
+  s2_en: Seven eighths are marked. First cross out A, two eighths. Seven minus two is five.
+  s2_zh: 标记了八分之七。先划去A，也就是八分之二。七减二等于五。
+  s2_zh_hk: 標記咗八分之七。先劃去A，亦即係八分之二。七減二等於五。
+  s3_en: Then cross out B, three eighths. Two eighths remain. Use subtraction only.
+  s3_zh: 再划去B，也就是八分之三。剩下八分之二。这一题只用减法。
+  s3_zh_hk: 再劃去B，亦即係八分之三。剩低八分之二。呢一題淨係用減法。
 
 - id: second-removal
   visual: animated
   scene: fraction_model
   mode: remove
   parts: 8
-  marked: 5
-  removed: 3
+  marked: 7
+  removed: 2
+  removed_b: 3
   seconds: 14
-  s1_en: Then remove three more eighths from the five eighths that remain.
-  s1_zh: 再从剩下的八分之五取走八分之三。
-  s1_zh_hk: 再由剩低嘅八分之五取走八分之三。
+  s1_en: The crossed-out A and B groups are the removed shares. The remaining marked parts stay visible.
+  s1_zh: 划去的A和B是取走的份。剩下的标记部分仍然看得见。
+  s1_zh_hk: 劃去嘅A同B係取走嘅份。剩低嘅標記部分仍然睇得見。
   s2_en: Five minus three is two. Two eighths remain.
   s2_zh: 五减三等于二。剩下八分之二。
   s2_zh_hk: 五減三等於二。剩低八分之二。
@@ -131,13 +134,15 @@ beats:
 - id: together-five
   visual: animated
   scene: fraction_model
-  mode: mark
+  mode: join
   parts: 6
-  marked: 5
+  a: 1
+  b: 2
+  c: 2
   seconds: 14
-  s1_en: Together. The outlined strip is one whole. What fraction is marked altogether?
-  s1_zh: 一起看。框里的纸带是一个整体。一共标记了几分之几？
-  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。一共標記咗幾分之幾呀？
+  s1_en: Together. The outlined strip is one whole. The lettered shares do not overlap. What fraction is marked altogether?
+  s1_zh: 一起看。框里的纸带是一个整体。字母标记的份不重叠。一共标记了几分之几？
+  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。字母標記嘅份唔重疊。一共標記咗幾分之幾呀？
   s2_en: One part is A, two parts are B, and two parts are C. One plus two plus two is five.
   s2_zh: 一份是A，两份是B，两份是C。一加二加二等于五。
   s2_zh_hk: 一份係A，兩份係B，兩份係C。一加二加二等於五。
@@ -148,13 +153,15 @@ beats:
 - id: together-two
   visual: animated
   scene: fraction_model
-  mode: mark
+  mode: remove
   parts: 8
-  marked: 2
+  marked: 7
+  removed: 2
+  removed_b: 3
   seconds: 14
-  s1_en: Together. The outlined strip is one whole. What fraction remains?
-  s1_zh: 一起看。框里的纸带是一个整体。剩下几分之几？
-  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。剩低幾分之幾呀？
+  s1_en: Together. The outlined strip is one whole. Crossed A and B parts are removed from the originally marked share. What fraction remains?
+  s1_zh: 一起看。框里的纸带是一个整体。从原来标记的量中划去A和B。剩下几分之几？
+  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。由原來標記嘅量劃去A同B。剩低幾分之幾呀？
   s2_en: Seven eighths were marked. Two eighths and three eighths are removed. Seven minus two minus three is two.
   s2_zh: 原来标记八分之七。取走八分之二和八分之三。七减二再减三等于二。
   s2_zh_hk: 原來標記八分之七。取走八分之二同八分之三。七減二再減三等於二。

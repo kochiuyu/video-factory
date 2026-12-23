@@ -8,7 +8,7 @@ id: P3-NUM-29
 title_en: Compare equal-sized parts
 title_zh: 比较相同大小的份
 title_zh_hk: 比較相同大小的份
-duration_target_s: 116
+duration_target_s: 130
 clock: own
 beats:
 - id: hook
@@ -77,9 +77,28 @@ beats:
   s2_en: Zero parts give zero. 0/5 = 0, and 0/5 = 0/5.
   s2_zh: 没有标记就是零。0/5 = 0，所以 0/5 = 0/5。
   s2_zh_hk: 冇標記就係零。0/5 = 0，所以 0/5 = 0/5。
-  s3_en: All parts marked give one whole. 5/5 = 1.
-  s3_zh: 全部标记就是一个整体。5/5 = 1。
-  s3_zh_hk: 全部標記就係一個整體。5/5 = 1。
+  s3_en: Both strips show 0/5. Equal empty amounts are equal.
+  s3_zh: 两条纸带都是0/5。两个空的标记量相等。
+  s3_zh_hk: 兩條紙帶都係0/5。兩個空嘅標記量相等。
+
+- id: all-fifths
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 5
+  a_parts: 5
+  b_marked: 5
+  b_parts: 5
+  seconds: 14
+  s1_en: All parts marked give one whole. These two strips both have every part marked.
+  s1_zh: 全部标记就是一个整体。这两条纸带都把每一份标满了。
+  s1_zh_hk: 全部標記就係一個整體。呢兩條紙帶都將每一份標滿。
+  s2_en: Each strip shows 5/5. The covered lengths match.
+  s2_zh: 每条纸带都是5/5。覆盖的长度相同。
+  s2_zh_hk: 每條紙帶都係5/5。覆蓋嘅長度相同。
+  s3_en: 5/5 = 1. Both fully marked strips are equal.
+  s3_zh: 5/5 = 1。两条全部标记的纸带相等。
+  s3_zh_hk: 5/5 = 1。兩條全部標記嘅紙帶相等。
 
 - id: check-before-symbol
   visual: steps

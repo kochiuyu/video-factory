@@ -4767,6 +4767,27 @@ class SceneRegistryTest(unittest.TestCase):
             "zh_hk", *tall, [0.3, 0.4, 0.5],
         )
         self.assertEqual(mismatch.vf_answer.text, "唔係")
+        joined = render(fraction(mode="join", parts=8, a=2, b=3), "en", *wide, [0.3, 0.4, 0.5])
+        self.assertEqual(joined.vf_answer.text, "5")
+        triple = render(fraction(mode="join", parts=6, a=1, b=2, c=2), "zh", *tall, [0.3, 0.4, 0.5])
+        self.assertEqual(triple.vf_answer.text, "5")
+        letters = [mob.text for mob in triple.vf_joined.vf_letters]
+        self.assertEqual(letters, ["A", "B", "B", "C", "C"])
+        outline_top = float(triple.vf_joined.vf_outline.get_top()[1])
+        for tag in triple.vf_joined.vf_letters:
+            self.assertGreater(float(tag.get_bottom()[1]), outline_top)
+        removed = render(fraction(mode="remove", parts=8, marked=7, removed=2), "zh_hk", *wide, [0.3, 0.4, 0.5])
+        self.assertEqual(removed.vf_answer.text, "5")
+        two_groups = render(
+            fraction(mode="remove", parts=8, marked=7, removed=2, removed_b=3),
+            "en", *tall, [0.3, 0.4, 0.5],
+        )
+        self.assertEqual(two_groups.vf_answer.text, "2")
+        remain_letters = [mob.text for mob in two_groups.vf_remain.vf_letters]
+        self.assertEqual(remain_letters, ["A", "A", "B", "B", "B"])
+        stacked = marked.vf_fraction
+        self.assertGreater(float(stacked.vf_numerator.get_bottom()[1]), float(stacked.vf_bar.get_top()[1]))
+        self.assertLess(float(stacked.vf_denominator.get_top()[1]), float(stacked.vf_bar.get_bottom()[1]))
         for scene, w, h in (
             (equal, *wide),
             (sheets, *tall),
@@ -4776,6 +4797,10 @@ class SceneRegistryTest(unittest.TestCase):
             (full, *tall),
             (overlay, *wide),
             (mismatch, *tall),
+            (joined, *wide),
+            (triple, *tall),
+            (removed, *wide),
+            (two_groups, *tall),
         ):
             inside(scene, w, h)
             unit = h / 8.0

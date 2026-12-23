@@ -1,0 +1,266 @@
+# P3-NUM-23. Mirrors MathQuiz path mixed / lesson p3-estimatemixed.
+# Official titles: "Estimate after learning exact methods" / "掌握准确方法后估算" / "掌握準確方法後估算".
+# 198 + 302 − 97 ≈ 200 + 300 − 100 = 400, exact 403.
+# 49 + 98 × 3 ≈ 50 + 100 × 3 = 350. Exact 343.
+# Together: 297 + 198 − 96 → 399; 48 + 102 × 3 → 354.
+# https://github.com/kochiuyu/mathquiz p3-mixed-data.js (id p3-estimatemixed, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-23
+title_en: Estimate after learning exact methods
+title_zh: 掌握准确方法后估算
+title_zh_hk: 掌握準確方法後估算
+duration_target_s: 138
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Estimate after learning exact methods
+  title_zh: 掌握准确方法后估算
+  title_zh_hk: 掌握準確方法後估算
+  s1_en: What is 198 plus 302 minus 97? First we estimate.
+  s1_zh: 198加302减97是多少？我们先估计。
+  s1_zh_hk: 198加302減97係幾多呀？我哋先估計。
+
+- id: near-two-hundred
+  visual: animated
+  scene: number_blocks
+  mode: compare
+  a: 198
+  b: 200
+  symbol: true
+  seconds: 12
+  s1_en: 198 is close to 200.
+  s1_zh: 198接近200。
+  s1_zh_hk: 198接近200。
+  s2_en: 302 is close to 300. 97 is close to 100.
+  s2_zh: 302接近300。97接近100。
+  s2_zh_hk: 302接近300。97接近100。
+  s3_en: So we can estimate with 200 plus 300 minus 100.
+  s3_zh: 所以可以用200加300减100来估计。
+  s3_zh_hk: 所以可以用200加300減100嚟估計。
+
+- id: estimate-four-hundred
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Estimate
+  kicker_zh: 估计
+  kicker_zh_hk: 估計
+  title_en: 200 + 300 − 100
+  title_zh: 200 + 300 − 100
+  title_zh_hk: 200 + 300 − 100
+  step1_en: 200 + 300 = 500
+  step1_zh: 200 + 300 = 500
+  step1_zh_hk: 200 + 300 = 500
+  step2_en: 500 − 100 = 400
+  step2_zh: 500 − 100 = 400
+  step2_zh_hk: 500 − 100 = 400
+  step3_en: The estimate is 400
+  step3_zh: 估计是400
+  step3_zh_hk: 估計係400
+  s1_en: Work from the left with the nearby numbers.
+  s1_zh: 用接近的数，从左往右算。
+  s1_zh_hk: 用接近嘅數，由左至右計。
+  s2_en: 200 plus 300 is 500. Then 500 minus 100 is 400.
+  s2_zh: 200加300是500。再算500减100，得到400。
+  s2_zh_hk: 200加300係500。再計500減100，得到400。
+  s3_en: The estimate is 400. Next we calculate the exact answer.
+  s3_zh: 估计是400。接下来算准确的答案。
+  s3_zh_hk: 估計係400。跟住計準確嘅答案。
+
+- id: exact-four-oh-three
+  visual: animated
+  scene: column_calc
+  op: chain
+  a: 198
+  b: 302
+  c: 97
+  signs: "+-"
+  seconds: 14
+  s1_en: Now the exact calculation. 198 plus 302 minus 97. Work from the left.
+  s1_zh: 现在做准确计算。198加302减97。从左往右算。
+  s1_zh_hk: 而家做準確計算。198加302減97。由左至右計。
+  s2_en: First, 198 plus 302 is 500.
+  s2_zh: 先算198加302，得到500。
+  s2_zh_hk: 先計198加302，得到500。
+  s3_en: Then 500 minus 97 is 403. The exact answer is 403.
+  s3_zh: 再算500减97，得到403。准确答案是403。
+  s3_zh_hk: 再計500減97，得到403。準確答案係403。
+
+- id: keep-the-order
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Estimate
+  kicker_zh: 估计
+  kicker_zh_hk: 估計
+  title_en: Keep multiply before add
+  title_zh: 估计时仍然先乘后加
+  title_zh_hk: 估計時仍然先乘後加
+  step1_en: 49 is close to 50
+  step1_zh: 49接近50
+  step1_zh_hk: 49接近50
+  step2_en: 98 is close to 100
+  step2_zh: 98接近100
+  step2_zh_hk: 98接近100
+  step3_en: 50 + 100 × 3 = 350
+  step3_zh: 50 + 100 × 3 = 350
+  step3_zh_hk: 50 + 100 × 3 = 350
+  s1_en: 49 plus 98 times 3. Keep the operation order when we estimate.
+  s1_zh: 49加98乘3。估计时仍然保持运算次序。
+  s1_zh_hk: 49加98乘3。估計時仍然保持運算次序。
+  s2_en: 49 is close to 50. 98 is close to 100. The multiplier stays 3.
+  s2_zh: 49接近50。98接近100。乘数还是3。
+  s2_zh_hk: 49接近50。98接近100。乘數仲係3。
+  s3_en: First 100 times 3 is 300. Then 50 plus 300 is 350. The estimate is 350.
+  s3_zh: 先算100乘3得300。再算50加300，得到350。估计是350。
+  s3_zh_hk: 先計100乘3得300。再計50加300，得到350。估計係350。
+
+- id: exact-three-forty-three
+  visual: animated
+  scene: mixed_calc
+  mode: priority
+  a: 49
+  b: 98
+  c: 3
+  op: "+"
+  seconds: 14
+  s1_en: Now the exact calculation. 49 plus 98 times 3.
+  s1_zh: 现在做准确计算。49加98乘3。
+  s1_zh_hk: 而家做準確計算。49加98乘3。
+  s2_en: First find 98 times 3. That product is 294.
+  s2_zh: 先求98乘3。这个积是294。
+  s2_zh_hk: 先求98乘3。呢個積係294。
+  s3_en: Then 49 plus 294 is 343. The exact answer is 343. 350 is close.
+  s3_zh: 再算49加294，得到343。准确答案是343。350很接近。
+  s3_zh_hk: 再計49加294，得到343。準確答案係343。350好接近。
+
+- id: estimate-checks
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Remember
+  kicker_zh: 记住
+  kicker_zh_hk: 記住
+  title_en: An estimate checks the answer
+  title_zh: 估计用来检查答案
+  title_zh_hk: 估計用嚟檢查答案
+  step1_en: Record the estimate first
+  step1_zh: 先记下估计
+  step1_zh_hk: 先記低估計
+  step2_en: Then calculate exactly
+  step2_zh: 再做准确计算
+  step2_zh_hk: 再做準確計算
+  step3_en: Nearby numbers can differ
+  step3_zh: 接近的数可以不同
+  step3_zh_hk: 接近嘅數可以唔同
+  s1_en: After we can explain the exact method, we record an estimate and a reason.
+  s1_zh: 会解释准确方法之后，先记下估计和理由。
+  s1_zh_hk: 識得解釋準確方法之後，先記低估計同理由。
+  s2_en: Then we calculate exactly and compare. 400 is close to 403.
+  s2_zh: 然后做准确计算并比较。400接近403。
+  s2_zh_hk: 然後做準確計算並比較。400接近403。
+  s3_en: An estimate checks reasonableness. It does not replace the exact answer, and there is not one required rounding.
+  s3_zh: 估计用来检查是否合理。它不代替准确答案，也没有唯一的凑整方法。
+  s3_zh_hk: 估計用嚟檢查係咪合理。佢唔代替準確答案，亦冇唯一嘅湊整方法。
+
+- id: together-399
+  visual: animated
+  scene: column_calc
+  op: chain
+  a: 297
+  b: 198
+  c: 96
+  signs: "+-"
+  seconds: 14
+  s1_en: Together. Estimate 297 plus 198 minus 96, then calculate exactly.
+  s1_zh: 一起算。先估计297加198减96，再做准确计算。
+  s1_zh_hk: 一齊計。先估計297加198減96，再做準確計算。
+  s2_en: One estimate is 300 plus 200 minus 100, which is 400. First, 297 plus 198 is 495.
+  s2_zh: 一种估计是300加200减100，得到400。先算297加198，得到495。
+  s2_zh_hk: 一種估計係300加200減100，得到400。先計297加198，得到495。
+  s3_en: Then 495 minus 96 is 399. The exact answer is 399.
+  s3_zh: 再算495减96，得到399。准确答案是399。
+  s3_zh_hk: 再計495減96，得到399。準確答案係399。
+
+- id: together-354
+  visual: animated
+  scene: mixed_calc
+  mode: priority
+  a: 48
+  b: 102
+  c: 3
+  op: "+"
+  seconds: 14
+  s1_en: Together. Estimate 48 plus 102 times 3, then calculate exactly.
+  s1_zh: 一起算。先估计48加102乘3，再做准确计算。
+  s1_zh_hk: 一齊計。先估計48加102乘3，再做準確計算。
+  s2_en: One estimate is 50 plus 100 times 3, which is 350. First, 102 times 3 is 306.
+  s2_zh: 一种估计是50加100乘3，得到350。先算102乘3，得到306。
+  s2_zh_hk: 一種估計係50加100乘3，得到350。先計102乘3，得到306。
+  s3_en: Then 48 plus 306 is 354. The exact answer is 354.
+  s3_zh: 再算48加306，得到354。准确答案是354。
+  s3_zh_hk: 再計48加306，得到354。準確答案係354。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Estimate, then calculate exactly
+  title_zh: 先估计，再准确计算
+  title_zh_hk: 先估計，再準確計算
+  step1_en: Show the exact method first
+  step1_zh: 先写出准确方法
+  step1_zh_hk: 先寫出準確方法
+  step2_en: Record a convenient estimate
+  step2_zh: 记下方便的估计
+  step2_zh_hk: 記低方便嘅估計
+  step3_en: Keep the first estimate
+  step3_zh: 保留第一次的估计
+  step3_zh_hk: 保留第一次嘅估計
+  s1_en: First show exact work for a new addition and a new multiply-then-add.
+  s1_zh: 先写出一道新的加法和一道新的先乘后加的准确过程。
+  s1_zh_hk: 先寫出一道新嘅加法同一道新嘅先乘後加嘅準確過程。
+  s2_en: Then record a convenient-number estimate for another problem, and calculate exactly.
+  s2_zh: 再为另一题记下方便数的估计，然后做准确计算。
+  s2_zh_hk: 再為另一題記低方便數嘅估計，然後做準確計算。
+  s3_en: Compare the two answers. Keep the original estimate, even if it was not helpful.
+  s3_zh: 比较两个答案。即使估计帮助不大，也要保留原来的估计。
+  s3_zh_hk: 比較兩個答案。就算估計幫助唔大，都要保留原來嘅估計。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Estimate after learning exact methods
+  title_zh: 掌握准确方法后估算
+  title_zh_hk: 掌握準確方法後估算
+  cues:
+  - kind: tiles
+    values: [400, 403]
+  - kind: tiles
+    values: [350, 343]
+  - kind: tiles
+    values: [297, 198, 399]
+  - kind: tiles
+    values: [48, 306, 354]
+  s1_en: 198 plus 302 minus 97 is about 400. The exact answer is 403.
+  s1_zh: 198加302减97大约是400。准确答案是403。
+  s1_zh_hk: 198加302減97大約係400。準確答案係403。
+  s2_en: 49 plus 98 times 3 is about 350. The exact answer is 343.
+  s2_zh: 49加98乘3大约是350。准确答案是343。
+  s2_zh_hk: 49加98乘3大約係350。準確答案係343。
+  s3_en: 297 plus 198 minus 96 is 399.
+  s3_zh: 297加198减96是399。
+  s3_zh_hk: 297加198減96係399。
+  s4_en: 48 plus 102 times 3 is 354. An estimate checks the exact answer.
+  s4_zh: 48加102乘3是354。估计用来检查准确答案。
+  s4_zh_hk: 48加102乘3係354。估計用嚟檢查準確答案。

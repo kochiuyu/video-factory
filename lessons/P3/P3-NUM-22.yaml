@@ -1,0 +1,268 @@
+# P3-NUM-22. Mirrors MathQuiz path mixed / lesson p3-comparetotals.
+# Official titles: "Find the other amount, then altogether" / "先求另一量，再求总数" / "先求另一量，再求總數".
+# Kai has 18, 5 more than Mei → Mei 13, together 31. 5 fewer → Mei 23, together 41.
+# Together: 18 and 5 more → 13, 31; 24 and 7 fewer → 31, 55.
+# https://github.com/kochiuyu/mathquiz p3-mixed-data.js (id p3-comparetotals, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-22
+title_en: Find the other amount, then altogether
+title_zh: 先求另一量，再求总数
+title_zh_hk: 先求另一量，再求總數
+duration_target_s: 138
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Find the other amount, then altogether
+  title_zh: 先求另一量，再求总数
+  title_zh_hk: 先求另一量，再求總數
+  s1_en: Kai has 18 cards. That is 5 more than Mei. How many does Mei have, and how many altogether?
+  s1_zh: 启有18张卡，比美多5张。美有多少张？两人一共多少张？
+  s1_zh_hk: 啟有18張卡，比美多5張。美有幾多張？兩個人一共幾多張呀？
+
+- id: more-is-a-relation
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: The story
+  kicker_zh: 情境
+  kicker_zh_hk: 情境
+  title_en: More names who has more
+  title_zh: “多”说明谁比较多
+  title_zh_hk: 「多」講邊個多啲
+  step1_en: Kai has 18 cards
+  step1_zh: 启有18张卡
+  step1_zh_hk: 啟有18張卡
+  step2_en: 5 more than Mei
+  step2_zh: 比美多5张
+  step2_zh_hk: 比美多5張
+  step3_en: More is not always add
+  step3_zh: 见“多”不一定要加
+  step3_zh_hk: 見「多」唔一定要加
+  s1_en: Kai has 18 cards. Kai has 5 more cards than Mei.
+  s1_zh: 启有18张卡。启比美多5张。
+  s1_zh_hk: 啟有18張卡。啟比美多5張。
+  s2_en: We know Kai's amount. Mei's amount is still missing.
+  s2_zh: 我们知道启的数量。美的数量还不知道。
+  s2_zh_hk: 我哋知道啟嘅數量。美嘅數量仲未知道。
+  s3_en: More describes a relationship. It does not always mean add.
+  s3_zh: “多”说明一种关系，不是每次都要加。
+  s3_zh_hk: 「多」係講一種關係，唔係次次都要加。
+
+- id: mei-thirteen
+  visual: animated
+  scene: column_calc
+  op: sub
+  a: 18
+  b: 5
+  seconds: 14
+  s1_en: Kai has more, so Mei has fewer. Subtract 5 from 18.
+  s1_zh: 启比较多，所以美比较少。18减5。
+  s1_zh_hk: 啟多啲，所以美少啲。18減5。
+  s2_en: Ones. 8 minus 5 is 3. Write 3.
+  s2_zh: 个位。8减5是3。写3。
+  s2_zh_hk: 個位。8減5係3。寫3。
+  s3_en: Tens. 1 minus 0 is 1. Mei has 13 cards.
+  s3_zh: 十位。1减0是1。美有13张卡。
+  s3_zh_hk: 十位。1減0係1。美有13張卡。
+
+- id: altogether-thirty-one
+  visual: animated
+  scene: column_calc
+  op: add
+  a: 18
+  b: 13
+  seconds: 14
+  s1_en: Now find how many they have altogether. 18 plus 13.
+  s1_zh: 现在求两人一共有多少张。18加13。
+  s1_zh_hk: 而家求兩個人一共有幾多張。18加13。
+  s2_en: Ones. 8 plus 3 is 11. Write 1 and carry 1 ten.
+  s2_zh: 个位。8加3是11。写1，进1个十。
+  s2_zh_hk: 個位。8加3係11。寫1，進1個十。
+  s3_en: Tens. 1 plus 1 plus 1 is 3. Together they have 31 cards.
+  s3_zh: 十位。1加1再加1是3。两人一共有31张卡。
+  s3_zh_hk: 十位。1加1再加1係3。兩個人一共有31張卡。
+
+- id: fewer-story
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Reverse the story
+  kicker_zh: 把关系反过来
+  kicker_zh_hk: 將關係反轉
+  title_en: Kai has 18, 5 fewer than Mei
+  title_zh: 启有18张，比美少5张
+  title_zh_hk: 啟有18張，比美少5張
+  step1_en: Kai still has 18
+  step1_zh: 启还是有18张
+  step1_zh_hk: 啟仍然有18張
+  step2_en: 5 fewer than Mei
+  step2_zh: 比美少5张
+  step2_zh_hk: 比美少5張
+  step3_en: Mei now has more
+  step3_zh: 现在美比较多
+  step3_zh_hk: 而家美多啲
+  s1_en: Now Kai has 18 cards, which is 5 fewer than Mei.
+  s1_zh: 现在启有18张卡，比美少5张。
+  s1_zh_hk: 而家啟有18張卡，比美少5張。
+  s2_en: Fewer means Kai has the smaller amount. Mei has more.
+  s2_zh: “少”表示启的数量比较小。美比较多。
+  s2_zh_hk: 「少」表示啟嘅數量細啲。美多啲。
+  s3_en: Draw both amounts, label whose amount is known, then choose the operations.
+  s3_zh: 先画出两个数量，标出已知谁的数量，再选运算。
+  s3_zh_hk: 先畫出兩個數量，標示已知邊個嘅數量，再揀運算。
+
+- id: mei-twenty-three
+  visual: animated
+  scene: column_calc
+  op: add
+  a: 18
+  b: 5
+  seconds: 14
+  s1_en: Mei has 5 more than Kai. Add 5 to 18.
+  s1_zh: 美比启多5张。18加5。
+  s1_zh_hk: 美比啟多5張。18加5。
+  s2_en: Ones. 8 plus 5 is 13. Write 3 and carry 1 ten.
+  s2_zh: 个位。8加5是13。写3，进1个十。
+  s2_zh_hk: 個位。8加5係13。寫3，進1個十。
+  s3_en: Tens. 1 plus 1 is 2. Mei has 23 cards.
+  s3_zh: 十位。1加1是2。美有23张卡。
+  s3_zh_hk: 十位。1加1係2。美有23張卡。
+
+- id: altogether-forty-one
+  visual: animated
+  scene: column_calc
+  op: add
+  a: 18
+  b: 23
+  seconds: 14
+  s1_en: Add Kai's 18 and Mei's 23.
+  s1_zh: 把启的18张和美的23张加起来。
+  s1_zh_hk: 將啟嘅18張同美嘅23張加埋。
+  s2_en: Ones. 8 plus 3 is 11. Write 1 and carry 1 ten.
+  s2_zh: 个位。8加3是11。写1，进1个十。
+  s2_zh_hk: 個位。8加3係11。寫1，進1個十。
+  s3_en: Tens. 1 plus 2 plus 1 is 4. Together they have 41 cards. The difference is still 5.
+  s3_zh: 十位。1加2再加1是4。两人一共有41张卡。差还是5。
+  s3_zh_hk: 十位。1加2再加1係4。兩個人一共有41張卡。差仍然係5。
+
+- id: together-more
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Together
+  kicker_zh: 一起算
+  kicker_zh_hk: 一齊計
+  title_en: Kai 18, 5 more than Mei
+  title_zh: 启有18张，比美多5张
+  title_zh_hk: 啟有18張，比美多5張
+  step1_en: "Mei: 18 − 5 = 13"
+  step1_zh: 美：18 − 5 = 13
+  step1_zh_hk: 美：18 − 5 = 13
+  step2_en: "Total: 18 + 13 = 31"
+  step2_zh: 一共：18 + 13 = 31
+  step2_zh_hk: 一共：18 + 13 = 31
+  step3_en: Check the difference is 5
+  step3_zh: 核对差是5
+  step3_zh_hk: 核對差係5
+  s1_en: Together. Kai has 18 cards, 5 more than Mei. How many does Mei have, and how many altogether?
+  s1_zh: 一起算。启有18张卡，比美多5张。美有多少张？一共多少张？
+  s1_zh_hk: 一齊計。啟有18張卡，比美多5張。美有幾多張？一共幾多張呀？
+  s2_en: Mei has 18 minus 5, which is 13.
+  s2_zh: 美有18减5，是13张。
+  s2_zh_hk: 美有18減5，係13張。
+  s3_en: Together they have 18 plus 13, which is 31. Kai has 5 more than Mei.
+  s3_zh: 一共18加13，是31张。启比美多5张。
+  s3_zh_hk: 一共18加13，係31張。啟比美多5張。
+
+- id: together-fewer
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Together
+  kicker_zh: 一起算
+  kicker_zh_hk: 一齊計
+  title_en: Kai 24, 7 fewer than Mei
+  title_zh: 启有24张，比美少7张
+  title_zh_hk: 啟有24張，比美少7張
+  step1_en: "Mei: 24 + 7 = 31"
+  step1_zh: 美：24 + 7 = 31
+  step1_zh_hk: 美：24 + 7 = 31
+  step2_en: "Total: 24 + 31 = 55"
+  step2_zh: 一共：24 + 31 = 55
+  step2_zh_hk: 一共：24 + 31 = 55
+  step3_en: Check the difference is 7
+  step3_zh: 核对差是7
+  step3_zh_hk: 核對差係7
+  s1_en: Together. Kai has 24 cards, 7 fewer than Mei. How many does Mei have, and how many altogether?
+  s1_zh: 一起算。启有24张卡，比美少7张。美有多少张？一共多少张？
+  s1_zh_hk: 一齊計。啟有24張卡，比美少7張。美有幾多張？一共幾多張呀？
+  s2_en: Mei has more. 24 plus 7 is 31. Mei has 31 cards.
+  s2_zh: 美比较多。24加7是31。美有31张卡。
+  s2_zh_hk: 美多啲。24加7係31。美有31張卡。
+  s3_en: Then 24 plus 31 is 55. Together they have 55 cards. The difference is 7.
+  s3_zh: 再算24加31，得到55。两人一共有55张卡。差是7。
+  s3_zh_hk: 再計24加31，得到55。兩個人一共有55張卡。差係7。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw, then find the total
+  title_zh: 先画图，再求总数
+  title_zh_hk: 先畫圖，再求總數
+  step1_en: Label whose amount is known
+  step1_zh: 标出已知谁的数量
+  step1_zh_hk: 標示已知邊個嘅數量
+  step2_en: Find the other amount
+  step2_zh: 先求另一量
+  step2_zh_hk: 先求另一量
+  step3_en: Then add the two amounts
+  step3_zh: 再把两个量加起来
+  step3_zh_hk: 再將兩個量加埋
+  s1_en: Ask a partner a new comparison story. Do not name the operation.
+  s1_zh: 向同伴提出一个新的比较题。不要说出运算。
+  s1_zh_hk: 向同伴提出一個新嘅比較題。唔好講出運算。
+  s2_en: Keep the labelled drawing, the other amount, and the total.
+  s2_zh: 留下标好的图、另一量和总数。
+  s2_zh_hk: 留低標好嘅圖、另一量同總數。
+  s3_en: Change more to fewer. Keep the names clear, and say how the unknown amount changes.
+  s3_zh: 把“多”改成“少”。人名要清楚，并说出未知量怎样改变。
+  s3_zh_hk: 將「多」改成「少」。人名要清楚，並講出未知量點樣改變。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Find the other amount, then altogether
+  title_zh: 先求另一量，再求总数
+  title_zh_hk: 先求另一量，再求總數
+  cues:
+  - kind: tiles
+    values: [18, 5, 13]
+  - kind: tiles
+    values: [18, 13, 31]
+  - kind: tiles
+    values: [18, 23, 41]
+  - kind: tiles
+    values: [24, 31, 55]
+  s1_en: Kai has 18, 5 more than Mei. Mei has 13. Together they have 31.
+  s1_zh: 启有18张，比美多5张。美有13张。一共31张。
+  s1_zh_hk: 啟有18張，比美多5張。美有13張。一共31張。
+  s2_en: More describes who has more. First find the other amount, then add.
+  s2_zh: “多”说明谁比较多。先求另一量，再相加。
+  s2_zh_hk: 「多」講邊個多啲。先求另一量，再加埋。
+  s3_en: If Kai has 18 and 5 fewer than Mei, Mei has 23 and the total is 41.
+  s3_zh: 如果启有18张，比美少5张，美有23张，一共41张。
+  s3_zh_hk: 如果啟有18張，比美少5張，美有23張，一共41張。
+  s4_en: Kai has 24, 7 fewer than Mei. Mei has 31. Together they have 55.
+  s4_zh: 启有24张，比美少7张。美有31张。一共55张。
+  s4_zh_hk: 啟有24張，比美少7張。美有31張。一共55張。

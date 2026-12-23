@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 from cache import digest_obj, file_sha256, folder_stamp_ok, png_readable, read_stamp_text, write_folder_stamp
 
-LAYOUT_VERSION = "2026-12-22-whatis-takeaway-fit-v1"
+LAYOUT_VERSION = "2026-12-23-wave5-painted-layout-v1"
 
 # Documented face overrides. They join layout_flags only when the resolved
 # path differs from the no-override face, so a missing file keeps the stamp.

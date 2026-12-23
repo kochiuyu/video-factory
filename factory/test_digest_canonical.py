@@ -152,9 +152,9 @@ class LayoutVersionUnchangedTests(unittest.TestCase):
     def test_layout_version_is_not_bumped_by_digest_canonicalization(self) -> None:
         from slides.stamps import LAYOUT_VERSION
 
-        self.assertEqual(LAYOUT_VERSION, "2026-12-22-whatis-takeaway-fit-v1")
+        self.assertEqual(LAYOUT_VERSION, "2026-12-23-wave5-painted-layout-v1")
         stamps = (FACTORY / "slides" / "stamps.py").read_text(encoding="utf-8")
-        self.assertIn('LAYOUT_VERSION = "2026-12-22-whatis-takeaway-fit-v1"', stamps)
+        self.assertIn('LAYOUT_VERSION = "2026-12-23-wave5-painted-layout-v1"', stamps)
 
 
 if __name__ == "__main__":

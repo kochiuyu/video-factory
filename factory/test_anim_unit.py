@@ -266,7 +266,7 @@ class AnimatedSchemaTest(unittest.TestCase):
 
     def test_animated_is_not_a_slide_stage(self):
         self.assertNotIn("animated", STAGEABLE)
-        self.assertEqual(LAYOUT_VERSION, "2026-12-22-whatis-takeaway-fit-v1")
+        self.assertEqual(LAYOUT_VERSION, "2026-12-23-wave5-painted-layout-v1")
         self.assertIn("scale=1920:1080", MUX.read_text(encoding="utf-8"))
         from mux import slide_frame_filter
 

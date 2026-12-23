@@ -135,9 +135,9 @@ beats:
   parts: 6
   marked: 5
   seconds: 14
-  s1_en: Together. The outlined strip is one whole. The lettered shares do not overlap. What fraction is marked altogether?
-  s1_zh: 一起看。框里的纸带是一个整体。字母标记的份不重叠。一共标记了几分之几？
-  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。字母標記嘅份唔重疊。一共標記咗幾分之幾呀？
+  s1_en: Together. The outlined strip is one whole. What fraction is marked altogether?
+  s1_zh: 一起看。框里的纸带是一个整体。一共标记了几分之几？
+  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。一共標記咗幾分之幾呀？
   s2_en: One part is A, two parts are B, and two parts are C. One plus two plus two is five.
   s2_zh: 一份是A，两份是B，两份是C。一加二加二等于五。
   s2_zh_hk: 一份係A，兩份係B，兩份係C。一加二加二等於五。
@@ -152,9 +152,9 @@ beats:
   parts: 8
   marked: 2
   seconds: 14
-  s1_en: Together. The outlined strip is one whole. Two groups are removed from the originally marked share. What fraction remains?
-  s1_zh: 一起看。框里的纸带是一个整体。从原来标记的量中取走两组。剩下几分之几？
-  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。由原來標記嘅量取走兩組。剩低幾分之幾呀？
+  s1_en: Together. The outlined strip is one whole. What fraction remains?
+  s1_zh: 一起看。框里的纸带是一个整体。剩下几分之几？
+  s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。剩低幾分之幾呀？
   s2_en: Seven eighths were marked. Two eighths and three eighths are removed. Seven minus two minus three is two.
   s2_zh: 原来标记八分之七。取走八分之二和八分之三。七减二再减三等于二。
   s2_zh_hk: 原來標記八分之七。取走八分之二同八分之三。七減二再減三等於二。

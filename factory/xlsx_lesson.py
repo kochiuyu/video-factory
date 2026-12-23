@@ -62,11 +62,22 @@ VISUALS = tuple(sorted(ALLOWED_VISUALS))
 
 
 def _text(value) -> str:
+    """Header, id, and flag text. Surrounding space is not significant here."""
+    return _exact(value).strip()
+
+
+def _exact(value) -> str:
+    """Cell text with leading and trailing spaces kept."""
     if value is None:
         return ""
     if isinstance(value, bool):
         return "true" if value else "false"
-    return str(value).strip()
+    return str(value)
+
+
+def _blank(value) -> bool:
+    """Empty spreadsheet cells stay absent. Space-only text is kept."""
+    return _exact(value) == ""
 
 
 def _lang_stem(key: str) -> str | None:
@@ -299,21 +310,40 @@ def _write_beats(wb: Workbook, lesson: dict, visual_formula: str) -> None:
         dv.add(f"B2:B{len(beats)+1}")
 
 
+GLOSSARY_CORE = ("en", "zh", "zh_hk", "lock")
+
+
+def _glossary_headers(rows: list) -> list[str]:
+    extra: set[str] = set()
+    for row in rows:
+        if isinstance(row, dict):
+            extra.update(str(key) for key in row if str(key) not in GLOSSARY_CORE)
+    return [*GLOSSARY_CORE, *sorted(extra)]
+
+
 def _write_glossary(wb: Workbook, lesson: dict) -> None:
     ws = wb.create_sheet("Glossary")
-    headers = ["en", "zh", "zh_hk", "lock"]
+    rows = [row for row in (lesson.get("glossary") or []) if isinstance(row, dict)]
+    headers = _glossary_headers(rows)
     for c, name in enumerate(headers, start=1):
         ws.cell(1, c, name)
-    for r, row in enumerate(lesson.get("glossary") or [], start=2):
-        values = [row.get("en"), row.get("zh"), row.get("zh_hk"), "yes" if row.get("lock") else ""]
+    for r, row in enumerate(rows, start=2):
+        values: list[object] = []
+        for name in headers:
+            if name == "lock":
+                values.append("yes" if row.get("lock") else "")
+            else:
+                raw = row.get(name)
+                values.append("" if raw is None else raw)
         for c, value in enumerate(values, start=1):
-            cell = ws.cell(r, c, "" if value is None else value)
+            cell = ws.cell(r, c, _sheet_value(value))
             cell.font = Font(name="Arial", size=11)
             cell.fill = PatternFill("solid", fgColor=YELLOW)
             cell.number_format = "@"
-    _style_header(ws, 4)
-    for col, width in zip("ABCD", (28, 28, 28, 12)):
-        ws.column_dimensions[col].width = width
+    _style_header(ws, len(headers))
+    widths = {"en": 28, "zh": 28, "zh_hk": 28, "lock": 12}
+    for c, name in enumerate(headers, start=1):
+        ws.column_dimensions[get_column_letter(c)].width = widths.get(name, 28)
 
 
 def _write_quiz(wb: Workbook, lesson: dict) -> None:
@@ -363,7 +393,7 @@ def _rows(ws) -> list[dict]:
     header = [_text(c) for c in rows[0]]
     out = []
     for raw in rows[1:]:
-        if not any(_text(c) for c in raw):
+        if all(_blank(c) for c in raw):
             continue
         out.append({header[i]: raw[i] for i in range(min(len(header), len(raw))) if header[i]})
     return out
@@ -407,10 +437,11 @@ def _restore_number(text: str, original):
 
 
 def _put(beat: dict, key: str, value) -> None:
-    text = _text(value)
-    if text == "":
+    exact = _exact(value)
+    if exact == "":
         beat.pop(key, None)
         return
+    text = exact.strip()
     if key == "seconds":
         beat[key] = float(text)
         return
@@ -423,7 +454,7 @@ def _put(beat: dict, key: str, value) -> None:
         return
     parsed_bool = _parse_bool(value, text)
     if isinstance(original, bool) or isinstance(value, bool):
-        beat[key] = parsed_bool if parsed_bool is not None else text
+        beat[key] = parsed_bool if parsed_bool is not None else exact
         return
     if key in {"rows", "cols"}:
         if parsed_bool is not None and text.lower() in _TRUE | _FALSE:
@@ -437,7 +468,59 @@ def _put(beat: dict, key: str, value) -> None:
     if original is None and parsed_bool is not None and not _is_speech(key) and _lang_stem(key) is None:
         beat[key] = parsed_bool
         return
-    beat[key] = text
+    beat[key] = exact
+
+
+def _glossary_original(existing: list, index: int, term: str) -> dict:
+    if 0 <= index < len(existing) and isinstance(existing[index], dict):
+        if _exact(existing[index].get("en")) == term:
+            return existing[index]
+    for row in existing:
+        if isinstance(row, dict) and _exact(row.get("en")) == term:
+            return row
+    return {}
+
+
+def _restore_glossary_value(value, original):
+    if isinstance(original, bool) or isinstance(value, bool):
+        parsed = _parse_bool(value, _text(value))
+        return parsed if parsed is not None else _exact(value)
+    if isinstance(original, (dict, list)):
+        parsed = _parse_json(_text(value))
+        if parsed is not None:
+            return parsed
+    if isinstance(original, (int, float)) and not isinstance(original, bool):
+        return _restore_number(_text(value), original)
+    return _exact(value)
+
+
+def _merge_glossary(existing: list, rows: list[dict]) -> list[dict]:
+    merged = []
+    kept = [row for row in existing if isinstance(row, dict)]
+    for index, row in enumerate(rows):
+        term = _exact(row.get("en"))
+        if term == "":
+            continue
+        original = _glossary_original(kept, index, term)
+        item = {
+            "en": term,
+            "zh": _exact(row.get("zh")),
+            "zh_hk": _exact(row.get("zh_hk")),
+            "lock": _text(row.get("lock")).lower() in {"1", "yes", "true", "y", "lock"},
+        }
+        extra_cols = [key for key in row if key not in GLOSSARY_CORE]
+        if extra_cols:
+            for key in extra_cols:
+                value = row.get(key)
+                if _blank(value):
+                    continue
+                item[key] = _restore_glossary_value(value, original.get(key))
+        else:
+            for key, value in original.items():
+                if key not in GLOSSARY_CORE:
+                    item[key] = value
+        merged.append(item)
+    return merged
 
 
 def merge_lesson(lesson: dict, book: Path) -> tuple[dict, list[str]]:
@@ -481,15 +564,7 @@ def merge_lesson(lesson: dict, book: Path) -> tuple[dict, list[str]]:
         if "Glossary" in wb.sheetnames:
             rows = _rows(wb["Glossary"])
             if rows:
-                lesson["glossary"] = [
-                    {
-                        "en": _text(r.get("en")),
-                        "zh": _text(r.get("zh")),
-                        "zh_hk": _text(r.get("zh_hk")),
-                        "lock": _text(r.get("lock")).lower() in {"1", "yes", "true", "y", "lock"},
-                    }
-                    for r in rows if _text(r.get("en"))
-                ]
+                lesson["glossary"] = _merge_glossary(lesson.get("glossary") or [], rows)
         if "Quiz" in wb.sheetnames:
             rows = _rows(wb["Quiz"])
             if rows:
@@ -500,7 +575,7 @@ def merge_lesson(lesson: dict, book: Path) -> tuple[dict, list[str]]:
                 for i, row in enumerate(rows, 1):
                     qid = _text(row.get("id")) or f"Q{i}"
                     original_id = _text(row.get("original_id")) or qid
-                    if original_id not in original_ids and not any(_text(row.get(lang)) for lang in QUIZ_LANGS):
+                    if original_id not in original_ids and not any(_exact(row.get(lang)) for lang in QUIZ_LANGS):
                         continue
                     # Older workbooks left multiple-choice prompt/answer cells blank.
                     legacy_mc = _text(row.get("type")) == "multiple_choice"
@@ -508,10 +583,10 @@ def merge_lesson(lesson: dict, book: Path) -> tuple[dict, list[str]]:
                         "id": qid,
                         "original_id": original_id,
                         "type": _text(row.get("type")),
-                        **{f"{stem}_{lang}": _text(row[key])
+                        **{f"{stem}_{lang}": _exact(row[key])
                            for stem in ("prompt", "answer") for lang in QUIZ_LANGS
                            if (key := lang if stem == "prompt" else f"answer_{lang}") in row
-                           and (_text(row[key]) or not legacy_mc)},
+                           and (_exact(row[key]) or not legacy_mc)},
                     })
                 lesson["quiz"] = merge_quiz_rows(existing, quiz_rows)
         return lesson, notes

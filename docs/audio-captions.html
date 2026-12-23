@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio, TTS, captions · Video Factory</title>
+  <meta name="description" content="TTS providers, PCM loudness, caption wrap, SRT parity, and FFmpeg muxing.">
+  <link rel="stylesheet" href="manual.css">
+  <link rel="icon" href="favicon.ico">
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to content</a>
+  <header class="topbar">
+    <button class="menu-btn" id="menu-btn" type="button" aria-controls="sidebar">Menu</button>
+    <div class="brand">
+      <strong>Video Factory</strong>
+      <span>Engine manual · kochiuyu / video-factory</span>
+    </div>
+    <div class="search-wrap">
+      <label class="skip" for="manual-search">Search this chapter</label>
+      <input id="manual-search" type="search" placeholder="Search this chapter…" autocomplete="off">
+    </div>
+    <nav class="top-links">
+      <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
+      <a href="SOP-faculty.html">Faculty SOP</a>
+    </nav>
+  </header>
+  <nav class="chapters" aria-label="Manual chapters">
+      <a href="index.html">1. Overview</a>
+      <a href="schema.html">2. Schema</a>
+      <a href="visuals.html">3. Visuals</a>
+      <a href="audio-captions.html">4. Audio</a>
+      <a href="manim.html">5. Manim</a>
+      <a href="cli-ops.html">6. CLI & ops</a>
+      <a href="qa-ci.html">7. QA & CI</a>
+  </nav>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="On this page">
+      <h2>On this page</h2>
+      <a href="#overview">Overview</a>
+      <a href="#tts">TTS</a>
+      <a href="#pcm">PCM and loudness</a>
+      <a href="#captions">Captions</a>
+      <a href="#mux">Mux and diagnose</a>
+    </nav>
+
+    <main>
+
+      <div class="hero" id="overview">
+        <p class="kicker">Chapter 4 · Audio and mux</p>
+        <h1>Audio, TTS, loudness, captions, and muxing</h1>
+        <p class="lede">Narration is synthesized or reused, padded on a single PCM path, mastered per language, then burned in with captions that share wrap with the SRT sidecar. Facts below come from <code>factory/tts.py</code>, <code>loudness.py</code>, <code>mux.py</code>, <code>build.py</code>, <code>ff.py</code>, and <code>diagnose.py</code>.</p>
+      </div>
+
+      <section id="tts">
+        <h2>TTS providers, voices, cache, retries</h2>
+        <p>Default backend is Microsoft Edge neural voices via <code>edge-tts</code>. <code>VF_TTS=google</code> (also <code>gcloud</code>, <code>google-cloud</code>, <code>gcp</code>) selects Google Cloud TTS.</p>
+        <table>
+          <thead><tr><th>Language</th><th>Edge default</th><th>Google default</th><th>Override</th></tr></thead>
+          <tbody>
+            <tr><td>English</td><td><code>en-US-GuyNeural</code></td><td><code>en-US-Neural2-D</code></td><td><code>VF_VOICE_EN</code> / <code>VF_VOICE_EN_GOOGLE</code></td></tr>
+            <tr><td>Putonghua</td><td><code>zh-CN-YunxiNeural</code></td><td><code>cmn-CN-Neural2-C</code></td><td><code>VF_VOICE_ZH_CN</code> or <code>VF_VOICE_ZH</code> / <code>VF_VOICE_ZH_CN_GOOGLE</code></td></tr>
+            <tr><td>Cantonese</td><td><code>zh-HK-WanLungNeural</code></td><td><code>yue-HK-Neural2-D</code></td><td><code>VF_VOICE_ZH_HK</code> / <code>VF_VOICE_ZH_HK_GOOGLE</code></td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li>Edge rate/volume/pitch: <code>VF_TTS_RATE</code> default <code>+0%</code>, <code>VF_TTS_VOLUME</code> default <code>+0%</code>, <code>VF_TTS_PITCH</code> default <code>+0Hz</code>.</li>
+          <li>Google key: <code>VF_GOOGLE_TTS_KEY</code>, else <code>GOOGLE_API_KEY</code>, else <code>GOOGLE_CLOUD_API_KEY</code>. Optional <code>VF_GOOGLE_TTS_KEY_FILE</code>.</li>
+          <li>Retries: <code>VF_TTS_TRIES</code> default 4, wait <code>VF_TTS_WAIT</code> default 2 s, call timeout <code>VF_TTS_TIMEOUT</code> default 75 s. Parallel TTS jobs: <code>VF_TTS_JOBS</code> default 3.</li>
+          <li>Each beat writes <code>&lt;beat&gt;.mp3</code> under <code>audio/{en,zh_cn,zh_hk}/</code> and, when available, <code>&lt;beat&gt;.mp3.words.json</code>.</li>
+          <li>Google writes the same sidecar when the synthesize response includes SSML mark timepoints. Studio / Chirp / Gemini / Journey voices reject or ignore <code>&lt;mark&gt;</code>. A cached Google MP3 is reused when <code>.words.json</code> is missing; status <code>missing_on_cache_hit</code> prints a warning. <code>VF_TTS_STRICT_SIDECAR=1</code> refuses that silent reuse. <code>--force-tts</code> regenerates.</li>
+          <li><code>--no-tts</code> requires existing MP3s. Rebuilds skip unused TTS when the speech digest still matches.</li>
+          <li><code>measure_wav_silence</code> reports leading and trailing silence on 16-bit PCM WAV narration. It is read-only. A full build calls it after decode so the report can flag a silent or clipped beat.</li>
+          <li>Scratch leftovers such as <code>*.part.mp3</code>, <code>*.part.mp3.words.json</code>, and <code>*.boundary.ndjson</code> are cleaned after a successful beat unless intermediates are kept.</li>
+        </ul>
+        <pre>python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --no-tts
+python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --force-tts</pre>
+      </section>
+
+      <section id="pcm">
+        <h2>Single-PCM WAV narration and loudness</h2>
+        <p><code>build.py</code> decodes each MP3 once to 48 kHz stereo <code>pcm_s16le</code> WAV (<code>PAD_SAMPLE_RATE = 48000</code>, <code>PAD_CHANNELS = 2</code>, <code>PAD_CODEC = pcm_s16le</code>). Pads reuse when duration is within <code>PAD_REUSE_SLACK_S = 0.08</code>. Concatenation is a stream copy of those WAV pads.</p>
+        <p>Default clock is own speech plus 0.4 s breath. Shared clock pads each beat to the longest language; <code>VF_PAD_CAP</code> / <code>--pad-cap</code> can cap that pad.</p>
+        <table>
+          <thead><tr><th>Setting</th><th>Default</th><th>Override</th></tr></thead>
+          <tbody>
+            <tr><td>Integrated loudness</td><td>−16 LUFS (<code>TARGET_LUFS</code>)</td><td><code>VF_LOUDNESS_LUFS</code></td></tr>
+            <tr><td>True-peak ceiling</td><td>−1.5 dBTP (<code>TRUE_PEAK_DBTP</code>)</td><td><code>VF_TRUE_PEAK_DBTP</code></td></tr>
+            <tr><td>Silence skip</td><td>−70 LUFS (<code>SILENCE_LUFS</code>)</td><td>—</td></tr>
+            <tr><td>Gain clamp</td><td>±24 dB</td><td>—</td></tr>
+            <tr><td>Master switch</td><td>on</td><td><code>VF_LOUDNESS=0/off/false/no/disable</code> turns it off</td></tr>
+          </tbody>
+        </table>
+        <p>One integrated-loudness measurement is taken across a language’s padded beats so every beat gets the same gain. Beat-to-beat levels stay natural. A loudness-target change rebuilds pad, concat, and mux. It does not resynthesize TTS when the speech cache still matches. Cache payload includes <code>loudness_version</code>, enabled flag, target LUFS, and true-peak ceiling.</p>
+        <p>Padded WAV tracks live under <code>audio/padded</code> so the next rebuild can skip pad and concat when the stamp still matches. Copying or restoring <code>audio/</code> keeps those padded tracks.</p>
+      </section>
+
+      <section id="captions">
+        <h2>Caption engine</h2>
+        <ul>
+          <li>Default size <code>CAPTION_SIZE_DEFAULT = 42</code>, clamped to <code>CAPTION_SIZE_MIN = 24</code> … <code>CAPTION_SIZE_MAX = 56</code> via <code>VF_CAPTION_SIZE</code>.</li>
+          <li>Default lines <code>CAPTION_LINES_DEFAULT = 1</code>, max 3. Lesson <code>caption_lines</code> or <code>VF_CAPTION_LINES</code>.</li>
+          <li>Wrap width is <code>CAPTION_PILL_MAX - 2 * CAPTION_PAD_X</code> = 1180 − 56 = 1124 px on landscape. Portrait uses the narrower pill for a 1080-wide frame; tests lock 960 px portrait wrap.</li>
+          <li>Align default <code>center</code> (<code>VF_CAPTION_ALIGN</code>). Opacity default 72 (<code>VF_CAPTION_OPACITY</code>). Optional <code>VF_CAPTION_BAR</code>.</li>
+          <li>A card should carry at least <code>CAP_MIN_WORDS = 3</code> English words or <code>CAP_MIN_CJK = 4</code> CJK letters. The wrapper balances cards. <code>VF_CAPTION_GREEDY=1</code> restores the legacy fill.</li>
+          <li><code>caption_keep</code> keeps <code>Cap. 448G</code> as one unit and treats a period before a closing quote as not a sentence end. A full stop between digits is a decimal point.</li>
+          <li>CJK wrap prefers punctuation and keeps common compounds together when jieba is installed. <code>VF_NO_JIEBA=1</code> skips jieba.</li>
+          <li>Word-time alignment: exact letter match against the TTS sidecar, then bounded edit-cost recovery; otherwise speech-weight fallback.</li>
+          <li>Burn-in and <code>.srt</code> share <code>caption_pages</code>. <code>write_srt</code> does not wrap a second time. Character-count wrapping is not used.</li>
+          <li>Caption-collision QA and caption preview stills: <code>--caption-preview</code> paints slides and stamps caption bars with no TTS or mux. <code>--strict-captions</code> or <code>VF_STRICT_CAPTIONS=1</code> fails on severe caption QA errors.</li>
+          <li>50 lessons on <code>main</code> set <code>caption_lines: 2</code>. Eight LAE-W lessons set <code>caption_keep: true</code>.</li>
+        </ul>
+        <pre>python factory/build.py lessons/P2/P2-EVY-02.yaml --caption-preview --cells en
+python factory/contact_sheet.py lessons/P2/P2-EVY-02.yaml --render --captions --cells en</pre>
+      </section>
+
+      <section id="mux">
+        <h2>FFmpeg muxing</h2>
+        <ul>
+          <li>Beat clips, still chains, and language cells go through <code>ff.py</code>. Default FPS <code>VF_FPS=15</code>. Still fade default <code>VF_STILL_FADE=0.18</code>. Beat fade default <code>VF_BEAT_FADE=0</code>.</li>
+          <li>Gold progress rail is on unless <code>--no-progress-bar</code> or <code>VF_PROGRESS_BAR</code> is off. Stage cards are on unless <code>--no-stage-cards</code> or <code>VF_STAGE_CARDS</code> is off.</li>
+          <li>Clip jobs: Windows 1, else 3, cap 4. Pad jobs: Windows 1, else 3, cap 4. Cell jobs: Windows 1, else 2, cap 4. Lesson jobs: default 1, cap 2. Overrides: <code>VF_CLIP_JOBS</code>, <code>VF_PAD_JOBS</code>, <code>VF_CELL_JOBS</code>, <code>VF_LESSON_JOBS</code>.</li>
+          <li>Temp files are cleaned unless <code>VF_KEEP_INTERMEDIATES=1</code>. Windows file-handle safety uses <code>paths.replace_file</code> retries for WinError 32.</li>
+          <li>FFmpeg lookup: <code>FFMPEG</code> or <code>VF_FFMPEG</code>, then common install paths, then PATH. ffprobe: <code>FFPROBE</code> or <code>VF_FFPROBE</code>. Timeout default 180 s, override <code>VF_FFMPEG_TIMEOUT</code>.</li>
+        </ul>
+        <h3>diagnose.py preflight</h3>
+        <p><code>python factory/diagnose.py</code> prints platform, Latin/CJK faces, bundled fallbacks, caption font, a CJK probe PNG, glyph sample, and a glyph scan of lesson YAML. <code>--json</code> emits machine-readable diagnostics. <code>--import-manim</code> imports Manim when collecting diagnostics (off by default). Missing CJK font exits 2. Optional <code>VF_FONT_CJK_HK</code> is read by diagnose.</p>
+        <pre>python factory/diagnose.py
+python factory/diagnose.py --json
+python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --preflight</pre>
+      </section>
+
+      <footer class="page">
+        Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. Static HTML, CSS, and JS. Open <code>docs/audio-captions.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code> at <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>.
+      </footer>
+    </main>
+  </div>
+  <script src="manual.js"></script>
+</body>
+</html>

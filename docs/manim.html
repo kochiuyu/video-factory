@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animated scenes · Video Factory</title>
+  <meta name="description" content="All 36 registered Manim scenes, cache digests, process pool, and layout QA.">
+  <link rel="stylesheet" href="manual.css">
+  <link rel="icon" href="favicon.ico">
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to content</a>
+  <header class="topbar">
+    <button class="menu-btn" id="menu-btn" type="button" aria-controls="sidebar">Menu</button>
+    <div class="brand">
+      <strong>Video Factory</strong>
+      <span>Engine manual · kochiuyu / video-factory</span>
+    </div>
+    <div class="search-wrap">
+      <label class="skip" for="manual-search">Search this chapter</label>
+      <input id="manual-search" type="search" placeholder="Search this chapter…" autocomplete="off">
+    </div>
+    <nav class="top-links">
+      <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
+      <a href="SOP-faculty.html">Faculty SOP</a>
+    </nav>
+  </header>
+  <nav class="chapters" aria-label="Manual chapters">
+      <a href="index.html">1. Overview</a>
+      <a href="schema.html">2. Schema</a>
+      <a href="visuals.html">3. Visuals</a>
+      <a href="audio-captions.html">4. Audio</a>
+      <a href="manim.html">5. Manim</a>
+      <a href="cli-ops.html">6. CLI & ops</a>
+      <a href="qa-ci.html">7. QA & CI</a>
+  </nav>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="On this page">
+      <h2>On this page</h2>
+      <a href="#overview">Overview</a>
+      <a href="#integration">Integration</a>
+      <a href="#catalog">36 scenes</a>
+      <a href="#cache">Cache and QA</a>
+    </nav>
+
+    <main>
+
+      <div class="hero" id="overview">
+        <p class="kicker">Chapter 5 · Manim</p>
+        <h1>Animated scenes and the scene registry</h1>
+        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 36 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim.</p>
+      </div>
+
+      <section id="integration">
+        <h2>How animated beats join a lesson</h2>
+        <ul>
+          <li>Install only when a lesson asks: <code>python -m pip install -r requirements-manim.txt</code>. Debian/Ubuntu also need Cairo/Pango packages and <code>fonts-noto-cjk</code>.</li>
+          <li>A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim raises: “This lesson has an animated scene (visual: animated), and Manim is not installed.”</li>
+          <li>158 lessons on <code>main</code> contain at least one animated beat. 35 of 36 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus.</li>
+          <li>Speech is one line per motion. If any <code>zh_hk</code> field is set, every Cantonese line for that scene is required.</li>
+          <li>On-screen labels come from the per-language table in <code>factory/scene_registry/</code>.</li>
+        </ul>
+        <pre>python -m pip install -r requirements-manim.txt
+python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
+      </section>
+
+      <section id="catalog">
+        <h2>All 36 registered scenes</h2>
+        <div class="filters" id="scene-filters">
+          <button class="chip active" type="button" data-cat="all">All</button>
+          <button class="chip" type="button" data-cat="count">Count</button>
+          <button class="chip" type="button" data-cat="place">Place / column</button>
+          <button class="chip" type="button" data-cat="groups">Groups / money</button>
+          <button class="chip" type="button" data-cat="shapes">Shapes</button>
+          <button class="chip" type="button" data-cat="direction">Direction</button>
+          <button class="chip" type="button" data-cat="everyday">Measure / time</button>
+          <button class="chip" type="button" data-cat="notes">Notes / charts</button>
+          <button class="chip" type="button" data-cat="lesson">Hook / takeaway</button>
+        </div>
+        <p class="empty hidden" id="scene-empty">No scene matches that filter.</p>
+        <div id="scene-catalog">
+
+          <article class="scene" id="scene-one_ten" data-cat="count">
+            <h3><code>one_ten</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <p><strong>Parameters.</strong> count 10–20. Four spoken lines. Ten counters gather into one frame labelled one ten; leftover ones sit beside it.</p>
+            <p><strong>16:9 / 9:16.</strong> One frame. Leftover ones sit beside it.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-NUM-02.yaml
+id: define
+visual: animated
+scene: one_ten
+count: 13
+seconds: 14
+s1_en: Here are ten counters.
+s1_zh: 这里有十个圆片。
+s1_zh_hk: 呢度有十個圓片。
+s2_en: This is one ten.
+s2_zh: 这就是一个十。
+s2_zh_hk: 呢個就係一個十。
+s3_en: How many are outside?
+s3_zh: 外面有几个？
+s3_zh_hk: 出面有幾多個？
+s4_en: Three.
+s4_zh: 三个。
+s4_zh_hk: 三個。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-ten_and_ones" data-cat="count">
+            <h3><code>ten_and_ones</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <p><strong>Parameters.</strong> count 10–20. Three spoken lines. 13 = 10 + 3. count 20 fills two frames.</p>
+            <p><strong>16:9 / 9:16.</strong> Two frames stack in 9:16; side by side in 16:9. One frame is unchanged.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-NUM-02.yaml
+id: thirteen
+visual: animated
+scene: ten_and_ones
+count: 13
+seconds: 16
+s1_en: Count with me. One, two, three, four, five, six, seven, eight, nine, ten, eleven,
+  twelve, thirteen.
+s1_zh: 我们一起数。一、二、三、四、五、六、七、八、九、十、十一、十二、十三。
+s1_zh_hk: 我哋一齊數。一、二、三、四、五、六、七、八、九、十、十一、十二、十三。
+s2_en: Ten and three.
+s2_zh: 十和三。
+s2_zh_hk: 十同三。
+s3_en: Ten plus three is thirteen.
+s3_zh: 十加三就是十三。
+s3_zh_hk: 十加三就係十三。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-make_ten" data-cat="count">
+            <h3><code>make_ten</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code> · unused in current lesson YAML; present in examples/demo-ten-and-ones.yaml</p>
+            <p><strong>Parameters.</strong> a 1–9 and b large enough to fill empty cells, a+b within 20. Registered and unused by current lesson YAML; demo file examples/demo-ten-and-ones.yaml uses it.</p>
+            <p><strong>16:9 / 9:16.</strong> Same make-ten motion on the portrait frame.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from examples/demo-ten-and-ones.yaml
+id: make-ten
+visual: animated
+scene: make_ten
+a: 9
+b: 8
+seconds: 18
+s1_en: Nine are in the box. Eight are waiting.
+s1_zh: 九个在框里。八个在旁边等。
+s1_zh_hk: 九個喺框入面。八個喺隔籬等緊。
+s2_en: One goes in the space. How many are left?
+s2_zh: 一个放进空格。还剩几个？
+s2_zh_hk: 一個放入空格。仲剩幾多個？
+s3_en: Seven. Ten plus seven is seventeen.
+s3_zh: 七个。十加七就是十七。
+s3_zh_hk: 七個。十加七就係十七。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-count_objects" data-cat="count">
+            <h3><code>count_objects</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <p><strong>Parameters.</strong> mode count|rearrange|zero. count 1–20, or 0 for zero. Three spoken lines.</p>
+            <p><strong>16:9 / 9:16.</strong> Counters stay inside the safe margin.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-NUM-01.yaml
+id: count
+visual: animated
+scene: count_objects
+mode: count
+count: 5
+seconds: 14
+s1_en: Point to each counter once.
+s1_zh: 每个圆片，只点一次。
+s1_zh_hk: 每個圓片，只指一次。
+s2_en: One. Two. Three. Four. Five.
+s2_zh: 一，二，三，四，五。
+s2_zh_hk: 一，二，三，四，五。
+s3_en: Five. The last number tells how many.
+s3_zh: 五个。最后说的这个数，就是有多少个。
+s3_zh_hk: 五個。最後講嘅呢個數，就係有幾多個。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-number_track" data-cat="count">
+            <h3><code>number_track</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <p><strong>Parameters.</strong> low, high, start, end. 0 <= low < high <= 30, track at most 20 steps. Three spoken lines.</p>
+            <p><strong>16:9 / 9:16.</strong> 16:9 is one row. 9:16 wraps onto the next row only when a cell would be too small. A 0–20 track is six cells wide.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-NUM-09.yaml
+id: eight
+visual: animated
+scene: number_track
+low: 0
+high: 20
+start: 8
+end: 11
+seconds: 12
+s1_en: Start at eight. Add three more.
+s1_zh: 从八开始。再加三个。
+s1_zh_hk: 由八開始。再加三個。
+s2_en: Eight. Nine. Ten. Eleven.
+s2_zh: 八，九，十，十一。
+s2_zh_hk: 八，九，十，十一。
+s3_en: Eight and three make eleven. Together they make eleven.
+s3_zh: 八加三是十一。合起来是十一。
+s3_zh_hk: 八加三係十一。合埋係十一。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-ordinal_row" data-cat="count">
+            <h3><code>ordinal_row</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <p><strong>Parameters.</strong> n 1–20, mark 1-based from the left, direction left|right, mode ordinal|total. Optional one_row.</p>
+            <p><strong>16:9 / 9:16.</strong> 9:16 uses the safe width; a long ordinal row snakes unless one_row: true.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-NUM-19.yaml
+id: howmany
+visual: animated
+scene: ordinal_row
+mode: total
+direction: left
+n: 8
+mark: 2
+one_row: true
+seconds: 12
+s1_en: Eight tokens sit in a row. The star is one of them.
+s1_zh: 八个图案排成一行。星星也是其中一个。
+s1_zh_hk: 八個圖案排成一行。星星都係其中一個。
+s2_en: One, two, three, four, five, six, seven, eight.
+s2_zh: 一，二，三，四，五，六，七，八。
+s2_zh_hk: 一，二，三，四，五，六，七，八。
+s3_en: Eight is how many.
+s3_zh: 八是有多少个。
+s3_zh_hk: 八係有幾多個。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-pair_counters" data-cat="count">
+            <h3><code>pair_counters</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <p><strong>Parameters.</strong> n 0–20. n//2 pairs slide together; leftover n%2 is ringed. Three spoken lines.</p>
+            <p><strong>16:9 / 9:16.</strong> 9:16 long set uses three pairs across.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-NUM-04.yaml
+id: even-four
+visual: animated
+scene: pair_counters
+n: 4
+seconds: 12
+s1_en: Pair the ones digit, 4.
+s1_zh: 把个位的4配对。
+s1_zh_hk: 將個位嘅4配對。
+s2_en: 4 makes two pairs. Nothing is left.
+s2_zh: 4配成两对。没有剩下。
+s2_zh_hk: 4配成兩對。冇剩低。
+s3_en: 51024 is even.
+s3_zh: 51024是双数。
+s3_zh_hk: 51024係雙數。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-part_whole" data-cat="count">
+            <h3><code>part_whole</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_count.py</code></p>
+            <p><strong>Parameters.</strong> a and b each 0–9, not both 0, sum 1–18. Optional also, cover, leave, whole. Three spoken lines.</p>
+            <p><strong>16:9 / 9:16.</strong> A part of five or fewer stays one row. A longer part may wrap in 9:16.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-NUM-11.yaml
+id: three
+visual: animated
+scene: part_whole
+a: 5
+b: 3
+leave: b
+seconds: 12
+s1_en: Start with eight counters. Three will go.
+s1_zh: 开始有八个圆片。三个会拿走。
+s1_zh_hk: 開始有八個圓片。三個會攞走。
+s2_en: Five. Three.
+s2_zh: 五，三。
+s2_zh_hk: 五，三。
+s3_en: Take three away. Five are left.
+s3_zh: 拿走三个，剩下五个。
+s3_zh_hk: 攞走三個，剩返五個。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-number_blocks" data-cat="place">
+            <h3><code>number_blocks</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <p><strong>Parameters.</strong> mode tens|compare|order|hop|groups|numeral. Counts up to 99999 with place models. Three spoken lines.</p>
+            <p><strong>16:9 / 9:16.</strong> Five-digit places: one row in 16:9, three above two in 9:16. Four values in order sit in two rows in 9:16.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-NUM-05.yaml
+id: hundreds-differ
+visual: animated
+scene: number_blocks
+mode: compare
+a: 46152
+b: 46812
+symbol: true
+seconds: 16
+s1_en: 46152 and 46812. The ten-thousands match. The thousands match.
+s1_zh: 46152和46812。万位相同。千位相同。
+s1_zh_hk: 46152同46812。萬位相同。千位相同。
+s2_en: The hundreds differ. 1 hundred is less than 8 hundreds.
+s2_zh: 百位不同。1个百比8个百少。
+s2_zh_hk: 百位唔同。1個百少過8個百。
+s3_en: So 46152 &lt; 46812. Lower places cannot change that.
+s3_zh: 所以46152 &lt; 46812。较低的数位不能改变这个结果。
+s3_zh_hk: 所以46152 &lt; 46812。較低嘅數位唔能夠改變呢個結果。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-estimate_group" data-cat="place">
+            <h3><code>estimate_group</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <p><strong>Parameters.</strong> count 11–29 not a multiple of 10, part pile|ten|guess|count|close, one spoken line each. Optional reference 50|100 and times 2–6.</p>
+            <p><strong>16:9 / 9:16.</strong> 9:16 three trays of 100 stack.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-NUM-18.yaml
+id: pile
+visual: animated
+scene: estimate_group
+part: pile
+count: 23
+seconds: 6
+s1_en: Look at this pile. About how many?
+s1_zh: 看一看这一堆。大约有多少个？
+s1_zh_hk: 睇下呢一堆。大約有幾多個呀？</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-row_match" data-cat="place">
+            <h3><code>row_match</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <p><strong>Parameters.</strong> a and b 0–12, part rows|match|gap|hold|equal. One spoken line each.</p>
+            <p><strong>16:9 / 9:16.</strong> Counters and number stay at the 48/56 px label floor.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-NUM-21.yaml
+id: rows
+visual: animated
+scene: row_match
+part: rows
+a: 8
+b: 5
+seconds: 6
+s1_en: This row has eight. This row has five.
+s1_zh: 这一行有八个。这一行有五个。
+s1_zh_hk: 呢一行有八個。呢一行有五個。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-place_sum" data-cat="place">
+            <h3><code>place_sum</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <p><strong>Parameters.</strong> op add|sub, a and b 0–99, optional c for addition. Three spoken lines.</p>
+            <p><strong>16:9 / 9:16.</strong> Ones under ones. Labels at the 48/56 px floor.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-NUM-23.yaml
+id: steps
+visual: animated
+scene: place_sum
+op: add
+a: 12
+b: 4
+c: 3
+seconds: 14
+s1_en: Twelve, four, and three. Use each number once.
+s1_zh: 十二、四和三。每个数只加一次。
+s1_zh_hk: 十二、四同三。每個數只加一次。
+s2_en: Twelve and four make sixteen.
+s2_zh: 十二加四，是十六。
+s2_zh_hk: 十二加四，係十六。
+s3_en: Sixteen and three make nineteen.
+s3_zh: 十六加三，是十九。
+s3_zh_hk: 十六加三，係十九。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-column_calc" data-cat="place">
+            <h3><code>column_calc</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <p><strong>Parameters.</strong> op add|sub|pair|chain. Numbers 0–999 unless wide: true (0–9999). Optional pace, heads, hold, lead.</p>
+            <p><strong>16:9 / 9:16.</strong> Digits and headers at the 48/56 px floor. Carry at least 36/42 px.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-NUM-18.yaml
+id: add-places
+visual: animated
+scene: column_calc
+op: add
+wide: true
+a: 1256
+b: 2341
+seconds: 16
+s1_en: Add 1256 and 2341. Line up thousands, hundreds, tens and ones.
+s1_zh: 计算1256加2341。千位、百位、十位、个位要对齐。
+s1_zh_hk: 計1256加2341。千位、百位、十位、個位要對齊。
+s2_en: Ones. 6 plus 1 is 7. Write 7.
+s2_zh: 个位。6加1是7。写7。
+s2_zh_hk: 個位。6加1係7。寫7。
+s3_en: Tens. 5 plus 4 is 9. Write 9.
+s3_zh: 十位。5加4是9。写9。
+s3_zh_hk: 十位。5加4係9。寫9。
+s4_en: Hundreds. 2 plus 3 is 5. Write 5.
+s4_zh: 百位。2加3是5。写5。
+s4_zh_hk: 百位。2加3係5。寫5。
+s5_en: Thousands. 1 plus 2 is 3. 1256 plus 2341 is 3597.
+s5_zh: 千位。1加2是3。1256加2341是3597。
+s5_zh_hk: 千位。1加2係3。1256加2341係3597。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-column_mul" data-cat="place">
+            <h3><code>column_mul</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <p><strong>Parameters.</strong> a 10–999, b 1–9, mode split|column|swap|ones.</p>
+            <p><strong>16:9 / 9:16.</strong> Headers O T H Th. Digits at the 48/56 px floor.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-NUM-07.yaml
+id: twenty-eight
+visual: animated
+scene: column_mul
+mode: column
+a: 28
+b: 4
+seconds: 16
+s1_en: 28 times 4. Start with the ones.
+s1_zh: 28乘4。从个位开始。
+s1_zh_hk: 28乘4。由個位開始。
+s2_en: 4 times 8 ones is 32 ones. Write 2. Carry 3 tens.
+s2_zh: 4乘8个一是32个一。写2。进3个十。
+s2_zh_hk: 4乘8個一係32個一。寫2。進3個十。
+s3_en: 4 times 2 tens, plus 3 tens, is 11 tens. Write 1 ten and 1 hundred. The product
+  is 112.
+s3_zh: 4乘2个十，再加3个十，是11个十。写1个十和1个百。积是112。
+s3_zh_hk: 4乘2個十，再加3個十，係11個十。寫1個十同1個百。積係112。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-column_div" data-cat="place">
+            <h3><code>column_div</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_place.py</code></p>
+            <p><strong>Parameters.</strong> a 10–999, b 1–9, mode share|column|check|unfinished.</p>
+            <p><strong>16:9 / 9:16.</strong> Headers O T H. Digits at the 48/56 px floor.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-NUM-12.yaml
+id: share-sixty-eight
+visual: animated
+scene: column_div
+mode: share
+a: 68
+b: 2
+seconds: 16
+s1_en: Share 68 between 2 groups. Start with the tens.
+s1_zh: 把68平分成2组。先分十。
+s1_zh_hk: 將68平分成2組。先分十。
+s2_en: 6 tens shared by 2 is 3 tens each. Write 3 above the tens.
+s2_zh: 6个十平分给2组，每组3个十。十位上方写3。
+s2_zh_hk: 6個十平分俾2組，每組3個十。十位上面寫3。
+s3_en: 8 ones shared by 2 is 4 ones each. Each group has 34. The remainder is 0.
+s3_zh: 8个一平分给2组，每组4个一。每组34。余数是0。
+s3_zh_hk: 8個一平分俾2組，每組4個一。每組34。餘數係0。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-mixed_calc" data-cat="place">
+            <h3><code>mixed_calc</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_place.py</code> · drawing <code>factory/anim/scenes_mixed.py</code></p>
+            <p><strong>Parameters.</strong> mode brackets|twins|compare|priority|products. Numbers 0–999, results within 9999.</p>
+            <p><strong>16:9 / 9:16.</strong> compare stacks the two readings in 9:16.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-NUM-21.yaml
+id: count-each-tray
+visual: animated
+scene: mixed_calc
+mode: brackets
+a: 3
+b: 4
+c: 2
+inner: +
+outer: ×
+group: right
+seconds: 14
+s1_en: Count each tray first. 3 times 4 plus 2 in brackets.
+s1_zh: 先数每一盘。3乘括号里的4加2。
+s1_zh_hk: 先數每一盤。3乘括號入面嘅4加2。
+s2_en: 4 plus 2 is 6. Each tray has 6 counters.
+s2_zh: 4加2是6。每盘有6粒。
+s2_zh_hk: 4加2係6。每盤有6粒。
+s3_en: Then 3 times 6 is 18. There are 18 counters altogether.
+s3_zh: 再算3乘6，得到18。一共18粒。
+s3_zh_hk: 再計3乘6，得到18。一共18粒。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-equal_groups" data-cat="groups">
+            <h3><code>equal_groups</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_share.py</code> · drawing <code>factory/anim/scenes_groups.py</code></p>
+            <p><strong>Parameters.</strong> mode groups|unequal|rearrange|sentence|array|facts|split|zero|table plus mode-specific counts.</p>
+            <p><strong>16:9 / 9:16.</strong> 9:16 long tray row uses two columns; a tall array scales to the frame.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-NUM-21.yaml
+id: three-trays
+visual: animated
+scene: equal_groups
+mode: groups
+groups: 3
+each: 6
+kinds: two
+round: 4
+square: 2
+seconds: 12
+s1_en: Three trays. Each tray holds six counters.
+s1_zh: 三个盘子。每盘有六粒圆片。
+s1_zh_hk: 三個盤。每盤有六粒圓片。
+s2_en: Three groups counts the trays. Six in each counts one tray.
+s2_zh: “三组”数的是盘子。“每组六个”数的是一盘。
+s2_zh_hk: 「三組」數嘅係盤。「每組六個」數嘅係一盤。
+s3_en: In each tray, four are round and two are square. 4 plus 2 is 6.
+s3_zh: 每盘四粒圆形、两粒方形。4加2是6。
+s3_zh_hk: 每盤四粒圓形、兩粒方形。4加2係6。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-share_groups" data-cat="groups">
+            <h3><code>share_groups</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_share.py</code> · drawing <code>factory/anim/scenes_groups.py</code></p>
+            <p><strong>Parameters.</strong> mode share|group, part fair|left. n 1–24, d 2–6 unless read is set (n 0–24, d 1–8).</p>
+            <p><strong>16:9 / 9:16.</strong> read: pair keeps each question with its own picture and a divider in 9:16.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-NUM-15.yaml
+id: share-six
+visual: animated
+scene: share_groups
+mode: share
+part: fair
+n: 24
+d: 6
+seconds: 14
+s1_en: Share 24 counters among 6 groups.
+s1_zh: 把24个圆片平分给6组。
+s1_zh_hk: 將24個圓片平分俾6組。
+s2_en: 24 divided by 6 is 4. Each group gets 4.
+s2_zh: 24除以6是4。每组4个。
+s2_zh_hk: 24除以6係4。每組4個。
+s3_en: Write the first quotient, 4, before the next division.
+s3_zh: 先写下第一步的商4，再做下一步。
+s3_zh_hk: 先寫低第一步嘅商4，再做下一步。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-money_change" data-cat="groups">
+            <h3><code>money_change</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_share.py</code> · drawing <code>factory/anim/scenes_groups.py</code></p>
+            <p><strong>Parameters.</strong> part change|count|spend. Amounts [dollars, cents]. Three spoken lines.</p>
+            <p><strong>16:9 / 9:16.</strong> English amount lines keep a word space. Labels at the 48/56 px floor.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P2/P2-NUM-33.yaml
+id: ruler
+visual: animated
+scene: money_change
+part: change
+paid:
+- 10
+- 0
+price:
+- 3
+- 80
+regroup:
+- 9
+- 100
+left:
+- 6
+- 20
+seconds: 16
+s1_en: You pay 10 dollars 0 cents. The ruler costs 3 dollars 80 cents.
+s1_zh: 你付10元0分。尺子要3元80分。
+s1_zh_hk: 你畀10元0分。把尺要3元80分。
+s2_en: Rename 10 dollars 0 cents as 9 dollars 100 cents. 1 dollar is 100 cents.
+s2_zh: 10元0分改写成9元100分。1元等于100分。
+s2_zh_hk: 10元0分改寫做9元100分。1元就係100分。
+s3_en: Take away 3 dollars 80 cents. The change is 6 dollars 20 cents.
+s3_zh: 减去3元80分。找赎是6元20分。
+s3_zh_hk: 減去3元80分。找贖係6元20分。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-shape_line" data-cat="shapes">
+            <h3><code>shape_line</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <p><strong>Parameters.</strong> part marks|lines|routes|links. marks counts n places 1–4. links uses straight 0|1|2, turn, story.</p>
+            <p><strong>16:9 / 9:16.</strong> Labels at the 48/56 px floor.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-SHP-01.yaml
+id: marks
+visual: animated
+scene: shape_line
+part: marks
+n: 3
+seconds: 12
+title_en: A mark shows a place
+title_zh: 记号表示一个位置
+title_zh_hk: 記號表示一個位置
+s1_en: A dot shows one place.
+s1_zh: 一个圆点，表示一个位置。
+s1_zh_hk: 一個圓點，表示一個位置。
+s2_en: One. Two. Three.
+s2_zh: 一。二。三。
+s2_zh_hk: 一。二。三。
+s3_en: Three places.
+s3_zh: 三个位置。
+s3_zh_hk: 三個位置。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-flat_shape" data-cat="shapes">
+            <h3><code>flat_shape</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <p><strong>Parameters.</strong> part one|row|turn and later outline|sides|check|model|build. kind triangle|quad|pentagon|hexagon|circle.</p>
+            <p><strong>16:9 / 9:16.</strong> Turn keeps corner letters upright.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-SHP-02.yaml
+id: three
+visual: animated
+scene: flat_shape
+part: one
+kind: triangle
+seconds: 12
+title_en: Three straight sides
+title_zh: 三条直边
+title_zh_hk: 三條直邊
+s1_en: This is a triangle.
+s1_zh: 这是一个三角形。
+s1_zh_hk: 呢個係三角形。
+s2_en: One. Two. Three.
+s2_zh: 一。二。三。
+s2_zh_hk: 一。二。三。
+s3_en: Three straight sides.
+s3_zh: 三条直边。
+s3_zh_hk: 三條直邊。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-shape_join" data-cat="shapes">
+            <h3><code>shape_join</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <p><strong>Parameters.</strong> result quad|triangle|pentagon|hexagon. Three spoken lines. Last line counts the outside only.</p>
+            <p><strong>16:9 / 9:16.</strong> Labels at the 48/56 px floor.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-SHP-03.yaml
+id: four
+visual: animated
+scene: shape_join
+result: quad
+seconds: 12
+title_en: Two pieces, one shape
+title_zh: 两块，一个图形
+title_zh_hk: 兩塊，一個圖形
+s1_en: Two triangles.
+s1_zh: 两个三角形。
+s1_zh_hk: 兩個三角形。
+s2_en: They meet.
+s2_zh: 它们拼在一起。
+s2_zh_hk: 佢哋拼埋一齊。
+s3_en: The outside has four sides.
+s3_zh: 外边有四条边。
+s3_zh_hk: 外邊有四條邊。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-solid_shape" data-cat="shapes">
+            <h3><code>solid_shape</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <p><strong>Parameters.</strong> items one or two of prism|cylinder|pyramid|cone|sphere. part pair|turn|stack. Optional turns.</p>
+            <p><strong>16:9 / 9:16.</strong> Labels at the 48/56 px floor.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-SHP-06.yaml
+id: roll
+visual: animated
+scene: solid_shape
+part: pair
+items:
+- sphere
+- cylinder
+turns:
+- 0
+- 90
+seconds: 14
+title_en: A ball and a can
+title_zh: 皮球和罐子
+title_zh_hk: 波同罐
+s1_en: A smooth ball can roll.
+s1_zh: 光滑的皮球可以滚动。
+s1_zh_hk: 光滑嘅波可以碌。
+s2_en: A can on its side can roll too. The round side touches the floor.
+s2_zh: 侧放的罐子也可以滚动。圆的一面贴着地。
+s2_zh_hk: 側放嘅罐都可以碌。圓嘅一面貼住地。
+s3_en: Look at the whole shape. Do not look at one small part.
+s3_zh: 要看整个立体。不要只看一小块。
+s3_zh_hk: 要睇成個立體。唔好只睇一小塊。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-solid_faces" data-cat="shapes">
+            <h3><code>solid_faces</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <p><strong>Parameters.</strong> family prism|pyramid|cylinder|cone|sphere. Prism/pyramid also n 3–6. Optional turn, outline, part B|Bp|L|C, view, named. items is two solids.</p>
+            <p><strong>16:9 / 9:16.</strong> 9:16 pair is stacked with a divider.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P2/P2-SHP-04.yaml
+id: triangle
+visual: animated
+scene: solid_faces
+seconds: 14
+title_en: Prism or pyramid
+title_zh: 柱体还是锥体
+title_zh_hk: 柱體定錐體
+items:
+- family: prism
+  n: 3
+  outline: true
+  named: true
+- family: pyramid
+  n: 3
+  outline: true
+  named: true
+s1_en: Choose prism or pyramid first.
+s1_zh: 先选定是柱体还是锥体。
+s1_zh_hk: 先揀係柱體定係錐體。
+s2_en: Then add the base name. A triangle makes it triangular.
+s2_zh: 再加上底的名字。三角形的底，就叫三角。
+s2_zh_hk: 再加底嘅名。三角形嘅底，就叫三角。
+s3_en: Triangular prism. Triangular pyramid.
+s3_zh: 三角柱体。三角锥体。
+s3_zh_hk: 三角柱體。三角錐體。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-object_place" data-cat="shapes">
+            <h3><code>object_place</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <p><strong>Parameters.</strong> layout row|column|depth. items ball|book|cup. Optional focus.</p>
+            <p><strong>16:9 / 9:16.</strong> Labels at the 48/56 px floor.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-SHP-07.yaml
+id: left
+visual: animated
+scene: object_place
+layout: row
+items:
+- ball
+- book
+focus: 0
+seconds: 14
+title_en: The ball is on the left
+title_zh: 球在左边
+title_zh_hk: 波喺左邊
+s1_en: The ball is on the left.
+s1_zh: 球在左边。
+s1_zh_hk: 波喺左邊。
+s2_en: The book is on the right. It sits next to the ball.
+s2_zh: 书在右边。它在球的旁边。
+s2_zh_hk: 書喺右邊。佢喺波嘅旁邊。
+s3_en: Use your own view. Your left is this side.
+s3_zh: 按你看的方向说。你的左边是这一边。
+s3_zh_hk: 按你望嘅方向講。你嘅左邊係呢一邊。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-shape_angle" data-cat="direction">
+            <h3><code>shape_angle</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <p><strong>Parameters.</strong> mode one|hinge|pair|kinds. a 15–170 drawing size, not a spoken degree. Optional len, turn, reference, b, overlay.</p>
+            <p><strong>16:9 / 9:16.</strong> 9:16 pair is stacked with a divider.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P2/P2-SHP-08.yaml
+id: fit
+visual: animated
+scene: shape_angle
+mode: one
+a: 90
+len: 100
+reference: true
+seconds: 14
+title_en: Use a paper corner
+title_zh: 用纸角来比
+title_zh_hk: 用紙角嚟比
+s1_en: A corner of square paper is a right angle.
+s1_zh: 正方形纸的一个角，就是直角。
+s1_zh_hk: 正方形紙嘅一個角，就係直角。
+s2_en: Put that corner on the shared point. Line up one side.
+s2_zh: 把纸角放在共同点上。对齐一条边。
+s2_zh_hk: 將紙角放喺共同點。對齊一條邊。
+s3_en: Both sides fit. This opening is a right angle.
+s3_zh: 两条边都相合。这个张口是直角。
+s3_zh_hk: 兩條邊都相合。呢個張口係直角。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-shape_perp" data-cat="direction">
+            <h3><code>shape_perp</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <p><strong>Parameters.</strong> mode cross|on|off. Optional turn and reference.</p>
+            <p><strong>16:9 / 9:16.</strong> Set-square corner stays on the pair after turn.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P2/P2-SHP-10.yaml
+id: cross
+visual: animated
+scene: shape_perp
+mode: cross
+turn: 35
+reference: true
+seconds: 11
+title_en: A right angle at the cross
+title_zh: 相交成直角
+title_zh_hk: 相交成直角
+s1_en: Perpendicular lines meet at right angles.
+s1_zh: 互相垂直的直线，相交成直角。
+s1_zh_hk: 互相垂直嘅直線，相交成直角。
+s2_en: Check the corner with a set square.
+s2_zh: 用三角尺检查这个交点。
+s2_zh_hk: 用三角尺檢查呢個交點。
+s3_en: Tilt the lines. They still meet at right angles.
+s3_zh: 把线斜着放。还是相交成直角。
+s3_zh_hk: 將線斜住放。都係相交成直角。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-shape_distance" data-cat="direction">
+            <h3><code>shape_distance</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <p><strong>Parameters.</strong> foot 0|1|2, part compare|shortest|spin. Optional turn and reference.</p>
+            <p><strong>16:9 / 9:16.</strong> Square stays a square under spin.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P2/P2-SHP-11.yaml
+id: compare
+visual: animated
+scene: shape_distance
+part: compare
+foot: 1
+turn: 0
+seconds: 11
+title_en: Several connections
+title_zh: 几条连线
+title_zh_hk: 幾條連線
+s1_en: P is off the straight line.
+s1_zh: P在直线外面。
+s1_zh_hk: P喺直線外面。
+s2_en: Draw lines from P to points on the line. Include one perpendicular line.
+s2_zh: 从P画几条线，连到直线上的点。其中一条是垂直的。
+s2_zh_hk: 由P畫幾條線，連到直線上嘅點。其中一條係垂直嘅。
+s3_en: Compare the lengths on paper.
+s3_zh: 在纸上比较这些长短。
+s3_zh_hk: 喺紙上比較呢啲長短。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-shape_compass" data-cat="direction">
+            <h3><code>shape_compass</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <p><strong>Parameters.</strong> mode rose|map|route. turn is a quarter-turn. Map direction 0–3.</p>
+            <p><strong>16:9 / 9:16.</strong> North stays at the top of the page on a route.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P2/P2-SHP-13.yaml
+id: look
+visual: animated
+scene: shape_compass
+mode: map
+part: look
+direction: 0
+turn: 0
+seconds: 11
+title_en: Start with N
+title_zh: 先看N
+title_zh_hk: 先睇N
+s1_en: The arrow marked N shows north on this map.
+s1_zh: 标着N的箭头，告诉我们图上的北。
+s1_zh_hk: 標住N嘅箭嘴，話我哋知圖上面嘅北。
+s2_en: Start at O. Look toward P.
+s2_zh: 从O看向P。
+s2_zh_hk: 由O睇向P。
+s3_en: Here, P is north of O. North is at the top only in this picture.
+s3_zh: 这里P在O的北面。只是这幅图，北在上面。
+s3_zh_hk: 呢度P喺O嘅北面。只係呢幅圖，北喺上面。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-measure_line" data-cat="everyday">
+            <h3><code>measure_line</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <p><strong>Parameters.</strong> mode length|distance|units|scale|reference|tools|metre plus an action except tools.</p>
+            <p><strong>16:9 / 9:16.</strong> Portrait takeaway cues may drop below a two-line title; teaching pictures still stack choices on 9:16.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-EVY-01.yaml
+id: ends
+visual: animated
+scene: measure_line
+mode: length
+action: align
+a: 4
+b: 8
+seconds: 11
+title_en: Line up the ends
+title_zh: 对齐左端
+title_zh_hk: 對齊左邊
+s1_en: Line up the left ends.
+s1_zh: 把左端对齐。
+s1_zh_hk: 將左邊對齊。
+s2_en: Strip 2 reaches farther.
+s2_zh: 第二条伸得更远。
+s2_zh_hk: 第二條伸遠啲。
+s3_en: Strip 2 is longer.
+s3_zh: 第二条更长。
+s3_zh_hk: 第二條長啲。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-coin_row" data-cat="everyday">
+            <h3><code>coin_row</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <p><strong>Parameters.</strong> part show|pair|price|total|swap|cent. Coin values 10,20,50,100,200,500,1000 cents.</p>
+            <p><strong>16:9 / 9:16.</strong> Tokens are labelled values, not drawings of real coins.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-EVY-08.yaml
+id: tag
+visual: animated
+scene: coin_row
+part: price
+prices:
+- 420
+seconds: 11
+title_en: Four dollars and twenty cents
+title_zh: 四元两角
+title_zh_hk: 四元兩毫
+s1_en: Read the price.
+s1_zh: 先读牌子上的价钱。
+s1_zh_hk: 讀呢個價錢。
+s2_en: It says 4 dollars and 20 cents.
+s2_zh: 它是四元两角。
+s2_zh_hk: 佢係四元兩毫。
+s3_en: Say the dollars, then the cents.
+s3_zh: 先说几元，再说几角。
+s3_zh_hk: 先講元，再講毫。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-day_time" data-cat="everyday">
+            <h3><code>day_time</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <p><strong>Parameters.</strong> mode clock|hops|week|months|calendar and later digital|order|records|forward|halves|period|boundary|length.</p>
+            <p><strong>16:9 / 9:16.</strong> Portrait event cards keep the opening week and skip middle weeks with cream dots.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P1/P1-EVY-12.yaml
+id: week
+visual: animated
+scene: day_time
+mode: week
+seconds: 11
+title_en: Seven days
+title_zh: 有七天
+title_zh_hk: 有七日
+s1_en: A week has seven days.
+s1_zh: 一星期有七天。
+s1_zh_hk: 一個星期有七日。
+s2_en: The days stay in order.
+s2_zh: 日子按顺序排。
+s2_zh_hk: 日子按順序排。
+s3_en: After Sunday comes Monday.
+s3_zh: 星期日之后是星期一。
+s3_zh_hk: 星期日之後係星期一。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-note_value" data-cat="notes">
+            <h3><code>note_value</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_notes.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <p><strong>Parameters.</strong> part row|same|tag and later tray|cents|record|exchange|pay. Tokens $10–$1000.</p>
+            <p><strong>16:9 / 9:16.</strong> Cards are plain tokens, not drawings of real banknotes.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P2/P2-EVY-20.yaml
+id: book
+visual: animated
+scene: note_value
+part: tag
+item: book
+dollars: 23
+cents: 50
+seconds: 11
+title_en: The book
+title_zh: 这本书
+title_zh_hk: 呢本書
+s1_en: This book is marked $23.50.
+s1_zh: 这本书标价是$23.50。
+s1_zh_hk: 呢本書標價$23.50。
+s2_en: That is twenty-three dollars.
+s2_zh: 读作二十三元。
+s2_zh_hk: 讀做二十三蚊。
+s3_en: And fifty cents.
+s3_zh: 还有五十分。
+s3_zh_hk: 仲有五毫。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-pictogram" data-cat="notes">
+            <h3><code>pictogram</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_notes.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <p><strong>Parameters.</strong> part mixed|sort|rows|title|labels|key|read|match|tie|columns|stack|both|sources|build|check. counts three integers 0–6.</p>
+            <p><strong>16:9 / 9:16.</strong> Symbols are equal circles. Category labels are words, not colours.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P2/P2-EVY-26.yaml
+id: read
+visual: animated
+scene: pictogram
+part: read
+counts:
+- 4
+- 2
+- 3
+focus: 0
+seconds: 11
+title_en: Count the row
+title_zh: 数这一行
+title_zh_hk: 數呢一行
+s1_en: Find the word for that row.
+s1_zh: 先找到这一行的名字。
+s1_zh_hk: 先搵到呢一行嘅名。
+s2_en: Count the circles from the left.
+s2_zh: 从左边数这些圆。
+s2_zh_hk: 由左邊數呢啲圓。
+s3_en: Pencil has 4, book 2 and ball 3.
+s3_zh: 铅笔4个，书本2个，球3个。
+s3_zh_hk: 鉛筆4個，書本2個，球3個。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-lesson_hook" data-cat="lesson">
+            <h3><code>lesson_hook</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_lesson.py</code> · drawing <code>factory/anim/scenes_lesson.py</code></p>
+            <p><strong>Parameters.</strong> motif counters|ten_frame|track|ordinal|pairs|parts|shapes|measure|money|time|charts. One spoken line s1. Optional grade P2|P3, shown.</p>
+            <p><strong>16:9 / 9:16.</strong> 9:16 title and picture each fill the safe width. A long title wraps onto two centred lines.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-NUM-05.yaml
+id: hook
+visual: animated
+scene: lesson_hook
+motif: track
+grade: P3
+seconds: 8
+title_en: Compare from the highest place
+title_zh: 从最高位比较
+title_zh_hk: 從最高位比較
+s1_en: Which is smaller, 46152 or 46812?
+s1_zh: 46152和46812，哪个小？
+s1_zh_hk: 46152同46812，邊個細呀？</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-lesson_takeaway" data-cat="lesson">
+            <h3><code>lesson_takeaway</code></h3>
+            <p class="meta">registry <code>factory/scene_registry/scenes_lesson.py</code> · drawing <code>factory/anim/scenes_lesson.py</code></p>
+            <p><strong>Parameters.</strong> Same motif. Three spoken lines, or four when s4 is written. Optional cues, bonds, shown.</p>
+            <p><strong>16:9 / 9:16.</strong> 9:16 wrapped lines are centred. Heading lowers if it would touch the gold progress bar.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-NUM-05.yaml
+id: takeaway
+visual: animated
+scene: lesson_takeaway
+motif: track
+seconds: 16
+title_en: Compare from the highest place
+title_zh: 从最高位比较
+title_zh_hk: 從最高位比較
+cues:
+- kind: compare
+  a: 46152
+  b: 46812
+- kind: compare
+  a: 42617
+  b: 46217
+- kind: tiles
+  values:
+  - 52170
+  - 52701
+  - 52710
+s1_en: 46152 and 46812. The hundreds differ, so 46152 &lt; 46812.
+s1_zh: 46152和46812。百位不同，所以46152 &lt; 46812。
+s1_zh_hk: 46152同46812。百位唔同，所以46152 &lt; 46812。
+s2_en: 42617 and 46217. The thousands differ, so 42617 &lt; 46217.
+s2_zh: 42617和46217。千位不同，所以42617 &lt; 46217。
+s2_zh_hk: 42617同46217。千位唔同，所以42617 &lt; 46217。
+s3_en: &#x27;From least to greatest: 52170, 52701, 52710.&#x27;
+s3_zh: 由小到大是52170，52701，52710。
+s3_zh_hk: 由細到大係52170、52701、52710。</pre>
+            </details>
+          </article>
+        </div>
+      </section>
+
+      <section id="cache">
+        <h2>Animation cache, pool, and layout QA</h2>
+        <ul>
+          <li><code>factory/anim/cache.py</code> builds content-addressed drawing/code digests across <code>factory/anim/</code> and the scene registry. Opt-in fields stay out of the cache key until a lesson sets them, as documented per scene in <code>docs/ANIMATED_SCENES.md</code>.</li>
+          <li>Silent movies render in a process pool (<code>anim.pool</code>). Manim is imported only inside a worker that actually renders. Default workers: Windows 1, else 2, cap <code>MANIM_JOBS_CAP = 4</code> and CPU count. Override with <code>VF_MANIM_JOBS</code>.</li>
+          <li>Each worker writes into its own media directory and places the finished movie with an atomic replace.</li>
+          <li>Offline animated layout QA: <code>python -m factory.anim.layout_qa --all</code> probes 16:9 and 9:16 caption-safe bounds. CI runs <code>factory.test_anim_corpus_qa</code> without importing Manim for the layout sweep.</li>
+        </ul>
+        <pre>python -m factory.anim.layout_qa --all
+python -m factory.anim.layout_qa lessons/P1/P1-EVY-01.yaml</pre>
+      </section>
+
+      <footer class="page">
+        Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. Static HTML, CSS, and JS. Open <code>docs/manim.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code> at <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>.
+      </footer>
+    </main>
+  </div>
+  <script src="manual.js"></script>
+</body>
+</html>

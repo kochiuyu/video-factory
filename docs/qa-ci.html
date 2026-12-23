@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QA, CI, decision guide · Video Factory</title>
+  <meta name="description" content="CI jobs, deterministic QA gates, honest limits, and a change decision guide.">
+  <link rel="stylesheet" href="manual.css">
+  <link rel="icon" href="favicon.ico">
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to content</a>
+  <header class="topbar">
+    <button class="menu-btn" id="menu-btn" type="button" aria-controls="sidebar">Menu</button>
+    <div class="brand">
+      <strong>Video Factory</strong>
+      <span>Engine manual · kochiuyu / video-factory</span>
+    </div>
+    <div class="search-wrap">
+      <label class="skip" for="manual-search">Search this chapter</label>
+      <input id="manual-search" type="search" placeholder="Search this chapter…" autocomplete="off">
+    </div>
+    <nav class="top-links">
+      <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
+      <a href="SOP-faculty.html">Faculty SOP</a>
+    </nav>
+  </header>
+  <nav class="chapters" aria-label="Manual chapters">
+      <a href="index.html">1. Overview</a>
+      <a href="schema.html">2. Schema</a>
+      <a href="visuals.html">3. Visuals</a>
+      <a href="audio-captions.html">4. Audio</a>
+      <a href="manim.html">5. Manim</a>
+      <a href="cli-ops.html">6. CLI & ops</a>
+      <a href="qa-ci.html">7. QA & CI</a>
+  </nav>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="On this page">
+      <h2>On this page</h2>
+      <a href="#overview">Overview</a>
+      <a href="#ci">CI jobs</a>
+      <a href="#gates">QA gates</a>
+      <a href="#limits">Honest limits</a>
+      <a href="#decide">Decision guide</a>
+      <a href="#docs">Markdown docs</a>
+    </nav>
+
+    <main>
+
+      <div class="hero" id="overview">
+        <p class="kicker">Chapter 7 · QA and CI</p>
+        <h1>QA gates, testing, CI, and the decision guide</h1>
+        <p class="lede">Six CI checks across three workflows. Commands and triggers below are copied from <code>.github/workflows/</code>. Automated gates prove painted fit, caption parity, and schema validity. They do not replace a human watch of speech, pacing, or teaching claims.</p>
+      </div>
+
+      <section id="ci">
+        <h2>Six CI jobs</h2>
+        <table>
+          <thead><tr><th>Workflow</th><th>Job</th><th>Trigger</th><th>What it locks</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>ci.yml</code> Painted layout QA</td>
+              <td><code>painted-layout</code> · ubuntu-latest · Python 3.12</td>
+              <td>push to <code>main</code>, pull_request</td>
+              <td>Strict painted fit-check on chart fixtures and a cross-series sample; <code>CorpusTableGridCollision</code>; <code>factory.test_corpus_ci</code>; captioned contact sheet on <code>factory/fixtures/freq_bars.yaml</code>.</td>
+            </tr>
+            <tr>
+              <td><code>ci.yml</code></td>
+              <td><code>corpus-fit</code> · ubuntu-latest · <code>VF_FULL_CORPUS_FIT=1</code></td>
+              <td>push to <code>main</code>, pull_request</td>
+              <td><code>python -m unittest factory.test_corpus_ci.FullCorpusPaintedFit</code> — full-corpus landscape and synthetic 9:16 portrait fit.</td>
+            </tr>
+            <tr>
+              <td><code>factory-tests.yml</code></td>
+              <td><code>unittest</code> matrix ubuntu-latest and windows-latest</td>
+              <td>push to <code>main</code>, pull_request</td>
+              <td><code>python -m unittest discover -s factory</code>. Windows stays serial unless a <code>VF_*_JOBS</code> override is set. File-handle cleanup is covered by handle-hygiene tests.</td>
+            </tr>
+            <tr>
+              <td><code>factory-tests.yml</code></td>
+              <td><code>lint-and-validate</code> · ubuntu-latest</td>
+              <td>push to <code>main</code>, pull_request</td>
+              <td><code>ruff==0.17.8</code>, <code>mypy==2.5.0</code>, <code>ruff check factory/</code>, <code>mypy</code>, <code>validate.py --quiet factory/fixtures</code>, <code>validate.py --quiet lessons</code>.</td>
+            </tr>
+            <tr>
+              <td><code>manim.yml</code> Animated scenes</td>
+              <td><code>manim</code> · ubuntu-latest</td>
+              <td>path-filtered push to <code>main</code> and pull_request</td>
+              <td>Installs Cairo/Pango/CJK fonts and <code>requirements-manim.txt</code>, then <code>python -m unittest discover -s factory -p 'test_anim*.py'</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>That is six jobs: painted-layout, corpus-fit, unittest (counted once as a matrix job in the workflow file, run on Ubuntu and Windows), lint-and-validate, and manim. The unittest matrix produces two check runs.</p>
+        <p>The Manim workflow is path-filtered. It runs on changes under <code>factory/anim/</code>, <code>factory/scene_registry/</code>, slide/theme/font paths, P1–P3 lessons, <code>requirements-manim.txt</code>, and <code>examples/demo-ten-and-ones.yaml</code>, among the other paths listed in <code>.github/workflows/manim.yml</code>.</p>
+        <h3>Exact painted-layout commands</h3>
+        <pre>python factory/validate.py --quiet --fit-check --strict-fit \
+  factory/fixtures/balance_line.yaml \
+  factory/fixtures/box_line.yaml \
+  factory/fixtures/dev_bars.yaml \
+  factory/fixtures/freq_bars.yaml \
+  factory/fixtures/quad_ruler.yaml \
+  factory/fixtures/quad_scatter.yaml \
+  factory/fixtures/rank_line.yaml \
+  factory/fixtures/ratio_bars.yaml
+
+python factory/validate.py --quiet --fit-check --strict-fit \
+  lessons/STAT/STAT-M01-T02-MEAN.yaml \
+  lessons/ACC/ACC-01.yaml \
+  lessons/LAE/LAE-M01-IN.yaml \
+  lessons/LAE-W/LAE-W-T02-BAND.yaml \
+  lessons/STAT/STAT-M01-T14-CORR.yaml \
+  lessons/P1/P1-EVY-01.yaml \
+  lessons/P2/P2-EVY-01.yaml \
+  lessons/P3/P3-NUM-01.yaml \
+  lessons/GAME/GAME-M01-PO.yaml
+
+python -m unittest factory.test_collision_qa.CorpusTableGridCollision -q
+python -m unittest factory.test_corpus_ci -q</pre>
+        <p><code>factory/fixtures/still_image.yaml</code> is a missing-art fixture and already fails default validation. Painted QA covers the remaining chart fixtures.</p>
+        <h3>Windows vs Ubuntu</h3>
+        <ul>
+          <li><code>paths.default_worker_jobs()</code> returns <code>1</code> on Windows and <code>3</code> elsewhere.</li>
+          <li>Clip, pad, and cell pools stay serial on Windows unless the matching <code>VF_*_JOBS</code> override is set.</li>
+          <li><code>paths.replace_file</code> retries WinError 32 when Dropbox, Defender, or a preview lock holds a file.</li>
+          <li>Unittest CI runs on both <code>ubuntu-latest</code> and <code>windows-latest</code>.</li>
+        </ul>
+      </section>
+
+      <section id="gates">
+        <h2>Deterministic QA gates</h2>
+        <table>
+          <thead><tr><th>Gate</th><th>Where</th><th>What it proves</th></tr></thead>
+          <tbody>
+            <tr><td><code>validate.py --fit-check</code></td><td>CI painted-layout; local preflight</td><td>In-memory paint reports landscape/portrait fit, overflow, caption, and collision warnings.</td></tr>
+            <tr><td>Painted collision QA</td><td><code>test_collision_qa.CorpusTableGridCollision</code></td><td>Table-grid collisions on the corpus sample used by CI.</td></tr>
+            <tr><td>Full-corpus 16:9 + synthetic 9:16</td><td><code>FullCorpusPaintedFit</code></td><td>642 lessons. <code>LANDSCAPE_FIT_ALLOWLIST</code> and <code>PORTRAIT_FIT_ALLOWLIST</code> are empty. Method names still say <code>636</code>; the assertion uses <code>CORPUS_LESSON_COUNT = 642</code>.</td></tr>
+            <tr><td>Cover title fit</td><td><code>test_cover_fit.py</code></td><td>642 lessons × 3 slide languages × 2 aspects. Overflow list must be empty.</td></tr>
+            <tr><td>Lossless xlsx roundtrip</td><td><code>test_xlsx_roundtrip.py</code></td><td><code>zh_zh_hk</code> extras survive; trailing spaces survive; blank cells still clear a field.</td></tr>
+            <tr><td>Offline anim QA</td><td><code>test_anim_corpus_qa.py</code></td><td>Every registered scene is probed; all animated lessons pass 16:9 and 9:16 caption-safe layout QA; CLI <code>--all</code> works without Manim.</td></tr>
+            <tr><td><code>ruff</code> + <code>mypy</code></td><td>lint-and-validate</td><td>Ruff on <code>factory/</code>. mypy lists all 85 production factory modules. Test files stay outside that list.</td></tr>
+            <tr><td>Caption / SRT parity</td><td><code>test_corpus_ci</code> and <code>test_caption_parity.py</code></td><td>Burn-in cards and SRT cues share wrap.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="limits">
+        <h2>Honest limits</h2>
+        <div class="compare">
+          <article>
+            <h3>Automated gates prove</h3>
+            <ul>
+              <li>YAML parses, ids match filenames, visuals and stems are legal.</li>
+              <li>Painted text stays above readable floors or reports a warning.</li>
+              <li>The 642-lesson corpus paints clean in 16:9 and synthetic 9:16 with empty allowlists.</li>
+              <li>Cover titles fit. Excel extras round-trip. Caption wrap matches SRT.</li>
+              <li>Animated layout stays caption-safe without requiring a human to open Manim.</li>
+            </ul>
+          </article>
+          <article>
+            <h3>Human eyes still required</h3>
+            <ul>
+              <li>Whether the spoken explanation is true, complete, and beginner-safe.</li>
+              <li>Whether a still or Manim scene teaches the intended idea.</li>
+              <li>Whether bilingual wording is natural in 简体 and 粵語.</li>
+              <li>Whether a YouTube title and description are ready to paste.</li>
+              <li>Whether a new theme, visual, or scene looks right on a phone and a projector.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="decide">
+        <h2>What if I want to change X?</h2>
+        <table>
+          <thead><tr><th>Change</th><th>Where</th><th>Effort / impact</th></tr></thead>
+          <tbody>
+            <tr><td>New colour theme</td><td>Copy a <code>themes/*.yaml</code>, change hex tokens, <code>blobs</code>/<code>corner</code>. Preview with <code>--slides-only --theme</code>.</td><td>Low. Layout stays. Slide stamps change when colours differ from cuhk-navy defaults.</td></tr>
+            <tr><td>Typography tweak</td><td><code>typography: 2</code> or <code>VF_TYPOGRAPHY=2</code>. Optional <code>title_font</code> / <code>body_font</code>.</td><td>Low to medium. Cache key includes typography, so stills re-render. Floors still apply.</td></tr>
+            <tr><td>Enable <code>slide_style: focus</code></td><td>Set the lesson field to <code>focus</code>. No current lesson does this.</td><td>Medium. Compact headings, no footer/corner, caption-safe teaching area. Re-run fit-check on that lesson in both frames.</td></tr>
+            <tr><td>Add a new visual layout</td><td><code>validate.ALLOWED_VISUALS</code>, <code>REQUIRED_STEMS</code> or a problem function, a renderer in <code>slides/</code>, SCHEMA, and corpus tests.</td><td>High. Needs landscape and portrait paint, bilingual budgets, and a CI sample.</td></tr>
+            <tr><td>Add a new chrome template</td><td><code>slides.canvas</code> / <code>renderers_special</code>, not a theme file.</td><td>High. Theme files only toggle colour and decoration.</td></tr>
+            <tr><td>Add a new Manim scene</td><td>Subclass <code>SceneKind</code> in <code>scene_registry/</code>, register it, draw it in <code>anim/</code>, add YAML to <code>ANIMATED_SCENES.md</code>, keep <code>SCENE_NAMES</code> in lockstep.</td><td>High. Needs parameter checks, cache key, 16:9 and 9:16 layout QA, and the path-filtered Manim workflow.</td></tr>
+            <tr><td>Visual redesign</td><td>Bump <code>LAYOUT_VERSION</code>, update floors if type sizes change, re-run full-corpus fit and cover fit.</td><td>Highest. Every cached still invalidates. Human review of contact sheets is still required.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="docs">
+        <h2>Existing Markdown docs</h2>
+        <p>These files stay the authoring sources. This HTML manual does not replace them.</p>
+        <ul>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/SCHEMA.md">SCHEMA.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/THEMES.md">THEMES.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/ANIMATED_SCENES.md">ANIMATED_SCENES.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/SETUP.md">SETUP.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/INSTALL.md">INSTALL.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/WINDOWS.md">WINDOWS.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/SOP.md">SOP.md</a></li>
+          <li><a href="SOP-faculty.html">SOP-faculty.html</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/AUTHORING_PROMPT.md">AUTHORING_PROMPT.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/AUTHORING_PROMPT_LAE.md">AUTHORING_PROMPT_LAE.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/AUTHORING_PROMPT_LAE_W.md">AUTHORING_PROMPT_LAE_W.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/REVISE_PROMPT.md">REVISE_PROMPT.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/QA_CHECKLIST.md">QA_CHECKLIST.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/BRIEF.template.md">BRIEF.template.md</a></li>
+          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/M01_BEGINNER_REVIEW.md">M01_BEGINNER_REVIEW.md</a></li>
+        </ul>
+      </section>
+
+      <footer class="page">
+        Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. Static HTML, CSS, and JS. Open <code>docs/qa-ci.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code> at <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>.
+      </footer>
+    </main>
+  </div>
+  <script src="manual.js"></script>
+</body>
+</html>

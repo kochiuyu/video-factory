@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLI, env, cache · Video Factory</title>
+  <meta name="description" content="CLI flags, environment variables, caching, resume, and export tools.">
+  <link rel="stylesheet" href="manual.css">
+  <link rel="icon" href="favicon.ico">
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to content</a>
+  <header class="topbar">
+    <button class="menu-btn" id="menu-btn" type="button" aria-controls="sidebar">Menu</button>
+    <div class="brand">
+      <strong>Video Factory</strong>
+      <span>Engine manual · kochiuyu / video-factory</span>
+    </div>
+    <div class="search-wrap">
+      <label class="skip" for="manual-search">Search this chapter</label>
+      <input id="manual-search" type="search" placeholder="Search this chapter…" autocomplete="off">
+    </div>
+    <nav class="top-links">
+      <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
+      <a href="SOP-faculty.html">Faculty SOP</a>
+    </nav>
+  </header>
+  <nav class="chapters" aria-label="Manual chapters">
+      <a href="index.html">1. Overview</a>
+      <a href="schema.html">2. Schema</a>
+      <a href="visuals.html">3. Visuals</a>
+      <a href="audio-captions.html">4. Audio</a>
+      <a href="manim.html">5. Manim</a>
+      <a href="cli-ops.html">6. CLI & ops</a>
+      <a href="qa-ci.html">7. QA & CI</a>
+  </nav>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="On this page">
+      <h2>On this page</h2>
+      <a href="#overview">Overview</a>
+      <a href="#cli">CLI scripts</a>
+      <a href="#env">Environment variables</a>
+      <a href="#cache">Cache and resume</a>
+      <a href="#exports">Exports</a>
+    </nav>
+
+    <main>
+
+      <div class="hero" id="overview">
+        <p class="kicker">Chapter 6 · CLI and operations</p>
+        <h1>CLI reference, environment variables, caching, and exports</h1>
+        <p class="lede">Flags below are taken from <code>argparse</code> definitions in <code>factory/</code>. Libraries with no CLI of their own — <code>preview.py</code>, <code>focus_preview.py</code>, <code>modules.py</code>, <code>bundle.py</code>, <code>pack.py</code>, <code>quiz.py</code>, <code>catalog.py</code>, <code>youtube.py</code>, <code>pdfexport.py</code> — are invoked through <code>build.py</code> or the console.</p>
+      </div>
+
+      <section id="cli">
+        <h2>CLI scripts</h2>
+        <div class="filters" id="cli-filters">
+          <button class="chip active" type="button" data-cat="all">All</button>
+          <button class="chip" type="button" data-cat="build">Build / validate</button>
+          <button class="chip" type="button" data-cat="preview">Preview / covers</button>
+          <button class="chip" type="button" data-cat="ops">Ops / authoring</button>
+        </div>
+        <p class="empty hidden" id="cli-empty">No CLI matches that filter.</p>
+        <div id="cli-catalog">
+
+          <article class="card" data-cat="build" id="cli-build">
+            <h3><code>python factory/build.py</code></h3>
+            <p class="meta">Main lesson, module, and minicourse builder.</p>
+            <table>
+              <thead><tr><th>Flag</th><th>Effect</th></tr></thead>
+              <tbody>
+                <tr><td><code>lesson</code></td><td>Lesson YAML, or omit with <code>--all</code>.</td></tr>
+                <tr><td><code>--out</code></td><td>Output root. Default <code>$VF_OUT</code>, else <code>&lt;Downloads&gt;/video-factory-out</code>, fallback <code>&lt;repo&gt;/out</code>.</td></tr>
+                <tr><td><code>--migrate-output</code></td><td>Move verified legacy output folders into <code>lessons/</code> or <code>modules/</code> and exit.</td></tr>
+                <tr><td><code>--labels en|zh</code></td><td>Default <code>en</code>.</td></tr>
+                <tr><td><code>--no-tts</code></td><td>Do not call TTS; require existing MP3s.</td></tr>
+                <tr><td><code>--force-tts</code></td><td>Regenerate all beat audio.</td></tr>
+                <tr><td><code>--force</code></td><td>Regenerate caption-preview frames, contact sheets, and preview PDFs even when stamps match.</td></tr>
+                <tr><td><code>--preflight</code></td><td>Check inputs without rendering or contacting a speech provider.</td></tr>
+                <tr><td><code>--fit-check</code></td><td>With <code>--preflight</code>, paint beat slides in memory and report fit warnings. Requires <code>--preflight</code>.</td></tr>
+                <tr><td><code>--slides-only</code></td><td>Paint PNGs and stop.</td></tr>
+                <tr><td><code>--caption-preview</code></td><td>Paint slides and stamp caption bars; no TTS or mux.</td></tr>
+                <tr><td><code>--strict-captions</code></td><td>Fail when caption QA reports severe errors. Sets <code>VF_STRICT_CAPTIONS=1</code>.</td></tr>
+                <tr><td><code>--contact-sheet</code></td><td>After slides, write labelled contact-sheet PNGs and a JSON manifest.</td></tr>
+                <tr><td><code>--cells</code></td><td>Primary language or primary+second, e.g. <code>en+zh</code>.</td></tr>
+                <tr><td><code>--match-titles</code></td><td>Paint slide titles in the cell language.</td></tr>
+                <tr><td><code>--all</code></td><td>Build every YAML in <code>lessons/</code>.</td></tr>
+                <tr><td><code>--include-modules</code></td><td>With <code>--all</code>, also build <code>modules/*.yaml</code> and <code>minicourses/*.yaml</code>.</td></tr>
+                <tr><td><code>--all-modules</code></td><td>Build every module and minicourse YAML.</td></tr>
+                <tr><td><code>--resume REPORT</code></td><td>Resume a prior build report and rebuild only failed or incomplete lessons.</td></tr>
+                <tr><td><code>--only-failed</code></td><td>With <code>--resume</code>, rebuild only failed or incomplete lessons.</td></tr>
+                <tr><td><code>--strict-sidecars</code></td><td>Fail when an expected sidecar is missing or empty.</td></tr>
+                <tr><td><code>--theme</code></td><td>Palette in <code>themes/&lt;name&gt;.yaml</code>. Default <code>cuhk-navy</code>.</td></tr>
+                <tr><td><code>--no-progress-bar</code></td><td>Do not draw the gold beat bar.</td></tr>
+                <tr><td><code>--no-stage-cards</code></td><td>Hold the finished slide for the whole beat.</td></tr>
+                <tr><td><code>--experiment-pack</code></td><td>Write speed variants, optional no-caption twins, and <code>treatments.csv</code>.</td></tr>
+                <tr><td><code>--pack-speeds</code></td><td>Comma list, e.g. <code>1,1.25,1.5,2</code>.</td></tr>
+                <tr><td><code>--pack-nocap</code></td><td>Also mux a caption-off twin of each cell before speeding.</td></tr>
+                <tr><td><code>--bundle</code></td><td>Write <code>CUHK-VF-&lt;ECON|ACC|GBA|LAE|GAME&gt;.zip</code> under <code>&lt;out&gt;/_packs</code> and exit. ACC includes AUD prefixes.</td></tr>
+                <tr><td><code>--strict-hold</code></td><td>Fail when one still holds longer than <code>VF_HOLD_FAIL</code> (30 s).</td></tr>
+                <tr><td><code>--pad-cap</code></td><td>Cap silence added after each beat per language. Same as <code>VF_PAD_CAP</code>.</td></tr>
+              </tbody>
+            </table>
+            <pre>python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en,zh,hk
+python factory/build.py --all --slides-only --theme cuhk-navy</pre>
+          </article>
+
+          <article class="card" data-cat="build" id="cli-validate">
+            <h3><code>python factory/validate.py</code></h3>
+            <table>
+              <thead><tr><th>Flag</th><th>Effect</th></tr></thead>
+              <tbody>
+                <tr><td><code>paths</code></td><td>Lesson YAML file or directory. Directories walk <code>*.yaml</code>; <code>youtube_titles.yaml</code> is skipped.</td></tr>
+                <tr><td><code>-q</code> / <code>--quiet</code></td><td>Suppress per-file OK lines. Exit 1 if any file is invalid or none are found.</td></tr>
+                <tr><td><code>--fit-check</code></td><td>Paint beat slides in memory and report landscape/portrait fit warnings.</td></tr>
+                <tr><td><code>--strict-fit</code></td><td>Fail when painted fit, overflow, caption, or collision warnings remain. Implies <code>--fit-check</code>. Same as <code>VF_STRICT_FIT=1</code>.</td></tr>
+                <tr><td><code>--jobs N</code></td><td>Worker processes. Default sequential, except <code>--fit-check</code> which uses the paint-pool size. Same as <code>VF_VALIDATE_JOBS</code>.</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <article class="card" data-cat="preview" id="cli-contact">
+            <h3><code>python factory/contact_sheet.py</code></h3>
+            <table>
+              <thead><tr><th>Flag</th><th>Effect</th></tr></thead>
+              <tbody>
+                <tr><td><code>paths</code></td><td>Lesson YAML, series folder, or existing lesson output folder.</td></tr>
+                <tr><td><code>--out</code> / <code>--out-dir</code></td><td>Output root.</td></tr>
+                <tr><td><code>--cells</code></td><td>Cells or mixes, e.g. <code>en,zh,hk,en+zh</code>.</td></tr>
+                <tr><td><code>--match-titles</code></td><td>Use each cell’s slide language.</td></tr>
+                <tr><td><code>--labels en|zh</code></td><td>Default <code>en</code>.</td></tr>
+                <tr><td><code>--theme</code></td><td>Default <code>cuhk-navy</code>.</td></tr>
+                <tr><td><code>--render</code></td><td>Paint missing or stale stills. No TTS or mux.</td></tr>
+                <tr><td><code>--measure-fit</code> / <code>--fit-check</code></td><td>Badge tiles under the readable floor.</td></tr>
+                <tr><td><code>--no-stage-cards</code></td><td>Hold the finished slide when painting.</td></tr>
+                <tr><td><code>--cols</code></td><td>Default 4 for 16:9, 6 for 9:16 / portrait.</td></tr>
+                <tr><td><code>--captions</code> / <code>--with-captions</code></td><td>Stamp caption-bar previews and a caption-safe overlay.</td></tr>
+                <tr><td><code>--format</code></td><td><code>16:9</code>, <code>9:16</code>, <code>landscape</code>, or <code>portrait</code>.</td></tr>
+                <tr><td><code>--summary-json</code></td><td>Write a JSON summary sidecar.</td></tr>
+                <tr><td><code>--no-badges</code></td><td>Skip warning borders. Manifest warnings are still recorded.</td></tr>
+                <tr><td><code>--force</code></td><td>Rewrite sheets even when the stamp matches.</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <article class="card" data-cat="preview" id="cli-cover">
+            <h3><code>python factory/cover.py</code></h3>
+            <p><code>lesson</code>, <code>--slide</code> default <code>en</code>, <code>--speech</code> default <code>en</code>, <code>--out</code> PNG path. Default destination: <code>&lt;output root&gt;/lessons/&lt;id&gt;/covers/&lt;id&gt;_slides-&lt;slide&gt;_speech-&lt;speech&gt;.png</code>. Mixed-script wrapping lives in <code>cover.py</code>. Landscape 1920×1080; <code>format: 9:16</code> or <code>portrait</code> paints 1080×1920.</p>
+          </article>
+
+          <article class="card" data-cat="preview" id="cli-preview-libs">
+            <h3>Preview libraries (no argparse)</h3>
+            <p><code>preview.py</code> writes caption-preview stills during <code>--caption-preview</code>. Jobs: <code>VF_PREVIEW_JOBS</code>, else <code>VF_CLIP_JOBS</code>, else <code>default_worker_jobs()</code> (Windows 1, else 3). <code>focus_preview.py</code> is the focus-layout preview helper used by the console. <code>pdfexport.py</code> writes preview PDFs after a build.</p>
+          </article>
+
+          <article class="card" data-cat="ops" id="cli-xlsx">
+            <h3><code>python factory/xlsx_lesson.py</code></h3>
+            <p>No argparse. <code>export LESSON.yaml [sheet.xlsx]</code> and <code>import LESSON.yaml sheet.xlsx</code>. Sheets: Lesson, hidden Visuals, Beats, Glossary, Quiz. Empty spreadsheet cells stay absent. Space-only text is kept. Import writes a <code>.bak</code> once and refuses the write if <code>validate.py</code> fails. Glossary extra keys such as <code>zh_zh_hk</code> round-trip. Needs <code>openpyxl</code>.</p>
+            <pre>python3 factory/xlsx_lesson.py export lessons/STAT/STAT-M01-T02-MEAN.yaml
+python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.xlsx</pre>
+          </article>
+
+          <article class="card" data-cat="ops" id="cli-app">
+            <h3><code>python factory/app.py</code></h3>
+            <p>Local console at <code>http://127.0.0.1:8765</code> (<code>HOST</code>, <code>PORT</code>). Only flag: <code>--out</code>, which sets <code>VF_OUT</code>.</p>
+          </article>
+
+          <article class="card" data-cat="ops" id="cli-diagnose">
+            <h3><code>python factory/diagnose.py</code></h3>
+            <p><code>--json</code> machine-readable diagnostics. <code>--import-manim</code> imports Manim (off by default).</p>
+          </article>
+
+          <article class="card" data-cat="ops" id="cli-glyphs">
+            <h3><code>python factory/glyphs.py</code></h3>
+            <p><code>lessons</code> YAML files, <code>--text</code>, <code>--font</code>, <code>-q</code> / <code>--quiet</code>.</p>
+          </article>
+
+          <article class="card" data-cat="ops" id="cli-manifest">
+            <h3><code>python -m factory.manifest</code></h3>
+            <p><code>build path [--yaml] [--lesson-id] [--lessons-root] [-o/--out] [--out-dir]</code>. <code>diff left right [--json] [--fail-on-diff] [--lessons-root] [--yaml-left] [--yaml-right]</code>.</p>
+          </article>
+
+          <article class="card" data-cat="ops" id="cli-series">
+            <h3><code>python factory/series_links.py</code></h3>
+            <p><code>tsv --module STAT-M03 [--lessons-dir] [--playlist cell=PLAYLIST_ID] -o/--out</code>.</p>
+          </article>
+
+          <article class="card" data-cat="ops" id="cli-layout-qa">
+            <h3><code>python -m factory.anim.layout_qa</code></h3>
+            <p><code>paths</code>, <code>--all</code>, <code>--lessons-root</code>, <code>-q</code> / <code>--quiet</code>.</p>
+          </article>
+
+          <article class="card" data-cat="ops" id="cli-exports">
+            <h3>Export libraries invoked by build</h3>
+            <p><code>quiz.py</code> writes HTML/CSV/JSON. <code>pack.py</code> writes experiment packs. <code>bundle.py</code> writes course zips for ECON, ACC (includes AUD), GBA, LAE, GAME. <code>youtube.py</code> writes <code>.youtube.txt</code>. <code>modules.py</code> joins module YAML after shorts exist. <code>catalog.py</code> resolves paths and the output root.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="env">
+        <h2>Environment variables</h2>
+        <p>Every name below is read by production <code>factory/</code> code. Test-only patches are omitted.</p>
+        <table>
+          <thead><tr><th>Variable</th><th>Default</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>VF_OUT</code></td><td>Downloads / video-factory-out</td><td>Output root. Blank falls through to the Downloads default.</td></tr>
+            <tr><td><code>VF_TTS</code></td><td><code>edge</code></td><td><code>google</code> / <code>gcloud</code> / <code>google-cloud</code> / <code>gcp</code> select Google Cloud TTS.</td></tr>
+            <tr><td><code>VF_TTS_TRIES</code></td><td>4</td><td>TTS retry count, minimum 1.</td></tr>
+            <tr><td><code>VF_TTS_WAIT</code></td><td>2</td><td>Seconds between TTS retries.</td></tr>
+            <tr><td><code>VF_TTS_TIMEOUT</code></td><td>75</td><td>Per-call TTS timeout seconds.</td></tr>
+            <tr><td><code>VF_TTS_JOBS</code></td><td>3</td><td>Parallel TTS jobs.</td></tr>
+            <tr><td><code>VF_TTS_RATE</code> / <code>VF_TTS_VOLUME</code> / <code>VF_TTS_PITCH</code></td><td><code>+0%</code> / <code>+0%</code> / <code>+0Hz</code></td><td>Edge prosody.</td></tr>
+            <tr><td><code>VF_TTS_STRICT_SIDECAR</code></td><td>off</td><td>Refuse Google cache reuse when word sidecar is missing.</td></tr>
+            <tr><td><code>VF_VOICE_EN</code> / <code>VF_VOICE_ZH</code> / <code>VF_VOICE_ZH_CN</code> / <code>VF_VOICE_ZH_HK</code></td><td>Edge or Google defaults</td><td>Voice names.</td></tr>
+            <tr><td><code>VF_VOICE_EN_GOOGLE</code> / <code>VF_VOICE_ZH_CN_GOOGLE</code> / <code>VF_VOICE_ZH_HK_GOOGLE</code></td><td>Google defaults</td><td>Google-only voice overrides.</td></tr>
+            <tr><td><code>VF_GOOGLE_TTS_KEY</code> / <code>GOOGLE_API_KEY</code> / <code>GOOGLE_CLOUD_API_KEY</code></td><td>unset</td><td>Google TTS key, first non-empty wins.</td></tr>
+            <tr><td><code>VF_GOOGLE_TTS_KEY_FILE</code></td><td>unset</td><td>Read the Google key from a file.</td></tr>
+            <tr><td><code>VF_LOUDNESS</code></td><td>on</td><td><code>0/off/false/no/disable/disabled</code> turns mastering off.</td></tr>
+            <tr><td><code>VF_LOUDNESS_LUFS</code></td><td>−16</td><td>Integrated loudness target.</td></tr>
+            <tr><td><code>VF_TRUE_PEAK_DBTP</code></td><td>−1.5</td><td>True-peak ceiling.</td></tr>
+            <tr><td><code>VF_PAD_CAP</code></td><td>unset</td><td>Shared-clock silence cap in seconds.</td></tr>
+            <tr><td><code>VF_HOLD_WARN</code></td><td>20</td><td>Hold warning seconds.</td></tr>
+            <tr><td><code>VF_HOLD_FAIL</code></td><td>30</td><td>Strict-hold fail seconds.</td></tr>
+            <tr><td><code>VF_STRICT_HOLD</code></td><td>off</td><td>Fail on holds above <code>VF_HOLD_FAIL</code>.</td></tr>
+            <tr><td><code>VF_STRICT_CAPTIONS</code></td><td>off</td><td>Fail on severe caption QA errors.</td></tr>
+            <tr><td><code>VF_STRICT_SIDECARS</code></td><td>off</td><td>Fail when an expected sidecar is missing or empty.</td></tr>
+            <tr><td><code>VF_STRICT_FIT</code></td><td>off</td><td>Fail validation on remaining fit warnings.</td></tr>
+            <tr><td><code>VF_CAPTION_SIZE</code></td><td>42</td><td>Caption type size, clamped 24–56.</td></tr>
+            <tr><td><code>VF_CAPTION_LINES</code></td><td>1</td><td>Caption lines when the lesson omits <code>caption_lines</code>.</td></tr>
+            <tr><td><code>VF_CAPTION_ALIGN</code></td><td><code>center</code></td><td>Caption alignment.</td></tr>
+            <tr><td><code>VF_CAPTION_OPACITY</code></td><td>72</td><td>Caption chip opacity.</td></tr>
+            <tr><td><code>VF_CAPTION_BAR</code></td><td>empty</td><td>Optional caption bar stamp field.</td></tr>
+            <tr><td><code>VF_CAPTION_GREEDY</code></td><td>off</td><td>Legacy greedy caption fill.</td></tr>
+            <tr><td><code>VF_CAPTION_FONT</code></td><td>OS caption face</td><td>Caption font name. Windows YaHei, macOS PingFang SC, else Noto Sans CJK SC.</td></tr>
+            <tr><td><code>VF_NO_JIEBA</code></td><td>off</td><td>Skip jieba caption tokens.</td></tr>
+            <tr><td><code>VF_FPS</code></td><td>15</td><td>Mux frame rate.</td></tr>
+            <tr><td><code>VF_STILL_FADE</code></td><td>0.18</td><td>Still-chain fade seconds.</td></tr>
+            <tr><td><code>VF_BEAT_FADE</code></td><td>0</td><td>Beat fade seconds.</td></tr>
+            <tr><td><code>VF_PROGRESS_BAR</code></td><td>1</td><td>Gold beat bar. Off values disable it.</td></tr>
+            <tr><td><code>VF_STAGE_CARDS</code></td><td>1</td><td>Staged stills. Off values hold the finished slide.</td></tr>
+            <tr><td><code>VF_KEEP_INTERMEDIATES</code></td><td>off</td><td>Keep mux scratch files.</td></tr>
+            <tr><td><code>VF_CLIP_JOBS</code></td><td>Windows 1, else 3</td><td>Clip encode pool, cap 4.</td></tr>
+            <tr><td><code>VF_PAD_JOBS</code></td><td>Windows 1, else 3</td><td>Pad pool, cap 4.</td></tr>
+            <tr><td><code>VF_CELL_JOBS</code></td><td>Windows 1, else 2</td><td>Cell pool, cap 4.</td></tr>
+            <tr><td><code>VF_LESSON_JOBS</code></td><td>1</td><td><code>--all</code> lesson pool, cap 2.</td></tr>
+            <tr><td><code>VF_SLIDE_JOBS</code> / <code>VF_PREVIEW_JOBS</code></td><td><code>default_worker_jobs()</code></td><td>Slide and preview paint pools. Windows 1, else 3.</td></tr>
+            <tr><td><code>VF_VALIDATE_JOBS</code></td><td>paint-pool size on fit-check</td><td>Validate worker processes.</td></tr>
+            <tr><td><code>VF_MANIM_JOBS</code></td><td>Windows 1, else 2</td><td>Manim silent-movie pool, cap 4.</td></tr>
+            <tr><td><code>VF_TYPOGRAPHY</code></td><td>theme or 1</td><td><code>2</code> turns on type hierarchy for one build.</td></tr>
+            <tr><td><code>VF_LEGACY_REVEAL</code></td><td>off</td><td>Restore the old two-column/takeaway/example reveal.</td></tr>
+            <tr><td><code>VF_LEGACY_LANG_TAG</code></td><td>off</td><td>Old Speech/Slides YouTube and cover tags.</td></tr>
+            <tr><td><code>VF_LEGACY_YT_SERIES</code></td><td>off</td><td>Turn off series prefix, header, links, and cover number.</td></tr>
+            <tr><td><code>VF_MINICOURSES</code></td><td><code>minicourses/</code></td><td>Override minicourse directory for YouTube series titles.</td></tr>
+            <tr><td><code>VF_SERIES_LINKS</code></td><td>beside lessons</td><td>Override series_links.json path.</td></tr>
+            <tr><td><code>VF_EXPERIMENT_PACK</code> / <code>VF_PACK_NOCAP</code> / <code>VF_PACK_SPEEDS</code></td><td>off / empty</td><td>Same as the matching build flags.</td></tr>
+            <tr><td><code>VF_FONT_LATIN</code> / <code>VF_FONT_LATIN_BOLD</code> / <code>VF_FONT_CJK</code> / <code>VF_FONT_CJK_BOLD</code> / <code>VF_FONT_CJK_EXTRA</code> / <code>VF_FONTSDIR</code></td><td>resolved stack</td><td>Font overrides. Join the slide stamp only when the resolved path differs.</td></tr>
+            <tr><td><code>VF_FONT_CJK_HK</code></td><td>unset</td><td>Diagnose-only Hong Kong CJK face override.</td></tr>
+            <tr><td><code>FFMPEG</code> / <code>VF_FFMPEG</code></td><td>search path</td><td>ffmpeg binary.</td></tr>
+            <tr><td><code>FFPROBE</code> / <code>VF_FFPROBE</code></td><td>search path</td><td>ffprobe binary.</td></tr>
+            <tr><td><code>VF_FFMPEG_TIMEOUT</code></td><td>180</td><td>ffmpeg/ffprobe timeout seconds.</td></tr>
+            <tr><td><code>VF_FULL_CORPUS_FIT</code></td><td>off</td><td>CI corpus-fit job sets this to <code>1</code> so <code>FullCorpusPaintedFit</code> runs.</td></tr>
+            <tr><td><code>WINDIR</code></td><td><code>C:\Windows</code></td><td>Windows font directory fallback in <code>paths.py</code> when locating system faces.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="cache">
+        <h2>Caching, stamps, manifests, resume</h2>
+        <ul>
+          <li>Artifact fingerprints use SHA-256. <code>cache.digest_obj</code> stores a 20-hex prefix; <code>sha256_obj</code> and <code>file_sha256</code> store the full digest.</li>
+          <li>Slide stamps include <code>LAYOUT_VERSION</code> (<code>2026-12-23-wave7-full-portrait-fit-v1</code>), theme colours that differ from cuhk-navy defaults, <code>legacy_reveal</code>, typography level, title/body fonts, focus layout, and font-override paths plus file hashes.</li>
+          <li>Preview stamps cover PDFs, contact sheets, and caption previews. <code>--force</code> rewrites them even when stamps match.</li>
+          <li>Build reports use <code>build_report.SCHEMA_VERSION = 2</code>. Beat statuses: <code>ok</code>, <code>failed</code>, <code>skipped</code>.</li>
+          <li><code>--resume REPORT</code> rebuilds failed or incomplete lessons. <code>--only-failed</code> keeps that restriction explicit.</li>
+          <li>Batch: <code>--all</code>, <code>--include-modules</code>, <code>--all-modules</code>. Lesson pool default 1 so a full corpus batch cannot OOM.</li>
+          <li>Animated cache keys include <code>drawing_digest()</code> of hashed Python under <code>factory/anim/</code> and the registry, plus scene parameters.</li>
+        </ul>
+      </section>
+
+      <section id="exports">
+        <h2>Export and authoring tools</h2>
+        <ul>
+          <li>Excel round-trip keeps extra glossary keys and exact whitespace, including trailing spaces. Blank cells clear a field. Tests: <code>factory/test_xlsx_roundtrip.py</code>.</li>
+          <li>Covers wrap mixed-script titles. Corpus cover fit is locked by <code>test_cover_fit.py</code> for 642 lessons × 3 languages × 2 aspects.</li>
+          <li>Contact sheets: <code>--render</code>, portrait <code>--format</code>, fit badges, batch series folders.</li>
+          <li>Preview PDFs write after a successful cell build unless stamps match.</li>
+          <li>Quiz / pack / bundle exports write beside the lesson or under <code>_packs</code>.</li>
+          <li>YouTube sidecars: one <code>.youtube.txt</code> per requested cell.</li>
+        </ul>
+      </section>
+
+      <footer class="page">
+        Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. Static HTML, CSS, and JS. Open <code>docs/cli-ops.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code> at <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>.
+      </footer>
+    </main>
+  </div>
+  <script src="manual.js"></script>
+</body>
+</html>

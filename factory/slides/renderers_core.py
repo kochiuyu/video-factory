@@ -41,6 +41,7 @@ from slides.typography import (
     paint_pair_at,
     same_math,
     wrap,
+    _cjk_tokens,
     _shared_layouts,
 )
 from slides.canvas import (
@@ -1683,6 +1684,229 @@ def _table_dual_cells(beat: dict[str, Any], code: str, second: str | None, rows:
     return any(_split_pair(val)[1] for val in _table_cell_values(beat, code, second, rows, cols))
 
 
+def _table_arrow_pieces(token: str) -> list[str]:
+    """Keep an arrow with the run before it so portrait cells can break there."""
+    raw = token or ""
+    if "→" not in raw:
+        return [raw] if raw else []
+    parts: list[str] = []
+    buf = ""
+    for ch in raw:
+        buf += ch
+        if ch == "→":
+            parts.append(buf)
+            buf = ""
+    if buf:
+        parts.append(buf)
+    return parts or [raw]
+
+
+def _table_hard_wrap_token(draw: Any, token: str, size: int, max_w: int, bold: bool) -> list[str]:
+    """Break an overflowing portrait token at arrows, then by character."""
+    raw = token or ""
+    if not raw:
+        return []
+    if mixed_length(draw, raw, size, bold) <= max_w:
+        return [raw]
+    pieces = _table_arrow_pieces(raw)
+    if len(pieces) > 1:
+        lines: list[str] = []
+        cur = ""
+        for piece in pieces:
+            trial = f"{cur}{piece}"
+            if cur and mixed_length(draw, trial, size, bold) > max_w:
+                lines.extend(_table_hard_wrap_token(draw, cur, size, max_w, bold))
+                cur = piece
+            else:
+                cur = trial
+        if cur:
+            lines.extend(_table_hard_wrap_token(draw, cur, size, max_w, bold))
+        return lines or [raw]
+    lines = []
+    cur = ""
+    for ch in raw:
+        trial = f"{cur}{ch}"
+        if cur and mixed_length(draw, trial, size, bold) > max_w:
+            lines.append(cur)
+            cur = ch
+        else:
+            cur = trial
+    if cur:
+        lines.append(cur)
+    return lines or [raw]
+
+
+def _table_pack_tokens(draw: Any, tokens: list[str], size: int, max_w: int, bold: bool, joiner: str) -> list[str]:
+    lines: list[str] = []
+    cur = ""
+    for token in tokens:
+        if not token:
+            continue
+        trial = token if not cur else f"{cur}{joiner}{token}"
+        if mixed_length(draw, trial, size, bold) <= max_w:
+            cur = trial
+            continue
+        if cur:
+            lines.append(cur)
+        if mixed_length(draw, token, size, bold) <= max_w:
+            cur = token
+        else:
+            wrapped = _table_hard_wrap_token(draw, token, size, max_w, bold)
+            lines.extend(wrapped[:-1])
+            cur = wrapped[-1] if wrapped else ""
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def _table_wrap_lines(draw: Any, text: str, size: int, max_w: int, bold: bool) -> list[str]:
+    """Portrait table wrap: equations, arrows, and long tokens may break."""
+    raw = sanitize(text or "")
+    if not raw:
+        return []
+    max_w = max(40, int(max_w))
+    if "\n" in raw:
+        lines: list[str] = []
+        for part in raw.split("\n"):
+            lines.extend(_table_wrap_lines(draw, part, size, max_w, bold) or ([part] if part else []))
+        return lines
+    if any(is_cjk(ch) for ch in raw):
+        tokens = [tok for tok in _cjk_tokens(raw) if tok]
+        packed = _table_pack_tokens(draw, tokens, size, max_w, bold, "")
+        out: list[str] = []
+        for line in packed or [raw]:
+            if mixed_length(draw, line, size, bold) <= max_w:
+                out.append(line)
+            else:
+                out.extend(_table_hard_wrap_token(draw, line, size, max_w, bold))
+        return out or [raw]
+    words = raw.split() or [raw]
+    return _table_pack_tokens(draw, words, size, max_w, bold, " ") or [raw]
+
+
+def _table_portrait_pair_layout(
+    draw: Any,
+    text: str,
+    max_w: int,
+    max_h: int,
+    cap: int,
+    floor: int,
+    *,
+    sub_ratio: float = 0.72,
+    max_lines: int = 6,
+    sub_max_lines: int = 4,
+    bold: bool = True,
+    role: str = "claim",
+    record: bool = True,
+) -> Any:
+    """Fit a portrait table pair, wrapping equations and unbreakable tokens."""
+    primary, secondary = _split_pair(text)
+    if not primary and not secondary:
+        return None
+    max_w = max(40, int(max_w))
+    max_h = max(24, int(max_h))
+    floor = max(int(floor), readable_floor(role, floor))
+    size = max(floor, int(cap))
+    second_role = {"claim": "caption", "body": "caption", "formula": "caption", "title": "title_sub"}.get(role, role)
+    s_floor = readable_floor(second_role, 16) if secondary else 0
+
+    def build(sz: int, sub_sz: int | None = None) -> tuple[Any, ...]:
+        ssz = 0
+        if secondary:
+            ssz = max(s_floor, int(sub_sz if sub_sz is not None else sz * sub_ratio))
+        p_lines = _table_wrap_lines(draw, primary, sz, max_w, bold) if primary else []
+        s_lines = _table_wrap_lines(draw, secondary, ssz, max_w, False) if secondary else []
+        p_lh = int(sz * (1.24 if any(is_cjk(ch) for ch in primary) else 1.12))
+        s_lh = int(ssz * (1.24 if any(is_cjk(ch) for ch in secondary) else 1.14)) if secondary else 0
+        gap = max(8, int(sz * 0.2)) if (secondary and p_lines) else 0
+        height = p_lh * len(p_lines) + gap + s_lh * len(s_lines)
+        widest = max(
+            [mixed_length(draw, ln, sz, bold) for ln in p_lines]
+            + [mixed_length(draw, ln, ssz, False) for ln in s_lines]
+            + [0]
+        )
+        return ssz, p_lines, s_lines, p_lh, s_lh, gap, height, widest
+
+    ssz = 0
+    p_lines: list[str] = []
+    s_lines: list[str] = []
+    p_lh = s_lh = gap = height = 0
+    widest = 0.0
+    while True:
+        ssz, p_lines, s_lines, p_lh, s_lh, gap, height, widest = build(size)
+        ok = (
+            widest <= max_w
+            and len(p_lines) <= max_lines
+            and len(s_lines) <= sub_max_lines
+            and height <= max_h
+        )
+        if ok or size <= floor:
+            break
+        size -= 2
+    if secondary and ssz > s_floor:
+        while ssz > s_floor and (
+            any(mixed_length(draw, ln, ssz, False) > max_w for ln in s_lines)
+            or len(s_lines) > sub_max_lines
+            or height > max_h
+        ):
+            ssz -= 2
+            ssz, p_lines, s_lines, p_lh, s_lh, gap, height, widest = build(size, ssz)
+    if record:
+        _record_landscape_fit(role, size)
+        if secondary:
+            from slides.spec import _SLIDE_LANG, _SLIDE_SECOND
+
+            _record_landscape_fit(second_role, ssz, lang=_SLIDE_SECOND.get() or _SLIDE_LANG.get() or "?")
+        reasons = []
+        if widest > max_w:
+            reasons.append("width")
+        if len(p_lines) > max_lines or len(s_lines) > sub_max_lines:
+            reasons.append("lines")
+        if height > max_h:
+            reasons.append("height")
+        if reasons:
+            _record_layout_overflow(role, "+".join(reasons), size)
+    layout = fitted_pair_layout(
+        p_lines, s_lines, size, ssz if secondary else 0,
+        p_lh, s_lh if secondary else 0, gap, bold,
+        role=role, primary=primary, secondary=secondary, width=widest,
+    )
+    layout["h"] = int(height)
+    layout["w"] = widest
+    return layout
+
+
+def _table_measure_pair(
+    draw: Any,
+    text: str,
+    max_w: int,
+    max_h: int,
+    cap: int,
+    floor: int,
+    sub_ratio: float,
+    max_lines: int,
+    sub_max_lines: int,
+    bold: bool = True,
+    role: str = "claim",
+    record: bool = True,
+) -> Any:
+    if frame_is_portrait():
+        return _table_portrait_pair_layout(
+            draw, text, max_w, max_h, cap, floor,
+            sub_ratio=sub_ratio, max_lines=max_lines, sub_max_lines=sub_max_lines,
+            bold=bold, role=role, record=record,
+        )
+    if not record:
+        return measure_pair(
+            draw, text, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines,
+            bold, True, role=role,
+        )
+    return measure_pair(
+        draw, text, max_w, max_h, cap, floor, sub_ratio, max_lines, sub_max_lines,
+        bold, role=role,
+    )
+
+
 def _table_token_width(draw: Any, text: str, size: int, bold: bool, cols: int = 2) -> int:
     need: float = 0
     primary, secondary = _split_pair(text)
@@ -1698,9 +1922,18 @@ def _table_token_width(draw: Any, text: str, size: int, bold: bool, cols: int = 
     ):
         if not chunk:
             continue
-        tokens = chunk.split() or [chunk]
-        for token in tokens:
-            need = max(need, mixed_length(draw, token, chunk_size, chunk_bold) if token else 0)
+        if frame_is_portrait():
+            if any(is_cjk(ch) for ch in chunk):
+                tokens = [tok.strip() for tok in _cjk_tokens(chunk) if tok.strip()]
+            else:
+                tokens = chunk.split() or [chunk]
+            for token in tokens:
+                for piece in _table_arrow_pieces(token) or [token]:
+                    need = max(need, mixed_length(draw, piece, chunk_size, chunk_bold) if piece else 0)
+        else:
+            tokens = chunk.split() or [chunk]
+            for token in tokens:
+                need = max(need, mixed_length(draw, token, chunk_size, chunk_bold) if token else 0)
         # Short claims such as "HK$60m" or "Company-wide" stay on one line.
         if mixed_length(draw, chunk, chunk_size, chunk_bold) <= one_line_cap:
             need = max(need, mixed_length(draw, chunk, chunk_size, chunk_bold))
@@ -1732,12 +1965,19 @@ def _table_claim_min_height(draw: Any, beat: dict[str, Any], code: str, second: 
     sub_lines = 4 if frame_is_portrait() else 2
     need: float = 0
     for val in _table_cell_values(beat, code, second, rows, cols):
-        need = max(
-            need,
-            _quiet_pair_h(
-                draw, val, max(40, int(inner_w)), 240, 48, floor, "claim", 0.72, max_lines, sub_lines,
-            ),
-        )
+        if frame_is_portrait():
+            lay = _table_measure_pair(
+                draw, val, max(40, int(inner_w)), 240, 48, floor, 0.72, max_lines, sub_lines,
+                True, "claim", False,
+            )
+            need = max(need, int(lay["h"]) if lay else 0)
+        else:
+            need = max(
+                need,
+                _quiet_pair_h(
+                    draw, val, max(40, int(inner_w)), 240, 48, floor, "claim", 0.72, max_lines, sub_lines,
+                ),
+            )
     return int(need)
 
 
@@ -1791,10 +2031,17 @@ def _table_head_heights(draw: Any, heads: Any, cw: int, dual_head: bool, rows: i
     sub_lines = 3 if frame_is_portrait() else 2
     need = 0
     for lab in heads:
-        need = max(
-            need,
-            _quiet_pair_h(draw, lab, max(40, cw - 8), 240, 28, floor, "caption", 0.78, max_lines, sub_lines),
-        )
+        if frame_is_portrait():
+            lay = _table_measure_pair(
+                draw, lab, max(40, cw - 8), 240, 28, floor, 0.78, max_lines, sub_lines,
+                True, "caption", False,
+            )
+            need = max(need, int(lay["h"]) if lay else 0)
+        else:
+            need = max(
+                need,
+                _quiet_pair_h(draw, lab, max(40, cw - 8), 240, 28, floor, "caption", 0.78, max_lines, sub_lines),
+            )
     measured = max(56 if not dual_head else 76, need + 8) if need else (64 if rows >= 4 else 56)
     if frame_is_portrait():
         preferred = max(preferred, measured)
@@ -1809,8 +2056,20 @@ def _table_foot_need(draw: Any, beat: dict[str, Any], code: str, second: str | N
     stamp = field2(beat, "stamp", code, second)
     footer = field2(beat, "footer", code, second) or field2(beat, "note", code, second)
     need = 20
+    cap_lines = 2
+    cap_sub = 2
+
+    def block_h(text: str) -> int:
+        if frame_is_portrait():
+            lay = _table_measure_pair(
+                draw, text, int(W) - 220, 160, 28, floor, 0.72, cap_lines, cap_sub,
+                True, "caption", False,
+            )
+            return int(lay["h"]) if lay else 0
+        return _pair_block_h(draw, text, int(W) - 220, 160, 28, floor, "caption", 0.72, 2, 2)
+
     if stamp:
-        need += _pair_block_h(draw, stamp, int(W) - 220, 160, 28, floor, "caption", 0.72, 2, 2) + 4
+        need += block_h(stamp) + 4
     captions = [footer] if footer else []
     for n in (1, 2, 3):
         cap = field2(beat, f"caption_s{n}", code, second) or field2(beat, f"footer_s{n}", code, second)
@@ -1818,12 +2077,9 @@ def _table_foot_need(draw: Any, beat: dict[str, Any], code: str, second: str | N
             captions.append(cap)
     tallest = 0
     for text in captions:
-        tallest = max(tallest, _pair_block_h(draw, text, int(W) - 220, 160, 28, floor, "caption", 0.72, 2, 2))
+        tallest = max(tallest, block_h(text))
     if not captions and not stamp:
-        tallest = max(
-            _pair_block_h(draw, text, int(W) - 220, 160, 28, floor, "caption", 0.72, 2, 2)
-            for text in texts
-        )
+        tallest = max(block_h(text) for text in texts)
     return max(need + tallest, 72 if any("\n" in text for text in texts) else 56)
 
 
@@ -1903,13 +2159,18 @@ def _table_grid_geometry(draw: Any, beat: dict[str, Any], code: str, y: int, sec
     cw = max(120 if not frame_is_portrait() else 80, raw_cw())
     preferred_head, tight_head = _table_head_heights(draw, heads, cw, dual_head, rows)
     preferred_foot = _grid_foot(beat, code, second, rows, cols)
-    tight_foot = min(preferred_foot, _table_foot_need(draw, beat, code, second))
+    measured_foot = _table_foot_need(draw, beat, code, second)
+    if frame_is_portrait():
+        # Wrapped bilingual captions can exceed the default footer stamp.
+        preferred_foot = max(preferred_foot, measured_foot)
+    tight_foot = min(preferred_foot, measured_foot)
     top_pad = 64
     head_h = preferred_head
     foot = preferred_foot
     claim_pad_y = 4
+    claim_inner_w = max(40, cw - (4 if frame_is_portrait() else 20))
     claim_need_h = _table_claim_min_height(
-        draw, beat, code, second, rows, cols, max(40, cw - 20),
+        draw, beat, code, second, rows, cols, claim_inner_w,
     )
     target_ch = max(90 if dual_claim else 72, claim_need_h + 2 * claim_pad_y)
     preferred_min = 168 if dual_claim else 108
@@ -1968,8 +2229,9 @@ def _table_grid_geometry(draw: Any, beat: dict[str, Any], code: str, y: int, sec
         grid_top += max(0, (grid_bottom - grid_top - block) // 2)
     # Recompute the claim block against the laid-out cell width, then give
     # leftover chrome to the rows when a wrapped bilingual pair still needs it.
+    claim_inner_w = max(40, cw - (4 if frame_is_portrait() else 20))
     claim_need_h = _table_claim_min_height(
-        draw, beat, code, second, rows, cols, max(40, cw - 20),
+        draw, beat, code, second, rows, cols, claim_inner_w,
     )
     if ch < claim_need_h + 2 * claim_pad_y:
         while ch < claim_need_h + 2 * claim_pad_y:
@@ -2076,7 +2338,7 @@ def _paint_table_cell(draw: Any, box: Any, val: Any, theme: dict[str, Any], lit:
         ink = theme["muted"]
     if fmt == "quiet" and not lit:
         ink = theme["muted"]
-    pad_x = 4
+    pad_x = 2 if frame_is_portrait() else 4
     # Tight 4-row bilingual cells need the inner box, not extra padding.
     if frame_is_portrait():
         pad_y = 4 if (y1 - y0) >= 92 else 2
@@ -2088,9 +2350,9 @@ def _paint_table_cell(draw: Any, box: Any, val: Any, theme: dict[str, Any], lit:
         pad_y = 2
     max_lines = 6 if frame_is_portrait() else 4
     sub_lines = 4 if frame_is_portrait() else 2
-    lay = measure_pair(
+    lay = _table_measure_pair(
         draw, val, max(40, (x1 - x0) - 2 * pad_x), max(24, (y1 - y0) - 2 * pad_y),
-        48, readable_floor("claim"), 0.72, max_lines, sub_lines, fmt != "quiet", role="claim",
+        48, readable_floor("claim"), 0.72, max_lines, sub_lines, fmt != "quiet", "claim",
     )
     paint_pair(
         draw, (x0 + pad_x, y0 + pad_y, x1 - pad_x, y1 - pad_y),
@@ -2118,9 +2380,9 @@ def render_table_grid(draw: Any, beat: dict[str, Any], code: str, y: int, theme:
         if lab:
             head_lines = 4 if frame_is_portrait() else 2
             head_sub = 3 if frame_is_portrait() else 2
-            hl = measure_pair(
+            hl = _table_measure_pair(
                 draw, lab, max(40, (x1 - x0) - 8), max(geom.head_h - 8, 56), 28,
-                readable_floor("caption"), 0.78, head_lines, head_sub, role="caption",
+                readable_floor("caption"), 0.78, head_lines, head_sub, True, "caption",
             )
             paint_pair(draw, (x0, y0 + 4, x1, y1 - 4), hl, theme["gold"], theme["bg"], valign="top")
     for i in range(geom.rows):
@@ -2130,9 +2392,9 @@ def render_table_grid(draw: Any, beat: dict[str, Any], code: str, y: int, theme:
             lab_lines = 6 if frame_is_portrait() else 3
             lab_sub = 4 if frame_is_portrait() else 2
             lx0, ly0, lx1, ly1 = geom.label_boxes[i]
-            ll = measure_pair(
+            ll = _table_measure_pair(
                 draw, lab, max(40, lx1 - lx0), max(24, ly1 - ly0), 32,
-                readable_floor("body"), 0.72, lab_lines, lab_sub, role="body",
+                readable_floor("body"), 0.72, lab_lines, lab_sub, True, "body",
             )
             paint_pair(draw, geom.label_boxes[i], ll, theme["bg"], theme["gold"])
         for j in range(geom.cols):
@@ -2155,18 +2417,23 @@ def render_table_grid(draw: Any, beat: dict[str, Any], code: str, y: int, theme:
     band_bottom = geom.footer_bottom
     cap_floor = readable_floor("caption")
     if stamp and (stage in (None, 0) or _show(stage, 3)):
-        stamp_h = _pair_block_h(draw, stamp, int(W) - 220, max(40, band_bottom - band_top), 28, cap_floor, "caption")
-        stamp_h = max(40, stamp_h)
-        sl = measure_pair(
+        cap_lines = 2
+        stamp_lay = _table_measure_pair(
+            draw, stamp, int(W) - 220, max(40, band_bottom - band_top), 28, cap_floor, 0.72, cap_lines, cap_lines,
+            True, "caption", False,
+        )
+        stamp_h = max(40, int(stamp_lay["h"]) if stamp_lay else 40)
+        sl = _table_measure_pair(
             draw, stamp, int(W) - 220, max(24, min(stamp_h, band_bottom - band_top)),
-            28, cap_floor, 0.72, 2, 2, role="caption",
+            28, cap_floor, 0.72, cap_lines, cap_lines, True, "caption",
         )
         paint_pair(draw, (100, band_top, int(W) - 100, band_top + stamp_h), sl, theme["gold"], theme["bg"])
         band_top += stamp_h + 4
     if caption and (stage in (None, 0) or _show(stage, 1)):
-        fl = measure_pair(
+        cap_lines = 2
+        fl = _table_measure_pair(
             draw, caption, int(W) - 220, max(24, band_bottom - band_top),
-            28, cap_floor, 0.72, 2, 2, role="caption",
+            28, cap_floor, 0.72, cap_lines, cap_lines, True, "caption",
         )
         paint_pair(draw, (100, band_top, int(W) - 100, band_bottom), fl, theme["gold"], theme["bg"])
     record_table_paint_collision(getattr(draw, "_vf_img", None), geom, theme)

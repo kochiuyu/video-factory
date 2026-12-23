@@ -13,9 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from slides import CONTENT_BOTTOM, capture_landscape_fit_warnings, render_beat
 from slides.canvas import draw_kicker, draw_title, new_canvas, resolve_kicker
-from slides.renderers_core import _table_grid_geometry
+from slides.renderers_core import _table_grid_geometry, _table_wrap_lines
 from slides.spec import LANDSCAPE_SPEC, PORTRAIT_SPEC, use_frame
-from slides.typography import field2
+from slides.typography import field2, mixed_length
 from theme import load_theme
 from validate import fit_check_warnings, load_lesson, painted_fit_failures
 
@@ -338,6 +338,27 @@ PORTRAIT_LEDGER_LESSONS = (
     "ACC-45.yaml",
     "ACC-47.yaml",
 )
+REMAINING_PORTRAIT_TABLE_LESSONS = (
+    "FIN-21.yaml",
+    "FIN-25.yaml",
+    "FIN-32.yaml",
+    "MKT-20.yaml",
+    "OPS-04.yaml",
+    "OPS-07.yaml",
+    "OPS-22.yaml",
+    "OPS-26.yaml",
+    "OPS-33.yaml",
+    "OPS-49.yaml",
+)
+PORTRAIT_WRAP_CASES = (
+    ("HK$243,330.58", 250, True),
+    ("HK$1,000,000", 250, True),
+    ("nonconforming", 240, True),
+    ("A100→B100→A100→B100", 250, True),
+    ("240 points; HK$1 = 1 point", 310, True),
+    ("19; mean ≈ 3.17", 280, True),
+    ("Complying documents by day 10", 220, True),
+)
 
 
 def _lesson_path(name: str) -> Path:
@@ -384,6 +405,83 @@ class NamedTableGridFit(unittest.TestCase):
                         self.assertEqual(painted_fit_failures(list(captured)), [], captured)
                 finally:
                     _close(image)
+
+    def test_portrait_wrap_breaks_currency_arrows_equations_and_long_tokens(self):
+        theme = _theme()
+        with use_frame(PORTRAIT_SPEC):
+            img, draw = new_canvas(theme)
+            try:
+                for text, max_w, bold in PORTRAIT_WRAP_CASES:
+                    with self.subTest(text=text, max_w=max_w):
+                        lines = _table_wrap_lines(draw, text, 36, max_w, bold)
+                        self.assertTrue(lines, text)
+                        for line in lines:
+                            self.assertLessEqual(
+                                mixed_length(draw, line, 36, bold), max_w, (text, line, lines),
+                            )
+                        if "→" in text:
+                            self.assertGreater(len(lines), 1)
+                        if text in {"HK$243,330.58", "HK$1,000,000", "nonconforming"}:
+                            self.assertGreater(len(lines), 1)
+                        if "=" in text or "≈" in text:
+                            self.assertGreater(len(lines), 1)
+            finally:
+                _close(img)
+
+    def test_remaining_series_portrait_table_lessons_paint_with_zero_fit_warnings(self):
+        theme = _theme()
+        for name in REMAINING_PORTRAIT_TABLE_LESSONS:
+            path = _lesson_path(name)
+            lesson = _portrait_lesson(load_lesson(path))
+            with self.subTest(lesson=name, frame="9:16", check="fit"):
+                warnings = fit_check_warnings(lesson, theme=theme)
+                self.assertEqual(painted_fit_failures(warnings), [], warnings)
+
+    def test_ops22_portrait_bilingual_labels_keep_row_height(self):
+        theme = _theme()
+        path = _lesson_path("OPS-22.yaml")
+        lesson = _portrait_lesson(load_lesson(path))
+        beat = next(item for item in lesson["beats"] if item.get("id") == "ledger")
+        geom = _geom(beat, lesson, "zh", "en", theme, PORTRAIT_SPEC)
+        _assert_clear(self, geom)
+        self.assertGreaterEqual(geom.label_w, 168)
+        self.assertGreaterEqual(geom.ch, 180)
+
+    def test_ops49_portrait_footer_budget_covers_wrapped_caption(self):
+        theme = _theme()
+        path = _lesson_path("OPS-49.yaml")
+        lesson = _portrait_lesson(load_lesson(path))
+        beat = next(item for item in lesson["beats"] if item.get("id") == "ledger")
+        geom = _geom(beat, lesson, "zh", "en", theme, PORTRAIT_SPEC)
+        _assert_clear(self, geom)
+        self.assertGreaterEqual(geom.footer_bottom - geom.footer_top, 138)
+        self.assertGreaterEqual(geom.foot, 158)
+
+    def test_remaining_portrait_png_closes_before_unlink(self):
+        theme = _theme()
+        path = _lesson_path("FIN-21.yaml")
+        lesson = _portrait_lesson(load_lesson(path))
+        beat = next(item for item in lesson["beats"] if item.get("id") == "ledger")
+        image = None
+        try:
+            image = render_beat(
+                beat, lesson, lesson["beats"].index(beat) + 1, len(lesson["beats"]),
+                "zh", theme, second_lang="en",
+            )
+            self.assertEqual(image.size, (1080, 1920))
+            with tempfile.TemporaryDirectory() as folder:
+                dest = Path(folder) / "fin21-ledger-portrait.png"
+                image.save(dest)
+                _close(image)
+                image = None
+                self.assertTrue(dest.is_file())
+                with Image.open(dest) as saved:
+                    saved.load()
+                    self.assertEqual(saved.size, (1080, 1920))
+                dest.unlink()
+                self.assertFalse(dest.exists())
+        finally:
+            _close(image)
 
     def test_named_fit_png_closes_before_unlink(self):
         theme = _theme()

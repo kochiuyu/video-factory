@@ -458,6 +458,41 @@ footer.page {
   padding: 0.4rem 0.2rem 1rem;
 }
 
+
+.motion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
+  gap: 0.85rem;
+  margin: 0.8rem 0 0.2rem;
+}
+.motion-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.7rem 0.75rem 0.8rem;
+  background: var(--paper);
+}
+.motion-card h3 { margin: 0.55rem 0 0.15rem; font-size: 1.02rem; }
+.motion-card h3 a { text-decoration: none; }
+.motion-card .family {
+  display: inline-block;
+  margin: 0 0 0.35rem;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--navy);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.motion-card p { margin: 0.2rem 0 0; color: #243044; font-size: 0.92rem; }
+.motion-card video {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #0B1F3A;
+}
+
 @media (max-width: 900px) {
   .menu-btn { display: inline-block; }
   .top-links { display: none; }

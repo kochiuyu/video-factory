@@ -32,9 +32,11 @@ main, .shell, .hero, section, article, .card, .visual, .scene,
 .chapters, .filters, .sidebar, .catalog, .chapter-grid, .mod-map,
 .stats, .themes, .compare, .strip, .motion-grid, .swatches,
 figure, details, .meta, .source-link, .preview, .preview-pending,
+.start-here, .steps-plain, .picker-grid, .picker-card, .glossary,
 .shell > *, .topbar > *, .chapters > *, .filters > *,
 .catalog > *, .chapter-grid > *, .mod-map > *, .stats > *,
-.themes > *, .compare > *, .strip > *, .motion-grid > *, .swatches > * {
+.themes > *, .compare > *, .strip > *, .motion-grid > *, .swatches > *,
+.steps-plain > *, .picker-grid > *, .glossary > * {
   min-width: 0;
 }
 
@@ -354,6 +356,79 @@ section p, section li { color: #243044; }
 .chapter-card:hover, .mod-card:hover { border-color: var(--gold); }
 .chapter-card strong, .mod-card strong { display: block; color: var(--navy); margin-bottom: 0.25rem; }
 .chapter-card span, .mod-card span { color: var(--muted); font-size: 0.88rem; }
+
+.start-here {
+  display: block;
+  margin: 0 0 1.15rem;
+  padding: 1rem 1.15rem 1.05rem;
+  border: 1px solid var(--gold);
+  border-radius: 16px;
+  background: #fffaf0;
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  color: inherit;
+}
+.start-here:hover { border-color: var(--navy); }
+.start-here strong {
+  display: block;
+  color: var(--navy);
+  font-size: 1.12rem;
+  margin-bottom: 0.3rem;
+}
+.start-here span { color: #243044; }
+
+.steps-plain {
+  display: grid;
+  gap: 0.9rem;
+}
+.steps-plain article {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.85rem 0.95rem 1rem;
+  background: var(--paper);
+}
+.step-num {
+  margin: 0 0 0.2rem;
+  color: #8a7340;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr));
+  gap: 0.8rem;
+  margin: 0.8rem 0;
+}
+.picker-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.85rem 0.95rem;
+  background: var(--paper);
+}
+.picker-card h3 { margin: 0 0 0.35rem; }
+.picker-card a img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.checklist { padding-left: 1.15rem; }
+.checklist li { margin: 0 0 0.55rem; }
+.glossary { margin: 0.4rem 0 0.8rem; }
+.glossary > div {
+  border-top: 1px solid var(--wash);
+  padding: 0.65rem 0 0.55rem;
+}
+.glossary dt {
+  color: var(--navy);
+  font-weight: 700;
+  margin: 0 0 0.2rem;
+}
+.glossary dd { margin: 0; color: #243044; }
 
 table {
   width: 100%;

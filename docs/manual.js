@@ -150,6 +150,7 @@
 
     const allowedPages = new Set([
       'index.html',
+      'guide.html',
       'schema.html',
       'visuals.html',
       'audio-captions.html',

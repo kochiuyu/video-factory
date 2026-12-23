@@ -1,0 +1,214 @@
+# P3-NUM-24. Mirrors MathQuiz path fractions / lesson p3-equalparts.
+# Official titles: "Name the whole and equal parts" / "指出整体与相等部分" / "指出整體與相等部分".
+# Halves must be two equal amounts. Half of a large sheet and half of a small sheet.
+# The source teach text uses no fraction numerals, so this lesson does not introduce them.
+# Together: outlined strip [1, 1] → yes; outlined strip [1, 3] → no.
+# https://github.com/kochiuyu/mathquiz p3-fractions-data.js (id p3-equalparts, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-24
+title_en: Name the whole and equal parts
+title_zh: 指出整体与相等部分
+title_zh_hk: 指出整體與相等部分
+duration_target_s: 128
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Name the whole and equal parts
+  title_zh: 指出整体与相等部分
+  title_zh_hk: 指出整體與相等部分
+  s1_en: A strip is cut into two pieces. Are those two pieces halves?
+  s1_zh: 一条纸带剪成两块。这两块是一半一半吗？
+  s1_zh_hk: 一條紙帶剪成兩塊。呢兩塊係咪一半一半呀？
+
+- id: point-to-whole
+  visual: animated
+  scene: fraction_model
+  mode: equal
+  widths: [1, 1]
+  marked: 0
+  numerals: false
+  seconds: 12
+  s1_en: A fraction describes a part of a chosen whole. First point to the whole strip.
+  s1_zh: 分数表示所选整体的一部分。先指出整条纸带。
+  s1_zh_hk: 分數表示所揀整體嘅一部分。先指出成條紙帶。
+  s2_en: The gold outline is one whole. Every piece inside it belongs to that whole.
+  s2_zh: 金框里是一个整体。框里的每一块都属于这个整体。
+  s2_zh_hk: 金框入面係一個整體。框入面每一塊都屬於呢個整體。
+  s3_en: Always say what counts as one whole before you name a part.
+  s3_zh: 说出一部分之前，先说清楚什么是一个整体。
+  s3_zh_hk: 講一部分之前，先講清楚咩係一個整體。
+
+- id: two-equal-halves
+  visual: animated
+  scene: fraction_model
+  mode: equal
+  widths: [1, 1]
+  marked: 1
+  numerals: false
+  seconds: 14
+  s1_en: To name one piece as one half, the whole must be two equal amounts.
+  s1_zh: 要把其中一块叫做一半，整体必须分成两份相等的量。
+  s1_zh_hk: 要將其中一塊叫做一半，整體必須分成兩份相等嘅量。
+  s2_en: These two parts have the same width. Same height, same width, so the amounts match.
+  s2_zh: 这两部分宽度相同。同高又同宽，所以量相等。
+  s2_zh_hk: 呢兩部分闊度相同。同高又同闊，所以量相等。
+  s3_en: Yes. These two equal amounts are halves. Two pieces are not automatically halves.
+  s3_zh: 是的。这两份相等的量是两个一半。两块不一定是两个一半。
+  s3_zh_hk: 係。呢兩份相等嘅量係兩個一半。兩塊唔一定係兩個一半。
+
+- id: unequal-split
+  visual: animated
+  scene: fraction_model
+  mode: equal
+  widths: [1, 3]
+  marked: 1
+  numerals: false
+  seconds: 14
+  s1_en: This strip is also cut into two pieces. Are they halves?
+  s1_zh: 这条纸带也剪成两块。它们是一半一半吗？
+  s1_zh_hk: 呢條紙帶都剪成兩塊。佢哋係咪一半一半呀？
+  s2_en: The widths are different. One piece is smaller, and one piece is larger.
+  s2_zh: 宽度不同。一块比较小，一块比较大。
+  s2_zh_hk: 闊度唔同。一塊細啲，一塊大啲。
+  s3_en: No. Two pieces are not halves unless the amounts are equal. Counting pieces is not enough.
+  s3_zh: 不是。两块要量相等才是一半。只数块数不够。
+  s3_zh_hk: 唔係。兩塊要量相等先係一半。淨係數塊數唔夠。
+
+- id: widths-show-amount
+  visual: animated
+  scene: fraction_model
+  mode: equal
+  widths: [1, 1]
+  marked: 1
+  numerals: false
+  seconds: 12
+  s1_en: Fold a strip and match the halves by laying one on the other.
+  s1_zh: 把纸带对折，把两半叠在一起核对。
+  s1_zh_hk: 將紙帶對摺，將兩半疊埋一齊核對。
+  s2_en: Equal parts need equal amounts, not just the same number of pieces.
+  s2_zh: 等份要求每份的量相等，不只是块数相同。
+  s2_zh_hk: 等份要求每份嘅量相等，唔只係塊數相同。
+  s3_en: In these strip pictures every piece has the same height, so the width shows the amount.
+  s3_zh: 这些纸带图里每块同高，所以宽度表示每块的量。
+  s3_zh_hk: 呢啲紙帶圖入面每塊同高，所以闊度表示每塊嘅量。
+
+- id: large-and-small
+  visual: animated
+  scene: fraction_model
+  mode: equal
+  widths: [1, 1]
+  also_widths: [1, 1]
+  marked: 1
+  numerals: false
+  seconds: 14
+  s1_en: Half of a large sheet and half of a small sheet both describe one half.
+  s1_zh: 大纸的一半和小纸的一半，都表示一半。
+  s1_zh_hk: 大紙嘅一半同細紙嘅一半，都表示一半。
+  s2_en: Each half belongs to its own whole. Name that whole first.
+  s2_zh: 每一半都属于自己的整体。先指出那个整体。
+  s2_zh_hk: 每一半都屬於自己嘅整體。先指出嗰個整體。
+  s3_en: The two halves need not have the same area. The wholes are different sizes.
+  s3_zh: 这两个一半的面积不一定相同。两个整体大小不同。
+  s3_zh_hk: 呢兩個一半嘅面積唔一定相同。兩個整體大細唔同。
+
+- id: together-equal
+  visual: animated
+  scene: fraction_model
+  mode: equal
+  widths: [1, 1]
+  marked: 1
+  numerals: false
+  ask: true
+  seconds: 14
+  s1_en: Together. One whole strip is outlined. Are all its parts equal amounts?
+  s1_zh: 一起看。框出一整条纸带。它的所有部分量相等吗？
+  s1_zh_hk: 一齊睇。框出成條紙帶。佢所有部分嘅量係咪相等呀？
+  s2_en: Compare every width. These same-height parts have the same width.
+  s2_zh: 比较所有宽度。这些同高部分的宽度相同。
+  s2_zh_hk: 比較所有闊度。呢啲同高部分嘅闊度相同。
+  s3_en: Yes. All parts have equal amounts.
+  s3_zh: 是。各部分的量相等。
+  s3_zh_hk: 係。各部分嘅量相等。
+
+- id: together-unequal
+  visual: animated
+  scene: fraction_model
+  mode: equal
+  widths: [1, 3]
+  marked: 1
+  numerals: false
+  ask: true
+  seconds: 14
+  s1_en: Together. One whole strip is outlined. Are all its parts equal amounts?
+  s1_zh: 一起看。框出一整条纸带。它的所有部分量相等吗？
+  s1_zh_hk: 一齊睇。框出成條紙帶。佢所有部分嘅量係咪相等呀？
+  s2_en: Compare every width. These same-height parts are not all the same width.
+  s2_zh: 比较所有宽度。这些同高部分并不是全部一样宽。
+  s2_zh_hk: 比較所有闊度。呢啲同高部分並唔係全部一樣闊。
+  s3_en: No. Some parts have different amounts. Counting pieces alone is not enough.
+  s3_zh: 否。有部分的量不同。只数块数不够。
+  s3_zh_hk: 唔係。有部分嘅量唔同。淨係數塊數唔夠。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Fold, overlay, name the whole
+  title_zh: 对折、重叠，并指出整体
+  title_zh_hk: 對摺、重疊，並指出整體
+  step1_en: Fold two equal strips into halves
+  step1_zh: 把两条同大纸带折成两半
+  step1_zh_hk: 將兩條同大紙帶摺成兩半
+  step2_en: Make one unequal split
+  step2_zh: 再做一个不等分
+  step2_zh_hk: 再做一個不等分
+  step3_en: Name each whole
+  step3_zh: 指出各自的整体
+  step3_zh_hk: 指出各自嘅整體
+  s1_en: Fold two equal-sized strips into halves. Overlay them to check equal amounts.
+  s1_zh: 把两条同大的纸带折成两半。重叠检查量是否相等。
+  s1_zh_hk: 將兩條同大嘅紙帶摺成兩半。重疊檢查量係咪相等。
+  s2_en: Make an unequal split and explain why counting pieces alone fails.
+  s2_zh: 另做一个不等分，解释为什么只数块数不够。
+  s2_zh_hk: 另做一個不等分，解釋點解淨係數塊數唔夠。
+  s3_en: Compare halves of different-sized sheets and name each whole.
+  s3_zh: 比较大小不同纸张的一半，并指出各自的整体。
+  s3_zh_hk: 比較大細唔同紙張嘅一半，並指出各自嘅整體。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Name the whole and equal parts
+  title_zh: 指出整体与相等部分
+  title_zh_hk: 指出整體與相等部分
+  cues:
+  - kind: tiles
+    values: [2]
+  - kind: tiles
+    values: [2]
+  - kind: tiles
+    values: [2]
+  - kind: tiles
+    values: [2]
+  s1_en: First point to the whole. One half needs two equal amounts.
+  s1_zh: 先指出整体。一半需要两份相等的量。
+  s1_zh_hk: 先指出整體。一半需要兩份相等嘅量。
+  s2_en: Two pieces are not halves when the amounts are different.
+  s2_zh: 量不同时，两块不是两个一半。
+  s2_zh_hk: 量唔同時，兩塊唔係兩個一半。
+  s3_en: Same-height strips show the amount by width. Compare every width.
+  s3_zh: 同高的纸带用宽度表示量。要比较所有宽度。
+  s3_zh_hk: 同高嘅紙帶用闊度表示量。要比較所有闊度。
+  s4_en: Half of a large sheet and half of a small sheet are both halves of their own wholes.
+  s4_zh: 大纸的一半和小纸的一半，都是各自整体的一半。
+  s4_zh_hk: 大紙嘅一半同細紙嘅一半，都係各自整體嘅一半。

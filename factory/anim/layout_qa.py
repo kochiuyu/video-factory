@@ -314,6 +314,11 @@ def estimate_scene_extent(spec: dict[str, Any], frame: tuple[int, int] | list[in
         return _board_extent(portrait, (7.6, 3.6), (3.5, 4.6))
     if scene in {"column_calc", "column_mul", "column_div"}:
         return _board_extent(portrait, (6.2, 4.2), (3.4, 5.0))
+    if scene == "fraction_model":
+        mode = str(_pick(params, labels, "mode", "mark") or "mark")
+        if mode in {"overlay", "compare", "set"}:
+            return _board_extent(portrait, (6.6, 4.0), (3.5, 5.2))
+        return _board_extent(portrait, (6.8, 3.6), (3.5, 4.8))
     if scene == "mixed_calc":
         # Compare stacks two readings in 9:16. Other modes keep three short rows.
         mode = str(_pick(params, labels, "mode", "") or "")

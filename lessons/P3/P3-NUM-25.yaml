@@ -1,0 +1,181 @@
+# P3-NUM-25. Mirrors MathQuiz path fractions / lesson p3-objectfractions.
+# Official titles: "Read and write parts of one object" / "读写一个物件的分数" / "讀寫一個物件的分數".
+# 3/4 means three of four equal parts. 2 marked of 4 is 2/4, the pictured counts.
+# Together: pictured 3 of 4 → 3, 4; pictured 1 of 3 → 1, 3.
+# https://github.com/kochiuyu/mathquiz p3-fractions-data.js (id p3-objectfractions, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-25
+title_en: Read and write parts of one object
+title_zh: 读写一个物件的分数
+title_zh_hk: 讀寫一個物件的分數
+duration_target_s: 102
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Read and write parts of one object
+  title_zh: 读写一个物件的分数
+  title_zh_hk: 讀寫一個物件的分數
+  s1_en: A strip is in four equal parts, and three parts are marked. How do we write that fraction?
+  s1_zh: 一条纸带分成四等份，其中三份有标记。这个分数怎样写？
+  s1_zh_hk: 一條紙帶分成四等份，其中三份有標記。呢個分數點寫呀？
+
+- id: three-quarters
+  visual: animated
+  scene: fraction_model
+  mode: mark
+  parts: 4
+  marked: 3
+  seconds: 14
+  s1_en: Three quarters means three of four equal parts. We write 3/4.
+  s1_zh: 四分之三表示四等份中的三份。我们写成3/4。
+  s1_zh_hk: 四分之三表示四等份入面嘅三份。我哋寫成3/4。
+  s2_en: The numerator 3 is the marked parts. The denominator 4 is all equal parts of the whole.
+  s2_zh: 分子3是标记的份数。分母4是整体的全部等份。
+  s2_zh_hk: 分子3係標記嘅份數。分母4係整體嘅全部等份。
+  s3_en: The fraction line separates the two numbers. 3/4 is three marked out of four.
+  s3_zh: 分数线把两个数分开。3/4就是四份中标记了三份。
+  s3_zh_hk: 分數線將兩個數分開。3/4就係四份入面標記咗三份。
+
+- id: two-of-four
+  visual: animated
+  scene: fraction_model
+  mode: mark
+  parts: 4
+  marked: 2
+  seconds: 14
+  s1_en: This picture has 2 marked parts out of 4. Write the pictured counts.
+  s1_zh: 这张图四份中有两份有标记。按图中的份数来写。
+  s1_zh_hk: 呢張圖四份入面有兩份有標記。按圖中嘅份數嚟寫。
+  s2_en: Write the marked count above, and the total count below. That is 2/4.
+  s2_zh: 上面写标记数，下面写总数。就是2/4。
+  s2_zh_hk: 上面寫標記數，下面寫總數。就係2/4。
+  s3_en: One half names the same amount. This task asks for the displayed counts, not a simplest form.
+  s3_zh: 二分之一表示相同的量。这题要图中的份数，不是最简分数。
+  s3_zh_hk: 二分之一表示相同嘅量。呢題要圖中嘅份數，唔係最簡分數。
+
+- id: name-the-line
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: The fraction
+  kicker_zh: 分数
+  kicker_zh_hk: 分數
+  title_en: Numerator, line, denominator
+  title_zh: 分子、分数线、分母
+  title_zh_hk: 分子、分數線、分母
+  step1_en: "Numerator: marked parts"
+  step1_zh: 分子：标记的份数
+  step1_zh_hk: 分子：標記嘅份數
+  step2_en: The line separates them
+  step2_zh: 分数线把两数分开
+  step2_zh_hk: 分數線將兩數分開
+  step3_en: "Denominator: all equal parts"
+  step3_zh: 分母：全部等份
+  step3_zh_hk: 分母：全部等份
+  s1_en: Point to the numerator. It counts the marked equal parts.
+  s1_zh: 指出分子。它数的是标记的等份。
+  s1_zh_hk: 指出分子。佢數嘅係標記嘅等份。
+  s2_en: Point to the fraction line. It separates the two numbers.
+  s2_zh: 指出分数线。它把两个数分开。
+  s2_zh_hk: 指出分數線。佢將兩個數分開。
+  s3_en: Point to the denominator. It counts all equal parts of the whole.
+  s3_zh: 指出分母。它数的是整体的全部等份。
+  s3_zh_hk: 指出分母。佢數嘅係整體嘅全部等份。
+
+- id: together-three-four
+  visual: animated
+  scene: fraction_model
+  mode: mark
+  parts: 4
+  marked: 3
+  seconds: 14
+  s1_en: Together. Count the marked equal parts, then all equal parts. What is the numerator, and what is the denominator?
+  s1_zh: 一起看。先数标记的等份，再数全部等份。分子是多少？分母是多少？
+  s1_zh_hk: 一齊睇。先數標記嘅等份，再數全部等份。分子係幾多？分母係幾多呀？
+  s2_en: Three parts are marked, so the numerator is 3.
+  s2_zh: 有三份有标记，所以分子是3。
+  s2_zh_hk: 有三份有標記，所以分子係3。
+  s3_en: There are four equal parts in all, so the denominator is 4. The pictured counts are 3/4.
+  s3_zh: 一共四等份，所以分母是4。图中的份数是3/4。
+  s3_zh_hk: 一共四等份，所以分母係4。圖中嘅份數係3/4。
+
+- id: together-one-three
+  visual: animated
+  scene: fraction_model
+  mode: mark
+  parts: 3
+  marked: 1
+  seconds: 14
+  s1_en: Together. Count the marked equal parts, then all equal parts. What is the numerator, and what is the denominator?
+  s1_zh: 一起看。先数标记的等份，再数全部等份。分子是多少？分母是多少？
+  s1_zh_hk: 一齊睇。先數標記嘅等份，再數全部等份。分子係幾多？分母係幾多呀？
+  s2_en: One part is marked, so the numerator is 1.
+  s2_zh: 有一份有标记，所以分子是1。
+  s2_zh_hk: 有一份有標記，所以分子係1。
+  s3_en: There are three equal parts in all, so the denominator is 3. The pictured counts are 1/3.
+  s3_zh: 一共三等份，所以分母是3。图中的份数是1/3。
+  s3_zh_hk: 一共三等份，所以分母係3。圖中嘅份數係1/3。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Mark, read, and write
+  title_zh: 标记、读出、写下
+  title_zh_hk: 標記、讀出、寫低
+  step1_en: Partition a strip equally
+  step1_zh: 把纸带等分
+  step1_zh_hk: 將紙帶等分
+  step2_en: Mark some parts and write the fraction
+  step2_zh: 标记几份并写下分数
+  step2_zh_hk: 標記幾份並寫低分數
+  step3_en: Point to numerator and denominator
+  step3_zh: 指出分子、分数线和分母
+  step3_zh_hk: 指出分子、分數線同分母
+  s1_en: Partition a strip into equal parts, mark some, and read and write the fraction.
+  s1_zh: 把纸带等分，标记几份，再读出并写下分数。
+  s1_zh_hk: 將紙帶等分，標記幾份，再讀出並寫低分數。
+  s2_en: Point to the numerator, the denominator, and the fraction line.
+  s2_zh: 指出分子、分母和分数线。
+  s2_zh_hk: 指出分子、分母同分數線。
+  s3_en: Ask a partner to draw a new picture from the fraction you wrote.
+  s3_zh: 请同伴按你写下的分数画一张新图。
+  s3_zh_hk: 請同伴按你寫低嘅分數畫一張新圖。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Read and write parts of one object
+  title_zh: 读写一个物件的分数
+  title_zh_hk: 讀寫一個物件的分數
+  cues:
+  - kind: tiles
+    values: [3, 4]
+  - kind: tiles
+    values: [2, 4]
+  - kind: tiles
+    values: [3, 4]
+  - kind: tiles
+    values: [1, 3]
+  s1_en: 3/4 means three of four equal parts. The numerator is 3 and the denominator is 4.
+  s1_zh: 3/4表示四等份中的三份。分子是3，分母是4。
+  s1_zh_hk: 3/4表示四等份入面嘅三份。分子係3，分母係4。
+  s2_en: Two marked parts out of four are written 2/4. Write the pictured counts.
+  s2_zh: 四份中标记两份，写成2/4。要写图中的份数。
+  s2_zh_hk: 四份入面標記兩份，寫成2/4。要寫圖中嘅份數。
+  s3_en: The first picture gives numerator 3 and denominator 4.
+  s3_zh: 第一张图的分子是3，分母是4。
+  s3_zh_hk: 第一張圖嘅分子係3，分母係4。
+  s4_en: The second picture gives numerator 1 and denominator 3.
+  s4_zh: 第二张图的分子是1，分母是3。
+  s4_zh_hk: 第二張圖嘅分子係1，分母係3。

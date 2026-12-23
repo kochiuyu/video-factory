@@ -76,6 +76,7 @@ files = [
     "factory/anim/scenes_everyday.py",
     "factory/anim/scenes_place.py",
     "factory/anim/scenes_mixed.py",
+    "factory/anim/scenes_fractions.py",
     "factory/anim/scenes_shapes.py",
     "factory/anim/takeaway.py",
     "factory/bundle.py",

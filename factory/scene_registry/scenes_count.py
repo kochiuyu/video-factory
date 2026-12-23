@@ -516,3 +516,263 @@ class PartWhole(SceneKind):
             params["leave"] = leave
         return params
 
+
+_FRACTION_MODES = (
+    "equal",
+    "mark",
+    "set",
+    "bounds",
+    "overlay",
+    "compare",
+    "join",
+    "remove",
+)
+_FRACTION_TITLES = {
+    "equal": {"en": "One whole strip", "zh": "一整条纸带", "zh_hk": "一整條紙帶"},
+    "mark": {"en": "Marked parts", "zh": "标记的份", "zh_hk": "標記嘅份"},
+    "set": {"en": "One whole set", "zh": "一组是一个整体", "zh_hk": "一組係一個整體"},
+    "bounds": {"en": "None and all", "zh": "没有与全部", "zh_hk": "冇同全部"},
+    "overlay": {"en": "Same-size strips", "zh": "同大的纸带", "zh_hk": "同大嘅紙帶"},
+    "compare": {"en": "Compare the shares", "zh": "比较图中的份", "zh_hk": "比較圖中嘅份"},
+    "join": {"en": "Join the shares", "zh": "合并图中的份", "zh_hk": "合併圖中嘅份"},
+    "remove": {"en": "Remove a share", "zh": "取走图中的份", "zh_hk": "取走圖中嘅份"},
+}
+
+
+def _int_list(value) -> list[int] | None:
+    """YAML list of positive whole numbers, or None when the field is unusable."""
+    if not isinstance(value, (list, tuple)) or not value:
+        return None
+    found: list[int] = []
+    for item in value:
+        number = _as_int(item)
+        if number is None or number < 1:
+            return None
+        found.append(number)
+    return found
+
+
+def _flag(beat: dict, key: str, default: bool) -> bool:
+    if key not in (beat or {}):
+        return default
+    value = beat.get(key)
+    if isinstance(value, bool):
+        return value
+    text = str(value or "").strip().lower()
+    if text in {"1", "true", "yes"}:
+        return True
+    if text in {"0", "false", "no"}:
+        return False
+    return default
+
+
+def fraction_model_plan(beat: dict) -> dict | None:
+    """Resolved picture for one fraction_model beat. None when the beat is not ready."""
+    mode = str((beat or {}).get("mode") or "").strip()
+    if mode not in _FRACTION_MODES:
+        return None
+    numerals = _flag(beat or {}, "numerals", mode != "equal")
+    plan: dict = {"mode": mode, "numerals": numerals}
+    if mode == "equal":
+        widths = _int_list((beat or {}).get("widths"))
+        if widths is None or not 2 <= len(widths) <= 8:
+            return None
+        marked = _as_int((beat or {}).get("marked"))
+        marked = 0 if marked is None else marked
+        if not 0 <= marked <= len(widths):
+            return None
+        also = (beat or {}).get("also_widths")
+        also_widths = None
+        if also is not None:
+            also_widths = _int_list(also)
+            if also_widths is None or not 2 <= len(also_widths) <= 8:
+                return None
+        plan.update({
+            "widths": widths,
+            "marked": marked,
+            "equal": len(set(widths)) == 1,
+            "also_widths": also_widths,
+            "ask": _flag(beat or {}, "ask", False),
+        })
+        return plan
+    if mode in {"mark", "bounds"}:
+        parts = _as_int((beat or {}).get("parts"))
+        marked = _as_int((beat or {}).get("marked"))
+        if parts is None or marked is None or not 2 <= parts <= 12 or not 0 <= marked <= parts:
+            return None
+        kind = str((beat or {}).get("kind") or "bar").strip() or "bar"
+        if kind not in {"bar", "set"}:
+            return None
+        if mode == "bounds" and marked not in {0, parts}:
+            return None
+        plan.update({
+            "parts": parts,
+            "marked": marked,
+            "kind": kind,
+            "widths": [1] * parts,
+            "whole": marked == parts,
+            "zero": marked == 0,
+        })
+        also_parts = _as_int((beat or {}).get("also_parts"))
+        also_marked = _as_int((beat or {}).get("also_marked"))
+        also_kind = str((beat or {}).get("also_kind") or "").strip()
+        if also_parts is not None or also_marked is not None or also_kind:
+            if also_parts is None or also_marked is None:
+                return None
+            if not 2 <= also_parts <= 12 or not 0 <= also_marked <= also_parts:
+                return None
+            if mode == "bounds" and also_marked not in {0, also_parts}:
+                return None
+            if also_kind and also_kind not in {"bar", "set"}:
+                return None
+            plan["also_parts"] = also_parts
+            plan["also_marked"] = also_marked
+            plan["also_kind"] = also_kind or kind
+        return plan
+    if mode == "set":
+        total = _as_int((beat or {}).get("total"))
+        marked = _as_int((beat or {}).get("marked"))
+        if total is None or marked is None or not 2 <= total <= 12 or not 0 <= marked <= total:
+            return None
+        plan.update({
+            "total": total,
+            "marked": marked,
+            "parts": total,
+            "kind": "set",
+            "widths": [1] * total,
+            "mix": _flag(beat or {}, "mix", False),
+        })
+        also_total = _as_int((beat or {}).get("also_total"))
+        if also_total is not None:
+            if not 2 <= also_total <= 12 or marked > also_total:
+                return None
+            plan["also_total"] = also_total
+        return plan
+    if mode in {"overlay", "compare"}:
+        a_marked = _as_int((beat or {}).get("a_marked"))
+        a_parts = _as_int((beat or {}).get("a_parts"))
+        b_marked = _as_int((beat or {}).get("b_marked"))
+        b_parts = _as_int((beat or {}).get("b_parts"))
+        if None in (a_marked, a_parts, b_marked, b_parts):
+            return None
+        if not (2 <= a_parts <= 12 and 2 <= b_parts <= 12):
+            return None
+        if not (0 <= a_marked <= a_parts and 0 <= b_marked <= b_parts):
+            return None
+        same = a_marked * b_parts == b_marked * a_parts
+        plan.update({
+            "a_marked": a_marked,
+            "a_parts": a_parts,
+            "b_marked": b_marked,
+            "b_parts": b_parts,
+            "equivalent": same,
+        })
+        c_marked = _as_int((beat or {}).get("c_marked"))
+        c_parts = _as_int((beat or {}).get("c_parts"))
+        if c_marked is not None or c_parts is not None:
+            if c_marked is None or c_parts is None:
+                return None
+            if not 2 <= c_parts <= 12 or not 0 <= c_marked <= c_parts:
+                return None
+            plan["c_marked"] = c_marked
+            plan["c_parts"] = c_parts
+            plan["triple"] = a_marked * c_parts == c_marked * a_parts and same
+        plan["ask"] = _flag(beat or {}, "ask", False)
+        return plan
+    if mode == "join":
+        parts = _as_int((beat or {}).get("parts"))
+        a = _as_int((beat or {}).get("a"))
+        b = _as_int((beat or {}).get("b"))
+        if None in (parts, a, b) or not 2 <= parts <= 12:
+            return None
+        if a < 0 or b < 0 or a + b > parts:
+            return None
+        plan.update({"parts": parts, "a": a, "b": b, "joined": a + b, "widths": [1] * parts})
+        return plan
+    parts = _as_int((beat or {}).get("parts"))
+    marked = _as_int((beat or {}).get("marked"))
+    removed = _as_int((beat or {}).get("removed"))
+    if None in (parts, marked, removed) or not 2 <= parts <= 12:
+        return None
+    if not 0 <= marked <= parts or not 0 <= removed <= marked:
+        return None
+    plan.update({
+        "parts": parts,
+        "marked": marked,
+        "removed": removed,
+        "left": marked - removed,
+        "widths": [1] * parts,
+    })
+    return plan
+
+
+class FractionModel(SceneKind):
+    """Opt-in fraction strips and sets.
+
+    ``mode`` is ``equal``, ``mark``, ``set``, ``bounds``, ``overlay``,
+    ``compare``, ``join``, or ``remove``. Three spoken lines. ``equal``
+    draws one outlined strip whose part widths show the amounts, including
+    an unequal split. ``mark`` shades equal parts and can write the
+    numerator and denominator. ``set`` outlines one whole set of counters.
+    ``bounds`` shows none marked or every part marked. ``overlay`` lines up
+    same-size strips. ``ask: true`` writes Yes or No under an equal-parts
+    picture or a same-size pair. ``mix: true`` rearranges the same marked
+    counters. ``compare``, ``join``, and ``remove`` stay ready for
+    a later comparing or pictured-operation lesson. Omitting this scene
+    leaves every earlier scene unchanged.
+    """
+
+    name = "fraction_model"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        if mode not in _FRACTION_MODES:
+            return ["fraction_model mode must be equal, mark, set, bounds, overlay, compare, join, or remove."]
+        if fraction_model_plan(beat) is None:
+            return [f"fraction_model mode {mode} has a missing or out-of-range picture."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        mode = str(beat.get("mode") or "mark").strip()
+        if mode not in _FRACTION_MODES:
+            mode = "mark"
+        title = _FRACTION_TITLES[mode].get(code, _FRACTION_TITLES[mode]["en"])
+        out = {"title": title, "mode": mode}
+        plan = fraction_model_plan(beat) if not self.problems(beat) else None
+        if plan is None:
+            return out
+        out.update(plan)
+        yes = {"en": "Yes", "zh": "是", "zh_hk": "係"}[code]
+        no = {"en": "No", "zh": "否", "zh_hk": "唔係"}[code]
+        zero = {"en": "Zero", "zh": "零", "zh_hk": "零"}[code]
+        one = {"en": "One whole", "zh": "一个整体", "zh_hk": "一個整體"}[code]
+        if mode == "equal":
+            out["answer"] = (yes if plan["equal"] else no) if plan.get("ask") else ""
+        elif mode == "bounds":
+            out["answer"] = zero if plan["zero"] else one
+        elif mode in {"overlay", "compare"}:
+            out["answer"] = (yes if plan["equivalent"] else no) if plan.get("ask") else ""
+        elif mode == "mark" or mode == "set":
+            marked = plan["marked"]
+            parts = plan["parts"]
+            out["answer"] = f"{marked}/{parts}" if plan.get("numerals", True) else ""
+        elif mode == "join":
+            out["answer"] = str(plan["joined"])
+        elif mode == "remove":
+            out["answer"] = str(plan["left"])
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        params: dict = {"mode": mode}
+        plan = fraction_model_plan(beat)
+        if plan is None:
+            return params
+        for key, value in plan.items():
+            if key == "mode" or value is None:
+                continue
+            params[key] = value
+        return params
+

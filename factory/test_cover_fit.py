@@ -180,7 +180,7 @@ class NamedCoverFitTests(unittest.TestCase):
 class CorpusCoverFitTests(unittest.TestCase):
     def test_all_lessons_titles_fit_three_languages_and_both_aspects(self) -> None:
         paths = iter_lesson_paths()
-        self.assertEqual(len(paths), 639)
+        self.assertEqual(len(paths), 642)
         overflow: list[str] = []
         checked = 0
         for path in paths:
@@ -200,7 +200,7 @@ class CorpusCoverFitTests(unittest.TestCase):
                                 f"{lesson.get('id') or path.stem} {slide} {row['text']!r} "
                                 f"{row['width']:.1f}>{layout['wrap_w']}"
                             )
-        self.assertEqual(checked, 639 * 3 * 2)
+        self.assertEqual(checked, 642 * 3 * 2)
         self.assertEqual(overflow, [])
 
 

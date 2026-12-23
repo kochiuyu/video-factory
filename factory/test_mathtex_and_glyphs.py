@@ -449,7 +449,7 @@ class MathtexCorpusRegressionTests(unittest.TestCase):
     def test_every_unique_corpus_formula_tex_renders(self) -> None:
         formulas = _unique_formula_tex()
         yaml_count = sum(1 for _ in LESSONS.rglob("*.yaml"))
-        self.assertEqual(yaml_count, 639)
+        self.assertEqual(yaml_count, 642)
         self.assertGreaterEqual(len(formulas), 140)
         failures: list[str] = []
         with tempfile.TemporaryDirectory() as tmp:

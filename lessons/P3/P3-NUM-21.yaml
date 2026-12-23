@@ -1,0 +1,288 @@
+# P3-NUM-21. Mirrors MathQuiz path mixed / lesson p3-concreterelations.
+# Official titles: "See equal totals in real groups" / "用实物看相等总数" / "用實物看相等總數".
+# Three trays of four round and two square: 3 × (4 + 2) = 3 × 4 + 3 × 2.
+# Also (4 + 2) × 3 = 4 × 3 + 2 × 3. Removing two from each group:
+# 3 × (4 − 2) = 3 × 4 − 3 × 2 and (4 − 2) × 3 = 4 × 3 − 2 × 3.
+# Together: 2 × (4 + 1) = 2 × 4 + 2 × 1 → 10; (4 + 2) × 3 → 18.
+# https://github.com/kochiuyu/mathquiz p3-mixed-data.js (id p3-concreterelations, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-21
+title_en: See equal totals in real groups
+title_zh: 用实物看相等总数
+title_zh_hk: 用實物看相等總數
+duration_target_s: 154
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: See equal totals in real groups
+  title_zh: 用实物看相等总数
+  title_zh_hk: 用實物看相等總數
+  s1_en: Three trays. Each tray has four round counters and two square counters. How many altogether?
+  s1_zh: 三个盘子。每盘有四粒圆形圆片和两粒方形圆片。一共多少粒？
+  s1_zh_hk: 三個盤。每盤有四粒圓形圓片同兩粒方形圓片。一共幾多粒呀？
+
+- id: three-trays
+  visual: animated
+  scene: equal_groups
+  mode: groups
+  groups: 3
+  each: 6
+  kinds: two
+  round: 4
+  square: 2
+  seconds: 12
+  s1_en: Three trays. Each tray holds six counters.
+  s1_zh: 三个盘子。每盘有六粒圆片。
+  s1_zh_hk: 三個盤。每盤有六粒圓片。
+  s2_en: Three groups counts the trays. Six in each counts one tray.
+  s2_zh: “三组”数的是盘子。“每组六个”数的是一盘。
+  s2_zh_hk: 「三組」數嘅係盤。「每組六個」數嘅係一盤。
+  s3_en: In each tray, four are round and two are square. 4 plus 2 is 6.
+  s3_zh: 每盘四粒圆形、两粒方形。4加2是6。
+  s3_zh_hk: 每盤四粒圓形、兩粒方形。4加2係6。
+
+- id: count-each-tray
+  visual: animated
+  scene: mixed_calc
+  mode: brackets
+  a: 3
+  b: 4
+  c: 2
+  inner: "+"
+  outer: "×"
+  group: right
+  seconds: 14
+  s1_en: Count each tray first. 3 times 4 plus 2 in brackets.
+  s1_zh: 先数每一盘。3乘括号里的4加2。
+  s1_zh_hk: 先數每一盤。3乘括號入面嘅4加2。
+  s2_en: 4 plus 2 is 6. Each tray has 6 counters.
+  s2_zh: 4加2是6。每盘有6粒。
+  s2_zh_hk: 4加2係6。每盤有6粒。
+  s3_en: Then 3 times 6 is 18. There are 18 counters altogether.
+  s3_zh: 再算3乘6，得到18。一共18粒。
+  s3_zh_hk: 再計3乘6，得到18。一共18粒。
+
+- id: count-by-type
+  visual: animated
+  scene: mixed_calc
+  mode: products
+  a: 3
+  b: 4
+  c: 3
+  d: 2
+  op: "+"
+  seconds: 14
+  s1_en: Count the two types separately. 3 times 4 plus 3 times 2.
+  s1_zh: 按种类分开数。3乘4加3乘2。
+  s1_zh_hk: 按種類分開數。3乘4加3乘2。
+  s2_en: 3 times 4 is 12 round counters. 3 times 2 is 6 square counters.
+  s2_zh: 3乘4是12粒圆形。3乘2是6粒方形。
+  s2_zh_hk: 3乘4係12粒圓形。3乘2係6粒方形。
+  s3_en: Then 12 plus 6 is 18. This is the same collection of 18 counters.
+  s3_zh: 再算12加6，得到18。这是同一批18粒圆片。
+  s3_zh_hk: 再計12加6，得到18。呢批都係同一批18粒圓片。
+
+- id: other-order
+  visual: animated
+  scene: mixed_calc
+  mode: brackets
+  a: 4
+  b: 2
+  c: 3
+  inner: "+"
+  outer: "×"
+  group: left
+  seconds: 14
+  s1_en: The same trays can also be written 4 plus 2 in brackets, then times 3.
+  s1_zh: 同一批盘子，也可以写成括号里的4加2，再乘3。
+  s1_zh_hk: 同一批盤，亦可以寫成括號入面嘅4加2，再乘3。
+  s2_en: 4 plus 2 is 6. Then 6 times 3 is 18.
+  s2_zh: 4加2是6。再算6乘3，得到18。
+  s2_zh_hk: 4加2係6。再計6乘3，得到18。
+  s3_en: Counting by type, 4 times 3 plus 2 times 3 is 12 plus 6, which is also 18.
+  s3_zh: 按种类数，4乘3加2乘3是12加6，也是18。
+  s3_zh_hk: 按種類數，4乘3加2乘3係12加6，都係18。
+
+- id: take-two
+  visual: animated
+  scene: mixed_calc
+  mode: brackets
+  a: 3
+  b: 4
+  c: 2
+  inner: "-"
+  outer: "×"
+  group: right
+  seconds: 14
+  s1_en: A new collection. Three groups of 4. Take two from each group. 3 times 4 minus 2 in brackets.
+  s1_zh: 换一批。三组，每组4粒。每组取走两粒。3乘括号里的4减2。
+  s1_zh_hk: 換一批。三組，每組4粒。每組取走兩粒。3乘括號入面嘅4減2。
+  s2_en: 4 minus 2 is 2. Each group now has 2 counters.
+  s2_zh: 4减2是2。每组现在有2粒。
+  s2_zh_hk: 4減2係2。每組而家有2粒。
+  s3_en: Then 3 times 2 is 6. 6 counters remain.
+  s3_zh: 再算3乘2，得到6。剩下6粒。
+  s3_zh_hk: 再計3乘2，得到6。剩低6粒。
+
+- id: take-two-by-type
+  visual: animated
+  scene: mixed_calc
+  mode: products
+  a: 3
+  b: 4
+  c: 3
+  d: 2
+  op: "-"
+  seconds: 14
+  s1_en: Count the take-away by type. 3 times 4 minus 3 times 2.
+  s1_zh: 按种类数取走的圆片。3乘4减3乘2。
+  s1_zh_hk: 按種類數取走嘅圓片。3乘4減3乘2。
+  s2_en: 3 times 4 is 12. 3 times 2 is 6 taken away.
+  s2_zh: 3乘4是12。3乘2是取走的6粒。
+  s2_zh_hk: 3乘4係12。3乘2係取走嘅6粒。
+  s3_en: Then 12 minus 6 is 6. Both descriptions leave the same 6 counters.
+  s3_zh: 再算12减6，得到6。两种说法剩下的都是这6粒。
+  s3_zh_hk: 再計12減6，得到6。兩種講法剩低嘅都係呢6粒。
+
+- id: other-remain
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Same leftovers
+  kicker_zh: 剩下的一样
+  kicker_zh_hk: 剩低嘅一樣
+  title_en: 4 minus 2, then times 3
+  title_zh: 先算4减2，再乘3
+  title_zh_hk: 先計4減2，再乘3
+  step1_en: (4 − 2) × 3 = 6
+  step1_zh: (4 − 2) × 3 = 6
+  step1_zh_hk: (4 − 2) × 3 = 6
+  step2_en: 4 × 3 − 2 × 3 = 6
+  step2_zh: 4 × 3 − 2 × 3 = 6
+  step2_zh_hk: 4 × 3 − 2 × 3 = 6
+  step3_en: Same 6 counters remain
+  step3_zh: 剩下的都是6粒
+  step3_zh_hk: 剩低嘅都係6粒
+  s1_en: We can also write 4 minus 2 in brackets, then times 3. That is 6.
+  s1_zh: 也可以写成括号里的4减2，再乘3。结果是6。
+  s1_zh_hk: 亦可以寫成括號入面嘅4減2，再乘3。結果係6。
+  s2_en: 4 times 3 minus 2 times 3 is 12 minus 6, which is also 6.
+  s2_zh: 4乘3减2乘3是12减6，也是6。
+  s2_zh_hk: 4乘3減2乘3係12減6，都係6。
+  s3_en: Point to the same remaining counters in both descriptions.
+  s3_zh: 两种说法指向剩下的同一批圆片。
+  s3_zh_hk: 兩種講法指向剩低嘅同一批圓片。
+
+- id: together-ten
+  visual: animated
+  scene: mixed_calc
+  mode: brackets
+  a: 2
+  b: 4
+  c: 1
+  inner: "+"
+  outer: "×"
+  group: right
+  seconds: 14
+  s1_en: Together. Two trays. Each tray has 4 counters and 1 more. How many altogether?
+  s1_zh: 一起算。两个盘子。每盘有4粒，再加1粒。一共多少粒？
+  s1_zh_hk: 一齊計。兩個盤。每盤有4粒，再加1粒。一共幾多粒呀？
+  s2_en: 4 plus 1 is 5. Then 2 times 5 is 10.
+  s2_zh: 4加1是5。再算2乘5，得到10。
+  s2_zh_hk: 4加1係5。再計2乘5，得到10。
+  s3_en: 2 times 4 plus 2 times 1 is 8 plus 2, which is also 10.
+  s3_zh: 2乘4加2乘1是8加2，也是10。
+  s3_zh_hk: 2乘4加2乘1係8加2，都係10。
+
+- id: together-eighteen
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Together
+  kicker_zh: 一起算
+  kicker_zh_hk: 一齊計
+  title_en: Same counters, two counts
+  title_zh: 同一批圆片，两种数法
+  title_zh_hk: 同一批圓片，兩種數法
+  step1_en: (4 + 2) × 3 = 18
+  step1_zh: (4 + 2) × 3 = 18
+  step1_zh_hk: (4 + 2) × 3 = 18
+  step2_en: 4 × 3 + 2 × 3 = 18
+  step2_zh: 4 × 3 + 2 × 3 = 18
+  step2_zh_hk: 4 × 3 + 2 × 3 = 18
+  step3_en: Altogether 18 counters
+  step3_zh: 一共18粒
+  step3_zh_hk: 一共18粒
+  s1_en: Together. 4 plus 2 in brackets, then times 3. How many counters altogether?
+  s1_zh: 一起算。括号里的4加2，再乘3。一共多少粒？
+  s1_zh_hk: 一齊計。括號入面嘅4加2，再乘3。一共幾多粒呀？
+  s2_en: 4 plus 2 is 6. 6 times 3 is 18.
+  s2_zh: 4加2是6。6乘3是18。
+  s2_zh_hk: 4加2係6。6乘3係18。
+  s3_en: 4 times 3 plus 2 times 3 is also 18. There are 18 counters.
+  s3_zh: 4乘3加2乘3也是18。一共18粒。
+  s3_zh_hk: 4乘3加2乘3都係18。一共18粒。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Show the four equal totals
+  title_zh: 摆出四种相等的总数
+  title_zh_hk: 擺出四種相等嘅總數
+  step1_en: Make the trays and counters
+  step1_zh: 用盘子和圆片摆出来
+  step1_zh_hk: 用盤同圓片擺出嚟
+  step2_en: Say what each number counts
+  step2_zh: 说出每个数在数什么
+  step2_zh_hk: 講出每個數係數咩
+  step3_en: Try another small collection
+  step3_zh: 再试另一小组物件
+  step3_zh_hk: 再試另一小組物件
+  s1_en: Make all four relationships with trays and counters.
+  s1_zh: 用盘子和圆片摆出这四种关系。
+  s1_zh_hk: 用盤同圓片擺出呢四種關係。
+  s2_en: Explain what each number and each product counts.
+  s2_zh: 解释每个数和每个积在数什么。
+  s2_zh_hk: 解釋每個數同每個積係數咩。
+  s3_en: Then try another small collection. Both expressions are already written.
+  s3_zh: 然后再试另一小组物件。两边的算式已经写好。
+  s3_zh_hk: 然後再試另一小組物件。兩邊嘅算式已經寫好。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: See equal totals in real groups
+  title_zh: 用实物看相等总数
+  title_zh_hk: 用實物看相等總數
+  cues:
+  - kind: tiles
+    values: [3, 6, 18]
+  - kind: tiles
+    values: [12, 6, 18]
+  - kind: tiles
+    values: [3, 2, 6]
+  - kind: tiles
+    values: [2, 5, 10]
+  s1_en: 3 times 4 plus 2 in brackets is 18. 3 times 4 plus 3 times 2 is also 18.
+  s1_zh: 3乘括号里的4加2是18。3乘4加3乘2也是18。
+  s1_zh_hk: 3乘括號入面嘅4加2係18。3乘4加3乘2都係18。
+  s2_en: 4 plus 2 in brackets, then times 3, is 18. Counting by type is also 18.
+  s2_zh: 括号里的4加2再乘3是18。按种类数也是18。
+  s2_zh_hk: 括號入面嘅4加2再乘3係18。按種類數都係18。
+  s3_en: In three groups of 4, take two from each group. 6 counters remain in both descriptions.
+  s3_zh: 三组各4粒，每组取走两粒。两种说法都剩下6粒。
+  s3_zh_hk: 三組各4粒，每組取走兩粒。兩種講法都剩低6粒。
+  s4_en: 2 times 4 plus 1 in brackets is 10. 4 plus 2 in brackets, times 3, is 18.
+  s4_zh: 2乘括号里的4加1是10。括号里的4加2再乘3是18。
+  s4_zh_hk: 2乘括號入面嘅4加1係10。括號入面嘅4加2再乘3係18。

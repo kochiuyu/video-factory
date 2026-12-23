@@ -414,7 +414,7 @@ class EqualGroups(SceneKind):
         plan = equal_groups_plan(beat)
         kept = (
             "mode", "action", "groups", "each", "counts", "rows", "cols",
-            "more", "total", "a", "b", "k", "op",
+            "more", "total", "a", "b", "k", "op", "kinds", "round", "square",
         )
         return {key: plan[key] for key in kept if key in plan}
 

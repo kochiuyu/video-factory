@@ -1512,6 +1512,23 @@ class SceneRegistryTest(unittest.TestCase):
             "equal_groups mode groups stays within 40 counters.",
             scene_problems(beat(mode="groups", groups=10, each=5)),
         )
+        plain = beat(mode="groups", groups=3, each=6)
+        self.assertEqual(scene_problems(plain), [])
+        self.assertNotIn("kinds", equal_groups_plan(plain))
+        self.assertNotIn("kinds", labels_for(plain, "en"))
+        split = beat(mode="groups", groups=3, each=6, kinds="two", round=4, square=2)
+        self.assertEqual(scene_problems(split), [])
+        self.assertEqual(equal_groups_plan(split)["round"], 4)
+        self.assertEqual(equal_groups_plan(split)["square"], 2)
+        self.assertEqual(labels_for(split, "en")["kinds"], "two")
+        self.assertIn(
+            "equal_groups kinds two needs round plus square to equal each.",
+            scene_problems(beat(mode="groups", groups=3, each=6, kinds="two", round=4, square=1)),
+        )
+        self.assertIn(
+            "equal_groups mode groups uses round and square only with kinds: two.",
+            scene_problems(beat(mode="groups", groups=3, each=6, round=4, square=2)),
+        )
         self.assertIn(
             "equal_groups mode unequal needs groups that are not all the same size.",
             scene_problems(beat(mode="unequal", counts=[3, 3, 3])),
@@ -1732,6 +1749,18 @@ class SceneRegistryTest(unittest.TestCase):
 
         groups = render(beat(mode="groups", groups=3, each=4), 1920, 1080)
         self.assertEqual(len(groups.vf_dots), 12)
+        from manim import Circle, Square
+        self.assertTrue(all(isinstance(dot, Circle) for dot in groups.vf_dots))
+        self.assertFalse(any(isinstance(dot, Square) for dot in groups.vf_dots))
+        two = render(beat(mode="groups", groups=3, each=6, kinds="two", round=4, square=2), 1920, 1080)
+        self.assertEqual(len(two.vf_dots), 18)
+        self.assertEqual(sum(isinstance(dot, Circle) for dot in two.vf_dots), 12)
+        self.assertEqual(sum(isinstance(dot, Square) for dot in two.vf_dots), 6)
+        tall_two = render(beat(mode="groups", groups=3, each=6, kinds="two", round=4, square=2), 1080, 1920)
+        self.assertEqual(sum(isinstance(dot, Circle) for dot in tall_two.vf_dots), 12)
+        self.assertEqual(sum(isinstance(dot, Square) for dot in tall_two.vf_dots), 6)
+        assert_clear(two, 1920, 1080)
+        assert_clear(tall_two, 1080, 1920)
         uneven_scene = render(beat(mode="unequal", counts=[2, 3, 4]), 1920, 1080)
         self.assertEqual(len(uneven_scene.vf_dots), 9)
         note_ink = [
@@ -2339,6 +2368,13 @@ class SceneRegistryTest(unittest.TestCase):
             inside(signed, w, h)
             self.assertIsNotNone(signed.vf_sign)
             self.assertGreater(float(signed.vf_sign.get_fill_opacity()), 0.9)
+            self.assertEqual(labels_for(samples[3], "en")["title"], "Which is larger?")
+            near = render(
+                spoken(scene="number_blocks", mode="compare", a=198, b=200, symbol=True, heading="near"),
+                w, h,
+            )
+            inside(near, w, h)
+            self.assertEqual(str(getattr(near.vf_title, "text", "") or "").replace(" ", ""), "Nearbynumbers")
         trays = render(samples[6], 1080, 1920)
         inside(trays, 1080, 1920)
         self.assertEqual(len(trays.vf_tags), 6)

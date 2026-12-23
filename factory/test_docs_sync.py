@@ -24,6 +24,7 @@ SCENE_PATTERN = re.compile(
 )
 CHAPTER_PAGES = {
     "index.html",
+    "guide.html",
     "schema.html",
     "visuals.html",
     "audio-captions.html",
@@ -252,6 +253,17 @@ class DocsSyncTests(unittest.TestCase):
             CHAPTER_PAGES.issubset(pages),
             f"Missing search chapters: {sorted(CHAPTER_PAGES - pages)}",
         )
+
+    def test_authors_guide_is_linked_from_every_chapter(self) -> None:
+        self.assertTrue((DOCS / "guide.html").is_file(), "Missing docs/guide.html")
+        for filename in sorted(CHAPTER_PAGES):
+            html = _read_doc(filename)
+            with self.subTest(page=filename):
+                self.assertIn('href="guide.html"', html)
+                self.assertIn("Author's Guide", html)
+        index = _read_doc("index.html")
+        self.assertIn("Non-technical / Start Here: Author's Guide", index)
+        self.assertIn('href="guide.html"', index)
 
 
 if __name__ == "__main__":

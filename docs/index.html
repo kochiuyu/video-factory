@@ -26,6 +26,7 @@
     </nav>
   </header>
   <nav class="chapters" aria-label="Manual chapters">
+      <a href="guide.html">Author's Guide</a>
       <a href="index.html">1. Overview</a>
       <a href="schema.html">2. Schema</a>
       <a href="visuals.html">3. Visuals</a>
@@ -39,6 +40,7 @@
     <nav class="sidebar" id="sidebar" aria-label="On this page">
       <h2>On this page</h2>
       <a href="#overview">Overview</a>
+      <a href="#start-here">Author's Guide</a>
       <a href="#mental-model">Mental model</a>
       <a href="#corpus">Live corpus</a>
       <a href="#pipeline">Build pipeline</a>
@@ -54,6 +56,11 @@
         <h1>Video Factory engine manual</h1>
         <p class="lede">A multi-page static reference of what the shared factory currently does. Counts, flags, visual names, floors, and file paths were read from the live <code>main</code> tree. The published Pages URL is <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>. The same files open locally from <code>docs/</code> with relative links.</p>
       </div>
+
+      <a class="start-here" id="start-here" href="guide.html">
+        <strong>Non-technical / Start Here: Author's Guide</strong>
+        <span>For professors, TAs, RAs, translators, and curriculum collaborators. Plan, draft, translate, or review a lesson video in plain language, without writing Python, YAML, or CLI commands.</span>
+      </a>
 
       <section id="mental-model">
         <h2>Mental model: engine, authoring, publishing</h2>
@@ -261,6 +268,7 @@ python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --out "$V
       <section id="chapters">
         <h2>Deep-dive chapters</h2>
         <div class="chapter-grid">
+          <a class="chapter-card" href="guide.html"><strong>Author's Guide</strong><span>Plain-language start for planning, Excel translation, visual picking, and draft review.</span></a>
           <a class="chapter-card" href="schema.html"><strong>2. Lesson YAML schema</strong><span>Lesson and beat fields, multilingual cells, clocks, glossary, quiz, and copyable YAML examples.</span></a>
           <a class="chapter-card" href="visuals.html"><strong>3. Slide layouts and themes</strong><span>All 39 visuals with engine-rendered stills, themes, type floors, focus chrome, 16:9 / 9:16, and covers.</span></a>
           <a class="chapter-card" href="audio-captions.html"><strong>4. Audio, TTS, captions</strong><span>Provider architecture, clock math, PCM loudness, caption alignment, muxing, and troubleshooting.</span></a>

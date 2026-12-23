@@ -21,9 +21,9 @@ from slides.spec import (
     readable_floor,
     use_frame,
 )
-from slides.typography import field2, fit_font, wrap
+from slides.typography import field2, fit_font, mixed_length, wrap
 from theme import load_theme
-from validate import load_lesson
+from validate import fit_check_warnings, load_lesson, painted_fit_failures
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -235,6 +235,91 @@ class CorpusTitleFit(unittest.TestCase):
                 self.assertTrue(rows, warnings)
             finally:
                 _close(image)
+
+
+class EmbeddedEquationTitleFit(unittest.TestCase):
+    ABTEST = LESSONS / "STAT" / "STAT-M05-T14-ABTEST.yaml"
+    LEDGER_TITLE = "Ten headlines, one raw p = 0.035"
+
+    def test_abtest_ledger_title_wraps_in_portrait_and_landscape(self):
+        self.assertTrue(self.ABTEST.is_file(), self.ABTEST)
+        lesson = load_lesson(self.ABTEST)
+        beat = next(item for item in lesson["beats"] if item.get("id") == "ledger")
+        self.assertEqual(beat.get("title_en"), self.LEDGER_TITLE)
+        for spec, frame, max_lines in (
+            (PORTRAIT_SPEC, PORTRAIT, 3),
+            (LANDSCAPE_SPEC, LANDSCAPE, 2),
+        ):
+            with self.subTest(frame=frame):
+                with use_frame(spec):
+                    img, draw = new_canvas(_theme())
+                    try:
+                        max_w = int(W) - 200
+                        size, lines = _fitted_title(draw, self.LEDGER_TITLE, max_lines)
+                        self.assertGreaterEqual(size, readable_floor("title"))
+                        self.assertLessEqual(len(lines), max_lines, lines)
+                        self.assertGreater(len(lines), 1, lines)
+                        self.assertEqual(" ".join(lines), self.LEDGER_TITLE)
+                        self.assertTrue(
+                            any("p = 0.035" in line for line in lines),
+                            lines,
+                        )
+                        self.assertFalse(any(line.startswith("=") for line in lines), lines)
+                        for line in lines:
+                            self.assertLessEqual(
+                                mixed_length(draw, line, size, True), max_w, line,
+                            )
+                    finally:
+                        _close(img)
+
+    def test_abtest_synthetic_portrait_fit_has_zero_warnings(self):
+        lesson = _portrait_lesson(load_lesson(self.ABTEST))
+        warnings = painted_fit_failures(fit_check_warnings(lesson))
+        self.assertEqual(warnings, [])
+        landscape = painted_fit_failures(fit_check_warnings(load_lesson(self.ABTEST)))
+        self.assertEqual(landscape, [])
+
+    def test_loglg_multi_equation_claim_keeps_portrait_line_budget(self):
+        path = LESSONS / "STAT" / "STAT-M06-T13-LOGLG.yaml"
+        self.assertTrue(path.is_file(), path)
+        warnings = painted_fit_failures(fit_check_warnings(_portrait_lesson(load_lesson(path))))
+        self.assertEqual(warnings, [])
+
+    def test_mkt20_and_ops07_embedded_equation_cells_fit_portrait(self):
+        for name in ("MKT/MKT-20.yaml", "OPS/OPS-07.yaml"):
+            path = LESSONS / name
+            self.assertTrue(path.is_file(), path)
+            lesson = load_lesson(path)
+            portrait = painted_fit_failures(fit_check_warnings(_portrait_lesson(lesson)))
+            landscape = painted_fit_failures(fit_check_warnings(lesson))
+            self.assertEqual(portrait, [], name)
+            self.assertEqual(landscape, [], name)
+
+    def test_abtest_portrait_png_closes_before_unlink(self):
+        lesson = _portrait_lesson(load_lesson(self.ABTEST))
+        beat = next(item for item in lesson["beats"] if item.get("id") == "ledger")
+        image = None
+        try:
+            with capture_landscape_fit_warnings() as warnings:
+                image = render_beat(
+                    beat, lesson, lesson["beats"].index(beat) + 1, len(lesson["beats"]),
+                    "en", _theme(),
+                )
+            self.assertEqual(image.size, PORTRAIT)
+            self.assertEqual(_layout_failures(warnings), [])
+            with tempfile.TemporaryDirectory() as folder:
+                dest = Path(folder) / "abtest-ledger.png"
+                image.save(dest)
+                _close(image)
+                image = None
+                self.assertTrue(dest.is_file())
+                with Image.open(dest) as saved:
+                    saved.load()
+                    self.assertEqual(saved.size, PORTRAIT)
+                dest.unlink()
+                self.assertFalse(dest.exists())
+        finally:
+            _close(image)
 
 
 class TitleFitHandleHygiene(unittest.TestCase):

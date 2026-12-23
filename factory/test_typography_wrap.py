@@ -295,6 +295,95 @@ class KinsokuAndTokens(_DrawCase):
         self.assertFalse(any(line.endswith("1,") or line.startswith("825") for line in lines), lines)
 
 
+class EmbeddedEquationWrap(_DrawCase):
+    STANDALONE = (
+        "1,400 / 4 = 350 cups",
+        "1,400 / 4 = 350 杯",
+        "平方之和 = 10,900",
+        "每天平均 = 365 杯",
+        "Bonferroni: 0.05 / 10 = 0.005",
+        "Sum of squares = 10,900",
+        "n = 1",
+        "p = 0.035",
+        "FWER = 1 − (1 − α)^k",
+        "CI = [19.04%, 20.56%]",
+        "n=(Z* σ / E)^2",
+        "准时送达|过关=0.90",
+    )
+    PROSE = (
+        "Ten headlines, one raw p = 0.035",
+        "240 points; HK$1 = 1 point",
+        "Order at t=0: P1, Q1, P2, Q2, P3",
+        "19; mean ≈ 3.17",
+        "20; mean ≈ 3.33",
+        "p = 0.035 真係贏家咩？",
+        "Shop A, n = 400",
+    )
+
+    def test_standalone_equations_stay_classified_and_unbroken(self):
+        for text in self.STANDALONE:
+            with self.subTest(text=text):
+                self.assertTrue(_equation_line(text), text)
+                lines = self.wrap_text(text, 32, 160, True)
+                self.assertEqual(lines, [text], lines)
+
+    def test_prose_with_embedded_equation_is_not_a_standalone_formula(self):
+        for text in self.PROSE:
+            with self.subTest(text=text):
+                self.assertFalse(_equation_line(text), text)
+
+    def test_prose_title_wraps_around_the_embedded_equation(self):
+        title = "Ten headlines, one raw p = 0.035"
+        lines = self.wrap_text(title, 52, 880, True)
+        self.assertGreater(len(lines), 1, lines)
+        self.assertEqual(" ".join(lines), title)
+        self.assertTrue(any(line.endswith("p = 0.035") or line == "p = 0.035" for line in lines), lines)
+        self.assertFalse(any(line.startswith("=") for line in lines), lines)
+        for line in lines:
+            self.assertLessEqual(mixed_length(self.draw, line, 52, True), 880, line)
+
+    def test_prose_table_cells_wrap_at_word_boundaries(self):
+        cell = "240 points; HK$1 = 1 point"
+        wide = self.wrap_text(cell, 36, 320, True)
+        self.assertEqual(wide, ["240 points;", "HK$1 = 1 point"], wide)
+        narrow = self.wrap_text(cell, 36, 220, True)
+        self.assertGreater(len(narrow), 1, narrow)
+        self.assertEqual(" ".join(narrow), cell)
+        for line in narrow:
+            self.assertLessEqual(mixed_length(self.draw, line, 36, True), 220, line)
+        claim = self.wrap_text("19; mean ≈ 3.17", 36, 280, True)
+        self.assertEqual(claim, ["19;", "mean ≈ 3.17"], claim)
+        footer = self.wrap_text("Order at t=0: P1, Q1, P2, Q2, P3", 22, 280, True)
+        self.assertGreater(len(footer), 1, footer)
+        self.assertEqual(" ".join(footer), "Order at t=0: P1, Q1, P2, Q2, P3")
+        for line in footer:
+            self.assertLessEqual(mixed_length(self.draw, line, 22, True), 280, line)
+
+    def test_cjk_question_title_keeps_space_before_wrapped_clause(self):
+        title = "p = 0.035 真係贏家咩？"
+        fitted = self.wrap_text(title, 52, 880, True)
+        self.assertEqual(fitted, [title], fitted)
+        wrapped = self.wrap_text(title, 52, 400, True)
+        self.assertGreater(len(wrapped), 1, wrapped)
+        self.assertEqual("".join(wrapped).replace(" ", ""), title.replace(" ", ""))
+        self.assertTrue(wrapped[0].startswith("p = 0.035"), wrapped)
+        self.assertFalse(any("0.035真" in line for line in wrapped), wrapped)
+
+    def test_windows_safe_embedded_equation_png_closes_before_unlink(self):
+        import tempfile
+
+        lines = self.wrap_text("Ten headlines, one raw p = 0.035", 52, 880, True)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "embedded-eq.png"
+            self.image.save(path)
+            _close(self.image)
+            self.image = None
+            self.assertTrue(path.is_file())
+            path.unlink()
+            self.assertFalse(path.exists())
+        self.assertGreater(len(lines), 1, lines)
+
+
 class CacheSafety(_DrawCase):
     def test_repeat_measure_and_wrap_match_uncached(self):
         text = "门店每天卖出 4,000 杯，Shop A keeps 12.5% of sales."

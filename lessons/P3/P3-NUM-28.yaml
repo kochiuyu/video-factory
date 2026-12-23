@@ -1,0 +1,210 @@
+# P3-NUM-28. Mirrors MathQuiz path fractions / lesson p3-modelequivalence.
+# Official titles: "Different partitions, same fraction" / "不同等分，相同分数" / "不同等分，相同分數".
+# 1/2 = 2/4 = 3/6 on equal-sized strips.
+# Together: 1/2 and 2/4 → yes; 1/3 and 3/6 → no.
+# https://github.com/kochiuyu/mathquiz p3-fractions-data.js (id p3-modelequivalence, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-28
+title_en: Different partitions, same fraction
+title_zh: 不同等分，相同分数
+title_zh_hk: 不同等分，相同分數
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Different partitions, same fraction
+  title_zh: 不同等分，相同分数
+  title_zh_hk: 不同等分，相同分數
+  s1_en: One strip shows 1/2. Another strip shows 2/4. Do the marked amounts match?
+  s1_zh: 一条纸带表示1/2。另一条表示2/4。标记的量相同吗？
+  s1_zh_hk: 一條紙帶表示1/2。另一條表示2/4。標記嘅量係咪相同呀？
+
+- id: half-and-fourths
+  visual: animated
+  scene: fraction_model
+  mode: overlay
+  a_marked: 1
+  a_parts: 2
+  b_marked: 2
+  b_parts: 4
+  seconds: 14
+  s1_en: Use equal-sized strips. Mark 1/2 on one. Fold another into fourths and mark 2/4.
+  s1_zh: 用同大的纸带。一条标1/2。另一条折成四等份，标2/4。
+  s1_zh_hk: 用同大嘅紙帶。一條標1/2。另一條摺成四等份，標2/4。
+  s2_en: Line up the ends and overlay the strips. The marked amounts match.
+  s2_zh: 两端对齐，再重叠纸带。标记的量相同。
+  s2_zh_hk: 兩端對齊，再重疊紙帶。標記嘅量相同。
+  s3_en: They are equivalent fractions. 1/2 = 2/4.
+  s3_zh: 它们是等值分数。1/2 = 2/4。
+  s3_zh_hk: 佢哋係等值分數。1/2 = 2/4。
+
+- id: also-sixths
+  visual: animated
+  scene: fraction_model
+  mode: overlay
+  a_marked: 1
+  a_parts: 2
+  b_marked: 2
+  b_parts: 4
+  c_marked: 3
+  c_parts: 6
+  seconds: 14
+  s1_en: A third strip of the same size is folded into sixths and marked 3/6.
+  s1_zh: 第三条同大的纸带折成六等份，标3/6。
+  s1_zh_hk: 第三條同大嘅紙帶摺成六等份，標3/6。
+  s2_en: Line up all three ends. The marked endpoints match.
+  s2_zh: 三条纸带两端对齐。标记的终点相同。
+  s2_zh_hk: 三條紙帶兩端對齊。標記嘅終點相同。
+  s3_en: Different counts can name the same amount. 1/2 = 2/4 = 3/6.
+  s3_zh: 不同的份数可以表示同一个量。1/2 = 2/4 = 3/6。
+  s3_zh_hk: 唔同嘅份數可以表示同一個量。1/2 = 2/4 = 3/6。
+
+- id: more-pieces
+  visual: animated
+  scene: fraction_model
+  mode: overlay
+  a_marked: 1
+  a_parts: 2
+  b_marked: 1
+  b_parts: 4
+  seconds: 14
+  s1_en: More selected pieces does not necessarily mean more of the whole.
+  s1_zh: 选的块数较多，不一定表示占整体较多。
+  s1_zh_hk: 揀嘅塊數較多，唔一定表示佔整體較多。
+  s2_en: The pieces may be smaller. Keep the whole size fixed when you compare covered amounts.
+  s2_zh: 每块可能较小。比较覆盖的量时，整体大小要保持相同。
+  s2_zh_hk: 每塊可能細啲。比較覆蓋嘅量時，整體大細要保持相同。
+  s3_en: 1/2 and 1/4 do not match. Explain with the strips. You do not need a multiply or divide rule here.
+  s3_zh: 1/2和1/4的量不同。用纸带说明。这里不需要乘或除分子分母的规则。
+  s3_zh_hk: 1/2同1/4嘅量唔同。用紙帶說明。呢度唔需要乘或除分子分母嘅規則。
+
+- id: any-equivalent
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Equivalent
+  kicker_zh: 等值
+  kicker_zh_hk: 等值
+  title_en: Same amount, different counts
+  title_zh: 量相同，份数可以不同
+  title_zh_hk: 量相同，份數可以唔同
+  step1_en: Keep the whole size fixed
+  step1_zh: 整体大小保持相同
+  step1_zh_hk: 整體大細保持相同
+  step2_en: Overlay to check the marked amount
+  step2_zh: 重叠检查标记的量
+  step2_zh_hk: 重疊檢查標記嘅量
+  step3_en: Picture counts stay as shown
+  step3_zh: 图中份数按图来写
+  step3_zh_hk: 圖中份數按圖嚟寫
+  s1_en: You may use any equivalent fraction when you describe an amount.
+  s1_zh: 描述一个量时，可以用任何一个等值分数。
+  s1_zh_hk: 描述一個量時，可以用任何一個等值分數。
+  s2_en: A question that asks for picture counts still wants the displayed counts.
+  s2_zh: 如果题目明确要求图中份数，仍要写图上看到的份数。
+  s2_zh_hk: 如果題目明確要求圖中份數，仍然要寫圖上見到嘅份數。
+  s3_en: There is no requirement to reduce a fraction to simplest form here.
+  s3_zh: 这里不要求把分数约成最简分数。
+  s3_zh_hk: 呢度唔要求將分數約成最簡分數。
+
+- id: together-yes
+  visual: animated
+  scene: fraction_model
+  mode: overlay
+  a_marked: 1
+  a_parts: 2
+  b_marked: 2
+  b_parts: 4
+  seconds: 14
+  s1_en: Together. The two whole strips have the same size. Do their marked parts represent equivalent fractions?
+  s1_zh: 一起看。两整条纸带大小相同。标记部分表示等值分数吗？
+  s1_zh_hk: 一齊睇。兩整條紙帶大細相同。標記部分表示等值分數呀？
+  s2_en: The diagrams show 1/2 and 2/4. Align the equal wholes.
+  s2_zh: 图中是1/2和2/4。把同大的整体对齐。
+  s2_zh_hk: 圖中係1/2同2/4。將同大嘅整體對齊。
+  s3_en: Yes. The marked amounts match, so they are equivalent fractions.
+  s3_zh: 是。标记的量相同，所以是等值分数。
+  s3_zh_hk: 係。標記嘅量相同，所以係等值分數。
+
+- id: together-no
+  visual: animated
+  scene: fraction_model
+  mode: overlay
+  a_marked: 1
+  a_parts: 3
+  b_marked: 3
+  b_parts: 6
+  seconds: 14
+  s1_en: Together. The two whole strips have the same size. Do their marked parts represent equivalent fractions?
+  s1_zh: 一起看。两整条纸带大小相同。标记部分表示等值分数吗？
+  s1_zh_hk: 一齊睇。兩整條紙帶大細相同。標記部分表示等值分數呀？
+  s2_en: The diagrams show 1/3 and 3/6. Align the equal wholes.
+  s2_zh: 图中是1/3和3/6。把同大的整体对齐。
+  s2_zh_hk: 圖中係1/3同3/6。將同大嘅整體對齊。
+  s3_en: No. The marked amounts do not match, so they are different fractions.
+  s3_zh: 否。标记的量不同，所以不是等值分数。
+  s3_zh_hk: 唔係。標記嘅量唔同，所以唔係等值分數。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Overlay equal-sized strips
+  title_zh: 重叠同大的纸带
+  title_zh_hk: 重疊同大嘅紙帶
+  step1_en: Show 1/2, 2/4, and 3/6
+  step1_zh: 摆出1/2、2/4和3/6
+  step1_zh_hk: 擺出1/2、2/4同3/6
+  step2_en: Make a matching pair
+  step2_zh: 再做一对相同的量
+  step2_zh_hk: 再做一對相同嘅量
+  step3_en: Make a non-matching pair
+  step3_zh: 再做一对不同的量
+  step3_zh_hk: 再做一對唔同嘅量
+  s1_en: Overlay equal-sized strips showing 1/2, 2/4, and 3/6.
+  s1_zh: 重叠同大的1/2、2/4和3/6纸带。
+  s1_zh_hk: 重疊同大嘅1/2、2/4同3/6紙帶。
+  s2_en: Make a new matching pair and a non-matching pair.
+  s2_zh: 另做一对相同的量和一对不同的量。
+  s2_zh_hk: 另做一對相同嘅量同一對唔同嘅量。
+  s3_en: Explain both pairs using the same whole.
+  s3_zh: 用相同的整体解释这两对。
+  s3_zh_hk: 用相同嘅整體解釋呢兩對。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Different partitions, same fraction
+  title_zh: 不同等分，相同分数
+  title_zh_hk: 不同等分，相同分數
+  cues:
+  - kind: tiles
+    values: [1, 2, 4]
+  - kind: tiles
+    values: [2, 4, 6]
+  - kind: tiles
+    values: [1, 2]
+  - kind: tiles
+    values: [1, 3]
+  s1_en: 1/2 = 2/4. The marked amounts match on equal-sized strips.
+  s1_zh: 1/2 = 2/4。同大纸带上标记的量相同。
+  s1_zh_hk: 1/2 = 2/4。同大紙帶上標記嘅量相同。
+  s2_en: 3/6 names that same amount. 1/2 = 2/4 = 3/6.
+  s2_zh: 3/6表示同一个量。1/2 = 2/4 = 3/6。
+  s2_zh_hk: 3/6表示同一個量。1/2 = 2/4 = 3/6。
+  s3_en: 1/2 and 2/4 are equivalent. The answer is yes.
+  s3_zh: 1/2和2/4是等值分数。答案是肯定的。
+  s3_zh_hk: 1/2同2/4係等值分數。答案係肯定。
+  s4_en: 1/3 and 3/6 are not equivalent. The answer is no.
+  s4_zh: 1/3和3/6不是等值分数。答案是否定的。
+  s4_zh_hk: 1/3同3/6唔係等值分數。答案係否定。

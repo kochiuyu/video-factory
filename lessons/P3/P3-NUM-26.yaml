@@ -1,0 +1,170 @@
+# P3-NUM-26. Mirrors MathQuiz path fractions / lesson p3-setfractions.
+# Official titles: "One whole can be a set" / "一组物件也可作整体" / "一組物件也可作整體".
+# 12 counters with 3 marked is 3/12. A smaller whole of 6 with the same 3 marked is 3/6.
+# Together: pictured set 3 of 12 → 3, 12; pictured set 2 of 6 → 2, 6.
+# https://github.com/kochiuyu/mathquiz p3-fractions-data.js (id p3-setfractions, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-26
+title_en: One whole can be a set
+title_zh: 一组物件也可作整体
+title_zh_hk: 一組物件也可作整體
+duration_target_s: 102
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: counters
+  grade: P3
+  seconds: 8
+  title_en: One whole can be a set
+  title_zh: 一组物件也可作整体
+  title_zh_hk: 一組物件也可作整體
+  s1_en: Twelve counters are inside one outline, and three are marked. What fraction is marked?
+  s1_zh: 一个框里有十二粒圆片，其中三粒有标记。标记的是几分之几？
+  s1_zh_hk: 一個框入面有十二粒圓片，其中三粒有標記。標記嘅係幾分之幾呀？
+
+- id: twelve-and-three
+  visual: animated
+  scene: fraction_model
+  mode: set
+  total: 12
+  marked: 3
+  seconds: 14
+  s1_en: The outline shows one whole set. There are 12 identical counters, and 3 are marked.
+  s1_zh: 框里是一个整体。十二粒相同的圆片，其中三粒有标记。
+  s1_zh_hk: 框入面係一個整體。十二粒相同嘅圓片，其中三粒有標記。
+  s2_en: The marked part is 3/12. The numerator counts the marked counters.
+  s2_zh: 标记的部分是3/12。分子数有标记的圆片。
+  s2_zh_hk: 標記嘅部分係3/12。分子數有標記嘅圓片。
+  s3_en: For the denominator, count every counter inside, marked and unmarked. That is 12.
+  s3_zh: 分母要数框里的全部圆片，有标记和没有标记的都要数。一共12粒。
+  s3_zh_hk: 分母要數框入面全部圓片，有標記同冇標記嘅都要數。一共12粒。
+
+- id: rearrange
+  visual: animated
+  scene: fraction_model
+  mode: set
+  total: 12
+  marked: 3
+  seconds: 12
+  s1_en: Move the counters. Do not add any, and do not take any away.
+  s1_zh: 移动圆片。不要增加，也不要拿走。
+  s1_zh_hk: 移動圓片。唔好增加，亦唔好拿走。
+  s2_en: The same 3 counters stay marked, and the same 12 counters stay inside.
+  s2_zh: 还是这3粒有标记，框里还是这12粒。
+  s2_zh_hk: 仍然係呢3粒有標記，框入面仍然係呢12粒。
+  s3_en: Moving them does not change the fraction. It is still 3/12.
+  s3_zh: 只移动，分数不变。还是3/12。
+  s3_zh_hk: 淨係移動，分數不變。仍然係3/12。
+
+- id: smaller-whole
+  visual: animated
+  scene: fraction_model
+  mode: set
+  total: 12
+  marked: 3
+  also_total: 6
+  seconds: 14
+  s1_en: Now choose a smaller whole. Keep the same 3 marked counters, and take a set of 6.
+  s1_zh: 现在改选较小的整体。同样3粒有标记，改选6粒作一组。
+  s1_zh_hk: 而家改揀細啲嘅整體。同樣3粒有標記，改揀6粒作一組。
+  s2_en: Count every counter in the new outline. There are 6, so the fraction is 3/6.
+  s2_zh: 数新框里的全部圆片。一共6粒，所以分数是3/6。
+  s2_zh_hk: 數新框入面全部圓片。一共6粒，所以分數係3/6。
+  s3_en: Name the whole before you decide. The marked counters stayed, and the whole changed.
+  s3_zh: 先指出整体再判断。有标记的圆片没变，整体变了。
+  s3_zh_hk: 先指出整體再判斷。有標記嘅圓片冇變，整體變咗。
+
+- id: together-three-twelve
+  visual: animated
+  scene: fraction_model
+  mode: set
+  total: 12
+  marked: 3
+  seconds: 14
+  s1_en: Together. Count the marked counters in the outlined set, then all counters in that set.
+  s1_zh: 一起看。先数框里有标记的圆片，再数框里的全部圆片。
+  s1_zh_hk: 一齊睇。先數框入面有標記嘅圓片，再數框入面全部圓片。
+  s2_en: Three counters are marked, so the numerator is 3.
+  s2_zh: 有三粒有标记，所以分子是3。
+  s2_zh_hk: 有三粒有標記，所以分子係3。
+  s3_en: There are 12 counters in the outline, so the denominator is 12. The pictured counts are 3/12.
+  s3_zh: 框里一共12粒，所以分母是12。图中的份数是3/12。
+  s3_zh_hk: 框入面一共12粒，所以分母係12。圖中嘅份數係3/12。
+
+- id: together-two-six
+  visual: animated
+  scene: fraction_model
+  mode: set
+  total: 6
+  marked: 2
+  seconds: 14
+  s1_en: Together. Count the marked counters in the outlined set, then all counters in that set.
+  s1_zh: 一起看。先数框里有标记的圆片，再数框里的全部圆片。
+  s1_zh_hk: 一齊睇。先數框入面有標記嘅圓片，再數框入面全部圓片。
+  s2_en: Two counters are marked, so the numerator is 2.
+  s2_zh: 有两粒有标记，所以分子是2。
+  s2_zh_hk: 有兩粒有標記，所以分子係2。
+  s3_en: There are 6 counters in the outline, so the denominator is 6. The pictured counts are 2/6.
+  s3_zh: 框里一共6粒，所以分母是6。图中的份数是2/6。
+  s3_zh_hk: 框入面一共6粒，所以分母係6。圖中嘅份數係2/6。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Circle a set and name the whole
+  title_zh: 圈出一组，并指出整体
+  title_zh_hk: 圈出一組，並指出整體
+  step1_en: Circle 12 counters and mark 3
+  step1_zh: 圈起12粒圆片，标记3粒
+  step1_zh_hk: 圈起12粒圓片，標記3粒
+  step2_en: Rearrange without changing the set
+  step2_zh: 重排，但不改变这一组
+  step2_zh_hk: 重排，但唔改變呢一組
+  step3_en: Choose a whole of 6, same 3 marked
+  step3_zh: 改选包含同样3粒标记的6粒
+  step3_zh_hk: 改揀包含同樣3粒標記嘅6粒
+  s1_en: Circle 12 counters as one set and mark 3. Read and write the fraction.
+  s1_zh: 圈起12粒圆片作一组，标记3粒。读出并写下分数。
+  s1_zh_hk: 圈起12粒圓片作一組，標記3粒。讀出並寫低分數。
+  s2_en: Rearrange the counters without changing the set.
+  s2_zh: 重排圆片，但不要改变这一组。
+  s2_zh_hk: 重排圓片，但唔好改變呢一組。
+  s3_en: Then choose a whole set of 6 that still holds those same 3 marked counters, and say what changed.
+  s3_zh: 然后选仍包含这3粒标记的6粒作整体，并说出改变了什么。
+  s3_zh_hk: 然後揀仍然包含呢3粒標記嘅6粒作整體，並講出改變咗咩。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: counters
+  seconds: 16
+  title_en: One whole can be a set
+  title_zh: 一组物件也可作整体
+  title_zh_hk: 一組物件也可作整體
+  cues:
+  - kind: tiles
+    values: [3, 12]
+  - kind: tiles
+    values: [3, 12]
+  - kind: tiles
+    values: [3, 6]
+  - kind: tiles
+    values: [2, 6]
+  s1_en: 12 counters with 3 marked are 3/12. Count every counter inside the outline.
+  s1_zh: 12粒圆片中标记3粒，是3/12。要数框里的全部圆片。
+  s1_zh_hk: 12粒圓片入面標記3粒，係3/12。要數框入面全部圓片。
+  s2_en: Moving the counters does not change 3/12.
+  s2_zh: 只移动圆片，3/12不变。
+  s2_zh_hk: 淨係移動圓片，3/12不變。
+  s3_en: The same 3 marked counters in a whole of 6 are 3/6. Name the whole first.
+  s3_zh: 同样3粒标记放在6粒的整体里，是3/6。先指出整体。
+  s3_zh_hk: 同樣3粒標記放喺6粒嘅整體入面，係3/6。先指出整體。
+  s4_en: The pictured sets are 3/12 and 2/6.
+  s4_zh: 图中的两组是3/12和2/6。
+  s4_zh_hk: 圖中嘅兩組係3/12同2/6。

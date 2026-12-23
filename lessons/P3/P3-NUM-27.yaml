@@ -1,0 +1,192 @@
+# P3-NUM-27. Mirrors MathQuiz path fractions / lesson p3-fractionbounds.
+# Official titles: "None and all: zero and one" / "没有与全部：零和一" / "沒有與全部：零和一".
+# 0/5 = 0. 5/5 = 1. The same idea for a set: 0/8 and 8/8.
+# Together: pictured 0/5 → zero; pictured 5/5 as a set of 5 → one.
+# https://github.com/kochiuyu/mathquiz p3-fractions-data.js (id p3-fractionbounds, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-27
+title_en: "None and all: zero and one"
+title_zh: 没有与全部：零和一
+title_zh_hk: 沒有與全部：零和一
+duration_target_s: 118
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: "None and all: zero and one"
+  title_zh: 没有与全部：零和一
+  title_zh_hk: 沒有與全部：零和一
+  s1_en: A strip is in five equal parts, and none are marked. Is that zero, or one whole?
+  s1_zh: 一条纸带分成五等份，一份也没有标记。这是零，还是一个整体？
+  s1_zh_hk: 一條紙帶分成五等份，一份都冇標記。呢個係零，定係一個整體呀？
+
+- id: zero-fifths
+  visual: animated
+  scene: fraction_model
+  mode: bounds
+  parts: 5
+  marked: 0
+  kind: bar
+  seconds: 14
+  s1_en: No marked parts out of five equal parts is 0/5.
+  s1_zh: 五等份中没有标记，就是0/5。
+  s1_zh_hk: 五等份入面冇標記，就係0/5。
+  s2_en: The denominator still counts all five equal parts, even when none are selected.
+  s2_zh: 即使一份也没有选，分母仍数整体的五等份。
+  s2_zh_hk: 就算一份都冇揀，分母仍然數整體嘅五等份。
+  s3_en: 0/5 is 0. None of the whole is marked.
+  s3_zh: 0/5等于0。整体中一份也没有标记。
+  s3_zh_hk: 0/5等於0。整體入面一份都冇標記。
+
+- id: five-fifths
+  visual: animated
+  scene: fraction_model
+  mode: bounds
+  parts: 5
+  marked: 5
+  kind: bar
+  seconds: 14
+  s1_en: Now all five parts are marked. That is 5/5.
+  s1_zh: 现在五份全部标记。这是5/5。
+  s1_zh_hk: 而家五份全部標記。呢個係5/5。
+  s2_en: The whole still has all its parts. Only the selection changed.
+  s2_zh: 整体仍有全部部分。改变的只是选了哪些。
+  s2_zh_hk: 整體仍然有全部部分。改變嘅只係揀咗邊啲。
+  s3_en: 5/5 is 1 whole. Every equal part is marked.
+  s3_zh: 5/5等于1个整体。每一等份都有标记。
+  s3_zh_hk: 5/5等於1個整體。每一等份都有標記。
+
+- id: none-of-eight
+  visual: animated
+  scene: fraction_model
+  mode: bounds
+  parts: 8
+  marked: 0
+  kind: set
+  seconds: 14
+  s1_en: The same idea works for a set. 0/8 means none of eight counters.
+  s1_zh: 一组物件也一样。0/8表示八粒中一粒也没有选。
+  s1_zh_hk: 一組物件都一樣。0/8表示八粒入面一粒都冇揀。
+  s2_en: The outline still holds all eight counters. Only the selection is empty.
+  s2_zh: 框里仍有全部八粒。只是一粒也没有选。
+  s2_zh_hk: 框入面仍然有全部八粒。只係一粒都冇揀。
+  s3_en: 0/8 is 0. A denominator is not zero.
+  s3_zh: 0/8等于0。分母不能是零。
+  s3_zh_hk: 0/8等於0。分母唔可以係零。
+
+- id: all-of-eight
+  visual: animated
+  scene: fraction_model
+  mode: bounds
+  parts: 8
+  marked: 8
+  kind: set
+  seconds: 14
+  s1_en: 8/8 means the entire set. Every counter is marked.
+  s1_zh: 8/8表示整组。每一粒都有标记。
+  s1_zh_hk: 8/8表示成組。每一粒都有標記。
+  s2_en: The whole still has all its parts. Only the selection changed.
+  s2_zh: 整体仍有全部部分。改变的只是选了哪些。
+  s2_zh_hk: 整體仍然有全部部分。改變嘅只係揀咗邊啲。
+  s3_en: 8/8 is 1 whole. Here we only describe amounts from none to one whole.
+  s3_zh: 8/8等于1个整体。这里只描述从没有到一个整体的量。
+  s3_zh_hk: 8/8等於1個整體。呢度只描述由冇到一個整體嘅量。
+
+- id: together-zero
+  visual: animated
+  scene: fraction_model
+  mode: bounds
+  parts: 5
+  marked: 0
+  kind: bar
+  seconds: 14
+  s1_en: Together. The picture shows 0/5. Does it represent zero or one whole?
+  s1_zh: 一起看。图中表示0/5。它是零，还是一个整体？
+  s1_zh_hk: 一齊睇。圖中表示0/5。佢係零，定係一個整體呀？
+  s2_en: None of the five equal parts is marked.
+  s2_zh: 五等份中一份也没有标记。
+  s2_zh_hk: 五等份入面一份都冇標記。
+  s3_en: It is zero. 0/5 = 0. The denominator still names all 5 parts of the whole.
+  s3_zh: 是零。0/5 = 0。分母仍表示整体的全部5份。
+  s3_zh_hk: 係零。0/5 = 0。分母仍然表示整體嘅全部5份。
+
+- id: together-one
+  visual: animated
+  scene: fraction_model
+  mode: bounds
+  parts: 5
+  marked: 5
+  kind: set
+  seconds: 14
+  s1_en: Together. The picture shows 5/5. Does it represent zero or one whole?
+  s1_zh: 一起看。图中表示5/5。它是零，还是一个整体？
+  s1_zh_hk: 一齊睇。圖中表示5/5。佢係零，定係一個整體呀？
+  s2_en: All five counters in the outlined set are marked.
+  s2_zh: 框里的五粒圆片全部有标记。
+  s2_zh_hk: 框入面嘅五粒圓片全部有標記。
+  s3_en: It is one whole. 5/5 = 1. The denominator names all 5 parts of the whole.
+  s3_zh: 是一个整体。5/5 = 1。分母表示整体的全部5份。
+  s3_zh_hk: 係一個整體。5/5 = 1。分母表示整體嘅全部5份。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Show none and show all
+  title_zh: 表示没有，也表示全部
+  title_zh_hk: 表示冇，亦表示全部
+  step1_en: Use a strip and a set
+  step1_zh: 用纸带，也用一组物件
+  step1_zh_hk: 用紙帶，亦用一組物件
+  step2_en: Write none selected and all selected
+  step2_zh: 写下没有选和全部选
+  step2_zh_hk: 寫低冇揀同全部揀
+  step3_en: Keep the whole visible
+  step3_zh: 整体要一直看得见
+  step3_zh_hk: 整體要一直睇得見
+  s1_en: Use both a strip and a set. Show none selected and all selected.
+  s1_zh: 分别用纸带和一组物件，表示没有选和全部选。
+  s1_zh_hk: 分別用紙帶同一組物件，表示冇揀同全部揀。
+  s2_en: Write the two fractions, and explain why different full-set fractions each equal one whole.
+  s2_zh: 写下两个分数，并解释为什么不同的整组分数都等于一个整体。
+  s2_zh_hk: 寫低兩個分數，並解釋點解唔同嘅整組分數都等於一個整體。
+  s3_en: Keep the whole visible while you write.
+  s3_zh: 写的时候，整体要一直看得见。
+  s3_zh_hk: 寫嘅時候，整體要一直睇得見。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: "None and all: zero and one"
+  title_zh: 没有与全部：零和一
+  title_zh_hk: 沒有與全部：零和一
+  cues:
+  - kind: tiles
+    values: [0, 5]
+  - kind: tiles
+    values: [5, 5]
+  - kind: tiles
+    values: [0, 8]
+  - kind: tiles
+    values: [8, 8]
+  s1_en: 0/5 = 0. None of the five equal parts is marked.
+  s1_zh: 0/5 = 0。五等份中一份也没有标记。
+  s1_zh_hk: 0/5 = 0。五等份入面一份都冇標記。
+  s2_en: 5/5 = 1. All five parts are marked, so the amount is one whole.
+  s2_zh: 5/5 = 1。五份全部标记，所以是一个整体。
+  s2_zh_hk: 5/5 = 1。五份全部標記，所以係一個整體。
+  s3_en: 0/8 is none of eight counters, and 8/8 is the entire set.
+  s3_zh: 0/8是八粒中一粒也没有选，8/8是整组。
+  s3_zh_hk: 0/8係八粒入面一粒都冇揀，8/8係成組。
+  s4_en: The first picture is zero. The second picture is one whole.
+  s4_zh: 第一张图是零。第二张图是一个整体。
+  s4_zh_hk: 第一張圖係零。第二張圖係一個整體。

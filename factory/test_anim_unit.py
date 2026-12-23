@@ -48,6 +48,7 @@ from scene_registry import (
     column_calc_plan,
     column_div_plan,
     column_mul_plan,
+    fraction_model_plan,
     scene_spec,
     ordinal_columns,
     group_columns,
@@ -534,7 +535,7 @@ class SceneRegistryTest(unittest.TestCase):
             [
                 "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
-                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "equal_groups",
+                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "fraction_model", "equal_groups",
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
                 "shape_perp", "shape_distance", "shape_compass", "object_place",
@@ -1944,6 +1945,208 @@ class SceneRegistryTest(unittest.TestCase):
             for cue in takeaway.get("cues") or []:
                 values = cue.get("values") or []
                 self.assertLessEqual(len(values), 4, name)
+
+    def test_fraction_model_is_opt_in_and_p3_fraction_lessons(self):
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+
+        def fraction(**extra):
+            row = {"visual": "animated", "scene": "fraction_model"}
+            row.update(spoken)
+            row.update(extra)
+            return row
+
+        equal = fraction(mode="equal", widths=[1, 1], marked=1, numerals=False)
+        self.assertEqual(scene_problems(equal), [])
+        self.assertEqual(step_count(equal), 3)
+        self.assertEqual(labels_for(equal, "en")["answer"], "Yes")
+        self.assertEqual(labels_for(equal, "zh")["answer"], "是")
+        self.assertEqual(labels_for(equal, "zh_hk")["answer"], "係")
+        self.assertFalse(labels_for(equal, "en")["numerals"])
+        unequal = fraction(mode="equal", widths=[1, 3], marked=1, numerals=False)
+        self.assertEqual(labels_for(unequal, "en")["answer"], "No")
+        self.assertEqual(labels_for(unequal, "zh_hk")["answer"], "唔係")
+        sheets = fraction(mode="equal", widths=[1, 1], also_widths=[1, 1], marked=1, numerals=False)
+        self.assertEqual(scene_problems(sheets), [])
+        marked = fraction(mode="mark", parts=4, marked=3)
+        self.assertEqual(scene_problems(marked), [])
+        self.assertEqual(labels_for(marked, "en")["answer"], "3/4")
+        self.assertEqual(labels_for(fraction(mode="mark", parts=3, marked=1), "en")["answer"], "1/3")
+        whole_set = fraction(mode="set", total=12, marked=3)
+        self.assertEqual(scene_problems(whole_set), [])
+        self.assertEqual(labels_for(whole_set, "en")["answer"], "3/12")
+        smaller = fraction(mode="set", total=12, marked=3, also_total=6)
+        self.assertEqual(scene_problems(smaller), [])
+        self.assertEqual(fraction_model_plan(smaller)["also_total"], 6)
+        none = fraction(mode="bounds", parts=5, marked=0, kind="bar")
+        self.assertEqual(labels_for(none, "en")["answer"], "Zero")
+        self.assertEqual(labels_for(none, "zh_hk")["answer"], "零")
+        full = fraction(mode="bounds", parts=5, marked=5, kind="set")
+        self.assertEqual(labels_for(full, "en")["answer"], "One whole")
+        self.assertEqual(labels_for(full, "zh_hk")["answer"], "一個整體")
+        overlay = fraction(mode="overlay", a_marked=1, a_parts=2, b_marked=2, b_parts=4, c_marked=3, c_parts=6)
+        self.assertEqual(scene_problems(overlay), [])
+        self.assertTrue(fraction_model_plan(overlay)["triple"])
+        self.assertEqual(labels_for(overlay, "en")["answer"], "Yes")
+        mismatch = fraction(mode="overlay", a_marked=1, a_parts=3, b_marked=3, b_parts=6)
+        self.assertEqual(labels_for(mismatch, "en")["answer"], "No")
+        compare = fraction(mode="compare", a_marked=1, a_parts=5, b_marked=3, b_parts=5)
+        self.assertEqual(scene_problems(compare), [])
+        self.assertFalse(fraction_model_plan(compare)["equivalent"])
+        joined = fraction(mode="join", parts=8, a=2, b=3)
+        self.assertEqual(scene_problems(joined), [])
+        self.assertEqual(labels_for(joined, "en")["answer"], "5")
+        removed = fraction(mode="remove", parts=8, marked=5, removed=2)
+        self.assertEqual(scene_problems(removed), [])
+        self.assertEqual(labels_for(removed, "en")["answer"], "3")
+        self.assertIn(
+            "fraction_model mode must be equal, mark, set, bounds, overlay, compare, join, or remove.",
+            scene_problems(fraction(mode="shade", parts=4, marked=1)),
+        )
+        self.assertIn(
+            "fraction_model mode equal has a missing or out-of-range picture.",
+            scene_problems(fraction(mode="equal", widths=[1], marked=1)),
+        )
+        self.assertIn(
+            "fraction_model mode bounds has a missing or out-of-range picture.",
+            scene_problems(fraction(mode="bounds", parts=5, marked=2, kind="bar")),
+        )
+        self.assertNotIn("fraction_model", str(REGISTRY["part_whole"].problems({"a": 3, "b": 2})))
+        kept = REGISTRY["part_whole"].parameters({"a": 3, "b": 2})
+        self.assertEqual(kept, {"a": 3, "b": 2})
+        self.assertNotIn("mode", kept)
+        self.assertEqual(
+            REGISTRY["fraction_model"].parameters(equal)["widths"],
+            [1, 1],
+        )
+        self.assertNotIn("also_widths", REGISTRY["fraction_model"].parameters(equal))
+
+        titles = {
+            "P3-NUM-24": ("Name the whole and equal parts", "指出整体与相等部分", "指出整體與相等部分"),
+            "P3-NUM-25": ("Read and write parts of one object", "读写一个物件的分数", "讀寫一個物件的分數"),
+            "P3-NUM-26": ("One whole can be a set", "一组物件也可作整体", "一組物件也可作整體"),
+            "P3-NUM-27": ("None and all: zero and one", "没有与全部：零和一", "沒有與全部：零和一"),
+            "P3-NUM-28": ("Different partitions, same fraction", "不同等分，相同分数", "不同等分，相同分數"),
+        }
+        scenes = {
+            "P3-NUM-24": [
+                "lesson_hook", "fraction_model", "fraction_model", "fraction_model",
+                "fraction_model", "fraction_model", "fraction_model", "fraction_model",
+                "steps", "lesson_takeaway",
+            ],
+            "P3-NUM-25": [
+                "lesson_hook", "fraction_model", "fraction_model", "steps",
+                "fraction_model", "fraction_model", "steps", "lesson_takeaway",
+            ],
+            "P3-NUM-26": [
+                "lesson_hook", "fraction_model", "fraction_model", "fraction_model",
+                "fraction_model", "fraction_model", "steps", "lesson_takeaway",
+            ],
+            "P3-NUM-27": [
+                "lesson_hook", "fraction_model", "fraction_model", "fraction_model",
+                "fraction_model", "fraction_model", "fraction_model", "steps",
+                "lesson_takeaway",
+            ],
+            "P3-NUM-28": [
+                "lesson_hook", "fraction_model", "fraction_model", "fraction_model",
+                "steps", "fraction_model", "fraction_model", "steps", "lesson_takeaway",
+            ],
+        }
+        for name, title in titles.items():
+            lesson = load_lesson(P3 / f"{name}.yaml")
+            self.assertEqual(validate(lesson, glyphs=False, source=P3 / f"{name}.yaml"), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            kinds = [
+                item["scene"] if item.get("visual") == "animated" else item.get("visual")
+                for item in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes[name], name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+            takeaway = next(item for item in lesson["beats"] if item["id"] == "takeaway")
+            for cue in takeaway.get("cues") or []:
+                values = cue.get("values") or []
+                self.assertLessEqual(len(values), 4, name)
+        halves = load_lesson(P3 / "P3-NUM-24.yaml")
+        spoken_halves = "".join(
+            str(item.get(key) or "")
+            for item in halves["beats"]
+            for key in item
+            if str(key).startswith("s")
+        )
+        self.assertNotIn("/", spoken_halves)
+        self.assertEqual(
+            [(item.get("mode"), item.get("widths"), item.get("marked"), item.get("numerals"))
+             for item in halves["beats"] if item.get("scene") == "fraction_model"],
+            [
+                ("equal", [1, 1], 0, False),
+                ("equal", [1, 1], 1, False),
+                ("equal", [1, 3], 1, False),
+                ("equal", [1, 1], 1, False),
+                ("equal", [1, 1], 1, False),
+                ("equal", [1, 1], 1, False),
+                ("equal", [1, 3], 1, False),
+            ],
+        )
+        objects = load_lesson(P3 / "P3-NUM-25.yaml")
+        self.assertEqual(
+            [(item.get("mode"), item.get("parts"), item.get("marked"))
+             for item in objects["beats"] if item.get("scene") == "fraction_model"],
+            [("mark", 4, 3), ("mark", 4, 2), ("mark", 4, 3), ("mark", 3, 1)],
+        )
+        sets = load_lesson(P3 / "P3-NUM-26.yaml")
+        self.assertEqual(
+            [(item.get("mode"), item.get("total"), item.get("marked"), item.get("also_total"))
+             for item in sets["beats"] if item.get("scene") == "fraction_model"],
+            [("set", 12, 3, None), ("set", 12, 3, None), ("set", 12, 3, 6), ("set", 12, 3, None), ("set", 6, 2, None)],
+        )
+        bounds = load_lesson(P3 / "P3-NUM-27.yaml")
+        self.assertEqual(
+            [(item.get("mode"), item.get("parts"), item.get("marked"), item.get("kind"))
+             for item in bounds["beats"] if item.get("scene") == "fraction_model"],
+            [
+                ("bounds", 5, 0, "bar"),
+                ("bounds", 5, 5, "bar"),
+                ("bounds", 8, 0, "set"),
+                ("bounds", 8, 8, "set"),
+                ("bounds", 5, 0, "bar"),
+                ("bounds", 5, 5, "set"),
+            ],
+        )
+        same = load_lesson(P3 / "P3-NUM-28.yaml")
+        self.assertEqual(
+            [(item.get("a_marked"), item.get("a_parts"), item.get("b_marked"), item.get("b_parts"),
+              item.get("c_marked"), item.get("c_parts"))
+             for item in same["beats"] if item.get("scene") == "fraction_model"],
+            [
+                (1, 2, 2, 4, None, None),
+                (1, 2, 2, 4, 3, 6),
+                (1, 2, 1, 4, None, None),
+                (1, 2, 2, 4, None, None),
+                (1, 3, 3, 6, None, None),
+            ],
+        )
 
     def test_count_objects_validation_and_timing(self):
         good = {
@@ -6014,7 +6217,7 @@ class PackageFacadeTest(unittest.TestCase):
             [
                 "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
                 "ordinal_row", "pair_counters", "part_whole", "number_blocks",
-                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "equal_groups",
+                "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "fraction_model", "equal_groups",
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
                 "shape_perp", "shape_distance", "shape_compass", "object_place",
@@ -6037,7 +6240,7 @@ class PackageFacadeTest(unittest.TestCase):
         expected = (
             "one_ten", "ten_and_ones", "make_ten", "count_objects", "number_track",
             "ordinal_row", "pair_counters", "part_whole", "number_blocks",
-            "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "equal_groups",
+            "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "fraction_model", "equal_groups",
             "share_groups",
             "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
             "shape_perp", "shape_distance", "shape_compass", "object_place",

@@ -4662,6 +4662,126 @@ class SceneRegistryTest(unittest.TestCase):
             floor = 46 if w > h else 52
             self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1)
 
+    def test_fraction_model_stays_clear_in_both_frames(self):
+        """Fraction strips, sets, and same-size overlays stay inside both frames."""
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+
+        def fraction(**extra):
+            row = {"visual": "animated", "scene": "fraction_model"}
+            row.update(spoken)
+            row.update(extra)
+            return row
+
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from mux import caption_safe_top
+
+        prepare_fonts()
+
+        def render(row, lang, w, h, durs):
+            spec = scene_spec(row, lang)
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene = _make_scene(spec, durs)
+                scene.render(preview=False)
+            return scene
+
+        def shown(mob):
+            try:
+                fill = float(mob.get_fill_opacity())
+            except Exception:
+                fill = 0.0
+            try:
+                stroke = float(mob.get_stroke_opacity())
+            except Exception:
+                stroke = 0.0
+            return fill >= 0.4 or stroke >= 0.4
+
+        def overlaps(a, b, slop=0.02):
+            return (
+                float(a.get_left()[0]) < float(b.get_right()[0]) - slop
+                and float(b.get_left()[0]) < float(a.get_right()[0]) - slop
+                and float(a.get_bottom()[1]) < float(b.get_top()[1]) - slop
+                and float(b.get_bottom()[1]) < float(a.get_top()[1]) - slop
+            )
+
+        def inside(scene, w, h):
+            fh = 8.0
+            fw = 8.0 * w / h
+            safe_px = caption_safe_top(h)
+            bottom = fh / 2 - (safe_px / float(h)) * fh + 0.08
+            top = fh / 2 - 0.2
+            group = scene.mobjects[0]
+            self.assertGreaterEqual(float(group.get_left()[0]), -fw / 2 + 0.2)
+            self.assertLessEqual(float(group.get_right()[0]), fw / 2 - 0.2)
+            self.assertGreaterEqual(float(group.get_bottom()[1]), bottom - 0.08)
+            self.assertLessEqual(float(group.get_top()[1]), top + 0.08)
+            ink = [mob for mob in group.get_family() if getattr(mob, "text", "") and shown(mob)]
+            for i, a in enumerate(ink):
+                for b in ink[i + 1:]:
+                    self.assertFalse(overlaps(a, b), f"{a.text} overlaps {b.text}")
+
+        wide = (1920, 1080)
+        tall = (1080, 1920)
+        equal = render(
+            fraction(mode="equal", widths=[1, 3], marked=1, numerals=False),
+            "en", *wide, [0.3, 0.4, 0.5],
+        )
+        self.assertEqual(equal.vf_answer.text, "No")
+        sheets = render(
+            fraction(mode="equal", widths=[1, 1], also_widths=[1, 1], marked=1, numerals=False),
+            "zh", *tall, [0.3, 0.4, 0.5],
+        )
+        marked = render(fraction(mode="mark", parts=4, marked=3), "zh_hk", *wide, [0.3, 0.4, 0.5])
+        self.assertEqual(marked.vf_answer.text, "3/4")
+        whole_set = render(fraction(mode="set", total=12, marked=3, also_total=6), "en", *tall, [0.3, 0.4, 0.5])
+        self.assertEqual(whole_set.vf_answer.text, "3/6")
+        none = render(fraction(mode="bounds", parts=5, marked=0, kind="bar"), "zh", *wide, [0.3, 0.4, 0.5])
+        self.assertEqual(none.vf_answer.text, "零")
+        full = render(fraction(mode="bounds", parts=5, marked=5, kind="set"), "zh_hk", *tall, [0.3, 0.4, 0.5])
+        self.assertEqual(full.vf_answer.text, "一個整體")
+        overlay = render(
+            fraction(mode="overlay", a_marked=1, a_parts=2, b_marked=2, b_parts=4, c_marked=3, c_parts=6),
+            "en", *wide, [0.3, 0.4, 0.5],
+        )
+        self.assertEqual(overlay.vf_answer.text, "Yes")
+        mismatch = render(
+            fraction(mode="overlay", a_marked=1, a_parts=3, b_marked=3, b_parts=6),
+            "zh_hk", *tall, [0.3, 0.4, 0.5],
+        )
+        self.assertEqual(mismatch.vf_answer.text, "唔係")
+        for scene, w, h in (
+            (equal, *wide),
+            (sheets, *tall),
+            (marked, *wide),
+            (whole_set, *tall),
+            (none, *wide),
+            (full, *tall),
+            (overlay, *wide),
+            (mismatch, *tall),
+        ):
+            inside(scene, w, h)
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1)
+
     def test_money_change_and_share_groups_draw_in_both_frames(self):
         """Dollars stay readable, trays fill evenly, and a leftover stays outside."""
         try:

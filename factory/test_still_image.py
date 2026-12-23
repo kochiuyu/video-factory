@@ -123,7 +123,7 @@ class StillImageValidation(unittest.TestCase):
         self.assertEqual(validate(load_lesson(FIXTURE), glyphs=False, source=FIXTURE), [])
         text = MEAN.read_bytes().replace(b"\r\n", b"\n")
         self.assertEqual(sha256(text).hexdigest(), MEAN_SHA256)
-        self.assertEqual(LAYOUT_VERSION, "2026-12-22-whatis-takeaway-fit-v1")
+        self.assertEqual(LAYOUT_VERSION, "2026-12-23-wave5-painted-layout-v1")
         self.assertNotIn("still_image", STAGEABLE)
         self.assertEqual(stage_count(_beat()), 1)
         self.assertEqual(stage_count({"visual": "still_image", "s1_en": "A.", "s2_en": "B."}), 1)

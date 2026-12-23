@@ -109,11 +109,8 @@ STAT_ACC_LESSON_COUNT = 210
 # Landscape 16:9 across all 636 lessons is the locked clean baseline.
 LANDSCAPE_FIT_ALLOWLIST: dict[str, tuple[str, ...]] = {}
 # Synthetic 9:16 STAT+ACC remainder after Wave 5 painted-layout upgrades.
-PORTRAIT_STAT_ACC_ALLOWLIST = {
-    "STAT-M05-T14-ABTEST": (
-        "portrait overflow: beat=ledger lang=en role=title size=52 reason=width+equation",
-    ),
-}
+# Empty: STAT-M05-T14-ABTEST now wraps its prose ledger title.
+PORTRAIT_STAT_ACC_ALLOWLIST: dict[str, tuple[str, ...]] = {}
 FULL_CORPUS_FIT_ENV = "VF_FULL_CORPUS_FIT"
 CAPTION_LESSONS = (
     LAE_W / "LAE-W-T02-BAND.yaml",
@@ -616,10 +613,10 @@ class FullCorpusPaintedFit(unittest.TestCase):
                 ]
                 if missing:
                     unexpected.append(f"{lesson_id} missing allowlisted warning(s): {missing}")
-        self.assertEqual(sorted(PORTRAIT_STAT_ACC_ALLOWLIST), ["STAT-M05-T14-ABTEST"])
+        self.assertEqual(PORTRAIT_STAT_ACC_ALLOWLIST, {})
         self.assertEqual(seen_allowlisted, set(PORTRAIT_STAT_ACC_ALLOWLIST))
         self.assertEqual(unexpected, [])
-        self.assertEqual(sorted(warned), ["STAT-M05-T14-ABTEST"])
+        self.assertEqual(sorted(warned), [])
 
 
 if __name__ == "__main__":

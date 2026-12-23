@@ -4452,7 +4452,179 @@ class SceneRegistryTest(unittest.TestCase):
                 for b in ink[i + 1:]:
                     self.assertFalse(overlaps(a, b), f"{a.text} overlaps {b.text}")
 
+    def test_wide_columns_and_mixed_calc_stay_clear_in_both_frames(self):
+        """Four-digit columns and mixed calculations stay inside both frames."""
+        spoken = {
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s4_en": "Four.", "s5_en": "Five.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s4_zh": "四。", "s5_zh": "五。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+            "s4_zh_hk": "四。", "s5_zh_hk": "五。",
+        }
 
+        def column(**extra):
+            row = {"visual": "animated", "scene": "column_calc"}
+            row.update(extra)
+            n = step_count(row)
+            for key, value in spoken.items():
+                if int(key[1]) <= n:
+                    row[key] = value
+            return row
+
+        def mixed(**extra):
+            row = {
+                "visual": "animated", "scene": "mixed_calc",
+                "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+                "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+                "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+            }
+            row.update(extra)
+            return row
+
+        plain = column(op="add", a=248, b=176)
+        self.assertNotIn("wide", scene_spec(plain, "en"))
+        self.assertEqual(scene_spec(plain, "en")["width"], 3)
+        across = column(op="sub", a=4052, b=1768, wide=True)
+        self.assertEqual(scene_problems(across), [])
+        self.assertEqual(step_count(across), 5)
+        chained = column(op="chain", a=4052, b=1768, c=839, signs="-+", wide=True)
+        self.assertEqual(scene_problems(chained), [])
+
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from mux import caption_safe_top
+
+        prepare_fonts()
+
+        def render(row, lang, w, h, durs):
+            spec = scene_spec(row, lang)
+            with tempconfig({
+                "pixel_width": w,
+                "pixel_height": h,
+                "frame_width": 8.0 * w / h,
+                "frame_height": 8.0,
+                "frame_rate": 15,
+                "disable_caching": True,
+                "preview": False,
+                "write_to_movie": False,
+            }):
+                scene = _make_scene(spec, durs)
+                scene.render(preview=False)
+            return scene
+
+        def shown(mob):
+            try:
+                fill = float(mob.get_fill_opacity())
+            except Exception:
+                fill = 0.0
+            try:
+                stroke = float(mob.get_stroke_opacity())
+            except Exception:
+                stroke = 0.0
+            return fill >= 0.4 or stroke >= 0.4
+
+        def overlaps(a, b, slop=0.02):
+            return (
+                float(a.get_left()[0]) < float(b.get_right()[0]) - slop
+                and float(b.get_left()[0]) < float(a.get_right()[0]) - slop
+                and float(a.get_bottom()[1]) < float(b.get_top()[1]) - slop
+                and float(b.get_bottom()[1]) < float(a.get_top()[1]) - slop
+            )
+
+        def inside(scene, w, h):
+            fh = 8.0
+            fw = 8.0 * w / h
+            safe_px = caption_safe_top(h)
+            bottom = fh / 2 - (safe_px / float(h)) * fh + 0.08
+            top = fh / 2 - 0.2
+            group = scene.mobjects[0]
+            self.assertGreaterEqual(float(group.get_left()[0]), -fw / 2 + 0.2)
+            self.assertLessEqual(float(group.get_right()[0]), fw / 2 - 0.2)
+            self.assertGreaterEqual(float(group.get_bottom()[1]), bottom - 0.08)
+            self.assertLessEqual(float(group.get_top()[1]), top + 0.08)
+            ink = [mob for mob in group.get_family() if getattr(mob, "text", "") and shown(mob)]
+            for i, a in enumerate(ink):
+                for b in ink[i + 1:]:
+                    self.assertFalse(overlaps(a, b), f"{a.text} overlaps {b.text}")
+
+        wide = (1920, 1080)
+        tall = (1080, 1920)
+        kept = render(plain, "en", *wide, [0.3, 0.4, 0.4, 0.5])
+        self.assertEqual([kept.vf_headers[i].text for i in (2, 1, 0)], ["H", "T", "O"])
+        self.assertEqual(kept.vf_total, 424)
+        borrowed = render(across, "zh", *wide, [0.25, 0.35, 0.45, 0.35, 0.4])
+        self.assertEqual([borrowed.vf_headers[i].text for i in (3, 2, 1, 0)], ["千", "百", "十", "个"])
+        self.assertEqual([borrowed.vf_answers[i].text for i in range(4)], ["4", "8", "2", "2"])
+        self.assertEqual(borrowed.vf_total, 2284)
+        hong = render(across, "zh_hk", *tall, [0.25, 0.35, 0.45, 0.35, 0.4])
+        self.assertEqual(hong.vf_headers[3].text, "千")
+        self.assertEqual(hong.vf_headers[0].text, "個")
+        chain = render(chained, "en", *tall, [0.3, 0.4, 0.5])
+        self.assertEqual(chain.vf_first_result.text, "2284")
+        self.assertEqual(chain.vf_final_result.text, "3123")
+
+        grouped = mixed(mode="brackets", a=18, b=6, c=3, inner="+", outer="×", group="left")
+        opened = render(grouped, "en", *wide, [0.4, 0.0, 0.0])
+        self.assertGreaterEqual(float(opened.vf_box.get_stroke_opacity()), 0.0)
+        collapsed = render(grouped, "zh", *tall, [0.3, 0.5, 0.0])
+        self.assertEqual(collapsed.vf_mid.vf_mobs[0].text, "24")
+        self.assertGreaterEqual(float(collapsed.vf_box.get_stroke_opacity()), 0.9)
+        finished = render(grouped, "zh_hk", *wide, [0.25, 0.35, 0.5])
+        self.assertEqual(finished.vf_finish.vf_mobs[-1].text, "72")
+        self.assertEqual(finished.vf_total, 72)
+        right = render(
+            mixed(mode="brackets", a=48, b=16, c=8, inner="+", outer="-", group="right"),
+            "en", *tall, [0.25, 0.35, 0.5],
+        )
+        self.assertEqual(right.vf_total, 24)
+        twins = render(
+            mixed(mode="twins", a=2, b=3, c=4, d=2, left="+", right="+", join="×"),
+            "zh", *wide, [0.25, 0.35, 0.5],
+        )
+        self.assertEqual(twins.vf_total, 30)
+        compare = render(mixed(mode="compare", a=18, b=6, c=3), "en", *wide, [0.25, 0.35, 0.5])
+        self.assertEqual(compare.vf_plain.vf_mid.vf_mobs[-1].text, "36")
+        self.assertEqual(compare.vf_grouped.vf_mid.vf_mobs[-1].text, "72")
+        stacked = render(mixed(mode="compare", a=18, b=6, c=3), "zh_hk", *tall, [0.25, 0.35, 0.5])
+        self.assertGreater(
+            float(stacked.vf_plain.get_bottom()[1]),
+            float(stacked.vf_grouped.get_top()[1]) - 0.02,
+        )
+        priority = render(
+            mixed(mode="priority", a=45, b=12, c=3, op="+"),
+            "en", *tall, [0.25, 0.35, 0.5],
+        )
+        self.assertEqual(priority.vf_mid.vf_mobs[2].text, "36")
+        self.assertEqual(priority.vf_total, 81)
+        products = render(
+            mixed(mode="products", a=24, b=3, c=16, d=2, op="-"),
+            "zh", *wide, [0.25, 0.35, 0.5],
+        )
+        self.assertEqual(products.vf_total, 40)
+        for scene, w, h in (
+            (kept, *wide),
+            (borrowed, *wide),
+            (hong, *tall),
+            (chain, *tall),
+            (finished, *wide),
+            (collapsed, *tall),
+            (right, *tall),
+            (twins, *wide),
+            (compare, *wide),
+            (stacked, *tall),
+            (priority, *tall),
+            (products, *wide),
+        ):
+            inside(scene, w, h)
+            unit = h / 8.0
+            floor = 46 if w > h else 52
+            self.assertGreaterEqual(float(scene.vf_title.height) * unit, floor - 1)
 
     def test_money_change_and_share_groups_draw_in_both_frames(self):
         """Dollars stay readable, trays fill evenly, and a leftover stays outside."""

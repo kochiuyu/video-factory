@@ -1,0 +1,245 @@
+# P3-NUM-18. Mirrors MathQuiz path mixed / lesson p3-fouradd.
+# Official titles: "Add and subtract through four digits" / "四位数加减" / "四位數加減".
+# Align Th H T O. 4052 − 1768 = 2284, including exchange across zero. Check by adding back.
+# Together: 1256 + 2341 + 1202 → 3597, 4799; 4321 − 1234 − 567 → 3087, 2520.
+# https://github.com/kochiuyu/mathquiz p3-mixed-data.js (id p3-fouradd, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-18
+title_en: Add and subtract through four digits
+title_zh: 四位数加减
+title_zh_hk: 四位數加減
+duration_target_s: 138
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Add and subtract through four digits
+  title_zh: 四位数加减
+  title_zh_hk: 四位數加減
+  s1_en: What is 4052 minus 1768? We line up the places first.
+  s1_zh: 4052减1768是多少？我们先把数位对齐。
+  s1_zh_hk: 4052減1768係幾多呀？我哋先將數位對齊。
+
+- id: add-places
+  visual: animated
+  scene: column_calc
+  op: add
+  wide: true
+  a: 1256
+  b: 2341
+  seconds: 16
+  s1_en: Add 1256 and 2341. Line up thousands, hundreds, tens and ones.
+  s1_zh: 计算1256加2341。千位、百位、十位、个位要对齐。
+  s1_zh_hk: 計1256加2341。千位、百位、十位、個位要對齊。
+  s2_en: Ones. 6 plus 1 is 7. Write 7.
+  s2_zh: 个位。6加1是7。写7。
+  s2_zh_hk: 個位。6加1係7。寫7。
+  s3_en: Tens. 5 plus 4 is 9. Write 9.
+  s3_zh: 十位。5加4是9。写9。
+  s3_zh_hk: 十位。5加4係9。寫9。
+  s4_en: Hundreds. 2 plus 3 is 5. Write 5.
+  s4_zh: 百位。2加3是5。写5。
+  s4_zh_hk: 百位。2加3係5。寫5。
+  s5_en: Thousands. 1 plus 2 is 3. 1256 plus 2341 is 3597.
+  s5_zh: 千位。1加2是3。1256加2341是3597。
+  s5_zh_hk: 千位。1加2係3。1256加2341係3597。
+
+- id: subtract-across-zero
+  visual: animated
+  scene: column_calc
+  op: sub
+  wide: true
+  a: 4052
+  b: 1768
+  seconds: 18
+  s1_en: Subtract 1768 from 4052. Start from the ones. Exchange when a column is short.
+  s1_zh: 4052减1768。从个位开始。哪一位不够，就退位。
+  s1_zh_hk: 4052減1768。由個位開始。邊一位唔夠，就退位。
+  s2_en: Ones. 2 is less than 8. Exchange 1 ten. 12 minus 8 is 4.
+  s2_zh: 个位。2小于8。退1个十。12减8是4。
+  s2_zh_hk: 個位。2細過8。退1個十。12減8係4。
+  s3_en: Tens. 4 is less than 6. The hundreds digit is 0, so exchange across zero. 14 minus 6 is 8.
+  s3_zh: 十位。4小于6。百位是0，所以跨过0退位。14减6是8。
+  s3_zh_hk: 十位。4細過6。百位係0，所以跨過0退位。14減6係8。
+  s4_en: Hundreds. 9 minus 7 is 2. Write 2.
+  s4_zh: 百位。9减7是2。写2。
+  s4_zh_hk: 百位。9減7係2。寫2。
+  s5_en: Thousands. 3 minus 1 is 2. 4052 minus 1768 is 2284.
+  s5_zh: 千位。3减1是2。4052减1768是2284。
+  s5_zh_hk: 千位。3減1係2。4052減1768係2284。
+
+- id: check-add-back
+  visual: animated
+  scene: column_calc
+  op: add
+  wide: true
+  a: 2284
+  b: 1768
+  seconds: 16
+  s1_en: Check the subtraction by adding back. 2284 plus 1768.
+  s1_zh: 用加回去核对减法。2284加1768。
+  s1_zh_hk: 用加返去核對減法。2284加1768。
+  s2_en: Ones. 4 plus 8 is 12. Write 2 and carry 1 ten.
+  s2_zh: 个位。4加8是12。写2，进1个十。
+  s2_zh_hk: 個位。4加8係12。寫2，進1個十。
+  s3_en: Tens. 8 plus 6 plus 1 is 15. Write 5 and carry 1 hundred.
+  s3_zh: 十位。8加6再加1是15。写5，进1个百。
+  s3_zh_hk: 十位。8加6再加1係15。寫5，進1個百。
+  s4_en: Hundreds. 2 plus 7 plus 1 is 10. Write 0 and carry 1 thousand.
+  s4_zh: 百位。2加7再加1是10。写0，进1个千。
+  s4_zh_hk: 百位。2加7再加1係10。寫0，進1個千。
+  s5_en: Thousands. 2 plus 1 plus 1 is 4. We get 4052 again, so 2284 is right.
+  s5_zh: 千位。2加1再加1是4。又得到4052，所以2284是对的。
+  s5_zh_hk: 千位。2加1再加1係4。又得到4052，所以2284係啱嘅。
+
+- id: left-to-right
+  visual: animated
+  scene: column_calc
+  op: chain
+  wide: true
+  a: 4052
+  b: 1768
+  c: 839
+  signs: "-+"
+  seconds: 14
+  s1_en: 4052 minus 1768 plus 839. There are no brackets, so work from the left.
+  s1_zh: 4052减1768加839。没有括号，所以从左往右算。
+  s1_zh_hk: 4052減1768加839。冇括號，所以由左至右計。
+  s2_en: First, 4052 minus 1768 is 2284. Keep that intermediate result.
+  s2_zh: 先算4052减1768，得到2284。留下这个中间结果。
+  s2_zh_hk: 先計4052減1768，得到2284。留低呢個中間結果。
+  s3_en: Then 2284 plus 839 is 3123.
+  s3_zh: 再算2284加839，得到3123。
+  s3_zh_hk: 再計2284加839，得到3123。
+
+- id: three-addends
+  visual: animated
+  scene: column_calc
+  op: chain
+  wide: true
+  a: 1256
+  b: 2341
+  c: 1202
+  signs: "++"
+  seconds: 14
+  s1_en: Calculate 1256 plus 2341 plus 1202. Work from the left.
+  s1_zh: 计算1256加2341加1202。从左往右算。
+  s1_zh_hk: 計1256加2341加1202。由左至右計。
+  s2_en: First, 1256 plus 2341 is 3597.
+  s2_zh: 先算1256加2341，得到3597。
+  s2_zh_hk: 先計1256加2341，得到3597。
+  s3_en: Then 3597 plus 1202 is 4799.
+  s3_zh: 再算3597加1202，得到4799。
+  s3_zh_hk: 再計3597加1202，得到4799。
+
+- id: two-subtractions
+  visual: animated
+  scene: column_calc
+  op: chain
+  wide: true
+  a: 4321
+  b: 1234
+  c: 567
+  signs: "--"
+  seconds: 14
+  s1_en: Calculate 4321 minus 1234 minus 567. Work from the left.
+  s1_zh: 计算4321减1234减567。从左往右算。
+  s1_zh_hk: 計4321減1234減567。由左至右計。
+  s2_en: First, 4321 minus 1234 is 3087.
+  s2_zh: 先算4321减1234，得到3087。
+  s2_zh_hk: 先計4321減1234，得到3087。
+  s3_en: Then 3087 minus 567 is 2520.
+  s3_zh: 再算3087减567，得到2520。
+  s3_zh_hk: 再計3087減567，得到2520。
+
+- id: grouping-changes
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Remember
+  kicker_zh: 记住
+  kicker_zh_hk: 記住
+  title_en: Changing the grouping can change subtraction
+  title_zh: 减法改分组，答案可能改变
+  title_zh_hk: 減法改分組，答案可能改變
+  step1_en: Work from the left
+  step1_zh: 从左往右算
+  step1_zh_hk: 由左至右計
+  step2_en: Keep the first result
+  step2_zh: 留下第一次的结果
+  step2_zh_hk: 留低第一次嘅結果
+  step3_en: Do not regroup a subtraction
+  step3_zh: 减法不要随便改分组
+  step3_zh_hk: 減法唔好隨便改分組
+  s1_en: With only plus and minus, work from the left and keep the intermediate result.
+  s1_zh: 只有加和减时，从左往右算，并留下中间结果。
+  s1_zh_hk: 只有加同減時，由左至右計，並留低中間結果。
+  s2_en: 4321 minus 1234 minus 567 is 2520 when we work from the left.
+  s2_zh: 从左往右算，4321减1234减567是2520。
+  s2_zh_hk: 由左至右計，4321減1234減567係2520。
+  s3_en: If we first subtract 567 from 1234, the story changes. Changing the grouping can change subtraction.
+  s3_zh: 如果先算1234减567，题目的意思就变了。减法改分组，答案可能改变。
+  s3_zh_hk: 如果先計1234減567，題目嘅意思就變咗。減法改分組，答案可能改變。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Write aligned four-digit columns
+  title_zh: 写出对齐的四位数竖式
+  title_zh_hk: 寫出對齊嘅四位數直式
+  step1_en: Line up the four places
+  step1_zh: 对齐四个数位
+  step1_zh_hk: 對齊四個數位
+  step2_en: Show exchange across zero
+  step2_zh: 写出跨过0的退位
+  step2_zh_hk: 寫出跨過0嘅退位
+  step3_en: Check by adding back
+  step3_zh: 用加回去核对
+  step3_zh_hk: 用加返去核對
+  s1_en: Write a new four-digit addition and a subtraction with the places lined up.
+  s1_zh: 自己写一道新的四位数加法和减法，把数位对齐。
+  s1_zh_hk: 自己寫一道新嘅四位數加法同減法，將數位對齊。
+  s2_en: Include an exchange across zero. Show the intermediate and final results of a three-number calculation.
+  s2_zh: 要有跨过0的退位。三个数的计算要写出中间结果和最后结果。
+  s2_zh_hk: 要有跨過0嘅退位。三個數嘅計算要寫出中間結果同最後結果。
+  s3_en: Explain each exchange, then check the subtraction by adding back.
+  s3_zh: 解释每一次进位或退位，再用加回去核对减法。
+  s3_zh_hk: 解釋每一次進位或退位，再用加返去核對減法。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Add and subtract through four digits
+  title_zh: 四位数加减
+  title_zh_hk: 四位數加減
+  cues:
+  - kind: tiles
+    values: [1256, 2341, 3597]
+  - kind: tiles
+    values: [4052, 1768, 2284]
+  - kind: tiles
+    values: [2284, 839, 3123]
+  - kind: tiles
+    values: [4321, 3087, 2520]
+  s1_en: Line up thousands, hundreds, tens and ones. 1256 plus 2341 is 3597.
+  s1_zh: 千位、百位、十位、个位要对齐。1256加2341是3597。
+  s1_zh_hk: 千位、百位、十位、個位要對齊。1256加2341係3597。
+  s2_en: 4052 minus 1768 is 2284. Add 2284 and 1768 to check.
+  s2_zh: 4052减1768是2284。把2284和1768加回去核对。
+  s2_zh_hk: 4052減1768係2284。將2284同1768加返去核對。
+  s3_en: 4052 minus 1768 plus 839 is 2284, then 3123.
+  s3_zh: 4052减1768加839，先得到2284，再得到3123。
+  s3_zh_hk: 4052減1768加839，先得到2284，再得到3123。
+  s4_en: 4321 minus 1234 minus 567 is 3087, then 2520.
+  s4_zh: 4321减1234减567，先得到3087，再得到2520。
+  s4_zh_hk: 4321減1234減567，先得到3087，再得到2520。

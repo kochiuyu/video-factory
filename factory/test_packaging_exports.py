@@ -213,7 +213,7 @@ class QuizCorpusCompatibilityTests(unittest.TestCase):
             checked += 1
             if issues:
                 failures.append(f"{path.name}: {issues}")
-        self.assertEqual(checked, 636)
+        self.assertEqual(checked, 639)
         self.assertEqual(failures, [])
 
     def test_helper_flags_mismatched_choice_without_touching_yaml(self) -> None:

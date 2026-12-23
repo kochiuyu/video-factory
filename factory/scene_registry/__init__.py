@@ -82,6 +82,7 @@ _REGISTER = {name: _NS[name] for name in (
     "ColumnCalc",
     "ColumnMul",
     "ColumnDiv",
+    "MixedCalc",
     "EqualGroups",
     "ShareGroups",
     "ShapeLine",
@@ -120,6 +121,7 @@ for _name in (
     "ColumnCalc",
     "ColumnMul",
     "ColumnDiv",
+    "MixedCalc",
     "EqualGroups",
     "ShareGroups",
     "ShapeLine",
@@ -173,6 +175,7 @@ CoinRow = scenes_measure.CoinRow
 ColumnCalc = scenes_place.ColumnCalc
 ColumnDiv = scenes_place.ColumnDiv
 ColumnMul = scenes_place.ColumnMul
+MixedCalc = scenes_place.MixedCalc
 CountObjects = scenes_count.CountObjects
 DEFAULT_TRACK_CUES = scenes_lesson.DEFAULT_TRACK_CUES
 DayTime = scenes_measure.DayTime
@@ -403,6 +406,7 @@ column_calc_plan = scenes_place.column_calc_plan
 column_div_plan = scenes_place.column_div_plan
 column_mul_plan = scenes_place.column_mul_plan
 column_hop_script = scenes_place.column_hop_script
+mixed_calc_plan = scenes_place.mixed_calc_plan
 count_event = scenes_groups.count_event
 count_marks = scenes_groups.count_marks
 crosses_ten = scenes_count.crosses_ten
@@ -671,6 +675,7 @@ __all__ = [
     "column_div_plan",
     "column_mul_plan",
     "column_hop_script",
+    "mixed_calc_plan",
     "count_event",
     "count_marks",
     "crosses_ten",

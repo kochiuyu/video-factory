@@ -17,8 +17,8 @@
       <span>Engine manual · kochiuyu / video-factory</span>
     </div>
     <div class="search-wrap">
-      <label class="skip" for="manual-search">Search this chapter</label>
-      <input id="manual-search" type="search" placeholder="Search this chapter…" autocomplete="off">
+      <label class="skip" for="manual-search">Search manual</label>
+      <input id="manual-search" type="search" placeholder="Search all chapters…" autocomplete="off">
     </div>
     <nav class="top-links">
       <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
@@ -53,12 +53,12 @@
       <div class="hero" id="overview">
         <p class="kicker">Chapter 3 · Slides</p>
         <h1>Slide layouts, themes, and typography</h1>
-        <p class="lede">All 39 names in <code>validate.ALLOWED_VISUALS</code>. 33 slide visuals dispatch through <code>RENDERERS</code>. Five <code>whatis_*</code> cards go through <code>render_whatis</code>. <code>animated</code> is not a slide renderer. 29 of the 39 names appear in the current 642-lesson corpus. Each static visual card below shows a still painted by the live <code>factory/slides</code> engine. Click a preview to open it full size. Animated beats are covered in <a href="manim.html">Manim</a>, with a rendered still for every registered scene.</p>
+        <p class="lede">All 39 names in <code>validate.ALLOWED_VISUALS</code>. 33 slide visuals dispatch through <code>RENDERERS</code>. Five <code>whatis_*</code> cards go through <code>render_whatis</code>. <code>animated</code> is not a slide renderer. 29 of the 39 names appear in the current 647-lesson corpus. Each static visual card below shows a still painted by the live <code>factory/slides</code> engine. Click a preview to open it full size. Animated beats are covered in <a href="manim.html">Manim</a>, with rendered stills for the scene catalog.</p>
       </div>
 
       <section id="catalog">
         <h2>All 39 visual types</h2>
-        <p>Search this chapter or filter by category. Each card lists the renderer, fields, validation, stages, landscape/portrait behaviour, a copyable YAML example, and a rendered still. Real lesson beats are used when the visual appears in <code>lessons/</code>. The ten unused schema visuals use minimal valid synthetic beats painted by the same renderer.</p>
+        <p>Search this chapter or filter by category. Each card lists the renderer, fields, validation, stages, landscape/portrait behaviour, a copyable YAML example, and a rendered still. Real lesson beats are used when the visual appears in <code>lessons/</code>. The ten unused schema visuals use minimal valid synthetic beats painted by the same renderer. Each static card’s View source link opens its renderer in <code>factory/slides/</code> on GitHub.</p>
         <div class="filters" id="visual-filters">
           <button class="chip active" type="button" data-cat="all">All</button>
           <button class="chip" type="button" data-cat="core">Core cards</button>
@@ -73,6 +73,7 @@
 
           <article class="visual" id="visual-title_card" data-cat="core">
             <h3><code>title_card</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L195" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_title_card</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_title_card · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-title_card.webp" data-caption="lessons/ACC/ACC-01.yaml beat pause1">
@@ -109,6 +110,7 @@ zh_hk: 睇同一張報酬表。甲車，貴定平。未好估乙會點標。先�
 
           <article class="visual" id="visual-definition_card" data-cat="core">
             <h3><code>definition_card</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L434" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_definition</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_definition · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-definition_card.webp" data-caption="lessons/ACC/ACC-04.yaml beat term">
@@ -152,6 +154,7 @@ zh_hk: 核心就呢一句。乙標貴嗰陣，甲標平更賺；乙標平嗰陣�
 
           <article class="visual" id="visual-two_column" data-cat="core">
             <h3><code>two_column</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L554" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_two_column</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_two_column · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-two_column.webp" data-caption="lessons/ACC/ACC-M01-AC.yaml beat example">
@@ -201,6 +204,7 @@ s3_zh_hk: 減價一旦佔優，你就唔係喺度睇性格。你係喺航站樓�
 
           <article class="visual" id="visual-formula" data-cat="core">
             <h3><code>formula</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L686" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_formula</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_formula · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-formula.webp" data-caption="lessons/ACC/ACC-M01-AC.yaml beat formula">
@@ -241,6 +245,7 @@ zh_hk: 用一組假設嘅A店數字。抽測十個龍頭。樣本均值係七十
 
           <article class="visual" id="visual-takeaway" data-cat="core">
             <h3><code>takeaway</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L636" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_takeaway</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_takeaway · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-takeaway.webp" data-caption="lessons/ACC/ACC-01.yaml beat takeaway">
@@ -282,6 +287,7 @@ zh_hk: 兩問都要問。兩問都係，甲嘅平就佔優過貴，貴就被佔�
 
           <article class="visual" id="visual-example" data-cat="core">
             <h3><code>example</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L744" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_example</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_example · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-example.webp" data-caption="lessons/ACC/ACC-M02-DP.yaml beat van">
@@ -323,6 +329,7 @@ zh_hk: 有人睇完一列就停。唔好停。平一定要喺乙可能標嘅每�
 
           <article class="visual" id="visual-three_column" data-cat="core">
             <h3><code>three_column</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L772" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_three_column</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_three_column · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-three_column.webp" data-caption="lessons/ACC/ACC-M02-DP.yaml beat views">
@@ -368,6 +375,7 @@ zh_hk: 睇呢三個名。甲車標一個價。乙車標一個價。客人睇完�
 
           <article class="visual" id="visual-big_number" data-cat="core">
             <h3><code>big_number</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L872" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_big_number</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_big_number · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-big_number.webp" data-caption="lessons/ACC/ACC-M02-DP.yaml beat life">
@@ -410,6 +418,7 @@ zh_hk: 使用年限就是時鐘。貨車用五年，就由五個期間分擔淨�
 
           <article class="visual" id="visual-steps" data-cat="core">
             <h3><code>steps</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L1055" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_steps</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_steps · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-steps.webp" data-caption="lessons/ACC/ACC-03.yaml beat reveal">
@@ -454,6 +463,7 @@ zh_hk: 左超過一半，你停右。唔到一半，你停左。啱啱一半，�
 
           <article class="visual" id="visual-module_open" data-cat="chrome">
             <h3><code>module_open</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L335" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_module_open</code> in <code>factory/slides/renderers_special.py</code></p>
             <p class="meta">chrome · slides.renderers_special.render_module_open · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-module_open.webp" data-caption="lessons/ACC/ACC-M01-IN.yaml beat hook">
@@ -501,6 +511,7 @@ item4_zh_hk: 坐唔住嘅抽查</pre>
 
           <article class="visual" id="visual-module_close" data-cat="chrome">
             <h3><code>module_close</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L519" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_module_close</code> in <code>factory/slides/renderers_special.py</code></p>
             <p class="meta">chrome · slides.renderers_special.render_module_close · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-module_close.webp" data-caption="lessons/ACC/ACC-M01-OUT.yaml beat hook">
@@ -543,6 +554,7 @@ zh_hk: 再睇一遍。有蔭嗰一側定一句，推得動闊路。門口兩格�
 
           <article class="visual" id="visual-payoff_matrix" data-cat="core">
             <h3><code>payoff_matrix</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L1525" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_payoff_matrix</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_payoff_matrix · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-payoff_matrix.webp" data-caption="lessons/GAME/GAME-M01-OUT.yaml beat table">
@@ -605,6 +617,7 @@ zh_hk: 淨讀甲嘅數字。乙標貴，甲標貴得 3，標平得 5。乙標平
 
           <article class="visual" id="visual-table_grid" data-cat="core">
             <h3><code>table_grid</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L421" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_table_grid_fitted</code> in <code>factory/slides/renderers_special.py</code></p>
             <p class="meta">core · slides.renderers_special.render_table_grid_fitted · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-table_grid.webp" data-caption="lessons/ACC/ACC-01.yaml beat ledger">
@@ -672,6 +685,7 @@ s3_zh_hk: 一個虛構嘅隨機試驗，將同意參與嘅訂閱各分一百個�
 
           <article class="visual" id="visual-series" data-cat="core">
             <h3><code>series</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_core.py#L2830" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_series</code> in <code>factory/slides/renderers_core.py</code></p>
             <p class="meta">core · slides.renderers_core.render_series · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-series.webp" data-caption="lessons/STAT/STAT-M01-T01-INTRO.yaml beat data">
@@ -754,6 +768,7 @@ tag_zh_hk: 星期一杯數</pre>
 
           <article class="visual" id="visual-rank_line" data-cat="chart">
             <h3><code>rank_line</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L1254" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_rank_line</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">chart · slides.renderers_charts.render_rank_line · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-rank_line.webp" data-caption="lessons/STAT/STAT-M01-T01-INTRO.yaml beat picture">
@@ -811,6 +826,7 @@ s3_zh_hk: 而家搵D店：佢喺第4位。數吓有幾多間唔高過390：C店�
 
           <article class="visual" id="visual-freq_bars" data-cat="chart">
             <h3><code>freq_bars</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L1599" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_freq_bars</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">chart · slides.renderers_charts.render_freq_bars · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-freq_bars.webp" data-caption="lessons/STAT/STAT-M01-T04-MODE.yaml beat count">
@@ -862,6 +878,7 @@ s3_zh_hk: 280高過40，亦高過100。中杯係顧客揀得最多嘅規格。�
 
           <article class="visual" id="visual-balance_line" data-cat="chart">
             <h3><code>balance_line</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L1855" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_balance_line</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">chart · slides.renderers_charts.render_balance_line · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-balance_line.webp" data-caption="lessons/STAT/STAT-M01-T02-MEAN.yaml beat balance">
@@ -918,6 +935,7 @@ s3_zh_hk: 低過平均數嗰兩日，係65加35，即係100杯。高過平均數
 
           <article class="visual" id="visual-box_line" data-cat="chart">
             <h3><code>box_line</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L2160" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_box_line</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">chart · slides.renderers_charts.render_box_line · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-box_line.webp" data-caption="lessons/STAT/STAT-M01-T07-IQR.yaml beat box">
@@ -972,6 +990,7 @@ s3_zh_hk: 由Q1到Q3畫一個盒，入面大約係中間一半嘅店。佢嘅闊
 
           <article class="visual" id="visual-dev_bars" data-cat="chart">
             <h3><code>dev_bars</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L2497" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_dev_bars</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">chart · slides.renderers_charts.render_dev_bars · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-dev_bars.webp" data-caption="lessons/STAT/STAT-M01-T08-VARSTD.yaml beat distance">
@@ -1027,6 +1046,7 @@ s3_zh_hk: 最遠嗰兩日都離咗65杯，一日清閒，一日忙。呢啲「�
 
           <article class="visual" id="visual-ratio_bars" data-cat="chart">
             <h3><code>ratio_bars</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L2798" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_ratio_bars</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">chart · slides.renderers_charts.render_ratio_bars · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-ratio_bars.webp" data-caption="lessons/STAT/STAT-M01-T09-CV.yaml beat size">
@@ -1084,6 +1104,7 @@ s3_zh_hk: 將每一片睇成佔自己條棒幾多。300入面嘅30，係十分�
 
           <article class="visual" id="visual-quad_scatter" data-cat="chart">
             <h3><code>quad_scatter</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L3153" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_quad_scatter</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">chart · slides.renderers_charts.render_quad_scatter · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-quad_scatter.webp" data-caption="lessons/STAT/STAT-M01-T13-COV.yaml beat plot">
@@ -1183,6 +1204,7 @@ s3_zh_hk: 我哋呢五間店釘喺接近正一嘅位置。呢個係呢份數據�
 
           <article class="visual" id="visual-schematic_chart" data-cat="chart">
             <h3><code>schematic_chart</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L107" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_schematic_chart</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">chart · slides.renderers_charts.render_schematic_chart · Schema shape; unused in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-schematic_chart.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
@@ -1218,6 +1240,7 @@ s3_zh_hk: 標出被標嘅點。</pre>
 
           <article class="visual" id="visual-dag" data-cat="chart">
             <h3><code>dag</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L456" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_dag</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">chart · slides.renderers_charts.render_dag · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-dag.webp" data-caption="lessons/STAT/STAT-M01-T14-CORR.yaml beat trap">
@@ -1281,6 +1304,7 @@ s3_zh_hk: 所以儀表板上嘅關聯刻度講嘅係「去查呢對變量」，�
 
           <article class="visual" id="visual-pair" data-cat="pair">
             <h3><code>pair</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L560" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_pair</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">pair · slides.renderers_charts.render_pair · Schema shape; unused in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-pair.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
@@ -1320,6 +1344,7 @@ s3_zh_hk: 標出改過嗰一格。</pre>
 
           <article class="visual" id="visual-pair_chart" data-cat="pair">
             <h3><code>pair_chart</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L646" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_pair_chart</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">pair · slides.renderers_charts.render_pair_chart · Schema shape; unused in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-pair_chart.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
@@ -1355,6 +1380,7 @@ s3_zh_hk: 讀註釋。</pre>
 
           <article class="visual" id="visual-pair_box" data-cat="pair">
             <h3><code>pair_box</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L772" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_pair_box</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">pair · slides.renderers_charts.render_pair_box · Schema shape; unused in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-pair_box.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
@@ -1401,6 +1427,7 @@ s3_zh_hk: 頁腳單獨成帶。</pre>
 
           <article class="visual" id="visual-pair_slope" data-cat="pair">
             <h3><code>pair_slope</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L710" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_pair_slope</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">pair · slides.renderers_charts.render_pair_slope · Schema shape; unused in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-pair_slope.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
@@ -1438,6 +1465,7 @@ s3_zh_hk: 斜率。</pre>
 
           <article class="visual" id="visual-redraw" data-cat="pair">
             <h3><code>redraw</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L1410" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_redraw</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">pair · slides.renderers_charts.render_redraw · Schema shape; unused in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-redraw.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
@@ -1477,6 +1505,7 @@ s3_zh_hk: 放返嗰一行變金。</pre>
 
           <article class="visual" id="visual-turns" data-cat="pair">
             <h3><code>turns</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L944" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_turns</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">pair · slides.renderers_charts.render_turns · Schema shape; unused in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-turns.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
@@ -1510,6 +1539,7 @@ s3_zh_hk: 註釋。</pre>
 
           <article class="visual" id="visual-shrink" data-cat="pair">
             <h3><code>shrink</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L905" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_shrink</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">pair · slides.renderers_charts.render_shrink · Schema shape; unused in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-shrink.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
@@ -1544,6 +1574,7 @@ s3_zh_hk: 註釋。</pre>
 
           <article class="visual" id="visual-mix" data-cat="pair">
             <h3><code>mix</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L871" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_mix</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">pair · slides.renderers_charts.render_mix · Schema shape; unused in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-mix.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
@@ -1578,6 +1609,7 @@ s3_zh_hk: 註釋。</pre>
 
           <article class="visual" id="visual-coin" data-cat="pair">
             <h3><code>coin</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_charts.py#L837" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_coin</code> in <code>factory/slides/renderers_charts.py</code></p>
             <p class="meta">pair · slides.renderers_charts.render_coin · Schema shape; unused in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-coin.webp" data-caption="a minimal valid synthetic beat (unused in current lesson YAML)">
@@ -1611,6 +1643,7 @@ s3_zh_hk: 註釋。</pre>
 
           <article class="visual" id="visual-still_image" data-cat="opt-in">
             <h3><code>still_image</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1343" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_still_image</code> in <code>factory/slides/renderers_special.py</code></p>
             <p class="meta">opt-in · slides.renderers_special.render_still_image · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-still_image.webp" data-caption="lessons/ACC/ACC-01.yaml beat hook">
@@ -1651,6 +1684,7 @@ zh_hk: 你喺香港開住一間麵包店。你將「打烊」個牌翻轉嗰陣�
 
           <article class="visual" id="visual-whatis_title" data-cat="whatis">
             <h3><code>whatis_title</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1169" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_whatis</code> in <code>factory/slides/renderers_special.py</code></p>
             <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-whatis_title.webp" data-caption="lessons/LAE-W/LAE-W-T01-LAE.yaml beat hook">
@@ -1682,6 +1716,7 @@ zh_hk: 電子圍欄聽落好似地圖上嘅一條線，又好似適飛空域辨�
 
           <article class="visual" id="visual-whatis_definition" data-cat="whatis">
             <h3><code>whatis_definition</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1171" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_whatis</code> in <code>factory/slides/renderers_special.py</code></p>
             <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-whatis_definition.webp" data-caption="lessons/LAE-W/LAE-W-T01-LAE.yaml beat define">
@@ -1715,6 +1750,7 @@ zh_hk: 電子圍欄係一種電子或程序上嘅界限，用嚟把小型無人�
 
           <article class="visual" id="visual-whatis_example" data-cat="whatis">
             <h3><code>whatis_example</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1176" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_whatis</code> in <code>factory/slides/renderers_special.py</code></p>
             <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-whatis_example.webp" data-caption="lessons/LAE-W/LAE-W-T01-LAE.yaml beat example">
@@ -1754,6 +1790,7 @@ zh_hk: 我哋唔好淨係望住海報上面嗰架飛行器，而係想像一次�
 
           <article class="visual" id="visual-whatis_contrast" data-cat="whatis">
             <h3><code>whatis_contrast</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1178" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_whatis</code> in <code>factory/slides/renderers_special.py</code></p>
             <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-whatis_contrast.webp" data-caption="lessons/LAE-W/LAE-W-T02-BAND.yaml beat contrast">
@@ -1800,6 +1837,7 @@ s3_zh_hk: 電子圍欄唔係適飛空域辨識，唔係 containment 嘅全部，
 
           <article class="visual" id="visual-whatis_takeaway" data-cat="whatis">
             <h3><code>whatis_takeaway</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1180" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_whatis</code> in <code>factory/slides/renderers_special.py</code></p>
             <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/visual-whatis_takeaway.webp" data-caption="lessons/LAE-W/LAE-W-T01-LAE.yaml beat rule">
@@ -1833,9 +1871,9 @@ zh_hk: 請把電子圍欄記作一條界限，而唔係對限制嘅察覺，亦�
 
           <article class="visual" id="visual-animated" data-cat="opt-in">
             <h3><code>animated</code></h3>
-            <p class="meta">opt-in · anim.runner (not a slide RENDERERS entry) · Used in 158 lessons</p>
+            <p class="meta">opt-in · anim.runner (not a slide RENDERERS entry) · Used in 163 lessons</p>
             <p><strong>Fields.</strong> scene plus scene parameters. Speech is one line per motion.</p>
-            <p><strong>Validation.</strong> Manim optional. Asking for an animated scene without Manim stops with an error that names the file. 158 lessons on main contain at least one animated beat.</p>
+            <p><strong>Validation.</strong> Manim optional. Asking for an animated scene without Manim stops with an error that names the file. 163 lessons on main contain at least one animated beat.</p>
             <p><strong>Stages.</strong> One motion per sN line. See the Manim chapter.</p>
             <p><strong>16:9 vs 9:16.</strong> anim.frame_size follows lesson format. Offline layout QA probes 16:9 and 9:16.</p>
             <details class="snippet">

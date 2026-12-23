@@ -286,7 +286,7 @@ def equal_groups_plan(beat: dict) -> dict[str, Any]:
     mode = str(beat.get("mode") or "").strip()
     if mode == "groups":
         groups, each = int(beat["groups"]), int(beat["each"])
-        plan = {
+        grouped = {
             "mode": mode,
             "groups": groups,
             "each": each,
@@ -296,10 +296,10 @@ def equal_groups_plan(beat: dict) -> dict[str, Any]:
         }
         # Omitting kinds keeps the earlier plan, including every existing groups beat.
         if str(beat.get("kinds") or "").strip() == "two":
-            plan["kinds"] = "two"
-            plan["round"] = int(beat["round"])
-            plan["square"] = int(beat["square"])
-        return plan
+            grouped["kinds"] = "two"
+            grouped["round"] = int(beat["round"])
+            grouped["square"] = int(beat["square"])
+        return grouped
     if mode == "unequal":
         counts = _equal_counts(beat) or []
         return {

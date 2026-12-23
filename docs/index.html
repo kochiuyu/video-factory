@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Video Factory engine manual</title>
-  <meta name="description" content="Reference manual for the video-factory engine: pipeline, CLI, visuals, themes, audio, Manim, cache, and CI.">
+  <meta name="description" content="Overview, architecture, corpus, pipeline, and module map for the video-factory engine.">
   <link rel="stylesheet" href="manual.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230B1F3A'/><rect y='26' width='32' height='6' fill='%23C4A35A'/></svg>">
+  <link rel="icon" href="favicon.ico">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to content</a>
@@ -17,74 +17,65 @@
       <span>Engine manual · kochiuyu / video-factory</span>
     </div>
     <div class="search-wrap">
-      <label class="skip" for="manual-search">Search the manual</label>
-      <input id="manual-search" type="search" placeholder="Search visuals, flags, themes, CI…" autocomplete="off">
+      <label class="skip" for="manual-search">Search this chapter</label>
+      <input id="manual-search" type="search" placeholder="Search this chapter…" autocomplete="off">
     </div>
     <nav class="top-links">
       <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
       <a href="SOP-faculty.html">Faculty SOP</a>
     </nav>
   </header>
+  <nav class="chapters" aria-label="Manual chapters">
+      <a href="index.html">1. Overview</a>
+      <a href="schema.html">2. Schema</a>
+      <a href="visuals.html">3. Visuals</a>
+      <a href="audio-captions.html">4. Audio</a>
+      <a href="manim.html">5. Manim</a>
+      <a href="cli-ops.html">6. CLI & ops</a>
+      <a href="qa-ci.html">7. QA & CI</a>
+  </nav>
 
   <div class="shell">
-    <nav class="sidebar" id="sidebar" aria-label="Manual sections">
-      <h2>Contents</h2>
-      <a href="#overview">1. Overview &amp; architecture</a>
-      <a href="#cli">2. CLI &amp; entrypoints</a>
-      <a href="#visuals">3. Slide layouts &amp; visuals</a>
-      <a href="#themes">4. Themes, type &amp; chrome</a>
-      <a href="#audio">5. Audio, TTS &amp; captions</a>
-      <a href="#manim">6. Animated scenes</a>
-      <a href="#cache">7. Caching, stamps &amp; resume</a>
-      <a href="#qa">8. QA gates, CI &amp; limits</a>
-      <a href="#authoring">9. Authoring, export &amp; docs</a>
+    <nav class="sidebar" id="sidebar" aria-label="On this page">
+      <h2>On this page</h2>
+      <a href="#overview">Overview</a>
+      <a href="#mental-model">Mental model</a>
+      <a href="#corpus">Live corpus</a>
+      <a href="#pipeline">Build pipeline</a>
+      <a href="#modules">Module map</a>
+      <a href="#chapters">Deep-dive chapters</a>
     </nav>
 
     <main>
-      <div class="hero" id="top">
+
+      <div class="hero" id="overview">
         <p class="kicker">Prof. Chiu Yu KO · shared engine on main</p>
         <h1>Video Factory engine manual</h1>
-        <p class="lede">A static reference of what the shared factory currently does. Counts, flags, visual names, floors, and file paths below were read from the live <code>main</code> tree. After this manual is published from <code>main</code> <code>/docs</code>, the intended Pages URL is <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>. GitHub Pages is not enabled yet.</p>
+        <p class="lede">A multi-page static reference of what the shared factory currently does. Counts, flags, visual names, floors, and file paths were read from the live <code>main</code> tree. The published Pages URL is <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>. The same files open locally from <code>docs/</code> with relative links.</p>
       </div>
 
-      <section id="overview">
-        <h2>1. Overview &amp; architecture</h2>
-        <p>One lesson is one YAML file. The factory paints slides or a Manim scene, synthesizes or reuses narration, times each language, burns captions, and muxes finished language cells. The picture can stay shared; voice, captions, and optional on-slide labels change by cell.</p>
+      <section id="mental-model">
+        <h2>Mental model: engine, authoring, publishing</h2>
+        <p>Video Factory is a local lesson engine. One teaching short is one YAML file under <code>lessons/&lt;AREA&gt;/</code>. The engine paints slides or a Manim scene, synthesizes or reuses narration, times each language, burns captions, and muxes finished language cells. The picture can stay shared; voice, captions, and optional on-slide labels change by cell.</p>
+        <div class="compare">
+          <article>
+            <h3>Engine</h3>
+            <p>Production code lives in <code>factory/</code>. Themes live in <code>themes/</code>. Fonts live in <code>fonts/</code>. The engine validates YAML, paints, speaks, captions, muxes, and writes sidecars. It does not upload to YouTube.</p>
+          </article>
+          <article>
+            <h3>Lesson authoring</h3>
+            <p>YAML is the source of truth. Faculty or RA edits can go through Excel (<code>factory/xlsx_lesson.py</code>) and back into YAML. Drafting prompts live in <code>docs/AUTHORING_PROMPT.md</code> and the LAE variants. The local console is <code>python factory/app.py</code> on <code>http://127.0.0.1:8765</code>.</p>
+          </article>
+          <article>
+            <h3>Publishing</h3>
+            <p>A build writes MP4 cells, covers, preview PDFs, contact sheets, quiz files, optional experiment packs, course zips, and one <code>.youtube.txt</code> paste file beside each requested cell. Nothing is posted automatically. Default output is <code>&lt;Downloads&gt;/video-factory-out</code>, overridden by <code>--out</code> or <code>$VF_OUT</code>. If Downloads cannot be used, output falls back to <code>&lt;repo&gt;/out</code>.</p>
+          </article>
+        </div>
+        <p>A leftover flat <code>lessons/&lt;ID&gt;.yaml</code> still builds. Drafts live in <code>lessons/_inbox/</code>; retired files in <code>lessons/_attic/</code>. Those two folders are skipped by the sidebar and by “build every lesson.” Module files live in <code>modules/</code>. STAT minicourse lists live in <code>minicourses/</code>. Building a minicourse index paints each short and does not concatenate them.</p>
+      </section>
 
-        <h3>End-to-end pipeline</h3>
-        <svg class="pipeline" viewBox="0 0 980 168" role="img" aria-label="Lesson YAML to muxed cells and sidecars">
-          <defs>
-            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-              <path d="M0,0 L8,4 L0,8 Z" fill="#0B1F3A"></path>
-            </marker>
-          </defs>
-          <g font-family="Segoe UI, sans-serif" font-size="12" fill="#0B1F3A">
-            <rect x="8" y="18" width="118" height="46" rx="8" fill="#F7F4EE" stroke="#0B1F3A"></rect>
-            <text x="67" y="46" text-anchor="middle">Lesson YAML</text>
-            <rect x="150" y="18" width="118" height="46" rx="8" fill="#ECE4D2" stroke="#0B1F3A"></rect>
-            <text x="209" y="46" text-anchor="middle">validate.py</text>
-            <rect x="292" y="18" width="150" height="46" rx="8" fill="#F7F4EE" stroke="#0B1F3A"></rect>
-            <text x="367" y="38" text-anchor="middle">slides / Manim</text>
-            <text x="367" y="54" text-anchor="middle">/ still image</text>
-            <rect x="466" y="18" width="150" height="46" rx="8" fill="#ECE4D2" stroke="#0B1F3A"></rect>
-            <text x="541" y="38" text-anchor="middle">TTS + PCM</text>
-            <text x="541" y="54" text-anchor="middle">loudness master</text>
-            <rect x="640" y="18" width="140" height="46" rx="8" fill="#F7F4EE" stroke="#0B1F3A"></rect>
-            <text x="710" y="46" text-anchor="middle">captions / SRT</text>
-            <rect x="804" y="18" width="164" height="46" rx="8" fill="#0B1F3A"></rect>
-            <text x="886" y="46" text-anchor="middle" fill="#F7F4EE">FFmpeg mux cells</text>
-            <rect x="150" y="104" width="818" height="46" rx="8" fill="#F7F4EE" stroke="#C4A35A"></rect>
-            <text x="559" y="132" text-anchor="middle">covers · preview PDFs · contact sheets · quiz / packs · YouTube .txt sidecars</text>
-            <path d="M126 41 H148" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
-            <path d="M268 41 H290" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
-            <path d="M442 41 H464" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
-            <path d="M616 41 H638" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
-            <path d="M780 41 H802" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
-            <path d="M886 64 V104" stroke="#C4A35A" marker-end="url(#arrow)"></path>
-          </g>
-        </svg>
-
-        <h3>Live corpus snapshot on main</h3>
+      <section id="corpus">
+        <h2>Live corpus on main</h2>
         <div class="stats">
           <div class="stat"><b>642</b><span>lesson YAML files under lessons/</span></div>
           <div class="stat"><b>39</b><span>visual names in validate.ALLOWED_VISUALS</span></div>
@@ -93,7 +84,7 @@
           <div class="stat"><b>6</b><span>CI checks across three workflows</span></div>
           <div class="stat"><b>4</b><span>shipped theme YAML files</span></div>
         </div>
-        <p>Current <code>LAYOUT_VERSION</code> in <code>factory/slides/stamps.py</code>: <code>2026-12-23-wave7-full-portrait-fit-v1</code>.</p>
+        <p>Current <code>LAYOUT_VERSION</code> in <code>factory/slides/stamps.py</code>: <code>2026-12-23-wave7-full-portrait-fit-v1</code>. CI corpus tests pin <code>CORPUS_LESSON_COUNT = 642</code>. Two test method names still say <code>636</code>; the live assertion uses 642.</p>
         <table>
           <thead><tr><th>Series folder</th><th>Lesson YAML count</th></tr></thead>
           <tbody>
@@ -114,317 +105,105 @@
             <tr><td><strong>Total</strong></td><td><strong>642</strong></td></tr>
           </tbody>
         </table>
-        <p>CI corpus tests pin <code>CORPUS_LESSON_COUNT = 642</code>. Two test method names still say <code>636</code>; the live assertion uses 642. No lesson YAML on <code>main</code> currently sets <code>format: 9:16</code> or <code>portrait</code>. Portrait coverage is the synthetic 9:16 paint of that same 642-lesson corpus. 158 lessons currently contain at least one <code>visual: animated</code> beat. 21 module YAML files live in <code>modules/</code>; 10 STAT minicourse lists live in <code>minicourses/</code>.</p>
-        <div class="note">Default build output is <code>&lt;Downloads&gt;/video-factory-out</code>, overridden by <code>--out</code> or <code>$VF_OUT</code>. If Downloads cannot be used, output falls back to <code>&lt;repo&gt;/out</code>. Lesson YAML stays in the repo.</div>
-      </section>
-
-      <section id="cli">
-        <h2>2. CLI &amp; entrypoints reference</h2>
-        <p>These commands match the argparse or <code>sys.argv</code> contracts in the named files. Packaging helpers <code>bundle.py</code>, <code>pack.py</code>, <code>quiz.py</code>, and <code>catalog.py</code> are libraries used by <code>build.py</code> and the console; they have no standalone CLI parser. <code>preview.py</code> is the caption-preview library behind <code>build.py --caption-preview</code>.</p>
-
-        <h3>Common commands</h3>
-        <pre>python factory/validate.py lessons/STAT/STAT-M01-T02-MEAN.yaml</pre>
-        <pre>python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en,zh,hk --match-titles</pre>
-        <pre>python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --preflight --fit-check</pre>
-        <pre>python factory/contact_sheet.py lessons/STAT/STAT-M01-T02-MEAN.yaml --out out --cells en,zh --render --captions</pre>
-        <pre>python factory/app.py</pre>
-        <pre>python factory/diagnose.py</pre>
-        <pre>python -m factory.anim.layout_qa --all</pre>
-
-        <h3><code>factory/build.py</code></h3>
-        <p>Positional lesson YAML, or omit it with <code>--all</code>. Default theme is <code>cuhk-navy</code>.</p>
-        <table>
-          <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>
-          <tbody>
-            <tr><td><code>--out</code></td><td>Lesson output root. Default: <code>$VF_OUT</code>, else Downloads, else <code>&lt;repo&gt;/out</code>.</td></tr>
-            <tr><td><code>--migrate-output</code></td><td>Move verified legacy output folders into <code>lessons/</code> or <code>modules/</code> and exit.</td></tr>
-            <tr><td><code>--labels en|zh</code></td><td>Label language. Default <code>en</code>.</td></tr>
-            <tr><td><code>--no-tts</code> / <code>--force-tts</code></td><td>Require existing MP3s, or regenerate all beat audio.</td></tr>
-            <tr><td><code>--force</code></td><td>Regenerate caption-preview frames, contact sheets, and preview PDFs even when stamps match.</td></tr>
-            <tr><td><code>--preflight</code></td><td>Check inputs without rendering or contacting a speech provider.</td></tr>
-            <tr><td><code>--fit-check</code></td><td>Requires <code>--preflight</code>. Paint slides in memory and report fit warnings.</td></tr>
-            <tr><td><code>--slides-only</code></td><td>Paint PNGs and stop.</td></tr>
-            <tr><td><code>--caption-preview</code></td><td>Paint slides and stamp caption bars; no TTS or mux.</td></tr>
-            <tr><td><code>--strict-captions</code></td><td>Fail when caption QA reports severe errors.</td></tr>
-            <tr><td><code>--contact-sheet</code></td><td>After slides, write labelled contact-sheet PNGs and a JSON manifest.</td></tr>
-            <tr><td><code>--cells</code></td><td>Primary language (<code>en</code>, <code>zh</code>, <code>hk</code>) or bilingual slides such as <code>en+zh</code>, <code>zh+en</code>.</td></tr>
-            <tr><td><code>--match-titles</code></td><td>Paint slide titles in the cell language.</td></tr>
-            <tr><td><code>--all</code> / <code>--include-modules</code> / <code>--all-modules</code></td><td>Build every lesson YAML; optionally include modules and minicourses.</td></tr>
-            <tr><td><code>--resume REPORT</code> / <code>--only-failed</code></td><td>Resume a prior build report. <code>--only-failed</code> rebuilds only failed or incomplete lessons from that report.</td></tr>
-            <tr><td><code>--strict-sidecars</code></td><td>Fail a lesson when an expected sidecar is missing or empty.</td></tr>
-            <tr><td><code>--theme</code></td><td>Palette in <code>themes/&lt;name&gt;.yaml</code>.</td></tr>
-            <tr><td><code>--no-progress-bar</code></td><td>Do not draw the gold beat bar on the silent master.</td></tr>
-            <tr><td><code>--no-stage-cards</code></td><td>Hold the finished slide for the whole beat.</td></tr>
-            <tr><td><code>--experiment-pack</code> / <code>--pack-speeds</code> / <code>--pack-nocap</code></td><td>Write speed variants, optional no-caption twins, and <code>treatments.csv</code>.</td></tr>
-            <tr><td><code>--bundle</code></td><td>Write <code>CUHK-VF-&lt;ECON|ACC|GBA|LAE|GAME&gt;.zip</code> under <code>&lt;out&gt;/_packs</code> from existing outputs, then exit.</td></tr>
-            <tr><td><code>--strict-hold</code></td><td>Fail when one still holds longer than <code>VF_HOLD_FAIL</code> (30 s).</td></tr>
-            <tr><td><code>--pad-cap</code></td><td>Cap silence added after each beat per language. Same as <code>VF_PAD_CAP</code>.</td></tr>
-          </tbody>
-        </table>
-
-        <h3>Other verified entrypoints</h3>
-        <table>
-          <thead><tr><th>Script</th><th>CLI contract</th></tr></thead>
-          <tbody>
-            <tr><td><code>factory/validate.py</code></td><td>One or more YAML files or directories. Flags: <code>-q/--quiet</code>, <code>--fit-check</code>, <code>--strict-fit</code>, <code>--jobs N</code>. Directory walks skip <code>youtube_titles.yaml</code>.</td></tr>
-            <tr><td><code>factory/contact_sheet.py</code></td><td>Lesson YAML, series folder, or output folder. Flags: <code>--out/--out-dir</code>, <code>--cells</code>, <code>--match-titles</code>, <code>--labels</code>, <code>--theme</code>, <code>--render</code>, <code>--measure-fit/--fit-check</code>, <code>--no-stage-cards</code>, <code>--cols</code>, <code>--captions/--with-captions</code>, <code>--format</code>, <code>--summary-json</code>, <code>--no-badges</code>, <code>--force</code>. Default grid: 4 columns for 16:9, 6 for 9:16.</td></tr>
-            <tr><td><code>factory/preview.py</code></td><td>Library. Invoked by <code>build.py --caption-preview</code>. Writes stamped caption frames under the lesson preview folder.</td></tr>
-            <tr><td><code>factory/focus_preview.py</code></td><td>No flags. Writes experimental Mean focus contact sheets from <code>STAT-M01-T02-MEAN</code> into <code>factory/fixtures/experimental/mean-focus/sheets</code>.</td></tr>
-            <tr><td><code>factory/xlsx_lesson.py</code></td><td><code>export LESSON.yaml [out.xlsx]</code> and <code>import LESSON.yaml sheet.xlsx</code>.</td></tr>
-            <tr><td><code>factory/app.py</code></td><td>Local console on <code>http://127.0.0.1:8765</code>. Optional <code>--out</code>.</td></tr>
-            <tr><td><code>factory/diagnose.py</code></td><td>Font, FFmpeg, and environment diagnostics. Flags: <code>--json</code>, <code>--import-manim</code>.</td></tr>
-            <tr><td><code>factory/modules.py</code></td><td>Library that joins shorts into a module or minicourse. Invoked from <code>build.py</code> when the YAML is a module.</td></tr>
-            <tr><td><code>factory/anim/layout_qa.py</code></td><td><code>python -m factory.anim.layout_qa [paths ...] [--all] [--lessons-root] [-q]</code>. Offline 16:9 and 9:16 caption-safe probe. Does not import Manim.</td></tr>
-            <tr><td><code>factory/series_links.py</code></td><td>Standalone CLI: TSV of upload ids → <code>series_links.json</code>. Required <code>--module</code> and <code>-o/--out</code>. Optional <code>--lessons-dir</code> and repeated <code>--playlist cell=PLAYLIST_ID</code>.</td></tr>
-            <tr><td><code>factory/bundle.py</code></td><td>Library. Course zips and RA zips. Triggered by <code>build.py --bundle</code> or the console.</td></tr>
-            <tr><td><code>factory/pack.py</code></td><td>Library. Default speeds <code>1.0, 1.25, 1.5, 2.0</code>. Triggered by <code>--experiment-pack</code>.</td></tr>
-            <tr><td><code>factory/quiz.py</code></td><td>Library. Exports a 100-point quiz from <code>lesson.quiz</code> and takeaway <code>q1</code>/<code>q2</code>.</td></tr>
-            <tr><td><code>factory/catalog.py</code></td><td>Library. Lesson path lookup, output roots, and legacy output migration helpers.</td></tr>
-            <tr><td><code>factory/cover.py</code></td><td>Standalone cover painter: lesson path, <code>--slide</code> (default <code>en</code>), <code>--speech</code> (default <code>en</code>), optional <code>--out</code> PNG path.</td></tr>
-            <tr><td><code>factory/manifest.py</code></td><td><code>python -m factory.manifest build|diff</code>. Content-addressed lesson manifests.</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="visuals">
-        <h2>3. Slide layouts &amp; visual catalog</h2>
-        <p><code>validate.py</code> accepts 39 visual names. Stage counts come from <code>factory/slides/staging.py</code> and the SCHEMA stage table. <code>stage: false</code> holds one finished still. A staged beat shorter than 5.0 s is not sliced; the minimum slice is 1.2 s. Filter by category or use the search box.</p>
-        <div class="filters" id="visual-filters"></div>
-        <p class="empty hidden" id="visual-empty">No visual matches that filter.</p>
-        <div class="catalog" id="visual-catalog"></div>
-
-        <h3>Opt-in layout and reveal options</h3>
         <ul>
-          <li><code>steps</code> with <code>layout: rows</code> draws 1–3 steps as full-width rows, current row gold, instead of three columns.</li>
-          <li><code>steps</code> with <code>layout: calculation</code> and exactly four steps reserves four rows and paints the third row, the result, as the strong panel.</li>
-          <li><code>series</code> with <code>reveal: cells</code> paints row-1 cells one at a time during <code>s1</code>; the stage count stays 3.</li>
-          <li><code>series</code> with <code>reveal: row_cells</code> shows one row-1 cell per spoken stage and has no footer stage.</li>
-          <li><code>series</code> with <code>reveal: first_row</code> shows row 1 at stage 1, the footer at stage 2, and row 2 at stage 3.</li>
-          <li><code>table_grid</code> may set <code>reveal: cols</code>.</li>
-        </ul>
-
-        <h3>16:9 and 9:16</h3>
-        <p>Omitted <code>format</code>, <code>16:9</code>, and <code>landscape</code> paint 1920×1080. <code>9:16</code> and <code>portrait</code> paint 1080×1920. Landscape <code>content_bottom</code> is 1080 − 156. Portrait <code>content_bottom</code> is 1920 − 280, leaving the footer and the tallest caption chip clear. Portrait type floors sit above some landscape minima so a shrink that is still readable on a monitor can still warn on a phone. Contact sheets default to 4 columns on 16:9 and 6 on 9:16. Steps with 1–3 items paint as rows on a portrait frame.</p>
-      </section>
-
-      <section id="themes">
-        <h2>4. Themes, typography &amp; chrome styles</h2>
-        <p>Default theme id is <code>cuhk-navy</code>. Colour lives in <code>themes/*.yaml</code>; layout stays in the slide renderer. Swatches below use the hex values in those files.</p>
-        <div class="themes">
-          <article class="theme">
-            <header>cuhk-navy · CUHK navy / gold</header>
-            <div class="swatches">
-              <div class="swatch" style="background:#F7F4EE;color:#141C28">bg #F7F4EE</div>
-              <div class="swatch" style="background:#141C28;color:#F7F4EE">ink #141C28</div>
-              <div class="swatch" style="background:#5A6473;color:#FFFFFF">muted #5A6473</div>
-              <div class="swatch" style="background:#FFFFFF;color:#141C28">white #FFFFFF</div>
-              <div class="swatch" style="background:#0B1F3A;color:#FFFFFF">navy #0B1F3A</div>
-              <div class="swatch" style="background:#C4A35A;color:#0B1F3A">gold #C4A35A</div>
-              <div class="swatch" style="background:#1F6F5B;color:#FFFFFF">emerald #1F6F5B</div>
-              <div class="swatch" style="background:#ECE4D2;color:#141C28">wash #ECE4D2</div>
-              <div class="swatch" style="background:#E8E0CE;color:#141C28">wash2 #E8E0CE</div>
-            </div>
-            <footer>blobs: true · corner: true · default palette</footer>
-          </article>
-          <article class="theme">
-            <header>cuhk-navy-type2 · same colours, typography 2</header>
-            <div class="swatches">
-              <div class="swatch" style="background:#F7F4EE;color:#141C28">bg #F7F4EE</div>
-              <div class="swatch" style="background:#141C28;color:#F7F4EE">ink #141C28</div>
-              <div class="swatch" style="background:#5A6473;color:#FFFFFF">muted #5A6473</div>
-              <div class="swatch" style="background:#FFFFFF;color:#141C28">white #FFFFFF</div>
-              <div class="swatch" style="background:#0B1F3A;color:#FFFFFF">navy #0B1F3A</div>
-              <div class="swatch" style="background:#C4A35A;color:#0B1F3A">gold #C4A35A</div>
-              <div class="swatch" style="background:#1F6F5B;color:#FFFFFF">emerald #1F6F5B</div>
-              <div class="swatch" style="background:#ECE4D2;color:#141C28">wash #ECE4D2</div>
-              <div class="swatch" style="background:#E8E0CE;color:#141C28">wash2 #E8E0CE</div>
-            </div>
-            <footer>blobs: true · corner: true · typography: 2</footer>
-          </article>
-          <article class="theme">
-            <header>slate-minimal · Slate minimal</header>
-            <div class="swatches">
-              <div class="swatch" style="background:#F4F5F7;color:#1B1F24">bg #F4F5F7</div>
-              <div class="swatch" style="background:#1B1F24;color:#F4F5F7">ink #1B1F24</div>
-              <div class="swatch" style="background:#6B7280;color:#FFFFFF">muted #6B7280</div>
-              <div class="swatch" style="background:#FFFFFF;color:#1B1F24">white #FFFFFF</div>
-              <div class="swatch" style="background:#1F2933;color:#FFFFFF">navy #1F2933</div>
-              <div class="swatch" style="background:#4B5563;color:#FFFFFF">gold #4B5563</div>
-              <div class="swatch" style="background:#374151;color:#FFFFFF">emerald #374151</div>
-              <div class="swatch" style="background:#E5E7EB;color:#1B1F24">wash #E5E7EB</div>
-              <div class="swatch" style="background:#D1D5DB;color:#1B1F24">wash2 #D1D5DB</div>
-            </div>
-            <footer>blobs: false · corner: false</footer>
-          </article>
-          <article class="theme">
-            <header>high-contrast · High contrast lecture</header>
-            <div class="swatches">
-              <div class="swatch" style="background:#FFFFFF;color:#111111">bg #FFFFFF</div>
-              <div class="swatch" style="background:#111111;color:#FFFFFF">ink #111111</div>
-              <div class="swatch" style="background:#444444;color:#FFFFFF">muted #444444</div>
-              <div class="swatch" style="background:#FFFFFF;color:#111111">white #FFFFFF</div>
-              <div class="swatch" style="background:#000000;color:#FFFFFF">navy #000000</div>
-              <div class="swatch" style="background:#C9A227;color:#111111">gold #C9A227</div>
-              <div class="swatch" style="background:#0B6E4F;color:#FFFFFF">emerald #0B6E4F</div>
-              <div class="swatch" style="background:#F0F0F0;color:#111111">wash #F0F0F0</div>
-              <div class="swatch" style="background:#E6E6E6;color:#111111">wash2 #E6E6E6</div>
-            </div>
-            <footer>blobs: false · corner: true</footer>
-          </article>
-        </div>
-
-        <h3>Typography and fonts</h3>
-        <p><code>typography: 2</code> or <code>VF_TYPOGRAPHY=2</code> keeps titles bold and paints body text regular, capped at about 0.65× the title. Default level is 1, so older lessons re-render unchanged. Optional <code>title_font</code> and <code>body_font</code> replace the bold and regular faces when the file paints a CJK + Latin sample. Font overrides also come from <code>VF_FONT_LATIN</code>, <code>VF_FONT_LATIN_BOLD</code>, <code>VF_FONT_CJK</code>, <code>VF_FONT_CJK_BOLD</code>, <code>VF_FONT_CJK_EXTRA</code>, and <code>VF_FONTSDIR</code>. Those overrides join the slide stamp.</p>
-
-        <h3>Chrome: default vs <code>slide_style: focus</code></h3>
-        <p><code>validate.py</code> accepts only omitted style or <code>focus</code>. Default chrome keeps the theme background, blobs and corner when the theme enables them, navy side bars, the kicker chip, and the lesson-title footer with beat dots. Focus uses compact headings, omits the decorative corner and bottom footer, and stops the teaching area 16 px above the largest caption chip. No lesson YAML on <code>main</code> currently sets <code>slide_style: focus</code>.</p>
-
-        <h3>Readable type floors</h3>
-        <p>Exact tables from <code>factory/slides/spec.py</code>. A warning is recorded when a painted face still lands under the floor, or when text overflows.</p>
-        <table>
-          <thead><tr><th>Role</th><th>LANDSCAPE_FLOORS (1920×1080)</th><th>PORTRAIT_FLOORS (1080×1920)</th></tr></thead>
-          <tbody>
-            <tr><td>title</td><td>64</td><td>52</td></tr>
-            <tr><td>title_sub</td><td>32</td><td>28</td></tr>
-            <tr><td>hook</td><td>88</td><td>64</td></tr>
-            <tr><td>hook_bilingual</td><td>64</td><td>48</td></tr>
-            <tr><td>hook_sub</td><td>32</td><td>28</td></tr>
-            <tr><td>claim</td><td>32</td><td>36</td></tr>
-            <tr><td>body</td><td>32</td><td>32</td></tr>
-            <tr><td>formula</td><td>48</td><td>40</td></tr>
-            <tr><td>number</td><td>96</td><td>72</td></tr>
-            <tr><td>unit</td><td>28</td><td>28</td></tr>
-            <tr><td>caption</td><td>28</td><td>28</td></tr>
-            <tr><td>still_title</td><td>32</td><td>36</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section id="audio">
-        <h2>5. Audio, TTS, timing &amp; captions</h2>
-        <h3>Clock</h3>
-        <p>Default clock is own-language timing. Each beat runs that language's speech plus a 0.4 s breath (<code>OWN_BREATH_S = 0.4</code>). <code>clock: own</code> is an explicit alias. <code>clock: shared</code> pads each beat to the longest language. <code>validate.py</code> accepts only <code>own</code> or <code>shared</code>. No lesson YAML on <code>main</code> currently sets <code>clock: shared</code>. <code>--pad-cap</code> / <code>VF_PAD_CAP</code> can cap shared-clock pad.</p>
-
-        <h3>TTS providers and timepoints</h3>
-        <p>Default backend is Microsoft Edge neural voices via edge-tts. <code>VF_TTS=google</code> selects Google Cloud TTS. Edge writes <code>&lt;beat&gt;.mp3.words.json</code> with word start/end seconds. Google writes the same sidecar when SSML mark timepoints are present. Caption timing prefers that file and falls back to speech-weight. Default Edge voices in <code>factory/tts.py</code>: <code>VF_VOICE_EN=en-US-GuyNeural</code>, <code>VF_VOICE_ZH</code> / <code>VF_VOICE_ZH_CN=zh-CN-YunxiNeural</code>, <code>VF_VOICE_ZH_HK=zh-HK-WanLungNeural</code>. Default Google voices: <code>en-US-Neural2-D</code>, <code>cmn-CN-Neural2-C</code>, <code>yue-HK-Neural2-D</code>.</p>
-
-        <h3>Single-PCM narration path</h3>
-        <p>Pad and concat stay lossless PCM so mux is the only AAC encode. Format: 48 kHz, stereo, <code>pcm_s16le</code> WAV. Each beat MP3 is decoded once, padded, then language beats are joined by stream copy. One integrated-loudness measurement is taken across a language's padded beats so every beat gets the same gain.</p>
-        <table>
-          <thead><tr><th>Setting</th><th>Default</th><th>Override</th></tr></thead>
-          <tbody>
-            <tr><td>Integrated loudness target</td><td>−16.0 LUFS</td><td><code>VF_LOUDNESS_LUFS</code></td></tr>
-            <tr><td>True-peak ceiling</td><td>−1.5 dBTP</td><td><code>VF_TRUE_PEAK_DBTP</code></td></tr>
-            <tr><td>Loudness master</td><td>on</td><td><code>VF_LOUDNESS=0/off/false/no/disable</code> turns it off</td></tr>
-          </tbody>
-        </table>
-        <p>The same LUFS target and true-peak ceiling apply per language track. Silence below −70 LUFS is treated as silence. Gain is limited to ±24 dB.</p>
-
-        <h3>Captions, SRT, and wrap</h3>
-        <p>Burn-in cards and SRT cues share the same <code>caption_pages</code> wrap. Landscape wrap width is 1124 px; portrait wrap width is 960 px. Default caption type size is 42 (<code>CAPTION_SIZE_DEFAULT</code>), overridable with <code>VF_CAPTION_SIZE</code> and clamped to 24–72. Default is one line per card. Lesson <code>caption_lines</code> must be an integer in 1..3 when set; SCHEMA describes 2 or 3 as the wrap opt-in, and omitting the field keeps one line. 50 lesson YAML files currently set <code>caption_lines</code>. <code>caption_keep: true</code> keeps abbreviations such as <code>Cap. 448G</code> as one unit and treats a period before a closing quote as not a sentence end. Eight LAE-W lessons currently set <code>caption_keep</code>. Corpus CI checks burn-in and SRT wrap stay in lockstep on a multi-family sample, in both 16:9 and 9:16.</p>
-
-        <h3>Incremental TTS skipping</h3>
-        <p>A beat MP3 is reused when the file exists, audio probes clean, and the speech stamp matches text, language, voice, and related TTS payload. <code>--force-tts</code> regenerates every beat. A cached Google MP3 is still reused when <code>.words.json</code> is missing, unless <code>VF_TTS_STRICT_SIDECAR=1</code>. Unchanged padded WAVs and mastered language tracks are reused on rebuild.</p>
-      </section>
-
-      <section id="manim">
-        <h2>6. Animated scenes (Manim)</h2>
-        <p><code>visual: animated</code> is a per-beat choice. Surrounding beats can stay slides. Manim is optional (<code>requirements-manim.txt</code>). A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim stops with an error that names that file. The demo lesson is <code>examples/demo-ten-and-ones.yaml</code>, outside <code>lessons/</code>.</p>
-        <p><code>scene_manifest.SCENE_NAMES</code> currently lists <strong>36</strong> names. Drawing classes live in <code>factory/anim/</code>; YAML checks live in <code>factory/scene_registry/</code>. A unit test asserts the two sides stay equal. On <code>main</code>, 35 of those names appear in lesson YAML; <code>make_ten</code> is registered and unused by the current corpus.</p>
-        <table>
-          <thead><tr><th>Category</th><th>Scene names</th></tr></thead>
-          <tbody>
-            <tr><td>Count / early number</td><td><code>one_ten</code>, <code>ten_and_ones</code>, <code>make_ten</code>, <code>count_objects</code>, <code>number_track</code>, <code>ordinal_row</code>, <code>pair_counters</code>, <code>part_whole</code></td></tr>
-            <tr><td>Place value &amp; calculation</td><td><code>number_blocks</code>, <code>estimate_group</code>, <code>row_match</code>, <code>place_sum</code>, <code>column_calc</code>, <code>column_mul</code>, <code>column_div</code>, <code>mixed_calc</code></td></tr>
-            <tr><td>Groups</td><td><code>equal_groups</code>, <code>share_groups</code></td></tr>
-            <tr><td>Shapes &amp; place</td><td><code>shape_line</code>, <code>flat_shape</code>, <code>shape_join</code>, <code>solid_shape</code>, <code>solid_faces</code>, <code>shape_angle</code>, <code>shape_perp</code>, <code>shape_distance</code>, <code>shape_compass</code>, <code>object_place</code></td></tr>
-            <tr><td>Measure, money, time, charts</td><td><code>measure_line</code>, <code>coin_row</code>, <code>money_change</code>, <code>note_value</code>, <code>day_time</code>, <code>pictogram</code></td></tr>
-            <tr><td>Lesson frames</td><td><code>lesson_hook</code>, <code>lesson_takeaway</code></td></tr>
-          </tbody>
-        </table>
-        <p>Spoken lines follow the scene: <code>one_ten</code> has four; <code>lesson_hook</code> has one; <code>lesson_takeaway</code> has three, or four when <code>s4</code> is written; most other scenes have three. An animated beat has no stage PNG.</p>
-        <p>The silent movie is cached under the lesson <code>anim/</code> folder (<code>9x16/anim/</code> for a 9:16 lesson). The digest covers the scene spec, step durations, language, frame size, Manim version, and the drawing Python sources. Slide caches and <code>LAYOUT_VERSION</code> stay independent. Independent silent movies render in a process pool: Linux/macOS default 2 workers, Windows default 1, cap 4, override <code>VF_MANIM_JOBS</code>.</p>
-        <p>Offline layout QA: <code>python -m factory.anim.layout_qa --all</code> probes 16:9 and 9:16 caption-safe bounds without rendering movies. The probe covers every registered scene. Labels may shrink, but not below fit scale 0.55.</p>
-        <p>Deeper scene contracts: <a href="https://github.com/kochiuyu/video-factory/blob/main/docs/ANIMATED_SCENES.md">docs/ANIMATED_SCENES.md</a>.</p>
-      </section>
-
-      <section id="cache">
-        <h2>7. Caching, stamps, manifests &amp; resume</h2>
-        <p>Rebuilds skip work when a content-addressed SHA-256 stamp still matches. Slide stamps include <code>LAYOUT_VERSION</code>, beat payload, language, stage, theme pixels, <code>slide_style</code>, lesson titles, and font-override bytes when an override is active. Changing <code>LAYOUT_VERSION</code> invalidates painted stills.</p>
-        <ul>
-          <li>Preview stamps cover caption-preview frames, including caption size/align/lines/opacity, theme, slide files, and scripts.</li>
-          <li>Contact-sheet and preview-PDF writers reuse outputs when their stamps match and the files remain readable. <code>--force</code> rewrites them.</li>
-          <li>Speech stamps skip unchanged TTS. Pad sidecars record source size, SHA-256, and PCM format.</li>
-          <li><code>factory/manifest.py</code> writes deterministic content-addressed lesson or corpus manifests and can diff two trees.</li>
-          <li>Each CLI build writes a <code>BuildReport</code> JSON. Schema version is 2. Reports live under the output root <code>reports/</code> and record settings, source checksum, phase timings, warnings, and verified artifacts.</li>
-          <li><code>--resume REPORT</code> rebuilds failed or incomplete lessons from a prior report. <code>--only-failed</code> keeps that restriction explicit.</li>
+          <li>21 module YAML files live in <code>modules/</code>.</li>
+          <li>10 STAT minicourse lists live in <code>minicourses/</code> (<code>STAT-M01</code> … <code>STAT-M10</code>).</li>
+          <li>No lesson YAML on <code>main</code> currently sets <code>format: 9:16</code> or <code>portrait</code>. Portrait coverage is the synthetic 9:16 paint of that same 642-lesson corpus.</li>
+          <li>No lesson YAML currently sets <code>slide_style: focus</code> or <code>clock: shared</code>.</li>
+          <li>158 lessons contain at least one <code>visual: animated</code> beat. 190 lessons contain <code>still_image</code>. 12 LAE-W lessons use <code>whatis_*</code> cards.</li>
+          <li>50 lessons set <code>caption_lines: 2</code>. Eight LAE-W lessons set <code>caption_keep</code>.</li>
+          <li>29 of the 39 accepted visuals appear in the current corpus. Unused on <code>main</code>: <code>pair</code>, <code>pair_chart</code>, <code>pair_box</code>, <code>pair_slope</code>, <code>redraw</code>, <code>turns</code>, <code>shrink</code>, <code>mix</code>, <code>coin</code>, <code>schematic_chart</code>.</li>
+          <li>35 of 36 registered Manim scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus; the demo file <code>examples/demo-ten-and-ones.yaml</code> uses it.</li>
+          <li><code>mypy</code> in <code>pyproject.toml</code> lists all 85 production <code>factory/</code> modules. Test files stay outside that list.</li>
         </ul>
       </section>
 
-      <section id="qa">
-        <h2>8. QA gates, CI &amp; honest limits</h2>
-        <p>Three workflow files define six checks:</p>
-        <table>
-          <thead><tr><th>Check</th><th>Workflow</th><th>What it enforces</th></tr></thead>
-          <tbody>
-            <tr><td><code>painted-layout</code></td><td><code>.github/workflows/ci.yml</code></td><td>Strict painted fit on chart fixtures and a cross-series lesson sample; corpus <code>table_grid</code> collision; LAE-W / series / portrait-family / caption-SRT parity tests; a captioned contact sheet on the <code>freq_bars</code> fixture.</td></tr>
-            <tr><td><code>corpus-fit</code></td><td><code>.github/workflows/ci.yml</code></td><td>Full 642-lesson landscape paint and synthetic 9:16 portrait paint. Allowlists are empty. The gate is 0 unexpected painted-fit warnings.</td></tr>
-            <tr><td><code>unittest (ubuntu-latest)</code></td><td><code>.github/workflows/factory-tests.yml</code></td><td><code>python -m unittest discover -s factory</code> on Ubuntu, including cover-title fit, lossless xlsx roundtrip, and offline animated layout QA.</td></tr>
-            <tr><td><code>unittest (windows-latest)</code></td><td><code>.github/workflows/factory-tests.yml</code></td><td>The same unittest discovery on Windows.</td></tr>
-            <tr><td><code>lint-and-validate</code></td><td><code>.github/workflows/factory-tests.yml</code></td><td><code>ruff check factory/</code>, <code>mypy</code> over all 85 production modules, fixture YAML validation, and full <code>lessons/</code> validation.</td></tr>
-            <tr><td><code>manim</code></td><td><code>.github/workflows/manim.yml</code></td><td>Animated-scene tests. Path-filtered: it runs when Manim-related factory, font, theme, P1/P2/P3 lesson, or Manim requirement paths change, and on matching pushes to <code>main</code>.</td></tr>
-          </tbody>
-        </table>
-        <p>Unittest coverage that the owner asked to see at a glance:</p>
-        <ul>
-          <li>Full-corpus cover titles: 642 lessons × 3 languages × 2 aspects, with empty overflow.</li>
-          <li>Lossless Excel roundtrip in <code>factory/test_xlsx_roundtrip.py</code>.</li>
-          <li>Offline animated layout QA in <code>factory/test_anim_corpus_qa.py</code>, without importing Manim.</li>
-        </ul>
-        <div class="callout">
-          <strong>What the engine checks vs. what still needs human eyes.</strong>
-          Automated gates guarantee schema validity, painted fit and collision floors, caption/SRT wrap parity, cover-title fit, cache determinism, and that registered Manim scenes stay inside the caption-safe box at the probe scale. They do not judge aesthetic composition, teaching pacing, whether a worked example is the right classroom story, bilingual tone, or subjective visual polish. Play the cuts you intend to publish.
+      <section id="pipeline">
+        <h2>End-to-end build pipeline</h2>
+        <p>A full cell build walks this path. Preflight, slides-only, and caption-preview stop earlier. Module YAML is joined by <code>factory/modules.py</code> after the shorts exist.</p>
+        <svg class="pipeline" viewBox="0 0 1100 250" role="img" aria-label="Lesson YAML through validate, paint, TTS, loudness, captions, mux, and sidecars">
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#0B1F3A"></path>
+            </marker>
+          </defs>
+          <g font-family="Segoe UI, sans-serif" font-size="12" fill="#0B1F3A">
+            <rect x="8" y="16" width="130" height="52" rx="8" fill="#F7F4EE" stroke="#0B1F3A"></rect>
+            <text x="73" y="38" text-anchor="middle">Lesson YAML</text>
+            <text x="73" y="54" text-anchor="middle">validate.load_lesson</text>
+            <rect x="158" y="16" width="140" height="52" rx="8" fill="#ECE4D2" stroke="#0B1F3A"></rect>
+            <text x="228" y="38" text-anchor="middle">validate.py</text>
+            <text x="228" y="54" text-anchor="middle">schema + glyphs</text>
+            <rect x="318" y="16" width="170" height="52" rx="8" fill="#F7F4EE" stroke="#0B1F3A"></rect>
+            <text x="403" y="36" text-anchor="middle">slides / still / Manim</text>
+            <text x="403" y="52" text-anchor="middle">render_beat · anim.runner</text>
+            <rect x="508" y="16" width="160" height="52" rx="8" fill="#ECE4D2" stroke="#0B1F3A"></rect>
+            <text x="588" y="36" text-anchor="middle">TTS + word times</text>
+            <text x="588" y="52" text-anchor="middle">tts.py sidecars</text>
+            <rect x="688" y="16" width="170" height="52" rx="8" fill="#F7F4EE" stroke="#0B1F3A"></rect>
+            <text x="773" y="36" text-anchor="middle">PCM pad + concat</text>
+            <text x="773" y="52" text-anchor="middle">loudness.py −16 LUFS</text>
+            <rect x="878" y="16" width="204" height="52" rx="8" fill="#0B1F3A"></rect>
+            <text x="980" y="36" text-anchor="middle" fill="#F7F4EE">captions + FFmpeg mux</text>
+            <text x="980" y="52" text-anchor="middle" fill="#F7F4EE">mux.py · build.py</text>
+            <rect x="158" y="108" width="924" height="48" rx="8" fill="#F7F4EE" stroke="#C4A35A"></rect>
+            <text x="620" y="137" text-anchor="middle">covers · preview PDFs · contact sheets · quiz / packs / bundles · .srt · .youtube.txt</text>
+            <rect x="158" y="176" width="924" height="52" rx="8" fill="#ECE4D2" stroke="#0B1F3A"></rect>
+            <text x="620" y="198" text-anchor="middle">stamps, LAYOUT_VERSION, BuildReport v2, --resume / --only-failed</text>
+            <text x="620" y="216" text-anchor="middle">cache.py · slides/stamps.py · preview.py · contact_sheet.py · pdfexport.py</text>
+            <path d="M138 42 H156" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
+            <path d="M298 42 H316" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
+            <path d="M488 42 H506" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
+            <path d="M668 42 H686" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
+            <path d="M858 42 H876" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
+            <path d="M980 68 V108" stroke="#C4A35A" marker-end="url(#arrow)"></path>
+          </g>
+        </svg>
+
+        <h3>Stage by stage</h3>
+        <ol>
+          <li><strong>Load.</strong> <code>validate.load_lesson</code> reads one YAML mapping. <code>catalog.py</code> resolves lesson paths and the output root.</li>
+          <li><strong>Validate.</strong> <code>validate.py</code> checks required lesson fields, beat ids, allowed visuals, speech trios, visual stems, chart constraints, still-image paths, animated scene parameters, YouTube description length, <code>clock</code>, <code>format</code>, <code>slide_style</code>, <code>caption_lines</code>, quiz shape, and <code>duration_target_s</code>. <code>glyphs.py</code> scans for missing glyphs. Warnings cover bilingual budgets, hold estimates, and numbered step prefixes.</li>
+          <li><strong>Paint stills.</strong> <code>slides.render_beat</code> in <code>factory/slides/renderers_special.py</code> selects the frame from <code>slides.spec</code>, applies theme tokens, and dispatches to <code>RENDERERS</code> (33 slide visuals), <code>render_whatis</code> (five <code>whatis_*</code> cards), or title/module chrome. Chart portraits live in <code>renderers_charts_portrait.py</code>. <code>still_image</code> contains the art. <code>visual: animated</code> skips the slide painter.</li>
+          <li><strong>Manim silent movies.</strong> <code>anim.runner</code> and <code>anim.pool</code> render registered scenes when Manim is installed. Cache keys live in <code>anim.cache</code>.</li>
+          <li><strong>TTS and timepoints.</strong> <code>tts.py</code> writes <code>&lt;beat&gt;.mp3</code> and, when available, <code>&lt;beat&gt;.mp3.words.json</code>. Edge is the default. <code>VF_TTS=google</code> selects Google Cloud TTS with SSML mark timepoints.</li>
+          <li><strong>PCM pad, concat, loudness.</strong> <code>build.py</code> decodes each MP3 once to 48 kHz stereo <code>pcm_s16le</code> WAV, pads the beat clock, concatenates by stream copy, then <code>loudness.py</code> applies one gain per language toward −16 LUFS with a −1.5 dBTP ceiling.</li>
+          <li><strong>Captions and SRT.</strong> <code>mux.caption_pages</code> wraps burn-in cards and SRT cues with the same pixel width. Word times from the TTS sidecar drive holds when they align; otherwise timing falls back to speech-weight.</li>
+          <li><strong>Mux.</strong> <code>build.py</code> encodes beat clips, still chains, and language cells through <code>ff.py</code> / FFmpeg. Parallel pad, clip, and cell pools stay serial on Windows unless the matching <code>VF_*_JOBS</code> override is set.</li>
+          <li><strong>Sidecars.</strong> Covers (<code>cover.py</code>), caption previews (<code>preview.py</code>), contact sheets, preview PDFs (<code>pdfexport.py</code>), quiz HTML/CSV/JSON (<code>quiz.py</code>), optional packs (<code>pack.py</code>), course zips (<code>bundle.py</code>), and YouTube paste files (<code>youtube.py</code>).</li>
+        </ol>
+      </section>
+
+      <section id="modules">
+        <h2>factory/ production module map</h2>
+        <p>85 production modules. Tests sit beside them as <code>factory/test_*.py</code> and are not listed here.</p>
+        <div class="mod-map">
+          <div class="mod-card"><strong>Entrypoints</strong><span><code>build.py</code>, <code>validate.py</code>, <code>app.py</code>, <code>diagnose.py</code>, <code>contact_sheet.py</code>, <code>cover.py</code>, <code>xlsx_lesson.py</code>, <code>series_links.py</code>, <code>glyphs.py</code>, <code>manifest.py</code>, <code>focus_preview.py</code></span></div>
+          <div class="mod-card"><strong>Slide package</strong><span><code>slides/__init__.py</code>, <code>spec.py</code>, <code>canvas.py</code>, <code>typography.py</code>, <code>fit.py</code>, <code>staging.py</code>, <code>stamps.py</code>, <code>pipeline.py</code>, <code>chart_geom.py</code>, <code>renderers_core.py</code>, <code>renderers_charts.py</code>, <code>renderers_charts_portrait.py</code>, <code>renderers_special.py</code></span></div>
+          <div class="mod-card"><strong>Theme, type, math</strong><span><code>theme.py</code>, <code>paths.py</code>, <code>glyphs.py</code>, <code>mathtex.py</code>, <code>langs.py</code></span></div>
+          <div class="mod-card"><strong>Audio and mux</strong><span><code>tts.py</code>, <code>loudness.py</code>, <code>mux.py</code>, <code>ff.py</code>, <code>preview.py</code></span></div>
+          <div class="mod-card"><strong>Manim drawing</strong><span><code>anim/__init__.py</code>, <code>spec.py</code>, <code>cache.py</code>, <code>runner.py</code>, <code>pool.py</code>, <code>layout_qa.py</code>, <code>cues.py</code>, <code>fonts.py</code>, <code>primitives.py</code>, <code>manim_bind.py</code>, <code>scenes.py</code>, <code>scenes_count.py</code>, <code>scenes_place.py</code>, <code>scenes_mixed.py</code>, <code>scenes_shapes.py</code>, <code>scenes_groups.py</code>, <code>scenes_everyday.py</code>, <code>scenes_lesson.py</code>, <code>takeaway.py</code></span></div>
+          <div class="mod-card"><strong>Scene registry</strong><span><code>scene_manifest.py</code>, <code>scene_registry/__init__.py</code>, <code>api.py</code>, <code>core.py</code>, <code>layout.py</code>, <code>scenes_count.py</code>, <code>scenes_place.py</code>, <code>scenes_share.py</code>, <code>scenes_shapes.py</code>, <code>scenes_direction.py</code>, <code>scenes_measure.py</code>, <code>scenes_notes.py</code>, <code>scenes_lesson.py</code>, <code>scenes_groups.py</code></span></div>
+          <div class="mod-card"><strong>Draw helpers</strong><span><code>angle_draw.py</code>, <code>compass_draw.py</code>, <code>everyday_draw.py</code>, <code>faces_draw.py</code>, <code>perp_draw.py</code>, <code>pictogram_draw.py</code>, <code>quad_draw.py</code>, <code>shape_draw.py</code></span></div>
+          <div class="mod-card"><strong>Cache and reports</strong><span><code>cache.py</code>, <code>build_report.py</code>, <code>manifest.py</code>, <code>fit_check_pool.py</code></span></div>
+          <div class="mod-card"><strong>Packaging</strong><span><code>quiz.py</code>, <code>pack.py</code>, <code>bundle.py</code>, <code>catalog.py</code>, <code>modules.py</code>, <code>youtube.py</code>, <code>pdfexport.py</code>, <code>utf8io.py</code></span></div>
         </div>
       </section>
 
-      <section id="authoring">
-        <h2>9. Authoring, export &amp; existing docs</h2>
-        <p>YAML remains the source of truth. Faculty or RA edits can go through Excel, then back into YAML.</p>
-        <pre>python factory/xlsx_lesson.py export lessons/STAT/STAT-M01-T02-MEAN.yaml
-python factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.xlsx</pre>
-        <p>Import writes a <code>.bak</code> once and refuses the write if <code>validate.py</code> fails. The visual dropdown follows <code>ALLOWED_VISUALS</code>.</p>
-        <ul>
-          <li>Covers: <code>factory/cover.py</code> paints a cell cover. Mixed covers follow the slide language order.</li>
-          <li>Contact sheets: labelled QA grids, optional caption bars, optional in-memory fit badges.</li>
-          <li>Preview PDFs: written by the console / <code>pdfexport.py</code> and reused when stamps match.</li>
-          <li>Quiz export: 100-point HTML/CSV/JSON from <code>lesson.quiz</code> and takeaway questions.</li>
-          <li>Experiment packs: speed variants, optional caption-off twins, <code>treatments.csv</code>.</li>
-          <li>Course zips: <code>build.py --bundle ECON|ACC|GBA|LAE|GAME</code>.</li>
-          <li>YouTube sidecars: one <code>.youtube.txt</code> paste file beside each requested cell MP4. Nothing is uploaded. Descriptions must be strictly less than 2500 characters.</li>
-        </ul>
-
-        <h3>Existing Markdown references</h3>
-        <ul>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/SCHEMA.md">SCHEMA.md</a> — field reference, stage speech, visual index</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/ANIMATED_SCENES.md">ANIMATED_SCENES.md</a> — Manim scenes and cache</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/AUTHORING_PROMPT.md">AUTHORING_PROMPT.md</a> — drafting a new lesson</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/REVISE_PROMPT.md">REVISE_PROMPT.md</a> — rewriting an existing YAML</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/QA_CHECKLIST.md">QA_CHECKLIST.md</a> — delivery gate</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/AUTHORING_PROMPT_LAE.md">AUTHORING_PROMPT_LAE.md</a> — first-year LAE-M mini-course</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/AUTHORING_PROMPT_LAE_W.md">AUTHORING_PROMPT_LAE_W.md</a> — DOTE5891 What-is series</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/M01_BEGINNER_REVIEW.md">M01_BEGINNER_REVIEW.md</a> — M01 beginner conventions</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/SETUP.md">SETUP.md</a> — install and first console run</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/THEMES.md">THEMES.md</a> — palettes and typography</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/SOP.md">SOP.md</a> — operator steps</li>
-          <li><a href="SOP-faculty.html">SOP-faculty.html</a> — one-page faculty SOP already in this folder</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/WINDOWS.md">WINDOWS.md</a> — Windows FFmpeg repair</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/INSTALL.md">INSTALL.md</a> — pointer to SETUP.md</li>
-          <li><a href="https://github.com/kochiuyu/video-factory/blob/main/docs/BRIEF.template.md">BRIEF.template.md</a> — retired brief pointer</li>
-        </ul>
+      <section id="chapters">
+        <h2>Deep-dive chapters</h2>
+        <div class="chapter-grid">
+          <a class="chapter-card" href="schema.html"><strong>2. Lesson YAML schema</strong><span>Lesson and beat fields, multilingual cells, clocks, glossary, quiz, and copyable YAML examples.</span></a>
+          <a class="chapter-card" href="visuals.html"><strong>3. Slide layouts and themes</strong><span>All 39 visuals, validation constraints, stages, 16:9 / 9:16 behaviour, themes, type floors, and focus chrome.</span></a>
+          <a class="chapter-card" href="audio-captions.html"><strong>4. Audio, TTS, captions</strong><span>Providers, PCM loudness, caption wrap, SRT parity, muxing, and diagnose preflight.</span></a>
+          <a class="chapter-card" href="manim.html"><strong>5. Animated scenes</strong><span>All 36 registered Manim scenes, cache digests, process pool, and offline layout QA.</span></a>
+          <a class="chapter-card" href="cli-ops.html"><strong>6. CLI, env, cache, exports</strong><span>Flag-by-flag CLI tables, every VF_* variable, stamps, resume, Excel, covers, and YouTube sidecars.</span></a>
+          <a class="chapter-card" href="qa-ci.html"><strong>7. QA, CI, decision guide</strong><span>Six CI jobs, deterministic gates, honest limits, and what it takes to change a theme, visual, or scene.</span></a>
+        </div>
       </section>
 
       <footer class="page">
-        Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. This page is static HTML, CSS, and JS. Open <code>docs/index.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code>.
+        Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. Static HTML, CSS, and JS. Open <code>docs/index.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code> at <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>.
       </footer>
     </main>
   </div>

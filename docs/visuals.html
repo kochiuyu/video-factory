@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slide layouts and themes · Video Factory</title>
+  <meta name="description" content="All 39 visual types, themes, typography floors, and focus chrome.">
+  <link rel="stylesheet" href="manual.css">
+  <link rel="icon" href="favicon.ico">
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to content</a>
+  <header class="topbar">
+    <button class="menu-btn" id="menu-btn" type="button" aria-controls="sidebar">Menu</button>
+    <div class="brand">
+      <strong>Video Factory</strong>
+      <span>Engine manual · kochiuyu / video-factory</span>
+    </div>
+    <div class="search-wrap">
+      <label class="skip" for="manual-search">Search this chapter</label>
+      <input id="manual-search" type="search" placeholder="Search this chapter…" autocomplete="off">
+    </div>
+    <nav class="top-links">
+      <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
+      <a href="SOP-faculty.html">Faculty SOP</a>
+    </nav>
+  </header>
+  <nav class="chapters" aria-label="Manual chapters">
+      <a href="index.html">1. Overview</a>
+      <a href="schema.html">2. Schema</a>
+      <a href="visuals.html">3. Visuals</a>
+      <a href="audio-captions.html">4. Audio</a>
+      <a href="manim.html">5. Manim</a>
+      <a href="cli-ops.html">6. CLI & ops</a>
+      <a href="qa-ci.html">7. QA & CI</a>
+  </nav>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="On this page">
+      <h2>On this page</h2>
+      <a href="#overview">Overview</a>
+      <a href="#catalog">39 visuals</a>
+      <a href="#themes">Themes</a>
+      <a href="#type">Typography</a>
+      <a href="#floors">Type floors</a>
+      <a href="#focus">Focus chrome</a>
+    </nav>
+
+    <main>
+
+      <div class="hero" id="overview">
+        <p class="kicker">Chapter 3 · Slides</p>
+        <h1>Slide layouts, themes, and typography</h1>
+        <p class="lede">All 39 names in <code>validate.ALLOWED_VISUALS</code>. 33 slide visuals dispatch through <code>RENDERERS</code>. Five <code>whatis_*</code> cards go through <code>render_whatis</code>. <code>animated</code> is not a slide renderer. 29 of the 39 names appear in the current 642-lesson corpus.</p>
+      </div>
+
+      <section id="catalog">
+        <h2>All 39 visual types</h2>
+        <p>Search this chapter or filter by category. Each card lists the renderer, fields, validation, stages, landscape/portrait behaviour, and a copyable YAML example.</p>
+        <div class="filters" id="visual-filters">
+          <button class="chip active" type="button" data-cat="all">All</button>
+          <button class="chip" type="button" data-cat="core">Core cards</button>
+          <button class="chip" type="button" data-cat="chrome">Module chrome</button>
+          <button class="chip" type="button" data-cat="chart">Charts</button>
+          <button class="chip" type="button" data-cat="pair">Pair / schematic</button>
+          <button class="chip" type="button" data-cat="whatis">What-is</button>
+          <button class="chip" type="button" data-cat="opt-in">Still / animated</button>
+        </div>
+        <p class="empty hidden" id="visual-empty">No visual matches that filter.</p>
+        <div id="visual-catalog">
+
+          <article class="visual" id="visual-title_card" data-cat="core">
+            <h3><code>title_card</code></h3>
+            <p class="meta">core · slides.renderers_core.render_title_card · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required stem: title. Optional kicker_*. Unstaged en/zh/zh_hk.</p>
+            <p><strong>Validation.</strong> One still. Speech is unstaged.</p>
+            <p><strong>Stages.</strong> 1 still. Unstaged speech.</p>
+            <p><strong>16:9 vs 9:16.</strong> Same card on 1080×1920. Hook type uses PORTRAIT_SCALE hook 96, floor 64.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/GAME/GAME-M02-DOM.yaml beat hook
+id: hook
+visual: title_card
+seconds: 24
+kicker: This part
+kicker_en: This part
+kicker_zh: 这一部分
+kicker_zh_hk: 呢一部分
+title_en: Would you ever post High?
+title_zh: 你还会标高价吗？
+title_zh_hk: 你仲會標貴嗎？
+en: Look at the same payoff table. Cart A, High or Low. Before you guess what B will
+  do, compare the two rows. Is there a line A would never post, because the other
+  row pays more either way?
+zh: 看同一张报酬表。甲车，高价或低价。先不要猜乙会怎么标。先比较这两行。有没有一行甲绝不会标，因为另一行无论怎样都赚得更多？
+zh_hk: 睇同一張報酬表。甲車，貴定平。未好估乙會點標。先比較呢兩行。有冇一行甲絕唔會標，因為另一行無論點都賺多啲？</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-definition_card" data-cat="core">
+            <h3><code>definition_card</code></h3>
+            <p class="meta">core · slides.renderers_core.render_definition · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required: formula or formula_tex. Optional gloss_*.</p>
+            <p><strong>Validation.</strong> Staged speech s1_* and s2_*. formula_tex is matplotlib mathtext.</p>
+            <p><strong>Stages.</strong> 2: s1 then s2.</p>
+            <p><strong>16:9 vs 9:16.</strong> Same two-stage card. Formula floor 40 on portrait, 48 on landscape.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/GAME/GAME-M02-DOM.yaml beat define
+id: define
+visual: definition_card
+seconds: 24
+kicker: This part
+kicker_en: This part
+kicker_zh: 这一部分
+kicker_zh_hk: 呢一部分
+title_en: Low dominates High
+title_zh: 低价占优于高价
+title_zh_hk: 平佔優過貴
+formula: Low dominates High if Low pays more no matter what B posts
+formula_en: Low dominates High if Low pays more no matter what B posts
+formula_zh: 无论乙标什么，低价都赚得更多，低价就占优
+formula_zh_hk: 無論乙標咩，平都賺多啲，平就佔優
+gloss_en: Then High is dominated. A can delete it.
+gloss_zh: 高价就被占优。甲可以删掉它。
+gloss_zh_hk: 貴就被佔優。甲可以刪走佢。
+en: Here is the idea. Low dominates High for A if Low pays A more when B posts High,
+  and Low still pays A more when B posts Low. Then High is dominated. A can delete
+  it. You do not need to know what B will do.
+zh: 核心就这一句。乙标高价时，甲标低价更赚；乙标低价时，甲标低价还是更赚。低价就占优于高价。高价就被占优。甲可以删。你不必知道乙会怎么做。
+zh_hk: 核心就呢一句。乙標貴嗰陣，甲標平更賺；乙標平嗰陣，甲標平都係更賺。平就佔優過貴。貴就被佔優。甲可以刪。你唔使知乙會點做。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-two_column" data-cat="core">
+            <h3><code>two_column</code></h3>
+            <p class="meta">core · slides.renderers_core.render_two_column · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required: left_*, right_*.</p>
+            <p><strong>Validation.</strong> Three speech stages. Warning if both columns contain digits.</p>
+            <p><strong>Stages.</strong> 3: left, right, both. Unspoken panel is dimmed; spoken panel gets a gold outline. VF_LEGACY_REVEAL=1 restores the old reveal.</p>
+            <p><strong>16:9 vs 9:16.</strong> Columns stack or shrink to PORTRAIT_DUAL body (40, 30).</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/GAME/GAME-M06-APP.yaml beat compare
+id: compare
+visual: two_column
+seconds: 24
+kicker: This part
+kicker_en: This part
+kicker_zh: 这一部分
+kicker_zh_hk: 呢一部分
+title_en: Airlines, same seat
+title_zh: 航空公司，同一张票
+title_zh_hk: 航空公司，同一張票
+left_en: Two airlines, one route. Cut the fare or hold it.
+left_zh: 两家航空，同一条航线。降票价或守票价。
+left_zh_hk: 兩間航空，同一條航線。減票價定守票價。
+right_en: Same tool. Check both columns before you call it a brand war.
+right_zh: 同一工具。先看两列，再叫它品牌战。
+right_zh_hk: 同一工具。先睇兩列，再叫佢品牌戰。
+s1_en: Two airlines on one route look bigger than two cafes. The table is the same.
+  Cut or Hold.
+s1_zh: 同一条航线上的两家航空，看起来比咖啡店大。表是一样的。降或守。
+s1_zh_hk: 同一條航線上面兩間航空，睇落大過咖啡店。表係一樣。減定守。
+s2_en: One cuts the fare. Price-sensitive seats walk. The other matches or loses the
+  cabin.
+s2_zh: 一家降票价。对价格敏感的位子走过去。另一家跟，或者舱位空掉。
+s2_zh_hk: 一間減票價。對價格敏感嘅位行過去。另一間跟，或者艙位空咗。
+s3_en: If Cut dominates, you are not watching a personality. You are watching the
+  cart table in a terminal.
+s3_zh: 降价一旦占优，你就不是在看性格。你是在航站楼里看咖啡车那张表。
+s3_zh_hk: 減價一旦佔優，你就唔係喺度睇性格。你係喺航站樓睇咖啡車嗰張表。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-formula" data-cat="core">
+            <h3><code>formula</code></h3>
+            <p class="meta">core · slides.renderers_core.render_formula · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required: formula or formula_tex. Optional gloss_*, formula_tex_zh / formula_tex_zh_hk.</p>
+            <p><strong>Validation.</strong> Two stages. Two equations on one card join with \qquad in one formula_tex. Matplotlib mathtext does not support begin{aligned}/array.</p>
+            <p><strong>Stages.</strong> 2: s1 then s2.</p>
+            <p><strong>16:9 vs 9:16.</strong> Formula floor 40. Same mathtext path.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/STAT/STAT-M04-T12-STUDT.yaml beat givens
+id: givens
+visual: formula
+seconds: 20
+kicker: A worked example
+kicker_en: A worked example
+kicker_zh: 算一次看看
+kicker_zh_hk: 計一次睇吓
+title_en: &#x27;Shop A: the givens&#x27;
+title_zh: A店：已知条件
+title_zh_hk: A店：已知條件
+formula: n = 10 · sample mean = 72.0 · s = 4.2
+formula_zh: n = 10 · 样本均值 = 72.0 · s = 4.2
+formula_zh_hk: n = 10 · 樣本均值 = 72.0 · s = 4.2
+formula_tex: n=10,\ \bar{X}=72.0,\ s=4.2
+en: Use made-up Shop A numbers. Ten taps are checked. The sample mean is seventy-two
+  point zero ppm, and the sample standard deviation s is four point two ppm. Population
+  sigma stays unknown.
+zh: 用一组假设的A店数字。抽测十个龙头。样本均值是七十二点零 ppm，样本标准差 s 是四点二 ppm。总体 sigma 仍然未知。
+zh_hk: 用一組假設嘅A店數字。抽測十個龍頭。樣本均值係七十二點零 ppm，樣本標準差 s 係四點二 ppm。總體 sigma 仍然未知。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-takeaway" data-cat="core">
+            <h3><code>takeaway</code></h3>
+            <p class="meta">core · slides.renderers_core.render_takeaway · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required: q1_* and q2_* in EN / 简 / 繁.</p>
+            <p><strong>Validation.</strong> validate.py fails if either question is missing. Three stages.</p>
+            <p><strong>Stages.</strong> 3: q1, q2, both.</p>
+            <p><strong>16:9 vs 9:16.</strong> Claim floor 36 on portrait, 32 on landscape.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/GAME/GAME-M02-DOM.yaml beat takeaway
+id: takeaway
+visual: takeaway
+seconds: 22
+kicker: This part
+kicker_en: This part
+kicker_zh: 这一部分
+kicker_zh_hk: 呢一部分
+title_en: Two checks
+title_zh: 先问两句
+title_zh_hk: 先問兩句
+q1_en: If B posts High, does Low pay A more?
+q1_zh: 乙标高价时，甲标低价更赚吗？
+q1_zh_hk: 乙標貴嗰陣，甲標平更賺嗎？
+q2_en: If B posts Low, does Low still pay A more?
+q2_zh: 乙标低价时，甲标低价还是更赚吗？
+q2_zh_hk: 乙標平嗰陣，甲標平仲係更賺嗎？
+en: Ask both questions. If both answers are yes, Low dominates High for A, and High
+  is dominated. Next we cross High out and look at the table again.
+zh: 两问都要问。两问都是，甲的低价就占优于高价，高价就被占优。接下来把高价划掉，再看这张表。
+zh_hk: 兩問都要問。兩問都係，甲嘅平就佔優過貴，貴就被佔優。跟住將貴劃走，再睇呢張表。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-example" data-cat="core">
+            <h3><code>example</code></h3>
+            <p class="meta">core · slides.renderers_core.render_example · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> setup_* and result_*, falling back to left_* / right_*.</p>
+            <p><strong>Validation.</strong> Three stages.</p>
+            <p><strong>Stages.</strong> 3: setup, result, both.</p>
+            <p><strong>16:9 vs 9:16.</strong> Same reveal plan on the portrait frame.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/GAME/GAME-M02-DOM.yaml beat example
+id: example
+visual: example
+seconds: 22
+kicker: This part
+kicker_en: This part
+kicker_zh: 这一部分
+kicker_zh_hk: 呢一部分
+title_en: One column is not enough
+title_zh: 只看一列不够
+title_zh_hk: 淨睇一列唔夠
+setup_en: B posts High. Low pays A more than High.
+setup_zh: 乙标高价。甲标低价比标高价赚得多。
+setup_zh_hk: 乙標貴。甲標平比標貴賺得多。
+result_en: Still check the other column. Dominance needs both.
+result_zh: 还要看另一列。占优必须两列都成立。
+result_zh_hk: 仲要睇另一列。佔優一定要兩列都成立。
+en: People stop after one column. Do not. Low must beat High against every board B
+  might post. One column is a hint. Both columns is a dominant strategy.
+zh: 有人看完一列就停。不要停。低价必须在乙可能标的每一块牌子上都赢过高价。一列只是线索。两列才是占优策略。
+zh_hk: 有人睇完一列就停。唔好停。平一定要喺乙可能標嘅每一塊牌都贏過貴。一列淨係線索。兩列先至係佔優策略。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-three_column" data-cat="core">
+            <h3><code>three_column</code></h3>
+            <p class="meta">core · slides.renderers_core.render_three_column · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required: col1_*, col2_*, col3_*.</p>
+            <p><strong>Validation.</strong> Three stages.</p>
+            <p><strong>Stages.</strong> 3: one column per stage, then the finished card.</p>
+            <p><strong>16:9 vs 9:16.</strong> Three columns share the narrower 1080-wide frame.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/GAME/GAME-M01-PL.yaml beat roster
+id: roster
+visual: three_column
+seconds: 24
+kicker: This part
+kicker_en: This part
+kicker_zh: 这一部分
+kicker_zh_hk: 呢一部分
+title_en: Two players, one crowd
+title_zh: 两个参与人，一群客人
+title_zh_hk: 兩個參與人，一班客人
+col1_en: Cart A. Posts a price.
+col1_zh: 甲车。标一个价。
+col1_zh_hk: 甲車。標一個價。
+col2_en: Cart B. Posts a price.
+col2_zh: 乙车。标一个价。
+col2_zh_hk: 乙車。標一個價。
+col3_en: Customers. Walk to the cheaper cart.
+col3_zh: 客人。走向更便宜的车。
+col3_zh_hk: 客人。行去平嗰架。
+en: Look at the three names. Cart A posts a price. Cart B posts a price. Customers
+  look at both boards and walk to the cheaper cart. The customers are the crowd. They
+  are not a third player.
+zh: 看这三个名字。甲车标一个价。乙车标一个价。客人看完两块牌子，走向便宜的那辆。客人只是客人。他们不是第三个参与人。
+zh_hk: 睇呢三個名。甲車標一個價。乙車標一個價。客人睇完兩塊牌，行去平嗰架。客人淨係客人。佢哋唔係第三個參與人。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-big_number" data-cat="core">
+            <h3><code>big_number</code></h3>
+            <p class="meta">core · slides.renderers_core.render_big_number · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> number or formula; optional unit_*, caption_*.</p>
+            <p><strong>Validation.</strong> Unstaged speech. Number floor 96 landscape / 72 portrait.</p>
+            <p><strong>Stages.</strong> 1 still.</p>
+            <p><strong>16:9 vs 9:16.</strong> Number target 120, floor 72.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/ACC/ACC-M02-DP.yaml beat life
+id: life
+visual: big_number
+seconds: 14
+kicker: Number
+kicker_en: Number
+kicker_zh: 数字
+kicker_zh_hk: 數字
+title_en: Five working years
+title_zh: 五个工作年
+title_zh_hk: 五個工作年
+unit_en: years
+unit_zh: 年
+unit_zh_hk: 年
+caption_en: The cost is prepaid time.
+caption_zh: 成本是预付的时间。
+caption_zh_hk: 成本是預付的時間。
+number: 5
+en: The useful life is the clock. If the van works five years, five periods share
+  the net cost. Do not dump the 100 into year one.
+zh: 使用年限就是时钟。货车用五年，就由五个期间分担净成本。不要把100全部丢进第一年。
+zh_hk: 使用年限就是時鐘。貨車用五年，就由五個期間分擔淨成本。不要把100全部丟進第一年。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-steps" data-cat="core">
+            <h3><code>steps</code></h3>
+            <p class="meta">core · slides.renderers_core.render_steps · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> step1_* … step3_* stay three columns. step4_* / step5_* switch to a numbered stack. Optional ex1_* … ex5_*. layout: rows draws 1–3 steps as full-width rows. layout: calculation with exactly four steps is a focus-layout opt-in.</p>
+            <p><strong>Validation.</strong> 4–5 rows need one speech stage per row. 3 columns take at most s1…s3. Numbered prefixes such as 1. are warned and stripped.</p>
+            <p><strong>Stages.</strong> 3 for a 3-column card; 4 or 5 for a numbered stack.</p>
+            <p><strong>16:9 vs 9:16.</strong> Stack text scales to row height. layout: calculation is accepted and unused in current lesson YAML.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/GAME/GAME-M05-BRM.yaml beat steps
+id: steps
+visual: steps
+seconds: 24
+kicker: This part
+kicker_en: This part
+kicker_zh: 这一部分
+kicker_zh_hk: 呢一部分
+title_en: Three checks
+title_zh: 先看三问
+title_zh_hk: 先睇三問
+step1_en: Copycat Left more than half. You sit Right.
+step1_zh: 仿摊左超过一半。你停右。
+step1_zh_hk: 仿攤左超過一半。你停右。
+step2_en: Copycat Left less than half. You sit Left.
+step2_zh: 仿摊左不到一半。你停左。
+step2_zh_hk: 仿攤左唔到一半。你停左。
+step3_en: Copycat Left exactly half. Both sides pay you the same.
+step3_zh: 仿摊刚好一半停左。两侧一样赚。
+step3_zh_hk: 仿攤啱啱一半停左。兩側一樣賺。
+en: More than half Left, you sit Right. Less than half, you sit Left. Exactly half,
+  Left and Right pay you the same. At that share you are willing to mix too.
+zh: 左超过一半，你停右。不到一半，你停左。刚好一半，两侧一样赚。到这个份额，你也愿意混合。
+zh_hk: 左超過一半，你停右。唔到一半，你停左。啱啱一半，兩側一樣賺。到呢個份額，你都愿意混合。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-module_open" data-cat="chrome">
+            <h3><code>module_open</code></h3>
+            <p class="meta">chrome · slides.renderers_special.render_module_open · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Unit title plus item1_* … item4_*. Optional kicker_* replaces the OPEN stamp.</p>
+            <p><strong>Validation.</strong> Unstaged speech. Used on {MODULE}-IN.</p>
+            <p><strong>Stages.</strong> 1 still.</p>
+            <p><strong>16:9 vs 9:16.</strong> Agenda items wrap on the 1080-wide frame.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/GAME/GAME-M06-IN.yaml beat plan
+id: plan
+visual: module_open
+seconds: 26
+kicker: This unit
+kicker_en: This unit
+kicker_zh: 这一单元
+kicker_zh_hk: 呢一單元
+title_en: Four rooms in the firm
+title_zh: 公司里的四个房间
+title_zh_hk: 公司度嘅四個房
+en: Here is what we will do. First two shops cutting price. Then two products that
+  need the same plug. Then one scarce slot. Last an audit that cannot sit still.
+zh: 我们接下来做这件事。先看两家店抢着降价。再看两个产品要同一只插头。再看一个稀缺名额。最后看一次坐不住的抽查。
+zh_hk: 我哋跟住做呢件事。先睇兩間店搶住減價。再睇兩個產品要同一隻插頭。再睇一個稀缺名額。最後睇一次坐唔住嘅抽查。
+item1_en: Two shops cut price
+item1_zh: 两家店抢着降价
+item1_zh_hk: 兩間店搶住減價
+item2_en: The same plug
+item2_zh: 同一只插头
+item2_zh_hk: 同一隻插頭
+item3_en: One scarce slot
+item3_zh: 一个稀缺名额
+item3_zh_hk: 一個稀缺名額
+item4_en: An audit that cannot sit still
+item4_zh: 坐不住的抽查
+item4_zh_hk: 坐唔住嘅抽查</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-module_close" data-cat="chrome">
+            <h3><code>module_close</code></h3>
+            <p class="meta">chrome · slides.renderers_special.render_module_close · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required claim_*. Optional next_* and next_label_*. kicker_* replaces CLOSE.</p>
+            <p><strong>Validation.</strong> Unstaged speech. Used on {MODULE}-OUT.</p>
+            <p><strong>Stages.</strong> 1 still.</p>
+            <p><strong>16:9 vs 9:16.</strong> Claim and next line wrap on the portrait frame.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/GAME/GAME-M04-OUT.yaml beat hook
+id: hook
+visual: module_close
+seconds: 24
+kicker: This unit
+kicker_en: This unit
+kicker_zh: 这一单元
+kicker_zh_hk: 呢一單元
+title_en: A hint is not a mix
+title_zh: 提示不是混合
+title_zh_hk: 提示唔係混合
+claim_en: A label. A sentence. The gate still disagrees.
+claim_zh: 一个标签。一句话。门口仍然意见相反。
+claim_zh_hk: 一個標籤。一句話。門口都仲意見相反。
+next_en: Next sitting starts when no cell is Nash.
+next_zh: 下一讲从一格纳什都没有的表开始。
+next_zh_hk: 下一講由一格納什都冇嘅表開始。
+en: Look back. A shady side or a sentence can tip the wide path. At the gate the two
+  Nash cells disagree, so the same tools grab rather than help. We still did not mix
+  Left and Right.
+zh: 再看一遍。有荫的一侧或一句话，推得动宽路。门口两格纳什意见相反，同一套工具就变成抢。我们还没有把左右混在一起。
+zh_hk: 再睇一遍。有蔭嗰一側定一句，推得動闊路。門口兩格納什意見相反，同一套工具就變成搶。我哋都未將左右撈埋。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-payoff_matrix" data-cat="core">
+            <h3><code>payoff_matrix</code></h3>
+            <p class="meta">core · slides.renderers_core.render_payoff_matrix · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> row_player_*, col_player_*, row1_*, row2_*, col1_*, col2_*, c11 c12 c21 c22. Optional note_*, highlight: c12.</p>
+            <p><strong>Validation.</strong> Up to five speech stages.</p>
+            <p><strong>Stages.</strong> Up to 5.</p>
+            <p><strong>16:9 vs 9:16.</strong> Matrix cells keep language-neutral payoffs; labels stack when bilingual.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/GAME/GAME-M02-DOM.yaml beat matrix
+id: matrix
+visual: payoff_matrix
+seconds: 28
+kicker: This part
+kicker_en: This part
+kicker_zh: 这一部分
+kicker_zh_hk: 呢一部分
+title_en: Check both columns
+title_zh: 两列都要看
+title_zh_hk: 兩列都要睇
+row_player_en: Cart A
+row_player_zh: 甲车
+row_player_zh_hk: 甲車
+col_player_en: Cart B
+col_player_zh: 乙车
+col_player_zh_hk: 乙車
+row1_en: High
+row1_zh: 高价
+row1_zh_hk: 貴
+row2_en: Low
+row2_zh: 低价
+row2_zh_hk: 平
+col1_en: High
+col1_zh: 高价
+col1_zh_hk: 貴
+col2_en: Low
+col2_zh: 低价
+col2_zh_hk: 平
+c11: (3, 3)
+c12: (0, 5)
+c21: (5, 0)
+c22: (1, 1)
+highlight: c21
+note_en: First number is A. Low beats High in both columns.
+note_zh: 头一个数字是甲。两列里低价都比高价高。
+note_zh_hk: 第一個數字係甲。兩列裏面平都比貴高。
+en: Read A&#x27;s numbers only. If B posts High, A gets 3 from High and 5 from Low. If
+  B posts Low, A gets 0 from High and 1 from Low. Five beats three. One beats zero.
+  Low dominates High for A.
+zh: 只读甲的数字。乙标高价，甲标高价得 3，标低价得 5。乙标低价，甲标高价得 0，标低价得 1。五比三大。一比零大。甲的低价占优于高价。
+zh_hk: 淨讀甲嘅數字。乙標貴，甲標貴得 3，標平得 5。乙標平，甲標貴得 0，標平得 1。五比三大。一比零大。甲嘅平佔優過貴。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-table_grid" data-cat="core">
+            <h3><code>table_grid</code></h3>
+            <p class="meta">core · slides.renderers_special.render_table_grid_fitted · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> rows 2–4, cols 2 or 3, row*_*, col*_*, c11…. Optional footer_*, stamp_*, highlight, highlight_s*, caption_s*_*, c*_fmt / fmts, reveal: cols.</p>
+            <p><strong>Validation.</strong> blank / mark / quiet cell formats. A six-cell grid reserves a caption band. reveal: cols is accepted and unused in current lesson YAML.</p>
+            <p><strong>Stages.</strong> 3.</p>
+            <p><strong>16:9 vs 9:16.</strong> Fitted grid uses the portrait content bottom 1920-280.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/MKT/MKT-45.yaml beat ledger
+id: ledger
+visual: table_grid
+seconds: 26
+rows: 2
+cols: 2
+kicker: Figures
+kicker_en: Figures
+kicker_zh: 数字
+kicker_zh_hk: 數字
+title_en: When to send the extra reminder
+title_zh: 何时加发提醒
+title_zh_hk: 何時加發提醒
+row1_en: &#x27;A: 7 days before&#x27;
+row1_zh: A：提前 7 天
+row1_zh_hk: A：提前 7 天
+row2_en: &#x27;B: 1 day before&#x27;
+row2_zh: B：提前 1 天
+row2_zh_hk: B：提前 1 天
+col1_en: Assigned
+col1_zh: 分组账户
+col1_zh_hk: 分組帳戶
+col2_en: Renewal charges
+col2_zh: 成功扣款
+col2_zh_hk: 成功扣款
+c11: &#x27;100&#x27;
+c12: &#x27;72&#x27;
+c21: &#x27;100&#x27;
+c22: &#x27;80&#x27;
+footer_en: Kept HK$100 · reversed −HK$20
+footer_zh: 留下 HK$100 · 撤销 −HK$20
+footer_zh_hk: 留下 HK$100 · 撤銷 −HK$20
+s1_en: Existing terms and required notices are clear and identical under either option.
+  Subscribers opted into renewal, can stop it until the same disclosed cutoff, and
+  keep paid access until expiry.
+s1_zh: 现有条款和必要通知都很清楚，两个方案完全相同。订阅者是主动选择续订的，在同一个已公布的截止时间前都可以停止，已付费的使用权维持到期满。
+s1_zh_hk: 現有條款同必要通知都好清楚，兩個方案完全一樣。訂閱者係自己揀續訂嘅，喺同一個已公佈嘅截止時間之前都可以停，已付費嘅使用權維持到期滿。
+s2_en: A sends the extra reminder seven days before the cutoff; B sends it one day
+  before. Price, cutoff, the direct route to turn off renewal, and refund protection
+  are the same, and no extra step may be added.
+s2_zh: A 方案在截止前七天加发提醒，B 方案在截止前一天才发。价格、截止时间、直接关闭续订的途径和退款保障都相同，也不能另加步骤。
+s2_zh_hk: A 方案喺截止前七日加發提醒，B 方案喺截止前一日先發。價錢、截止時間、直接關閉續訂嘅途徑同退款保障都一樣，亦唔可以加多個步驟。
+s3_en: A fictional randomized pilot assigns 100 consenting subscriptions to each arm.
+  A has 72 successful renewal charges and B has 80. A kept renewal earns 100 dollars;
+  a fully reversed charge earns nothing and costs 20 in handling.
+s3_zh: 一项虚构的随机试验，把同意参与的订阅各分一百个到两组。A 组有七十二次成功续订扣款，B 组有八十次。每个留下的续订带来一百元贡献；全额撤销的扣款没有贡献，还要多花二十元处理费。
+s3_zh_hk: 一個虛構嘅隨機試驗，將同意參與嘅訂閱各分一百個去兩組。A 組有七十二次成功續訂扣款，B 組有八十次。每個留低嘅續訂帶嚟一百蚊貢獻；全數撤銷嘅扣款冇貢獻，仲要多使二十蚊手續費。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-series" data-cat="core">
+            <h3><code>series</code></h3>
+            <p class="meta">core · slides.renderers_core.render_series · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> row1/row2, col1–col6, c11–c26, optional footer, optional tag_*. reveal: cells | row_cells | first_row. rows: 1 draws one row.</p>
+            <p><strong>Validation.</strong> Default stage 2 fills row 1, stage 3 fills row 2 and the footer. reveal: cells paints row-1 cells during s1; stage count stays 3. reveal: row_cells and reveal: first_row are accepted and unused in current lesson YAML. Live STAT-M01-T02-MEAN uses reveal: cells.</p>
+            <p><strong>Stages.</strong> 3.</p>
+            <p><strong>16:9 vs 9:16.</strong> Bilingual column headers stack. Portrait series paint is part of the synthetic 9:16 corpus lock.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/STAT/STAT-M01-T02-MEAN.yaml beat data
+id: data
+visual: series
+reveal: cells
+seconds: 62
+cols: 4
+kicker: The File
+kicker_en: The File
+kicker_zh: 四家店
+kicker_zh_hk: 四間店
+title_en: Which number for the group?
+title_zh: 用哪个数代表整体？
+title_zh_hk: 用邊個數代表整體？
+row1_en: Cups sold
+row1_zh: 卖出杯数
+row1_zh_hk: 賣出杯數
+row2_en: Equal share
+row2_zh: 平分
+row2_zh_hk: 平分
+col1_en: Shop A
+col1_zh: A店
+col1_zh_hk: A店
+col2_en: Shop B
+col2_zh: B店
+col2_zh_hk: B店
+col3_en: Shop C
+col3_zh: C店
+col3_zh_hk: C店
+col4_en: Shop D
+col4_zh: D店
+col4_zh_hk: D店
+c11: &#x27;250&#x27;
+c12: &#x27;300&#x27;
+c13: &#x27;350&#x27;
+c14: &#x27;500&#x27;
+c21: &#x27;350&#x27;
+c22: &#x27;350&#x27;
+c23: &#x27;350&#x27;
+c24: &#x27;350&#x27;
+footer_en: Total = 1,400
+footer_zh: 合计 = 1,400
+footer_zh_hk: 合計 = 1,400
+s1_en: Suppose these are Monday&#x27;s cups. Shop A sold 250. Shop B sold 300. Shop C sold
+  350. And Shop D sold 500. Four shops, four different numbers. Which one should the
+  manager send to head office?
+s1_zh: 假设这是星期一的杯数。A店卖了250杯，B店卖了300杯，C店卖了350杯，D店卖了500杯。四家店，四个不同的数。经理要报哪一个给总部呢？
+s1_zh_hk: 假設呢啲係星期一嘅杯數。A店賣咗250杯，B店賣咗300杯，C店賣咗350杯，D店賣咗500杯。四間店，四個唔同嘅數。經理要報邊一個畀總部呢？
+s2_en: Try copying one shop. If every shop were treated like Shop D, at 500, that
+  is a plan for 2,000 cups. But the four shops sold only 1,400 together. Copy Shop
+  A instead, at 250, and the plan is 1,000, which is 400 short. Either end gets the
+  real total wrong.
+s2_zh: 先试试照抄一家店。要是每家都当成D店，按500杯算，就是2,000杯的计划。可四家店加起来只卖了1,400杯。换成照抄A店，按250杯算，计划只有1,000杯，少了400杯。不管抄哪一端，总数都对不上。
+s2_zh_hk: 先試吓照抄一間店。如果每間都當係D店，按500杯計，就係2,000杯嘅計劃。但係四間店加埋先賣咗1,400杯。轉做照抄A店，按250杯計，計劃得1,000杯，少咗400杯。抄邊一端都好，總數都對唔上。
+s3_en: So which number keeps the total right? Think of four friends splitting one
+  bill evenly. If the four shops had each sold the same amount, and the total stayed
+  1,400, each share would be 350. Four shares of 350 make 1,400 again. Nothing is
+  lost, and nothing is added.
+s3_zh: 那哪个数能让总数对得上？想想四个朋友平分一张账单。假如四家店卖得一样多，总数还是1,400，每一份就是350。四份350，又凑回1,400。一杯没少，也一杯没多。
+s3_zh_hk: 咁邊個數可以令總數對得上？諗吓四個朋友平分一張單。假如四間店賣得一樣咁多，總數都係1,400，每一份就係350。四份350，又夾返1,400。一杯冇少，亦一杯冇多。
+tag_en: Monday cups
+tag_zh: 星期一杯数
+tag_zh_hk: 星期一杯數</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-rank_line" data-cat="chart">
+            <h3><code>rank_line</code></h3>
+            <p class="meta">chart · slides.renderers_charts.render_rank_line · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> values 3–6 (semicolon, YAML list, or v1_*…v6_*). order: sorted|as_given. mark: middle|none|ends|1-based places. Optional labels, span, span_*, break: last or a place, footer_*.</p>
+            <p><strong>Validation.</strong> Fewer than 3 or more than 6 values fails. Label count must match values. Language value lists must be the same length.</p>
+            <p><strong>Stages.</strong> 3: written → ordered → mark/span/footer.</p>
+            <p><strong>16:9 vs 9:16.</strong> Chart portrait renderer in renderers_charts_portrait.py. Scale and break reserved from stage 1.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/STAT/STAT-M01-T06-PCTL.yaml beat line
+id: line
+visual: rank_line
+seconds: 60
+kicker: The Line
+kicker_en: The Line
+kicker_zh: 排一排
+kicker_zh_hk: 排一排
+title_en: Five shops, one Monday
+title_zh: 五家店，同一个星期一
+title_zh_hk: 五間店，同一個星期一
+values: 360;420;280;390;310
+labels_en: Shop A;Shop B;Shop C;Shop D;Shop E
+labels_zh: A店;B店;C店;D店;E店
+labels_zh_hk: A店;B店;C店;D店;E店
+order: sorted
+mark: &#x27;4&#x27;
+span: 1-4
+span_en: 4 of 5 at or below 390
+span_zh: 五家里有四家不高于 390
+span_zh_hk: 五間入面有四間唔高過 390
+s1_en: Here are the five shops on that Monday, in the order they were written. Shop
+  A sold 360 cups, Shop B 420, Shop C 280, Shop D 390, and Shop E 310. Written like
+  this, can you tell where 390 stands?
+s1_zh: 这是那个星期一的五家店，按写下的顺序：A店卖了360杯，B店420，C店280，D店390，E店310。这样写着，你看得出390站在哪里吗？
+s1_zh_hk: 呢個係嗰個星期一嘅五間店，照寫低嘅次序：A店賣咗360杯，B店420，C店280，D店390，E店310。噉樣寫住，你睇唔睇得出390企喺邊？
+s2_en: So line them up from the fewest cups to the most, and number the places. Shop
+  C at 280 is first, then Shop E at 310, Shop A at 360, Shop D at 390, and Shop B
+  at 420 in fifth place. Each shop keeps its own number; we have only sorted. Values
+  put in order like this are called ordered data.
+s2_zh: 所以把它们从卖得最少排到最多，再给每个位置编号。第一位是C店，280；然后是E店310、A店360、D店390，第五位是B店420。每家店的数字都没变，我们只是排了个序。像这样排好顺序的数，叫作有序数据。
+s2_zh_hk: 所以將佢哋由賣得最少排到最多，再幫每個位編號。第一位係C店，280；跟住係E店310、A店360、D店390，第五位係B店420。每間店嘅數字都冇變，我哋只係排咗個次序。好似噉排好次序嘅數，就叫做有序數據。
+s3_en: &#x27;Now find Shop D. It is in place 4. Count the shops at or below 390: Shop C,
+  Shop E, Shop A, and Shop D itself. That is 4 of the 5 shops. Is there a quicker
+  way, though? What about the average?&#x27;
+s3_zh: 现在找D店：它在第4位。数一数不高于390的店：C店、E店、A店，还有D店自己，五家里有四家。不过，有没有更快的办法？平均数行不行？
+s3_zh_hk: 而家搵D店：佢喺第4位。數吓有幾多間唔高過390：C店、E店、A店，仲有D店自己，五間入面有四間。不過，有冇更快嘅方法？平均數得唔得？</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-freq_bars" data-cat="chart">
+            <h3><code>freq_bars</code></h3>
+            <p class="meta">chart · slides.renderers_charts.render_freq_bars · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> counts 2–6. labels or l1_*…l6_*. mark: tallest|none|all|1-based. Optional footer_*.</p>
+            <p><strong>Validation.</strong> Fewer than 2 or more than 6 bars, or missing counts, fails.</p>
+            <p><strong>Stages.</strong> 3: labels → bars+counts → tallest/none + footer.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer. Same mark rules.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/STAT/STAT-M01-T04-MODE.yaml beat count
+id: count
+visual: freq_bars
+seconds: 48
+kicker: The Count
+kicker_en: The Count
+kicker_zh: 清点
+kicker_zh_hk: 清點
+title_en: Which bar is tallest?
+title_zh: 哪一根柱最高？
+title_zh_hk: 邊一根柱最高？
+labels_en: Small;Medium;Large
+labels_zh: 小杯;中杯;大杯
+labels_zh_hk: 細杯;中杯;大杯
+counts: 40;280;100
+mark: tallest
+footer_en: Mode = Medium (280)
+footer_zh: 众数 = 中杯（280）
+footer_zh_hk: 眾數 = 中杯（280）
+s1_en: Three sizes on the axis. Small, Medium, Large. We are not adding them. We are
+  about to count how often each one appears.
+s1_zh: 轴上三种规格。小杯、中杯、大杯。我们不是要把它们加起来。我们要清点每一种出现多少次。
+s1_zh_hk: 軸上三種規格。細杯、中杯、大杯。我哋唔係要將佢哋加起嚟。我哋要清點每一種出現幾多次。
+s2_en: That count is the frequency. Small appears 40 times. Medium appears 280 times.
+  Large appears 100 times. Look which bar is tallest.
+s2_zh: 这个次数叫作频数。小杯出现了40次。中杯出现了280次。大杯出现了100次。看哪一根柱最高。
+s2_zh_hk: 呢個次數叫做頻數。細杯出現咗40次。中杯出現咗280次。大杯出現咗100次。睇邊一根柱最高。
+s3_en: 280 is higher than 40, and higher than 100. Medium is the size customers chose
+  most. This tallest count has a name.
+s3_zh: 280高于40，也高于100。中杯是顾客选得最多的规格。这个最高的次数有一个名字。
+s3_zh_hk: 280高過40，亦高過100。中杯係顧客揀得最多嘅規格。呢個最高嘅次數有一個名。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-balance_line" data-cat="chart">
+            <h3><code>balance_line</code></h3>
+            <p class="meta">chart · slides.renderers_charts.render_balance_line · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> values 3–6 numbers. mean (aliases center, fulcrum) required. Optional labels, left_*, right_*, footer_*.</p>
+            <p><strong>Validation.</strong> Non-numeric values or missing mean fails.</p>
+            <p><strong>Stages.</strong> 3: values → fulcrum → pulls + footer.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/STAT/STAT-M01-T08-VARSTD.yaml beat cancel
+id: cancel
+visual: balance_line
+seconds: 60
+kicker: Why Not Add
+kicker_en: Why Not Add
+kicker_zh: 为什么不能直接加
+kicker_zh_hk: 點解唔可以直接加
+title_en: The two sides cancel
+title_zh: 两边互相抵消
+title_zh_hk: 兩邊互相抵銷
+values: 300;330;365;400;430
+mean: 365
+left_en: &#x27;Below: 65 + 35 = 100&#x27;
+left_zh: 低于365：65 + 35 = 100
+left_zh_hk: 低過365：65 + 35 = 100
+right_en: &#x27;Above: 35 + 65 = 100&#x27;
+right_zh: 高于365：35 + 65 = 100
+right_zh_hk: 高過365：35 + 65 = 100
+footer_en: −65 − 35 + 0 + 35 + 65 = 0
+footer_zh: −65 − 35 + 0 + 35 + 65 = 0
+footer_zh_hk: −65 − 35 + 0 + 35 + 65 = 0
+s1_en: &#x27;Let&#x27;&#x27;s try. Put Shop A&#x27;&#x27;s five days on one line: 300, 330, 365, 400, and 430.
+  Their deviations are minus 65, minus 35, zero, plus 35, and plus 65.&#x27;
+s1_zh: 试一试。把A店的五天放在一条线上：300、330、365、400和430。它们的偏差是负65、负35、零、正35和正65。
+s1_zh_hk: 試吓。將A店嘅五日放喺一條線上面：300、330、365、400同430。佢哋嘅偏差係負65、負35、零、正35同正65。
+s2_en: Now put the average, 365, under the line as a balance point. Think of a seesaw.
+  The quiet days sit on one side, and the busy days sit on the other.
+s2_zh: 现在把平均数365放在线的下面，当作支点。想象一个跷跷板。清闲的天在一边，忙的天在另一边。
+s2_zh_hk: 而家將平均數365放喺條線下面，當係支點。想像一個蹺蹺板。清閒嘅日喺一邊，忙嘅日喺另一邊。
+s3_en: The days below pull by 65 plus 35, which is 100 cups. The days above pull by
+  35 plus 65, also 100. Add all five deviations and you get zero. Zero does not mean
+  Shop A did not swing; we just saw the busy day. So how do we count, so that a day
+  below and a day above do not cancel?
+s3_zh: 低于平均数的两天，是65加35，等于100杯。高于平均数的两天，是35加65，也是100杯。五个偏差全部加起来，等于零。零不表示A店没有晃，我们刚才已经看到了忙的那天。那要怎么算，才能让低的一天和高的一天不会互相抵消？
+s3_zh_hk: 低過平均數嗰兩日，係65加35，即係100杯。高過平均數嗰兩日，係35加65，都係100杯。五個偏差全部加埋，等於零。零唔代表A店冇搖，我哋頭先已經見到忙嗰日。咁要點計，先可以令低嘅一日同高嘅一日唔會互相抵銷？</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-box_line" data-cat="chart">
+            <h3><code>box_line</code></h3>
+            <p class="meta">chart · slides.renderers_charts.render_box_line · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> values 3–8 numbers. Optional q1, q3, median, span_*, break: last, fences: on or two numbers, footer_*, tag_*.</p>
+            <p><strong>Validation.</strong> Q1 above Q3, quartiles outside the values, break other than last, fences inside the box, or fences+break with the far value not above the upper fence, all fail.</p>
+            <p><strong>Stages.</strong> 3. With fences: values+box → fences → outliers + footer.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer. Crowded numbers drop onto two staggered rows.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/STAT/STAT-M01-T10-OUTLIER.yaml beat yardstick
+id: yardstick
+visual: box_line
+seconds: 66
+kicker: The Yardstick
+kicker_en: The Yardstick
+kicker_zh: 尺子
+kicker_zh_hk: 把尺
+title_en: A yardstick from the middle
+title_zh: 用中间做尺子
+title_zh_hk: 用中間做把尺
+values: 360;420;280;390;310
+span_en: 390 − 310 = 80 cups
+span_zh: 390 − 310 = 80 杯
+span_zh_hk: 390 − 310 = 80 杯
+footer_en: 0.25 × 5 → 2 · 0.75 × 5 → 4
+footer_zh: 0.25 × 5 → 2 · 0.75 × 5 → 4
+footer_zh_hk: 0.25 × 5 → 2 · 0.75 × 5 → 4
+s1_en: To judge far, we need a yardstick, and it should come from the ordinary shops,
+  not from the strange one. Put the five ordinary shops on a scale of cups, from 280
+  on the left to 420 on the right.
+s1_zh: 要判断远不远，得先有一把尺子，而且这把尺子应该来自普通的店，而不是那家奇怪的店。把五家普通的店放到一条杯数的刻度上，左边是280，右边是420。
+s1_zh_hk: 要判斷遠唔遠，先要有把尺，而呢把尺應該嚟自普通嘅店，唔係嗰間古怪嘅店。將五間普通嘅店擺上一條杯數嘅刻度，左邊係280，右邊係420。
+s2_en: Now find the quarter marks. Sort the five and multiply. A quarter of 5 is 1.25.
+  There is no place one and a quarter, so round up to place 2, which is 310. That
+  is the first quartile, Q1. Three quarters of 5 is 3.75. Round up to place 4, which
+  is 390. That is the third quartile, Q3.
+s2_zh: 接着找四分之一的标记。把五个数排好，再乘一乘。5的四分之一是1.25；没有第一点二五位，所以向上取到第2位，是310，这就是第一四分位数，Q1。5的四分之三是3.75，向上取到第4位，是390，这就是第三四分位数，Q3。
+s2_zh_hk: 跟住搵四分之一嘅標記。將五個數排好，再乘一乘。5嘅四分之一係1.25；冇第一點二五位，所以向上取到第2位，係310，呢個就係第一四分位數，Q1。5嘅四分之三係3.75，向上取到第4位，係390，呢個就係第三四分位數，Q3。
+s3_en: Draw a box from Q1 to Q3. It holds about the middle half of the shops. Its
+  width, 390 minus 310, is 80 cups. That width is called the interquartile range,
+  or IQR, and it is our yardstick. So how many yardsticks out counts as too far?
+s3_zh: 从Q1到Q3画一个箱子，里面大约是中间一半的店。它的宽度是390减310，等于80杯。这个宽度叫作四分位距，英文简写IQR，它就是我们的尺子。那么，离箱子多少把尺子，才算太远？
+s3_zh_hk: 由Q1到Q3畫一個盒，入面大約係中間一半嘅店。佢嘅闊度係390減310，等於80杯。呢個闊度叫做四分位距，英文簡寫IQR，佢就係我哋把尺。咁，離個盒幾多把尺先算太遠？</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-dev_bars" data-cat="chart">
+            <h3><code>dev_bars</code></h3>
+            <p class="meta">chart · slides.renderers_charts.render_dev_bars · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> values 3–6, mean required, optional labels, power 1|2|3|4, mark far|none|all|places, values_b, name_a_*/name_b_*, signed_first, standardize, tag_*, footer_*.</p>
+            <p><strong>Validation.</strong> power outside 1–4, values_b length mismatch, or mark outside the bars fails.</p>
+            <p><strong>Stages.</strong> 3. power 1: dots → signed bars → far. power 2–4: products → powered bars → far.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer. Even powers reserve no room below the mean line.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/STAT/STAT-M01-T08-VARSTD.yaml beat distance
+id: distance
+visual: dev_bars
+seconds: 70
+kicker: The Distances
+kicker_en: The Distances
+kicker_zh: 距离
+kicker_zh_hk: 距離
+title_en: Each day minus 365
+title_zh: 每天减去365
+title_zh_hk: 每日減365
+values: 300;330;365;400;430
+mean: 365
+labels_en: Day 1;Day 2;Day 3;Day 4;Day 5
+labels_zh: 第1天;第2天;第3天;第4天;第5天
+labels_zh_hk: 第1日;第2日;第3日;第4日;第5日
+mark: far
+footer_en: &#x27;Minus: below 365. Plus: above 365.&#x27;
+footer_zh: 负号：低于365；正号：高于365
+footer_zh_hk: 負號：低過365；正號：高過365
+s1_en: Start with Shop A, the one that needs the flexible plan. Put each day beside
+  the 365 line. Day 1, 300 cups, sits below it. Day 2, 330, is below too. Day 3 is
+  right on it. Days 4 and 5, 400 and 430, sit above.
+s1_zh: 先从A店开始，就是需要灵活计划的那家。把每一天放在365这条线旁边。第1天卖了300杯，在线下面。第2天330杯，也在下面。第3天正好在线上。第4天和第5天，400和430，在线上面。
+s1_zh_hk: 先由A店開始，就係需要靈活計劃嗰間。將每一日放喺365呢條線旁邊。第1日賣咗300杯，喺線下面。第2日330杯，都喺下面。第3日啱啱喺線上。第4日同第5日，400同430，喺線上面。
+s2_en: &#x27;Now measure each gap: the day minus 365. Day 1 is 300 minus 365, so minus
+  65. Day 2 is minus 35. Day 3 is zero. Day 4 is plus 35, and Day 5 is plus 65. A
+  minus means the day was below the average. A plus means it was above.&#x27;
+s2_zh: 现在量一量每天的差距：当天的杯数减去365。第1天是300减365，等于负65。第2天是负35。第3天是零。第4天是正35，第5天是正65。负号表示那天低于平均数。正号表示高于平均数。
+s2_zh_hk: 而家度吓每日嘅差距：當日嘅杯數減365。第1日係300減365，等於負65。第2日係負35。第3日係零。第4日係正35，第5日係正65。負號代表嗰日低過平均數。正號代表高過平均數。
+s3_en: The two far days are 65 cups away, one quiet and one busy. These how-far numbers,
+  with their plus or minus, are called deviations. The idea is just how far, and which
+  side. So can we simply add the five of them to measure the swing?
+s3_zh: 最远的两天都离了65杯，一天清闲，一天忙。这些“有多远”、带正号或负号的数，叫作偏差。意思就是有多远，在哪一边。那么，能不能把这五个数直接加起来，来衡量晃动？
+s3_zh_hk: 最遠嗰兩日都離咗65杯，一日清閒，一日忙。呢啲「有幾遠」、帶正號或者負號嘅數，叫做偏差。意思就係有幾遠，喺邊一邊。咁，可唔可以將呢五個數直接加埋，嚟量度搖動？</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-ratio_bars" data-cat="chart">
+            <h3><code>ratio_bars</code></h3>
+            <p class="meta">chart · slides.renderers_charts.render_ratio_bars · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> means and sds, 2–4 shops. Optional labels, unit_*, mark highest|lowest|none|all|places, tag_* / tag1_*…tag3_*, footer_*.</p>
+            <p><strong>Validation.</strong> Mean at or below zero, sd above its mean, or label count mismatch fails. CV percents are computed.</p>
+            <p><strong>Stages.</strong> 3: raw SDs → own average → CV shares.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/STAT/STAT-M01-T09-CV.yaml beat size
+id: size
+visual: ratio_bars
+seconds: 64
+kicker: The Size
+kicker_en: The Size
+kicker_zh: 规模
+kicker_zh_hk: 規模
+title_en: Swing against the shop&#x27;s size
+title_zh: 跟店的规模比一比
+title_zh_hk: 同店嘅規模比一比
+means: 300;3000
+sds: 30;150
+unit_en: cups
+unit_zh: 杯
+unit_zh_hk: 杯
+labels_en: Shop A;Shop B
+labels_zh: A店;B店
+labels_zh_hk: A店;B店
+mark: highest
+footer_en: &#x27;A: 10% of its day. B: 5%.&#x27;
+footer_zh: A店：一天的10%；B店：5%
+footer_zh_hk: A店：一日嘅10%；B店：5%
+s1_en: Put the two swings side by side, on one scale of cups. Shop A&#x27;s bar is 30.
+  Shop B&#x27;s is 150, five times taller. On raw cups, B looks like the wild one.
+s1_zh: 把两家的晃动并排放，用同一把杯数的尺。A店的条是30，B店的是150，高了五倍。只看杯数，B店好像晃得最厉害。
+s1_zh_hk: 將兩間嘅搖動並排擺，用同一把杯數嘅尺。A店條棒係30，B店係150，高咗五倍。淨係睇杯數，B店好似搖得最犀利。
+s2_en: Now stand each shop against its own day. Make each bar the shop&#x27;s own average,
+  300 cups for A and 3,000 for B. The white slice on top is the swing. A&#x27;s 30 cups
+  is a clear slice of its 300. B&#x27;s 150 cups is a thin strip on top of 3,000.
+s2_zh: 现在让每家店跟自己的一天比。把每根条变成这家店自己的平均数：A店300杯，B店3,000杯。顶上白色的那一片就是晃动。A店的30杯，在300里是明显的一片。B店的150杯，放在3,000上面只是薄薄一条。
+s2_zh_hk: 而家畀每間店同自己嘅一日比。將每條棒變成呢間店自己嘅平均數：A店300杯，B店3,000杯。頂上白色嗰一片就係搖動。A店嘅30杯，喺300入面係明顯嘅一片。B店嘅150杯，擺喺3,000上面只係薄薄一條。
+s3_en: Read each slice as a share of its own bar. 30 out of 300 is one tenth, ten
+  percent. 150 out of 3,000 is one twentieth, five percent. For its size, Shop A swings
+  twice as much as Shop B. So what should that change in the milk order?
+s3_zh: 把每一片看成占自己那根条的多少。300里的30，是十分之一，就是百分之十。3,000里的150，是二十分之一，就是百分之五。按规模算，A店晃得是B店的两倍。那么，牛奶的订单要怎么改？
+s3_zh_hk: 將每一片睇成佔自己條棒幾多。300入面嘅30，係十分之一，即係百分之十。3,000入面嘅150，係二十分之一，即係百分之五。按規模計，A店搖得係B店嘅兩倍。咁牛奶張訂單要點改？</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-quad_scatter" data-cat="chart">
+            <h3><code>quad_scatter</code></h3>
+            <p class="meta">chart · slides.renderers_charts.render_quad_scatter · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Scatter: xs and ys, 3–8 points. Optional mean_x/mean_y, labels, x_axis_*/y_axis_*, mark same|opposite|none|all|places. mode: ruler needs r and no xs/ys; optional left_*/mid_*/right_*.</p>
+            <p><strong>Validation.</strong> Mismatched xs/ys lengths, fewer than 3 or more than 8 points, or a bad mark fails.</p>
+            <p><strong>Stages.</strong> 3. Scatter: points → means → products. Ruler: ruler → clouds → pin at r.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer. Plot box pinned from stage 1.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/STAT/STAT-M01-T13-COV.yaml beat plot
+id: plot
+visual: quad_scatter
+seconds: 93
+kicker: On the Plot
+kicker_en: On the Plot
+kicker_zh: 落在图上
+kicker_zh_hk: 落喺圖上
+title_en: Same side of both averages
+title_zh: 同时在两个平均数的同一侧
+title_zh_hk: 同時喺兩個平均數嘅同一邊
+xs: 10000;12000;13000;16000;19000
+ys: 300;330;360;400;460
+mean_x: 14000
+mean_y: 370
+mark: same
+labels_en: Shop A;Shop B;Shop C;Shop D;Shop E
+labels_zh: A店;B店;C店;D店;E店
+labels_zh_hk: A店;B店;C店;D店;E店
+x_axis_en: Rent ($)
+x_axis_zh: 租金（元）
+x_axis_zh_hk: 租金（蚊）
+y_axis_en: Cups
+y_axis_zh: 杯数
+y_axis_zh_hk: 杯數
+footer_en: Products 880,000 / 5 = 176,000
+footer_zh: 乘积 880,000 / 5 = 176,000
+footer_zh_hk: 乘積 880,000 / 5 = 176,000
+s1_en: Put each shop on a plot. Rent runs left to right. Cups run up. Shop A sits
+  low and left. Shop E sits high and right. The five points climb as you move right.
+s1_zh: 把每家店画在图上。租金从左到右。杯数往上。A店在左下。E店在右上。往右看，五个点一路往上。
+s1_zh_hk: 將每間店畫喺圖上。租金由左至右。杯數往上。A店喺左下。E店喺右上。望右邊，五個點一路向上。
+s2_en: &#x27;Draw the average rent as a vertical line at 14,000, and the average cups as
+  a horizontal line at 370. Those two lines cut the plot into four boxes. Top-right
+  and bottom-left are the same-sign boxes: both above average, or both below. They
+  get a plus. The other two boxes get a minus.&#x27;
+s2_zh: 在14,000画一条竖线表示平均租金，在370画一条横线表示平均杯数。这两条线把图切成四个格子。右上和左下是同号格：都高于平均，或者都低于平均。它们标正号。另外两格标负号。
+s2_zh_hk: 喺14,000畫一條直線表示平均租金，喺370畫一條橫線表示平均杯數。呢兩條線將圖切成四格。右上同左下係同號格：都高過平均，或者都低過平均。佢哋標正號。另外兩格標負號。
+s3_en: &#x27;Every shop here sits in a plus box. For each shop, take rent minus 14,000,
+  times cups minus 370. Shop A: minus 4,000 times minus 70 is plus 280,000. Shop E:
+  plus 5,000 times plus 90 is plus 450,000. All five products are positive. Add them:
+  880,000. What do you do with that total?&#x27;
+s3_zh: 这里每家店都落在正号格。对每家店，用租金减14,000，再乘杯数减370。A店：负4,000乘负70，得正280,000。E店：正5,000乘正90，得正450,000。五个乘积都是正的。加起来：880,000。这个总数接下来怎么用？
+s3_zh_hk: 呢度每間店都落喺正號格。對每間店，用租金減14,000，再乘杯數減370。A店：負4,000乘負70，得正280,000。E店：正5,000乘正90，得正450,000。五個乘積都係正。加埋：880,000。呢個總數跟住點用？</pre>
+            </details>
+            <p>Live ruler example from <code>STAT-M01-T14-CORR</code>:</p><pre>id: ruler
+visual: quad_scatter
+mode: ruler
+seconds: 60
+kicker: The Scale
+kicker_en: The Scale
+kicker_zh: 尺度
+kicker_zh_hk: 尺度
+title_en: From −1 to +1
+title_zh: 从−1到+1
+title_zh_hk: 由−1到+1
+r: 0.996
+left_en: Near −1
+left_zh: 接近−1
+left_zh_hk: 接近−1
+mid_en: Near 0
+mid_zh: 接近0
+mid_zh_hk: 接近0
+right_en: Near +1
+right_zh: 接近+1
+right_zh_hk: 接近+1
+footer_en: &#x27;Five shops: r ≈ +1.00&#x27;
+footer_zh: 五家店：r ≈ +1.00
+footer_zh_hk: 五間店：r ≈ +1.00
+s1_en: Picture a ruler from minus one to plus one. Every correlation lands somewhere
+  on this scale, whatever units the raw file used.
+s1_zh: 想象一把从负一到正一的标尺。无论原始文件用什么单位，每个相关系数都会落在这把尺上。
+s1_zh_hk: 想像一把由負一到正一嘅標尺。無論原始檔案用咩單位，每個相關系數都會落喺呢把尺上。
+s2_en: Near plus one, points climb together in a tight line. Near minus one, they
+  fall together. Near zero, a straight line barely helps.
+s2_zh: 接近正一，点紧贴着一起往上。接近负一，点紧贴着一起往下。接近零，直线几乎帮不上忙。
+s2_zh_hk: 接近正一，點緊貼住一齊向上。接近負一，點緊貼住一齊向下。接近零，直線幾乎幫唔上手。
+s3_en: Our five shops pin near plus one. That is a very strong positive linear pattern
+  on this file — still not a proof that rent causes sales.
+s3_zh: 我们这五家店钉在接近正一的位置。这是这份数据上非常强的正向线性模式——仍然不能证明租金导致销量。
+s3_zh_hk: 我哋呢五間店釘喺接近正一嘅位置。呢個係呢份數據上非常強嘅正向線性模式——仍然唔可以證明租金導致銷量。</pre>
+          </article>
+
+          <article class="visual" id="visual-schematic_chart" data-cat="chart">
+            <h3><code>schematic_chart</code></h3>
+            <p class="meta">chart · slides.renderers_charts.render_schematic_chart · Schema shape; unused in current lesson YAML</p>
+            <p><strong>Fields.</strong> chart: histogram|scatter|boxplot|two_line|residual|guesses. Scatter reads points, flag, bins, fit, curve, kink. Band reads band / band_lo / band_hi. two_line reads event_* and dash_*.</p>
+            <p><strong>Validation.</strong> Three stages. Unused in current lesson YAML.</p>
+            <p><strong>Stages.</strong> 3.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># schematic_chart shape from docs/SCHEMA.md. Unused in current lesson YAML.
+visual: schematic_chart
+chart: scatter
+points: 10000,300; 16000,400
+x_en: Rent
+y_en: Cups
+s1_en: Place the points.
+s1_zh: 放下这些点。
+s1_zh_hk: 放下呢啲點。
+s2_en: Draw the fit.
+s2_zh: 画出拟合。
+s2_zh_hk: 畫出擬合。
+s3_en: Mark the flagged point.
+s3_zh: 标出被标的点。
+s3_zh_hk: 標出被標嘅點。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-dag" data-cat="chart">
+            <h3><code>dag</code></h3>
+            <p class="meta">chart · slides.renderers_charts.render_dag · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Nodes n1_id + n1_* … n5_* or nodes. Edges e1: X->T or edges list. highlight: X->Y. Optional role_*.</p>
+            <p><strong>Validation.</strong> Three stages.</p>
+            <p><strong>Stages.</strong> 3: nodes → edges → highlight+role.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/STAT/STAT-M01-T15-RECAP.yaml beat assoc
+id: assoc
+visual: dag
+seconds: 55
+kicker: Association
+kicker_en: Association
+kicker_zh: 关联
+kicker_zh_hk: 關聯
+title_en: Together is not causation
+title_zh: 同向不是因果
+title_zh_hk: 同向唔係因果
+n1_id: Traffic
+n1_en: Foot traffic
+n1_zh: 人流
+n1_zh_hk: 人流
+n2_id: Rent
+n2_en: Rent
+n2_zh: 租金
+n2_zh_hk: 租金
+n3_id: Cups
+n3_en: Cups
+n3_zh: 杯数
+n3_zh_hk: 杯數
+e1: Traffic-&gt;Rent
+e2: Traffic-&gt;Cups
+highlight: Traffic-&gt;Cups
+role_en: Busy streets raise both
+role_zh: 旺街抬高两者
+role_zh_hk: 旺街抬高兩者
+s1_en: Suppose five shops with rent from 10,000 to 19,000 dollars and cups from 300
+  to 460. With divide by n, covariance is 176,000 dollar-cups and r is about +1.00.
+  Strong together-movement.
+s1_zh: 假设五家店，租金从10,000到19,000元，杯数从300到460。 除以n时，协方差是176,000元·杯，r大约是+1.00。同向走得很强。
+s1_zh_hk: 假設五間店，租金由10,000到19,000蚊，杯數由300到460。 除以n嗰陣，協方差係176,000蚊·杯，r大約係+1.00。同向走得好勁。
+s2_en: &#x27;That number still does not prove that raising rent raises cups. Foot traffic
+  can push both: busy streets cost more to rent, and more people pass the door.&#x27;
+s2_zh: 这个数字仍然证明不了提高租金就会提高杯数。 人流可以同时推动两者：旺的街道租金更贵，路过的人也更多。
+s2_zh_hk: 呢個數字仍然證明唔到提高租金就會提高杯數。 人流可以同時推動兩者：旺嘅街道租金更貴，路過嘅人亦更多。
+s3_en: So the association dial on the dashboard says &quot;investigate the pair,&quot; not &quot;raise
+  rent to raise cups.&quot; Check the scatter, the story, and stronger designs before you
+  claim cause.
+s3_zh: 所以仪表盘上的关联刻度说的是「去查这对变量」，不是「加租金就能加杯数」。 在声称因果之前，先看散点图、业务故事和更强的设计。
+s3_zh_hk: 所以儀表板上嘅關聯刻度講嘅係「去查呢對變量」，唔係「加租金就能加杯數」。 喺聲稱因果之前，先睇散點圖、業務故事同更強嘅設計。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-pair" data-cat="pair">
+            <h3><code>pair</code></h3>
+            <p class="meta">pair · slides.renderers_charts.render_pair · Schema shape; unused in current lesson YAML</p>
+            <p><strong>Fields.</strong> left_*/right_* titles. Left lc11…, right rc11…. Up to 3 rows and 2 columns. Optional footer_*, highlight, fmts.</p>
+            <p><strong>Validation.</strong> Three stages. Unused in current lesson YAML.</p>
+            <p><strong>Stages.</strong> 3: left table, right table, mark.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># pair shape from docs/SCHEMA.md. Unused in current lesson YAML.
+visual: pair
+left_en: Shop A
+right_en: Shop B
+lrow1_en: Cups
+lcol1_en: Mon
+lc11: &#x27;250&#x27;
+rrow1_en: Cups
+rcol1_en: Mon
+rc11: &#x27;300&#x27;
+s1_en: Left table first.
+s1_zh: 先看左表。
+s1_zh_hk: 先睇左表。
+s2_en: Then the right table.
+s2_zh: 再看右表。
+s2_zh_hk: 再睇右表。
+s3_en: Mark the cell that changed.
+s3_zh: 标出改过的那一格。
+s3_zh_hk: 標出改過嗰一格。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-pair_chart" data-cat="pair">
+            <h3><code>pair_chart</code></h3>
+            <p class="meta">pair · slides.renderers_charts.render_pair_chart · Schema shape; unused in current lesson YAML</p>
+            <p><strong>Fields.</strong> left_*/right_*, left_bars/right_bars comma-separated heights 0 to 1. Optional notes and footer.</p>
+            <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
+            <p><strong>Stages.</strong> 3: left, right, notes.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># pair_chart shape from docs/SCHEMA.md. Unused in current lesson YAML.
+visual: pair_chart
+left_en: Shop A
+right_en: Shop B
+left_bars: 0.2,0.8,0.4
+right_bars: 0.5,0.3,0.7
+s1_en: Left histogram.
+s1_zh: 左边直方图。
+s1_zh_hk: 左邊直方圖。
+s2_en: Right histogram.
+s2_zh: 右边直方图。
+s2_zh_hk: 右邊直方圖。
+s3_en: Read the notes.
+s3_zh: 读注释。
+s3_zh_hk: 讀註釋。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-pair_box" data-cat="pair">
+            <h3><code>pair_box</code></h3>
+            <p class="meta">pair · slides.renderers_charts.render_pair_box · Schema shape; unused in current lesson YAML</p>
+            <p><strong>Fields.</strong> left_*/right_* plus lo/q1/med/q3/hi/flag twins. Ticks tick_lo/tick_mid/tick_hi. flag_from.</p>
+            <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
+            <p><strong>Stages.</strong> 3.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer. Footer is its own band.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># pair_box shape from docs/SCHEMA.md. Unused in current lesson YAML.
+visual: pair_box
+left_en: Shop A
+right_en: Shop B
+left_lo: 280
+left_q1: 310
+left_med: 360
+left_q3: 390
+left_hi: 420
+right_lo: 250
+right_q1: 300
+right_med: 350
+right_q3: 400
+right_hi: 500
+tick_lo: 250
+tick_mid: 350
+tick_hi: 500
+s1_en: Two boxes on one scale.
+s1_zh: 同一尺度上的两个箱。
+s1_zh_hk: 同一尺度上嘅兩個箱。
+s2_en: Compare the middles.
+s2_zh: 比较中间。
+s2_zh_hk: 比較中間。
+s3_en: The footer is its own band.
+s3_zh: 页脚单独成带。
+s3_zh_hk: 頁腳單獨成帶。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-pair_slope" data-cat="pair">
+            <h3><code>pair_slope</code></h3>
+            <p class="meta">pair · slides.renderers_charts.render_pair_slope · Schema shape; unused in current lesson YAML</p>
+            <p><strong>Fields.</strong> left_*/right_*, left_points/right_points as x,y; x,y, left_fit/right_fit.</p>
+            <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
+            <p><strong>Stages.</strong> 3: left Monday, right Monday, the tilt.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># pair_slope shape from docs/SCHEMA.md. Unused in current lesson YAML.
+visual: pair_slope
+left_en: Monday A
+right_en: Monday B
+left_points: 10000,300; 16000,400
+right_points: 10000,280; 16000,460
+left_fit: &quot;10000,300; 16000,400&quot;
+right_fit: &quot;10000,280; 16000,460&quot;
+s1_en: Left Monday.
+s1_zh: 左边星期一。
+s1_zh_hk: 左邊星期一。
+s2_en: Right Monday.
+s2_zh: 右边星期一。
+s2_zh_hk: 右邊星期一。
+s3_en: The tilt.
+s3_zh: 斜率。
+s3_zh_hk: 斜率。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-redraw" data-cat="pair">
+            <h3><code>redraw</code></h3>
+            <p class="meta">pair · slides.renderers_charts.render_redraw · Schema shape; unused in current lesson YAML</p>
+            <p><strong>Fields.</strong> left_*/right_*, chips l1_*…l3_* and r1_*…r3_*.</p>
+            <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
+            <p><strong>Stages.</strong> 3. Second right chip turns gold on the last still.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># redraw shape from docs/SCHEMA.md. Unused in current lesson YAML.
+visual: redraw
+left_en: First handful
+right_en: Put back
+l1_en: &#x27;280&#x27;
+l2_en: &#x27;310&#x27;
+l3_en: &#x27;360&#x27;
+r1_en: &#x27;280&#x27;
+r2_en: &#x27;310&#x27;
+r3_en: &#x27;360&#x27;
+s1_en: First handful.
+s1_zh: 第一把。
+s1_zh_hk: 第一把。
+s2_en: Second handful.
+s2_zh: 第二把。
+s2_zh_hk: 第二把。
+s3_en: The row put back turns gold.
+s3_zh: 放回的那一行变金。
+s3_zh_hk: 放返嗰一行變金。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-turns" data-cat="pair">
+            <h3><code>turns</code></h3>
+            <p class="meta">pair · slides.renderers_charts.render_turns · Schema shape; unused in current lesson YAML</p>
+            <p><strong>Fields.</strong> days or days_en/zh/zh_hk. hold is the grey day, 1-based. Optional footer_*.</p>
+            <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
+            <p><strong>Stages.</strong> 3: the row, the held day, the note.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># turns shape from docs/SCHEMA.md. Unused in current lesson YAML.
+visual: turns
+days: Mon;Tue;Wed
+hold: 2
+s1_en: The row of days.
+s1_zh: 这一排日子。
+s1_zh_hk: 呢一排日子。
+s2_en: Tuesday is held.
+s2_zh: 星期二被按住。
+s2_zh_hk: 星期二被按住。
+s3_en: The note.
+s3_zh: 注释。
+s3_zh_hk: 註釋。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-shrink" data-cat="pair">
+            <h3><code>shrink</code></h3>
+            <p class="meta">pair · slides.renderers_charts.render_shrink · Schema shape; unused in current lesson YAML</p>
+            <p><strong>Fields.</strong> full and pulled bar lengths. Optional unit_*, footer_*.</p>
+            <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
+            <p><strong>Stages.</strong> 3: the copy, the pull, the note.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># shrink shape from docs/SCHEMA.md. Unused in current lesson YAML.
+visual: shrink
+full: 80
+pulled: 40
+unit_en: Step, not cups
+s1_en: The copy.
+s1_zh: 这份拷贝。
+s1_zh_hk: 呢份拷貝。
+s2_en: Pull it toward zero.
+s2_zh: 把它拉向零。
+s2_zh_hk: 將佢拉向零。
+s3_en: The note.
+s3_zh: 注释。
+s3_zh_hk: 註釋。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-mix" data-cat="pair">
+            <h3><code>mix</code></h3>
+            <p class="meta">pair · slides.renderers_charts.render_mix · Schema shape; unused in current lesson YAML</p>
+            <p><strong>Fields.</strong> gap_* bar label, left_*/right_* unnamed parts. Optional footer_*.</p>
+            <p><strong>Validation.</strong> Unused in current lesson YAML. Do not name the shares.</p>
+            <p><strong>Stages.</strong> 3: the gap, the split, the note.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># mix shape from docs/SCHEMA.md. Unused in current lesson YAML.
+visual: mix
+gap_en: 420 − 310
+left_en: part
+right_en: part
+s1_en: The gap.
+s1_zh: 这段差距。
+s1_zh_hk: 呢段差距。
+s2_en: Split into two unnamed parts.
+s2_zh: 分成两块未命名的部分。
+s2_zh_hk: 分成兩塊未命名嘅部分。
+s3_en: The note.
+s3_zh: 注释。
+s3_zh_hk: 註釋。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-coin" data-cat="pair">
+            <h3><code>coin</code></h3>
+            <p class="meta">pair · slides.renderers_charts.render_coin · Schema shape; unused in current lesson YAML</p>
+            <p><strong>Fields.</strong> left_* chosen face, right_* drawn face. Optional footer_*.</p>
+            <p><strong>Validation.</strong> Unused in current lesson YAML.</p>
+            <p><strong>Stages.</strong> 3: chosen, drawn, the note.</p>
+            <p><strong>16:9 vs 9:16.</strong> Portrait chart renderer.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># coin shape from docs/SCHEMA.md. Unused in current lesson YAML.
+visual: coin
+left_en: Chosen
+right_en: Drawn
+s1_en: The chosen face.
+s1_zh: 选定的一面。
+s1_zh_hk: 選定嗰一面。
+s2_en: The drawn face.
+s2_zh: 抽出的一面。
+s2_zh_hk: 抽出嗰一面。
+s3_en: The note.
+s3_zh: 注释。
+s3_zh_hk: 註釋。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-still_image" data-cat="opt-in">
+            <h3><code>still_image</code></h3>
+            <p class="meta">opt-in · slides.renderers_special.render_still_image · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required image (.jpg/.jpeg/.png inside the repo) and title_*. Optional kicker_*, caption_* or footer_*.</p>
+            <p><strong>Validation.</strong> URL, .., absolute path outside the repo, wrong suffix, or staged s1_* speech fails. Factory looks beside the lesson YAML, then the repo root. ACC-01 uses art/tarts-scene.jpg.</p>
+            <p><strong>Stages.</strong> 1 still. Unstaged speech.</p>
+            <p><strong>16:9 vs 9:16.</strong> Contain-fit art on the portrait frame. Focus chrome still applies when slide_style: focus.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/ACC/ACC-01.yaml beat hook
+id: hook
+visual: still_image
+seconds: 22
+kicker: ACC-01
+kicker_en: ACC-01
+kicker_zh: ACC-01
+kicker_zh_hk: ACC-01
+title_en: The last tray of egg tarts
+title_zh: 最后一盘蛋挞
+title_zh_hk: 最後一盤蛋撻
+image: art/tarts-scene.jpg
+caption_en: Classroom assumptions, not a news report
+caption_zh: 课堂假设，不是新闻报道
+caption_zh_hk: 課堂假設，不是新聞報道
+en: You run a Hong Kong bakery. Twelve egg tarts sit on the counter as you turn the
+  sign to Closed. The café next door offers to take the whole tray. You have no other
+  buyer or use for it tonight.
+zh: 你在香港开一家面包店。你把“打烊”的牌子翻过去的时候，柜台上还放着十二个蛋挞。隔壁咖啡店要把整盘都拿走。今晚没有别的买家，这盘挞也没有别的用处。
+zh_hk: 你喺香港開住一間麵包店。你將「打烊」個牌翻轉嗰陣，櫃面上仲擺住十二個蛋撻。隔籬間咖啡店想將成盤都拿走。今晚冇第二個買家，呢盤撻都冇第二樣用途。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-whatis_title" data-cat="whatis">
+            <h3><code>whatis_title</code></h3>
+            <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required title_*. Optional source_* footer.</p>
+            <p><strong>Validation.</strong> Unstaged speech. One still.</p>
+            <p><strong>Stages.</strong> 1.</p>
+            <p><strong>16:9 vs 9:16.</strong> Title wraps; portrait what-is line budget grows with available height.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/LAE-W/LAE-W-T19-GEOFENCE.yaml beat hook
+id: hook
+visual: whatis_title
+seconds: 12
+title_en: What is a geo-fence?
+title_zh: 什么是电子围栏？
+title_zh_hk: 咩係電子圍欄？
+en: A geo-fence can sound like a line on a map, or like another name for geo-awareness.
+  That mixes the ideas.
+zh: 电子围栏听起来像地图上的一条线，又像适飞空域辨识的另一个名称。这就把这些概念混在一起了。
+zh_hk: 電子圍欄聽落好似地圖上嘅一條線，又好似適飛空域辨識嘅另一個名稱。咁就將呢啲概念撈亂咗。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-whatis_definition" data-cat="whatis">
+            <h3><code>whatis_definition</code></h3>
+            <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required sentence_*. Optional kicker_*.</p>
+            <p><strong>Validation.</strong> Unstaged speech.</p>
+            <p><strong>Stages.</strong> 1.</p>
+            <p><strong>16:9 vs 9:16.</strong> Large navy sentence on the cream field.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/LAE-W/LAE-W-T19-GEOFENCE.yaml beat define
+id: define
+visual: whatis_definition
+seconds: 18
+sentence_en: An electronic or procedural boundary that keeps the aircraft inside a
+  pre-defined sandbox operating area or route.
+sentence_zh: 把飞行器留在预先设定的沙盒作业区域或航线内的电子或程序界限。
+sentence_zh_hk: 把飛行器留喺預先設定嘅沙盒作業區域或航線內嘅電子或程序界限。
+en: A geo-fence is an electronic or procedural boundary that keeps the small unmanned
+  aircraft inside a pre-defined sandbox operating area or flight route. The fence
+  can be electronic or procedural — not only a line drawn on a screen.
+zh: 电子围栏是一种电子或程序上的界限，用来把小型无人飞机留在预先设定的沙盒作业区域或飞行航线内。围栏可以是电子的，也可以是程序上的——不只是屏幕上画出来的一条线。
+zh_hk: 電子圍欄係一種電子或程序上嘅界限，用嚟把小型無人飛機留喺預先設定嘅沙盒作業區域或飛行航線內。圍欄可以係電子嘅，亦可以係程序上嘅——唔只係屏幕上畫出嚟嘅一條線。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-whatis_example" data-cat="whatis">
+            <h3><code>whatis_example</code></h3>
+            <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required body_* and stamp_*.</p>
+            <p><strong>Validation.</strong> stamp_* is required. Unstaged speech.</p>
+            <p><strong>Stages.</strong> 1.</p>
+            <p><strong>16:9 vs 9:16.</strong> Stamp sits as a short line, not a filled bar.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/LAE-W/LAE-W-T01-LAE.yaml beat example
+id: example
+visual: whatis_example
+seconds: 40
+body_en: A medical sample needs to reach a hospital quickly. The customer pays for
+  a reliable delivery, not for the aircraft.
+body_zh: 一份医学样本需要尽快送到医院。客户付钱买的是一次可靠的送达，不是飞行器。
+body_zh_hk: 一份醫學樣本要盡快送到醫院。客戶畀錢買嘅係一次可靠嘅送達，唔係架飛行器。
+stamp_en: Classroom example — not a claim that the route operates today.
+stamp_zh: 课堂例子——并非声称这条航线今日已经在运营。
+stamp_zh_hk: 課堂例子——唔係話呢條航線今日已經喺度營運。
+en: Picture one completed mission, not a vehicle on a poster. Imagine a medical sample
+  that needs to reach a hospital quickly. In a possible low-altitude service, a customer
+  requests the delivery, an operator arranges the flight, an aircraft carries the
+  sample, and take-off sites and traffic coordination make the journey possible. The
+  customer pays for a reliable delivery, not for the aircraft itself. This is an example
+  to explain the idea, not a claim that the route operates today.
+zh: 我们不要只看海报上的飞行器，先想一次完整的任务。比如说，有一份医学样本需要尽快送到医院。在一种可能的低空服务里，客户提出配送需求，运营方安排飞行，飞行器运送样本，起飞场地和交通协调让这次运送能够进行。客户付的是一次可靠送达的费用，不是买下这架飞行器。这只是用来说明概念的课堂例子，并不是说这条航线今天已经在运营。
+zh_hk: 我哋唔好淨係望住海報上面嗰架飛行器，而係想像一次完整嘅任務。譬如有一份醫學樣本要盡快送到醫院。喺一種可能嘅低空服務入面，客戶提出配送需求，營運方安排飛行，飛行器運送樣本，起飛場地同交通協調令呢次運送做得到。客戶畀錢買嘅係一次可靠嘅送達，唔係買咗嗰架飛行器。呢個只係用嚟解釋概念嘅課堂例子，並唔係話呢條航線而家已經喺度營運。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-whatis_contrast" data-cat="whatis">
+            <h3><code>whatis_contrast</code></h3>
+            <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required what_* and not_*.</p>
+            <p><strong>Validation.</strong> Headings stay What it is / What it is not. Live LAE-W-T19-GEOFENCE uses staged s1_*…s3_*.</p>
+            <p><strong>Stages.</strong> 1 still by default; staged contrast paints what then not when s1_* exists.</p>
+            <p><strong>16:9 vs 9:16.</strong> Same cream field, no VS badge.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/LAE-W/LAE-W-T19-GEOFENCE.yaml beat contrast
+id: contrast
+visual: whatis_contrast
+seconds: 36
+what_en: An electronic or procedural boundary. In first-sandbox material, one example
+  means of keeping the aircraft inside. In Sandbox X, a flight plan is to include
+  at least a geo-fencing boundary.
+what_zh: 一种电子或程序界限。在第一期沙盒材料里，是把飞行器留在范围内的一个例子。在 Sandbox X，飞行计划须至少包括一条电子围栏边界。
+what_zh_hk: 一種電子或程序界限。喺第一期沙盒材料裏，係把飛行器留喺範圍內嘅一個例子。喺 Sandbox X，飛行計劃須至少包括一條電子圍欄邊界。
+not_en: Geo-awareness, containment as a whole, an enclosed area, or a general Hong
+  Kong rule.
+not_zh: 不是适飞空域辨识，不是 containment 的全部，不是围封区域，也不是一条普遍适用于香港的规则。
+not_zh_hk: 唔係適飛空域辨識，唔係 containment 嘅全部，唔係圍封區域，亦唔係一條普遍適用於香港嘅規則。
+s1_en: In first-sandbox BVLOS material, a geo-fence is only one example of how the
+  aircraft may be kept inside — “such as,” alongside waypoint operation.
+s1_zh: 在第一期监管沙盒的 BVLOS 材料里，电子围栏只是把飞行器留在范围内的一个例子——「such as」，与航点作业并列。
+s1_zh_hk: 喺第一期監管沙盒嘅 BVLOS 材料裏，電子圍欄只係把飛行器留喺範圍內嘅一個例子——「such as」，同航點作業並列。
+s2_en: In Sandbox X material, a flight plan is to include at least a geo-fencing boundary.
+  Neither sentence is a general Hong Kong rule.
+s2_zh: 在 Sandbox X 材料里，飞行计划须至少包括一条电子围栏边界。这两句话都不是普遍适用于香港的规则。
+s2_zh_hk: 喺 Sandbox X 材料裏，飛行計劃須至少包括一條電子圍欄邊界。呢兩句都唔係普遍適用於香港嘅規則。
+s3_en: A geo-fence is not geo-awareness, not containment as a whole, and not an enclosed
+  area — a physically enclosed space used when classifying where the aircraft may
+  fly with lower risk to people outside.
+s3_zh: 电子围栏不是适飞空域辨识，不是 containment 的全部，也不是围封区域——围封区域是有形围封的空间，用来划分飞行器可在何处对区域外的人以较低风险飞行。
+s3_zh_hk: 電子圍欄唔係適飛空域辨識，唔係 containment 嘅全部，亦唔係圍封區域——圍封區域係有形圍封嘅空間，用嚟劃分飛行器可喺何處對區域外嘅人以較低風險飛行。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-whatis_takeaway" data-cat="whatis">
+            <h3><code>whatis_takeaway</code></h3>
+            <p class="meta">whatis · slides.renderers_special.render_whatis · Used in current lesson YAML</p>
+            <p><strong>Fields.</strong> Required rule_*.</p>
+            <p><strong>Validation.</strong> Unstaged speech. One rule, not two numbered review questions.</p>
+            <p><strong>Stages.</strong> 1.</p>
+            <p><strong>16:9 vs 9:16.</strong> Large navy rule.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/LAE-W/LAE-W-T19-GEOFENCE.yaml beat rule
+id: rule
+visual: whatis_takeaway
+seconds: 16
+rule_en: A geo-fence is a boundary, not awareness of limits, and not the whole of
+  containment. The glossary wording is about sandbox areas or routes.
+rule_zh: 电子围栏是界限，不是对限制的察觉，也不是 containment 的全部。词汇表的表述针对的是沙盒区域或航线。
+rule_zh_hk: 電子圍欄係界限，唔係對限制嘅察覺，亦唔係 containment 嘅全部。詞彙表嘅表述針對嘅係沙盒區域或航線。
+en: Remember a geo-fence as a boundary, not as awareness of limits, and not as the
+  whole of containment. This glossary wording is about sandbox areas or routes, not
+  a claim about every flight everywhere.
+zh: 请把电子围栏记作一条界限，而不是对限制的察觉，也不是 containment 的全部。这段词汇表表述针对的是沙盒区域或航线，并不是对所有地方每一次飞行的主张。
+zh_hk: 請把電子圍欄記作一條界限，而唔係對限制嘅察覺，亦唔係 containment 嘅全部。呢段詞彙表表述針對嘅係沙盒區域或航線，並唔係對所有地方每一次飛行嘅主張。</pre>
+            </details>
+            
+          </article>
+
+          <article class="visual" id="visual-animated" data-cat="opt-in">
+            <h3><code>animated</code></h3>
+            <p class="meta">opt-in · anim.runner (not a slide RENDERERS entry) · Used in 158 lessons</p>
+            <p><strong>Fields.</strong> scene plus scene parameters. Speech is one line per motion.</p>
+            <p><strong>Validation.</strong> Manim optional. Asking for an animated scene without Manim stops with an error that names the file. 158 lessons on main contain at least one animated beat.</p>
+            <p><strong>Stages.</strong> One motion per sN line. See the Manim chapter.</p>
+            <p><strong>16:9 vs 9:16.</strong> anim.frame_size follows lesson format. Offline layout QA probes 16:9 and 9:16.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre># from lessons/P1/P1-NUM-02.yaml
+id: thirteen
+visual: animated
+scene: ten_and_ones
+count: 13
+seconds: 16
+s1_en: Count with me. One, two, three, four, five, six, seven, eight, nine, ten, eleven,
+  twelve, thirteen.
+s1_zh: 我们一起数。一、二、三、四、五、六、七、八、九、十、十一、十二、十三。
+s1_zh_hk: 我哋一齊數。一、二、三、四、五、六、七、八、九、十、十一、十二、十三。
+s2_en: Ten and three.
+s2_zh: 十和三。
+s2_zh_hk: 十同三。
+s3_en: Ten plus three is thirteen.
+s3_zh: 十加三就是十三。
+s3_zh_hk: 十加三就係十三。</pre>
+            </details>
+            
+          </article>
+        </div>
+      </section>
+
+      <section id="themes">
+        <h2>Themes</h2>
+        <p>Colour lives in <code>themes/*.yaml</code>. Layout stays the same. Pass <code>--theme &lt;id&gt;</code>. No lesson or module selects a theme in YAML.</p>
+        <div class="themes">
+          <article class="theme">
+            <header>cuhk-navy · default</header>
+            <div class="swatches">
+              <div class="swatch" style="background:#F7F4EE;color:#141C28">bg #F7F4EE</div>
+              <div class="swatch" style="background:#0B1F3A;color:#F7F4EE">navy #0B1F3A</div>
+              <div class="swatch" style="background:#C4A35A;color:#0B1F3A">gold #C4A35A</div>
+              <div class="swatch" style="background:#141C28;color:#F7F4EE">ink #141C28</div>
+              <div class="swatch" style="background:#5A6473;color:#FFFFFF">muted #5A6473</div>
+              <div class="swatch" style="background:#1F6F5B;color:#FFFFFF">emerald #1F6F5B</div>
+              <div class="swatch" style="background:#ECE4D2;color:#141C28">wash #ECE4D2</div>
+              <div class="swatch" style="background:#E8E0CE;color:#141C28">wash2 #E8E0CE</div>
+              <div class="swatch" style="background:#FFFFFF;color:#141C28">white #FFFFFF</div>
+            </div>
+            <footer>blobs: true · corner: true · label CUHK navy / gold</footer>
+          </article>
+          <article class="theme">
+            <header>cuhk-navy-type2</header>
+            <div class="swatches">
+              <div class="swatch" style="background:#F7F4EE;color:#141C28">bg #F7F4EE</div>
+              <div class="swatch" style="background:#0B1F3A;color:#F7F4EE">navy #0B1F3A</div>
+              <div class="swatch" style="background:#C4A35A;color:#0B1F3A">gold #C4A35A</div>
+            </div>
+            <footer>Same cuhk-navy colours. blobs/corner true. typography: 2</footer>
+          </article>
+          <article class="theme">
+            <header>slate-minimal</header>
+            <div class="swatches">
+              <div class="swatch" style="background:#F4F5F7;color:#1B1F24">bg #F4F5F7</div>
+              <div class="swatch" style="background:#1F2933;color:#FFFFFF">navy #1F2933</div>
+              <div class="swatch" style="background:#4B5563;color:#FFFFFF">gold #4B5563</div>
+              <div class="swatch" style="background:#1B1F24;color:#FFFFFF">ink #1B1F24</div>
+              <div class="swatch" style="background:#6B7280;color:#FFFFFF">muted #6B7280</div>
+              <div class="swatch" style="background:#374151;color:#FFFFFF">emerald #374151</div>
+              <div class="swatch" style="background:#E5E7EB;color:#1B1F24">wash #E5E7EB</div>
+              <div class="swatch" style="background:#D1D5DB;color:#1B1F24">wash2 #D1D5DB</div>
+              <div class="swatch" style="background:#FFFFFF;color:#1B1F24">white #FFFFFF</div>
+            </div>
+            <footer>blobs: false · corner: false</footer>
+          </article>
+          <article class="theme">
+            <header>high-contrast</header>
+            <div class="swatches">
+              <div class="swatch" style="background:#FFFFFF;color:#111111">bg #FFFFFF</div>
+              <div class="swatch" style="background:#000000;color:#FFFFFF">navy #000000</div>
+              <div class="swatch" style="background:#C9A227;color:#111111">gold #C9A227</div>
+              <div class="swatch" style="background:#111111;color:#FFFFFF">ink #111111</div>
+              <div class="swatch" style="background:#444444;color:#FFFFFF">muted #444444</div>
+              <div class="swatch" style="background:#0B6E4F;color:#FFFFFF">emerald #0B6E4F</div>
+              <div class="swatch" style="background:#F0F0F0;color:#111111">wash #F0F0F0</div>
+              <div class="swatch" style="background:#E6E6E6;color:#111111">wash2 #E6E6E6</div>
+              <div class="swatch" style="background:#FFFFFF;color:#111111">white #FFFFFF</div>
+            </div>
+            <footer>blobs: false · corner: true</footer>
+          </article>
+        </div>
+        <h3>Author a new theme YAML</h3>
+        <p>Copy a file in <code>themes/</code> and change hex colours. Restart the console. The new <code>id</code> appears in the dropdown. Do not invent a new card layout in a theme file.</p>
+        <pre>id: my-draft
+label: My draft
+bg: &quot;#F7F4EE&quot;
+ink: &quot;#141C28&quot;
+muted: &quot;#5A6473&quot;
+white: &quot;#FFFFFF&quot;
+navy: &quot;#0B1F3A&quot;
+gold: &quot;#C4A35A&quot;
+emerald: &quot;#1F6F5B&quot;
+wash: &quot;#ECE4D2&quot;
+wash2: &quot;#E8E0CE&quot;
+blobs: true
+corner: true</pre>
+      </section>
+
+      <section id="type">
+        <h2>Typography</h2>
+        <ul>
+          <li><code>typography: 2</code> or <code>VF_TYPOGRAPHY=2</code> turns on type hierarchy. Default is 1. Body text is regular weight, capped at about 0.65× the title (<code>BODY_TO_TITLE = 0.65</code>). Applies to <code>two_column</code>, <code>takeaway</code>, <code>example</code>, <code>three_column</code>, and <code>steps</code> bodies: about 54 px single-language and 47 px bilingual.</li>
+          <li>Optional <code>title_font</code> / <code>body_font</code> are tried as given, then under <code>fonts/</code>, <code>themes/</code>, and the repo root. A face is used only when it paints a CJK + Latin sample. Otherwise the build prints <code>theme: title_font … ignored</code>.</li>
+          <li>Mixed Latin+CJK wrapping lives in <code>slides.typography</code>. CJK lines use kinsoku: punctuation such as 。．，、 stays with the preceding character. Digits and operators stay ASCII. A combining mark is painted with its base letter.</li>
+          <li>Standalone vs embedded-equation wrapping: a line with exactly one <code>=</code> or <code>≈</code>, at most 40 characters and 6 CJK characters, and a number on the right, is one unbreakable unit. The card shrinks it by up to 30% before it may wrap.</li>
+          <li><code>formula_tex</code> is matplotlib mathtext. Prefer <code>\frac</code>, <code>\left</code>/<code>\right</code>, <code>\bar{X}</code>, <code>\widehat{p}</code>, <code>\qquad</code>. A failed TeX render falls back to the plain <code>formula</code> line. <code>steps</code> cards do not paint TeX. Never put ASCII <code>x-bar</code> or a Unicode combining overbar in plain on-screen text.</li>
+        </ul>
+      </section>
+
+      <section id="floors">
+        <h2>SCALE, DUAL, and readable floors</h2>
+        <p>Landscape frame is 1920×1080, <code>content_bottom = 1080 - 156</code>. Portrait frame is 1080×1920, <code>content_bottom = 1920 - 280</code>. Renderers wrap, tighten spacing, or use more of the box. A warning is recorded only when a face still lands under the floor, or when text overflows.</p>
+        <h3>Landscape SCALE</h3>
+        <table>
+          <thead><tr><th>Role</th><th>px</th></tr></thead>
+          <tbody>
+            <tr><td>kicker</td><td>28</td></tr><tr><td>footer</td><td>22</td></tr><tr><td>title</td><td>96</td></tr>
+            <tr><td>hook</td><td>160</td></tr><tr><td>subtitle</td><td>44</td></tr><tr><td>chip</td><td>26</td></tr>
+            <tr><td>tag</td><td>26</td></tr><tr><td>index</td><td>28</td></tr><tr><td>body</td><td>56</td></tr>
+            <tr><td>claim</td><td>64</td></tr><tr><td>formula</td><td>72</td></tr><tr><td>number</td><td>160</td></tr>
+            <tr><td>unit</td><td>44</td></tr><tr><td>caption</td><td>44</td></tr>
+          </tbody>
+        </table>
+        <h3>Landscape DUAL (primary, secondary)</h3>
+        <table>
+          <thead><tr><th>Role</th><th>Primary</th><th>Secondary</th></tr></thead>
+          <tbody>
+            <tr><td>title</td><td>72</td><td>38</td></tr>
+            <tr><td>hook</td><td>100</td><td>50</td></tr>
+            <tr><td>claim</td><td>46</td><td>30</td></tr>
+            <tr><td>body</td><td>44</td><td>32</td></tr>
+            <tr><td>caption</td><td>34</td><td>26</td></tr>
+            <tr><td>formula</td><td>60</td><td>34</td></tr>
+            <tr><td>unit</td><td>36</td><td>26</td></tr>
+          </tbody>
+        </table>
+        <h3>LANDSCAPE_FLOORS</h3>
+        <table>
+          <thead><tr><th>Role</th><th>Floor px</th></tr></thead>
+          <tbody>
+            <tr><td>title</td><td>64</td></tr><tr><td>title_sub</td><td>32</td></tr>
+            <tr><td>hook</td><td>88</td></tr><tr><td>hook_bilingual</td><td>64</td></tr>
+            <tr><td>hook_sub</td><td>32</td></tr><tr><td>claim</td><td>32</td></tr>
+            <tr><td>body</td><td>32</td></tr><tr><td>formula</td><td>48</td></tr>
+            <tr><td>number</td><td>96</td></tr><tr><td>unit</td><td>28</td></tr>
+            <tr><td>caption</td><td>28</td></tr><tr><td>still_title</td><td>32</td></tr>
+          </tbody>
+        </table>
+        <h3>PORTRAIT_SCALE</h3>
+        <table>
+          <thead><tr><th>Role</th><th>px</th></tr></thead>
+          <tbody>
+            <tr><td>kicker</td><td>32</td></tr><tr><td>footer</td><td>26</td></tr><tr><td>title</td><td>72</td></tr>
+            <tr><td>hook</td><td>96</td></tr><tr><td>subtitle</td><td>40</td></tr><tr><td>chip</td><td>28</td></tr>
+            <tr><td>tag</td><td>28</td></tr><tr><td>index</td><td>32</td></tr><tr><td>body</td><td>48</td></tr>
+            <tr><td>claim</td><td>52</td></tr><tr><td>formula</td><td>56</td></tr><tr><td>number</td><td>120</td></tr>
+            <tr><td>unit</td><td>40</td></tr><tr><td>caption</td><td>40</td></tr>
+          </tbody>
+        </table>
+        <h3>PORTRAIT_DUAL</h3>
+        <table>
+          <thead><tr><th>Role</th><th>Primary</th><th>Secondary</th></tr></thead>
+          <tbody>
+            <tr><td>title</td><td>56</td><td>32</td></tr>
+            <tr><td>hook</td><td>72</td><td>40</td></tr>
+            <tr><td>claim</td><td>42</td><td>30</td></tr>
+            <tr><td>body</td><td>40</td><td>30</td></tr>
+            <tr><td>caption</td><td>32</td><td>26</td></tr>
+            <tr><td>formula</td><td>48</td><td>32</td></tr>
+            <tr><td>unit</td><td>34</td><td>26</td></tr>
+          </tbody>
+        </table>
+        <h3>PORTRAIT_FLOORS</h3>
+        <table>
+          <thead><tr><th>Role</th><th>Floor px</th></tr></thead>
+          <tbody>
+            <tr><td>title</td><td>52</td></tr><tr><td>title_sub</td><td>28</td></tr>
+            <tr><td>hook</td><td>64</td></tr><tr><td>hook_bilingual</td><td>48</td></tr>
+            <tr><td>hook_sub</td><td>28</td></tr><tr><td>claim</td><td>36</td></tr>
+            <tr><td>body</td><td>32</td></tr><tr><td>formula</td><td>40</td></tr>
+            <tr><td>number</td><td>72</td></tr><tr><td>unit</td><td>28</td></tr>
+            <tr><td>caption</td><td>28</td></tr><tr><td>still_title</td><td>36</td></tr>
+          </tbody>
+        </table>
+        <p>Fit warnings use prefixes <code>landscape fit:</code>, <code>portrait fit:</code>, <code>landscape overflow:</code>, <code>portrait overflow:</code>, <code>landscape caption:</code>, <code>portrait caption:</code>, <code>landscape collision:</code>, <code>portrait collision:</code>. <code>--strict-fit</code> or <code>VF_STRICT_FIT=1</code> turns remaining warnings into a failed validation.</p>
+      </section>
+
+      <section id="focus">
+        <h2>Default chrome vs slide_style: focus</h2>
+        <div class="compare">
+          <article>
+            <h3>Default</h3>
+            <p>Theme background, blobs and corner when the theme enables them, navy side bars, kicker chip, lesson-title footer with beat dots. Teaching area ends at <code>CONTENT_BOTTOM</code> (H − 156 landscape).</p>
+          </article>
+          <article>
+            <h3><code>slide_style: focus</code></h3>
+            <p>Opt-in. Compact headings. Decorative corner and bottom footer omitted. Teaching area stops 16 px above the largest caption chip (56 px type, three lines). No lesson YAML on <code>main</code> currently sets this. Optional beat switches <code>layout: calculation</code>, <code>reveal: row_cells</code>, and <code>reveal: first_row</code> are documented and unused in current lesson YAML.</p>
+          </article>
+        </div>
+      </section>
+
+      <footer class="page">
+        Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. Static HTML, CSS, and JS. Open <code>docs/visuals.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code> at <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>.
+      </footer>
+    </main>
+  </div>
+  <script src="manual.js"></script>
+</body>
+</html>

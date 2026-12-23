@@ -57,12 +57,12 @@ beats:
   s1_en: The marks A, B, and C show the three shares. They do not overlap.
   s1_zh: A、B、C表示三个份。它们没有重叠。
   s1_zh_hk: A、B、C表示三個份。佢哋冇重疊。
-  s2_en: Three sixths plus two sixths is five sixths. Use addition only in this calculation.
-  s2_zh: 六分之三加六分之二，等于六分之五。这一题只用加法。
-  s2_zh_hk: 六分之三加六分之二，等於六分之五。呢一題淨係用加法。
-  s3_en: Altogether 1/6 + 2/6 + 2/6 = 5/6. Explain the intermediate amount, then the final amount.
-  s3_zh: 一共是1/6 + 2/6 + 2/6 = 5/6。先解释中间量，再说最后的量。
-  s3_zh_hk: 一共係1/6 + 2/6 + 2/6 = 5/6。先解釋中間量，再講最後嘅量。
+  s2_en: First join A and B. One sixth plus two sixths is three sixths.
+  s2_zh: 先合并A和B。六分之一加六分之二，等于六分之三。
+  s2_zh_hk: 先合併A同B。六分之一加六分之二，等於六分之三。
+  s3_en: Then join C. Three sixths plus two sixths is five sixths. Altogether 1/6 + 2/6 + 2/6 = 5/6.
+  s3_zh: 再合并C。六分之三加六分之二，等于六分之五。一共是1/6 + 2/6 + 2/6 = 5/6。
+  s3_zh_hk: 再合併C。六分之三加六分之二，等於六分之五。一共係1/6 + 2/6 + 2/6 = 5/6。
 
 - id: first-removal
   visual: animated
@@ -92,15 +92,15 @@ beats:
   removed: 2
   removed_b: 3
   seconds: 14
-  s1_en: The crossed-out A and B groups are the removed shares. The remaining marked parts stay visible.
-  s1_zh: 划去的A和B是取走的份。剩下的标记部分仍然看得见。
-  s1_zh_hk: 劃去嘅A同B係取走嘅份。剩低嘅標記部分仍然睇得見。
-  s2_en: Five minus three is two. Two eighths remain.
-  s2_zh: 五减三等于二。剩下八分之二。
-  s2_zh_hk: 五減三等於二。剩低八分之二。
-  s3_en: 7/8 − 2/8 − 3/8 = 2/8. The denominator stays 8 throughout.
-  s3_zh: 7/8 − 2/8 − 3/8 = 2/8。分母一直是8。
-  s3_zh_hk: 7/8 − 2/8 − 3/8 = 2/8。分母一直係8。
+  s1_en: This picture starts with seven eighths marked. Two groups will be crossed out.
+  s1_zh: 这张图一开始标记八分之七。接着会划去两组。
+  s1_zh_hk: 呢張圖一開始標記八分之七。跟住會劃去兩組。
+  s2_en: First cross out A, two eighths. Five eighths stay marked.
+  s2_zh: 先划去A，也就是八分之二。还标记着八分之五。
+  s2_zh_hk: 先劃去A，亦即係八分之二。仲標記住八分之五。
+  s3_en: Then cross out B, three eighths. Two eighths remain. 7/8 − 2/8 − 3/8 = 2/8.
+  s3_zh: 再划去B，也就是八分之三。剩下八分之二。7/8 − 2/8 − 3/8 = 2/8。
+  s3_zh_hk: 再劃去B，亦即係八分之三。剩低八分之二。7/8 − 2/8 − 3/8 = 2/8。
 
 - id: one-operation
   visual: steps
@@ -143,12 +143,12 @@ beats:
   s1_en: Together. The outlined strip is one whole. The lettered shares do not overlap. What fraction is marked altogether?
   s1_zh: 一起看。框里的纸带是一个整体。字母标记的份不重叠。一共标记了几分之几？
   s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。字母標記嘅份唔重疊。一共標記咗幾分之幾呀？
-  s2_en: One part is A, two parts are B, and two parts are C. One plus two plus two is five.
-  s2_zh: 一份是A，两份是B，两份是C。一加二加二等于五。
-  s2_zh_hk: 一份係A，兩份係B，兩份係C。一加二加二等於五。
-  s3_en: Altogether 5/6. The whole still has 6 equal parts. The numerator from the picture is 5.
-  s3_zh: 一共是5/6。整体仍有6等份。图中的分子是5。
-  s3_zh_hk: 一共係5/6。整體仍然有6等份。圖中嘅分子係5。
+  s2_en: First join A and B. One part and two parts make three sixths.
+  s2_zh: 先合并A和B。一份加两份，就是六分之三。
+  s2_zh_hk: 先合併A同B。一份加兩份，就係六分之三。
+  s3_en: Then join C. Altogether 5/6. The whole still has 6 equal parts. The numerator from the picture is 5.
+  s3_zh: 再合并C。一共是5/6。整体仍有6等份。图中的分子是5。
+  s3_zh_hk: 再合併C。一共係5/6。整體仍然有6等份。圖中嘅分子係5。
 
 - id: together-two
   visual: animated
@@ -162,12 +162,12 @@ beats:
   s1_en: Together. The outlined strip is one whole. Crossed A and B parts are removed from the originally marked share. What fraction remains?
   s1_zh: 一起看。框里的纸带是一个整体。从原来标记的量中划去A和B。剩下几分之几？
   s1_zh_hk: 一齊睇。框入面嘅紙帶係一個整體。由原來標記嘅量劃去A同B。剩低幾分之幾呀？
-  s2_en: Seven eighths were marked. Two eighths and three eighths are removed. Seven minus two minus three is two.
-  s2_zh: 原来标记八分之七。取走八分之二和八分之三。七减二再减三等于二。
-  s2_zh_hk: 原來標記八分之七。取走八分之二同八分之三。七減二再減三等於二。
-  s3_en: 2/8 remains. The whole still has 8 equal parts. The numerator from the picture is 2.
-  s3_zh: 剩下2/8。整体仍有8等份。图中的分子是2。
-  s3_zh_hk: 剩低2/8。整體仍然有8等份。圖中嘅分子係2。
+  s2_en: First cross out A, two eighths. Five eighths stay marked.
+  s2_zh: 先划去A，也就是八分之二。还标记着八分之五。
+  s2_zh_hk: 先劃去A，亦即係八分之二。仲標記住八分之五。
+  s3_en: Then cross out B, three eighths. 2/8 remains. The whole still has 8 equal parts. The numerator from the picture is 2.
+  s3_zh: 再划去B，也就是八分之三。剩下2/8。整体仍有8等份。图中的分子是2。
+  s3_zh_hk: 再劃去B，亦即係八分之三。剩低2/8。整體仍然有8等份。圖中嘅分子係2。
 
 - id: hands-on
   visual: steps

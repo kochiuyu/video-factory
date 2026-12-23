@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 
 from PIL import Image
@@ -12,6 +15,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from cover import paint
+from fit_check_pool import init_validate_worker, map_lesson_checks, resolve_validate_jobs
 from langs import beat_text
 from mux import (
     _caption_card,
@@ -71,9 +75,11 @@ CHART_VISUALS = frozenset({
 })
 PORTRAIT_READY = CHART_VISUALS | WHATIS_VISUALS | frozenset({
     "module_close",
+    "module_open",
     "table_grid",
     "payoff_matrix",
     "series",
+    "steps",
 })
 PORTRAIT_LESSONS = (
     LESSONS / "STAT" / "STAT-M01-T02-MEAN.yaml",
@@ -89,6 +95,26 @@ PORTRAIT_LESSONS = (
     LESSONS / "ACC" / "ACC-01.yaml",
     LESSONS / "GAME" / "GAME-M02-PD-02.yaml",
 )
+WAVE5_PORTRAIT_FAMILIES = (
+    ("title_band", LESSONS / "STAT" / "STAT-M10-T01-COUNT.yaml"),
+    ("title_band", LESSONS / "STAT" / "STAT-M09-T12-ARDLM.yaml"),
+    ("table_grid", LESSONS / "ACC" / "ACC-01.yaml"),
+    ("steps", LESSONS / "STAT" / "STAT-M02-T05-ADDIT.yaml"),
+    ("ledger", LESSONS / "ACC" / "ACC-45.yaml"),
+    ("module_open", LESSONS / "STAT" / "STAT-M03-T15-RECAP.yaml"),
+    ("portrait_charts", LESSONS / "STAT" / "STAT-M01-T11-SKEW.yaml"),
+)
+CORPUS_LESSON_COUNT = 636
+STAT_ACC_LESSON_COUNT = 210
+# Landscape 16:9 across all 636 lessons is the locked clean baseline.
+LANDSCAPE_FIT_ALLOWLIST: dict[str, tuple[str, ...]] = {}
+# Synthetic 9:16 STAT+ACC remainder after Wave 5 painted-layout upgrades.
+PORTRAIT_STAT_ACC_ALLOWLIST = {
+    "STAT-M05-T14-ABTEST": (
+        "portrait overflow: beat=ledger lang=en role=title size=52 reason=width+equation",
+    ),
+}
+FULL_CORPUS_FIT_ENV = "VF_FULL_CORPUS_FIT"
 CAPTION_LESSONS = (
     LAE_W / "LAE-W-T02-BAND.yaml",
     LESSONS / "STAT" / "STAT-M01-T02-MEAN.yaml",
@@ -132,6 +158,54 @@ def _overflow_rows(warnings) -> list[str]:
 
 def _lae_w_lessons() -> list[Path]:
     return sorted(LAE_W.glob("LAE-W-*.yaml"))
+
+
+def _all_lesson_paths() -> list[Path]:
+    return sorted(path for path in LESSONS.rglob("*.yaml") if path.is_file())
+
+
+def _stat_acc_paths() -> list[Path]:
+    found: list[Path] = []
+    for folder in ("STAT", "ACC"):
+        found.extend(sorted(path for path in (LESSONS / folder).rglob("*.yaml") if path.is_file()))
+    return found
+
+
+def _full_corpus_fit_enabled() -> bool:
+    return os.environ.get(FULL_CORPUS_FIT_ENV, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _portrait_fit_row(path_str: str) -> dict:
+    """Spawn-safe synthetic 9:16 fit-check for one lesson YAML path."""
+    path = Path(path_str)
+    lesson = dict(load_lesson(path))
+    lesson["format"] = "9:16"
+    warnings = painted_fit_failures(fit_check_warnings(lesson))
+    return {
+        "id": str(lesson.get("id") or path.stem),
+        "path": path_str,
+        "warnings": list(warnings),
+    }
+
+
+def _map_portrait_fit(paths: list[Path]) -> list[dict]:
+    payloads = [str(path) for path in paths]
+    workers = resolve_validate_jobs(None, fit_check=True, file_count=len(payloads) or 1)
+    if workers <= 1 or len(payloads) <= 1:
+        init_validate_worker()
+        return [_portrait_fit_row(item) for item in payloads]
+    ctx = get_context("spawn")
+    with ProcessPoolExecutor(
+        max_workers=workers,
+        mp_context=ctx,
+        initializer=init_validate_worker,
+    ) as pool:
+        return list(pool.map(_portrait_fit_row, payloads, chunksize=1))
+
+
+def _unexpected_fit_warnings(lesson_id: str, warnings: list[str], allowlist: dict[str, tuple[str, ...]]) -> list[str]:
+    allowed = set(allowlist.get(lesson_id) or ())
+    return [row for row in warnings if row not in allowed]
 
 
 _SERIES_BEATS: list[tuple[Path, dict, dict]] | None = None
@@ -407,8 +481,26 @@ class PortraitReadyFamilies(unittest.TestCase):
                         )
         self.assertGreater(checked, 0)
         self.assertTrue(WHATIS_VISUALS.issubset(covered), covered)
-        for visual in ("module_close", "table_grid", "payoff_matrix", "series", "balance_line"):
+        for visual in ("module_close", "table_grid", "payoff_matrix", "series", "balance_line", "steps"):
             self.assertIn(visual, covered)
+        self.assertEqual(failures, [])
+
+    def test_wave5_families_fit_check_clean_in_synthetic_portrait(self):
+        theme = _theme()
+        covered = set()
+        failures = []
+        for family, path in WAVE5_PORTRAIT_FAMILIES:
+            self.assertTrue(path.is_file(), path)
+            lesson = _portrait_lesson(load_lesson(path))
+            covered.add(family)
+            with self.subTest(family=family, lesson=path.name):
+                warnings = painted_fit_failures(fit_check_warnings(lesson, theme=theme))
+                if warnings:
+                    failures.append(f"{path.name} {family}: {warnings[:3]}")
+        self.assertEqual(
+            covered,
+            {"title_band", "table_grid", "steps", "ledger", "module_open", "portrait_charts"},
+        )
         self.assertEqual(failures, [])
 
     def test_portrait_covers_and_pdf_banners_match_real_lesson_frames(self):
@@ -473,6 +565,61 @@ class CaptionBurnSrtParity(unittest.TestCase):
         self.assertGreater(checked, 0)
         self.assertGreater(burned_cards, 0)
         self.assertEqual(mismatches, [], f"{len(mismatches)} mismatches across {checked} pages")
+
+
+@unittest.skipUnless(
+    _full_corpus_fit_enabled(),
+    f"set {FULL_CORPUS_FIT_ENV}=1 to paint the 636-lesson landscape and STAT+ACC portrait corpora",
+)
+class FullCorpusPaintedFit(unittest.TestCase):
+    def test_landscape_636_lessons_match_clean_fit_baseline(self):
+        paths = _all_lesson_paths()
+        self.assertEqual(len(paths), CORPUS_LESSON_COUNT, [path.name for path in paths[:5]])
+        workers = resolve_validate_jobs(None, fit_check=True, file_count=len(paths))
+        rows = map_lesson_checks(paths, fit_check=True, jobs=workers)
+        unexpected = []
+        warned = []
+        for path, row in zip(paths, rows):
+            self.assertEqual(row.get("kind"), "checked", row)
+            lesson = row.get("lesson") or {}
+            lesson_id = str(lesson.get("id") or path.stem)
+            warnings = painted_fit_failures(list(row.get("fit_warns") or []))
+            extra = _unexpected_fit_warnings(lesson_id, warnings, LANDSCAPE_FIT_ALLOWLIST)
+            if extra:
+                unexpected.append(f"{lesson_id}: {extra[:3]}")
+            if warnings:
+                warned.append(lesson_id)
+        self.assertEqual(LANDSCAPE_FIT_ALLOWLIST, {})
+        self.assertEqual(unexpected, [])
+        self.assertEqual(warned, [])
+
+    def test_stat_acc_synthetic_portrait_matches_allowlisted_baseline(self):
+        paths = _stat_acc_paths()
+        self.assertEqual(len(paths), STAT_ACC_LESSON_COUNT, [path.name for path in paths[:5]])
+        rows = _map_portrait_fit(paths)
+        unexpected = []
+        warned = []
+        seen_allowlisted = set()
+        for row in rows:
+            lesson_id = str(row.get("id") or "")
+            warnings = list(row.get("warnings") or [])
+            extra = _unexpected_fit_warnings(lesson_id, warnings, PORTRAIT_STAT_ACC_ALLOWLIST)
+            if extra:
+                unexpected.append(f"{lesson_id}: {extra[:3]}")
+            if warnings:
+                warned.append(lesson_id)
+            if lesson_id in PORTRAIT_STAT_ACC_ALLOWLIST:
+                seen_allowlisted.add(lesson_id)
+                missing = [
+                    item for item in PORTRAIT_STAT_ACC_ALLOWLIST[lesson_id]
+                    if item not in warnings
+                ]
+                if missing:
+                    unexpected.append(f"{lesson_id} missing allowlisted warning(s): {missing}")
+        self.assertEqual(sorted(PORTRAIT_STAT_ACC_ALLOWLIST), ["STAT-M05-T14-ABTEST"])
+        self.assertEqual(seen_allowlisted, set(PORTRAIT_STAT_ACC_ALLOWLIST))
+        self.assertEqual(unexpected, [])
+        self.assertEqual(sorted(warned), ["STAT-M05-T14-ABTEST"])
 
 
 if __name__ == "__main__":

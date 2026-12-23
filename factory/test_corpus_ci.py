@@ -105,12 +105,10 @@ WAVE5_PORTRAIT_FAMILIES = (
     ("portrait_charts", LESSONS / "STAT" / "STAT-M01-T11-SKEW.yaml"),
 )
 CORPUS_LESSON_COUNT = 639
-STAT_ACC_LESSON_COUNT = 210
 # Landscape 16:9 across all 639 lessons is the locked clean baseline.
 LANDSCAPE_FIT_ALLOWLIST: dict[str, tuple[str, ...]] = {}
-# Synthetic 9:16 STAT+ACC remainder after Wave 5 painted-layout upgrades.
-# Empty: STAT-M05-T14-ABTEST now wraps its prose ledger title.
-PORTRAIT_STAT_ACC_ALLOWLIST: dict[str, tuple[str, ...]] = {}
+# Synthetic 9:16 across all 639 lessons is the locked clean Wave 7 baseline.
+PORTRAIT_FIT_ALLOWLIST: dict[str, tuple[str, ...]] = {}
 FULL_CORPUS_FIT_ENV = "VF_FULL_CORPUS_FIT"
 CAPTION_LESSONS = (
     LAE_W / "LAE-W-T02-BAND.yaml",
@@ -159,13 +157,6 @@ def _lae_w_lessons() -> list[Path]:
 
 def _all_lesson_paths() -> list[Path]:
     return sorted(path for path in LESSONS.rglob("*.yaml") if path.is_file())
-
-
-def _stat_acc_paths() -> list[Path]:
-    found: list[Path] = []
-    for folder in ("STAT", "ACC"):
-        found.extend(sorted(path for path in (LESSONS / folder).rglob("*.yaml") if path.is_file()))
-    return found
 
 
 def _full_corpus_fit_enabled() -> bool:
@@ -566,7 +557,7 @@ class CaptionBurnSrtParity(unittest.TestCase):
 
 @unittest.skipUnless(
     _full_corpus_fit_enabled(),
-    f"set {FULL_CORPUS_FIT_ENV}=1 to paint the 639-lesson landscape and STAT+ACC portrait corpora",
+    f"set {FULL_CORPUS_FIT_ENV}=1 to paint the 639-lesson landscape and synthetic 9:16 portrait corpora",
 )
 class FullCorpusPaintedFit(unittest.TestCase):
     def test_landscape_636_lessons_match_clean_fit_baseline(self):
@@ -590,33 +581,23 @@ class FullCorpusPaintedFit(unittest.TestCase):
         self.assertEqual(unexpected, [])
         self.assertEqual(warned, [])
 
-    def test_stat_acc_synthetic_portrait_matches_allowlisted_baseline(self):
-        paths = _stat_acc_paths()
-        self.assertEqual(len(paths), STAT_ACC_LESSON_COUNT, [path.name for path in paths[:5]])
+    def test_synthetic_portrait_636_lessons_match_clean_fit_baseline(self):
+        paths = _all_lesson_paths()
+        self.assertEqual(len(paths), CORPUS_LESSON_COUNT, [path.name for path in paths[:5]])
         rows = _map_portrait_fit(paths)
         unexpected = []
         warned = []
-        seen_allowlisted = set()
-        for row in rows:
-            lesson_id = str(row.get("id") or "")
+        for path, row in zip(paths, rows):
+            lesson_id = str(row.get("id") or path.stem)
             warnings = list(row.get("warnings") or [])
-            extra = _unexpected_fit_warnings(lesson_id, warnings, PORTRAIT_STAT_ACC_ALLOWLIST)
+            extra = _unexpected_fit_warnings(lesson_id, warnings, PORTRAIT_FIT_ALLOWLIST)
             if extra:
                 unexpected.append(f"{lesson_id}: {extra[:3]}")
             if warnings:
                 warned.append(lesson_id)
-            if lesson_id in PORTRAIT_STAT_ACC_ALLOWLIST:
-                seen_allowlisted.add(lesson_id)
-                missing = [
-                    item for item in PORTRAIT_STAT_ACC_ALLOWLIST[lesson_id]
-                    if item not in warnings
-                ]
-                if missing:
-                    unexpected.append(f"{lesson_id} missing allowlisted warning(s): {missing}")
-        self.assertEqual(PORTRAIT_STAT_ACC_ALLOWLIST, {})
-        self.assertEqual(seen_allowlisted, set(PORTRAIT_STAT_ACC_ALLOWLIST))
+        self.assertEqual(PORTRAIT_FIT_ALLOWLIST, {})
         self.assertEqual(unexpected, [])
-        self.assertEqual(sorted(warned), [])
+        self.assertEqual(warned, [])
 
 
 if __name__ == "__main__":

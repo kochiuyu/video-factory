@@ -87,6 +87,6 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - name: Full-corpus landscape and STAT+ACC portrait fit baseline
+      - name: Full-corpus landscape and synthetic 9:16 portrait fit baseline
         run: |
           python -m unittest factory.test_corpus_ci.FullCorpusPaintedFit -q

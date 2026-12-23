@@ -59,6 +59,7 @@ beats:
   op: sub
   a: 18
   b: 5
+  lead: columns
   seconds: 14
   s1_en: Kai has more, so Mei has fewer. Subtract 5 from 18.
   s1_zh: 启比较多，所以美比较少。18减5。

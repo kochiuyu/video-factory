@@ -123,6 +123,7 @@ beats:
   widths: [1, 1]
   marked: 1
   numerals: false
+  ask: true
   seconds: 14
   s1_en: Together. One whole strip is outlined. Are all its parts equal amounts?
   s1_zh: 一起看。框出一整条纸带。它的所有部分量相等吗？
@@ -141,6 +142,7 @@ beats:
   widths: [1, 3]
   marked: 1
   numerals: false
+  ask: true
   seconds: 14
   s1_en: Together. One whole strip is outlined. Are all its parts equal amounts?
   s1_zh: 一起看。框出一整条纸带。它的所有部分量相等吗？

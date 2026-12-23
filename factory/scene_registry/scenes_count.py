@@ -592,6 +592,7 @@ def fraction_model_plan(beat: dict) -> dict | None:
             "marked": marked,
             "equal": len(set(widths)) == 1,
             "also_widths": also_widths,
+            "ask": _flag(beat or {}, "ask", False),
         })
         return plan
     if mode in {"mark", "bounds"}:
@@ -706,7 +707,8 @@ class FractionModel(SceneKind):
     an unequal split. ``mark`` shades equal parts and can write the
     numerator and denominator. ``set`` outlines one whole set of counters.
     ``bounds`` shows none marked or every part marked. ``overlay`` lines up
-    same-size strips. ``compare``, ``join``, and ``remove`` stay ready for
+    same-size strips. ``ask: true`` writes Yes or No under an equal-parts
+    picture. ``compare``, ``join``, and ``remove`` stay ready for
     a later comparing or pictured-operation lesson. Omitting this scene
     leaves every earlier scene unchanged.
     """
@@ -738,7 +740,7 @@ class FractionModel(SceneKind):
         zero = {"en": "Zero", "zh": "零", "zh_hk": "零"}[code]
         one = {"en": "One whole", "zh": "一个整体", "zh_hk": "一個整體"}[code]
         if mode == "equal":
-            out["answer"] = yes if plan["equal"] else no
+            out["answer"] = (yes if plan["equal"] else no) if plan.get("ask") else ""
         elif mode == "bounds":
             out["answer"] = zero if plan["zero"] else one
         elif mode in {"overlay", "compare"}:

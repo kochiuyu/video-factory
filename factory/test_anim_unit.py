@@ -1992,9 +1992,16 @@ class SceneRegistryTest(unittest.TestCase):
         overlay = fraction(mode="overlay", a_marked=1, a_parts=2, b_marked=2, b_parts=4, c_marked=3, c_parts=6)
         self.assertEqual(scene_problems(overlay), [])
         self.assertTrue(fraction_model_plan(overlay)["triple"])
-        self.assertEqual(labels_for(overlay, "en")["answer"], "Yes")
-        mismatch = fraction(mode="overlay", a_marked=1, a_parts=3, b_marked=3, b_parts=6)
+        self.assertEqual(labels_for(overlay, "en")["answer"], "")
+        asked_overlay = fraction(
+            mode="overlay", a_marked=1, a_parts=2, b_marked=2, b_parts=4, c_marked=3, c_parts=6, ask=True,
+        )
+        self.assertEqual(labels_for(asked_overlay, "en")["answer"], "Yes")
+        mismatch = fraction(mode="overlay", a_marked=1, a_parts=3, b_marked=3, b_parts=6, ask=True)
         self.assertEqual(labels_for(mismatch, "en")["answer"], "No")
+        mixed = fraction(mode="set", total=12, marked=3, mix=True)
+        self.assertEqual(scene_problems(mixed), [])
+        self.assertTrue(fraction_model_plan(mixed)["mix"])
         compare = fraction(mode="compare", a_marked=1, a_parts=5, b_marked=3, b_parts=5)
         self.assertEqual(scene_problems(compare), [])
         self.assertFalse(fraction_model_plan(compare)["equivalent"])

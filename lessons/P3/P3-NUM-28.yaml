@@ -120,6 +120,7 @@ beats:
   a_parts: 2
   b_marked: 2
   b_parts: 4
+  ask: true
   seconds: 14
   s1_en: Together. The two whole strips have the same size. Do their marked parts represent equivalent fractions?
   s1_zh: 一起看。两整条纸带大小相同。标记部分表示等值分数吗？
@@ -139,6 +140,7 @@ beats:
   a_parts: 3
   b_marked: 3
   b_parts: 6
+  ask: true
   seconds: 14
   s1_en: Together. The two whole strips have the same size. Do their marked parts represent equivalent fractions?
   s1_zh: 一起看。两整条纸带大小相同。标记部分表示等值分数吗？

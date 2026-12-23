@@ -47,6 +47,7 @@ beats:
   mode: set
   total: 12
   marked: 3
+  mix: true
   seconds: 12
   s1_en: Move the counters. Do not add any, and do not take any away.
   s1_zh: 移动圆片。不要增加，也不要拿走。

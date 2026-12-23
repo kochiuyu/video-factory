@@ -4741,7 +4741,7 @@ class SceneRegistryTest(unittest.TestCase):
         wide = (1920, 1080)
         tall = (1080, 1920)
         equal = render(
-            fraction(mode="equal", widths=[1, 3], marked=1, numerals=False),
+            fraction(mode="equal", widths=[1, 3], marked=1, numerals=False, ask=True),
             "en", *wide, [0.3, 0.4, 0.5],
         )
         self.assertEqual(equal.vf_answer.text, "No")
@@ -4758,12 +4758,12 @@ class SceneRegistryTest(unittest.TestCase):
         full = render(fraction(mode="bounds", parts=5, marked=5, kind="set"), "zh_hk", *tall, [0.3, 0.4, 0.5])
         self.assertEqual(full.vf_answer.text, "一個整體")
         overlay = render(
-            fraction(mode="overlay", a_marked=1, a_parts=2, b_marked=2, b_parts=4, c_marked=3, c_parts=6),
+            fraction(mode="overlay", a_marked=1, a_parts=2, b_marked=2, b_parts=4, c_marked=3, c_parts=6, ask=True),
             "en", *wide, [0.3, 0.4, 0.5],
         )
         self.assertEqual(overlay.vf_answer.text, "Yes")
         mismatch = render(
-            fraction(mode="overlay", a_marked=1, a_parts=3, b_marked=3, b_parts=6),
+            fraction(mode="overlay", a_marked=1, a_parts=3, b_marked=3, b_parts=6, ask=True),
             "zh_hk", *tall, [0.3, 0.4, 0.5],
         )
         self.assertEqual(mismatch.vf_answer.text, "唔係")

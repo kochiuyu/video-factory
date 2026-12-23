@@ -148,16 +148,20 @@ class FractionModel(_Board):
         stack.arrange(DOWN, buff=step * 0.08)
         return stack
 
-    def _set_picture(self, total, marked, step):
+    def _set_picture(self, total, marked, step, mix=False):
         total = max(0, int(total))
         marked = max(0, min(int(marked), total))
         cols = 4 if total > 6 else min(4, max(total, 1))
         radius = step * 0.28
+        order = list(range(total))
+        if mix:
+            order.sort(key=lambda ident: (ident % 2, -ident))
         dots = VGroup()
         crosses = VGroup()
-        for index in range(total):
-            row, col = divmod(index, cols)
-            selected = index < marked
+        chosen = []
+        for slot, ident in enumerate(order):
+            row, col = divmod(slot, cols)
+            selected = ident < marked
             dot = Circle(
                 radius=radius,
                 stroke_color=NAVY,
@@ -175,10 +179,10 @@ class FractionModel(_Board):
                     cross.scale((radius * 1.3) / float(cross.width))
                 cross.move_to(dot.get_center())
                 crosses.add(cross)
+                chosen.append(dot)
         if total:
             dots.center()
-            marked_dots = [dots[i] for i in range(min(marked, len(dots)))]
-            for cross, dot in zip(crosses, marked_dots):
+            for cross, dot in zip(crosses, chosen):
                 cross.move_to(dot.get_center())
         box = RoundedRectangle(
             width=max(float(dots.width) + step * 0.7, step * 2.2),
@@ -195,6 +199,11 @@ class FractionModel(_Board):
         group.vf_dots = dots
         group.vf_marks = crosses
         return group
+
+    def _scale_set(self, picture, span):
+        if float(picture.width) > 0 and span > 0:
+            picture.scale(span / float(picture.width))
+        return picture
 
     def _construct_strip(self, labels, plan):
         step = _ordinal_label_height()
@@ -213,7 +222,8 @@ class FractionModel(_Board):
         also_parts = plan.get("also_parts")
         if also_parts:
             if str(plan.get("also_kind") or "bar") == "set":
-                pictures.append(self._set_picture(also_parts, plan.get("also_marked") or 0, step))
+                extra = self._set_picture(also_parts, plan.get("also_marked") or 0, step)
+                pictures.append(self._scale_set(extra, 2.6 if portrait else 3.2))
             else:
                 pictures.append(self._strip([1] * int(also_parts), plan.get("also_marked") or 0, step, span))
         stack = VGroup(*pictures)
@@ -257,13 +267,18 @@ class FractionModel(_Board):
 
     def _construct_set(self, labels, plan):
         step = _ordinal_label_height()
+        portrait = self._portrait()
         total = int(plan.get("total") or plan.get("parts") or 0)
         marked = int(plan.get("marked") or 0)
-        first = self._set_picture(total, marked, step)
+        mix = bool(plan.get("mix"))
+        first = self._set_picture(total, marked, step, mix=mix)
         pictures = [first]
         also_total = plan.get("also_total") or plan.get("also_parts")
         if also_total:
             pictures.append(self._set_picture(also_total, plan.get("also_marked") or marked, step))
+        span = (2.8 if also_total else 3.5) if portrait else (3.0 if also_total else 5.4)
+        for picture in pictures:
+            self._scale_set(picture, span)
         stack = VGroup(*pictures)
         if self._portrait() or len(pictures) == 1:
             stack.arrange(DOWN, buff=step * 0.4)

@@ -634,7 +634,14 @@ def fraction_model_plan(beat: dict) -> dict | None:
         marked = _as_int((beat or {}).get("marked"))
         if total is None or marked is None or not 2 <= total <= 12 or not 0 <= marked <= total:
             return None
-        plan.update({"total": total, "marked": marked, "parts": total, "kind": "set", "widths": [1] * total})
+        plan.update({
+            "total": total,
+            "marked": marked,
+            "parts": total,
+            "kind": "set",
+            "widths": [1] * total,
+            "mix": _flag(beat or {}, "mix", False),
+        })
         also_total = _as_int((beat or {}).get("also_total"))
         if also_total is not None:
             if not 2 <= also_total <= 12 or marked > also_total:
@@ -670,6 +677,7 @@ def fraction_model_plan(beat: dict) -> dict | None:
             plan["c_marked"] = c_marked
             plan["c_parts"] = c_parts
             plan["triple"] = a_marked * c_parts == c_marked * a_parts and same
+        plan["ask"] = _flag(beat or {}, "ask", False)
         return plan
     if mode == "join":
         parts = _as_int((beat or {}).get("parts"))
@@ -708,7 +716,8 @@ class FractionModel(SceneKind):
     numerator and denominator. ``set`` outlines one whole set of counters.
     ``bounds`` shows none marked or every part marked. ``overlay`` lines up
     same-size strips. ``ask: true`` writes Yes or No under an equal-parts
-    picture. ``compare``, ``join``, and ``remove`` stay ready for
+    picture or a same-size pair. ``mix: true`` rearranges the same marked
+    counters. ``compare``, ``join``, and ``remove`` stay ready for
     a later comparing or pictured-operation lesson. Omitting this scene
     leaves every earlier scene unchanged.
     """
@@ -744,7 +753,7 @@ class FractionModel(SceneKind):
         elif mode == "bounds":
             out["answer"] = zero if plan["zero"] else one
         elif mode in {"overlay", "compare"}:
-            out["answer"] = yes if plan["equivalent"] else no
+            out["answer"] = (yes if plan["equivalent"] else no) if plan.get("ask") else ""
         elif mode == "mark" or mode == "set":
             marked = plan["marked"]
             parts = plan["parts"]

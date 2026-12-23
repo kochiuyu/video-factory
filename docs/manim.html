@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Animated scenes · Video Factory</title>
-  <meta name="description" content="All 36 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
+  <meta name="description" content="All 37 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
   <link rel="stylesheet" href="manual.css">
   <link rel="icon" href="favicon.ico">
 </head>
@@ -17,8 +17,8 @@
       <span>Engine manual · kochiuyu / video-factory</span>
     </div>
     <div class="search-wrap">
-      <label class="skip" for="manual-search">Search this chapter</label>
-      <input id="manual-search" type="search" placeholder="Search this chapter…" autocomplete="off">
+      <label class="skip" for="manual-search">Search manual</label>
+      <input id="manual-search" type="search" placeholder="Search all chapters…" autocomplete="off">
     </div>
     <nav class="top-links">
       <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
@@ -42,7 +42,7 @@
       <a href="#integration">Integration</a>
       <a href="#anatomy">Anatomy of a scene</a>
       <a href="#showcase">Motion Showcase</a>
-      <a href="#catalog">36 scenes</a>
+      <a href="#catalog">37 scenes</a>
       <a href="#cache">Cache and QA</a>
     </nav>
 
@@ -51,7 +51,7 @@
       <div class="hero" id="overview">
         <p class="kicker">Chapter 5 · Manim</p>
         <h1>Animated scenes and the scene registry</h1>
-        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 36 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim. Each catalog card shows a settled keyframe from a live Manim render. Click a still to open it full size.</p>
+        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 37 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim. Each catalog card shows a settled keyframe from a live Manim render. Click a still to open it full size.</p>
       </div>
 
       <section id="integration">
@@ -59,7 +59,7 @@
         <ul>
           <li>Install only when a lesson asks: <code>python -m pip install -r requirements-manim.txt</code>. Debian/Ubuntu also need Cairo/Pango packages and <code>fonts-noto-cjk</code>.</li>
           <li>A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim raises: “This lesson has an animated scene (visual: animated), and Manim is not installed.”</li>
-          <li>158 lessons on <code>main</code> contain at least one animated beat. 35 of 36 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus.</li>
+          <li>163 lessons on <code>main</code> contain at least one animated beat. 36 of 37 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus.</li>
           <li>Speech is one line per motion. If any <code>zh_hk</code> field is set, every Cantonese line for that scene is required.</li>
           <li>On-screen labels come from the per-language table in <code>factory/scene_registry/</code>.</li>
         </ul>
@@ -270,7 +270,7 @@ python factory/build.py path/to/lesson.yaml --cells en</pre>
       </section>
 
       <section id="catalog">
-        <h2>All 36 registered scenes</h2>
+        <h2>All 37 registered scenes</h2>
         <p>Search this chapter or filter by category. Each card shows a settled keyframe from a live Manim render of a real lesson or demo beat, then the registry notes and YAML. Click a still to open it full size. View source opens the <code>SceneKind</code> class in <code>factory/scene_registry/</code> on GitHub.</p>
         <div class="filters" id="scene-filters">
           <button class="chip active" type="button" data-cat="all">All</button>
@@ -830,6 +830,44 @@ s3_zh_hk: 再計3乘6，得到18。一共18粒。</pre>
             </details>
           </article>
 
+          <article class="scene" id="scene-fraction_model" data-cat="count">
+            <h3><code>fraction_model</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_count.py#L709" target="_blank" rel="noopener noreferrer">View source</a> · <code>FractionModel</code> in <code>factory/scene_registry/scenes_count.py</code></p>
+            <p class="meta">registry <code>factory/scene_registry/scenes_count.py</code> · drawing <code>factory/anim/scenes_fractions.py</code></p>
+            <div class="preview preview-pending">Preview pending. <code>docs/assets/manim/fraction_model.webp</code> is queued for rendering in a Manim environment using the <code>two-equal-halves</code> beat from <code>lessons/P3/P3-NUM-24.yaml</code>.</div>
+            <p><strong>Parameters.</strong> Choose <code>mode</code>: <code>equal</code>, <code>mark</code>, <code>set</code>, <code>bounds</code>, <code>overlay</code>, <code>compare</code>, <code>join</code>, or <code>remove</code>. Supply three spoken lines (<code>s1_*</code>–<code>s3_*</code>) per language. Depending on the mode, supply <code>widths</code> or <code>parts</code> (2–12), <code>marked</code>, <code>numerals</code>, <code>ask</code>, <code>mix</code>, and <code>removed</code>. Used in five P3 lessons, <code>P3-NUM-24</code>–<code>P3-NUM-28</code>.</p>
+            <p><strong>16:9 / 9:16.</strong> An outlined whole strip or counter set shows the parts and which are marked. Both layouts keep the numerator and denominator, or the Yes/No answer, clear of the model.</p>
+            <details class="snippet"><summary>Live YAML example</summary><pre># Loading the original beat, including its en, zh and zh_hk speech,
+          # from lessons/P3/P3-NUM-24.yaml.
+          - id: two-equal-halves
+            visual: animated
+            scene: fraction_model
+            mode: equal
+            widths: [1, 1]
+            marked: 1
+            numerals: false
+            seconds: 14</pre></details>
+            <script>
+            (() => {
+              const pre = document.currentScript.previousElementSibling.querySelector('pre');
+              const source = 'https://raw.githubusercontent.com/kochiuyu/video-factory/main/lessons/P3/P3-NUM-24.yaml';
+              fetch(source).then(response => {
+                if (!response.ok) throw new Error('Lesson unavailable');
+                return response.text();
+              }).then(yaml => {
+                const lines = yaml.replace(/\r\n?/g, '\n').split('\n');
+                const start = lines.findIndex(line => /^ *- +id: *['"]?two-equal-halves['"]? *(?:#.*)?$/.test(line));
+                if (start < 0) throw new Error('Beat unavailable');
+                const indent = lines[start].match(/^ */)[0].length;
+                let end = start + 1;
+                while (end < lines.length && (!lines[end].trim() || lines[end].match(/^ */)[0].length > indent)) end++;
+                pre.textContent = lines.slice(start, end).map(line => line.slice(indent)).join('\n').trimEnd();
+              }).catch(() => {
+                pre.textContent = '# Partial example only: the original multilingual speech could not be loaded.\n# Source: ' + source + '\n' + pre.textContent.split('\n').slice(2).join('\n');
+              });
+            })();
+            </script>
+          </article>
           <article class="scene" id="scene-equal_groups" data-cat="groups">
             <h3><code>equal_groups</code></h3>
             <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_share.py#L240" target="_blank" rel="noopener noreferrer">View source</a> · <code>EqualGroups</code> in <code>factory/scene_registry/scenes_share.py</code></p>

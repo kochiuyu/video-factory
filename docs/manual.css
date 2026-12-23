@@ -493,6 +493,18 @@ footer.page {
   background: #0B1F3A;
 }
 
+.source-link {
+  margin: 0.15rem 0 0.45rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.source-link a {
+  font-weight: 700;
+  text-decoration: none;
+}
+.source-link a:hover { text-decoration: underline; }
+.motion-card .source-link { margin: 0.15rem 0 0.3rem; }
+
 @media (max-width: 900px) {
   .menu-btn { display: inline-block; }
   .top-links { display: none; }

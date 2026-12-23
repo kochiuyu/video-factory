@@ -13,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from slides import CONTENT_BOTTOM, capture_landscape_fit_warnings, render_beat
 from slides.canvas import draw_kicker, draw_title, new_canvas, resolve_kicker
-from slides.renderers_core import _table_grid_geometry, _table_wrap_lines
-from slides.spec import LANDSCAPE_SPEC, PORTRAIT_SPEC, use_frame
+from slides.renderers_core import _table_grid_geometry, _table_measure_pair, _table_wrap_lines
+from slides.spec import LANDSCAPE_SPEC, PORTRAIT_SPEC, readable_floor, use_frame
 from slides.typography import field2, mixed_length
 from theme import load_theme
 from validate import fit_check_warnings, load_lesson, painted_fit_failures
@@ -454,8 +454,20 @@ class NamedTableGridFit(unittest.TestCase):
         beat = next(item for item in lesson["beats"] if item.get("id") == "ledger")
         geom = _geom(beat, lesson, "zh", "en", theme, PORTRAIT_SPEC)
         _assert_clear(self, geom)
-        self.assertGreaterEqual(geom.footer_bottom - geom.footer_top, 138)
-        self.assertGreaterEqual(geom.foot, 158)
+        footer = field2(beat, "footer", "zh", "en")
+        with use_frame(PORTRAIT_SPEC):
+            img, draw = new_canvas(theme)
+            try:
+                lay = _table_measure_pair(
+                    draw, footer, 1080 - 220, 200, 28, readable_floor("caption"),
+                    0.72, 2, 2, True, "caption", False,
+                )
+                need_h = int(lay["h"]) if lay else 0
+            finally:
+                _close(img)
+        self.assertGreater(need_h, 0)
+        self.assertGreaterEqual(geom.footer_bottom - geom.footer_top, need_h)
+        self.assertGreaterEqual(geom.foot, need_h + 20)
 
     def test_remaining_portrait_png_closes_before_unlink(self):
         theme = _theme()

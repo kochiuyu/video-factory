@@ -8,6 +8,7 @@ and no ``Path(__file__)`` script path.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -95,17 +96,27 @@ def render_animated_clip(
     return dest
 
 
-def _render_silent(beat, spec, durs, marks, frame, fps, dest: Path) -> None:
+def _render_silent(beat, spec, durs, marks, frame, fps, dest: Path, media_dir=None) -> None:
     import logging
 
     from manim import tempconfig
 
     logging.getLogger("manim").setLevel(logging.ERROR)
     w, h = frame
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
     # Manim's frame is 8 units tall. Width follows the pixel aspect.
     frame_h = 8.0
     frame_w = 8.0 * (w / h)
-    with tempfile.TemporaryDirectory(prefix="vf-manim-") as tmp:
+    partial = dest.with_name(f".{dest.name}.{os.getpid()}.partial")
+    owned_tmp = None
+    try:
+        if media_dir is None:
+            owned_tmp = tempfile.TemporaryDirectory(prefix="vf-manim-")
+            tmp = owned_tmp.name
+        else:
+            tmp = str(media_dir)
+            Path(tmp).mkdir(parents=True, exist_ok=True)
         with tempconfig(
             {
                 "pixel_width": int(w),
@@ -132,8 +143,19 @@ def _render_silent(beat, spec, durs, marks, frame, fps, dest: Path) -> None:
             if not found:
                 raise RuntimeError(f"Manim did not write a movie for {beat.get('id')}")
             movie = found[0]
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(movie, dest)
+        shutil.copy2(movie, partial)
+        if not partial.is_file() or partial.stat().st_size < 256:
+            raise RuntimeError(f"Manim did not write a movie for {beat.get('id')}")
+        from ff import atomic_replace
+
+        atomic_replace(partial, dest)
+    finally:
+        if owned_tmp is not None:
+            owned_tmp.cleanup()
+        try:
+            partial.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def _make_scene(spec: dict, durs: list[float], marks: list | None = None):

@@ -72,7 +72,7 @@ LEAK = set(
 FIXTURE = ROOT / "factory" / "fixtures" / "still_image.yaml"
 DEMO = ROOT / "examples" / "demo-ten-and-ones.yaml"
 MUX = ROOT / "factory" / "mux.py"
-FIXTURE_STAMP = "cb927b1b0ed571387acf"
+FIXTURE_STAMP = "454d91c06e45f739a65c"
 
 THIRTEEN = {
     "id": "thirteen",
@@ -267,7 +267,7 @@ class AnimatedSchemaTest(unittest.TestCase):
 
     def test_animated_is_not_a_slide_stage(self):
         self.assertNotIn("animated", STAGEABLE)
-        self.assertEqual(LAYOUT_VERSION, "2026-12-22-table-grid-fit-v1")
+        self.assertEqual(LAYOUT_VERSION, "2026-12-23-wave5-painted-layout-v1")
         self.assertIn("scale=1920:1080", MUX.read_text(encoding="utf-8"))
         from mux import slide_frame_filter
 

@@ -452,5 +452,263 @@ class PackReuseRequiresReadableVideo(unittest.TestCase):
             self.assertFalse(dest.with_suffix(".tmp.mp4").exists())
 
 
+def _touch_mtime(path: Path, mtime_ns: int) -> None:
+    os.utime(path, ns=(mtime_ns, mtime_ns))
+
+
+def _rewrite_same_size_restore_mtime(path: Path) -> None:
+    stamped = path.stat().st_mtime_ns
+    payload = bytearray(path.read_bytes())
+    payload[-1] ^= 0xFF
+    path.write_bytes(bytes(payload))
+    os.utime(path, ns=(stamped, stamped))
+
+
+def _rewrite_mp3_same_size_new_tone(path: Path, freq: int = 880) -> None:
+    """Replace MP3 bytes with a different tone, padded or trimmed to the old size."""
+    original_size = path.stat().st_size
+    stamped = path.stat().st_mtime_ns
+    replacement = path.with_name(path.stem + "-rewrite.mp3")
+    ff.check_call([
+        "-y", "-f", "lavfi", "-i", f"sine=frequency={freq}:duration=0.8",
+        "-c:a", "libmp3lame", str(replacement),
+    ])
+    payload = replacement.read_bytes()
+    replacement.unlink()
+    if len(payload) < original_size:
+        payload = payload + (b"\0" * (original_size - len(payload)))
+    elif len(payload) > original_size:
+        payload = payload[:original_size]
+    path.write_bytes(payload)
+    os.utime(path, ns=(stamped, stamped))
+
+
+class ContentAddressedRebuildTests(unittest.TestCase):
+    def test_same_bytes_new_mtime_reuses_slide_pad_concat_and_clip_caches(self) -> None:
+        lesson = _tiny_lesson()
+        lesson["id"] = "REBUILD-MTIME"
+        pad_encodes = {"n": 0}
+        concat_copies = {"n": 0}
+        clip_encodes = {"n": 0}
+        real_check = build.check_call
+        real_encode = build.make_beat_clip
+
+        def counting_check(args, timeout=180):
+            text = [str(item) for item in args]
+            if any(item.startswith("apad=") for item in text):
+                pad_encodes["n"] += 1
+            if "copy" in text and any(item.endswith(".tmp.wav") for item in text):
+                concat_copies["n"] += 1
+            return real_check(args, timeout)
+
+        def counting_encode(*args, **kwargs):
+            clip_encodes["n"] += 1
+            return real_encode(*args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            source = root / f"{lesson['id']}.yaml"
+            source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            out_root = root / "out"
+            audio = out_root / "lessons" / lesson["id"] / "audio" / "en" / "opening.mp3"
+            audio.parent.mkdir(parents=True)
+            ff.check_call([
+                "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.8",
+                "-c:a", "libmp3lame", str(audio),
+            ])
+            env = {"VF_CLIP_JOBS": "1", "VF_BEAT_FADE": "0", "VF_PAD_CAP": ""}
+            previous = sys.stdout, sys.stderr
+            try:
+                with patch.dict(os.environ, env), patch.object(
+                    build, "check_call", counting_check,
+                ), patch.object(build, "make_beat_clip", counting_encode):
+                    with redirect_stdout(StringIO()):
+                        build.build(
+                            source, out_root, "en",
+                            tts=False, wanted_cells=["en"], match_titles=True,
+                            progress_bar=False, write_pdfs=False,
+                        )
+                    lesson_out = out_root / "lessons" / lesson["id"]
+                    slide_dir = lesson_out / "slides" / "en"
+                    padded = lesson_out / "audio" / "padded" / "en" / "opening.wav"
+                    joined = lesson_out / "audio" / "en.wav"
+                    clip = lesson_out / "clips" / "en" / "01_opening.mp4"
+                    slides = sorted(slide_dir.glob("*.png"))
+                    self.assertTrue(slides)
+                    self.assertTrue(padded.is_file())
+                    self.assertTrue(joined.is_file())
+                    self.assertTrue(clip.is_file())
+                    first_pad = pad_encodes["n"]
+                    first_concat = concat_copies["n"]
+                    first_clips = clip_encodes["n"]
+                    slide_bytes = {path.name: path.read_bytes() for path in slides}
+                    padded_bytes = padded.read_bytes()
+                    joined_bytes = joined.read_bytes()
+                    clip_bytes = clip.read_bytes()
+                    touched = 1_710_000_000_123_456_789
+                    for path in [*slides, audio, padded, joined, clip]:
+                        _touch_mtime(path, touched)
+                    with redirect_stdout(StringIO()) as log:
+                        build.build(
+                            source, out_root, "en",
+                            tts=False, wanted_cells=["en"], match_titles=True,
+                            progress_bar=False, write_pdfs=False,
+                        )
+                    text = log.getvalue()
+                    self.assertIn("slides: reuse", text)
+                    self.assertIn("concat-audio: reuse", text)
+                    self.assertIn("clip: reuse", text)
+                    self.assertEqual(pad_encodes["n"], first_pad)
+                    self.assertEqual(concat_copies["n"], first_concat)
+                    self.assertEqual(clip_encodes["n"], first_clips)
+                    self.assertEqual({path.name: path.read_bytes() for path in slides}, slide_bytes)
+                    self.assertEqual(padded.read_bytes(), padded_bytes)
+                    self.assertEqual(joined.read_bytes(), joined_bytes)
+                    self.assertEqual(clip.read_bytes(), clip_bytes)
+            finally:
+                _release_build_logs(previous)
+
+    def test_same_size_rewrite_with_restored_mtime_misses_pad_concat_and_clip_caches(self) -> None:
+        lesson = _tiny_lesson()
+        lesson["id"] = "REBUILD-REWRITE"
+        pad_encodes = {"n": 0}
+        concat_copies = {"n": 0}
+        clip_encodes = {"n": 0}
+        real_check = build.check_call
+        real_encode = build.make_beat_clip
+
+        def counting_check(args, timeout=180):
+            text = [str(item) for item in args]
+            if any(item.startswith("apad=") for item in text):
+                pad_encodes["n"] += 1
+            if "copy" in text and any(item.endswith(".tmp.wav") for item in text):
+                concat_copies["n"] += 1
+            return real_check(args, timeout)
+
+        def counting_encode(*args, **kwargs):
+            clip_encodes["n"] += 1
+            return real_encode(*args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            source = root / f"{lesson['id']}.yaml"
+            source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            out_root = root / "out"
+            audio = out_root / "lessons" / lesson["id"] / "audio" / "en" / "opening.mp3"
+            audio.parent.mkdir(parents=True)
+            ff.check_call([
+                "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.8",
+                "-c:a", "libmp3lame", str(audio),
+            ])
+            env = {"VF_CLIP_JOBS": "1", "VF_BEAT_FADE": "0", "VF_PAD_CAP": ""}
+            previous = sys.stdout, sys.stderr
+            try:
+                with patch.dict(os.environ, env), patch.object(
+                    build, "check_call", counting_check,
+                ), patch.object(build, "make_beat_clip", counting_encode):
+                    with redirect_stdout(StringIO()):
+                        build.build(
+                            source, out_root, "en",
+                            tts=False, wanted_cells=["en"], match_titles=True,
+                            progress_bar=False, write_pdfs=False,
+                        )
+                    lesson_out = out_root / "lessons" / lesson["id"]
+                    padded = lesson_out / "audio" / "padded" / "en" / "opening.wav"
+                    joined = lesson_out / "audio" / "en.wav"
+                    clip = lesson_out / "clips" / "en" / "01_opening.mp4"
+                    first_pad = pad_encodes["n"]
+                    first_concat = concat_copies["n"]
+                    first_clips = clip_encodes["n"]
+                    first_fingerprint = file_fingerprint(audio)
+                    original_size = audio.stat().st_size
+                    stamped = audio.stat().st_mtime_ns
+                    _rewrite_mp3_same_size_new_tone(audio)
+                    self.assertEqual(audio.stat().st_size, original_size)
+                    self.assertEqual(audio.stat().st_mtime_ns, stamped)
+                    self.assertNotEqual(file_fingerprint(audio), first_fingerprint)
+                    self.assertTrue(ff.audio_ok(audio))
+                    with redirect_stdout(StringIO()) as log:
+                        build.build(
+                            source, out_root, "en",
+                            tts=False, wanted_cells=["en"], match_titles=True,
+                            progress_bar=False, write_pdfs=False,
+                        )
+                    text = log.getvalue()
+                    self.assertGreater(pad_encodes["n"], first_pad)
+                    self.assertGreater(concat_copies["n"], first_concat)
+                    self.assertGreater(clip_encodes["n"], first_clips)
+                    self.assertNotIn("clip: reuse", text)
+                    self.assertTrue(ff.audio_ok(padded))
+                    self.assertTrue(ff.audio_ok(joined))
+                    self.assertTrue(ff.video_ok(clip))
+            finally:
+                _release_build_logs(previous)
+
+    def test_same_size_padded_wav_rewrite_with_restored_mtime_rebuilds_concat_and_clip(self) -> None:
+        lesson = _tiny_lesson()
+        lesson["id"] = "REBUILD-WAV"
+        concat_copies = {"n": 0}
+        clip_encodes = {"n": 0}
+        real_check = build.check_call
+        real_encode = build.make_beat_clip
+
+        def counting_check(args, timeout=180):
+            text = [str(item) for item in args]
+            if "copy" in text and any(item.endswith(".tmp.wav") for item in text):
+                concat_copies["n"] += 1
+            return real_check(args, timeout)
+
+        def counting_encode(*args, **kwargs):
+            clip_encodes["n"] += 1
+            return real_encode(*args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            source = root / f"{lesson['id']}.yaml"
+            source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            out_root = root / "out"
+            audio = out_root / "lessons" / lesson["id"] / "audio" / "en" / "opening.mp3"
+            audio.parent.mkdir(parents=True)
+            ff.check_call([
+                "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.8",
+                "-c:a", "libmp3lame", str(audio),
+            ])
+            env = {"VF_CLIP_JOBS": "1", "VF_BEAT_FADE": "0", "VF_PAD_CAP": ""}
+            previous = sys.stdout, sys.stderr
+            try:
+                with patch.dict(os.environ, env), patch.object(
+                    build, "check_call", counting_check,
+                ), patch.object(build, "make_beat_clip", counting_encode):
+                    with redirect_stdout(StringIO()):
+                        build.build(
+                            source, out_root, "en",
+                            tts=False, wanted_cells=["en"], match_titles=True,
+                            progress_bar=False, write_pdfs=False,
+                        )
+                    lesson_out = out_root / "lessons" / lesson["id"]
+                    padded = lesson_out / "audio" / "padded" / "en" / "opening.wav"
+                    clip = lesson_out / "clips" / "en" / "01_opening.mp4"
+                    first_concat = concat_copies["n"]
+                    first_clips = clip_encodes["n"]
+                    before = file_fingerprint(padded)
+                    _rewrite_same_size_restore_mtime(padded)
+                    self.assertEqual(file_fingerprint(padded)["size"], before["size"])
+                    self.assertNotEqual(file_fingerprint(padded)["sha256"], before["sha256"])
+                    with redirect_stdout(StringIO()) as log:
+                        build.build(
+                            source, out_root, "en",
+                            tts=False, wanted_cells=["en"], match_titles=True,
+                            progress_bar=False, write_pdfs=False,
+                        )
+                    # Source MP3 bytes did not change, so pad reuse keeps the
+                    # rewritten WAV. Concat and clip keys hash those WAV bytes.
+                    self.assertGreater(concat_copies["n"], first_concat)
+                    self.assertGreater(clip_encodes["n"], first_clips)
+                    self.assertNotIn("clip: reuse", log.getvalue())
+                    self.assertTrue(ff.video_ok(clip))
+            finally:
+                _release_build_logs(previous)
+
+
 if __name__ == "__main__":
     unittest.main()

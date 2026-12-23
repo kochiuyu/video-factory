@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Any
+
 # Static imports for names ruff cannot see through _pull.
 from .core import (
     SceneKind,
@@ -21,7 +24,7 @@ from .scenes_count import (
 from . import core as _core
 from . import scenes_count as _scenes_count
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith('__') or value is None:
@@ -32,12 +35,18 @@ _pull(_core)
 _pull(_scenes_count)
 
 # Bound by the package facade after every registry module is loaded.
-_chart_counts = None
-_chart_cue_picture = None
-_copy_ints = None
-_note_cue = None
-_quad_number = None
-_quad_sides = None
+_chart_counts: Callable[[Any], tuple[int, ...] | None] | None = None
+_chart_cue_picture: Callable[[dict], tuple | None] | None = None
+_copy_ints: Callable[[dict, dict[str, Any], tuple[str, ...]], None] | None = None
+_note_cue: Callable[[dict], tuple | None] | None = None
+_quad_number: Callable[[dict, str, int, int], int | None] | None = None
+_quad_sides: Callable[[Any, str], tuple[list[int] | None, str]] | None = None
+
+
+def _bound(fn: Any) -> Any:
+    if fn is None:
+        raise TypeError("'NoneType' object is not callable")
+    return fn
 
 
 _MOTIFS = {
@@ -189,13 +198,13 @@ class LessonHook(SceneKind):
             return _part_pair_problems(beat)
         if _motif(beat) in _HOOK_KINDS:
             found = _hook_kind_problems(beat)
-            if _motif(beat) == "charts" and "counts" in beat and _chart_counts(beat.get("counts")) is None:
+            if _motif(beat) == "charts" and "counts" in beat and _bound(_chart_counts)(beat.get("counts")) is None:
                 found.append("charts hook counts must be three integers from 0 to 6.")
             return found
         return []
 
     def labels(self, beat: dict, lang: str) -> dict:
-        out = {
+        out: dict[str, Any] = {
             "grade": _hook_grade(beat, lang),
             "title": _title_line(beat, lang),
             "motif": _motif(beat),
@@ -217,7 +226,7 @@ class LessonHook(SceneKind):
             out["kind"] = _hook_kind(beat)
             out["lang"] = label_lang(lang)
             if _motif(beat) == "charts" and "counts" in beat:
-                counts = _chart_counts(beat.get("counts"))
+                counts = _bound(_chart_counts)(beat.get("counts"))
                 if counts:
                     out["counts"] = list(counts)
         if beat.get("shown"):
@@ -225,7 +234,7 @@ class LessonHook(SceneKind):
         return out
 
     def parameters(self, beat: dict) -> dict:
-        params = {"motif": _motif(beat), "title": _title_line(beat, "en")}
+        params: dict[str, Any] = {"motif": _motif(beat), "title": _title_line(beat, "en")}
         grade = str(beat.get("grade") or "").strip()
         # P1 stays out of the cache key. P2 and P3 opt in, so an older hook
         # keeps the key it already had.
@@ -247,7 +256,7 @@ class LessonHook(SceneKind):
         if _motif(beat) in _HOOK_KINDS:
             params["kind"] = _hook_kind(beat)
             if _motif(beat) == "charts" and "counts" in beat:
-                counts = _chart_counts(beat.get("counts"))
+                counts = _bound(_chart_counts)(beat.get("counts"))
                 if counts:
                     params["counts"] = list(counts)
         if beat.get("shown"):
@@ -266,20 +275,20 @@ DEFAULT_TRACK_CUES = (
 )
 
 
-def _span(value, low: int, high: int) -> int | None:
+def _span(value: Any, low: int, high: int) -> int | None:
     number = _as_int(value)
     if number is None or not low <= number <= high:
         return None
     return number
 
 
-def _coin_values(raw) -> tuple[int, ...] | None:
+def _coin_values(raw: Any) -> tuple[int, ...] | None:
     if not isinstance(raw, list) or not raw:
         return None
-    values = []
+    values: list[int] = []
     for item in raw:
         number = _as_int(item)
-        if number not in _COIN_VALUES:
+        if number is None or number not in _COIN_VALUES:
             return None
         values.append(number)
     return tuple(values)
@@ -522,7 +531,7 @@ def _day_minutes(hour: int, minute: int) -> int:
     return (int(hour) % 12) * 60 + int(minute)
 
 
-def _day_pair(beat: dict, hour_key: str, minute_key: str):
+def _day_pair(beat: dict, hour_key: str, minute_key: str) -> tuple[int, int] | None:
     hour = _span(beat.get(hour_key), 1, 12)
     minute = _as_int(beat.get(minute_key))
     if hour is None or minute is None or not 0 <= minute <= 59:
@@ -640,7 +649,7 @@ def _event_opted(beat: dict) -> bool:
     return False
 
 
-def _event_date_list(raw, months: list[tuple[int, int]]) -> list[tuple[int, int, int]] | None:
+def _event_date_list(raw: Any, months: list[tuple[int, int]]) -> list[tuple[int, int, int]] | None:
     """[month, day] pairs that fall on exactly one shown month. None if malformed."""
     if not isinstance(raw, list) or not raw:
         return None
@@ -712,7 +721,7 @@ def _event_mark_plan(beat: dict) -> tuple[dict | None, str]:
         return None, "day_time end chip needs the last mark alone on the first line."
     if beat.get("one") and beat.get("day_one"):
         return None, "day_time uses either the one-day chip or the day 1 chip."
-    plan = {
+    plan: dict[str, Any] = {
         "marks": [[year, month, day] for year, month, day in marks],
         "answer": answer,
     }
@@ -757,23 +766,23 @@ def _length_time_problems(beat: dict) -> list[str]:
 
 def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
     """Cache fields for the new day_time modes. Clock parameters never call this."""
-    params: dict = {"mode": mode}
+    params: dict[str, Any] = {"mode": mode}
     if mode == "digital":
-        _copy_ints(beat, params, ("hour", "minute"))
+        _bound(_copy_ints)(beat, params, ("hour", "minute"))
         if beat.get("pad"):
             params["pad"] = True
     elif mode == "order":
         params["part"] = str(beat.get("part") or "").strip()
-        _copy_ints(beat, params, ("a_hour", "a_minute", "b_hour", "b_minute", "mid_hour", "mid_minute"))
+        _bound(_copy_ints)(beat, params, ("a_hour", "a_minute", "b_hour", "b_minute", "mid_hour", "mid_minute"))
     elif mode == "records":
-        _copy_ints(beat, params, ("a", "b"))
+        _bound(_copy_ints)(beat, params, ("a", "b"))
     elif mode == "forward":
         params["ask"] = str(beat.get("ask") or "").strip()
-        _copy_ints(beat, params, ("hour", "minute", "duration"))
+        _bound(_copy_ints)(beat, params, ("hour", "minute", "duration"))
     elif mode == "period":
         params["period"] = str(beat.get("period") or "").strip()
         params["face"] = str(beat.get("face") or "").strip()
-        _copy_ints(beat, params, ("hour", "minute"))
+        _bound(_copy_ints)(beat, params, ("hour", "minute"))
     elif mode == "boundary":
         params["part"] = str(beat.get("part") or "").strip()
     elif mode == "length":
@@ -786,7 +795,7 @@ def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
             if plan:
                 params.update(plan)
         else:
-            _copy_ints(beat, params, ("year",))
+            _bound(_copy_ints)(beat, params, ("year",))
     return params
 
 
@@ -796,7 +805,7 @@ def _order_cue(spec: dict) -> tuple | None:
         return None
     if part not in {"minutes", "hours"}:
         return None
-    picture = (
+    picture: tuple[Any, ...] = (
         "time", "order", part,
         int(spec["a_hour"]), int(spec["a_minute"]),
         int(spec["b_hour"]), int(spec["b_minute"]),
@@ -928,7 +937,7 @@ def _hop_step(beat: dict) -> int | None:
     return _as_int(raw)
 
 
-def takeaway_cue_picture(spec) -> tuple | None:
+def takeaway_cue_picture(spec: Any) -> tuple | None:
     """What one takeaway line draws. None means the cue is not a real picture.
 
     Callers must not substitute the track placeholder when this returns None.
@@ -1102,7 +1111,7 @@ def takeaway_cue_picture(spec) -> tuple | None:
     if kind == "coin":
         return _coin_cue(spec)
     if kind == "note":
-        return _note_cue(spec)
+        return _bound(_note_cue)(spec)
     if kind == "time":
         return _time_cue(spec)
     if kind == "angle":
@@ -1169,22 +1178,22 @@ def takeaway_cue_picture(spec) -> tuple | None:
     if kind == "outline":
         return ("outline",)
     if kind == "quad":
-        width = _quad_number(spec, "w", 40, 220)
-        height = _quad_number(spec, "h", 40, 220)
-        angle = _quad_number(spec, "a", 20, 160)
+        width = _bound(_quad_number)(spec, "w", 40, 220)
+        height = _bound(_quad_number)(spec, "h", 40, 220)
+        angle = _bound(_quad_number)(spec, "a", 20, 160)
         turn = _as_int(spec.get("turn")) if spec.get("turn") not in (None, "") else 0
         if width is None or height is None or angle is None or turn is None or not -180 <= turn <= 180:
             return None
-        highlight, message = _quad_sides(spec.get("highlight"), "highlight")
+        highlight, message = _bound(_quad_sides)(spec.get("highlight"), "highlight")
         if message:
             return None
-        pair, message = _quad_sides(spec.get("pair"), "pair")
+        pair, message = _bound(_quad_sides)(spec.get("pair"), "pair")
         if message:
             return None
         mark = spec.get("mark", None)
         if mark not in (None, True, False):
             return None
-        picture = (
+        picture: tuple[Any, ...] = (
             "quad", width, height, angle, turn,
             tuple(highlight or []), tuple(pair or []),
             spec.get("checks") is True, spec.get("model") is True, spec.get("labels") is True,
@@ -1200,7 +1209,7 @@ def takeaway_cue_picture(spec) -> tuple | None:
             return None
         return ("grid", stage)
     if kind == "chart":
-        return _chart_cue_picture(spec)
+        return _bound(_chart_cue_picture)(spec)
     return None
 
 
@@ -1212,7 +1221,7 @@ def takeaway_cue_problems(beat: dict) -> list[str]:
     lines = 4 if str((beat or {}).get("s4_en") or "").strip() else 3
     if not isinstance(raw, list) or len(raw) != lines:
         return [f"lesson_takeaway cues must be one picture per spoken line ({lines})."]
-    problems = []
+    problems: list[str] = []
     for index, spec in enumerate(raw, start=1):
         if takeaway_cue_picture(spec) is None:
             kind = spec.get("kind") if isinstance(spec, dict) else spec
@@ -1227,7 +1236,7 @@ def takeaway_cue_list(beat: dict) -> list[tuple]:
     raw = (beat or {}).get("cues")
     if not isinstance(raw, list):
         return []
-    pictures = []
+    pictures: list[tuple] = []
     for spec in raw:
         picture = takeaway_cue_picture(spec)
         if picture is None:
@@ -1270,7 +1279,7 @@ class LessonTakeaway(SceneKind):
     def labels(self, beat: dict, lang: str) -> dict:
         copy = _copy(lang)
         n = self.step_count(beat)
-        out = {
+        out: dict[str, Any] = {
             "title": _title_line(beat, lang) or copy["grade"],
             "lines": [_beat_line(beat, lang, i) for i in range(1, n + 1)],
             "motif": _motif(beat),
@@ -1307,7 +1316,7 @@ class LessonTakeaway(SceneKind):
         return out
 
     def parameters(self, beat: dict) -> dict:
-        params = {"motif": _motif(beat)}
+        params: dict[str, Any] = {"motif": _motif(beat)}
         if self.step_count(beat) != self.steps:
             params["lines"] = self.step_count(beat)
         # Every takeaway uses the same row grid. The value is part of the

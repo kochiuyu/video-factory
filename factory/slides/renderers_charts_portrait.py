@@ -7,6 +7,7 @@ run only when the active frame is portrait and read geometry from
 
 from __future__ import annotations
 
+from typing import Any
 import math
 import random as _rnd
 
@@ -110,7 +111,7 @@ from slides.typography import (
 )
 
 
-def _tag(draw, frame, text, theme) -> None:
+def _tag(draw: Any, frame: Any, text: str, theme: dict[str, Any]) -> None:
     """Paint a chart tag with mixed Latin/CJK so bilingual tags stay readable."""
     if not text:
         return
@@ -119,7 +120,7 @@ def _tag(draw, frame, text, theme) -> None:
     draw_mixed(draw, (frame.tag_x, frame.tag_y), text, int(SCALE["tag"]), theme["gold"], True)
 
 
-def _footer(draw, frame, footer, theme, stage, fill=None, sub=None) -> None:
+def _footer(draw: Any, frame: Any, footer: str | None, theme: dict[str, Any], stage: int | None, fill: Any = None, sub: Any = None) -> None:
     if not footer or not _show(stage, 3):
         return
     band = footer_band(footer)
@@ -136,13 +137,13 @@ def _footer(draw, frame, footer, theme, stage, fill=None, sub=None) -> None:
     )
 
 
-def _panel_open(draw, y, theme):
+def _panel_open(draw: Any, y: int, theme: dict[str, Any]) -> Any:
     frame = chart_frame(y)
     _panel(draw, frame.panel, theme["navy"], theme)
     return frame
 
 
-def _pair_tag_text(table, code, second, fallback):
+def _pair_tag_text(table: dict[str, Any], code: str, second: str | None, fallback: str) -> str:
     tag = table.get(code, fallback)
     if second:
         other = table.get(second)
@@ -151,7 +152,7 @@ def _pair_tag_text(table, code, second, fallback):
     return tag
 
 
-def render_schematic_chart_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_schematic_chart_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     kind = _chart_kind(beat)
     frame = _panel_open(draw, y, theme)
     tag = {
@@ -225,20 +226,20 @@ def render_schematic_chart_portrait(draw, beat, code, y, theme, stage=None, seco
         crowd = _num(beat, "crowd_max", 520)
         flag_from = _num(beat, "flag_from", 4000)
 
-        def px(v):
+        def px(v: float) -> int:
             return ax0 + int(aw * min(v, xmax) / xmax)
 
-        def py(v):
+        def py(v: float) -> int:
             if v >= flag_from:
                 return ay1 + 18
             return ay0 - int((ay0 - ay1 - 70) * min(v, crowd) / crowd)
 
-        for x, yv in parsed:
-            if flag and abs(x - flag[0]) < 1 and abs(yv - flag[1]) < 1 and not _show(stage, 3):
+        for xv, yv in parsed:
+            if flag and abs(xv - flag[0]) < 1 and abs(yv - flag[1]) < 1 and not _show(stage, 3):
                 continue
-            marked = flag and abs(x - flag[0]) < 1 and abs(yv - flag[1]) < 1
+            marked = flag and abs(xv - flag[0]) < 1 and abs(yv - flag[1]) < 1
             r = 10 if marked else 8
-            cx, cy = px(x), py(yv)
+            cx, cy = px(xv), py(yv)
             draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=gold if marked else bg)
         bins = []
         for part in str(beat.get("bins") or "").replace("|", ";").split(";"):
@@ -268,7 +269,7 @@ def render_schematic_chart_portrait(draw, beat, code, y, theme, stage=None, seco
             band = _num(beat, "band", 0) if beat.get("band") not in (None, "") else None
             wide = _num(beat, "wide", 0) if beat.get("wide") not in (None, "") else None
 
-            def _ribbon(offset, fill, outline=False):
+            def _ribbon(offset: Any, fill: Any, outline: bool = False) -> None:
                 if not offset:
                     return
                 upper = [(px(x), py(yv + offset)) for x, yv in fit]
@@ -324,7 +325,7 @@ def render_schematic_chart_portrait(draw, beat, code, y, theme, stage=None, seco
         span = hi - lo or 1
         cy = (ay0 + ay1) // 2
 
-        def gx(v):
+        def gx(v: float) -> int:
             return ax0 + int(aw * (v - lo) / span)
 
         draw.line([(ax0, cy), (ax1, cy)], fill=bg, width=3)
@@ -369,11 +370,11 @@ def render_schematic_chart_portrait(draw, beat, code, y, theme, stage=None, seco
     elif kind == "two_line" and _show(stage, 2):
         ev = ax0 + int(aw * 0.55)
         draw.line([(ev, ay1 + 8), (ev, ay0)], fill=theme["muted"], width=2)
-        mark = field2(beat, "event", code, second) or "T"
-        tw = mixed_length(draw, mark, 32, True)
-        draw_mixed(draw, (ev - tw / 2, ay1 + 10), mark, 32, theme["gold"], True)
+        event_mark = field2(beat, "event", code, second) or "T"
+        tw = mixed_length(draw, event_mark, 32, True)
+        draw_mixed(draw, (ev - tw / 2, ay1 + 10), event_mark, 32, theme["gold"], True)
 
-        def _poly(pts, color, width=4, dash=False):
+        def _poly(pts: Any, color: Any, width: int = 4, dash: bool = False) -> None:
             pix = [(ax0 + int(aw * a), ay0 - int(ah * b)) for a, b in pts]
             if not dash:
                 draw.line(pix, fill=color, width=width)
@@ -437,19 +438,19 @@ def render_schematic_chart_portrait(draw, beat, code, y, theme, stage=None, seco
         mid = (ay0 + ay1) // 2
         draw.line([(ax0, mid), (ax1, mid)], fill=theme["muted"], width=2)
         if parsed and len(fit) >= 2:
-            x0, y0 = fit[0]
-            x1, y1 = fit[1]
-            slope = (y1 - y0) / (x1 - x0) if x1 != x0 else 0
+            fx0, fy0 = fit[0]
+            fx1, fy1 = fit[1]
+            slope = (fy1 - fy0) / (fx1 - fx0) if fx1 != fx0 else 0
             rows = []
-            for x, yv in parsed:
-                pred = y0 + slope * (x - x0)
-                rows.append((x, yv - pred, flag_y is not None and abs(yv - flag_y) < 1))
+            for xv, yv in parsed:
+                pred = fy0 + slope * (xv - fx0)
+                rows.append((xv, yv - pred, flag_y is not None and abs(yv - flag_y) < 1))
             xs = [r[0] for r in rows]
             xmin, xmax = min(xs), max(xs)
             span = (xmax - xmin) or 1
             crowd = _num(beat, "crowd_max", 80)
-            for x, resid, marked in rows:
-                cx = ax0 + int(aw * (x - xmin) / span)
+            for xv, resid, marked in rows:
+                cx = ax0 + int(aw * (xv - xmin) / span)
                 if marked and _show(stage, 3):
                     cy = ay1 + 18
                     draw.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=gold)
@@ -461,8 +462,8 @@ def render_schematic_chart_portrait(draw, beat, code, y, theme, stage=None, seco
         else:
             pts = [(0.10, 8), (0.18, -14), (0.26, 6), (0.34, -10), (0.42, 16),
                    (0.50, -6), (0.58, 22), (0.66, -18), (0.74, 28), (0.82, -24), (0.90, 34)]
-            for px, dy in pts:
-                cx = ax0 + int(aw * px)
+            for frac, dy in pts:
+                cx = ax0 + int(aw * frac)
                 cy = mid - dy
                 draw.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=bg)
             if _show(stage, 3):
@@ -472,7 +473,7 @@ def render_schematic_chart_portrait(draw, beat, code, y, theme, stage=None, seco
             _paint_chart_text(draw, (ax0 + 16, ay1 + 12), note, max(240, aw - 32), 32, gold, gold, True)
 
 
-def render_dag_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_dag_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "DAG", "zh": "因果图", "zh_hk": "因果圖"}, code, second, "DAG")
     _tag(draw, frame, tag, theme)
@@ -513,7 +514,7 @@ def render_dag_portrait(draw, beat, code, y, theme, stage=None, second=None) -> 
             )
     if _show(stage, 1):
         for (nid, lab), (cx, cy) in zip(nodes, pts):
-            lit = hi and nid in hi and _show(stage, 3)
+            lit = bool(hi) and nid in hi and _show(stage, 3)
             fill = theme["gold"] if lit else theme.get("white") or (247, 244, 238)
             draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill)
             lf = fit_font(draw, lab, 32, 2 * r - 16, True, readable_floor("body"), 3, 2 * r - 20, role="body")
@@ -522,14 +523,14 @@ def render_dag_portrait(draw, beat, code, y, theme, stage=None, second=None) -> 
         _footer(draw, frame, role, theme, stage)
 
 
-def render_pair_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_pair_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "PAIR", "zh": "对照", "zh_hk": "對照"}, code, second, "PAIR")
     _tag(draw, frame, tag, theme)
     footer = field2(beat, "footer", code, second) or field2(beat, "note", code, second)
     highlight = str(_matrix_highlight(beat, stage) or "").strip().lower()
     left_box, right_box = pair_boxes(frame, footer=footer, gap=20, top_pad=56, foot_pad=footer_band(footer, default=20) + 8)
-    def dims(prefix, default_rows):
+    def dims(prefix: str, default_rows: int) -> tuple[int, int]:
         try:
             rows = int(beat.get(f"{prefix}rows") or default_rows)
         except (TypeError, ValueError):
@@ -546,7 +547,7 @@ def render_pair_portrait(draw, beat, code, y, theme, stage=None, second=None) ->
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_pair_chart_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_pair_chart_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "TWO WIDTHS", "zh": "两种组距", "zh_hk": "兩種組距"}, code, second, "TWO WIDTHS")
     _tag(draw, frame, tag, theme)
@@ -574,7 +575,7 @@ def render_pair_chart_portrait(draw, beat, code, y, theme, stage=None, second=No
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_pair_slope_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_pair_slope_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "TWO MONDAYS", "zh": "两个周一", "zh_hk": "兩個周一"}, code, second, "TWO MONDAYS")
     _tag(draw, frame, tag, theme)
@@ -584,7 +585,7 @@ def render_pair_slope_portrait(draw, beat, code, y, theme, stage=None, second=No
         foot_pad=footer_band(footer, default=20) + 8,
     )
 
-    def pairs(key):
+    def pairs(key: str) -> list[tuple[float, float]]:
         out = []
         for part in str(beat.get(key) or "").replace("|", ";").split(";"):
             bits = [b.strip() for b in part.split(",") if b.strip()]
@@ -612,7 +613,7 @@ def render_pair_slope_portrait(draw, beat, code, y, theme, stage=None, second=No
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_pair_box_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_pair_box_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "SAME SCALE", "zh": "同一尺度", "zh_hk": "同一尺度"}, code, second, "SAME SCALE")
     _tag(draw, frame, tag, theme)
@@ -636,7 +637,7 @@ def render_pair_box_portrait(draw, beat, code, y, theme, stage=None, second=None
     crowd = _num(beat, "crowd_max", 520)
     flag_from = _num(beat, "flag_from", 4000)
 
-    def scale(v):
+    def scale(v: float) -> float:
         if v >= flag_from:
             return top + 18
         return bottom - (bottom - crowd_top) * (min(v, crowd) / crowd)
@@ -675,7 +676,7 @@ def render_pair_box_portrait(draw, beat, code, y, theme, stage=None, second=None
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_coin_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_coin_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "COIN", "zh": "硬币", "zh_hk": "硬幣"}, code, second, "COIN")
     _tag(draw, frame, tag, theme)
@@ -696,7 +697,7 @@ def render_coin_portrait(draw, beat, code, y, theme, stage=None, second=None) ->
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_mix_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_mix_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "MIXED", "zh": "混着", "zh_hk": "混住"}, code, second, "MIXED")
     _tag(draw, frame, tag, theme)
@@ -722,7 +723,7 @@ def render_mix_portrait(draw, beat, code, y, theme, stage=None, second=None) -> 
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_shrink_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_shrink_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "PULL", "zh": "拉", "zh_hk": "拉"}, code, second, "PULL")
     _tag(draw, frame, tag, theme)
@@ -733,7 +734,7 @@ def render_shrink_portrait(draw, beat, code, y, theme, stage=None, second=None) 
     cy = frame.box_y + (frame.box_h - footer_band(footer, default=20)) // 2
     span = full or 1
 
-    def end(v):
+    def end(v: float) -> int:
         return ax0 + int((ax1 - ax0) * max(v, 0) / span)
 
     draw.line([(ax0, cy), (ax1, cy)], fill=theme["bg"], width=3)
@@ -752,7 +753,7 @@ def render_shrink_portrait(draw, beat, code, y, theme, stage=None, second=None) 
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_turns_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_turns_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "TURNS", "zh": "轮流", "zh_hk": "輪流"}, code, second, "TURNS")
     _tag(draw, frame, tag, theme)
@@ -775,7 +776,7 @@ def render_turns_portrait(draw, beat, code, y, theme, stage=None, second=None) -
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_rank_line_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_rank_line_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "RANK", "zh": "排序", "zh_hk": "排序"}, code, second, "RANK")
     _tag(draw, frame, tag, theme)
@@ -837,7 +838,7 @@ def render_rank_line_portrait(draw, beat, code, y, theme, stage=None, second=Non
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_redraw_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_redraw_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "REDRAW", "zh": "重抽", "zh_hk": "重抽"}, code, second, "REDRAW")
     _tag(draw, frame, tag, theme)
@@ -874,7 +875,7 @@ def render_redraw_portrait(draw, beat, code, y, theme, stage=None, second=None) 
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_freq_bars_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_freq_bars_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "COUNT", "zh": "清点", "zh_hk": "清點"}, code, second, "COUNT")
     _tag(draw, frame, tag, theme)
@@ -920,7 +921,7 @@ def render_freq_bars_portrait(draw, beat, code, y, theme, stage=None, second=Non
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_balance_line_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_balance_line_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     tag = _pair_tag_text({"en": "BALANCE", "zh": "平衡", "zh_hk": "平衡"}, code, second, "BALANCE")
     _tag(draw, frame, tag, theme)
@@ -953,7 +954,14 @@ def render_balance_line_portrait(draw, beat, code, y, theme, stage=None, second=
     chip_w = int(max(100, min(lay["chip_max"], min_gap - 14)))
     chip_h = 96 if chip_w >= 120 else 84
     lab_w = int(max(chip_w + 8, min(chip_w + 60, min_gap - 10)))
-    line_y = max(lay["top"] + lay["label_band"] + chip_h + 26, lay["top"] + (lay["bottom"] - lay["top"]) // 2)
+    # Portrait pull labels are equation lines. Side-by-side panels cannot hold
+    # them at the body floor, so reserve two full-width panels and lift the line.
+    panel_h = 108
+    panel_gap = 12
+    stack_h = panel_h * 2 + panel_gap
+    panel_top = frame.box_y + frame.box_h - lay["foot"] - stack_h - 10
+    plot_bottom = min(lay["bottom"], panel_top - 16)
+    line_y = max(lay["top"] + lay["label_band"] + chip_h + 26, lay["top"] + (plot_bottom - lay["top"]) // 2)
     white = theme.get("white") or (247, 244, 238)
     draw.line([(x_left - 12, line_y), (x_right + 12, line_y)], fill=theme["bg"], width=5)
     if _show(stage, 1):
@@ -1012,12 +1020,9 @@ def render_balance_line_portrait(draw, beat, code, y, theme, stage=None, second=
                 other = {"en": f"{rp} above", "zh": f"偏高 {rp}", "zh_hk": f"偏高 {rp}"}.get(second)
                 if other and other != right:
                     right = f"{right}\n{other}"
-        panel_h = 108
-        py = frame.box_y + frame.box_h - lay["foot"] - panel_h - 10
-        gap = 20
-        mid = int(W) // 2
-        left_box = (lay["panel_inset"], py, mid - gap // 2, py + panel_h)
-        right_box = (mid + gap // 2, py, int(W) - lay["panel_inset"], py + panel_h)
+        inset = lay["panel_inset"]
+        left_box = (inset, panel_top, int(W) - inset, panel_top + panel_h)
+        right_box = (inset, panel_top + panel_h + panel_gap, int(W) - inset, panel_top + stack_h)
         draw.rounded_rectangle(left_box, radius=16, fill=theme["gold"])
         draw.rounded_rectangle(right_box, radius=16, fill=theme["gold"])
         lw = left_box[2] - left_box[0] - 32
@@ -1027,7 +1032,7 @@ def render_balance_line_portrait(draw, beat, code, y, theme, stage=None, second=
     _footer(draw, frame, footer, theme, stage)
 
 
-def render_box_line_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_box_line_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     fences = box_fences(beat)
     if fences == "bad":
@@ -1045,6 +1050,8 @@ def render_box_line_portrait(draw, beat, code, y, theme, stage=None, second=None
     if not nums or len(cells) != len(nums):
         return
     q1, q3 = box_quartiles(beat)
+    if q1 is None or q3 is None:
+        return
     med = _box_scalar(beat, "median")
     footer = _minus_sign(field2(beat, "footer", code, second) or field2(beat, "note", code, second))
     span_text = _minus_sign(field2(beat, "span", code, second) or "")
@@ -1193,7 +1200,7 @@ def render_box_line_portrait(draw, beat, code, y, theme, stage=None, second=None
     _footer(draw, frame, footer, theme, stage, fill=gold, sub=theme["bg"])
 
 
-def render_dev_bars_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_dev_bars_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     p = dev_power(beat)
     if p not in (1, 2, 3, 4):
@@ -1230,7 +1237,7 @@ def render_dev_bars_portrait(draw, beat, code, y, theme, stage=None, second=None
         two_shops=bool(db), power=p,
     )
     if db:
-        def _leg(stem, default):
+        def _leg(stem: str, default: str) -> str:
             txt = field2(beat, stem, code, second) or default
             a, b = _split_pair(txt)
             return f"{a}  {b}" if b else a
@@ -1279,7 +1286,7 @@ def render_dev_bars_portrait(draw, beat, code, y, theme, stage=None, second=None
     up_room = zero_y - (top + lab)
     down_room = top + lab + H_ - zero_y
 
-    def _scale(pos, neg):
+    def _scale(pos: float, neg: float) -> float:
         cands = []
         if pos > 0:
             cands.append(up_room / pos)
@@ -1291,6 +1298,7 @@ def render_dev_bars_portrait(draw, beat, code, y, theme, stage=None, second=None
     s_f = _scale(pos_f, neg_f)
     x_left, x_right = lay["x_left"], lay["x_right"]
     slot = (x_right - x_left) / n
+    offs: tuple[float, ...]
     if db:
         bw = int(max(36, min(88, slot * 0.34)))
         offs = (-bw / 2 - 4, bw / 2 + 4)
@@ -1305,7 +1313,8 @@ def render_dev_bars_portrait(draw, beat, code, y, theme, stage=None, second=None
     lit = set(dev_marked(beat)) if _show(stage, 3) else set()
     longest = max([_dev_fmt(v, True) for v in all_d] + ([_dev_fmt(v) for v in all_f] if p > 1 else []), key=len)
     half_w = int(slot / 2 - 8)
-    label_w = int(slot - 8) if db else int(slot - 8)
+    # Cube totals such as +216,000 need the slot, not slot-12, at the body floor.
+    label_w = max(40, int(slot) - 4)
     stack_shop_nums = bool(db) and mixed_length(draw, longest, readable_floor("body"), True) > half_w
     nf = fit_font(draw, longest, 36 if not db else 30, label_w if stack_shop_nums else (half_w if db else label_w), True, 28, 1, role="body")
     pending = []
@@ -1337,14 +1346,16 @@ def render_dev_bars_portrait(draw, beat, code, y, theme, stage=None, second=None
             if ghost:
                 continue
             txt = _dev_fmt(val, signed=not power_stage or p % 2 == 1)
-            lw = int(max(bw + 24, min(slot - 12, bw * 2)))
+            lw = int(max(bw + 24, min(label_w, max(bw * 2, int(mixed_length(draw, txt, readable_floor("body"), True)) + 8))))
             if stack_shop_nums:
-                hx0, hx1 = centers[i] - slot / 2 + 6, centers[i] + slot / 2 - 6
+                hx0 = int(round(centers[i] - slot / 2 + 2))
+                hx1 = hx0 + label_w
             elif db:
                 hx0 = centers[i] + 4 if is_b else centers[i] - slot / 2 + 4
                 hx1 = centers[i] + slot / 2 - 4 if is_b else centers[i] - 4
             else:
-                hx0, hx1 = cx - lw / 2, cx + lw / 2
+                hx0 = int(round(cx - lw / 2))
+                hx1 = hx0 + lw
             if h >= 0:
                 lift = 14 if abs(val) == 0 else 4
                 pending.append(((hx0, y0 - lab - lift + 4, hx1, y0 - lift), txt, txt_fill))
@@ -1361,10 +1372,10 @@ def render_dev_bars_portrait(draw, beat, code, y, theme, stage=None, second=None
             if p == 1:
                 sub = _box_fmt(raw_a[i])
             elif power_stage:
-                d = _dev_fmt(da[i], True)
-                sub = f"{d} × {d}" if p == 2 else f"({d})" + {3: "³", 4: "⁴"}[p]
+                d_txt = _dev_fmt(da[i], True)
+                sub = f"{d_txt} × {d_txt}" if p == 2 else f"({d_txt})" + {3: "³", 4: "⁴"}[p]
                 if std:
-                    sub = f"({d})" + {2: "²", 3: "³", 4: "⁴"}[p] + " / σ" + {2: "²", 3: "³", 4: "⁴"}[p]
+                    sub = f"({d_txt})" + {2: "²", 3: "³", 4: "⁴"}[p] + " / σ" + {2: "²", 3: "³", 4: "⁴"}[p]
             else:
                 sub = ""
             if sub:
@@ -1373,7 +1384,7 @@ def render_dev_bars_portrait(draw, beat, code, y, theme, stage=None, second=None
     _footer(draw, frame, footer, theme, stage, fill=gold, sub=theme["bg"])
 
 
-def render_ratio_bars_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_ratio_bars_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     st = 3 if stage in (None, 0) else max(1, min(3, int(stage)))
     tag = field2(beat, f"tag{st}", code, second) or field2(beat, "tag", code, second)
@@ -1447,7 +1458,7 @@ def render_ratio_bars_portrait(draw, beat, code, y, theme, stage=None, second=No
     _footer(draw, frame, footer, theme, stage, fill=gold, sub=theme["bg"])
 
 
-def render_quad_ruler_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_quad_ruler_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     st = 3 if stage in (None, 0) else max(1, min(3, int(stage)))
     tag = field2(beat, f"tag{st}", code, second) or field2(beat, "tag", code, second)
@@ -1529,7 +1540,7 @@ def render_quad_ruler_portrait(draw, beat, code, y, theme, stage=None, second=No
     _footer(draw, frame, footer, theme, stage, fill=gold, sub=theme["bg"])
 
 
-def render_quad_scatter_portrait(draw, beat, code, y, theme, stage=None, second=None) -> None:
+def render_quad_scatter_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     frame = _panel_open(draw, y, theme)
     st = 3 if stage in (None, 0) else max(1, min(3, int(stage)))
     tag = field2(beat, f"tag{st}", code, second) or field2(beat, "tag", code, second)
@@ -1569,10 +1580,10 @@ def render_quad_scatter_portrait(draw, beat, code, y, theme, stage=None, second=
     x_lo, x_hi = x_lo - x_pad, x_hi + x_pad
     y_lo, y_hi = y_lo - y_pad, y_hi + y_pad
 
-    def px(v):
+    def px(v: float) -> float:
         return plot_l + (plot_r - plot_l) * (v - x_lo) / (x_hi - x_lo)
 
-    def py(v):
+    def py(v: float) -> float:
         return plot_b - (plot_b - plot_t) * (v - y_lo) / (y_hi - y_lo)
 
     draw.line([(plot_l, plot_b), (plot_r, plot_b)], fill=muted, width=3)
@@ -1624,7 +1635,7 @@ def render_quad_scatter_portrait(draw, beat, code, y, theme, stage=None, second=
                 continue
             _center(draw, (qx, qy, qx + sign_sz, qy + sign_sz), s, sf, white, role="body")
     r = 12
-    placed = []
+    placed: list[tuple[float, float, float, float]] = []
     for i, (xv, yv) in enumerate(zip(xs, ys)):
         xx, yy = px(xv), py(yv)
         hot = i in lit

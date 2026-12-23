@@ -5,26 +5,77 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from cache import audio_content_fingerprint, digest_obj
+from cache import digest_obj, file_fingerprint
 from scene_registry import label_lang, scene_spec, schedule_marks, step_count
 
 from .fonts import _manim_version
 from .spec import frame_size
 
 
-def drawing_digest() -> str:
-    """Stable digest of animated drawing sources under ``factory/anim``.
+def _factory_root() -> Path:
+    """``factory/`` directory that holds anim, scene_registry, and draw helpers."""
+    return Path(__file__).resolve().parent.parent
 
-    Any edit to those files changes silent-clip cache keys. Unchanged sources
-    keep the same digest, so a rebuild can reuse the cached movie. Importing
-    this helper does not import Manim.
+
+def _is_hashed_python(path: Path) -> bool:
+    return path.is_file() and path.suffix == ".py" and "__pycache__" not in path.parts
+
+
+def drawing_source_files(root: Path | None = None) -> list[tuple[str, Path]]:
+    """Python sources that can change an animated silent movie.
+
+    Paths are factory-relative POSIX names, sorted, so the digest is the same
+    on Windows and Ubuntu. Missing optional files are skipped.
     """
-    root = Path(__file__).resolve().parent
+    factory = Path(root) if root is not None else _factory_root()
+    found: dict[str, Path] = {}
+
+    def add(path: Path) -> None:
+        if not _is_hashed_python(path):
+            return
+        try:
+            rel = path.resolve().relative_to(factory.resolve()).as_posix()
+        except ValueError:
+            return
+        found[rel] = path
+
+    anim = factory / "anim"
+    if anim.is_dir():
+        for path in anim.rglob("*.py"):
+            add(path)
+    registry = factory / "scene_registry"
+    if registry.is_dir():
+        for path in registry.rglob("*.py"):
+            add(path)
+    for name in ("scene_registry.py", "scene_manifest.py"):
+        add(factory / name)
+    if factory.is_dir():
+        for path in factory.glob("*_draw.py"):
+            add(path)
+    return [(rel, found[rel]) for rel in sorted(found)]
+
+
+def drawing_source_rels(root: Path | None = None) -> list[str]:
+    """Factory-relative POSIX paths hashed by :func:`drawing_digest`."""
+    return [rel for rel, _path in drawing_source_files(root)]
+
+
+def drawing_digest(root: Path | None = None) -> str:
+    """Stable digest of every source that can affect an animated silent movie.
+
+    Hashes ``factory/anim/**/*.py``, ``factory/scene_registry/**/*.py``,
+    ``factory/scene_registry.py`` and ``factory/scene_manifest.py`` when
+    present, and every ``factory/*_draw.py`` helper. Relative POSIX paths
+    and SHA-256 of newline-normalized bytes keep the digest the same on
+    Windows and Ubuntu. Any edit to those files changes silent-clip cache
+    keys. Unchanged sources keep the same digest, so a rebuild can reuse
+    the cached movie. Importing this helper does not import Manim.
+    """
     hasher = hashlib.sha256()
-    for path in sorted(root.glob("*.py"), key=lambda item: item.name):
-        hasher.update(path.name.encode("utf-8"))
+    for rel, path in drawing_source_files(root):
+        hasher.update(rel.encode("utf-8"))
         hasher.update(b"\0")
-        hasher.update(path.read_bytes().replace(b"\r\n", b"\n"))
+        hasher.update(hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).digest())
         hasher.update(b"\0")
     return hasher.hexdigest()[:20]
 
@@ -132,7 +183,7 @@ def animated_clip_key(
             "silent": cache_key(scene_spec(beat, label), durs, label, frame, _manim_version(), marks),
             "pages": list(pages),
             "holds": [round(float(h), 3) for h in holds],
-            "audio": audio_content_fingerprint(Path(audio)),
+            "audio": file_fingerprint(Path(audio)),
             "captions": bool(captions),
             "bar": bool(progress_bar),
             "fps": int(fps if fps is not None else clip_fps()),

@@ -39,9 +39,18 @@ jobs:
             lessons/STAT/STAT-M01-T02-MEAN.yaml \
             lessons/ACC/ACC-01.yaml \
             lessons/LAE/LAE-M01-IN.yaml \
+            lessons/LAE-W/LAE-W-T02-BAND.yaml \
+            lessons/STAT/STAT-M01-T14-CORR.yaml \
             lessons/P1/P1-EVY-01.yaml \
             lessons/P2/P2-EVY-01.yaml \
-            lessons/P3/P3-NUM-01.yaml
+            lessons/P3/P3-NUM-01.yaml \
+            lessons/GAME/GAME-M01-PO.yaml
+      - name: Strict table_grid collision check
+        run: |
+          python -m unittest factory.test_collision_qa.CorpusTableGridCollision -q
+      - name: Corpus painted-layout, portrait, and caption parity
+        run: |
+          python -m unittest factory.test_corpus_ci -q
       - name: Captioned contact sheet on a fixture
         run: |
           python factory/contact_sheet.py factory/fixtures/freq_bars.yaml \
@@ -65,3 +74,19 @@ jobs:
               image.load()
               assert image.size[0] > 400 and image.size[1] > 200, image.size
           PY
+
+  corpus-fit:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+      VF_FULL_CORPUS_FIT: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Full-corpus landscape and STAT+ACC portrait fit baseline
+        run: |
+          python -m unittest factory.test_corpus_ci.FullCorpusPaintedFit -q

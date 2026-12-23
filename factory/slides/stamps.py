@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
 import threading
 
 from pathlib import Path
-from cache import digest_obj, png_readable
+from cache import digest_obj, file_sha256, folder_stamp_ok, png_readable, read_stamp_text, write_folder_stamp
 
-LAYOUT_VERSION = "2026-12-22-table-grid-fit-v1"
+LAYOUT_VERSION = "2026-12-23-wave5-painted-layout-v1"
 
 # Documented face overrides. They join layout_flags only when the resolved
 # path differs from the no-override face, so a missing file keeps the stamp.
@@ -205,11 +204,11 @@ def _lesson_painted_titles(lesson, code, second) -> dict:
 
 
 def _still_picture_fingerprint(beat, lesson) -> dict:
-    """Content hash of the resolved still_image file, or a missing mark.
+    """Content-addressed fingerprint of the resolved still_image file.
 
     Checkout mtimes differ across machines, so the stamp follows picture
-    bytes rather than size or mtime. A missing or unreadable picture stays
-    a missing fingerprint instead of raising, so a stamp can still be computed.
+    bytes rather than mtime. A missing or unreadable picture stays a
+    missing fingerprint instead of raising, so a stamp can still be computed.
     """
     from slides.renderers_special import lesson_yaml, resolve_still_image
 
@@ -219,10 +218,12 @@ def _still_picture_fingerprint(beat, lesson) -> dict:
     if found is None:
         return {"path": label, "missing": True}
     try:
-        payload = found.read_bytes()
+        if not found.is_file():
+            return {"path": found.name, "missing": True}
+        digest = file_sha256(found)
     except OSError:
         return {"path": found.name, "missing": True}
-    return {"path": found.name, "sha256": hashlib.sha256(payload).hexdigest()}
+    return {"path": found.name, "sha256": digest}
 
 
 def _lesson_still_fingerprints(lesson) -> list:
@@ -311,16 +312,12 @@ def lesson_stamp(lesson, theme, code, second, stage_cards) -> str:
 
 
 def read_stamp(folder: Path) -> str:
-    """Return the cached slide stamp, or "" when `.stamp` is missing."""
-    mark = Path(folder) / ".stamp"
-    if not mark.is_file():
-        return ""
-    return mark.read_text(encoding="utf-8").strip()
+    """Return the cached slide stamp, or "" when `.stamp` is missing or unreadable."""
+    return read_stamp_text(Path(folder) / ".stamp")
 
 
 def stamp_matches(folder: Path, stamp: str) -> bool:
-    mark = folder / ".stamp"
-    return mark.is_file() and mark.read_text(encoding="utf-8").strip() == stamp
+    return folder_stamp_ok(folder, stamp)
 
 
 def expected_cached_slides(
@@ -388,8 +385,7 @@ def stamp_cache_reusable(
 
 
 def write_stamp(folder: Path, stamp: str) -> None:
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / ".stamp").write_text(stamp + "\n", encoding="utf-8")
+    write_folder_stamp(folder, stamp)
 
 
 def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_style=None, lesson=None) -> str:
@@ -470,10 +466,9 @@ def _font_file_sha256(path: str) -> str | None:
     if not target.is_file():
         return None
     try:
-        payload = target.read_bytes()
+        return file_sha256(target)
     except OSError:
         return None
-    return hashlib.sha256(payload).hexdigest()
 
 
 def _font_override_flags() -> dict[str, str]:

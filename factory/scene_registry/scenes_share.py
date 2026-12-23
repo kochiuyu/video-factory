@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 # Static imports for names ruff cannot see through _pull.
 from .core import (
     SceneKind,
@@ -24,7 +26,7 @@ from . import layout as _layout
 from . import scenes_groups as _scenes_groups
 from . import scenes_place as _scenes_place
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith('__') or value is None:
@@ -37,6 +39,11 @@ _pull(_scenes_lesson)
 _pull(_layout)
 _pull(_scenes_groups)
 _pull(_scenes_place)
+
+
+def _field_int(beat: dict, key: str) -> int:
+    raw: Any = beat.get(key)
+    return int(raw)
 
 
 def _equal_phrase(lang: str) -> dict[str, str]:
@@ -276,7 +283,7 @@ class EqualGroups(SceneKind):
         mode = plan["mode"]
         action = str(plan.get("action") or "")
         title_key = action if mode in {"sentence", "array"} else mode
-        out = dict(plan)
+        out: dict[str, Any] = dict(plan)
         out["title"] = copy[title_key] if title_key in copy else copy["groups"]
         group_n = plan.get("groups")
         if not group_n:
@@ -412,7 +419,7 @@ class EqualGroups(SceneKind):
         return {key: plan[key] for key in kept if key in plan}
 
 
-def _money_pair(raw, cents_max: int) -> tuple[int, int] | None:
+def _money_pair(raw: Any, cents_max: int) -> tuple[int, int] | None:
     """Dollars and cents. Cents may pass 99 only when one dollar was renamed."""
     if isinstance(raw, bool) or not isinstance(raw, (list, tuple)) or len(raw) != 2:
         return None
@@ -438,7 +445,7 @@ def _one_dollar_rename(before: tuple[int, int], after: tuple[int, int]) -> bool:
     return after[0] == before[0] - 1 and after[1] == before[1] + 100
 
 
-def money_change_plan(beat: dict) -> dict:
+def money_change_plan(beat: dict) -> dict[str, Any]:
     """Numbers ``money_change`` draws. The beat must already be valid."""
     part = str(beat.get("part") or "").strip()
     if part == "change":
@@ -454,27 +461,29 @@ def money_change_plan(beat: dict) -> dict:
         hops_raw = beat.get("hops") or []
         hops = [_money_pair(item, 99) for item in hops_raw]
         assert price and paid and len(hops) == 2 and all(hops)
-        first = _money_add(price, hops[0])
-        change = _money_add(hops[0], hops[1])
+        hop0, hop1 = hops[0], hops[1]
+        assert hop0 is not None and hop1 is not None
+        first = _money_add(price, hop0)
+        change = _money_add(hop0, hop1)
         return {
             "part": part,
             "price": price,
-            "hops": hops,
+            "hops": [hop0, hop1],
             "paid": paid,
             "reach": [first, paid],
             "change": change,
         }
     start = _money_pair(beat.get("start"), 99)
-    first = _money_pair(beat.get("first"), 99)
+    first_spend = _money_pair(beat.get("first"), 99)
     after = _money_pair(beat.get("after"), 99)
     regroup = _money_pair(beat.get("regroup"), 199)
     second = _money_pair(beat.get("second"), 99)
     left = _money_pair(beat.get("left"), 99)
-    assert start and first and after and regroup and second and left
+    assert start and first_spend and after and regroup and second and left
     return {
         "part": "spend",
         "start": start,
-        "first": first,
+        "first": first_spend,
         "after": after,
         "regroup": regroup,
         "second": second,
@@ -528,8 +537,8 @@ def _money_hop_tag(hop: tuple[int, int], code: str) -> str:
     return f"+ {cents}{unit_c}"
 
 
-def _money_line(role: str, pair: tuple[int, int], code: str, *, sign: str = "", note: str = "") -> dict:
-    line = {
+def _money_line(role: str, pair: tuple[int, int], code: str, *, sign: str = "", note: str = "") -> dict[str, Any]:
+    line: dict[str, Any] = {
         "role": _MONEY_ROLE[role][code],
         "sign": sign,
         "dollars": pair[0],
@@ -584,7 +593,10 @@ class MoneyChange(SceneKind):
             hops = [_money_pair(item, 99) for item in hops_raw]
             if price is None or paid is None or any(hop is None or _money_value(hop) <= 0 for hop in hops):
                 return ["money_change count needs a price, a payment, and two hops of dollars and cents."]
-            if _money_add(_money_add(price, hops[0]), hops[1]) != paid:
+            hop0, hop1 = hops[0], hops[1]
+            if hop0 is None or hop1 is None:
+                return ["money_change count needs a price, a payment, and two hops of dollars and cents."]
+            if _money_add(_money_add(price, hop0), hop1) != paid:
                 return ["money_change count must reach the payment."]
             return []
         start = _money_pair(beat.get("start"), 99)
@@ -593,7 +605,7 @@ class MoneyChange(SceneKind):
         regroup = _money_pair(beat.get("regroup"), 199)
         second = _money_pair(beat.get("second"), 99)
         left = _money_pair(beat.get("left"), 99)
-        if any(item is None for item in (start, first, after, second, left)):
+        if start is None or first is None or after is None or second is None or left is None:
             return ["money_change spend needs start, first, after, second, and left as dollars and cents."]
         if _money_value(start) - _money_value(first) != _money_value(after):
             return ["money_change after must be the start take away the first spend."]
@@ -607,7 +619,7 @@ class MoneyChange(SceneKind):
         code = label_lang(lang)
         part = str(beat.get("part") or "").strip()
         title = _MONEY_TITLES.get(part, _MONEY_TITLES["change"])
-        out = {
+        out: dict[str, Any] = {
             "title": title.get(code, title["en"]),
             "part": part,
             "lang": code,
@@ -655,7 +667,7 @@ class MoneyChange(SceneKind):
         if self.problems(beat):
             return {"part": part}
         plan = money_change_plan(beat)
-        params = {"part": part}
+        params: dict[str, Any] = {"part": part}
         for key, value in plan.items():
             if key == "part":
                 continue
@@ -668,12 +680,12 @@ class MoneyChange(SceneKind):
         return params
 
 
-def share_groups_plan(beat: dict) -> dict:
+def share_groups_plan(beat: dict) -> dict[str, Any]:
     """Counters, trays or groups, and any leftover. The beat must already be valid."""
     mode = str(beat.get("mode") or "").strip()
     part = str(beat.get("part") or "").strip()
-    total = int(beat.get("n"))
-    size = int(beat.get("d"))
+    total = _field_int(beat, "n")
+    size = _field_int(beat, "d")
     full, left = divmod(total, size)
     if mode == "share":
         return {"mode": mode, "part": part, "n": total, "d": size, "each": full, "groups": size, "left": left}
@@ -761,7 +773,7 @@ def _share_plain_problems(beat: dict) -> list[str]:
     return []
 
 
-def _share_quot(n_raw, d_raw) -> tuple[str, int, int]:
+def _share_quot(n_raw: Any, d_raw: Any) -> tuple[str, int, int]:
     """Quotient and remainder for an opt-in division. Zero is never the divisor."""
     total, size = _as_int(n_raw), _as_int(d_raw)
     if size == 0:
@@ -884,13 +896,13 @@ def _share_motion(read: str, mode: str, n: int, d: int, q: int) -> str:
     return "group"
 
 
-def _share_read_labels(beat: dict, code: str) -> dict:
+def _share_read_labels(beat: dict, code: str) -> dict[str, Any]:
     """On-screen words for one opt-in division picture. The beat is already valid."""
     read = str(beat.get("read") or "").strip()
     mode = str(beat.get("mode") or "").strip()
     part = str(beat.get("part") or "").strip()
     _err, quotient, remainder = _share_quot(beat.get("n"), beat.get("d"))
-    total, size = int(beat.get("n")), int(beat.get("d"))
+    total, size = _field_int(beat, "n"), _field_int(beat, "d")
     if mode == "share":
         each, groups = quotient, size
     else:
@@ -899,7 +911,7 @@ def _share_read_labels(beat: dict, code: str) -> dict:
     sentence = _share_sentence(total, size, quotient, remainder, code)
     steps: list[list[str]] = [[], [], []]
     title = ""
-    extra: dict = {}
+    extra: dict[str, Any] = {}
     if read == "names":
         dividend, divisor, quo_word = _SHARE_ROLES[code][:3]
         if total == 0:
@@ -962,7 +974,11 @@ def _share_read_labels(beat: dict, code: str) -> dict:
     elif read == "pair":
         title = {"en": "Two questions", "zh": "两条题目", "zh_hk": "兩條題目"}[code]
         other = beat.get("also")
-        n2, d2 = int(other[0]), int(other[1])
+        if not isinstance(other, (list, tuple)) or len(other) != 2:
+            raise TypeError("share_groups pair needs also: [n, d] for the second division.")
+        n2_raw: Any = other[0]
+        d2_raw: Any = other[1]
+        n2, d2 = int(n2_raw), int(d2_raw)
         q2, r2 = divmod(n2, d2)
         steps = [
             _share_eq_lines(total, size, quotient, remainder, code),
@@ -993,7 +1009,7 @@ def _share_read_labels(beat: dict, code: str) -> dict:
         count = {"en": f"{tables} tables", "zh": f"{tables}桌", "zh_hk": f"{tables}桌"}[code]
         steps = [[], _share_eq_lines(total, size, quotient, remainder, code), [count]]
         extra = {"tables": tables, "line_a": count}
-    out = {
+    out: dict[str, Any] = {
         "title": title,
         "mode": mode,
         "part": part,
@@ -1071,7 +1087,7 @@ class ShareGroups(SceneKind):
         mode = str(beat.get("mode") or "").strip()
         part = str(beat.get("part") or "").strip()
         title = _SHARE_TITLES.get(mode, _SHARE_TITLES["share"])
-        out = {
+        out: dict[str, Any] = {
             "title": title.get(code, title["en"]),
             "mode": mode,
             "part": part,
@@ -1114,7 +1130,7 @@ class ShareGroups(SceneKind):
         if self.problems(beat):
             return {"mode": mode, "part": part, "read": read}
         face = _share_read_labels(beat, "en")
-        kept = {
+        kept: dict[str, Any] = {
             "read": read,
             "mode": mode,
             "part": part,

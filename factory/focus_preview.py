@@ -162,7 +162,12 @@ def _mix(lesson: dict, token: str) -> tuple[str, str, str | None]:
     return voice, code, second
 
 
-def stage_caption(beat: dict, voice: str, stage: int | None) -> str:
+def stage_caption(
+    beat: dict,
+    voice: str,
+    stage: int | None,
+    frame_size: tuple[int, int] | None = None,
+) -> str:
     count = stage_count(beat)
     chunks = stage_scripts(beat, voice, count)
     if stage in (None, 0):
@@ -170,7 +175,7 @@ def stage_caption(beat: dict, voice: str, stage: int | None) -> str:
     else:
         index = min(count, int(stage)) - 1
         text = chunks[index] if 0 <= index < len(chunks) else ""
-    pages = caption_pages(text) if text.strip() else []
+    pages = caption_pages(text, frame_size=frame_size) if text.strip() else []
     return pages[0] if pages else ""
 
 
@@ -180,6 +185,17 @@ def paint(lesson: dict, beat: dict, index: int, code: str, second: str | None, s
         beat, lesson, index, len(lesson["beats"]),
         lang_labels=code, theme=theme, stage=stage, second_lang=second,
     )
+
+
+def _caption_text_for_frame(text: str, frame_size: tuple[int, int]) -> str:
+    """Wrap a still caption to the target frame. Landscape keeps the given text."""
+    if frame_size == (1920, 1080) or not text.strip():
+        return text
+    pages = caption_pages(text, frame_size=frame_size)
+    if not pages:
+        return text
+    # One still shows the first wrapped card, matching production caption pages.
+    return pages[0]
 
 
 def stamp_caption(image: Image.Image, text: str) -> Image.Image:
@@ -192,10 +208,15 @@ def stamp_caption(image: Image.Image, text: str) -> Image.Image:
         bar = root / "bar.png"
         try:
             rgb_src = image.convert("RGB")
+            frame_w, frame_h = rgb_src.size
             rgb_src.save(slide)
             rgb_src.close()
             rgb_src = None
-            _caption_card(text, bar)
+            card_text = _caption_text_for_frame(text, (frame_w, frame_h))
+            if (frame_w, frame_h) == (1920, 1080):
+                _caption_card(card_text, bar)
+            else:
+                _caption_card(card_text, bar, frame_w, frame_h)
             opened_slide = Image.open(slide)
             opened_bar = Image.open(bar)
             try:
@@ -249,7 +270,7 @@ def _labeled_sheet(title: str, rows: list[tuple[str, Image.Image, Image.Image]])
 
 def _captioned(lesson: dict, beat: dict, index: int, voice: str, code: str, second: str | None, stage: int | None) -> Image.Image:
     frame = paint(lesson, beat, index, code, second, stage)
-    return stamp_caption(frame, stage_caption(beat, voice, stage))
+    return stamp_caption(frame, stage_caption(beat, voice, stage, frame.size))
 
 
 def comparison_rows(base: dict, focus: dict, token: str) -> list[tuple[str, Image.Image, Image.Image]]:
@@ -281,11 +302,12 @@ def shop_rows(base: dict, token: str) -> list[tuple[str, Image.Image]]:
     for stage, number in enumerate(("250", "300", "350", "500"), start=1):
         count = stage_count(beat)
         chunks = stage_scripts(beat, voice, count)
-        pages = caption_pages(chunks[stage - 1]) if chunks[stage - 1].strip() else []
+        painted = paint(lesson, beat, 1, code, second, stage)
+        pages = caption_pages(chunks[stage - 1], frame_size=painted.size) if chunks[stage - 1].strip() else []
         named = [page for page in pages if number in page]
         text = named[0] if named else (pages[0] if pages else "")
         which = pages.index(text) + 1 if text in pages else 1
-        frame = phone(stamp_caption(paint(lesson, beat, 1, code, second, stage), text))
+        frame = phone(stamp_caption(painted, text))
         frames.append((f"{stage}. {number}  card {which}/{max(1, len(pages))}", frame))
     return frames
 
@@ -334,8 +356,10 @@ def write_sheets(dest: Path | None = None) -> list[Path]:
     tex_base = tex_probe_lesson()
     tex_focus = tex_probe_lesson("focus")
     beat = tex_base["beats"][0]
-    left = phone(stamp_caption(paint(tex_base, beat, 1, "en", None, 2), stage_caption(beat, "en", 2)))
-    right = phone(stamp_caption(paint(tex_focus, beat, 1, "en", None, 2), stage_caption(beat, "en", 2)))
+    left_frame = paint(tex_base, beat, 1, "en", None, 2)
+    right_frame = paint(tex_focus, beat, 1, "en", None, 2)
+    left = phone(stamp_caption(left_frame, stage_caption(beat, "en", 2, left_frame.size)))
+    right = phone(stamp_caption(right_frame, stage_caption(beat, "en", 2, right_frame.size)))
     tex_path = dest / "tex-equation-en.png"
     _labeled_sheet("ACC equation TeX  baseline | focus", [("A = L + E", left, right)]).save(tex_path, "PNG")
     written.append(tex_path)

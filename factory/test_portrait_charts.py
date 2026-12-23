@@ -293,7 +293,7 @@ class LandscapeChartGeometryLock(unittest.TestCase):
             )["gut"], 268)
 
     def test_layout_version_stays_on_the_table_grid_fit_stamp(self):
-        self.assertEqual(LAYOUT_VERSION, "2026-12-22-table-grid-fit-v1")
+        self.assertEqual(LAYOUT_VERSION, "2026-12-23-wave5-painted-layout-v1")
 
     def test_landscape_chart_fixtures_stay_warning_free(self):
         theme_stamp_checked = False
@@ -466,6 +466,84 @@ class PortraitChartPaint(unittest.TestCase):
                 for code, second in (("en", None), ("en", "zh")):
                     with self.subTest(path=path.name, beat=beat["id"], code=code, second=second):
                         self._assert_clean(beat, lesson, code, second, (1080, 1920))
+
+
+class PortraitStatCubeAndDialFit(unittest.TestCase):
+    CASES = (
+        ("STAT/STAT-M01-T11-SKEW.yaml", "shape", "balance_line"),
+        ("STAT/STAT-M01-T11-SKEW.yaml", "cubes_a", "dev_bars"),
+        ("STAT/STAT-M01-T11-SKEW.yaml", "cubes_b", "dev_bars"),
+        ("STAT/STAT-M01-T12-KURT.yaml", "cubes", "dev_bars"),
+        ("STAT/STAT-M01-T15-RECAP.yaml", "dials", "table_grid"),
+        ("STAT/STAT-M01-T15-RECAP.yaml", "picture", "rank_line"),
+        ("STAT/STAT-M01-T15-RECAP.yaml", "assoc", "dag"),
+    )
+    LANGS = (
+        ("en", None),
+        ("zh", None),
+        ("zh_hk", None),
+        ("en", "zh"),
+        ("en", "zh_hk"),
+    )
+
+    def test_stat_m01_t11_t12_t15_portrait_charts_clear_body_width(self):
+        failures = []
+        checked = 0
+        for rel, beat_id, visual in self.CASES:
+            path = ROOT / "lessons" / rel
+            lesson = _portrait_lesson(load_lesson(path))
+            beat = next(item for item in lesson["beats"] if item.get("id") == beat_id)
+            self.assertEqual(beat.get("visual"), visual, f"{rel}:{beat_id}")
+            index = lesson["beats"].index(beat) + 1
+            n = len(lesson["beats"])
+            for code, second in self.LANGS:
+                checked += 1
+                image = None
+                try:
+                    with capture_landscape_fit_warnings() as warnings:
+                        image = render_beat(
+                            beat, lesson, index, n, code, _theme(), second_lang=second,
+                        )
+                    bad = [
+                        row for row in warnings
+                        if "overflow:" in row or "collision:" in row
+                    ]
+                    if image.size != (1080, 1920):
+                        failures.append(f"{path.name}:{beat_id} {code}+{second or '-'} size={image.size}")
+                    if bad:
+                        failures.append(f"{path.name}:{beat_id} {code}+{second or '-'} {bad}")
+                finally:
+                    _close(image)
+        self.assertEqual(checked, len(self.CASES) * len(self.LANGS))
+        self.assertEqual(failures, [])
+
+    def test_stat_m01_t11_t12_t15_landscape_charts_stay_clean(self):
+        failures = []
+        for rel, beat_id, visual in self.CASES:
+            path = ROOT / "lessons" / rel
+            lesson = load_lesson(path)
+            beat = next(item for item in lesson["beats"] if item.get("id") == beat_id)
+            self.assertEqual(beat.get("visual"), visual, f"{rel}:{beat_id}")
+            index = lesson["beats"].index(beat) + 1
+            n = len(lesson["beats"])
+            for code, second in (("en", None), ("en", "zh")):
+                image = None
+                try:
+                    with capture_landscape_fit_warnings() as warnings:
+                        image = render_beat(
+                            beat, lesson, index, n, code, _theme(), second_lang=second,
+                        )
+                    bad = [
+                        row for row in warnings
+                        if "overflow:" in row or "collision:" in row
+                    ]
+                    if image.size != (1920, 1080):
+                        failures.append(f"{path.name}:{beat_id} {code}+{second or '-'} size={image.size}")
+                    if bad:
+                        failures.append(f"{path.name}:{beat_id} landscape {code}+{second or '-'} {bad}")
+                finally:
+                    _close(image)
+        self.assertEqual(failures, [])
 
 
 class PortraitChartContactSheet(unittest.TestCase):

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Any
+
 # Static imports for names ruff cannot see through _pull.
 from .core import (
     _as_int,
@@ -20,7 +23,7 @@ from . import core as _core
 from . import scenes_count as _scenes_count
 from . import scenes_lesson as _scenes_lesson
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith('__') or value is None:
@@ -32,8 +35,8 @@ _pull(_scenes_count)
 _pull(_scenes_lesson)
 
 # Bound by the package facade after every registry module is loaded.
-_ESTIMATE_REFERENCES = None
-_estimate_totals = None
+_ESTIMATE_REFERENCES: tuple[int, ...] | frozenset[int] | set[int] | None = None
+_estimate_totals: Callable[[int, int], list[int]] | None = None
 
 
 def track_columns(count: int, pixel_width: int, pixel_height: int, min_cell: float = 0.42) -> int:
@@ -217,9 +220,15 @@ def count_event(beat: dict) -> tuple[int, int] | None:
             if str(beat.get("part") or "").strip() != "check":
                 return None
             count = _as_int(beat.get("count"))
-            if reference not in _ESTIMATE_REFERENCES or count is None:
+            references = _ESTIMATE_REFERENCES
+            estimate_totals = _estimate_totals
+            if references is None:
+                raise TypeError("argument of type 'NoneType' is not iterable")
+            if estimate_totals is None:
+                raise TypeError("'NoneType' object is not callable")
+            if reference not in references or count is None:
                 return None
-            totals = _estimate_totals(reference, count)
+            totals = estimate_totals(reference, count)
             if not totals or len(totals) > 6:
                 return None
             return 1, len(totals)
@@ -264,7 +273,7 @@ def count_event(beat: dict) -> tuple[int, int] | None:
     return None
 
 
-def count_marks(words, step_start: float, step_dur: float, n: int) -> list[float] | None:
+def count_marks(words: Any, step_start: float, step_dur: float, n: int) -> list[float] | None:
     """Offsets inside one step for ``n`` count landings, from TTS word starts.
 
     A count line is often a short lead-in and then one word per number, so the
@@ -282,7 +291,8 @@ def count_marks(words, step_start: float, step_dur: float, n: int) -> list[float
         if not isinstance(word, dict):
             continue
         try:
-            start = float(word.get("start"))
+            start_raw: Any = word.get("start")
+            start = float(start_raw)
         except (TypeError, ValueError):
             continue
         if begin - 0.08 <= start < end - 0.04:
@@ -347,7 +357,7 @@ def _spoken_number(text: str, n: int) -> bool:
     return core in _CJK_NUMBER[n]
 
 
-def removal_marks(words, step_start: float, step_dur: float, covered: int, kept: int) -> list[float] | None:
+def removal_marks(words: Any, step_start: float, step_dur: float, covered: int, kept: int) -> list[float] | None:
     """Offsets for a part leaving, then the part that stays.
 
     The first word in the step that names ``covered`` is the departure.
@@ -364,7 +374,8 @@ def removal_marks(words, step_start: float, step_dur: float, covered: int, kept:
         if not isinstance(word, dict):
             continue
         try:
-            start = float(word.get("start"))
+            start_raw: Any = word.get("start")
+            start = float(start_raw)
         except (TypeError, ValueError):
             continue
         if not (begin - 0.08 <= start < end - 0.04):

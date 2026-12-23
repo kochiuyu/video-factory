@@ -749,6 +749,35 @@ def _grow_everyday(body, cap, room_h):
 
 
 @_needs_manim
+def _clamp_in_room(body, left, right, bot, top):
+    """Keep a placed picture inside the caption-safe teaching box.
+
+    Shift first. Scale only when the picture is still larger than the box,
+    so a 16:9 picture that already fits stays the same size.
+    """
+    if float(body.width) <= 0 or float(body.height) <= 0:
+        return
+    box_w = right - left
+    box_h = top - bot
+    factor = 1.0
+    if float(body.width) > box_w > 0:
+        factor = min(factor, box_w / float(body.width))
+    if float(body.height) > box_h > 0:
+        factor = min(factor, box_h / float(body.height))
+    if factor < 0.999:
+        body.scale(factor)
+        body.move_to([(left + right) / 2.0, (bot + top) / 2.0, 0])
+    if float(body.get_left()[0]) < left:
+        body.shift(RIGHT * (left - float(body.get_left()[0])))
+    if float(body.get_right()[0]) > right:
+        body.shift(LEFT * (float(body.get_right()[0]) - right))
+    if float(body.get_bottom()[1]) < bot:
+        body.shift(UP * (bot - float(body.get_bottom()[1])))
+    if float(body.get_top()[1]) > top:
+        body.shift(DOWN * (float(body.get_top()[1]) - top))
+
+
+@_needs_manim
 def _place_shape(board, title, body, grow=False):
     left, right, bot, top = _safe_limits()
     cap = (right - left) * 0.92
@@ -827,6 +856,9 @@ def _place_shape(board, title, body, grow=False):
                 note.scale(room / float(note.width))
                 note.next_to(blank, RIGHT, buff=note_buff)
         body.add(note)
+    # Locked pictures skip the grow/scale above. A turn or a tray ring can
+    # still sit a little past the caption line, so clamp every picture.
+    _clamp_in_room(body, left, right, bot, room_top)
     board.add(title, body)
     board.vf_title = title
     return title, body
@@ -1047,6 +1079,78 @@ def _reveal_everyday(board, title, picture):
 
 
 @_needs_manim
+def _keep_ring_visits_in_box(picture):
+    """Shift a money picture so the walking ring stays caption-safe.
+
+    ``_place_shape`` fits the ring on its first token. Later visits can sit
+    lower, and the ring around that token can cross the caption line.
+    """
+    ring = getattr(picture, "vf_ring", None)
+    if ring is None or float(getattr(ring, "height", 0) or 0) <= 0:
+        return
+    left, right, bot, top = _safe_limits()
+    home = ring.get_center().copy()
+    min_l = float(picture.get_left()[0])
+    max_r = float(picture.get_right()[0])
+    min_b = float(picture.get_bottom()[1])
+    max_t = float(picture.get_top()[1])
+    visits = []
+    for key in ("vf_visit", "vf_visit_next", "vf_visit_last"):
+        visits.extend(item for item in (getattr(picture, key, None) or []) if item is not None)
+    for item in visits:
+        ring.move_to(item)
+        min_l = min(min_l, float(ring.get_left()[0]))
+        max_r = max(max_r, float(ring.get_right()[0]))
+        min_b = min(min_b, float(ring.get_bottom()[1]))
+        max_t = max(max_t, float(ring.get_top()[1]))
+    settle = getattr(picture, "vf_ring_settle", None)
+    if settle is not None:
+        min_l = min(min_l, float(settle.get_left()[0]))
+        max_r = max(max_r, float(settle.get_right()[0]))
+        min_b = min(min_b, float(settle.get_bottom()[1]))
+        max_t = max(max_t, float(settle.get_top()[1]))
+    ring.move_to(home)
+    dx = 0.0
+    dy = 0.0
+    if min_l < left:
+        dx += left - min_l
+    if max_r + dx > right:
+        dx -= (max_r + dx - right)
+    if min_b < bot:
+        dy += bot - min_b
+    if max_t + dy > top:
+        dy -= (max_t + dy - top)
+    if abs(dx) > 1e-4 or abs(dy) > 1e-4:
+        picture.shift([dx, dy, 0])
+        home = ring.get_center().copy()
+    # If a shift cannot clear both edges, scale into the box.
+    min_l = float(picture.get_left()[0])
+    max_r = float(picture.get_right()[0])
+    min_b = float(picture.get_bottom()[1])
+    max_t = float(picture.get_top()[1])
+    for item in visits:
+        ring.move_to(item)
+        min_l = min(min_l, float(ring.get_left()[0]))
+        max_r = max(max_r, float(ring.get_right()[0]))
+        min_b = min(min_b, float(ring.get_bottom()[1]))
+        max_t = max(max_t, float(ring.get_top()[1]))
+    ring.move_to(home)
+    span_w = max_r - min_l
+    span_h = max_t - min_b
+    box_w = right - left
+    box_h = top - bot
+    factor = 1.0
+    if span_w > box_w > 0:
+        factor = min(factor, box_w / span_w)
+    if span_h > box_h > 0:
+        factor = min(factor, box_h / span_h)
+    if factor < 0.999:
+        picture.scale(factor)
+        picture.move_to([(left + right) / 2.0, (bot + top) / 2.0, 0])
+        _clamp_in_room(picture, left, right, bot, top)
+
+
+@_needs_manim
 def _reveal_money(board, title, picture):
     """Same three holds as a note card, with a ring that points along a tray.
 
@@ -1088,6 +1192,7 @@ def _reveal_money(board, title, picture):
     fades = [[], list(picture.vf_later), [mob for mob in last if mob is not None]]
     if ring is not None and visits[0]:
         ring.move_to(visits[0][0])
+    _keep_ring_visits_in_box(picture)
 
     def fade_of(group):
         bits = []

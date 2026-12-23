@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 # Static imports for names ruff cannot see through _pull.
 from .core import (
     SceneKind,
@@ -18,7 +20,7 @@ from . import scenes_lesson as _scenes_lesson
 from . import layout as _layout
 from . import scenes_groups as _scenes_groups
 
-def _pull(mod):
+def _pull(mod: Any) -> None:
     dest = globals()
     for key, value in vars(mod).items():
         if key.startswith('__') or value is None:
@@ -30,6 +32,11 @@ _pull(_scenes_count)
 _pull(_scenes_lesson)
 _pull(_layout)
 _pull(_scenes_groups)
+
+
+def _field_int(beat: dict, key: str) -> int:
+    raw: Any = beat.get(key)
+    return int(raw)
 
 
 _PLACE_GROUP_SIZES = {200, 250, 500, 1000}
@@ -222,7 +229,7 @@ class NumberBlocks(SceneKind):
         if mode == "groups" and _as_int(beat.get("a")) in _PLACE_GROUP_SIZES:
             title = {"en": "Count each group", "zh": "每组都数", "zh_hk": "每組都數"}[code]
         if mode == "tens":
-            count = int(beat.get("count"))
+            count = _field_int(beat, "count")
             focus = str(beat.get("focus") or "").strip()
             if beat.get("rows"):
                 title = {"en": "One hundred", "zh": "一百", "zh_hk": "一百"}[code]
@@ -240,9 +247,9 @@ class NumberBlocks(SceneKind):
                 }[code]
             elif count > 100:
                 title = {"en": "Hundreds", "zh": "百、十和个", "zh_hk": "百、十同個"}[code]
-        out = {"title": title, "mode": mode}
+        out: dict[str, Any] = {"title": title, "mode": mode}
         if mode == "tens":
-            out["count"] = int(beat.get("count"))
+            out["count"] = _field_int(beat, "count")
             if beat.get("pair_ones"):
                 out["pair_ones"] = True
             if beat.get("rods_only"):
@@ -265,7 +272,7 @@ class NumberBlocks(SceneKind):
             if also is not None:
                 out["also"] = also
         elif mode == "numeral":
-            out["n"] = int(beat.get("n"))
+            out["n"] = _field_int(beat, "n")
             if int(beat.get("n") or 0) >= 10000:
                 out["places"] = list(_FIVE_PLACE_NAMES.get(code, _FIVE_PLACE_NAMES["en"]))
             else:
@@ -274,8 +281,8 @@ class NumberBlocks(SceneKind):
             if also is not None:
                 out["also"] = also
         elif mode == "compare":
-            out["a"] = int(beat.get("a"))
-            out["b"] = int(beat.get("b"))
+            out["a"] = _field_int(beat, "a")
+            out["b"] = _field_int(beat, "b")
             if beat.get("symbol"):
                 out["symbol"] = True
             if int(beat.get("a") or 0) >= 10000 or int(beat.get("b") or 0) >= 10000:
@@ -285,24 +292,24 @@ class NumberBlocks(SceneKind):
         elif mode == "order":
             out["values"] = _block_values(beat)
         elif mode == "hop":
-            out["start"] = int(beat.get("start"))
-            out["end"] = int(beat.get("end"))
+            out["start"] = _field_int(beat, "start")
+            out["end"] = _field_int(beat, "end")
             step = _hop_step(beat) or 1
             # A ones hop omits step, so an existing 0–999 hop keeps its labels.
             if step != 1:
                 out["step"] = step
         elif mode == "groups":
             extra = _as_int(beat.get("b"))
-            out["a"] = int(beat.get("a"))
-            out["n"] = int(beat.get("n"))
+            out["a"] = _field_int(beat, "a")
+            out["n"] = _field_int(beat, "n")
             out["extra"] = 0 if extra is None else extra
         return out
 
     def parameters(self, beat: dict) -> dict:
         mode = str(beat.get("mode") or "").strip()
-        out = {"mode": mode}
+        out: dict[str, Any] = {"mode": mode}
         if mode == "tens":
-            out["count"] = int(beat.get("count"))
+            out["count"] = _field_int(beat, "count")
             if beat.get("pair_ones"):
                 out["pair_ones"] = True
             if beat.get("rods_only"):
@@ -318,28 +325,28 @@ class NumberBlocks(SceneKind):
             if also is not None:
                 out["also"] = also
         elif mode == "numeral":
-            out["n"] = int(beat.get("n"))
+            out["n"] = _field_int(beat, "n")
             also = _four_also(beat)
             if also is not None:
                 out["also"] = also
         elif mode == "compare":
-            out["a"] = int(beat.get("a"))
-            out["b"] = int(beat.get("b"))
+            out["a"] = _field_int(beat, "a")
+            out["b"] = _field_int(beat, "b")
             if beat.get("symbol"):
                 out["symbol"] = True
         elif mode == "order":
             out["values"] = _block_values(beat)
         elif mode == "hop":
-            out["start"] = int(beat.get("start"))
-            out["end"] = int(beat.get("end"))
+            out["start"] = _field_int(beat, "start")
+            out["end"] = _field_int(beat, "end")
             step = _hop_step(beat) or 1
             # Omit the default so an existing ones hop keeps its cache key.
             if step != 1:
                 out["step"] = step
         elif mode == "groups":
             extra = _as_int(beat.get("b"))
-            out["a"] = int(beat.get("a"))
-            out["n"] = int(beat.get("n"))
+            out["a"] = _field_int(beat, "a")
+            out["n"] = _field_int(beat, "n")
             out["extra"] = 0 if extra is None else extra
         return out
 
@@ -421,7 +428,7 @@ class EstimateGroup(SceneKind):
     def problems(self, beat: dict) -> list[str]:
         if _as_int(beat.get("reference")) is not None:
             return self._reference_problems(beat)
-        found = []
+        found: list[str] = []
         count = _as_int(beat.get("count"))
         if count is None or not 11 <= count <= 29 or count % 10 == 0:
             found.append("estimate_group count must be an integer from 11 to 29 with some ones left.")
@@ -431,7 +438,7 @@ class EstimateGroup(SceneKind):
         return found
 
     def _reference_problems(self, beat: dict) -> list[str]:
-        found = []
+        found: list[str] = []
         reference = _as_int(beat.get("reference"))
         if reference not in _ESTIMATE_REFERENCES:
             found.append("estimate_group reference must be 50 or 100.")
@@ -462,7 +469,7 @@ class EstimateGroup(SceneKind):
             "zh": "大约有多少个？",
             "zh_hk": "大約有幾多個呀？",
         }
-        count = int(beat.get("count"))
+        count = _field_int(beat, "count")
         tens, ones = divmod(count, 10)
         return {
             "title": titles.get(code, titles["en"]),
@@ -484,12 +491,12 @@ class EstimateGroup(SceneKind):
         }
         about = {"en": "about", "zh": "大约", "zh_hk": "大約"}
         title = titles.get(part, titles["ref"]).get(code, titles.get(part, titles["ref"])["en"])
-        reference = int(beat.get("reference"))
-        count = int(beat.get("count"))
-        times = int(beat.get("times"))
+        reference = _field_int(beat, "reference")
+        count = _field_int(beat, "count")
+        times = _field_int(beat, "times")
         guess = times * reference
         estimate = f"{about.get(code, about['en'])} {guess}" if code == "en" else f"{about.get(code, about['en'])}{guess}"
-        out = {
+        out: dict[str, Any] = {
             "title": title,
             "part": part,
             "reference": reference,
@@ -506,10 +513,10 @@ class EstimateGroup(SceneKind):
 
     def parameters(self, beat: dict) -> dict:
         if _as_int(beat.get("reference")) is not None:
-            reference = int(beat.get("reference"))
-            count = int(beat.get("count"))
-            times = int(beat.get("times"))
-            out = {
+            reference = _field_int(beat, "reference")
+            count = _field_int(beat, "count")
+            times = _field_int(beat, "times")
+            out: dict[str, Any] = {
                 "reference": reference,
                 "count": count,
                 "times": times,
@@ -519,7 +526,7 @@ class EstimateGroup(SceneKind):
             if beat.get("spread"):
                 out["spread"] = True
             return out
-        count = int(beat.get("count"))
+        count = _field_int(beat, "count")
         tens, ones = divmod(count, 10)
         return {
             "count": count,
@@ -531,7 +538,7 @@ class EstimateGroup(SceneKind):
 
 
 def _block_values(beat: dict) -> list[int]:
-    values = []
+    values: list[int] = []
     for key in ("a", "b", "n", "mark"):
         number = _as_int(beat.get(key))
         if number is None:
@@ -543,7 +550,7 @@ def _block_values(beat: dict) -> list[int]:
 
 
 def _place_values(beat: dict) -> list[int]:
-    values = []
+    values: list[int] = []
     for key in ("a", "b", "c"):
         number = _as_int(beat.get(key))
         if number is None:
@@ -641,7 +648,7 @@ _CHAIN_TAGS = {
 
 
 def _column_values(beat: dict) -> list[int]:
-    values = []
+    values: list[int] = []
     for key in ("a", "b", "c"):
         number = _as_int((beat or {}).get(key))
         if number is None:
@@ -694,7 +701,7 @@ def _column_trio(beat: dict, stem: str) -> tuple[str, str, str]:
     )
 
 
-def chain_plan(values: list[int], signs: str) -> dict:
+def chain_plan(values: list[int], signs: str) -> dict[str, Any]:
     """Left-to-right two-step result. The first result starts the next step."""
     first_sign, second_sign = signs[0], signs[1]
     first = values[0] + values[1] if first_sign == "+" else values[0] - values[1]
@@ -707,7 +714,7 @@ def chain_plan(values: list[int], signs: str) -> dict:
     }
 
 
-def column_hop_script(values: list[int], wide: bool = False) -> list[dict]:
+def column_hop_script(values: list[int], wide: bool = False) -> list[dict[str, Any]]:
     """Spoken steps when subtraction uses ``pace: hops``.
 
     The first step only shows the columns. A borrow that skips a zero is
@@ -719,11 +726,11 @@ def column_hop_script(values: list[int], wide: bool = False) -> list[dict]:
     width = _column_width("sub", [a, b], wide)
     working = [(a // 10 ** place) % 10 for place in range(width)]
     taken = [(b // 10 ** place) % 10 for place in range(width)]
-    steps: list[dict] = [{"kind": "show", "digits": list(working), "kept": a}]
+    steps: list[dict[str, Any]] = [{"kind": "show", "digits": list(working), "kept": a}]
 
-    def snapshot(kind: str, exchange: list[dict], place: int | None, write: int | None) -> dict:
+    def snapshot(kind: str, exchange: list[dict[str, Any]], place: int | None, write: int | None) -> dict[str, Any]:
         kept = sum(working[index] * 10 ** index for index in range(width))
-        row = {"kind": kind, "exchange": exchange, "digits": list(working), "kept": kept}
+        row: dict[str, Any] = {"kind": kind, "exchange": exchange, "digits": list(working), "kept": kept}
         if place is not None:
             row["place"] = place
         if write is not None:
@@ -731,7 +738,7 @@ def column_hop_script(values: list[int], wide: bool = False) -> list[dict]:
         return row
 
     for place in range(width):
-        exchange: list[dict] = []
+        exchange: list[dict[str, Any]] = []
         if working[place] < taken[place]:
             source = place + 1
             while source < width and working[source] == 0:
@@ -801,7 +808,7 @@ def _column_width(op: str, values: list[int], wide: bool = False) -> int:
     return 3 if biggest >= 100 else 2
 
 
-def column_calc_plan(op: str, values: list[int], wide: bool = False) -> dict:
+def column_calc_plan(op: str, values: list[int], wide: bool = False) -> dict[str, Any]:
     """Column steps for one valid ``column_calc``. Place 0 is the ones.
 
     Addition records the incoming carry, the digit to write, and the carry
@@ -834,9 +841,9 @@ def column_calc_plan(op: str, values: list[int], wide: bool = False) -> dict:
         a, b = values[0], values[1]
         working = [(a // 10 ** place) % 10 for place in range(width)]
         taken = [(b // 10 ** place) % 10 for place in range(width)]
-        places = []
+        places: list[dict[str, Any]] = []
         for place in range(width):
-            exchange = []
+            exchange: list[dict[str, Any]] = []
             if working[place] < taken[place]:
                 source = place + 1
                 while source < width and working[source] == 0:
@@ -1065,16 +1072,16 @@ class ColumnCalc(SceneKind):
             found.append("column_calc pair needs two numbers that make a ten.")
         return found
 
-    def _ready_plan(self, beat: dict, op: str, values: list[int]) -> dict | None:
+    def _ready_plan(self, beat: dict, op: str, values: list[int]) -> dict[str, Any] | None:
         if op == "chain":
             return None
         if self.problems(dict(beat, op=op)):
             return None
         return column_calc_plan(op, values, _column_wide(beat))
 
-    def _chain_labels(self, beat: dict, code: str, values: list[int], signs: str) -> dict:
+    def _chain_labels(self, beat: dict, code: str, values: list[int], signs: str) -> dict[str, Any]:
         title = _COLUMN_TITLES["chain"].get(code, _COLUMN_TITLES["chain"]["en"])
-        out = {
+        out: dict[str, Any] = {
             "title": title,
             "op": "chain",
             "values": values,
@@ -1122,17 +1129,19 @@ class ColumnCalc(SceneKind):
         if op == "sub" and _column_lead(beat) == "columns":
             titled = _COLUMN_LEADS["columns"]
             title = titled.get(code, titled["en"])
-        out = {"title": title, "op": op, "values": values, "headers": [], "width": 0, "total": 0, "places": [], "join": []}
+        out: dict[str, Any] = {"title": title, "op": op, "values": values, "headers": [], "width": 0, "total": 0, "places": [], "join": []}
         plan = self._ready_plan(beat, op, values)
         if plan is None:
             return out
         width = int(plan.get("width") or 0)
         wide = _column_wide(beat)
+        names: tuple[str, ...]
         if wide:
-            table = _COLUMN_WIDE_PLACE_HEADERS if _column_heads(beat) == "places" else _COLUMN_WIDE_HEADERS
+            wide_table = _COLUMN_WIDE_PLACE_HEADERS if _column_heads(beat) == "places" else _COLUMN_WIDE_HEADERS
+            names = wide_table.get(code, wide_table["en"])
         else:
             table = _COLUMN_PLACE_HEADERS if _column_heads(beat) == "places" else _COLUMN_HEADERS
-        names = table.get(code, table["en"])
+            names = table.get(code, table["en"])
         out["headers"] = [names[place] for place in range(width - 1, -1, -1)]
         out["width"] = width
         out["total"] = int(plan.get("total") or 0)
@@ -1160,7 +1169,7 @@ class ColumnCalc(SceneKind):
     def parameters(self, beat: dict) -> dict:
         op = str(beat.get("op") or "").strip()
         values = _column_values(beat)
-        params: dict = {"op": op, "values": values}
+        params: dict[str, Any] = {"op": op, "values": values}
         if op == "chain":
             params["signs"] = _chain_signs(beat)
         elif op == "pair" and len(values) == 3:
@@ -1197,7 +1206,7 @@ class RowMatch(SceneKind):
     steps = 1
 
     def problems(self, beat: dict) -> list[str]:
-        found = []
+        found: list[str] = []
         a, b = _as_int(beat.get("a")), _as_int(beat.get("b"))
         if a is None or b is None or not (0 <= a <= 12 and 0 <= b <= 12):
             found.append("row_match needs a and b from 0 to 12.")
@@ -1215,15 +1224,15 @@ class RowMatch(SceneKind):
         titles = {"en": "How many more?", "zh": "多多少？", "zh_hk": "多幾多呀？"}
         return {
             "title": titles.get(code, titles["en"]),
-            "a": int(beat.get("a")),
-            "b": int(beat.get("b")),
+            "a": _field_int(beat, "a"),
+            "b": _field_int(beat, "b"),
             "part": str(beat.get("part") or "").strip(),
         }
 
     def parameters(self, beat: dict) -> dict:
         return {
-            "a": int(beat.get("a")),
-            "b": int(beat.get("b")),
+            "a": _field_int(beat, "a"),
+            "b": _field_int(beat, "b"),
             "part": str(beat.get("part") or "").strip(),
         }
 
@@ -1246,14 +1255,14 @@ def _mul_digits(n: int) -> list[int]:
     n = abs(int(n))
     if n == 0:
         return [0]
-    digits = []
+    digits: list[int] = []
     while n:
         digits.append(n % 10)
         n //= 10
     return digits
 
 
-def column_mul_plan(a: int, b: int) -> dict:
+def column_mul_plan(a: int, b: int) -> dict[str, Any]:
     """Place-by-place product of ``a`` (10–999) and ``b`` (1–9). Place 0 is the ones.
 
     Each place records the digit, the incoming carry, the raw product plus
@@ -1264,8 +1273,8 @@ def column_mul_plan(a: int, b: int) -> dict:
     b = int(b)
     digits = _mul_digits(a)
     carry = 0
-    places = []
-    written = []
+    places: list[dict[str, Any]] = []
+    written: list[int] = []
     for place, digit in enumerate(digits):
         incoming = carry
         raw = digit * b + incoming
@@ -1280,7 +1289,7 @@ def column_mul_plan(a: int, b: int) -> dict:
             "carry": carry,
         })
         written.append(write)
-    extra = []
+    extra: list[int] = []
     while carry:
         extra.append(carry % 10)
         written.append(carry % 10)
@@ -1362,7 +1371,7 @@ class ColumnMul(SceneKind):
         title = _MUL_TITLES[mode].get(code, _MUL_TITLES[mode]["en"])
         a = _as_int(beat.get("a")) or 0
         b = _as_int(beat.get("b")) or 0
-        out = {
+        out: dict[str, Any] = {
             "title": title,
             "mode": mode,
             "a": a,
@@ -1387,8 +1396,8 @@ class ColumnMul(SceneKind):
     def parameters(self, beat: dict) -> dict:
         return {
             "mode": str(beat.get("mode") or "").strip(),
-            "a": int(beat.get("a")),
-            "b": int(beat.get("b")),
+            "a": _field_int(beat, "a"),
+            "b": _field_int(beat, "b"),
         }
 
 
@@ -1432,7 +1441,7 @@ def _div_place_digits(n: int) -> list[int]:
     return [int(ch) for ch in text]
 
 
-def column_div_plan(a: int, b: int) -> dict:
+def column_div_plan(a: int, b: int) -> dict[str, Any]:
     """Short division of ``a`` (10–999) by ``b`` (1–9), from the highest place.
 
     Each step is one dividend place, highest first. A leading place that is
@@ -1446,8 +1455,8 @@ def column_div_plan(a: int, b: int) -> dict:
     width = len(digits)
     current = 0
     started = False
-    steps = []
-    written = {}
+    steps: list[dict[str, Any]] = []
+    written: dict[int, int | None] = {}
     for offset, digit in enumerate(digits):
         place = width - 1 - offset
         incoming = current
@@ -1567,7 +1576,7 @@ class ColumnDiv(SceneKind):
         b = _as_int(beat.get("b")) or 0
         q = _as_int(beat.get("q"))
         r = _as_int(beat.get("r"))
-        out = {
+        out: dict[str, Any] = {
             "title": title,
             "mode": mode,
             "a": a,
@@ -1592,7 +1601,7 @@ class ColumnDiv(SceneKind):
         plan = column_div_plan(a, b)
         width = int(plan["width"])
         names = _DIV_HEADERS.get(code, _DIV_HEADERS["en"])
-        notes = []
+        notes: list[str] = []
         place_name = {
             2: {"en": "hundred", "zh": "百", "zh_hk": "百"},
             1: {"en": "ten", "zh": "十", "zh_hk": "十"},
@@ -1602,7 +1611,7 @@ class ColumnDiv(SceneKind):
             if not step["started"]:
                 notes.append(_DIV_SHORT.get(code, _DIV_SHORT["en"]))
                 continue
-            bits = []
+            bits: list[str] = []
             if step["incoming"]:
                 unit = place_name[step["place"] + 1][code]
                 now = step["current"]
@@ -1633,14 +1642,14 @@ class ColumnDiv(SceneKind):
         return out
 
     def parameters(self, beat: dict) -> dict:
-        params = {
+        params: dict[str, Any] = {
             "mode": str(beat.get("mode") or "").strip(),
-            "a": int(beat.get("a")),
-            "b": int(beat.get("b")),
+            "a": _field_int(beat, "a"),
+            "b": _field_int(beat, "b"),
         }
         if params["mode"] == "unfinished":
-            params["q"] = int(beat.get("q"))
-            params["r"] = int(beat.get("r"))
+            params["q"] = _field_int(beat, "q")
+            params["r"] = _field_int(beat, "r")
         return params
 
 

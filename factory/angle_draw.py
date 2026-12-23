@@ -7,6 +7,7 @@ drawing does not look like a larger opening. Degree numbers are not drawn.
 from __future__ import annotations
 
 import math
+from typing import Any
 
 NAVY = "#0B1F3A"
 GOLD = "#E0A83A"
@@ -25,7 +26,7 @@ def ray_units(length: float, portrait: bool) -> float:
     return scale * (float(length) / 95.0)
 
 
-def _dist(a, b) -> float:
+def _dist(a: Any, b: Any) -> float:
     return math.hypot(float(a[0]) - float(b[0]), float(a[1]) - float(b[1]))
 
 
@@ -37,17 +38,17 @@ def _wrap(delta: float) -> float:
     return delta
 
 
-def _fit_floor(mob, floor: float) -> None:
+def _fit_floor(mob: Any, floor: float) -> None:
     height = float(mob.height)
     if floor > 0 and height > 0 and height < floor:
         mob.scale(floor / height)
 
 
-def _heading_of(start, end) -> float:
+def _heading_of(start: Any, end: Any) -> float:
     return math.atan2(float(end[1]) - float(start[1]), float(end[0]) - float(start[0]))
 
 
-def _visible_far(parts, vertex):
+def _visible_far(parts: Any, vertex: Any) -> Any:
     far = None
     best = -1.0
     for part in parts:
@@ -65,7 +66,7 @@ def _visible_far(parts, vertex):
     return far
 
 
-def measure_opening(group) -> float:
+def measure_opening(group: Any) -> float:
     """Degrees between the two visible sides."""
     vertex = group.vf_dot.get_center()
     dirs = []
@@ -83,7 +84,7 @@ def measure_opening(group) -> float:
     return math.degrees(math.acos(dot))
 
 
-def measure_radius(group) -> float:
+def measure_radius(group: Any) -> float:
     """Radius of the opening arc, from the shared point to the arc."""
     vertex = group.vf_dot.get_center()
     arc = group.vf_arc
@@ -94,7 +95,7 @@ def measure_radius(group) -> float:
     return sum(dists) / len(dists)
 
 
-def side_length(group, index: int) -> float:
+def side_length(group: Any, index: int) -> float:
     vertex = group.vf_dot.get_center()
     far = _visible_far(group.vf_sides[index], vertex)
     if far is None:
@@ -102,7 +103,7 @@ def side_length(group, index: int) -> float:
     return _dist(far, vertex)
 
 
-def side_heading(group, index: int) -> float:
+def side_heading(group: Any, index: int) -> float:
     vertex = group.vf_dot.get_center()
     far = _visible_far(group.vf_sides[index], vertex)
     if far is None:
@@ -110,7 +111,7 @@ def side_heading(group, index: int) -> float:
     return _heading_of(vertex, far)
 
 
-def reference_headings(group) -> list[float]:
+def reference_headings(group: Any) -> list[float]:
     """Direction of each arm of the right-angle corner."""
     if group.vf_reference is None:
         return []
@@ -124,7 +125,7 @@ def reference_headings(group) -> list[float]:
     return headings
 
 
-def _endpoint(degrees: float, dist: float):
+def _endpoint(degrees: float, dist: float) -> tuple[float, float, float]:
     rad = math.radians(degrees)
     return (dist * math.cos(rad), dist * math.sin(rad), 0.0)
 
@@ -140,7 +141,7 @@ def _build_angle(
     wedge: str,
     reference: bool,
     end_length: float | None = None,
-):
+) -> Any:
     """One opening. The arc radius ignores ``length``."""
     from manim import Arc, Circle, Line, Polygon, Sector, VGroup
 
@@ -236,14 +237,14 @@ def _build_angle(
     return visual
 
 
-def _seat_label(label, visual, margin: float) -> None:
+def _seat_label(label: Any, visual: Any, margin: float) -> None:
     """Put the name under the drawing, clear of the sides and of a small turn."""
     bottom = float(visual.get_bottom()[1]) - margin
     center = float(visual.get_center()[0])
     label.move_to((center, bottom - 0.14 - float(label.height) / 2.0, 0.0))
 
 
-def _kind_rule(above, below):
+def _kind_rule(above: Any, below: Any) -> Any:
     """A short rule between two stacked kinds, clear of both names."""
     from manim import Line
 
@@ -258,7 +259,7 @@ def _kind_rule(above, below):
     return Line((mid - span / 2.0, y, 0.0), (mid + span / 2.0, y, 0.0), color=NAVY, stroke_width=4)
 
 
-def _divider(portrait: bool, left, right):
+def _divider(portrait: bool, left: Any, right: Any) -> Any:
     """A short rule in the gap. ``left`` is the upper card when the frame is tall."""
     from manim import Line
 
@@ -277,13 +278,13 @@ def _divider(portrait: bool, left, right):
     return Line((x, mid - span / 2.0, 0.0), (x, mid + span / 2.0, 0.0), color=NAVY, stroke_width=4)
 
 
-def angle_icon():
+def angle_icon() -> Any:
     """A small opening for the shapes hook. No degree mark."""
     picture = _build_angle(55, 95, 0, False, color=NAVY, stroke=8, wedge=GOLD, reference=False)
     return picture
 
 
-def angle_cue(opening: int, turn: int, length: int, reference: bool):
+def angle_cue(opening: int, turn: int, length: int, reference: bool) -> Any:
     """One opening for a takeaway row. No degree mark.
 
     ``vf_share`` keeps every cue on one scale, so a longer side stays longer
@@ -303,14 +304,14 @@ def angle_cue(opening: int, turn: int, length: int, reference: bool):
     return picture
 
 
-def _label(write, text: str, floor: float, color: str):
+def _label(write: Any, text: str, floor: float, color: str) -> Any:
     mob = write(text)
     _fit_floor(mob, floor)
     mob.set_color(color)
     return mob
 
 
-def angle_board(labels: dict, write, portrait: bool, floor: float):
+def angle_board(labels: dict[str, Any], write: Any, portrait: bool, floor: float) -> Any:
     """The picture for one angle beat. Start poses are already separated."""
     from manim import DOWN, RIGHT, VGroup
 
@@ -332,7 +333,7 @@ def angle_board(labels: dict, write, portrait: bool, floor: float):
     board.vf_stretch_out = []
     board.vf_mark_fit = None
 
-    def adopt(visual, name: str | None, margin: float):
+    def adopt(visual: Any, name: str | None, margin: float) -> Any:
         label = None
         if name:
             label = _label(write, name, floor, visual.vf_color)
@@ -394,7 +395,8 @@ def angle_board(labels: dict, write, portrait: bool, floor: float):
     reference = bool(labels.get("reference"))
 
     if mode == "pair":
-        other = float(labels.get("b") if labels.get("b") is not None else opening)
+        raw_b = labels.get("b")
+        other = float(raw_b) if raw_b is not None else opening
         lengths = list(labels.get("lengths") or [length, length])
         overlay = bool(labels.get("overlay"))
         first = _build_angle(
@@ -412,11 +414,11 @@ def angle_board(labels: dict, write, portrait: bool, floor: float):
         # land on the drawing. A side-by-side pair keeps a name under each one.
         name_a = str(words.get("a") or "A")
         name_b = str(words.get("b") or "B")
-        spin = 0.0 if overlay else 16.0
+        pair_spin = 0.0 if overlay else 16.0
         margin = 0.12
-        if spin:
+        if pair_spin:
             longer = max(float(lengths[0]), float(lengths[1]))
-            margin = ray_units(longer, portrait) * math.sin(math.radians(spin)) + 0.18
+            margin = ray_units(longer, portrait) * math.sin(math.radians(pair_spin)) + 0.18
         if overlay:
             card_a = adopt(first, None, 0.0)
             card_b = adopt(second, None, 0.0)
@@ -441,8 +443,8 @@ def angle_board(labels: dict, write, portrait: bool, floor: float):
         else:
             card_b.next_to(card_a, DOWN if portrait else RIGHT, buff=0.5)
             board.vf_spins = [
-                (first, first.vf_dot, math.radians(spin)),
-                (second, second.vf_dot, math.radians(spin)),
+                (first, first.vf_dot, math.radians(pair_spin)),
+                (second, second.vf_dot, math.radians(pair_spin)),
             ]
             board.vf_spin_step = 3
         if overlay and portrait:
@@ -487,7 +489,7 @@ def angle_board(labels: dict, write, portrait: bool, floor: float):
     return board
 
 
-def hinge_close(board) -> None:
+def hinge_close(board: Any) -> None:
     """Fold the moving side in. Called after the picture is fitted."""
     if board.vf_moving is None or board.vf_hinge_sweep <= 0:
         return
@@ -495,7 +497,7 @@ def hinge_close(board) -> None:
     board.vf_moving.rotate(-board.vf_hinge_sweep, about_point=dot)
 
 
-def align_animation(moving, target):
+def align_animation(moving: Any, target: Any) -> Any:
     """Swing the tracing onto the other opening: shared point, then one side."""
     from manim import MoveToTarget
 

@@ -91,7 +91,7 @@ def list_themes() -> list[dict]:
     return rows
 
 
-def load_theme(name: str | None) -> dict:
+def load_theme(name: str | None, verbose: bool = False) -> dict:
     wanted = (name or "").strip() or DEFAULTS["id"]
     if wanted in {"default", "cuhk", "navy"}:
         wanted = DEFAULTS["id"]
@@ -106,7 +106,9 @@ def load_theme(name: str | None) -> dict:
     if path.exists():
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         theme = resolve(data)
-        print("theme:", theme["id"], path)
+        if verbose:
+            print("theme:", theme["id"], path)
         return theme
-    print(f"theme: {wanted!r} not found; using {DEFAULTS['id']}")
+    if verbose:
+        print(f"theme: {wanted!r} not found; using {DEFAULTS['id']}")
     return resolve(None)

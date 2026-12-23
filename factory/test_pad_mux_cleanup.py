@@ -23,15 +23,18 @@ def _set_mtime_ns(path: Path, mtime_ns: int) -> None:
     os.utime(path, ns=(mtime_ns, mtime_ns))
 
 
-def _assert_clip_stamp_mtime(test: unittest.TestCase, src: Path, dest: Path) -> None:
-    """Clip keys hash the padded file's size and the source mtime copied onto it."""
-    test.assertEqual(dest.stat().st_mtime_ns, src.stat().st_mtime_ns)
-    test.assertEqual(file_fingerprint(dest)["mtime_ns"], file_fingerprint(src)["mtime_ns"])
-    test.assertNotEqual(file_fingerprint(dest)["size"], file_fingerprint(src)["size"])
+def _assert_content_fingerprint(test: unittest.TestCase, path: Path) -> None:
+    """Clip and pad keys hash file bytes, not mtime."""
+    fingerprint = file_fingerprint(path)
+    test.assertEqual(fingerprint["path"], path.name)
+    test.assertEqual(fingerprint["size"], path.stat().st_size)
+    test.assertEqual(len(fingerprint["sha256"]), 64)
+    test.assertNotIn("mtime_ns", fingerprint)
+    test.assertNotIn("mtime", fingerprint)
 
 
 class PadAudioFingerprintTests(unittest.TestCase):
-    def test_reuses_cached_pad_when_source_size_and_mtime_match(self) -> None:
+    def test_reuses_cached_pad_when_source_bytes_match(self) -> None:
         calls = {"n": 0}
 
         def encode(args, timeout=180):
@@ -50,16 +53,20 @@ class PadAudioFingerprintTests(unittest.TestCase):
                 patch("build.check_call", side_effect=encode),
             ):
                 first = build.pad_audio(src, 2.0, dest)
-                _assert_clip_stamp_mtime(self, src, first)
+                _assert_content_fingerprint(self, src)
+                _assert_content_fingerprint(self, first)
                 cached = first.read_bytes()
+                mark = dest.with_name(dest.name + ".src").read_text(encoding="utf-8")
+                self.assertIn('"sha256"', mark)
+                self.assertNotIn("mtime_ns", mark)
                 second = build.pad_audio(src, 2.0, dest)
             self.assertEqual(calls["n"], 1)
             self.assertEqual(second, dest)
             self.assertEqual(dest.read_bytes(), cached)
-            _assert_clip_stamp_mtime(self, src, dest)
+            _assert_content_fingerprint(self, dest)
             self.assertFalse(dest.with_name(f"{dest.stem}.{os.getpid()}.tmp.wav").exists())
 
-    def test_repads_when_source_mtime_moves_backward_or_forward(self) -> None:
+    def test_reuses_cached_pad_when_source_mtime_moves_backward_or_forward(self) -> None:
         calls = {"n": 0}
 
         def encode(args, timeout=180):
@@ -79,15 +86,15 @@ class PadAudioFingerprintTests(unittest.TestCase):
                 patch("build.check_call", side_effect=encode),
             ):
                 build.pad_audio(src, 2.0, dest)
+                cached = dest.read_bytes()
                 _set_mtime_ns(src, start - 1_000_000_000)
                 build.pad_audio(src, 2.0, dest)
-                self.assertEqual(dest.read_bytes(), b"pad-2")
-                _assert_clip_stamp_mtime(self, src, dest)
+                self.assertEqual(dest.read_bytes(), cached)
                 _set_mtime_ns(src, start + 5_000_000_000)
                 build.pad_audio(src, 2.0, dest)
-            self.assertEqual(calls["n"], 3)
-            self.assertEqual(dest.read_bytes(), b"pad-3")
-            _assert_clip_stamp_mtime(self, src, dest)
+            self.assertEqual(calls["n"], 1)
+            self.assertEqual(dest.read_bytes(), cached)
+            _assert_content_fingerprint(self, dest)
 
     def test_repads_when_size_changes_and_mtime_stays(self) -> None:
         calls = {"n": 0}
@@ -116,7 +123,36 @@ class PadAudioFingerprintTests(unittest.TestCase):
                 build.pad_audio(src, 2.0, dest)
             self.assertEqual(calls["n"], 2)
             self.assertEqual(dest.read_bytes(), b"pad-2-bytes")
-            _assert_clip_stamp_mtime(self, src, dest)
+            _assert_content_fingerprint(self, dest)
+
+    def test_repads_when_same_size_bytes_change_and_mtime_is_restored(self) -> None:
+        calls = {"n": 0}
+
+        def encode(args, timeout=180):
+            calls["n"] += 1
+            Path(args[-1]).write_bytes(f"pad-{calls['n']}-bytes".encode())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "beat.mp3"
+            dest = root / "padded" / "beat.wav"
+            src.write_bytes(b"source-mp3-v1")
+            _set_mtime_ns(src, 1_700_000_200_000_000_000)
+            stamped = src.stat().st_mtime_ns
+            with (
+                patch("build.audio_ok", return_value=True),
+                patch("build.probe_duration", return_value=2.0),
+                patch("build.check_call", side_effect=encode),
+            ):
+                build.pad_audio(src, 2.0, dest)
+                src.write_bytes(b"source-mp3-v2")
+                _set_mtime_ns(src, stamped)
+                self.assertEqual(src.stat().st_size, len(b"source-mp3-v1"))
+                self.assertEqual(src.stat().st_mtime_ns, stamped)
+                build.pad_audio(src, 2.0, dest)
+            self.assertEqual(calls["n"], 2)
+            self.assertEqual(dest.read_bytes(), b"pad-2-bytes")
+            _assert_content_fingerprint(self, dest)
 
     def test_tmp_wav_is_removed_when_ffmpeg_fails(self) -> None:
         def fail(args, timeout=180):

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -19,25 +20,27 @@ from validate import load_lesson, validate
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def is_minicourse(data: dict | Path) -> bool:
+def is_minicourse(data: object) -> bool:
     if isinstance(data, Path):
         if data.parent.name == "minicourses":
             return True
+        if data.parent.name == "modules":
+            return False
         try:
-            data = yaml.safe_load(data.read_text(encoding="utf-8"))
+            data = yaml.safe_load(data.read_text(encoding="utf-8-sig"))
         except Exception:
             return False
     return isinstance(data, dict) and data.get("kind") == "minicourse"
 
 
-def is_module(data: dict | Path) -> bool:
+def is_module(data: object) -> bool:
     if isinstance(data, Path):
         if data.parent.name == "minicourses":
             return False
         if data.parent.name == "modules":
             return True
         try:
-            data = yaml.safe_load(data.read_text(encoding="utf-8"))
+            data = yaml.safe_load(data.read_text(encoding="utf-8-sig"))
         except Exception:
             return False
     if not isinstance(data, dict) or data.get("kind") == "minicourse":
@@ -45,28 +48,41 @@ def is_module(data: dict | Path) -> bool:
     return data.get("kind") == "module" or bool(data.get("lessons"))
 
 
-def load_module(path: Path) -> dict:
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+def load_module(path: Path) -> dict[str, Any]:
+    path = Path(path)
+    data = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict):
         raise ValueError("Module file must be a mapping.")
     data["_path"] = path
     return data
 
 
-def module_errors(mod: dict) -> list[str]:
+def module_errors(mod: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     if not mod.get("id"):
         errors.append("Missing field: id")
     if not mod.get("title_en"):
         errors.append("Missing field: title_en")
-    ids = list(mod.get("lessons") or [])
+    raw_ids = mod.get("lessons")
+    if raw_ids is None:
+        ids: list[Any] = []
+    elif isinstance(raw_ids, list):
+        ids = list(raw_ids)
+    else:
+        errors.append("lessons must be a list.")
+        ids = []
     if len(ids) < 2:
         errors.append("A module needs at least two lessons.")
     if len(ids) > 6:
         errors.append("A module should stay under six lessons (5–10 minutes).")
-    seen = set()
+    seen: set[Any] = set()
     total = 0.0
     for lid in ids:
+        try:
+            hash(lid)
+        except TypeError:
+            errors.append(f"Invalid lesson id {lid!r}.")
+            continue
         if lid in seen:
             errors.append(f"Duplicate lesson {lid}.")
         seen.add(lid)
@@ -104,19 +120,27 @@ def build_minicourse(
     slides_only: bool = False,
     caption_preview: bool = False,
     contact_sheet: bool = False,
+    force: bool = False,
     report: BuildReport | None = None,
 ) -> list[Path]:
     """Paint each short. Do not concatenate, and do not apply the six-lesson module cap."""
     from build import build
 
     course = load_module(course_path)
-    ids = list(course.get("lessons") or [])
+    raw_ids = course.get("lessons")
     errors: list[str] = []
     if not course.get("id"):
         errors.append("Missing field: id")
+    if raw_ids is None:
+        ids: list[Any] = []
+    elif isinstance(raw_ids, list):
+        ids = list(raw_ids)
+    else:
+        errors.append("lessons must be a list.")
+        ids = []
     if len(ids) < 2:
         errors.append("A mini-course needs at least two lessons.")
-    seen = set()
+    seen: set[Any] = set()
     for lid in ids:
         if lid in seen:
             errors.append(f"Duplicate lesson {lid}.")
@@ -129,7 +153,7 @@ def build_minicourse(
             print(" -", e)
         raise ValueError(f"Invalid collection {course_path.name}")
     print(f"mini-course: {course['id']} <- {len(ids)} shorts, not joined")
-    child_kw = dict(
+    child_kw: dict[str, Any] = dict(
         label_lang=label_lang,
         tts=tts,
         force_tts=force_tts,
@@ -144,13 +168,16 @@ def build_minicourse(
         experiment_pack=experiment_pack,
         pack_speeds=pack_speeds,
         pack_nocap=pack_nocap,
+        force=force,
     )
-    videos = []
-    failures = []
+    videos: list[Path] = []
+    failures: list[Any] = []
     for lid in ids:
         print(f"\n######## {lid} ########")
         try:
             child = lesson_path(lid)
+            if child is None:
+                raise FileNotFoundError(f"Lesson not found: {lid}.yaml")
             rendered = report.run(child, build, out_root, **child_kw) if report else build(child, out_root, **child_kw)
             videos.extend(rendered)
         except Exception as exc:
@@ -164,7 +191,8 @@ def build_minicourse(
 
 def list_modules() -> list[Path]:
     MODULES.mkdir(exist_ok=True)
-    return sorted(MODULES.glob("*.yaml"))
+    # Case-sensitive name, then POSIX path: pathlib sort is case-insensitive on Windows.
+    return sorted(MODULES.glob("*.yaml"), key=lambda path: (path.name, path.as_posix()))
 
 
 def _shift_srt(text: str, offset: float, start_index: int) -> tuple[str, int]:
@@ -202,6 +230,15 @@ def _add(stamp: str, offset: float) -> str:
     m = int(total % 3600 // 60)
     s = int(total % 60)
     milli = int(round((total - int(total)) * 1000))
+    if milli >= 1000:
+        milli -= 1000
+        s += 1
+    if s >= 60:
+        s -= 60
+        m += 1
+    if m >= 60:
+        m -= 60
+        h += 1
     return f"{h:02d}:{m:02d}:{s:02d},{milli:03d}"
 
 
@@ -217,7 +254,7 @@ def _concat_srts(parts: list[tuple[Path, float]], dest: Path) -> Path | None:
             chunks.append(body)
         t += max(dur, 0.0)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text("\n".join(chunks).strip() + "\n", encoding="utf-8")
+    dest.write_text("\n".join(chunks).strip() + "\n", encoding="utf-8", newline="\n")
     return dest
 
 
@@ -239,6 +276,7 @@ def build_module(
     slides_only: bool = False,
     caption_preview: bool = False,
     contact_sheet: bool = False,
+    force: bool = False,
     report: BuildReport | None = None,
 ) -> list[Path]:
     from build import StepClock, build
@@ -254,10 +292,10 @@ def build_module(
     for e in errors:
         print("note:", e)
     mid = mod["id"]
-    members = list(mod["lessons"])
+    members = list(mod.get("lessons") or [])
     print(f"module: {mid} <- {' + '.join(members)}")
     export_module_quiz(mod, lesson_out_dir(mid, module=True, root=out_root))
-    child_kw = dict(
+    child_kw: dict[str, Any] = dict(
         label_lang=label_lang,
         tts=tts,
         force_tts=force_tts,
@@ -273,10 +311,11 @@ def build_module(
         pack_speeds=None,
         pack_nocap=False,
         write_pdfs=False,
+        force=force,
     )
     n = len(members)
     clock = StepClock(report)
-    member_videos = {}
+    member_videos: dict[Any, dict[str, Path]] = {}
     for i, lid in enumerate(members, start=1):
         print(f"progress: module {i}/{n} build {lid}")
         print(f"######## {lid} (module part {i}/{n}) ########")
@@ -288,18 +327,18 @@ def build_module(
         clock.lap(lid)
     if slides_only or caption_preview:
         n_png = 0
-        kind = "preview" if caption_preview else "slides"
+        folder_kind = "preview" if caption_preview else "slides"
         for lid in members:
-            folder = lesson_out_dir(lid, module=False, root=out_root) / kind
+            folder = lesson_out_dir(lid, module=False, root=out_root) / folder_kind
             if folder.is_dir():
                 n_png += sum(1 for _ in folder.rglob("*.png"))
-        print(f"module: {n_png} {kind} PNG across {len(members)} shorts; skip module mux")
+        print(f"module: {n_png} {folder_kind} PNG across {len(members)} shorts; skip module mux")
         print(f"{'caption-preview' if caption_preview else 'slides-only'}: wrote {n_png} PNG files; skipped TTS and mux")
         try:
             from pdfexport import export_preview_pdfs
 
-            kind = ("captions",) if caption_preview else ("slides",)
-            pdfs = export_preview_pdfs(mid, out_root, kind)
+            pdf_kinds = ("captions",) if caption_preview else ("slides",)
+            pdfs = export_preview_pdfs(mid, out_root, pdf_kinds, force=force)
             if pdfs:
                 print("pdf:", ", ".join(p.name for p in pdfs))
         except Exception as exc:  # noqa: BLE001
@@ -314,7 +353,7 @@ def build_module(
     names = set.intersection(*(set(rows) for rows in member_videos.values()))
     if not names:
         raise RuntimeError(f"No video cuts are available across every lesson in {mid}.")
-    videos = []
+    videos: list[Path] = []
     for name in sorted(names):
         clips = [member_videos[lid][name] for lid in members]
         srt_parts = [
@@ -340,7 +379,11 @@ def build_module(
         from langs import selected_cells
         from pack import pack_videos
 
-        first = load_lesson(lesson_path(members[0]))
+        first_id = members[0]
+        first_path = lesson_path(first_id)
+        if first_path is None:
+            raise FileNotFoundError(f"Lesson not found: {first_id}.yaml")
+        first = load_lesson(first_path)
         cells = selected_cells(first, wanted_cells)
         csv_path = write_experiment_pack(
             out_dir, mid, cells, pack_speeds or parse_speeds(None), sources=videos,

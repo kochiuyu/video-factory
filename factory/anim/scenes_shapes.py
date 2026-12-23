@@ -20,6 +20,7 @@ from .primitives import (
     _play_face,
     _play_geometry,
     _play_route,
+    _safe_limits,
     _shape_name,
     _shape_title,
     styled,
@@ -41,6 +42,46 @@ def _pull(mod):
 
 _pull(_primitives)
 
+
+def _tall_frame() -> bool:
+    ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+    pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+    return ph > pw
+
+
+def _fit_portrait_cards(cards, *, card_buff: float = 0.16, stack_buff: float = 0.28):
+    """Stack named cards in a tall frame. Shrink pictures and keep labels at the floor."""
+    left, right, bot, top = _safe_limits()
+    max_w = (right - left) * 0.92
+    max_h = max(1.6, (top - bot) - 0.95)
+    floor = _ordinal_label_height()
+    for card in cards:
+        picture = card[0]
+        label = card[1] if len(card) > 1 else None
+        if label is not None and float(label.height) > 0 and float(label.height) < floor:
+            label.scale(floor / float(label.height))
+        if float(card.width) > max_w > 0 and float(picture.width) > 0:
+            picture.scale(max_w / float(card.width))
+        if label is not None:
+            card.arrange(DOWN, buff=card_buff)
+    body = VGroup(*cards).arrange(DOWN, buff=stack_buff)
+    if float(body.height) > max_h > 0:
+        pic_h = 0.0
+        label_h = stack_buff * max(len(cards) - 1, 0)
+        for card in cards:
+            pic_h += float(card[0].height)
+            if len(card) > 1:
+                label_h += float(card[1].height) + card_buff
+        room_pics = max_h - label_h
+        if pic_h > 0 and room_pics > 0.35:
+            factor = min(1.0, room_pics / pic_h)
+            if factor < 0.995:
+                for card in cards:
+                    card[0].scale(factor)
+                    if len(card) > 1:
+                        card.arrange(DOWN, buff=card_buff)
+                body = VGroup(*cards).arrange(DOWN, buff=stack_buff)
+    return body
 
 
 class ShapeAngle(_Board):
@@ -125,6 +166,9 @@ class ShapeLine(_Board):
         latin, cjk = self.vf_fonts
         part = str(labels.get("part") or "marks")
         title = _shape_title(labels.get("title") or "", latin, cjk)
+        ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
+        pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
+        portrait = ph > pw
         if part == "links":
             from quad_draw import links_picture
 
@@ -140,12 +184,21 @@ class ShapeLine(_Board):
             dots = VGroup(*[
                 Circle(radius=0.22, stroke_color=NAVY, stroke_width=4, fill_color=GREEN, fill_opacity=1)
                 for _ in range(count)
-            ]).arrange(RIGHT, buff=0.55)
+            ])
+            # Landscape keeps the original left-to-right row. A tall frame
+            # stacks the places so four marks stay readable.
+            if portrait:
+                dots.arrange(DOWN, buff=0.42)
+            else:
+                dots.arrange(RIGHT, buff=0.55)
             for dot in dots:
                 dot.set_opacity(0)
             number = _shape_name(str(count), latin, cjk)
             number.set_opacity(0)
-            body = VGroup(dots, number).arrange(DOWN, buff=0.45)
+            if portrait:
+                body = VGroup(dots, number).arrange(DOWN, buff=0.36)
+            else:
+                body = VGroup(dots, number).arrange(DOWN, buff=0.45)
             _place_shape(self, title, body)
             dots[0].set_opacity(1)
             self.vf_dots = dots
@@ -164,7 +217,11 @@ class ShapeLine(_Board):
             left = VGroup(straight, _shape_name(labels.get("straight") or "", latin, cjk)).arrange(DOWN, buff=0.22)
             right = VGroup(curve, _shape_name(labels.get("curve") or "", latin, cjk)).arrange(DOWN, buff=0.22)
             right.set_opacity(0)
-            body = VGroup(left, right).arrange(RIGHT, buff=0.9)
+            # Two 3.2-unit strokes sit side by side in 16:9. 9:16 stacks them.
+            if portrait:
+                body = VGroup(left, right).arrange(DOWN, buff=0.45)
+            else:
+                body = VGroup(left, right).arrange(RIGHT, buff=0.9)
             _place_shape(self, title, body)
             self.vf_straight = straight
             self.vf_curve = curve
@@ -177,7 +234,11 @@ class ShapeLine(_Board):
         dots = VGroup(*[
             Circle(radius=0.18, stroke_color=NAVY, stroke_width=4, fill_color=GREEN, fill_opacity=1)
             for _ in range(2)
-        ]).arrange(RIGHT, buff=2.2)
+        ])
+        if portrait:
+            dots.arrange(DOWN, buff=1.35)
+        else:
+            dots.arrange(RIGHT, buff=2.2)
         line = Line(dots[0].get_center(), dots[1].get_center(), color=NAVY, stroke_width=8)
         curve = arc_stroke(dots[0].get_center(), dots[1].get_center(), angle=1.05)
         line.set_opacity(0)
@@ -216,7 +277,10 @@ class FlatShape(_Board):
                 ).arrange(DOWN, buff=0.16)
                 card.set_opacity(0)
                 cards.append(card)
-            body = VGroup(*cards).arrange(RIGHT, buff=0.4)
+            if _tall_frame():
+                body = _fit_portrait_cards(cards, card_buff=0.16, stack_buff=0.28)
+            else:
+                body = VGroup(*cards).arrange(RIGHT, buff=0.4)
             _place_shape(self, title, body)
             self.vf_cards = cards
             self.vf_sides = [int(card[0].vf_sides) for card in cards]
@@ -380,8 +444,14 @@ class ShapeJoin(_Board):
         first, second = picture.vf_pieces
         first.vf_home = first.get_center()
         second.vf_home = second.get_center()
-        first.shift(LEFT * 0.85)
-        second.shift(RIGHT * 0.85)
+        # Landscape keeps the original left/right apart. A tall frame
+        # separates the pieces vertically so the pair stays inside the cap.
+        if _tall_frame():
+            first.shift(UP * 0.55)
+            second.shift(DOWN * 0.55)
+        else:
+            first.shift(LEFT * 0.85)
+            second.shift(RIGHT * 0.85)
         self.vf_pieces = picture.vf_pieces
         self.vf_edges = picture.vf_edges
         self.vf_sides = int(picture.vf_sides)
@@ -452,7 +522,10 @@ class SolidShape(_Board):
             return
         for card in cards[1:]:
             card.set_opacity(0)
-        body = VGroup(*cards).arrange(RIGHT, buff=0.7)
+        if _tall_frame():
+            body = _fit_portrait_cards(cards, card_buff=0.16, stack_buff=0.28)
+        else:
+            body = VGroup(*cards).arrange(RIGHT, buff=0.7)
         _place_shape(self, title, body)
         self.vf_kinds = kinds
         self.vf_cards = cards
@@ -497,6 +570,8 @@ class ObjectPlace(_Board):
             arrow.next_to(cards[0], DOWN, buff=0.16)
             body = VGroup(*cards, arrow)
             self.vf_arrow = arrow
+        elif _tall_frame():
+            body = _fit_portrait_cards(cards, card_buff=0.18, stack_buff=0.28)
         else:
             body = VGroup(*cards).arrange(RIGHT, buff=0.42)
         focus = int(labels.get("focus") or 0)

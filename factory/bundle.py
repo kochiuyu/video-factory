@@ -4,8 +4,13 @@
 from __future__ import annotations
 
 import csv
+import html
 import io
+import os
+import shutil
+import tempfile
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 
 from catalog import (
@@ -20,6 +25,7 @@ from catalog import (
 ROOT = Path(__file__).resolve().parents[1]
 LESSONS = ROOT / "lessons"
 DOCS = ROOT / "docs"
+ZIP_DATE = (1980, 1, 1, 0, 0, 0)
 
 COURSES = {
     "ECON": {
@@ -88,6 +94,10 @@ def course_members(course_id: str) -> dict:
     return {"lessons": lessons, "modules": modules, **spec}
 
 
+def _esc(value: object) -> str:
+    return html.escape("" if value is None else str(value), quote=True)
+
+
 def sop_html(course_id: str | None = None) -> str:
     spec = COURSES.get(course_id or "", {})
     heading = spec.get("title_en") or "AI bilingual teaching videos"
@@ -95,11 +105,15 @@ def sop_html(course_id: str | None = None) -> str:
     members = course_members(course_id) if course_id in COURSES else {"modules": [], "lessons": []}
     mod_line = ", ".join(members["modules"]) or "ACC-M01 / ECON-M01 / GBA-M01"
     les_n = len(members["lessons"]) or "—"
+    heading_html = _esc(heading)
+    zh_html = _esc(zh)
+    mod_html = _esc(mod_line)
+    les_html = _esc(les_n)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SOP — {heading}</title>
+<title>SOP — {heading_html}</title>
 <style>
   @page {{ size: A4; margin: 14mm; }}
   body {{ margin:0; font: 12.5px/1.35 "Segoe UI", "Noto Sans CJK SC", sans-serif; color:#1b2430; }}
@@ -122,13 +136,13 @@ def sop_html(course_id: str | None = None) -> str:
 <body>
 <main>
   <h1>Faculty SOP — one page</h1>
-  <p class="zh">{zh} · CUHK bilingual video factory · {heading}</p>
+  <p class="zh">{zh_html} · CUHK bilingual video factory · {heading_html}</p>
   <p class="banner">This pack is ready for a pilot course. You do not need ffmpeg, Python, or the factory console to teach with it.</p>
 
   <h2>What you received</h2>
   <div class="grid">
-    <div class="box">Modules (5–10 min units): <strong>{mod_line}</strong></div>
-    <div class="box">Short lessons in this zip: <strong>{les_n}</strong></div>
+    <div class="box">Modules (5–10 min units): <strong>{mod_html}</strong></div>
+    <div class="box">Short lessons in this zip: <strong>{les_html}</strong></div>
     <div class="box">Each unit has EN / 简 / 繁 speech, optional bilingual slides, optional no-caption twin, speeds 1× 1.25× 1.5× 2×.</div>
     <div class="box">Quiz: 100-point student sheet + answer key + CSV. Do not put the key on the LMS.</div>
   </div>
@@ -166,10 +180,86 @@ def sop_html(course_id: str | None = None) -> str:
 """
 
 
+def _atomic_write_bytes(dest: Path, data: bytes) -> Path:
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=str(dest.parent))
+    tmp = Path(tmp_name)
+    owned = True
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            owned = False
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, dest)
+        return dest
+    except Exception:
+        if owned:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
+def _atomic_write_text(dest: Path, text: str, encoding: str = "utf-8") -> Path:
+    return _atomic_write_bytes(dest, text.encode(encoding))
+
+
 def write_sop(dest: Path, course_id: str | None = None) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(sop_html(course_id), encoding="utf-8")
+    _atomic_write_text(dest, sop_html(course_id), encoding="utf-8")
     return dest
+
+
+def posix_arcname(*parts: str) -> str:
+    """Join archive parts as a clean relative POSIX path."""
+    bits: list[str] = []
+    for part in parts:
+        text = str(part).replace("\\", "/").strip("/")
+        if not text:
+            continue
+        for piece in text.split("/"):
+            if piece in {"", ".", ".."}:
+                continue
+            bits.append(piece)
+    return "/".join(bits)
+
+
+def _skip_pack_file(path: Path) -> bool:
+    if path.suffix in {".tmp"} or path.name.endswith(".concat.txt") or path.name == ".stamp":
+        return True
+    if path.name.endswith(".stamp") or path.name.endswith(".tmp"):
+        return True
+    return False
+
+
+def _zip_writestr(zf: zipfile.ZipFile, arc: str, data: bytes | str) -> None:
+    name = posix_arcname(arc)
+    if not name:
+        return
+    payload = data.encode("utf-8") if isinstance(data, str) else data
+    info = zipfile.ZipInfo(filename=name, date_time=ZIP_DATE)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.external_attr = 0o644 << 16
+    zf.writestr(info, payload)
+
+
+def _zip_write_file(zf: zipfile.ZipFile, src: Path, arc: str) -> int:
+    name = posix_arcname(arc)
+    if not name or not src.is_file() or _skip_pack_file(src):
+        return 0
+    info = zipfile.ZipInfo(filename=name, date_time=ZIP_DATE)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.external_attr = 0o644 << 16
+    with src.open("rb") as src_fh, zf.open(info, "w") as dest_fh:
+        shutil.copyfileobj(src_fh, dest_fh)
+    return 1
 
 
 def _add_tree(zf: zipfile.ZipFile, src: Path, arc: str) -> int:
@@ -177,18 +267,64 @@ def _add_tree(zf: zipfile.ZipFile, src: Path, arc: str) -> int:
         return 0
     n = 0
     if src.is_file():
-        if src.suffix in {".tmp", ".txt"} and src.name.endswith(".concat.txt"):
-            return 0
-        zf.write(src, arc)
-        return 1
-    for path in src.rglob("*"):
-        if not path.is_file():
-            continue
-        if path.suffix in {".tmp"} or path.name.endswith(".concat.txt") or path.name == ".stamp":
-            continue
-        zf.write(path, f"{arc}/{path.relative_to(src).as_posix()}")
-        n += 1
+        return _zip_write_file(zf, src, arc)
+    files = sorted(
+        (path for path in src.rglob("*") if path.is_file() and not _skip_pack_file(path)),
+        key=lambda path: path.relative_to(src).as_posix(),
+    )
+    for path in files:
+        rel = path.relative_to(src).as_posix()
+        n += _zip_write_file(zf, path, posix_arcname(arc, rel))
     return n
+
+
+def normalize_format(raw: object) -> str:
+    fmt = str(raw or "").strip().lower()
+    if fmt in {"9:16", "portrait"}:
+        return "9:16"
+    return "16:9"
+
+
+def lesson_export_format(lid: str) -> str:
+    path = lesson_path(lid)
+    if path is None:
+        module = MODULES / f"{Path(str(lid)).stem}.yaml"
+        path = module if module.is_file() else None
+    if path is None or not path.is_file():
+        return "16:9"
+    try:
+        from validate import load_lesson
+
+        lesson = load_lesson(path)
+    except Exception:
+        return "16:9"
+    if not isinstance(lesson, dict):
+        return "16:9"
+    return normalize_format(lesson.get("format"))
+
+
+def _atomic_zip(zip_path: Path, writer: Callable[[zipfile.ZipFile], None]) -> Path:
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{zip_path.name}.", suffix=".tmp", dir=str(zip_path.parent))
+    os.close(fd)
+    tmp = Path(tmp_name)
+    try:
+        with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            writer(zf)
+        os.replace(tmp, zip_path)
+        return zip_path
+    except Exception:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+    finally:
+        try:
+            if tmp.exists() and tmp.resolve() != zip_path.resolve():
+                tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def write_course_zip(course_id: str, out_root: Path | None = None) -> Path:
@@ -200,10 +336,9 @@ def write_course_zip(course_id: str, out_root: Path | None = None) -> Path:
     pack_dir.mkdir(parents=True, exist_ok=True)
     zip_path = pack_dir / f"CUHK-VF-{course_id}.zip"
     manifest_rows: list[dict] = []
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        sop_bytes = sop_html(course_id).encode("utf-8")
-        zf.writestr("SOP.html", sop_bytes)
+
+    def _fill(zf: zipfile.ZipFile) -> None:
+        _zip_writestr(zf, "SOP.html", sop_html(course_id))
         readme = (
             f"{spec['title_en']}\n{spec['title_zh']}\n\n"
             "Open SOP.html first.\n"
@@ -211,25 +346,47 @@ def write_course_zip(course_id: str, out_root: Path | None = None) -> Path:
             "Quizzes: */quiz (student HTML + key + CSV).\n"
             "Do not upload *_quiz_key.html to the LMS.\n"
         )
-        zf.writestr("README.txt", readme)
+        _zip_writestr(zf, "README.txt", readme)
         for mid in spec["modules"]:
             root = lesson_out_dir(mid, module=True, root=out_root)
+            fmt = lesson_export_format(mid)
             for folder, label in (("cells", "video"), ("pack", "treatment"), ("quiz", "quiz"), ("srt", "subtitle")):
                 n = _add_tree(zf, root / folder, f"modules/{mid}/{folder}")
                 if n:
-                    manifest_rows.append({"path": f"modules/{mid}/{folder}/", "kind": label, "id": mid, "files": n})
+                    manifest_rows.append({
+                        "path": f"modules/{mid}/{folder}/",
+                        "kind": label,
+                        "id": mid,
+                        "files": n,
+                        "format": fmt,
+                    })
         for lid in spec["lessons"]:
             root = lesson_out_dir(lid, module=False, root=out_root)
+            fmt = lesson_export_format(lid)
             for folder, label in (("cells", "video"), ("pack", "treatment"), ("quiz", "quiz"), ("srt", "subtitle")):
                 n = _add_tree(zf, root / folder, f"lessons/{lid}/{folder}")
                 if n:
-                    manifest_rows.append({"path": f"lessons/{lid}/{folder}/", "kind": label, "id": lid, "files": n})
+                    manifest_rows.append({
+                        "path": f"lessons/{lid}/{folder}/",
+                        "kind": label,
+                        "id": lid,
+                        "files": n,
+                        "format": fmt,
+                    })
         man = io.StringIO()
-        writer = csv.DictWriter(man, fieldnames=["path", "kind", "id", "files"])
+        writer = csv.DictWriter(
+            man,
+            fieldnames=["path", "kind", "id", "files", "format"],
+            extrasaction="ignore",
+            restval="",
+            quoting=csv.QUOTE_MINIMAL,
+            lineterminator="\n",
+        )
         writer.writeheader()
         writer.writerows(manifest_rows)
-        zf.writestr("MANIFEST.csv", man.getvalue())
-    zip_path.write_bytes(buf.getvalue())
+        _zip_writestr(zf, "MANIFEST.csv", man.getvalue())
+
+    _atomic_zip(zip_path, _fill)
     print(f"bundle: {zip_path} ({zip_path.stat().st_size} bytes, {len(manifest_rows)} folders)")
     return zip_path
 
@@ -260,8 +417,7 @@ def _add_ra_file(zf: zipfile.ZipFile, src: Path, arc: str) -> int:
         return 0
     if src.name.endswith(".concat.txt") or src.name.endswith(".stamp"):
         return 0
-    zf.write(src, arc)
-    return 1
+    return _zip_write_file(zf, src, arc)
 
 
 def write_ra_zip(lid: str, out_root: Path | None = None) -> tuple[Path, dict]:
@@ -281,12 +437,13 @@ def write_ra_zip(lid: str, out_root: Path | None = None) -> tuple[Path, dict]:
         export_preview_pdfs(stem, out_root, ("slides", "captions"))
     except Exception as exc:  # noqa: BLE001
         missing.append(f"pdf export failed: {exc}")
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+
+    def _fill(zf: zipfile.ZipFile) -> None:
         lines = [
             f"RA review pack  {stem}",
             "Input YAML, Excel edit sheets, slide PDFs, caption PDFs, and built videos.",
             "Not a faculty course pack. No experiment-speed twins.",
+            f"Format: {lesson_export_format(stem)}",
             "",
         ]
         if mod_path and mod_path.is_file():
@@ -300,7 +457,6 @@ def write_ra_zip(lid: str, out_root: Path | None = None) -> tuple[Path, dict]:
                 if _add_ra_file(zf, src, f"{stem}/yaml/{src.name}"):
                     added.append(src.name)
                 try:
-                    import tempfile
                     with tempfile.TemporaryDirectory() as tmp:
                         xlsx_path = Path(tmp) / f"{child}.xlsx"
                         export_lesson(load_lesson(src), xlsx_path)
@@ -319,7 +475,7 @@ def write_ra_zip(lid: str, out_root: Path | None = None) -> tuple[Path, dict]:
             cells = root / "cells"
             vid_n = 0
             if cells.is_dir():
-                for path in sorted(cells.rglob("*.mp4")):
+                for path in sorted(cells.rglob("*.mp4"), key=lambda item: item.relative_to(cells).as_posix()):
                     rel = path.relative_to(cells).as_posix()
                     vid_n += _add_ra_file(zf, path, f"{stem}/video/{child}/{rel}")
             srt_n = 0
@@ -334,20 +490,23 @@ def write_ra_zip(lid: str, out_root: Path | None = None) -> tuple[Path, dict]:
             added.append(f"{child}: {pdf_n} pdf, {vid_n} mp4, {srt_n} srt")
         mod_root = lesson_out_dir(stem, module=True, root=out_root) if is_module_id(stem) else None
         if mod_root and mod_root.is_dir():
-            for path in sorted(mod_root.rglob("*.mp4")):
+            for path in sorted(mod_root.rglob("*.mp4"), key=lambda item: item.relative_to(mod_root).as_posix()):
                 if "pack" in path.parts:
                     continue
                 rel = path.relative_to(mod_root).as_posix()
                 _add_ra_file(zf, path, f"{stem}/video/_module/{rel}")
-            for path in sorted((mod_root / "pdf").glob("*.pdf")) if (mod_root / "pdf").is_dir() else []:
-                _add_ra_file(zf, path, f"{stem}/pdf/_module/{path.name}")
+            pdf_dir = mod_root / "pdf"
+            if pdf_dir.is_dir():
+                for path in sorted(pdf_dir.glob("*.pdf")):
+                    _add_ra_file(zf, path, f"{stem}/pdf/_module/{path.name}")
         lines.append("Included:")
         lines.extend(f"  {row}" for row in added)
         lines.append("")
         if missing:
             lines.append("Missing (build that lesson first):")
             lines.extend(f"  {row}" for row in missing)
-        zf.writestr(f"{stem}/MANIFEST.txt", "\n".join(lines) + "\n")
-    zip_path.write_bytes(buf.getvalue())
+        _zip_writestr(zf, f"{stem}/MANIFEST.txt", "\n".join(lines) + "\n")
+
+    _atomic_zip(zip_path, _fill)
     print(f"ra-zip: {zip_path} ({zip_path.stat().st_size} bytes)")
     return zip_path, {"id": stem, "members": members, "missing": missing}

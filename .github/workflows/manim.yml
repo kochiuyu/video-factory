@@ -16,14 +16,9 @@ on:
       - factory/paths.py
       - factory/langs.py
       - factory/glyphs.py
-      - factory/shape_draw.py
-      - factory/everyday_draw.py
-      - factory/pictogram_draw.py
-      - factory/quad_draw.py
-      - factory/angle_draw.py
-      - factory/faces_draw.py
-      - factory/perp_draw.py
-      - factory/compass_draw.py
+      - factory/*_draw.py
+      - factory/scene_registry.py
+      - factory/test_anim_digest.py
       - factory/mux.py
       - factory/preview.py
       - factory/ff.py
@@ -54,14 +49,9 @@ on:
       - factory/paths.py
       - factory/langs.py
       - factory/glyphs.py
-      - factory/shape_draw.py
-      - factory/everyday_draw.py
-      - factory/pictogram_draw.py
-      - factory/quad_draw.py
-      - factory/angle_draw.py
-      - factory/faces_draw.py
-      - factory/perp_draw.py
-      - factory/compass_draw.py
+      - factory/*_draw.py
+      - factory/scene_registry.py
+      - factory/test_anim_digest.py
       - factory/mux.py
       - factory/preview.py
       - factory/ff.py

@@ -1,9 +1,28 @@
 """Opt-in What-is cards. Existing visuals keep their required stems."""
 
 import unittest
+from pathlib import Path
 
-from slides import WHATIS_VISUALS, stage_count
-from validate import validate
+from slides import WHATIS_VISUALS, capture_landscape_fit_warnings, render_beat, stage_count
+from theme import load_theme
+from validate import load_lesson, validate
+
+ROOT = Path(__file__).resolve().parents[1]
+LESSONS = ROOT / "lessons"
+MODULE_OPEN_LANGS = (
+    ("en", None),
+    ("zh", None),
+    ("zh_hk", None),
+    ("en", "zh"),
+    ("en", "zh_hk"),
+)
+
+
+def _close(*images) -> None:
+    for image in images:
+        closer = getattr(image, "close", None)
+        if callable(closer):
+            closer()
 
 
 def _lesson(beats):
@@ -233,6 +252,65 @@ class WhatisClock(unittest.TestCase):
         self.assertEqual(validate({**lesson, "clock": "OWN"}, glyphs=False), [])
         errors = validate({**lesson, "clock": "together"}, glyphs=False)
         self.assertEqual(errors, ["clock must be own or shared, not 'together'."])
+
+
+class ModuleOpenCaptionFit(unittest.TestCase):
+    def test_stat_m03_t15_recap_module_open_stays_above_caption_safe(self):
+        from mux import caption_safe_top
+
+        theme = load_theme("cuhk-navy")
+        path = LESSONS / "STAT" / "STAT-M03-T15-RECAP.yaml"
+        lesson = load_lesson(path)
+        beat = next(item for item in lesson["beats"] if item.get("id") == "roadmap")
+        self.assertEqual(beat.get("visual"), "module_open")
+        index = lesson["beats"].index(beat) + 1
+        n = len(lesson["beats"])
+        failures = []
+        for fmt, size, safe in (
+            (None, (1920, 1080), caption_safe_top(1080, size=42, lines=1)),
+            ("9:16", (1080, 1920), caption_safe_top(1920, size=42, lines=1)),
+        ):
+            painted = dict(lesson)
+            if fmt:
+                painted["format"] = fmt
+            elif "format" in painted:
+                painted.pop("format", None)
+            for code, second in MODULE_OPEN_LANGS:
+                image = None
+                probe = None
+                try:
+                    with capture_landscape_fit_warnings() as warnings:
+                        image = render_beat(
+                            beat, painted, index, n, code, theme, second_lang=second,
+                        )
+                    bad = [
+                        row for row in warnings
+                        if "overflow:" in row or "collision:" in row or "caption_bleed" in row
+                    ]
+                    if image.size != size:
+                        failures.append(f"{fmt or '16:9'} {code}+{second or '-'} size={image.size}")
+                    if bad:
+                        failures.append(f"{fmt or '16:9'} {code}+{second or '-'} {bad}")
+                    probe = image.convert("RGB")
+                    pix = probe.load()
+                    # Agenda labels are navy. Footer title/dots are muted/gold chrome.
+                    hit = None
+                    width, height = probe.size
+                    for y in range(int(safe), height):
+                        for x in range(80, width - 80, 2):
+                            if pix[x, y] == theme["navy"]:
+                                hit = (x, y)
+                                break
+                        if hit:
+                            break
+                    if hit:
+                        failures.append(
+                            f"{fmt or '16:9'} {code}+{second or '-'} navy pixel {hit} "
+                            f"at/below caption_safe_top={safe}"
+                        )
+                finally:
+                    _close(image, probe)
+        self.assertEqual(failures, [])
 
 
 if __name__ == "__main__":

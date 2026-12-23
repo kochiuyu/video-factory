@@ -14,6 +14,16 @@ paid character count stays one synthesis. A voice or endpoint that rejects
 marks, or a response with no usable timepoints, keeps the MP3 and leaves
 caption timing on speech-weight.
 
+A cached Google MP3 is still reused when ``.words.json`` is missing, so a
+rebuild does not spend another paid synthesis. ``synthesize_lesson`` records
+that cache hit as sidecar status ``missing_on_cache_hit`` and prints a
+warning. ``check_sidecar_status`` lets callers surface the same outcome.
+Set ``VF_TTS_STRICT_SIDECAR=1`` to refuse that silent reuse without
+resynthesizing; pass ``--force-tts`` when a new Google take is wanted.
+
+``measure_wav_silence`` reports leading and trailing silence on 16-bit PCM
+WAV narration. It is read-only and does not change duration contracts.
+
 Edge voices can be overridden:
   VF_VOICE_EN=en-US-GuyNeural
   VF_VOICE_ZH=zh-CN-YunxiNeural
@@ -33,10 +43,14 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import math
 import os
+import struct
 import time
 import urllib.error
 import urllib.request
+import wave
+from dataclasses import dataclass
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 
@@ -233,6 +247,232 @@ def word_times_required() -> bool:
     re-synthesized. When a Google sidecar is present, caption timing uses it.
     """
     return tts_backend() == "edge"
+
+
+SIDECAR_PRESENT = "present"
+SIDECAR_MISSING_ON_CACHE_HIT = "missing_on_cache_hit"
+SIDECAR_GENERATED = "generated"
+SIDECAR_NOT_SUPPORTED = "not_supported"
+SIDECAR_STATUSES = frozenset({
+    SIDECAR_PRESENT,
+    SIDECAR_MISSING_ON_CACHE_HIT,
+    SIDECAR_GENERATED,
+    SIDECAR_NOT_SUPPORTED,
+})
+_STRICT_SIDECAR_ON = {"1", "true", "yes", "on"}
+PCM_FULL_SCALE = 32768.0
+MOSTLY_SILENT_MIN_S = 0.05
+
+
+@dataclass(frozen=True)
+class SilenceDiagnostics:
+    """Read-only leading/trailing silence for one PCM WAV."""
+
+    duration_s: float
+    leading_silence_s: float
+    trailing_silence_s: float
+    peak_dbfs: float
+    is_mostly_silent: bool
+
+    def as_dict(self) -> dict[str, float | bool]:
+        return {
+            "duration_s": self.duration_s,
+            "leading_silence_s": self.leading_silence_s,
+            "trailing_silence_s": self.trailing_silence_s,
+            "peak_dbfs": self.peak_dbfs,
+            "is_mostly_silent": self.is_mostly_silent,
+        }
+
+
+@dataclass(frozen=True)
+class TtsBeatOutcome:
+    """One beat's TTS result: backend, cache, sidecar, optional silence."""
+
+    language: str
+    beat_id: str
+    path: str
+    backend: str
+    cache_hit: bool
+    sidecar_status: str
+    warning: str | None = None
+    silence: SilenceDiagnostics | None = None
+
+    def as_dict(self) -> dict[str, object]:
+        payload: dict[str, object] = {
+            "language": self.language,
+            "beat_id": self.beat_id,
+            "path": self.path,
+            "backend": self.backend,
+            "cache_hit": self.cache_hit,
+            "sidecar_status": self.sidecar_status,
+            "warning": self.warning,
+            "silence": None if self.silence is None else self.silence.as_dict(),
+        }
+        return payload
+
+
+_LAST_TTS_OUTCOMES: list[TtsBeatOutcome] = []
+
+
+def last_tts_outcomes() -> list[TtsBeatOutcome]:
+    """Per-beat outcomes from the most recent ``synthesize_lesson`` call."""
+    return list(_LAST_TTS_OUTCOMES)
+
+
+def tts_strict_sidecar() -> bool:
+    """True when ``VF_TTS_STRICT_SIDECAR`` asks to refuse a silent sidecar miss."""
+    raw = (os.environ.get("VF_TTS_STRICT_SIDECAR") or "").strip().lower()
+    return raw in _STRICT_SIDECAR_ON
+
+
+def word_times_desired(language: str = "en") -> bool:
+    """True when caption alignment can use a word-time sidecar for this voice.
+
+    Edge always wants the sidecar. Google wants it when the selected voice
+    accepts SSML marks. This does not change cache reuse: a Google MP3 with a
+    missing sidecar is still reused unless speech is overwritten.
+    """
+    backend = tts_backend()
+    if backend == "google":
+        return google_voice_supports_marks(voice_for(language))
+    return True
+
+
+def check_sidecar_status(
+    audio: Path,
+    *,
+    cache_hit: bool = False,
+    language: str = "en",
+) -> str:
+    """Sidecar outcome for one MP3 without synthesizing or rewriting audio.
+
+    Returns ``present``, ``missing_on_cache_hit``, ``generated``, or
+    ``not_supported``. Pass ``cache_hit=True`` after a cache reuse so a missing
+    Google sidecar is reported instead of treated as a fresh take.
+    """
+    if words_sidecar_ok(audio):
+        return SIDECAR_PRESENT if cache_hit else SIDECAR_GENERATED
+    if not word_times_desired(language):
+        return SIDECAR_NOT_SUPPORTED
+    if cache_hit:
+        return SIDECAR_MISSING_ON_CACHE_HIT
+    return SIDECAR_NOT_SUPPORTED
+
+
+def _sidecar_warning(language: str, beat_id: str, status: str) -> str | None:
+    if status != SIDECAR_MISSING_ON_CACHE_HIT:
+        return None
+    return (
+        f"tts: sidecar {status} {language}/{beat_id}; "
+        "cached audio reused without resynthesis"
+    )
+
+
+def _record_tts_outcome(
+    language: str,
+    beat_id: str,
+    dest: Path,
+    *,
+    cache_hit: bool,
+    sidecar_status: str,
+    warning: str | None = None,
+    silence: SilenceDiagnostics | None = None,
+) -> TtsBeatOutcome:
+    outcome = TtsBeatOutcome(
+        language=language,
+        beat_id=beat_id,
+        path=str(dest),
+        backend=tts_backend(),
+        cache_hit=cache_hit,
+        sidecar_status=sidecar_status,
+        warning=warning,
+        silence=silence,
+    )
+    _LAST_TTS_OUTCOMES.append(outcome)
+    return outcome
+
+
+def _dbfs_from_peak(peak: int) -> float:
+    if peak <= 0:
+        return float("-inf")
+    return 20.0 * math.log10(peak / PCM_FULL_SCALE)
+
+
+def measure_wav_silence(
+    wav_path: Path | str,
+    threshold_dbfs: float = -50.0,
+) -> SilenceDiagnostics:
+    """Measure leading/trailing silence on a 16-bit PCM WAV.
+
+    Uses the stdlib ``wave`` reader and ``struct`` unpacking so the helper
+    stays available on Python 3.13, where ``audioop`` is gone. The file is
+    only read: duration and samples are left unchanged. The WAV handle is
+    closed before this returns.
+    """
+    path = Path(wav_path)
+    with wave.open(str(path), "rb") as wav:
+        channels = wav.getnchannels()
+        sampwidth = wav.getsampwidth()
+        rate = wav.getframerate()
+        nframes = wav.getnframes()
+        comptype = wav.getcomptype()
+        raw = wav.readframes(nframes)
+    if comptype not in {"NONE", "not compressed"}:
+        raise ValueError(f"WAV is not uncompressed PCM: {path}")
+    if sampwidth != 2:
+        raise ValueError(f"WAV is not 16-bit PCM: {path}")
+    if channels < 1 or rate <= 0:
+        raise ValueError(f"WAV has an unusable format: {path}")
+    duration_s = nframes / float(rate)
+    if nframes <= 0 or not raw:
+        return SilenceDiagnostics(
+            duration_s=duration_s,
+            leading_silence_s=duration_s,
+            trailing_silence_s=duration_s,
+            peak_dbfs=float("-inf"),
+            is_mostly_silent=True,
+        )
+    expected = nframes * channels
+    nbytes = expected * 2
+    if len(raw) < nbytes:
+        raise ValueError(f"WAV PCM data is truncated: {path}")
+    samples = struct.unpack(f"<{expected}h", raw[:nbytes])
+    limit = PCM_FULL_SCALE * math.pow(10.0, float(threshold_dbfs) / 20.0)
+    peak = 0
+    silent_frames = [True] * nframes
+    for frame in range(nframes):
+        base = frame * channels
+        frame_peak = 0
+        for ch in range(channels):
+            value = abs(int(samples[base + ch]))
+            if value > frame_peak:
+                frame_peak = value
+        if frame_peak > peak:
+            peak = frame_peak
+        silent_frames[frame] = frame_peak <= limit
+    leading = 0
+    while leading < nframes and silent_frames[leading]:
+        leading += 1
+    trailing = 0
+    while trailing < nframes and silent_frames[nframes - 1 - trailing]:
+        trailing += 1
+    leading_s = leading / float(rate)
+    trailing_s = trailing / float(rate)
+    peak_dbfs = _dbfs_from_peak(peak)
+    spoken_s = max(0.0, duration_s - leading_s - trailing_s)
+    mostly = peak_dbfs <= float(threshold_dbfs) or spoken_s < MOSTLY_SILENT_MIN_S
+    if leading == nframes:
+        leading_s = duration_s
+        trailing_s = duration_s
+        spoken_s = 0.0
+        mostly = True
+    return SilenceDiagnostics(
+        duration_s=duration_s,
+        leading_silence_s=leading_s,
+        trailing_silence_s=trailing_s,
+        peak_dbfs=peak_dbfs,
+        is_mostly_silent=mostly,
+    )
 
 
 def words_from_edge_ndjson(path: Path) -> list[dict]:
@@ -725,6 +965,7 @@ def synthesize_lesson(
     planned = [(lang, beat) for lang in langs for beat in lesson["beats"]]
     total = max(1, len(planned))
     done = 0
+    _LAST_TTS_OUTCOMES.clear()
     print(f"tts backend: {tts_backend()}")
     for lang in langs:
         print(
@@ -736,8 +977,27 @@ def synthesize_lesson(
             done += 1
             text = beat_text(beat, lang)
             key = _speech_key(text, lang)
+            beat_id = str(beat["id"])
             out[lang].append(dest)
             if _reuse_speech(dest, key) and not overwrite:
+                status = check_sidecar_status(dest, cache_hit=True, language=lang)
+                warning = _sidecar_warning(lang, beat_id, status)
+                if warning:
+                    print(warning)
+                _record_tts_outcome(
+                    lang,
+                    beat_id,
+                    dest,
+                    cache_hit=True,
+                    sidecar_status=status,
+                    warning=warning,
+                )
+                if warning and tts_strict_sidecar():
+                    raise RuntimeError(
+                        f"{warning}. Strict sidecar mode keeps the cached MP3 and "
+                        "does not resynthesize; pass --force-tts to regenerate, "
+                        "or unset VF_TTS_STRICT_SIDECAR."
+                    )
                 print(f"progress: speech {done}/{total} {lang}/{beat['id']} reuse")
                 continue
             if (
@@ -774,6 +1034,15 @@ def synthesize_lesson(
                 elif word_times_required():
                     print(f"tts: {lang}/{beat['id']} no word times")
                 write_mark(dest, key)
+                beat_id = str(beat["id"])
+                status = check_sidecar_status(dest, cache_hit=False, language=lang)
+                _record_tts_outcome(
+                    lang,
+                    beat_id,
+                    dest,
+                    cache_hit=False,
+                    sidecar_status=status,
+                )
                 finished += 1
                 print(f"progress: speech {finished}/{len(pending)} {lang}/{beat['id']}")
 

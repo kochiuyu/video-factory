@@ -4785,6 +4785,29 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertEqual(two_groups.vf_answer.text, "2")
         remain_letters = [mob.text for mob in two_groups.vf_remain.vf_letters]
         self.assertEqual(remain_letters, ["A", "A", "B", "B", "B"])
+        two_groups_wide = render(
+            fraction(mode="remove", parts=8, marked=7, removed=2, removed_b=3),
+            "zh", *wide, [0.3, 0.4, 0.5],
+        )
+        two_groups_hk = render(
+            fraction(mode="remove", parts=8, marked=7, removed=2, removed_b=3),
+            "zh_hk", *wide, [0.3, 0.4, 0.5],
+        )
+
+        def title_gap(scene):
+            letter_top = max(float(tag.get_top()[1]) for tag in scene.vf_remain.vf_letters)
+            return float(scene.vf_title.get_bottom()[1]) - letter_top
+
+        join_gap = float(joined.vf_title.get_bottom()[1]) - max(
+            float(tag.get_top()[1]) for tag in joined.vf_joined.vf_letters
+        )
+        self.assertGreater(join_gap, 0.12)
+        for scene in (two_groups, two_groups_wide, two_groups_hk):
+            self.assertGreaterEqual(title_gap(scene), join_gap - 0.02)
+            self.assertGreater(
+                float(scene.vf_title.get_bottom()[1]),
+                float(scene.vf_remain.vf_outline.get_top()[1]) + 0.2,
+            )
         stacked = marked.vf_fraction
         self.assertGreater(float(stacked.vf_numerator.get_bottom()[1]), float(stacked.vf_bar.get_top()[1]))
         self.assertLess(float(stacked.vf_denominator.get_top()[1]), float(stacked.vf_bar.get_bottom()[1]))
@@ -4801,6 +4824,8 @@ class SceneRegistryTest(unittest.TestCase):
             (triple, *tall),
             (removed, *wide),
             (two_groups, *tall),
+            (two_groups_wide, *wide),
+            (two_groups_hk, *wide),
         ):
             inside(scene, w, h)
             unit = h / 8.0

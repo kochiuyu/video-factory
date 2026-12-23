@@ -520,13 +520,16 @@ class FractionModel(_Board):
                 selected=last_keep,
             )
             pictures.extend([mid, remain])
+        for picture in pictures[1:]:
+            self._align_strip(picture, start)
         title = self._glyph(str(labels.get("title") or " "), step, 1.0)
-        title.next_to(start, UP, buff=0.26)
+        # Two-group removal letters sit above the strip. Place the title above
+        # those letters with the same gap join uses above its lettered strip.
+        title_anchor = pictures[-1] if removed_b is not None else start
+        title.next_to(title_anchor, UP, buff=0.26)
         answer = self._glyph(str(labels.get("answer") or left), step, 1.05, GREEN)
         answer.next_to(start, DOWN, buff=0.26)
         group = VGroup(title, *pictures, answer)
-        for picture in pictures[1:]:
-            self._align_strip(picture, start)
         self._fit(group)
         for picture in pictures[1:]:
             self._set_picture_opacity(picture, 0)

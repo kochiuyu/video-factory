@@ -32,6 +32,9 @@ beats:
   mode: groups
   groups: 3
   each: 6
+  kinds: two
+  round: 4
+  square: 2
   seconds: 12
   s1_en: Three trays. Each tray holds six counters.
   s1_zh: 三个盘子。每盘有六粒圆片。
@@ -240,7 +243,7 @@ beats:
   step1_zh_hk: 用盤同圓片擺出嚟
   step2_en: Say what each number counts
   step2_zh: 说出每个数在数什么
-  step2_zh_hk: 講出每個數喺數咩
+  step2_zh_hk: 講出每個數係數咩
   step3_en: Try another small collection
   step3_zh: 再试另一小组物件
   step3_zh_hk: 再試另一小組物件
@@ -249,7 +252,7 @@ beats:
   s1_zh_hk: 用盤同圓片擺出呢四種關係。
   s2_en: Explain what each number and each product counts.
   s2_zh: 解释每个数和每个积在数什么。
-  s2_zh_hk: 解釋每個數同每個積喺數咩。
+  s2_zh_hk: 解釋每個數同每個積係數咩。
   s3_en: Then try another small collection. Both expressions are already written.
   s3_zh: 然后再试另一小组物件。两边的算式已经写好。
   s3_zh_hk: 然後再試另一小組物件。兩邊嘅算式已經寫好。

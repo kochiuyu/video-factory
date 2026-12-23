@@ -14,6 +14,7 @@ from manim import (
     Line,
     RIGHT,
     RoundedRectangle,
+    Square,
     SurroundingRectangle,
     Text,
     UP,
@@ -154,10 +155,29 @@ class EqualGroups(_Board):
         px = 46 if portrait else 40
         return max(0.07, min(0.16, (px / unit) / 2.0))
 
-    def _tray(self, count: int, radius: float) -> Any:
+    def _square(self, radius: float) -> Any:
+        tile = Square(
+            side_length=radius * 2,
+            stroke_color=NAVY,
+            stroke_width=2.5,
+            fill_color=GOLD,
+            fill_opacity=1,
+        )
+        tile.set_z_index(3)
+        return tile
+
+    def _tray(self, count: int, radius: float, kinds: Any = None) -> Any:
         cols = count if count <= 5 else 5
         rows = (count + cols - 1) // cols
-        dots = [counter(GREEN, radius) for _ in range(count)]
+        if kinds:
+            rnd, sq = int(kinds[0]), int(kinds[1])
+            dots = [counter(GREEN, radius) for _ in range(rnd)]
+            dots.extend(self._square(radius) for _ in range(sq))
+            # Two kinds sit in their own rows so the split is visible at a glance.
+            cols = max(rnd, sq)
+            rows = 2
+        else:
+            dots = [counter(GREEN, radius) for _ in range(count)]
         for dot in dots:
             dot.set_z_index(3)
         group = VGroup(*dots)
@@ -176,12 +196,12 @@ class EqualGroups(_Board):
         group.move_to(pad)
         return pad, dots
 
-    def _tray_row(self, counts: Any, radius: float, portrait: bool) -> Any:
+    def _tray_row(self, counts: Any, radius: float, portrait: bool, kinds: Any = None) -> Any:
         blocks = []
         dots = []
         pads = []
         for count in counts:
-            pad, tray_dots = self._tray(int(count), radius)
+            pad, tray_dots = self._tray(int(count), radius, kinds)
             blocks.append(VGroup(pad, *tray_dots))
             pads.append(pad)
             dots.extend(tray_dots)
@@ -223,7 +243,10 @@ class EqualGroups(_Board):
         title = self._label(labels.get("title") or "", latin, cjk)
         groups_label = self._label(labels.get("groups_label") or "", latin, cjk)
         each_label = self._label(labels.get("each_label") or "", latin, cjk)
-        row, dots, _pads, blocks = self._tray_row(counts, self._dot_radius(portrait), portrait)
+        kinds = None
+        if str(labels.get("kinds") or "") == "two":
+            kinds = (int(labels.get("round") or 0), int(labels.get("square") or 0))
+        row, dots, _pads, blocks = self._tray_row(counts, self._dot_radius(portrait), portrait, kinds)
         groups_ring = self._ring(row)
         each_ring = self._ring(blocks[0])
         footer = VGroup(groups_label, each_label).arrange(DOWN, buff=0.08)

@@ -94,6 +94,18 @@ def equal_groups_problems(beat: dict) -> list[str]:
             return ["equal_groups mode groups needs groups from 1 to 10 and each from 1 to 10."]
         if groups * each > 40:
             return ["equal_groups mode groups stays within 40 counters."]
+        kinds = str(beat.get("kinds") or "").strip()
+        if not kinds:
+            if "round" in beat or "square" in beat:
+                return ["equal_groups mode groups uses round and square only with kinds: two."]
+            return []
+        if kinds != "two":
+            return ["equal_groups mode groups kinds must be two, or omitted."]
+        rnd, sq = _as_int(beat.get("round")), _as_int(beat.get("square"))
+        if rnd is None or sq is None or rnd < 1 or sq < 1:
+            return ["equal_groups kinds two needs round and square, each at least 1."]
+        if rnd + sq != each:
+            return ["equal_groups kinds two needs round plus square to equal each."]
         return []
     if mode == "unequal":
         counts = _equal_counts(beat)
@@ -274,7 +286,7 @@ def equal_groups_plan(beat: dict) -> dict[str, Any]:
     mode = str(beat.get("mode") or "").strip()
     if mode == "groups":
         groups, each = int(beat["groups"]), int(beat["each"])
-        return {
+        plan = {
             "mode": mode,
             "groups": groups,
             "each": each,
@@ -282,6 +294,12 @@ def equal_groups_plan(beat: dict) -> dict[str, Any]:
             "total": groups * each,
             "steps": 3,
         }
+        # Omitting kinds keeps the earlier plan, including every existing groups beat.
+        if str(beat.get("kinds") or "").strip() == "two":
+            plan["kinds"] = "two"
+            plan["round"] = int(beat["round"])
+            plan["square"] = int(beat["square"])
+        return plan
     if mode == "unequal":
         counts = _equal_counts(beat) or []
         return {

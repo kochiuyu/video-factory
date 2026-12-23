@@ -148,6 +148,9 @@ class NumberBlocks(SceneKind):
                 return ["number_blocks mode compare needs a and b from 0 to 99999."]
             if a == b and not beat.get("symbol"):
                 return ["number_blocks mode compare needs two different numbers."]
+            heading = str(beat.get("heading") or "").strip()
+            if heading and heading != "near":
+                return ["number_blocks compare heading must be near, or omitted."]
             return []
         if mode == "order":
             values = _block_values(beat)
@@ -220,6 +223,9 @@ class NumberBlocks(SceneKind):
             },
         }
         title = titles.get(code, titles["en"]).get(mode, titles["en"]["tens"])
+        # Omitting heading keeps Which is larger? / 哪个大？ / 邊個大呀？.
+        if mode == "compare" and str(beat.get("heading") or "").strip() == "near":
+            title = {"en": "Nearby numbers", "zh": "接近的数", "zh_hk": "接近嘅數"}[code]
         if mode == "hop" and int(beat.get("end") or 0) < int(beat.get("start") or 0):
             # Forward hops keep "Count on". Only a downward hop changes the title,
             # so an existing forward hop draws the same heading.
@@ -334,6 +340,8 @@ class NumberBlocks(SceneKind):
             out["b"] = _field_int(beat, "b")
             if beat.get("symbol"):
                 out["symbol"] = True
+            if str(beat.get("heading") or "").strip() == "near":
+                out["heading"] = "near"
         elif mode == "order":
             out["values"] = _block_values(beat)
         elif mode == "hop":

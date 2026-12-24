@@ -34,6 +34,7 @@
       <a href="manim.html">5. Manim</a>
       <a href="cli-ops.html">6. CLI & ops</a>
       <a href="qa-ci.html">7. QA & CI</a>
+      <a href="deck-import.html">Deck import</a>
   </nav>
 
   <div class="shell">
@@ -1691,7 +1692,7 @@ zh_hk: 你喺香港開住一間麵包店。你將「打烊」個牌翻轉嗰陣�
             <p><strong>Layout.</strong> The imported slide is contain-fit, with no Video Factory header, kicker, title band, footer, or side bars, inside the area above the caption band, so burned-in captions never cover slide footers or bottom equations. 16:9 and 4:3 slides both fit. <code>slide_style: focus</code> paints the same chrome-free frame.</p>
             <p><strong>Stages.</strong> One still per overlay: the stage count is the larger of the staged speech count and the highest <code>sN_image</code>. The base still shows the last overlay.</p>
             <p><strong>Languages.</strong> Pair with the optional lesson field <code>languages</code> (for example <code>languages: [en]</code>) to build a single-language deck.</p>
-            <p><strong>Import.</strong> Use <a href="cli-ops.html#cli-import-deck"><code>factory/import_deck.py</code></a> to create these beats and their PNGs from a PDF or PPTX. Add <code>--group-overlays</code> to detect consecutive reveals and split groups longer than eight stages across beats. See <a href="schema.html#lesson-languages">lesson languages</a> for the title and speech requirements.</p>
+            <p><strong>Import.</strong> Use the <a href="deck-import.html#console">web console Import deck panel</a> or <a href="cli-ops.html#cli-import-deck"><code>factory/import_deck.py</code></a> to create these beats and their PNGs from a Beamer <code>.tex</code>, a <code>.pdf</code> or a PowerPoint <code>.pptx</code>. See the <a href="deck-import.html">deck import guide</a>. Add <code>--group-overlays</code> to detect consecutive reveals and split groups longer than eight stages across beats. See <a href="schema.html#lesson-languages">lesson languages</a> for the title and speech requirements.</p>
           </article>
 
           <article class="visual" id="visual-whatis_title" data-cat="whatis">

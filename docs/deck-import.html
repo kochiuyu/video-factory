@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deck import · Beamer and PowerPoint · Video Factory</title>
+  <meta name="description" content="Turn Beamer source, compiled PDFs and PowerPoint presentations into editable video lessons. Import speaker notes, group overlays, complete narration and build videos.">
+  <link rel="stylesheet" href="manual.css">
+  <link rel="icon" href="favicon.ico">
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to content</a>
+  <header class="topbar">
+    <button class="menu-btn" id="menu-btn" type="button" aria-controls="sidebar">Menu</button>
+    <div class="brand">
+      <strong>Video Factory</strong>
+      <span>Engine manual · kochiuyu / video-factory</span>
+    </div>
+    <div class="search-wrap">
+      <label class="skip" for="manual-search">Search manual</label>
+      <input id="manual-search" type="search" placeholder="Search manual…" autocomplete="off">
+    </div>
+    <nav class="top-links">
+      <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
+      <a href="SOP-faculty.html">Faculty SOP</a>
+    </nav>
+  </header>
+  <nav class="chapters" aria-label="Manual chapters">
+      <a href="guide.html">Author's Guide</a>
+      <a href="index.html">1. Overview</a>
+      <a href="schema.html">2. Schema</a>
+      <a href="visuals.html">3. Visuals</a>
+      <a href="audio-captions.html">4. Audio</a>
+      <a href="manim.html">5. Manim</a>
+      <a href="cli-ops.html">6. CLI &amp; ops</a>
+      <a href="qa-ci.html">7. QA &amp; CI</a>
+      <a href="deck-import.html">Deck import</a>
+  </nav>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="On this page">
+      <h2>On this page</h2>
+      <a href="#overview">Overview</a>
+      <a href="#what-you-get">What you get</a>
+      <a href="#console">Web console</a>
+      <a href="#cli">Command-line workflow</a>
+      <a href="#setup">Dependencies &amp; setup</a>
+      <a href="#overlays">Overlays and staged reveals</a>
+      <a href="#narration">After import</a>
+      <a href="#troubleshooting">Troubleshooting</a>
+      <a href="#related">Related documentation</a>
+    </nav>
+
+    <main>
+
+      <div class="hero" id="overview">
+        <p class="kicker">Guide · Beamer and PowerPoint</p>
+        <h1>Turn your lecture slides into a video</h1>
+        <p class="lede">Start with a Beamer <code>.tex</code> file, a compiled <code>.pdf</code> or a PowerPoint <code>.pptx</code>. Video Factory keeps your slides, copies available speaker notes and prepares an editable lesson. Complete the narration, check the lesson and build a video in your chosen languages.</p>
+      </div>
+
+      <section id="what-you-get">
+        <h2>Overview &amp; what you get</h2>
+        <p>You do not need to recreate your slides in Video Factory. Use the <a href="#console">web console</a> for a browser-based import, or follow the <a href="#cli">command-line workflow</a> for more control over compilation, notes and output files.</p>
+
+        <h3>Path A: exact slide passthrough</h3>
+        <p>Each slide becomes a picture displayed with <a href="visuals.html#visual-deck_slide"><code>visual: deck_slide</code></a>. Your original layout, equations, figures and branding remain part of the picture. Video Factory adds no header, kicker, title band, footer or side bars.</p>
+        <p>The renderer fits the entire picture above the bottom caption band, preserving its aspect ratio. The top of that band is <code>caption_safe_top</code>, at <code>y=815</code> on a 1080p frame. Burned-in captions therefore never cover bottom-edge equations or slide footers. Both widescreen 16:9 and older 4:3 slides fit.</p>
+
+        <h3>An editable lesson folder</h3>
+        <p>By default, each page becomes one beat: a moment in the video with its own picture and narration. Beats receive IDs such as <code>slide-01</code> and <code>slide-02</code>. You can also <a href="#overlays">group consecutive reveals</a> into stages of a single beat.</p>
+        <p>The console creates the following files under <code>lessons/&lt;ID&gt;/</code>. You can choose the same location with the command-line importer.</p>
+        <pre>lessons/&lt;ID&gt;/
+  &lt;ID&gt;.yaml
+  slides/
+    slide-001.png
+    slide-002.png
+    slide-003.png
+    ...
+  &lt;ID&gt;.xlsx</pre>
+        <ul>
+          <li><code>&lt;ID&gt;.yaml</code> — The editable lesson, including its title, languages, beats, image references and speech.</li>
+          <li><code>slides/</code> — Numbered pictures of the original pages.</li>
+          <li><code>&lt;ID&gt;.xlsx</code> — An optional workbook for editing the lesson in Excel.</li>
+        </ul>
+
+        <h3>Choose the languages you need</h3>
+        <p>Deck imports default to English only. The optional <a href="schema.html#lesson-languages"><code>languages</code> field</a> lets you request one language or a combination.</p>
+        <ul>
+          <li><strong>English</strong> — <code>languages: [en]</code></li>
+          <li><strong>Putonghua (普通话)</strong> — <code>languages: [zh]</code></li>
+          <li><strong>Cantonese (廣東話)</strong> — <code>languages: [zh_hk]</code></li>
+          <li><strong>English and Putonghua</strong> — <code>languages: [en, zh]</code></li>
+          <li><strong>All three languages</strong> — <code>languages: [en, zh, zh_hk]</code></li>
+        </ul>
+        <p>Existing lessons without a <code>languages</code> field keep the normal multilingual rules.</p>
+        <div class="callout">
+          <strong>The importer never invents or translates narration.</strong> It copies PowerPoint speaker notes or Beamer <code>\note{...}</code> text into the notes language only. Missing speech and the other requested languages stay empty for you to complete.
+        </div>
+      </section>
+
+      <section id="console">
+        <h2>Web console workflow</h2>
+        <p>Once the console is running, you can import a deck and edit the lesson entirely in your browser. No import commands are needed.</p>
+
+        <h3>1. Open the console</h3>
+        <p>If the console is not already running, start it from the repository root:</p>
+        <pre>python3 factory/app.py</pre>
+        <p>Open <a href="http://127.0.0.1:8765">http://127.0.0.1:8765</a>. In the left sidebar, below the catalog drop area, expand <strong>Import deck (Beamer / PowerPoint)</strong>.</p>
+
+        <h3>2. Choose your deck and any supporting files</h3>
+        <p>Under <strong>Deck file</strong>, choose a <code>.pptx</code>, <code>.pdf</code> or <code>.tex</code> file. The optional fields change according to the file type.</p>
+        <ul>
+          <li><strong><code>.pdf</code></strong>: <strong>Beamer notes <code>.tex</code> (optional, for a PDF deck)</strong> — Attach the matching source to extract speaker notes without compiling it.</li>
+          <li><strong><code>.pptx</code> or <code>.tex</code></strong>: <strong>Exported PDF (optional, if LaTeX or PowerPoint is unavailable)</strong> — Attach an existing PDF to use its pages while retaining notes from the source.</li>
+          <li><strong><code>.pptx</code> or <code>.tex</code></strong>: <strong>Or slide images (optional PNG/JPEG files, or one <code>.zip</code>)</strong> — Attach pre-exported slide pictures instead of a PDF.</li>
+        </ul>
+        <p>For a PowerPoint or Beamer source deck, attach either a PDF or slide images, not both. Leave both fields empty to use the installed conversion tools.</p>
+        <p class="note"><strong>Beamer companion files:</strong> The console upload contains only the files you attach. If your <code>.tex</code> file uses local graphics or other inputs, supply a compiled PDF or use the <a href="#cli">command-line importer</a>, which compiles in the source folder.</p>
+
+        <h3>3. Set the lesson options</h3>
+        <ol>
+          <li><strong>Lesson id (optional)</strong> — Enter a new identifier, or leave it blank to derive one from the file name.</li>
+          <li><strong>Languages</strong> — Select at least one of English, 普通话 and 廣東話. English is checked by default.</li>
+          <li><strong>Group overlays into staged slides</strong> — Check this if consecutive pages reveal parts of the same slide.</li>
+          <li><strong>Also export Excel workbook</strong> — Check this if you or your TA prefer to edit the script in a spreadsheet.</li>
+          <li>Click <strong>Import deck</strong>.</li>
+        </ol>
+        <p>The console always writes to <code>lessons/&lt;ID&gt;/</code> and assigns a planning length of 15 seconds per beat.</p>
+
+        <h3>4. Check the result and open the lesson</h3>
+        <p>A successful result shows <code>Imported &lt;ID&gt; · N beat(s)</code>, the output path, any warnings and validation notes. A message such as <code>Missing narration for beat(s): ...</code> tells you which parts of the script still need attention.</p>
+        <div class="callout">
+          <strong>Existing lessons are protected.</strong> If a lesson or folder with that ID already exists, the console refuses the import. The check is case-insensitive and includes modules and minicourses. The message reads: “Nothing was overwritten. Enter a different lesson id and import again.”
+        </div>
+        <p>Click <strong>Open in editor</strong> to load the lesson into the <strong>Author</strong> tab, or edit the exported workbook. The console never builds automatically. <a href="#narration">Complete the narration</a> before building from the console or command line.</p>
+      </section>
+
+      <section id="cli">
+        <h2>Command-line workflow</h2>
+        <h3><code>python factory/import_deck.py</code></h3>
+        <p>Import a Beamer source file, compiled PDF or PowerPoint presentation as an editable lesson. The required input is a <code>.tex</code>, <code>.pdf</code> or <code>.pptx</code> file. This command prepares the lesson; it does not generate narration or build the video.</p>
+        <pre>python factory/import_deck.py &lt;lecture.tex|lecture.pdf|lecture.pptx&gt;</pre>
+        <p><strong>Examples.</strong> Compile Beamer directly, reuse an existing PDF or slide pictures, read speaker notes, group overlays or export Excel:</p>
+        <pre>python factory/import_deck.py lecture.tex --group-overlays --xlsx
+python factory/import_deck.py lecture.tex --pdf lecture.pdf
+python factory/import_deck.py lecture.tex --slides-dir exported
+python factory/import_deck.py lecture.pdf --tex lecture.tex
+python factory/import_deck.py lecture.pdf --group-overlays --xlsx
+python factory/import_deck.py lecture.pptx --slides-dir exported
+python factory/import_deck.py lecture.pptx --pdf exported.pdf --languages en,zh</pre>
+
+        <h3>Lesson and output</h3>
+        <ul>
+          <li><strong><code>--out DIR</code></strong> — Output lesson directory. Default: <code>&lt;source folder&gt;/&lt;lesson id&gt;</code>.</li>
+          <li><strong><code>--id ID</code></strong> — Lesson identifier. By default the importer uppercases the filename stem, replaces runs of characters outside <code>A–Z</code>, <code>0–9</code>, <code>_</code> and <code>-</code> with a hyphen, and trims leading and trailing hyphens and underscores. An empty result becomes <code>DECK</code>. An explicit ID accepts ASCII letters, digits, underscores and hyphens.</li>
+          <li><strong><code>--title TEXT</code></strong> — Set the same initial title for every declared language. Default: the source PPTX or PDF metadata title, otherwise the filename stem with hyphens, underscores and whitespace turned into spaces.</li>
+          <li><strong><code>--seconds N</code></strong> — Positive integer planning length per beat (default <code>15</code>). The lesson’s <code>duration_target_s</code> is the sum of these beat lengths.</li>
+          <li><strong><code>--theme NAME</code></strong> — Set the optional lesson theme. Without this flag the importer omits <code>theme</code>.</li>
+          <li><strong><code>--xlsx</code></strong> — Also export <code>&lt;id&gt;.xlsx</code> for editing in Excel.</li>
+          <li><strong><code>--force</code></strong> — Overwrite existing output files. Without it, an existing destination file stops the import.</li>
+          <li><strong><code>--quiet</code></strong> — Suppress progress messages. Warnings still go to standard error.</li>
+        </ul>
+
+        <h3>Slide pictures and overlays</h3>
+        <ul>
+          <li><strong><code>--slides-dir DIR</code></strong> — Use pre-exported PNG or JPEG slides in natural filename order (<code>slide-2</code> before <code>slide-10</code>). This bypasses LaTeX compilation, PowerPoint conversion and PDF rendering while retaining source notes.</li>
+          <li><strong><code>--pdf FILE.pdf</code></strong> — Use an existing compiled or exported PDF with a <code>.tex</code> or <code>.pptx</code> input. This skips compilation or conversion and keeps the source notes. Not valid with a PDF input.</li>
+          <li><strong><code>--latex-engine {auto,latexmk,pdflatex,xelatex,lualatex}</code></strong> — Only for <code>.tex</code> input that needs compiling. Default <code>auto</code> selects the first available executable in the listed order. A compilation error stops the import and reports the diagnostic output.</li>
+          <li><strong><code>--dpi N</code></strong> — Positive integer DPI for PDF rendering. By default pages are scaled to 1080 pixels high.</li>
+          <li><strong><code>--group-overlays</code></strong> — Group consecutive reveals into stages. The importer first looks for consecutive identical PDF page labels. If those produce no groups, it compares consecutive images for added content under an almost unchanged header. If neither method finds groups, it keeps one page per beat. Groups longer than eight pages are split into consecutive beats of at most eight stages. Without this flag each page gets its own beat.</li>
+        </ul>
+
+        <h3>Languages and narration</h3>
+        <ul>
+          <li><strong><code>--tex FILE.tex</code></strong> — Read <code>\note{...}</code> text from a companion Beamer source without compiling it. These notes replace any PPTX notes. A direct <code>.tex</code> input already supplies its own notes, so <code>--tex</code> must refer to that same file if specified.</li>
+          <li><strong><code>--languages CODES</code></strong> — Comma-separated subset of <code>en,zh,zh_hk</code> (default <code>en</code>). The importer removes duplicates and stores the selected codes in that canonical order in the lesson’s <a href="schema.html#lesson-languages"><code>languages</code> field</a>.</li>
+          <li><strong><code>--notes-lang CODE</code></strong> — Language receiving extracted notes. Must be one of the selected languages. Default: the first declared language in the stored order.</li>
+        </ul>
+        <p>PPTX speaker notes or Beamer notes populate the notes language only. Other declared languages and missing speech stay empty. The importer neither writes nor translates narration. Check the note assignments, especially if the source frame count differs from the detected slide count.</p>
+        <p>For example, if you want English and Cantonese videos but your speaker notes are in Cantonese, specify the notes language explicitly:</p>
+        <pre>python factory/import_deck.py lecture.pptx --languages en,zh_hk --notes-lang zh_hk</pre>
+
+        <h3>From import to video</h3>
+        <p class="note"><strong>Keep the whole lesson folder inside the repository.</strong> Slide images must stay inside the repo. If the importer created an external output directory, move it under <code>lessons/</code> before running <code>validate.py</code> or <code>build.py</code>.</p>
+        <p>For example, create an English lesson and workbook inside the repository:</p>
+        <pre>python factory/import_deck.py lecture.pptx --out lessons/LECTURE --xlsx</pre>
+        <p>Complete the speech in <code>LECTURE.yaml</code> directly, or edit <code>LECTURE.xlsx</code> and run the following <a href="cli-ops.html#cli-xlsx">Excel import</a>. The workbook round trip preserves <code>languages</code>. Skip this command if you edited the YAML directly.</p>
+        <pre>python factory/xlsx_lesson.py import lessons/LECTURE/LECTURE.yaml lessons/LECTURE/LECTURE.xlsx</pre>
+        <p>Then <a href="cli-ops.html#cli-validate">validate the completed lesson</a> and <a href="cli-ops.html#cli-build">build the English video</a>:</p>
+        <pre>python factory/validate.py lessons/LECTURE/LECTURE.yaml
+python factory/build.py lessons/LECTURE/LECTURE.yaml --cells en</pre>
+      </section>
+
+      <section id="setup">
+        <h2>Dependencies &amp; setup</h2>
+        <p>From the repository root, install the standard Python requirements and run the environment check:</p>
+        <pre>python3 -m pip install -r requirements.txt
+python3 factory/diagnose.py</pre>
+        <p>The extra software you need depends on the files you supply. A compiled PDF avoids the need for LaTeX or PowerPoint conversion.</p>
+        <ul>
+          <li><strong>Render PDF pages</strong> — <code>pypdfium2</code> is included in <code>requirements.txt</code>. No Poppler installation is needed. If the Python renderer is unavailable, the importer tries PyMuPDF and then Poppler’s <code>pdftoppm</code> on <code>PATH</code>. Set <code>VF_PDFTOPPM</code> to a specific executable to use it first.</li>
+          <li><strong>Compile Beamer <code>.tex</code></strong> — Install TinyTeX, MiKTeX, TeX Live or MacTeX. Choose an engine with <code>--latex-engine auto|latexmk|pdflatex|xelatex|lualatex</code>, or set <code>VF_LATEX</code> to an executable path. LaTeX is needed only for direct compilation. Otherwise supply the compiled <code>.pdf</code> or exported pictures.</li>
+          <li><strong>Convert PowerPoint <code>.pptx</code></strong> — On Windows and macOS, the importer automatically tries installed Microsoft PowerPoint, then LibreOffice. LibreOffice is the default on Linux. Put <code>soffice</code> or <code>libreoffice</code> on <code>PATH</code>, or set <code>VF_SOFFICE</code> to a specific LibreOffice executable instead of the native app. Use <code>--pdf</code> or <code>--slides-dir</code> to bypass conversion.</li>
+          <li><strong>Use exported slide pictures</strong> — Supply PNG or JPEG files with <code>--slides-dir</code>. No LaTeX installation, presentation converter or PDF renderer is needed for this route.</li>
+        </ul>
+        <p class="note"><strong>Only compile trusted Beamer sources.</strong> The command-line importer runs LaTeX from the source directory so relative graphics and inputs work. It writes compilation files to a temporary directory.</p>
+      </section>
+
+      <section id="overlays">
+        <h2>Overlays and staged reveals</h2>
+        <p>A Beamer <code>\pause</code> or a PowerPoint click build can reveal an argument one line at a time. When those reveals are available as consecutive pages or pictures, you can keep them together in one beat.</p>
+        <p>Choose <strong>Group overlays into staged slides</strong> in the console, or add <code>--group-overlays</code> on the command line:</p>
+        <pre>python factory/import_deck.py lecture.pdf --group-overlays --xlsx</pre>
+        <ul>
+          <li>The importer first looks for consecutive identical PDF page labels.</li>
+          <li>If those produce no groups, it compares consecutive pictures for added content under an almost unchanged header.</li>
+          <li>If neither method finds groups, each page remains a separate beat.</li>
+          <li>Groups longer than eight pages are split across consecutive beats, with at most eight stages each.</li>
+        </ul>
+        <p>A single-page beat uses <code>image</code>. A grouped beat uses <code>s1_image</code> through <code>s8_image</code> for its stage pictures. The base still shows the last overlay, and a stage without its own picture falls back to <code>image</code>.</p>
+        <p class="note">Check the detected groups before recording or completing the script. Each explanation should accompany the reveal it describes. Without grouping, every page gets its own beat.</p>
+      </section>
+
+      <section id="narration">
+        <h2>After import: complete the narration</h2>
+        <div class="callout">
+          <strong>An import can succeed with an incomplete script.</strong> When speech is missing, the importer warns <code>Missing narration for beat(s): ...</code>, reports validation errors as warnings and exits with status <code>0</code>. A successful import does not mean the lesson is ready to build.
+        </div>
+
+        <h3>1. Edit the script</h3>
+        <p>Choose the editing method that suits you and your TA:</p>
+        <ul>
+          <li><strong>Author tab:</strong> Click <strong>Open in editor</strong> after importing in the console. Review each beat against its slide and fill in the spoken lines.</li>
+          <li><strong>YAML:</strong> Edit the narration directly in <code>&lt;ID&gt;.yaml</code>.</li>
+          <li><strong>Excel:</strong> Check the title on the <code>Lesson</code> sheet and edit the speech on <code>Beats</code>. Save the workbook and <a href="cli-ops.html#cli-xlsx">import it back into the lesson</a>.</li>
+        </ul>
+        <p>Turn shorthand speaker notes into sentences you would say in class. Check that each note belongs to the right slide, especially when the number of source frames differs from the number of imported beats.</p>
+        <p>Supply the required titles and spoken lines for every selected language. Translating the narration does not change the text in the slide pictures.</p>
+
+        <h3>2. Validate, build and review</h3>
+        <ol>
+          <li><a href="cli-ops.html#cli-validate">Validate the completed lesson</a> and correct any remaining errors.</li>
+          <li>Build from the console or use <a href="cli-ops.html#cli-build"><code>factory/build.py</code></a> for the requested languages.</li>
+          <li>Watch a preview in each language. Check that the explanation matches the slide, reveals happen at the right moment, and equations and figures are readable.</li>
+          <li>Review the captions and listen for pronunciation issues before sharing the video with students.</li>
+        </ol>
+      </section>
+
+      <section id="troubleshooting">
+        <h2>Troubleshooting</h2>
+        <ul>
+          <li><strong>LaTeX not found</strong> — Install a <a href="#setup">LaTeX distribution</a>, set <code>VF_LATEX</code> or supply a compiled PDF. With the source as input, use <code>--pdf lecture.pdf</code> to retain notes without compiling.</li>
+          <li><strong>PowerPoint or LibreOffice not found</strong> — Install LibreOffice and make <code>soffice</code> or <code>libreoffice</code> available on <code>PATH</code>, set <code>VF_SOFFICE</code>, or supply an exported PDF or slide pictures.</li>
+          <li><strong>Lesson ID already exists</strong> — Choose a different ID in the console. Changing letter case alone will not work. On the command line, choose a new output directory or use <code>--force</code> only if you intend to overwrite existing output files.</li>
+          <li><strong>Missing narration</strong> — Open the listed beats in the Author tab, YAML or Excel. Complete the missing speech for each requested language and validate again.</li>
+          <li><strong>Notes assigned to the wrong language</strong> — Move the text to the correct language in the editor, or re-import with <code>--notes-lang</code> set to the notes language. Include that language in <code>--languages</code>.</li>
+          <li><strong>Beamer companion files missing in the console</strong> — Import the compiled PDF with its matching <code>.tex</code> notes source, or run the command-line importer on the original source with its graphics and inputs in place.</li>
+        </ul>
+      </section>
+
+      <section id="related">
+        <h2>Related documentation</h2>
+        <ul>
+          <li><a href="guide.html">Author's Guide</a> — Prepare your slides, speaker notes and translations for your TA.</li>
+          <li><a href="cli-ops.html#cli-import-deck">Deck import CLI reference</a> — Look up importer flags, defaults and conversion options.</li>
+          <li><a href="visuals.html#visual-deck_slide">The <code>deck_slide</code> visual</a> — See how slide pictures fit above captions and how stages are rendered.</li>
+          <li><a href="schema.html#lesson-languages">Lesson languages</a> — Check the title and speech requirements for selected languages.</li>
+          <li><a href="cli-ops.html#cli-xlsx">Excel workbook commands</a> — Bring edited narration back into the lesson.</li>
+          <li><a href="cli-ops.html#cli-validate">Validate a lesson</a> — Check the completed script and lesson structure.</li>
+          <li><a href="cli-ops.html#cli-build">Build the video</a> — Generate the requested language versions.</li>
+        </ul>
+      </section>
+
+      <nav class="chapter-pager" aria-label="Chapter navigation">
+        <a class="chapter-pager-link chapter-pager-prev" href="qa-ci.html">
+          <span class="chapter-pager-dir">← Previous</span>
+          <span class="chapter-pager-title">7. QA &amp; CI</span>
+        </a>
+        <span class="chapter-pager-spacer" aria-hidden="true"></span>
+      </nav>
+      <footer class="page">
+        Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. Static HTML, CSS, and JS. Open <code>docs/deck-import.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code> at <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>.
+      </footer>
+    </main>
+  </div>
+  <script src="manual.js"></script>
+</body>
+</html>

@@ -34,6 +34,7 @@
       <a href="manim.html">5. Manim</a>
       <a href="cli-ops.html">6. CLI & ops</a>
       <a href="qa-ci.html">7. QA & CI</a>
+      <a href="deck-import.html">Deck import</a>
   </nav>
 
   <div class="shell">
@@ -196,6 +197,7 @@ python factory/build.py --all --slides-only --theme cuhk-navy</pre>
 
           <article class="card" data-cat="ops" id="cli-import-deck">
             <h3><code>python factory/import_deck.py</code></h3>
+            <p>For a step-by-step walkthrough, including the web console <strong>Import deck</strong> panel, see the <a href="deck-import.html">deck import guide</a>.</p>
             <p>Import a Beamer source file, compiled PDF or PowerPoint presentation as an editable lesson. The required input is a <code>.tex</code>, <code>.pdf</code> or <code>.pptx</code> file. This command prepares the lesson; it does not generate narration or build the video.</p>
             <pre>python factory/import_deck.py &lt;lecture.tex|lecture.pdf|lecture.pptx&gt;</pre>
             <p><strong>Examples.</strong> Compile Beamer directly, reuse an existing PDF or slide pictures, read speaker notes, group overlays or export Excel:</p>

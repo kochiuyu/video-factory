@@ -111,6 +111,17 @@
           </article>
         </div>
         <p class="note">You do not need to run the factory yourself. Ask the operator for the Excel workbook, the preview video, the subtitle file, the cover, and the contact sheet. If you later need the technical names, they live in the numbered chapters.</p>
+        <details class="guide-drawer guide-deeper">
+          <summary>Go deeper in the Technical Manual</summary>
+          <div class="drawer-body">
+            <ul class="deeper-links">
+              <li><a href="index.html#mental-model">How a lesson fits together</a> — See how the script, pictures and languages belong to one lesson.</li>
+              <li><a href="index.html#walkthrough">Follow a real lesson</a> — Watch the coffee-shop example go from a written script to a finished video.</li>
+              <li><a href="schema.html#lesson-fields">What goes into a lesson</a> — Find the names for the title, course, audience and other lesson details.</li>
+              <li><a href="cli-ops.html#exports">What you receive</a> — Find out which finished files to ask your colleague for.</li>
+            </ul>
+          </div>
+        </details>
       </section>
 
       <section id="excel">
@@ -180,6 +191,117 @@
         </ol>
         <div class="note">
           <p>A blank cell clears that field. A cell that contains only spaces is kept as spaces. Beats that you delete from the sheet are still kept in the lesson. A new <code>beat_id</code> is added at the end. If you need to remove a moment, tell the operator rather than deleting the row and hoping it disappears.</p>
+        </div>
+        <div class="guide-extras">
+          <details class="guide-drawer" id="excel-worked-example">
+            <summary>Worked example: a 3-beat mini-lesson in the Excel workbook</summary>
+            <div class="drawer-body">
+              <p>Imagine you manage four coffee shops. Head office wants one number for Monday’s sales. Which number would you send?</p>
+              <p>Here are three moments from <strong>What is the mean?</strong> (<code>STAT-M01-T02-MEAN</code>), shortened for this example. The full lesson has more beats and a target of 410 seconds. Here we have given the shorter script its own 45-second plan. The beat names, picture types and sales figures come from the original lesson.</p>
+              <h3>1. Fill in the Lesson sheet</h3>
+              <p>Start with what you want students to understand. The objective and audience below are examples for this shorter version. Put the target length in the English column only.</p>
+              <div class="table-wrap" role="region" aria-label="Worked example: Lesson sheet" tabindex="0">
+                <table class="worked-table lesson-example">
+                  <caption>Lesson sheet · What is the mean?</caption>
+                  <thead><tr><th scope="col">field</th><th scope="col">en</th><th scope="col">zh</th><th scope="col">zh_hk</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>title</code></th><td>What is the mean?</td><td lang="zh-Hans">什么是平均数？</td><td lang="yue-Hant">咩係平均數？</td></tr>
+                    <tr><th scope="row"><code>objective</code></th><td>Explain why 350 cups is the balance point for four shops.</td><td lang="zh-Hans">说说为什么350杯是这四家店的平衡点。</td><td lang="yue-Hant">講吓點解350杯係呢四間店嘅平衡點。</td></tr>
+                    <tr><th scope="row"><code>course</code></th><td>Business Statistics</td><td lang="zh-Hans">商务统计</td><td lang="yue-Hant">商務統計</td></tr>
+                    <tr><th scope="row"><code>audience</code></th><td>Students new to statistics</td><td lang="zh-Hans">刚开始学统计的同学</td><td lang="yue-Hant">啱啱開始學統計嘅同學</td></tr>
+                    <tr><th scope="row"><code>duration_target_s</code></th><td>45</td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <h3>2. Read across the Beats sheet</h3>
+              <p>Each row is one beat. The first card asks the question. The second shows why the numbers balance. The last gives the answer. Scroll sideways to see the other languages and the labels that students will read.</p>
+              <div class="table-wrap" role="region" aria-label="Worked example: Beats sheet with speech and on-screen labels" tabindex="0">
+                <table class="worked-table beats-example">
+                  <caption>Beats sheet · selected columns from the three rows</caption>
+                  <thead><tr><th scope="col">beat_id</th><th scope="col">visual</th><th scope="col">seconds</th><th scope="col">title_en</th><th scope="col">title_zh</th><th scope="col">title_zh_hk</th><th scope="col">en</th><th scope="col">zh</th><th scope="col">zh_hk</th><th scope="col">left_en</th><th scope="col">right_en</th><th scope="col">footer_en</th><th scope="col">q1_en</th><th scope="col">q2_en</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>hook</code></th><td><code>title_card</code></td><td>10</td><td>What is the mean?</td><td lang="zh-Hans">什么是平均数？</td><td lang="yue-Hant">咩係平均數？</td><td>You manage four coffee shops. Head office wants one number for Monday’s sales. Which number would you send?</td><td lang="zh-Hans">你管着四家咖啡店。总部想知道星期一卖得怎么样，只要一个数。你报哪个数？</td><td lang="yue-Hant">你管緊四間咖啡店。總部想知星期一賣成點，淨係要一個數。你報邊個數？</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><th scope="row"><code>balance</code></th><td><code>balance_line</code></td><td>22</td><td>The signed distances add to zero</td><td lang="zh-Hans">带符号的距离加起来等于零</td><td lang="yue-Hant">帶符號嘅距離加埋等於零</td><td></td><td></td><td></td><td>150 cups below</td><td>150 cups above</td><td>−100 − 50 + 0 + 150 = 0</td><td></td><td></td></tr>
+                    <tr><th scope="row"><code>answer</code></th><td><code>takeaway</code></td><td>13</td><td>The mean is 350 cups</td><td lang="zh-Hans">平均数是350杯</td><td lang="yue-Hant">平均數係350杯</td><td></td><td></td><td></td><td></td><td></td><td></td><td>Four shops → 350 cups</td><td>Midpoint of 250 and 500 → 375</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p><strong>Why are some speech cells empty?</strong> The opening is one still picture, so its speech goes in <code>en</code>, <code>zh</code> and <code>zh_hk</code>. The other two cards reveal their ideas in steps. Their speech goes in the stage columns on those same rows, shown separately below to make them easier to read.</p>
+              <div class="table-wrap" role="region" aria-label="Worked example: staged speech columns on the Beats sheet" tabindex="0">
+                <table class="worked-table stages-example">
+                  <caption>Beats sheet continued · one spoken line per reveal</caption>
+                  <thead><tr><th scope="col">beat_id</th><th scope="col">s1_en</th><th scope="col">s1_zh</th><th scope="col">s1_zh_hk</th><th scope="col">s2_en</th><th scope="col">s2_zh</th><th scope="col">s2_zh_hk</th><th scope="col">s3_en</th><th scope="col">s3_zh</th><th scope="col">s3_zh_hk</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>balance</code></th><td>The four shops sold 250, 300, 350 and 500 cups. Let’s put them on a line.</td><td lang="zh-Hans">四家店分别卖了250、300、350和500杯。咱们把这四个数标在一条线上。</td><td lang="yue-Hant">四間店分別賣咗250、300、350同500杯。我哋將呢四個數標喺同一條線上。</td><td>Divide the total by four. The mean is 350. Think of it as the pivot of a seesaw.</td><td lang="zh-Hans">加起来再除以四，平均数是350。把350想成跷跷板的支点。</td><td lang="yue-Hant">加埋再除以四，平均數係350。當350係蹺蹺板嘅支點。</td><td>Two shops fall short by 100 and 50 cups. One is right at 350. The last is 150 above. The gaps cancel out.</td><td lang="zh-Hans">两家分别少了100杯和50杯，一家正好是350杯，另一家多了150杯。两边正好抵消了。</td><td lang="yue-Hant">兩間分別少咗100杯同50杯，一間啱啱係350杯，另一間多咗150杯。兩邊啱啱抵消晒。</td></tr>
+                    <tr><th scope="row"><code>answer</code></th><td>So what do we tell head office? The mean is 350 cups.</td><td lang="zh-Hans">那给总部报多少呢？平均数是350杯。</td><td lang="yue-Hant">咁同總部報幾多呢？平均數係350杯。</td><td>Is that halfway between 250 and 500? No, that’s 375.</td><td lang="zh-Hans">是250和500的正中间吗？不是，中点是375。</td><td lang="yue-Hant">係咪250同500嘅正中間呢？唔係，個中點係375。</td><td>Report 350 cups for the group.</td><td lang="zh-Hans">所以，四家店整体就报350杯。</td><td lang="yue-Hant">所以，講四間店嘅整體表現，就報350杯。</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>Keep the figures on the picture in step with the speech. For the balance card, the four values are <strong>250, 300, 350 and 500</strong>, and the mean is <strong>350</strong>. The two smaller gaps together make 150 cups, just enough to balance the larger gap.</p>
+              <div class="table-wrap" role="region" aria-label="Worked example: translated on-screen labels" tabindex="0">
+                <table class="worked-table label-example">
+                  <caption>Beats sheet continued · matching labels in all three languages</caption>
+                  <thead><tr><th scope="col">beat_id</th><th scope="col">Label</th><th scope="col">English</th><th scope="col">Putonghua</th><th scope="col">Cantonese</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>balance</code></th><td><code>labels_*</code></td><td>Shop A;Shop B;Shop C;Shop D</td><td lang="zh-Hans">A店;B店;C店;D店</td><td lang="yue-Hant">A店;B店;C店;D店</td></tr>
+                    <tr><th scope="row"><code>balance</code></th><td><code>left_*</code></td><td>150 cups below</td><td lang="zh-Hans">偏低150杯</td><td lang="yue-Hant">少咗150杯</td></tr>
+                    <tr><th scope="row"><code>balance</code></th><td><code>right_*</code></td><td>150 cups above</td><td lang="zh-Hans">偏高150杯</td><td lang="yue-Hant">多咗150杯</td></tr>
+                    <tr><th scope="row"><code>balance</code></th><td><code>footer_*</code></td><td>−100 − 50 + 0 + 150 = 0</td><td lang="zh-Hans">−100 − 50 + 0 + 150 = 0</td><td lang="yue-Hant">−100 − 50 + 0 + 150 = 0</td></tr>
+                    <tr><th scope="row"><code>answer</code></th><td><code>q1_*</code></td><td>Four shops → 350 cups</td><td lang="zh-Hans">四家店的平均数 → 350杯</td><td lang="yue-Hant">四間店嘅平均數 → 350杯</td></tr>
+                    <tr><th scope="row"><code>answer</code></th><td><code>q2_*</code></td><td>Midpoint of 250 and 500 → 375</td><td lang="zh-Hans">250和500的中点 → 375</td><td lang="yue-Hant">250同500嘅中點 → 375</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>Here, <code>*</code> stands for the language ending. For example, <code>left_*</code> means the three existing columns <code>left_en</code>, <code>left_zh</code> and <code>left_zh_hk</code>. These tables are different views of the same sheet. Do not create extra sheets or rename the columns.</p>
+              <h3>3. See the three picture types</h3>
+              <p>The middle picture is from the mean lesson itself. The first and last pictures come from other lessons and show the layouts you would use. Select a picture to see it full size.</p>
+              <div class="strip">
+                <figure><button type="button" class="zoom" data-full="assets/visual-title_card.webp" data-caption="Example title card (beat 1 picture type)"><img src="assets/visual-title_card.webp" alt="Example title card from another lesson asking Would you sell all twelve?" width="760" height="428" loading="lazy"></button><figcaption>Example title card (beat 1 picture type)</figcaption></figure>
+                <figure><button type="button" class="zoom" data-full="assets/visual-balance_line.webp" data-caption="The mean lesson’s balance card: The signed distances add to zero"><img src="assets/visual-balance_line.webp" alt="Four coffee shops on a number line balancing at a mean of 350 cups" width="760" height="428" loading="lazy"></button><figcaption>Beat 2 · The mean lesson’s balance card: The signed distances add to zero</figcaption></figure>
+                <figure><button type="button" class="zoom" data-full="assets/visual-takeaway.webp" data-caption="Example takeaway card (beat 3 picture type)"><img src="assets/visual-takeaway.webp" alt="Example takeaway card from another lesson titled Tonight’s choice" width="760" height="428" loading="lazy"></button><figcaption>Example takeaway card (beat 3 picture type)</figcaption></figure>
+              </div>
+              <p>For the full story, follow <a href="index.html#walkthrough">the original mean lesson from script to video</a>. Your TA can also check <a href="schema.html#beat-fields">the fields for each picture</a> and <a href="schema.html#speech">which speech columns to use</a>.</p>
+            </div>
+          </details>
+          <details class="guide-drawer" id="craft-tips">
+            <summary>Narration, pacing &amp; translation: tips for a lesson that sounds natural</summary>
+            <div class="drawer-body">
+              <h3>Give each idea time to land</h3>
+              <p>For a 20-second card, start with around <strong>70 English words or 140 Chinese characters</strong>. This is a guide, not a pass or fail mark. Watch <code>words_en</code> and <code>chars_zh</code> as you type. For Cantonese, read the line aloud and time it too.</p>
+              <p>Try saying the explanation at the pace you would use with a new student. If you need to rush through a calculation, shorten the sentence or give the explanation more time. The <code>seconds</code> column helps you plan. By default, the finished beat follows the actual speech in each language, with a short breath at the end.</p>
+              <h3>Match each spoken line to a reveal</h3>
+              <p>When a picture appears in stages, write one spoken line for each new thing students see. For the coffee-shop chart, that might sound like this:</p>
+              <ol>
+                <li><code>s1_en</code> — “Here are the four shops on one line.”</li>
+                <li><code>s2_en</code> — “Let’s mark 350, the mean.”</li>
+                <li><code>s3_en</code> — “The gaps on the two sides cancel out.”</li>
+              </ol>
+              <p>Put the matching Putonghua and Cantonese lines in the same numbered columns, such as <code>s2_zh</code> and <code>s2_zh_hk</code>. On a staged row, leave the single <code>en</code>, <code>zh</code> and <code>zh_hk</code> cells empty. On a still title card, do the reverse.</p>
+              <h3>Translate the teaching, not the word order</h3>
+              <p>Imagine a student has just asked you a question. Say your answer aloud before you type it. Putonghua and Cantonese can take different routes to the same idea.</p>
+              <ul>
+                <li><strong>English:</strong> Does that mean every shop sold 350 cups?</li>
+                <li><strong>Putonghua:</strong> <span lang="zh-Hans">那是不是每家店都卖了350杯呢？</span></li>
+                <li><strong>Cantonese:</strong> <span lang="yue-Hant">咁係咪間間店都賣咗350杯呢？</span></li>
+              </ul>
+              <p>For Cantonese, use the words you would actually say, such as <span lang="yue-Hant">嘅、唔、係、喺</span>. A natural answer here is <span lang="yue-Hant">「唔係呀，得C店啱啱賣咗350杯。」</span> Keep numbers and formulas identical across languages, and keep each locked glossary term exactly as written for that language.</p>
+              <h3>Let the picture do some of the teaching</h3>
+              <p>If the narrator says “The shops below the mean sold 150 fewer cups in total”, the slide may need only <strong>150 cups below</strong>. Shorten the label rather than asking for smaller type. Scan the contact sheet for cramped lines, then open the busiest slide on a phone. Can you read it without zooming in?</p>
+              <p>For more detail, see <a href="schema.html#speech">speech and stages</a>, <a href="schema.html#timing">how long a beat lasts</a>, <a href="audio-captions.html#tts">the available voices</a> and <a href="audio-captions.html#captions">how captions break into lines</a>. The visuals chapter explains <a href="visuals.html#type">how titles and body text differ</a> and <a href="visuals.html#floors">the smallest readable type sizes</a>.</p>
+            </div>
+          </details>
+          <details class="guide-drawer guide-deeper">
+            <summary>Go deeper in the Technical Manual</summary>
+            <div class="drawer-body">
+              <ul class="deeper-links">
+                <li><a href="cli-ops.html#cli-xlsx">Export and import Excel</a> — See how your colleague makes the workbook and brings your edits back.</li>
+                <li><a href="schema.html#beat-fields">Fields for each beat</a> — Check which titles and labels a particular picture needs.</li>
+                <li><a href="schema.html#speech">Speech columns</a> — Find out when to use a single line and when to write separate stages.</li>
+                <li><a href="schema.html#glossary-quiz">Glossary and quiz</a> — Look up how key terms, questions and answers are recorded.</li>
+                <li><a href="schema.html#timing">Planning the length</a> — See how the planned seconds relate to the spoken recording.</li>
+              </ul>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -330,6 +452,18 @@
           </figure>
         </div>
         <p>Side-by-side comparisons of cards and charts are in <a href="visuals.html#aspect">the visuals chapter</a>.</p>
+        <details class="guide-drawer guide-deeper">
+          <summary>Go deeper in the Technical Manual</summary>
+          <div class="drawer-body">
+            <ul class="deeper-links">
+              <li><a href="visuals.html#catalog">Browse the picture gallery</a> — Compare the available cards and charts before choosing one.</li>
+              <li><a href="manim.html#catalog">Browse the animation gallery</a> — Find moving examples for counting, shapes, fractions and more.</li>
+              <li><a href="schema.html#animated-beats">Plan an animated beat</a> — See how spoken lines go with the movements students watch.</li>
+              <li><a href="visuals.html#themes">Compare colour themes</a> — Choose a look that suits your class and its viewing conditions.</li>
+              <li><a href="visuals.html#aspect">Compare wide and portrait layouts</a> — See how the same idea moves around on a phone screen.</li>
+            </ul>
+          </div>
+        </details>
       </section>
 
       <section id="review">
@@ -377,6 +511,75 @@
           <li>Separate teaching notes from picture notes. “The second step is missing the units” is a wording fix. “The bars are hard to tell apart” is a picture fix.</li>
           <li>If a glossary term is locked, say so, so a later edit does not paraphrase it.</li>
         </ul>
+          <details class="guide-drawer" id="review-auto-vs-human">
+            <summary>What the factory checks automatically — and what needs your eye and ear</summary>
+            <div class="drawer-body">
+              <p>A draft can pass every technical check and still teach the wrong idea. Your most useful review is the one only someone who knows the subject and the students can give.</p>
+              <div class="table-wrap" role="region" aria-label="Automatic checks compared with human review" tabindex="0">
+                <table class="review-comparison">
+                  <caption>Two parts of a good review</caption>
+                  <thead><tr><th scope="col">What the factory can check</th><th scope="col">What you need to judge</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>Lesson file.</strong> It checks that the YAML can be read, the lesson name matches the file, and the picture types and required fields are valid.</td><td><strong>Teaching accuracy.</strong> Is the explanation true and complete? Check the figures, units, formulas and conclusions against your source.</td></tr>
+                    <tr><td><strong>Contact sheet.</strong> It can put the slides in order on one sheet and mark tiles that have fit warnings.</td><td><strong>The story.</strong> Can a beginner follow the question, the working and the answer? Does each picture actually teach the intended idea?</td></tr>
+                    <tr><td><strong>Text fit.</strong> The fit check draws the slides, tries smaller type where needed and warns about text below the readable minimum, overflow or overlap.</td><td><strong>Reading comfort.</strong> Can students read the important words at a glance? Check the busiest card on a phone and a projector.</td></tr>
+                    <tr><td><strong>Captions.</strong> It uses speech timing to place captions, checks for timing problems and checks that the video and subtitle file use matching line breaks.</td><td><strong>Meaning and phrasing.</strong> Do the captions appear when you expect them? Do the words sound natural in each language? Does a line break split an important phrase?</td></tr>
+                    <tr><td><strong>Audio and pacing.</strong> It measures the recording, times the pictures to the speech and warns when a still stays on screen too long.</td><td><strong>Listening comfort.</strong> Are names, numbers and subject terms pronounced correctly? Is there enough time to think before the answer appears?</td></tr>
+                    <tr><td><strong>Cover.</strong> The cover tests check that the title fits the available space in wide and portrait layouts.</td><td><strong>First impression.</strong> Does the cover tell students what they will learn? Is the title clear even as a small thumbnail?</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>For example, <strong>375</strong> may fit perfectly on the card and sound perfectly clear. It is still the wrong answer to “What is the mean?” in our coffee-shop lesson. It is the midpoint of the smallest and largest sales figures, not the mean of all four.</p>
+              <h3>Copy this note for each beat that needs a change</h3>
+              <p>Fill in the parts that matter. A precise replacement sentence is especially helpful to a translator.</p>
+              <pre><code>Lesson and draft version:
+Beat ID or contact-sheet tile:
+Language: English / Putonghua / Cantonese
+Time in the video (if helpful):
+Where: speech / caption / slide / picture / cover
+Current wording or what I see:
+Please change it to:
+Teaching reason:
+Numbers, formulas or locked terms to keep:
+Please check again in the next preview:</code></pre>
+              <p>Read the manual’s <a href="qa-ci.html#limits">honest limits of automatic checks</a>, see <a href="qa-ci.html#fit">how text fit is measured</a>, or look up <a href="qa-ci.html#gates">the checks the team runs</a>.</p>
+            </div>
+          </details>
+          <details class="guide-drawer" id="handoff">
+            <summary>What to ask your TA or developer</summary>
+            <div class="drawer-body">
+              <p>You can send just the sentence in the first column, together with your lesson name. The second column is for the colleague running the factory. They replace <code>LESSON.yaml</code> and <code>sheet.xlsx</code> with your actual file names.</p>
+              <div class="table-wrap" role="region" aria-label="Author requests and matching instructions for a TA or developer" tabindex="0">
+                <table class="handoff-table">
+                  <caption>From your request to your colleague’s next step</caption>
+                  <thead><tr><th scope="col">What to ask for</th><th scope="col">What your TA or developer runs</th><th scope="col">Manual reference</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Export my lesson to Excel.</th><td><code>python3 factory/xlsx_lesson.py export LESSON.yaml</code></td><td><a href="cli-ops.html#cli-xlsx">Excel export</a></td></tr>
+                    <tr><th scope="row">Import my edited Excel back into the lesson.</th><td><code>python3 factory/xlsx_lesson.py import LESSON.yaml sheet.xlsx</code></td><td><a href="cli-ops.html#cli-xlsx">Excel import</a></td></tr>
+                    <tr><th scope="row">Build an English-only preview first.</th><td><code>python3 factory/build.py LESSON.yaml --cells en</code></td><td><a href="cli-ops.html#cli-build">Language choices</a></td></tr>
+                    <tr><th scope="row">Show me just the slides, no narration yet.</th><td><code>python3 factory/build.py LESSON.yaml --slides-only</code><p>This also makes a slides preview PDF.</p></td><td><a href="cli-ops.html#cli-build">Slides only</a></td></tr>
+                    <tr><th scope="row">Render a 9:16 portrait Short for phones.</th><td><p>Set <code>format: 9:16</code> in the lesson file, then run:</p><code>python3 factory/build.py LESSON.yaml</code><p>Portrait is a lesson setting, not a build flag. For a portrait contact sheet, use:</p><code>python3 factory/contact_sheet.py LESSON.yaml --render --format 9:16</code></td><td><a href="cli-ops.html#cli-build">Build the video</a><br><a href="cli-ops.html#cli-contact">Portrait contact sheet</a></td></tr>
+                    <tr><th scope="row">Switch the theme to slate-minimal or high-contrast.</th><td><code>python3 factory/build.py LESSON.yaml --slides-only --theme slate-minimal</code><p>For the other look, replace <code>slate-minimal</code> with <code>high-contrast</code>.</p></td><td><a href="cli-ops.html#recipes">Theme previews</a></td></tr>
+                    <tr><th scope="row">Generate a contact sheet for quick slide review.</th><td><code>python3 factory/contact_sheet.py LESSON.yaml --render</code></td><td><a href="cli-ops.html#cli-contact">Contact sheets</a></td></tr>
+                    <tr><th scope="row">Check the lesson file is valid.</th><td><code>python3 factory/validate.py LESSON.yaml</code></td><td><a href="cli-ops.html#cli-validate">Lesson checks</a></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p><strong>A good first request:</strong> “Please send me the English slides and a contact sheet first. I’ll check the figures and the teaching order before we record the other languages.”</p>
+            </div>
+          </details>
+          <details class="guide-drawer guide-deeper">
+            <summary>Go deeper in the Technical Manual</summary>
+            <div class="drawer-body">
+              <ul class="deeper-links">
+                <li><a href="qa-ci.html#limits">What still needs a human review</a> — See which decisions always belong to the teaching team.</li>
+                <li><a href="qa-ci.html#fit">Text fit and warnings</a> — Find out why a crowded label may need a rewrite.</li>
+                <li><a href="audio-captions.html#captions">Captions and subtitles</a> — See how spoken sentences become short pieces of text on screen.</li>
+                <li><a href="audio-captions.html#troubleshoot">Audio and caption problems</a> — Help your colleague investigate missing speech or a timing warning.</li>
+                <li><a href="cli-ops.html#cli-contact">Contact sheet options</a> — Ask for a review sheet with captions, fit warnings or a different screen shape.</li>
+              </ul>
+            </div>
+          </details>
       </section>
 
       <section id="glossary">

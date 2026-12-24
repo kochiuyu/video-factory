@@ -1,0 +1,33 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:02.985
+This is the local Video Factory web console.
+
+2
+00:00:03.950 --> 00:00:08.627
+Expand Import deck, choose your Beamer file, group the overlays, and click Import deck.
+
+3
+00:00:10.050 --> 00:00:14.076
+The console compiles the Beamer source and imports three beats, ready to preview.
+
+4
+00:00:16.900 --> 00:00:20.738
+Preview slides shows the rendered title slide and the staged overlay slides.
+
+5
+00:00:24.000 --> 00:00:27.752
+In the Author tab, review each beat and edit its narration in the table.
+
+6
+00:00:30.700 --> 00:00:34.821
+The Build tab shows this is an English-only lesson, so the other languages stay off.
+
+7
+00:00:37.450 --> 00:00:40.362
+Preview captions shows the English caption below the slide.
+
+8
+00:00:42.300 --> 00:00:44.201
+Check shows no failures or warnings.

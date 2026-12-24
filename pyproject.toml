@@ -95,6 +95,7 @@ files = [
     "factory/focus_preview.py",
     "factory/pdfexport.py",
     "factory/xlsx_lesson.py",
+    "factory/import_deck.py",
     "factory/anim/fonts.py",
     "factory/anim/primitives.py",
     "factory/anim/manim_bind.py",

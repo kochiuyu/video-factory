@@ -5095,6 +5095,83 @@ class ParallelQuadLessonTest(unittest.TestCase):
         self.assertEqual(quads[3].get("parallel"), "both")
         self.assertTrue(quads[3].get("right_angles"))
 
+    def test_p3_shp_04_to_06_follow_the_official_batch(self):
+        titles = {
+            "P3-SHP-04": (
+                "Squares and rectangles are parallelograms",
+                "正方形和长方形都是平行四边形",
+                "正方形和長方形都是平行四邊形",
+            ),
+            "P3-SHP-05": (
+                "Exactly one parallel pair: trapeziums",
+                "只有一组对边平行：梯形",
+                "只有一組對邊平行：梯形",
+            ),
+            "P3-SHP-06": (
+                "Draw, make and check quadrilaterals",
+                "绘画、制作及检查四边形",
+                "繪畫、製作及檢查四邊形",
+            ),
+        }
+        scenes = [
+            "lesson_hook", "parallel_quad", "parallel_quad", "parallel_quad",
+            "parallel_quad", "steps", "lesson_takeaway",
+        ]
+        sloping = [[0, 0], [5, 0], [7, 3], [2, 3]]
+        rectangle = [[0, 6], [-4, 6], [-4, 0], [0, 0]]
+        turned = [[0, 5], [-4, 7], [-4, 0], [0, 1]]
+        for name, title in titles.items():
+            path = P3 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertNotIn("format", lesson, name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            kinds = [
+                item["scene"] if item.get("visual") == "animated" else item.get("visual")
+                for item in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes, name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        fourth = load_lesson(P3 / "P3-SHP-04.yaml")
+        quads = [item for item in fourth["beats"] if item.get("scene") == "parallel_quad"]
+        self.assertEqual(quads[2]["points"], sloping)
+        self.assertEqual(quads[2].get("parallel"), "both")
+        self.assertEqual(quads[3]["points"], rectangle)
+        self.assertEqual(quads[3].get("parallel"), "both")
+        self.assertTrue(quads[3].get("right_angles"))
+        fifth = load_lesson(P3 / "P3-SHP-05.yaml")
+        quads = [item for item in fifth["beats"] if item.get("scene") == "parallel_quad"]
+        self.assertEqual(quads[2]["points"], sloping)
+        self.assertEqual(quads[2].get("parallel"), "both")
+        self.assertEqual(quads[3]["points"], turned)
+        self.assertEqual(quads[3].get("parallel"), "BC-DA")
+        sixth = load_lesson(P3 / "P3-SHP-06.yaml")
+        quads = [item for item in sixth["beats"] if item.get("scene") == "parallel_quad"]
+        self.assertEqual(quads[2]["points"], sloping)
+        self.assertEqual(quads[2].get("parallel"), "both")
+        self.assertEqual(quads[3]["points"], rectangle)
+        self.assertEqual(quads[3].get("parallel"), "both")
+        self.assertTrue(quads[3].get("right_angles"))
+
 
 class ShapeQuadTest(unittest.TestCase):
     """Line segments, adjacent and opposite sides, squares, and rectangles.

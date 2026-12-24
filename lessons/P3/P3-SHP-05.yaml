@@ -1,0 +1,194 @@
+# P3-SHP-05. Mirrors MathQuiz path quads / lesson p3-trapeziumbases.
+# Official titles: "Exactly one parallel pair: trapeziums" / "只有一组对边平行：梯形" / "只有一組對邊平行：梯形".
+# A trapezium has exactly one pair of parallel opposite sides. The other pair must not be parallel.
+# A parallelogram has two pairs, so under this definition it is not a trapezium.
+# The parallel sides of a trapezium are its bases.
+# Together: parallelogram [[0,0],[5,0],[7,3],[2,3]] → not a trapezium;
+# turned trapezium [[0,5],[-4,7],[-4,0],[0,1]] → BC and DA.
+# https://github.com/kochiuyu/mathquiz p3-quads-data.js (id p3-trapeziumbases, commit 22d5519e601044b6c0351cf7e3d57e839efe6a26).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-05
+title_en: "Exactly one parallel pair: trapeziums"
+title_zh: 只有一组对边平行：梯形
+title_zh_hk: 只有一組對邊平行：梯形
+duration_target_s: 92
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: quad
+  grade: P3
+  seconds: 8
+  title_en: "Exactly one parallel pair: trapeziums"
+  title_zh: 只有一组对边平行：梯形
+  title_zh_hk: 只有一組對邊平行：梯形
+  s1_en: This four-sided shape has one pair of level sides. Is that enough to call it a trapezium?
+  s1_zh: 这个四边形有一组水平的边。这样就够叫它梯形吗？
+  s1_zh_hk: 呢個四邊形有一組水平嘅邊。咁樣夠唔夠叫佢做梯形呀？
+
+- id: exactly-one
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [6, 0]
+  - [4, 3]
+  - [1, 3]
+  parallel: AB-CD
+  highlight_pair: AB-CD
+  seconds: 14
+  title_en: Exactly one parallel pair
+  title_zh: 只有一组平行对边
+  title_zh_hk: 只有一組平行對邊
+  s1_en: A trapezium has exactly one pair of parallel opposite sides.
+  s1_zh: 梯形只有一组互相平行的对边。
+  s1_zh_hk: 梯形只有一組互相平行嘅對邊。
+  s2_en: Check both pairs. The other pair must not be parallel.
+  s2_zh: 两组都要检查。另一组必须不平行。
+  s2_zh_hk: 兩組都要檢查。另一組必須唔平行。
+  s3_en: A parallelogram has two pairs, so under this definition it is not a trapezium.
+  s3_zh: 平行四边形有两组，所以按这个定义它不是梯形。
+  s3_zh_hk: 平行四邊形有兩組，所以按呢個定義佢唔係梯形。
+
+- id: bases
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [6, 0]
+  - [4, 3]
+  - [1, 3]
+  parallel: AB-CD
+  highlight_pair: AB-CD
+  seconds: 14
+  title_en: The bases of a trapezium
+  title_zh: 梯形的底边
+  title_zh_hk: 梯形嘅底邊
+  s1_en: The parallel sides of a trapezium are its bases.
+  s1_zh: 梯形的平行对边就是它的底边。
+  s1_zh_hk: 梯形嘅平行對邊就係佢嘅底邊。
+  s2_en: When the bases are level, we call them the upper base and the lower base.
+  s2_zh: 底边水平放置时，称为上底和下底。
+  s2_zh_hk: 底邊水平放置時，稱為上底同下底。
+  s3_en: Turning the whole shape keeps the same sides as bases.
+  s3_zh: 转动整个图形，仍是同一组边作底边。
+  s3_zh_hk: 轉動整個圖形，仍然係同一組邊做底邊。
+
+- id: together-parallelogram
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [5, 0]
+  - [7, 3]
+  - [2, 3]
+  parallel: both
+  seconds: 14
+  title_en: Is it a trapezium
+  title_zh: 它是梯形吗
+  title_zh_hk: 佢係咪梯形
+  s1_en: Together. Choose its pair of bases if it is a trapezium, otherwise not a trapezium.
+  s1_zh: 一起看。若这张卡是梯形，选出它的两底边；否则选不是梯形。
+  s1_zh_hk: 一齊睇。若呢張卡係梯形，揀出佢嘅兩條底邊；否則揀唔係梯形。
+  s2_en: Check both pairs. AB is parallel to CD, and BC is parallel to DA.
+  s2_zh: 两组都要检查。AB与CD平行，BC与DA平行。
+  s2_zh_hk: 兩組都要檢查。AB同CD平行，BC同DA平行。
+  s3_en: Not a trapezium. It has two pairs of parallel opposite sides, not exactly one.
+  s3_zh: 不是梯形。它有两组互相平行的对边，不是只有一组。
+  s3_zh_hk: 唔係梯形。佢有兩組互相平行嘅對邊，唔係只有一組。
+
+- id: together-turned
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 5]
+  - [-4, 7]
+  - [-4, 0]
+  - [0, 1]
+  parallel: BC-DA
+  highlight_pair: BC-DA
+  seconds: 14
+  title_en: Choose the bases
+  title_zh: 选出底边
+  title_zh_hk: 揀出底邊
+  s1_en: Together. Choose its pair of bases if it is a trapezium, otherwise not a trapezium.
+  s1_zh: 一起看。若这张卡是梯形，选出它的两底边；否则选不是梯形。
+  s1_zh_hk: 一齊睇。若呢張卡係梯形，揀出佢嘅兩條底邊；否則揀唔係梯形。
+  s2_en: BC is parallel to DA. AB and CD are not parallel.
+  s2_zh: BC与DA平行。AB与CD不平行。
+  s2_zh_hk: BC同DA平行。AB同CD唔平行。
+  s3_en: BC and DA. Those parallel sides are the bases.
+  s3_zh: BC和DA。这两条平行边就是底边。
+  s3_zh_hk: BC及DA。呢兩條平行邊就係底邊。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw, check, label the bases
+  title_zh: 画图、检查、标示底边
+  title_zh_hk: 畫圖、檢查、標示底邊
+  step1_en: Draw two trapeziums
+  step1_zh: 画两个梯形
+  step1_zh_hk: 畫兩個梯形
+  step2_en: Check exactly one parallel pair
+  step2_zh: 检查只有一组平行对边
+  step2_zh_hk: 檢查只有一組平行對邊
+  step3_en: Label the bases
+  step3_zh: 标示底边
+  step3_zh_hk: 標示底邊
+  s1_en: Draw two trapeziums of different sizes and directions.
+  s1_zh: 画两个大小和方向不同的梯形。
+  s1_zh_hk: 畫兩個大小同方向都唔同嘅梯形。
+  s2_en: Check exactly one parallel pair, and show the other pair is not parallel.
+  s2_zh: 检查只有一组对边平行，并说明另一组不平行。
+  s2_zh_hk: 檢查只有一組對邊平行，並說明另一組唔平行。
+  s3_en: Label the bases on each drawing.
+  s3_zh: 在每个图上标示底边。
+  s3_zh_hk: 喺每個圖上標示底邊。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: quad
+  seconds: 16
+  title_en: "Exactly one parallel pair: trapeziums"
+  title_zh: 只有一组对边平行：梯形
+  title_zh_hk: 只有一組對邊平行：梯形
+  cues:
+  - kind: quad
+    w: 150
+    h: 80
+    a: 70
+    pair: [0, 2]
+    labels: true
+  - kind: quad
+    w: 140
+    h: 80
+    a: 60
+    labels: true
+  - kind: quad
+    w: 120
+    h: 90
+    a: 80
+    pair: [1, 3]
+    labels: true
+  s1_en: A trapezium has exactly one pair of parallel opposite sides. Those sides are its bases.
+  s1_zh: 梯形只有一组平行对边。这两条边就是底边。
+  s1_zh_hk: 梯形只有一組平行對邊。呢兩條邊就係底邊。
+  s2_en: A parallelogram has two pairs, so under this definition it is not a trapezium.
+  s2_zh: 平行四边形有两组，所以按这个定义它不是梯形。
+  s2_zh_hk: 平行四邊形有兩組，所以按呢個定義佢唔係梯形。
+  s3_en: The first together card is not a trapezium. The turned card has bases BC and DA.
+  s3_zh: 第一张一起看的卡不是梯形。转动后的那张卡，底边是BC和DA。
+  s3_zh_hk: 第一張一齊睇嘅卡唔係梯形。轉動之後嗰張卡，底邊係BC及DA。

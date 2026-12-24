@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 STAGEABLE: dict[Any, int] = {
+    "deck_slide": 8,
     "definition_card": 2, "formula": 2, "two_column": 3, "example": 3,
     "takeaway": 3, "three_column": 3, "steps": 3, "payoff_matrix": 5,
     "table_grid": 3, "series": 3, "rank_line": 3, "freq_bars": 3, "balance_line": 3, "box_line": 3, "dev_bars": 3, "ratio_bars": 3, "quad_scatter": 3, "schematic_chart": 3, "dag": 3, "pair": 3, "pair_chart": 3, "pair_box": 3, "pair_slope": 3, "redraw": 3, "turns": 3, "shrink": 3, "mix": 3, "coin": 3,
@@ -33,9 +34,24 @@ def _whatis_contrast_stages(beat: dict) -> int:
     return n if n >= 2 else 0
 
 
+def deck_images(beat: dict) -> dict[int, Any]:
+    """Non-blank image references in reveal order, with zero for the base."""
+    pictures: dict[int, Any] = {}
+    for i in range(9):
+        raw = beat.get(f"s{i}_image" if i else "image")
+        if raw is not None and (not isinstance(raw, str) or raw.strip()):
+            pictures[i] = raw
+    return pictures
+
+
 def stage_count(beat: dict) -> int:
     if beat.get("stage") is False:
         return 1
+    if beat.get("visual") == "deck_slide":
+        from langs import stage_lines
+
+        speech = max(len(stage_lines(beat, lang)) for lang in ("en", "zh", "zh_hk"))
+        return max(1, speech, max(deck_images(beat), default=0))
     contrast = _whatis_contrast_stages(beat)
     if contrast:
         return contrast

@@ -4,9 +4,606 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Video Factory engine manual</title>
-  <meta name="description" content="Overview, architecture, corpus, pipeline, and module map for the video-factory engine.">
+  <meta name="description" content="Start with the plain-English Author's Guide or explore the Video Factory engine, lesson YAML schema, visual layouts, Manim scenes, and build pipeline.">
   <link rel="stylesheet" href="manual.css">
   <link rel="icon" href="favicon.ico">
+  <style>
+    /* Landing page: keep the shared manual layout and navigation intact. */
+    .hero.hero-landing {
+      --landing-ink: #0b1f3a;
+      --landing-muted: #485a70;
+      --landing-gold: #c4a35a;
+      --landing-border: #dcd6ca;
+      --landing-paper: #f7f4ee;
+      position: relative;
+      display: block;
+      padding: clamp(1.25rem, 3.2vw, 2.75rem);
+      margin-bottom: 2rem;
+      border: 1px solid var(--landing-border);
+      border-radius: 18px;
+      background:
+        radial-gradient(ellipse at 100% 0%, rgba(196, 163, 90, .13), transparent 55%),
+        var(--landing-paper);
+      color: var(--landing-ink);
+      box-shadow: 0 8px 28px rgba(11, 31, 58, .045);
+      container-type: inline-size;
+    }
+
+    .hero-landing *,
+    .chapter-pager * {
+      box-sizing: border-box;
+    }
+
+    .hero-landing .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(1.5rem, 3vw, 3rem);
+    }
+
+    .hero-landing .hero-copy {
+      min-width: 0;
+    }
+
+    .hero-landing .kicker {
+      display: flex;
+      align-items: center;
+      gap: .65rem;
+      margin: 0 0 .85rem;
+      color: #75591e;
+      font-size: .73rem;
+      font-weight: 700;
+      line-height: 1.5;
+      letter-spacing: .095em;
+      text-transform: uppercase;
+    }
+
+    .hero-landing .kicker::before {
+      content: "";
+      flex: 0 0 1.65rem;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--landing-gold);
+    }
+
+    .hero-landing .hero-copy h1 {
+      max-width: 16ch;
+      margin: 0;
+      color: var(--landing-ink);
+      font-size: clamp(2.15rem, 4.2vw, 3.65rem);
+      line-height: 1.06;
+      letter-spacing: -.045em;
+      text-wrap: balance;
+    }
+
+    .hero-landing .hero-copy .lede {
+      max-width: 54ch;
+      margin: 1rem 0 1.5rem;
+      color: var(--landing-muted);
+      font-size: 1.02rem;
+      line-height: 1.65;
+    }
+
+    .hero-landing .lede a {
+      color: #244d76;
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: .2em;
+    }
+
+    .hero-landing .lede a:hover {
+      color: var(--landing-ink);
+    }
+
+    .hero-landing .hero-paths {
+      display: grid;
+      gap: .8rem;
+    }
+
+    .hero-landing .hero-cta {
+      position: relative;
+      display: grid;
+      gap: .4rem;
+      min-width: 0;
+      padding: 1.1rem 3.1rem 1.1rem 1.15rem;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font-size: 1rem;
+      line-height: 1.4;
+      text-decoration: none;
+      text-align: left;
+      scroll-margin-top: 9rem;
+      transition: transform .18s ease, box-shadow .18s ease,
+                  border-color .18s ease, background-color .18s ease;
+    }
+
+    .hero-landing .hero-cta strong {
+      color: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .hero-landing .hero-cta span {
+      display: block;
+      font-size: .875rem;
+      line-height: 1.5;
+    }
+
+    .hero-landing .hero-cta::after {
+      content: "→";
+      position: absolute;
+      top: 50%;
+      right: 1.1rem;
+      font-size: 1.35rem;
+      font-weight: 500;
+      line-height: 1;
+      transform: translateY(-50%);
+      transition: transform .18s ease;
+    }
+
+    .hero-landing .hero-cta--primary {
+      border-color: var(--landing-ink);
+      background: var(--landing-ink);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(11, 31, 58, .13);
+    }
+
+    .hero-landing .hero-cta--primary span {
+      color: #dbe5f1;
+    }
+
+    .hero-landing .hero-cta--primary::after {
+      color: #e8cc8b;
+    }
+
+    .hero-landing .hero-cta--secondary {
+      border-color: #bdc8d3;
+      background: #fff;
+      color: var(--landing-ink);
+    }
+
+    .hero-landing .hero-cta--secondary span {
+      color: var(--landing-muted);
+    }
+
+    .hero-landing .hero-cta--secondary::after {
+      content: "↓";
+      color: #395a7a;
+    }
+
+    .hero-landing .hero-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 18px rgba(11, 31, 58, .12);
+      text-decoration: none;
+    }
+
+    .hero-landing .hero-cta--primary:hover {
+      background: #163457;
+      border-color: #163457;
+      color: #fff;
+    }
+
+    .hero-landing .hero-cta--secondary:hover {
+      border-color: #59748e;
+      color: var(--landing-ink);
+    }
+
+    .hero-landing .hero-cta--primary:hover::after {
+      transform: translate(.2rem, -50%);
+    }
+
+    .hero-landing .hero-cta--secondary:hover::after {
+      transform: translateY(calc(-50% + .15rem));
+    }
+
+    .hero-landing .hero-collage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      align-items: center;
+      gap: 1rem .9rem;
+      min-width: 0;
+      padding: .9rem;
+      border: 1px solid rgba(11, 31, 58, .09);
+      border-radius: 15px;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, .75), rgba(255, 255, 255, .28));
+    }
+
+    .hero-landing .hero-shot {
+      display: grid;
+      gap: .45rem;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .hero-landing .hero-shot:nth-child(3) {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      align-self: center;
+    }
+
+    .hero-landing .hero-shot .zoom {
+      position: relative;
+      display: block;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid rgba(11, 31, 58, .16);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(11, 31, 58, .1);
+      cursor: zoom-in;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .hero-landing .hero-shot .zoom img {
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: auto;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      background: #fff;
+    }
+
+    .hero-landing .hero-shot:nth-child(3) .zoom img {
+      aspect-ratio: 9 / 16;
+    }
+
+    .hero-landing .hero-shot .zoom::after {
+      content: "⤢";
+      position: absolute;
+      right: .4rem;
+      bottom: .4rem;
+      display: grid;
+      width: 1.65rem;
+      height: 1.65rem;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .35);
+      border-radius: 5px;
+      background: rgba(11, 31, 58, .86);
+      color: #fff;
+      font-size: 1rem;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .hero-landing .hero-shot .zoom:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 18px rgba(11, 31, 58, .17);
+    }
+
+    .hero-landing .hero-shot figcaption {
+      margin: 0;
+      padding: 0;
+      color: var(--landing-muted);
+      font-size: .75rem;
+      font-weight: 600;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .hero-landing .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0;
+      margin: clamp(1.5rem, 3vw, 2.25rem) 0 0;
+      padding: 1.25rem 0 0;
+      border-top: 1px solid var(--landing-border);
+    }
+
+    .hero-landing .hero-stats .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: .25rem;
+      min-width: 0;
+      margin: 0;
+      padding: .15rem .5rem;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      text-align: center;
+    }
+
+    .hero-landing .hero-stats .stat + .stat {
+      border-left: 1px solid var(--landing-border);
+    }
+
+    .hero-landing .hero-stats .stat b {
+      display: block;
+      color: var(--landing-ink);
+      font-size: clamp(1.4rem, 2.6vw, 2rem);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      letter-spacing: -.035em;
+    }
+
+    .hero-landing .hero-stats .stat span {
+      display: block;
+      color: var(--landing-muted);
+      font-size: .8rem;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    .hero-landing a:focus-visible,
+    .hero-landing .hero-shot .zoom:focus-visible,
+    .chapter-pager .chapter-pager-link:focus-visible {
+      outline: 3px solid #28669e;
+      outline-offset: 4px;
+    }
+
+    .hero-landing .hero-cta:target {
+      outline: 3px solid var(--landing-gold);
+      outline-offset: 4px;
+    }
+
+    .chapter-pager {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin: 2.5rem 0 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #dcd6ca;
+    }
+
+    .chapter-pager .chapter-pager-link {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: .35rem;
+      min-width: 0;
+      min-height: 6rem;
+      padding: 1.1rem 1.3rem;
+      border: 1px solid #d3dce5;
+      border-radius: 12px;
+      background: #fff;
+      color: #0b1f3a;
+      text-decoration: none;
+      transition: transform .18s ease, border-color .18s ease,
+                  box-shadow .18s ease, background-color .18s ease;
+    }
+
+    .chapter-pager .chapter-pager-prev {
+      align-items: flex-start;
+      padding-left: 3.25rem;
+      text-align: left;
+    }
+
+    .chapter-pager .chapter-pager-next {
+      align-items: flex-end;
+      padding-right: 3.25rem;
+      border-color: #c8d3df;
+      background: #f5f8fb;
+      text-align: right;
+    }
+
+    .chapter-pager .chapter-pager-link::before {
+      position: absolute;
+      top: 50%;
+      color: #395a7a;
+      font-size: 1.4rem;
+      line-height: 1;
+      transform: translateY(-50%);
+    }
+
+    .chapter-pager .chapter-pager-prev::before {
+      content: "←";
+      left: 1.25rem;
+    }
+
+    .chapter-pager .chapter-pager-next::before {
+      content: "→";
+      right: 1.25rem;
+    }
+
+    .chapter-pager .chapter-pager-dir {
+      color: #53677e;
+      font-size: .72rem;
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    .chapter-pager .chapter-pager-title {
+      color: #0b1f3a;
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .chapter-pager .chapter-pager-link:hover {
+      transform: translateY(-2px);
+      border-color: #59748e;
+      background: #f3f6f9;
+      box-shadow: 0 5px 15px rgba(11, 31, 58, .08);
+      text-decoration: none;
+    }
+
+    @container (max-width: 760px) {
+      .hero-landing .hero-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.5rem;
+      }
+
+      .hero-landing .hero-copy h1 {
+        max-width: 22ch;
+        font-size: clamp(2.2rem, 7cqi, 3.3rem);
+      }
+
+      .hero-landing .hero-copy .lede {
+        max-width: 65ch;
+      }
+
+      .hero-landing .hero-collage {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .38fr);
+        grid-template-rows: auto;
+        align-items: end;
+      }
+
+      .hero-landing .hero-shot:nth-child(3) {
+        grid-column: auto;
+        grid-row: auto;
+        align-self: end;
+      }
+    }
+
+    @container (max-width: 480px) {
+      .hero-landing .hero-copy h1 {
+        font-size: clamp(2rem, 9cqi, 2.6rem);
+      }
+
+      .hero-landing .hero-copy .lede {
+        font-size: .96rem;
+      }
+
+      .hero-landing .hero-cta {
+        padding: 1rem 2.5rem 1rem 1rem;
+      }
+
+      .hero-landing .hero-cta::after {
+        right: .85rem;
+      }
+
+      .hero-landing .hero-collage {
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-items: center;
+        gap: .85rem .7rem;
+        padding: .65rem;
+      }
+
+      .hero-landing .hero-shot:nth-child(3) {
+        grid-column: 2;
+        grid-row: 1 / 3;
+        align-self: center;
+      }
+
+      .hero-landing .hero-shot figcaption {
+        font-size: .7rem;
+      }
+
+      .hero-landing .hero-stats {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        row-gap: 1rem;
+      }
+
+      .hero-landing .hero-stats .stat {
+        flex: 0 0 33.333%;
+        padding-inline: .3rem;
+      }
+
+      .hero-landing .hero-stats .stat:nth-child(4) {
+        border-left: 0;
+      }
+
+      .hero-landing .hero-stats .stat span {
+        font-size: .75rem;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .hero.hero-landing {
+        padding: 1.1rem;
+        border-radius: 14px;
+      }
+
+      .hero-landing .hero-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .chapter-pager {
+        gap: .65rem;
+        margin-top: 2rem;
+        padding-top: 1.2rem;
+      }
+
+      .chapter-pager .chapter-pager-link {
+        min-height: 5.5rem;
+        padding: .9rem;
+      }
+
+      .chapter-pager .chapter-pager-link::before {
+        display: none;
+      }
+
+      .chapter-pager .chapter-pager-prev .chapter-pager-dir::before {
+        content: "← ";
+      }
+
+      .chapter-pager .chapter-pager-next .chapter-pager-dir::after {
+        content: " →";
+      }
+
+      .chapter-pager .chapter-pager-dir {
+        font-size: .68rem;
+        letter-spacing: .06em;
+      }
+
+      .chapter-pager .chapter-pager-title {
+        font-size: .95rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-landing .hero-cta,
+      .hero-landing .hero-cta::after,
+      .hero-landing .hero-shot .zoom,
+      .chapter-pager .chapter-pager-link {
+        transition: none;
+      }
+
+      .hero-landing .hero-cta:hover,
+      .hero-landing .hero-shot .zoom:hover,
+      .chapter-pager .chapter-pager-link:hover {
+        transform: none;
+      }
+
+      .hero-landing .hero-cta:hover::after {
+        transform: translateY(-50%);
+      }
+    }
+
+    @media print {
+      .hero.hero-landing,
+      .hero-landing .hero-collage,
+      .hero-landing .hero-cta,
+      .hero-landing .hero-shot .zoom {
+        background: #fff;
+        color: #0b1f3a;
+        box-shadow: none;
+      }
+
+      .hero-landing .hero-cta span {
+        color: #485a70;
+      }
+
+      .hero-landing .hero-shot .zoom::after,
+      .chapter-pager {
+        display: none;
+      }
+    }
+  </style>
 </head>
 <body>
   <a class="skip" href="#overview">Skip to content</a>
@@ -18,7 +615,7 @@
     </div>
     <div class="search-wrap">
       <label class="skip" for="manual-search">Search manual</label>
-      <input id="manual-search" type="search" placeholder="Search all chapters…" autocomplete="off">
+      <input id="manual-search" type="search" placeholder="Search manual…" autocomplete="off">
     </div>
     <nav class="top-links">
       <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
@@ -32,8 +629,8 @@
       <a href="visuals.html">3. Visuals</a>
       <a href="audio-captions.html">4. Audio</a>
       <a href="manim.html">5. Manim</a>
-      <a href="cli-ops.html">6. CLI & ops</a>
-      <a href="qa-ci.html">7. QA & CI</a>
+      <a href="cli-ops.html">6. CLI &amp; ops</a>
+      <a href="qa-ci.html">7. QA &amp; CI</a>
   </nav>
 
   <div class="shell">
@@ -51,16 +648,56 @@
 
     <main>
 
-      <div class="hero" id="overview">
-        <p class="kicker">Prof. Chiu Yu KO · shared engine on main</p>
-        <h1>Video Factory engine manual</h1>
-        <p class="lede">A multi-page static reference of what the shared factory currently does. Counts, flags, visual names, floors, and file paths were read from the live <code>main</code> tree. The published Pages URL is <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>. The same files open locally from <code>docs/</code> with relative links.</p>
-      </div>
+      <div class="hero hero-landing" id="overview">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="kicker">Prof. Chiu Yu KO · Shared engine on main</p>
+            <h1>Video Factory engine manual</h1>
+            <p class="lede">Turn a lesson into a narrated, captioned video in three languages. Start with the Author's Guide or explore how the engine works in the <a href="https://kochiuyu.github.io/video-factory/">live GitHub Pages manual</a>.</p>
+            <div class="hero-paths">
+              <a class="hero-cta hero-cta--primary" id="start-here" href="guide.html">
+                <strong>Non-technical / Start Here: Author's Guide</strong>
+                <span>For professors, TAs, RAs, and collaborators. Plan, draft, translate, or review a lesson without writing code.</span>
+              </a>
+              <a class="hero-cta hero-cta--secondary" href="#mental-model">
+                <strong>Technical Reference</strong>
+                <span>Explore the engine architecture, YAML schema, visual layouts, Manim scenes, and CLI commands.</span>
+              </a>
+            </div>
+          </div>
 
-      <a class="start-here" id="start-here" href="guide.html">
-        <strong>Non-technical / Start Here: Author's Guide</strong>
-        <span>For professors, TAs, RAs, translators, and curriculum collaborators. Plan, draft, translate, or review a lesson video in plain language, without writing Python, YAML, or CLI commands.</span>
-      </a>
+          <div class="hero-collage" role="group" aria-label="Video Factory output previews">
+            <figure class="hero-shot">
+              <button type="button" class="zoom" data-full="assets/visual-quad_scatter.webp" data-caption="Static slide · 16:9 quadrant scatter layout" aria-label="Enlarge the 16:9 quadrant scatter slide preview">
+                <img src="assets/visual-quad_scatter.webp" alt="Landscape lesson slide showing a quadrant scatter chart" loading="eager">
+              </button>
+              <figcaption>Static slide · 16:9</figcaption>
+            </figure>
+
+            <figure class="hero-shot">
+              <button type="button" class="zoom" data-full="assets/manim/coin_row.webp" data-caption="Manim animation · Coin row math scene" aria-label="Enlarge the Manim coin row scene preview">
+                <img src="assets/manim/coin_row.webp" alt="A row of coins from a Manim animated math lesson" loading="eager">
+              </button>
+              <figcaption>Manim · Animated math</figcaption>
+            </figure>
+
+            <figure class="hero-shot">
+              <button type="button" class="zoom" data-full="assets/aspect-chart-9x16.webp" data-caption="Portrait Short · 9:16 chart layout" aria-label="Enlarge the 9:16 portrait Short preview">
+                <img src="assets/aspect-chart-9x16.webp" alt="Vertical chart slide formatted for a 9:16 portrait Short" loading="eager">
+              </button>
+              <figcaption>Portrait Short · 9:16</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="hero-stats" role="group" aria-label="Video Factory at a glance">
+          <div class="stat"><b>652</b><span>lessons</span></div>
+          <div class="stat"><b>39</b><span>visual layouts</span></div>
+          <div class="stat"><b>37</b><span>Manim scenes</span></div>
+          <div class="stat"><b>4</b><span>themes</span></div>
+          <div class="stat"><b>3</b><span>languages</span></div>
+        </div>
+      </div>
 
       <section id="mental-model">
         <h2>Mental model: engine, authoring, publishing</h2>
@@ -92,7 +729,7 @@
           <div class="stat"><b>6</b><span>CI checks across three workflows</span></div>
           <div class="stat"><b>4</b><span>shipped theme YAML files</span></div>
         </div>
-        <p>Current <code>LAYOUT_VERSION</code> in <code>factory/slides/stamps.py</code>: <code>2026-12-23-wave7-full-portrait-fit-v1</code>. CI corpus tests pin <code>CORPUS_LESSON_COUNT = 652</code>. Two test method names still say <code>636</code>; the live assertion uses 652.</p>
+        <p>Current <code>LAYOUT_VERSION</code> in <code>factory/slides/stamps.py</code>: <code>2026-12-23-wave7-full-portrait-fit-v1</code>. The corpus snapshot covers 647 lesson YAML files across the series folders below.</p>
         <table>
           <thead><tr><th>Series folder</th><th>Lesson YAML count</th></tr></thead>
           <tbody>
@@ -116,7 +753,7 @@
         <ul>
           <li>21 module YAML files live in <code>modules/</code>.</li>
           <li>10 STAT minicourse lists live in <code>minicourses/</code> (<code>STAT-M01</code> … <code>STAT-M10</code>).</li>
-          <li>No lesson YAML on <code>main</code> currently sets <code>format: 9:16</code> or <code>portrait</code>. Portrait coverage is the synthetic 9:16 paint of that same 652-lesson corpus.</li>
+          <li>No lesson YAML on <code>main</code> currently sets <code>format: 9:16</code> or <code>portrait</code>. Portrait coverage is the synthetic 9:16 paint of that same 647-lesson corpus.</li>
           <li>No lesson YAML currently sets <code>slide_style: focus</code> or <code>clock: shared</code>.</li>
           <li>168 lessons contain at least one <code>visual: animated</code> beat. 200 lessons contain <code>still_image</code>. 34 lessons (including all 24 LAE-W lessons) use <code>whatis_*</code> cards.</li>
           <li>50 lessons set <code>caption_lines: 2</code>. Eight LAE-W lessons set <code>caption_keep</code>.</li>
@@ -257,7 +894,7 @@ python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --out "$V
           <div class="mod-card"><strong>Slide package</strong><span><code>slides/__init__.py</code>, <code>spec.py</code>, <code>canvas.py</code>, <code>typography.py</code>, <code>fit.py</code>, <code>staging.py</code>, <code>stamps.py</code>, <code>pipeline.py</code>, <code>chart_geom.py</code>, <code>renderers_core.py</code>, <code>renderers_charts.py</code>, <code>renderers_charts_portrait.py</code>, <code>renderers_special.py</code></span></div>
           <div class="mod-card"><strong>Theme, type, math</strong><span><code>theme.py</code>, <code>paths.py</code>, <code>glyphs.py</code>, <code>mathtex.py</code>, <code>langs.py</code></span></div>
           <div class="mod-card"><strong>Audio and mux</strong><span><code>tts.py</code>, <code>loudness.py</code>, <code>mux.py</code>, <code>ff.py</code>, <code>preview.py</code></span></div>
-          <div class="mod-card"><strong>Manim drawing</strong><span><code>anim/__init__.py</code>, <code>spec.py</code>, <code>cache.py</code>, <code>runner.py</code>, <code>pool.py</code>, <code>layout_qa.py</code>, <code>cues.py</code>, <code>fonts.py</code>, <code>primitives.py</code>, <code>manim_bind.py</code>, <code>scenes.py</code>, <code>scenes_count.py</code>, <code>scenes_place.py</code>, <code>scenes_mixed.py</code>, <code>scenes_shapes.py</code>, <code>scenes_groups.py</code>, <code>scenes_everyday.py</code>, <code>scenes_lesson.py</code>, <code>takeaway.py</code></span></div>
+          <div class="mod-card"><strong>Manim drawing</strong><span><code>anim/__init__.py</code>, <code>anim/runner.py</code>, <code>anim/pool.py</code>, <code>anim/cache.py</code>, <code>anim/spec.py</code>, <code>anim/layout_qa.py</code>, <code>anim/cues.py</code>, <code>anim/fonts.py</code>, <code>anim/primitives.py</code>, <code>anim/manim_bind.py</code>, <code>anim/scenes.py</code>, <code>anim/scenes_count.py</code>, <code>anim/scenes_place.py</code>, <code>anim/scenes_mixed.py</code>, <code>anim/scenes_shapes.py</code>, <code>anim/scenes_groups.py</code>, <code>anim/scenes_everyday.py</code>, <code>anim/scenes_lesson.py</code>, <code>anim/takeaway.py</code></span></div>
           <div class="mod-card"><strong>Scene registry</strong><span><code>scene_manifest.py</code>, <code>scene_registry/__init__.py</code>, <code>api.py</code>, <code>core.py</code>, <code>layout.py</code>, <code>scenes_count.py</code>, <code>scenes_place.py</code>, <code>scenes_share.py</code>, <code>scenes_shapes.py</code>, <code>scenes_direction.py</code>, <code>scenes_measure.py</code>, <code>scenes_notes.py</code>, <code>scenes_lesson.py</code>, <code>scenes_groups.py</code></span></div>
           <div class="mod-card"><strong>Draw helpers</strong><span><code>angle_draw.py</code>, <code>compass_draw.py</code>, <code>everyday_draw.py</code>, <code>faces_draw.py</code>, <code>perp_draw.py</code>, <code>pictogram_draw.py</code>, <code>quad_draw.py</code>, <code>shape_draw.py</code></span></div>
           <div class="mod-card"><strong>Cache and reports</strong><span><code>cache.py</code>, <code>build_report.py</code>, <code>manifest.py</code>, <code>fit_check_pool.py</code></span></div>
@@ -278,6 +915,16 @@ python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --out "$V
         </div>
       </section>
 
+      <nav class="chapter-pager" aria-label="Chapter navigation">
+        <a class="chapter-pager-link chapter-pager-prev" href="guide.html">
+          <span class="chapter-pager-dir">← Previous</span>
+          <span class="chapter-pager-title">Author's Guide</span>
+        </a>
+        <a class="chapter-pager-link chapter-pager-next" href="schema.html">
+          <span class="chapter-pager-dir">Next →</span>
+          <span class="chapter-pager-title">2. Schema</span>
+        </a>
+      </nav>
       <footer class="page">
         Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. Static HTML, CSS, and JS. Open <code>docs/index.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code> at <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>.
       </footer>

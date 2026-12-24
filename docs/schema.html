@@ -65,7 +65,7 @@
           <thead><tr><th>Field</th><th>Type</th><th>Rule from validate.py / SCHEMA</th></tr></thead>
           <tbody>
             <tr><td><code>id</code></td><td>string</td><td>Must match the filename stem. The factory requires that <code>id</code> equals the filename and never collides.</td></tr>
-            <tr><td><code>title_en</code>, <code>title_zh</code>, <code>title_zh_hk</code></td><td>string</td><td>Short base title for the cover and the start of the YouTube title. Do not append <code>(English)</code>, <code>(普通话)</code>, or <code>(粵語)</code>.</td></tr>
+            <tr><td><code>title_en</code>, <code>title_zh</code>, <code>title_zh_hk</code></td><td>string</td><td>Short base title for the cover and the start of the YouTube title. When <a href="#lesson-languages"><code>languages</code></a> is set, only the declared languages require titles. Do not append <code>(English)</code>, <code>(普通话)</code>, or <code>(粵語)</code>.</td></tr>
             <tr><td><code>duration_target_s</code></td><td>number</td><td>Compared with the sum of beat <code>seconds</code>. <code>validate.py</code> errors only when the absolute gap exceeds <code>DURATION_SUM_TOLERANCE_S = 20</code>.</td></tr>
             <tr><td><code>beats</code></td><td>list</td><td>Ordered scenes. Each beat needs <code>id</code>, <code>visual</code>, and one speech shape.</td></tr>
           </tbody>
@@ -74,6 +74,7 @@
         <table>
           <thead><tr><th>Field</th><th>Default</th><th>Used by</th></tr></thead>
           <tbody>
+            <tr id="lesson-languages"><td><code>languages</code></td><td>omitted = existing multilingual rules</td><td>Optional top-level, non-empty list of distinct codes from <code>en</code>, <code>zh</code> and <code>zh_hk</code>. When present, only the declared languages require lesson titles and beat speech, including staged speech. For example, <code>languages: [en]</code> requires an English title and English speech; <code>languages: [en, zh]</code> requires both English and Putonghua. Omitting the field leaves the existing multilingual requirements unchanged. The <a href="cli-ops.html#cli-import-deck">deck importer</a> writes this field and defaults to <code>[en]</code>.</td></tr>
             <tr><td><code>course_en</code>, <code>course_zh</code>, <code>course_zh_hk</code></td><td>cover fallback “Business Statistics” / Chinese defaults</td><td><code>cover.course_lines</code>, console, Excel Lesson sheet</td></tr>
             <tr><td><code>youtube</code></td><td>omitted</td><td>Build writes per-cell <code>.youtube.txt</code>. Description must be strictly less than 2500 characters.</td></tr>
             <tr><td><code>glossary</code></td><td>omitted</td><td>Console, Excel Glossary sheet, authoring locks. Not painted and not uploaded.</td></tr>

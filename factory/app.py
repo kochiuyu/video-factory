@@ -36,6 +36,7 @@ force_utf8()
 
 import argparse
 import html
+import io
 import json
 import mimetypes
 import os
@@ -58,6 +59,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FACTORY = Path(__file__).resolve().parent
 LESSONS = ROOT / "lessons"
 MODULES = ROOT / "modules"
+MINICOURSES = ROOT / "minicourses"
 sys.path.insert(0, str(FACTORY))
 
 
@@ -2216,6 +2218,28 @@ HTML = """<!DOCTYPE html>
  body.editing-wide [data-panel="author"] {position:fixed;inset:0;z-index:50;background:#f7f4ee;overflow:auto;padding:20px;}
  @media(max-width:1000px) {.editor-layout{grid-template-columns:1fr}.editor-nav{position:static;max-height:180px}#author .edit-grid.named{grid-template-columns:repeat(3,minmax(0,1fr))}#author .edit-name{grid-column:1/-1}}
  @media(max-width:650px) {#author .edit-grid,#author .edit-grid.named{grid-template-columns:1fr}}
+  details.deck-import {
+    border:1px solid var(--line); border-radius:12px; background:#fff;
+    padding:4px 12px 10px; margin:0 0 14px;
+  }
+  details.deck-import > summary { cursor:pointer; padding:8px 0; font-size:13px; font-weight:650; color:var(--navy); }
+  details.deck-import .hint { margin:4px 0 8px; }
+  .deck-field { display:block; font-size:12px; margin:6px 0; color:var(--navy); }
+  .deck-field input[type=file], .deck-field input[type=text] {
+    display:block; width:100%; box-sizing:border-box; margin-top:3px; font-size:12px;
+  }
+  .deck-field input[type=text] { padding:5px 8px; border:1px solid var(--line); border-radius:8px; font:12px/1.3 inherit; }
+  fieldset.deck-langs { border:0; padding:0; margin:8px 0 4px; font-size:12px; }
+  fieldset.deck-langs legend { padding:0; font-weight:650; color:var(--navy); }
+  fieldset.deck-langs label, .deck-check { display:inline-flex; align-items:center; gap:4px; font-size:12px; margin-right:8px; }
+  .deck-check { display:flex; margin:4px 0; }
+  #deck-go { margin-top:8px; width:100%; }
+  .deck-result { font-size:12px; margin-top:8px; }
+  .deck-result:empty { display:none; }
+  .deck-result .deck-error { color:#a3261b; white-space:pre-wrap; }
+  .deck-result ul { margin:4px 0 6px 16px; padding:0; }
+  .deck-result li.deck-missing { color:#8a5a00; font-weight:650; }
+  .deck-result button { margin-top:4px; }
 </style>
 </head>
 <body>
@@ -2237,6 +2261,37 @@ HTML = """<!DOCTYPE html>
         Drop a lesson file here, or choose a file
         <input type="file" id="file" accept=".yaml,.yml">
       </label>
+      <details class="deck-import" id="deckimport">
+        <summary>Import deck (Beamer / PowerPoint)</summary>
+        <p class="hint">Turn a Beamer <code>.tex</code> or <code>.pdf</code>, or a PowerPoint <code>.pptx</code>, into an editable lesson under <code>lessons/</code>. Speaker notes become narration; nothing is invented and nothing is built.</p>
+        <label class="deck-field">Deck file
+          <input type="file" id="deck-file" accept=".pptx,.pdf,.tex">
+        </label>
+        <label class="deck-field" id="deck-tex-wrap" hidden>Beamer notes <code>.tex</code> (optional, for a PDF deck)
+          <input type="file" id="deck-tex" accept=".tex">
+        </label>
+        <div id="deck-fallback-wrap" hidden>
+          <label class="deck-field">Exported PDF (optional, if LaTeX or PowerPoint is unavailable)
+            <input type="file" id="deck-pdf" accept=".pdf">
+          </label>
+          <label class="deck-field">Or slide images (optional PNG/JPEG files, or one .zip)
+            <input type="file" id="deck-slides" accept=".png,.jpg,.jpeg,.zip" multiple>
+          </label>
+        </div>
+        <label class="deck-field">Lesson id (optional)
+          <input type="text" id="deck-id" placeholder="auto from file name" autocomplete="off" spellcheck="false">
+        </label>
+        <fieldset class="deck-langs">
+          <legend>Languages</legend>
+          <label><input type="checkbox" name="deck-lang" value="en" checked> English</label>
+          <label><input type="checkbox" name="deck-lang" value="zh"> 普通话</label>
+          <label><input type="checkbox" name="deck-lang" value="zh_hk"> 廣東話</label>
+        </fieldset>
+        <label class="deck-check"><input type="checkbox" id="deck-group"> Group overlays into staged slides</label>
+        <label class="deck-check"><input type="checkbox" id="deck-xlsx"> Also export Excel workbook</label>
+        <button type="button" id="deck-go">Import deck</button>
+        <div id="deck-result" class="deck-result" role="status" aria-live="polite"></div>
+      </details>
       <div class="list-filter" id="listfilter">
         <button type="button" data-filter="all" class="on">All</button>
         <button type="button" data-filter="lesson">Shorts</button>
@@ -4194,11 +4249,401 @@ document.getElementById('clearcache').onclick = async () => {
   await refresh();
   if (selected) loadOutputs(selected);
 };
+function deckSuffix(name) {
+  const i = (name || '').lastIndexOf('.');
+  return i < 0 ? '' : name.slice(i).toLowerCase();
+}
+function deckSyncFields() {
+  const f = document.getElementById('deck-file').files[0];
+  const suffix = f ? deckSuffix(f.name) : '';
+  document.getElementById('deck-tex-wrap').hidden = suffix !== '.pdf';
+  document.getElementById('deck-fallback-wrap').hidden = !(suffix === '.pptx' || suffix === '.tex');
+}
+function deckShowResult(html) {
+  document.getElementById('deck-result').innerHTML = html;
+}
+async function importDeck() {
+  const button = document.getElementById('deck-go');
+  const deck = document.getElementById('deck-file').files[0];
+  if (!deck) { deckShowResult('<div class="deck-error">Choose a deck file (.pptx, .pdf or .tex).</div>'); return; }
+  const suffix = deckSuffix(deck.name);
+  if (!['.pptx', '.pdf', '.tex'].includes(suffix)) {
+    deckShowResult('<div class="deck-error">The deck must be a .pptx, .pdf or .tex file.</div>'); return;
+  }
+  const langs = [...document.querySelectorAll('input[name="deck-lang"]:checked')].map(c => c.value);
+  if (!langs.length) { deckShowResult('<div class="deck-error">Pick at least one language.</div>'); return; }
+  const body = new FormData();
+  body.append('deck', deck);
+  if (suffix === '.pdf') {
+    const tex = document.getElementById('deck-tex').files[0];
+    if (tex) body.append('tex', tex);
+  } else {
+    const pdf = document.getElementById('deck-pdf').files[0];
+    const slides = [...document.getElementById('deck-slides').files];
+    if (pdf && slides.length) { deckShowResult('<div class="deck-error">Attach either an exported PDF or slide images, not both.</div>'); return; }
+    if (pdf) body.append('pdf', pdf);
+    slides.forEach(s => body.append(deckSuffix(s.name) === '.zip' ? 'slides_zip' : 'slides', s));
+  }
+  const id = document.getElementById('deck-id').value.trim();
+  if (id) body.append('lesson_id', id);
+  body.append('languages', langs.join(','));
+  if (document.getElementById('deck-group').checked) body.append('group_overlays', '1');
+  if (document.getElementById('deck-xlsx').checked) body.append('xlsx', '1');
+  button.disabled = true;
+  deckShowResult('<div class="muted">Importing ' + esc(deck.name) + '…</div>');
+  let res, data;
+  try {
+    res = await fetch('/api/deck-import', {method:'POST', body});
+    data = await res.json();
+  } catch (err) {
+    button.disabled = false;
+    deckShowResult('<div class="deck-error">Import failed: ' + esc(err && err.message || err) + '</div>');
+    return;
+  }
+  button.disabled = false;
+  const warnings = (data.warnings || []).map(w =>
+    '<li' + (/missing narration/i.test(w) ? ' class="deck-missing"' : '') + '>' + esc(w) + '</li>').join('');
+  if (!data.ok) {
+    deckShowResult('<div class="deck-error">' + esc(data.error || ('Import refused (' + res.status + ').')) + '</div>'
+      + (warnings ? '<ul>' + warnings + '</ul>' : ''));
+    return;
+  }
+  await refresh();
+  const verrs = (data.validation_errors || []).map(e => '<li>' + esc(e) + '</li>').join('');
+  deckShowResult('<div><strong>Imported ' + esc(data.id) + '</strong> · ' + esc(data.beats) + ' beat(s)</div>'
+    + '<div class="muted">' + esc(data.path) + (data.xlsx ? ' · ' + esc(data.xlsx) : '') + '</div>'
+    + (warnings ? '<ul>' + warnings + '</ul>' : '')
+    + (verrs && !warnings ? '<div>Validation:</div><ul>' + verrs + '</ul>' : '')
+    + '<button type="button" id="deck-open" data-file="' + esc(data.file) + '">Open in editor</button>');
+  const open = document.getElementById('deck-open');
+  if (open) open.onclick = () => { selectLesson(open.dataset.file); showTab('author'); };
+}
+document.getElementById('deck-file').onchange = deckSyncFields;
+document.getElementById('deck-go').onclick = importDeck;
 refresh();
 </script>
 </body>
 </html>
 """
+
+
+
+# ---------------------------------------------------------------------------
+# Deck import (Beamer .tex / .pdf, PowerPoint .pptx) from the console
+# ---------------------------------------------------------------------------
+
+DECK_IMPORT_MAX_BYTES = 200 * 1024 * 1024
+DECK_IMPORT_MAX_SLIDES = 500
+DECK_SUFFIXES = {".pptx", ".pdf", ".tex"}
+DECK_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
+_DECK_FILE_FIELDS = {"deck", "tex", "pdf", "slides", "slides_zip"}
+_DECK_TRUE = {"1", "true", "on", "yes"}
+_WINDOWS_RESERVED = {
+    "CON", "PRN", "AUX", "NUL",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+}
+_deck_import_lock = threading.Lock()
+
+
+class DeckImportRequestError(Exception):
+    """A rejected deck-import request, with the HTTP status to return."""
+
+    def __init__(self, message: str, status: int = 400) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def _parse_multipart(content_type: str, raw: bytes) -> tuple[dict[str, str], dict[str, list[tuple[str, bytes]]]]:
+    """Parse a browser multipart/form-data body into text fields and file parts."""
+    from email.parser import BytesParser
+    from email.policy import HTTP
+
+    if "multipart/form-data" not in content_type or "boundary=" not in content_type:
+        raise DeckImportRequestError("expected a multipart form upload")
+    message = BytesParser(policy=HTTP).parsebytes(
+        b"Content-Type: " + content_type.encode("latin-1", "replace") + b"\r\n\r\n" + raw
+    )
+    if not message.is_multipart():
+        raise DeckImportRequestError("could not read the multipart form upload")
+    fields: dict[str, str] = {}
+    files: dict[str, list[tuple[str, bytes]]] = {}
+    for part in message.iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        if not isinstance(name, str) or not name:
+            continue
+        payload = part.get_payload(decode=True)
+        data = payload if isinstance(payload, bytes) else b""
+        filename = part.get_filename()
+        if filename is None:
+            charset = part.get_content_charset() or "utf-8"
+            fields[name] = data.decode(charset, "replace")
+        elif filename == "" and not data:
+            continue  # an empty optional file input
+        else:
+            files.setdefault(name, []).append((filename, data))
+    return fields, files
+
+
+def _safe_upload_name(filename: str, allowed: set[str], label: str) -> str:
+    """Return a bare filename, rejecting traversal, absolute paths and other extensions."""
+    name = filename or ""
+    if (
+        not name.strip()
+        or name in {".", ".."}
+        or "/" in name
+        or "\\" in name
+        or ":" in name
+        or "\x00" in name
+        or name.startswith("~")
+        or Path(name).name != name
+        or Path(name).is_absolute()
+    ):
+        raise DeckImportRequestError(f"{label}: unsafe file name {filename!r}.")
+    if Path(name).suffix.lower() not in allowed:
+        allowed_text = ", ".join(sorted(allowed))
+        raise DeckImportRequestError(f"{label}: {name} is not a supported file type ({allowed_text}).")
+    return name
+
+
+def _deck_flag(fields: dict[str, str], name: str) -> bool:
+    return (fields.get(name) or "").strip().lower() in _DECK_TRUE
+
+
+def _extract_slide_zip(data: bytes, target: Path, budget: list[int]) -> None:
+    """Extract PNG/JPEG slides from an uploaded zip, rejecting unsafe members."""
+    import stat
+    import zipfile
+
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as exc:
+        raise DeckImportRequestError("Slide images zip is not a valid zip file.") from exc
+    with archive:
+        for info in archive.infolist():
+            member = info.filename
+            parts = [p for p in member.replace("\\", "/").split("/") if p not in ("", ".")]
+            if (
+                member.startswith(("/", "\\"))
+                or "\\" in member
+                or ":" in member
+                or "\x00" in member
+                or ".." in parts
+            ):
+                raise DeckImportRequestError(f"Slide images zip contains an unsafe path: {member!r}.")
+            mode = info.external_attr >> 16
+            if stat.S_ISLNK(mode):
+                raise DeckImportRequestError(f"Slide images zip contains a link: {member!r}.")
+            if info.is_dir() or not parts:
+                continue
+            base = parts[-1]
+            if parts[0] == "__MACOSX" or base.startswith("."):
+                continue
+            if Path(base).suffix.lower() not in DECK_IMAGE_SUFFIXES:
+                continue
+            budget[0] -= 1
+            budget[1] -= info.file_size
+            if budget[0] < 0:
+                raise DeckImportRequestError(f"Too many slide images (limit {DECK_IMPORT_MAX_SLIDES}).")
+            if budget[1] < 0:
+                raise DeckImportRequestError("Slide images are too large when uncompressed.")
+            dest = target / base
+            if dest.exists():
+                raise DeckImportRequestError(f"Two slide images share the name {base!r}.")
+            with archive.open(info) as src:
+                content = src.read(info.file_size + 1)
+            if len(content) > info.file_size:
+                raise DeckImportRequestError("Slide images zip is inconsistent.")
+            dest.write_bytes(content)
+
+
+def _lesson_id_taken(lesson_id: str) -> str | None:
+    """Where an existing lesson or folder already uses this id (case-insensitive), if any."""
+    from catalog import iter_lesson_paths
+
+    wanted = lesson_id.casefold()
+    folder = LESSONS / lesson_id
+    if folder.exists() or folder.is_symlink():
+        return _rel_to_root(folder)
+    if LESSONS.is_dir():
+        for child in LESSONS.iterdir():
+            if child.name.casefold() == wanted:
+                return _rel_to_root(child)
+    for path in iter_lesson_paths(include_hidden=True):
+        if path.stem.casefold() == wanted:
+            return _rel_to_root(path)
+    for root in (MODULES, MINICOURSES):
+        if root.is_dir():
+            for path in root.glob("*.y*ml"):
+                if path.stem.casefold() == wanted:
+                    return _rel_to_root(path)
+    return None
+
+
+def deck_import_request(
+    fields: dict[str, str],
+    files: dict[str, list[tuple[str, bytes]]],
+) -> tuple[int, dict[str, Any]]:
+    """Import an uploaded deck into lessons/<ID>/ and return (HTTP status, JSON payload)."""
+    import contextlib
+    import import_deck
+    import tempfile
+
+    try:
+        unknown = sorted(set(files) - _DECK_FILE_FIELDS)
+        if unknown:
+            raise DeckImportRequestError(f"Unexpected upload field: {unknown[0]}.")
+        decks = files.get("deck") or []
+        if len(decks) != 1:
+            raise DeckImportRequestError("Choose one deck file (.pptx, .pdf or .tex).")
+        deck_name = _safe_upload_name(decks[0][0], DECK_SUFFIXES, "Deck")
+        deck_suffix = Path(deck_name).suffix.lower()
+        for key in ("tex", "pdf", "slides_zip"):
+            if len(files.get(key) or []) > 1:
+                raise DeckImportRequestError(f"Attach only one {key} file.")
+        tex_parts = files.get("tex") or []
+        pdf_parts = files.get("pdf") or []
+        slide_parts = files.get("slides") or []
+        zip_parts = files.get("slides_zip") or []
+        if tex_parts and deck_suffix != ".pdf":
+            raise DeckImportRequestError("A Beamer notes .tex file can only accompany a .pdf deck.")
+        if (pdf_parts or slide_parts or zip_parts) and deck_suffix == ".pdf":
+            raise DeckImportRequestError("An exported PDF or slide images can only accompany a .pptx or .tex deck.")
+        if pdf_parts and (slide_parts or zip_parts):
+            raise DeckImportRequestError("Attach either an exported PDF or slide images, not both.")
+        if len(slide_parts) > DECK_IMPORT_MAX_SLIDES:
+            raise DeckImportRequestError(f"Too many slide images (limit {DECK_IMPORT_MAX_SLIDES}).")
+
+        languages = (fields.get("languages") or "en").strip() or "en"
+        try:
+            import_deck.parse_languages(languages)
+        except import_deck.ImportDeckError as exc:
+            raise DeckImportRequestError(str(exc).replace("--languages", "Languages")) from exc
+        lesson_id = (fields.get("lesson_id") or "").strip() or import_deck.default_lesson_id(Path(deck_name))
+        if not import_deck.LESSON_ID_RE.fullmatch(lesson_id) or lesson_id.upper() in _WINDOWS_RESERVED:
+            raise DeckImportRequestError(
+                "Invalid lesson id. Use only letters, digits, underscores, and hyphens."
+            )
+        title = (fields.get("title") or "").strip() or None
+
+        lessons_root = LESSONS.resolve()
+        out = LESSONS / lesson_id
+        if out.resolve().parent != lessons_root:
+            raise DeckImportRequestError("The lesson folder must stay inside lessons/.")
+
+        with _deck_import_lock:
+            taken = _lesson_id_taken(lesson_id)
+            if taken is not None:
+                return 409, {
+                    "ok": False,
+                    "error": (
+                        f"A lesson or folder named {lesson_id} already exists ({taken}). "
+                        "Nothing was overwritten. Enter a different lesson id and import again."
+                    ),
+                    "conflict": True,
+                    "id": lesson_id,
+                }
+            with tempfile.TemporaryDirectory(prefix="vf-console-deck-") as temp:
+                work = Path(temp)
+                deck_path = work / "deck" / deck_name
+                deck_path.parent.mkdir()
+                deck_path.write_bytes(decks[0][1])
+                tex_path = None
+                if tex_parts:
+                    tex_name = _safe_upload_name(tex_parts[0][0], {".tex"}, "Beamer notes")
+                    tex_path = work / "tex" / tex_name
+                    tex_path.parent.mkdir()
+                    tex_path.write_bytes(tex_parts[0][1])
+                pdf_path = None
+                if pdf_parts:
+                    pdf_name = _safe_upload_name(pdf_parts[0][0], {".pdf"}, "Exported PDF")
+                    pdf_path = work / "pdf" / pdf_name
+                    pdf_path.parent.mkdir()
+                    pdf_path.write_bytes(pdf_parts[0][1])
+                slides_dir = None
+                if slide_parts or zip_parts:
+                    slides_dir = work / "slides"
+                    slides_dir.mkdir()
+                    budget = [DECK_IMPORT_MAX_SLIDES, DECK_IMPORT_MAX_BYTES]
+                    for filename, data in slide_parts:
+                        image_name = _safe_upload_name(filename, DECK_IMAGE_SUFFIXES, "Slide image")
+                        budget[0] -= 1
+                        if (slides_dir / image_name).exists():
+                            raise DeckImportRequestError(f"Two slide images share the name {image_name!r}.")
+                        (slides_dir / image_name).write_bytes(data)
+                    if zip_parts:
+                        _safe_upload_name(zip_parts[0][0], {".zip"}, "Slide images zip")
+                        _extract_slide_zip(zip_parts[0][1], slides_dir, budget)
+
+                args = argparse.Namespace(
+                    input=deck_path,
+                    out=out,
+                    lesson_id=lesson_id,
+                    title=title,
+                    tex=tex_path,
+                    slides_dir=slides_dir,
+                    pdf=pdf_path,
+                    latex_engine=None,
+                    languages=languages,
+                    notes_lang=None,
+                    seconds=15,
+                    dpi=None,
+                    group_overlays=_deck_flag(fields, "group_overlays"),
+                    xlsx=_deck_flag(fields, "xlsx"),
+                    theme=None,
+                    force=False,
+                    quiet=False,
+                )
+                LESSONS.mkdir(exist_ok=True)
+                stdout, stderr = io.StringIO(), io.StringIO()
+                failure: str | None = None
+                try:
+                    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                        yaml_path = import_deck.import_deck(args)
+                except (import_deck.ImportDeckError, OSError, ValueError, yaml.YAMLError) as exc:
+                    failure = str(exc) or exc.__class__.__name__
+                    yaml_path = None
+                if failure is not None or yaml_path is None or not yaml_path.is_file():
+                    if out.is_dir():
+                        shutil.rmtree(out, ignore_errors=True)
+                    elif out.exists():
+                        out.unlink(missing_ok=True)
+                    detail = failure or "The importer did not write a lesson."
+                    warnings = _deck_warnings(stderr.getvalue())
+                    return 400, {"ok": False, "error": detail, "warnings": warnings}
+
+            lesson = yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {}
+            beats = lesson.get("beats") if isinstance(lesson, dict) else None
+            errors = validate(lesson, source=yaml_path) if isinstance(lesson, dict) else []
+            xlsx_path = out / f"{lesson_id}.xlsx"
+            invalidate_list_cache()
+            return 200, {
+                "ok": True,
+                "id": lesson_id,
+                "file": yaml_path.name,
+                "path": _rel_to_root(yaml_path),
+                "beats": len(beats) if isinstance(beats, list) else 0,
+                "warnings": _deck_warnings(stderr.getvalue()),
+                "log": [line for line in stdout.getvalue().splitlines() if line.strip()],
+                "xlsx": _rel_to_root(xlsx_path) if xlsx_path.is_file() else None,
+                "validation_errors": list(errors),
+            }
+    except DeckImportRequestError as exc:
+        return exc.status, {"ok": False, "error": str(exc)}
+
+
+_ACCESS_LOG_RE = re.compile(r' - "(?:GET|POST|HEAD|PUT|DELETE|OPTIONS|PATCH) "')
+
+
+def _deck_warnings(text: str) -> list[str]:
+    """Importer warnings and validation lines, without console access-log lines."""
+    lines: list[str] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or _ACCESS_LOG_RE.search(line):
+            continue
+        lines.append(stripped[len("Warning: "):] if stripped.startswith("Warning: ") else stripped)
+    return lines
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -4285,6 +4730,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         length = int(self.headers.get("Content-Length") or 0)
+        if parsed.path == "/api/deck-import" and length > DECK_IMPORT_MAX_BYTES:
+            limit_mb = DECK_IMPORT_MAX_BYTES // (1024 * 1024)
+            self.close_connection = True
+            self._json(413, {"ok": False, "error": f"The upload is too large (limit {limit_mb} MB)."})
+            return
         raw = self.rfile.read(length) if length else b""
         if parsed.path == "/api/covers":
             try:
@@ -4393,6 +4843,26 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(409, {"ok": False, "error": "a build is already running"})
                     return
             self._json(200, clear_lesson_cache(body.get("file") or ""))
+            return
+        if parsed.path == "/api/deck-import":
+            ctype = self.headers.get("Content-Type", "")
+            header_length = self.headers.get("Content-Length")
+            if header_length is None:
+                self._json(411, {"ok": False, "error": "Content-Length is required."})
+                return
+            try:
+                int(header_length)
+            except ValueError:
+                self._json(400, {"ok": False, "error": "Invalid Content-Length."})
+                return
+            deck_raw = raw  # body already read above
+            try:
+                deck_fields, deck_files = _parse_multipart(ctype, deck_raw)
+            except DeckImportRequestError as exc:
+                self._json(exc.status, {"ok": False, "error": str(exc)})
+                return
+            status, payload = deck_import_request(deck_fields, deck_files)
+            self._json(status, payload)
             return
         if parsed.path == "/api/upload":
             # Minimal multipart: filename in Content-Disposition, body after blank line

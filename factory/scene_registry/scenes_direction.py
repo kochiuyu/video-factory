@@ -427,3 +427,125 @@ class ShapeCompass(SceneKind):
             kept["facing"] = face["facing"]
         return kept
 
+
+def _line_pair(beat: dict):
+    from parallel_draw import parse_line_pair
+
+    return parse_line_pair(beat or {})
+
+
+def _quad_points(beat: dict):
+    from parallel_draw import parse_quad
+
+    return parse_quad((beat or {}).get("points"))
+
+
+def _label_map(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict):
+        return {}
+    kept: dict[str, str] = {}
+    for key, text in value.items():
+        name = str(key or "").strip().upper()
+        if name in {"AB", "BC", "CD", "DA"} and str(text or "").strip():
+            kept[name] = str(text).strip()
+    return kept
+
+
+class ParallelQuad(SceneKind):
+    """Parallel lines, a sliding set square, or a labelled quadrilateral.
+
+    ``mode`` is ``lines``, ``slide``, or ``quad``. Leaving this scene off
+    leaves ``shape_perp``, ``flat_shape``, and every earlier scene unchanged.
+    """
+
+    name = "parallel_quad"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        if mode not in {"lines", "slide", "quad"}:
+            return ["parallel_quad mode must be lines, slide, or quad."]
+        if mode == "lines":
+            if _line_pair(beat) is None:
+                return ["parallel_quad lines need two segments of two endpoints."]
+            return []
+        if mode == "slide":
+            slope = beat.get("slope")
+            if slope not in (None, "", 0, 1, False, True):
+                return ["parallel_quad slide slope must be 0 or 1."]
+            return []
+        if _quad_points(beat) is None:
+            return ["parallel_quad quad needs four distinct vertex coordinates."]
+        parallel = beat.get("parallel")
+        if parallel not in (None, "", False, True, "both", "AB-CD", "BC-DA", "ab-cd", "bc-da"):
+            if not (isinstance(parallel, list) and parallel):
+                return ["parallel_quad parallel must be both, AB-CD, BC-DA, or a list of those pairs."]
+        highlight = beat.get("highlight_pair")
+        if highlight not in (None, "", "AB-CD", "BC-DA", "ab-cd", "bc-da"):
+            return ["parallel_quad highlight_pair must be AB-CD or BC-DA."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        mode = str(beat.get("mode") or "").strip()
+        titles = {
+            "lines": {"en": "Parallel lines", "zh": "平行线", "zh_hk": "平行線"},
+            "slide": {"en": "Draw a parallel line", "zh": "画平行线", "zh_hk": "畫平行線"},
+            "quad": {"en": "Quadrilateral ABCD", "zh": "四边形ABCD", "zh_hk": "四邊形ABCD"},
+        }
+        notes = {
+            "same_gap": {"en": "Same gap", "zh": "间距相同", "zh_hk": "間距相同"},
+            "meet": {"en": "Meet", "zh": "相交", "zh_hk": "相交"},
+            "fixed": {"en": "Fixed ruler", "zh": "固定直尺", "zh_hk": "固定直尺"},
+        }
+        out: dict[str, Any] = {
+            "title": _shape_heading(beat, lang, titles.get(mode) or titles["lines"]),
+            "mode": mode,
+            "same_gap": notes["same_gap"][code],
+            "meet": notes["meet"][code],
+            "fixed": notes["fixed"][code],
+        }
+        if mode == "lines":
+            pair = _line_pair(beat)
+            if pair is not None:
+                out["first"] = [list(pair[0][0]), list(pair[0][1])]
+                out["second"] = [list(pair[1][0]), list(pair[1][1])]
+            out["short"] = bool(beat.get("short", True))
+        elif mode == "slide":
+            out["slope"] = 1 if beat.get("slope") in (1, True, "1") else 0
+        else:
+            points = _quad_points(beat) or []
+            out["points"] = [list(point) for point in points]
+            out["parallel"] = beat.get("parallel") or ""
+            out["ticks"] = bool(beat.get("ticks"))
+            out["lengths"] = _label_map(beat.get("lengths"))
+            out["reveal"] = _label_map(beat.get("reveal"))
+            out["right_angles"] = bool(beat.get("right_angles"))
+            out["highlight_pair"] = str(beat.get("highlight_pair") or "").strip()
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        face = self.labels(beat, "en")
+        kept: dict[str, Any] = {"mode": face["mode"]}
+        if face["mode"] == "lines":
+            kept["first"] = face.get("first")
+            kept["second"] = face.get("second")
+            kept["short"] = face.get("short")
+        elif face["mode"] == "slide":
+            kept["slope"] = face.get("slope")
+        else:
+            kept["points"] = face.get("points")
+            if face.get("parallel"):
+                kept["parallel"] = face["parallel"]
+            if face.get("ticks"):
+                kept["ticks"] = True
+            if face.get("lengths"):
+                kept["lengths"] = face["lengths"]
+            if face.get("reveal"):
+                kept["reveal"] = face["reveal"]
+            if face.get("right_angles"):
+                kept["right_angles"] = True
+            if face.get("highlight_pair"):
+                kept["highlight_pair"] = face["highlight_pair"]
+        return kept
+

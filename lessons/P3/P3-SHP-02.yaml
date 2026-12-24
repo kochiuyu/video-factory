@@ -1,0 +1,185 @@
+# P3-SHP-02. Mirrors MathQuiz path quads / lesson p3-makeparallels.
+# Official titles: "Draw and make parallel lines" / "绘画及制作平行线" / "繪畫及製作平行線".
+# Draw with a set square and a fixed guide ruler. Check several perpendicular gaps.
+# A screen demo supports the method and does not replace hands-on instrument handling.
+# Draw and make are two different practical actions.
+# Together: keep the guide ruler fixed and slide without turning;
+# check perpendicular gaps at several places.
+# https://github.com/kochiuyu/mathquiz p3-quads-data.js (id p3-makeparallels, commit 22d5519e601044b6c0351cf7e3d57e839efe6a26).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-02
+title_en: Draw and make parallel lines
+title_zh: 绘画及制作平行线
+title_zh_hk: 繪畫及製作平行線
+duration_target_s: 106
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: line
+  grade: P3
+  seconds: 8
+  title_en: Draw and make parallel lines
+  title_zh: 绘画及制作平行线
+  title_zh_hk: 繪畫及製作平行線
+  s1_en: How can you draw a second line that stays the same distance from the first?
+  s1_zh: 怎样画出第二条线，让它和第一条线的距离保持相同？
+  s1_zh_hk: 點樣畫出第二條線，令佢同第一條線嘅距離保持相同呀？
+
+- id: slide-square
+  visual: animated
+  scene: parallel_quad
+  mode: slide
+  slope: 0
+  seconds: 14
+  title_en: Slide without turning
+  title_zh: 滑动但不转动
+  title_zh_hk: 滑動但唔轉動
+  s1_en: Draw a line. Put one set-square edge on it and a ruler against another edge.
+  s1_zh: 画一条直线。把三角尺一边贴着这条线，另一边靠着直尺。
+  s1_zh_hk: 畫一條直線。將三角尺一邊貼住呢條線，另一邊靠住直尺。
+  s2_en: Hold the ruler still. Slide the set square without turning, and draw along the same edge.
+  s2_zh: 固定直尺。滑动三角尺而不转动，沿同一边画线。
+  s2_zh_hk: 固定直尺。滑動三角尺但唔轉動，沿同一邊畫線。
+  s3_en: The second line stays in the same direction as the first.
+  s3_zh: 第二条线和第一条线方向相同。
+  s3_zh_hk: 第二條線同第一條線方向相同。
+
+- id: check-gaps
+  visual: animated
+  scene: parallel_quad
+  mode: slide
+  slope: 1
+  seconds: 14
+  title_en: Check several gaps
+  title_zh: 检查几处间距
+  title_zh_hk: 檢查幾處間距
+  s1_en: Check several perpendicular gaps. A sloping pair needs the same check.
+  s1_zh: 检查几处垂直间距。倾斜的一组也要这样检查。
+  s1_zh_hk: 檢查幾處垂直間距。傾斜嘅一組都要咁檢查。
+  s2_en: A slipping guide or a turned set square can make the lines meet when extended.
+  s2_zh: 如果导引直尺移动，或三角尺转动，延长后可能相交。
+  s2_zh_hk: 如果導引直尺移動，或者三角尺轉動，延長之後可能相交。
+  s3_en: A screen demonstration supports the method. It does not replace using a real ruler and set square.
+  s3_zh: 屏幕示范帮助理解方法。它不能代替你自己使用直尺和三角尺。
+  s3_zh_hk: 螢幕示範幫助理解方法。佢唔可以代替你自己用直尺同三角尺。
+
+- id: make-model
+  visual: animated
+  scene: parallel_quad
+  mode: lines
+  points:
+  - [[0, 0], [8, 0]]
+  - [[0, 2], [8, 2]]
+  short: false
+  seconds: 14
+  title_en: Draw and make
+  title_zh: 绘画和制作
+  title_zh_hk: 繪畫和製作
+  s1_en: Make a second model with straight strips or taut strings fixed to flat card.
+  s1_zh: 另用直纸条或拉直的棉线固定在平卡纸上制作。
+  s1_zh_hk: 另用直紙條或拉直嘅棉線固定喺平卡紙上製作。
+  s2_en: Keep each piece straight and check the separation.
+  s2_zh: 保持每条笔直，并检查间距。
+  s2_zh_hk: 保持每條筆直，並檢查間距。
+  s3_en: Draw and make are two different practical actions.
+  s3_zh: 绘画和制作是两种不同的实作。
+  s3_zh_hk: 繪畫和製作係兩種唔同嘅實作。
+
+- id: together-slide
+  visual: animated
+  scene: parallel_quad
+  mode: slide
+  slope: 0
+  seconds: 14
+  title_en: Keep the drawing edge
+  title_zh: 保持画线边
+  title_zh_hk: 保持畫線邊
+  s1_en: Together. While sliding the set square, which action keeps the drawing edge in the same direction?
+  s1_zh: 一起看。滑动三角尺时，哪个做法保持画线边的方向？
+  s1_zh_hk: 一齊睇。滑動三角尺時，邊個做法保持畫線邊嘅方向呀？
+  s2_en: Turning the set square as it moves changes the direction.
+  s2_zh: 一边滑动一边转动三角尺，方向会改变。
+  s2_zh_hk: 一邊滑動一邊轉動三角尺，方向會改變。
+  s3_en: Keep the guide ruler fixed. Slide without turning.
+  s3_zh: 固定导引直尺，滑动但不转动。
+  s3_zh_hk: 固定導引直尺，滑動但唔轉動。
+
+- id: together-gaps
+  visual: animated
+  scene: parallel_quad
+  mode: slide
+  slope: 1
+  seconds: 14
+  title_en: Check the separation
+  title_zh: 检查间距
+  title_zh_hk: 檢查間距
+  s1_en: Together. How should you check the separation of your two drawn lines?
+  s1_zh: 一起看。如何检查所画两线的间距？
+  s1_zh_hk: 一齊睇。點樣檢查所畫兩線嘅間距呀？
+  s2_en: Checking only one sloping gap is not enough.
+  s2_zh: 只检查一处斜距离不够。
+  s2_zh_hk: 淨係檢查一處斜距離唔夠。
+  s3_en: Check perpendicular gaps at several places.
+  s3_zh: 检查多处垂直距离。
+  s3_zh_hk: 檢查多處垂直距離。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw, make, ask a partner
+  title_zh: 绘画、制作、请同伴检查
+  title_zh_hk: 繪畫、製作、請同伴檢查
+  step1_en: Draw a level pair and a sloping pair
+  step1_zh: 分别画一组水平平行线和一组倾斜平行线
+  step1_zh_hk: 分別畫一組水平平行線同一組傾斜平行線
+  step2_en: Fix two strips or taut strings to card
+  step2_zh: 把两根直纸条或拉直的棉线固定在卡纸上
+  step2_zh_hk: 將兩條直紙條或拉直嘅棉線固定喺卡紙上
+  step3_en: Ask a partner to check several gaps
+  step3_zh: 请同伴检查多处间距
+  step3_zh_hk: 請同伴檢查多處間距
+  s1_en: Draw a horizontal pair and a sloping pair with a ruler and set square.
+  s1_zh: 用直尺和三角尺分别画水平及倾斜的平行线。
+  s1_zh_hk: 用直尺同三角尺分別畫水平及傾斜嘅平行線。
+  s2_en: Separately fix two straight strips or taut strings to flat card.
+  s2_zh: 另把两根直纸条或拉直的棉线固定在平卡纸上。
+  s2_zh_hk: 另將兩條直紙條或拉直嘅棉線固定喺平卡紙上。
+  s3_en: Ask a partner to check multiple perpendicular gaps.
+  s3_zh: 请同伴检查多处垂直间距。
+  s3_zh_hk: 請同伴檢查多處垂直間距。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: line
+  seconds: 16
+  title_en: Draw and make parallel lines
+  title_zh: 绘画及制作平行线
+  title_zh_hk: 繪畫及製作平行線
+  cues:
+  - kind: links
+    straight: 0
+    turn: 0
+  - kind: links
+    straight: 0
+    turn: 0
+  - kind: links
+    straight: 0
+    turn: 0
+  s1_en: Hold the ruler still. Slide the set square without turning, and draw along the same edge.
+  s1_zh: 固定直尺。滑动三角尺而不转动，沿同一边画线。
+  s1_zh_hk: 固定直尺。滑動三角尺但唔轉動，沿同一邊畫線。
+  s2_en: Check several perpendicular gaps. Draw and make are two different practical actions.
+  s2_zh: 检查多处垂直间距。绘画和制作是两种不同的实作。
+  s2_zh_hk: 檢查多處垂直間距。繪畫和製作係兩種唔同嘅實作。
+  s3_en: Keep the guide ruler fixed and slide without turning. Then check perpendicular gaps at several places.
+  s3_zh: 固定导引直尺，滑动但不转动。然后检查多处垂直距离。
+  s3_zh_hk: 固定導引直尺，滑動但唔轉動。然後檢查多處垂直距離。

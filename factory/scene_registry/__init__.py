@@ -93,6 +93,7 @@ _REGISTER = {name: _NS[name] for name in (
     "SolidFaces",
     "ShapeAngle",
     "ShapePerp",
+    "ParallelQuad",
     "ShapeDistance",
     "ShapeCompass",
     "ObjectPlace",
@@ -133,6 +134,7 @@ for _name in (
     "SolidFaces",
     "ShapeAngle",
     "ShapePerp",
+    "ParallelQuad",
     "ShapeDistance",
     "ShapeCompass",
     "ObjectPlace",
@@ -211,6 +213,7 @@ ShapeDistance = scenes_direction.ShapeDistance
 ShapeJoin = scenes_shapes.ShapeJoin
 ShapeLine = scenes_shapes.ShapeLine
 ShapePerp = scenes_direction.ShapePerp
+ParallelQuad = scenes_direction.ParallelQuad
 ShareGroups = scenes_share.ShareGroups
 SolidFaces = scenes_shapes.SolidFaces
 SolidShape = scenes_shapes.SolidShape
@@ -467,6 +470,7 @@ __all__ = [
     "OneTen",
     "OrdinalRow",
     "PairCounters",
+    "ParallelQuad",
     "PartWhole",
     "Pictogram",
     "PlaceSum",

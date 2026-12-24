@@ -91,6 +91,7 @@ files = [
     "factory/slides/__init__.py",
     "factory/quiz.py",
     "factory/perp_draw.py",
+    "factory/parallel_draw.py",
     "factory/focus_preview.py",
     "factory/pdfexport.py",
     "factory/xlsx_lesson.py",

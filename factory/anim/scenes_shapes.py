@@ -668,16 +668,25 @@ class ParallelQuad(_Board):
             self.spend(1, *step1)
         else:
             step1 = [mob.animate.set_opacity(1) for mob in picture.vf_mid]
-            if step1:
+            fade = list(picture.vf_fade)
+            if fade:
+                # Keep the second line's hold, then swap "?" for the length
+                # just before the answer is spoken.
+                self._show_then_reveal(step1, picture)
+            elif step1:
                 self.spend(1, *step1)
             else:
                 self.spend(1)
-        step2 = [mob.animate.set_opacity(1) for mob in picture.vf_later]
-        step2 += [mob.animate.set_opacity(0) for mob in picture.vf_fade]
-        if step2:
-            self.spend(2, *step2)
-        else:
+        fade = list(picture.vf_fade)
+        if fade:
+            # The length is already on the side when the answer line starts.
             self.spend(2)
+        else:
+            step2 = [mob.animate.set_opacity(1) for mob in picture.vf_later]
+            if step2:
+                self.spend(2, *step2)
+            else:
+                self.spend(2)
         self.vf_mode = mode
         self.vf_lines = picture.vf_lines
         self.vf_labels = picture.vf_labels
@@ -687,9 +696,47 @@ class ParallelQuad(_Board):
         self.vf_tool = picture.vf_tool
         self.vf_ruler = picture.vf_ruler
         self.vf_marks = picture.vf_marks
+        self.vf_arrows = picture.vf_arrows
+        self.vf_ticks = picture.vf_ticks
         self.vf_sides = picture.vf_sides
         self.vf_parallel = picture.vf_parallel
         self.vf_title = title
+
+    def _show_then_reveal(self, step1, picture) -> None:
+        """Show the second-line marks, then swap the side answer before line three."""
+        from manim import config
+
+        durs = getattr(self, "vf_durations", []) or []
+        total = float(durs[1]) if len(durs) > 1 else 0.0
+        fps = max(float(config.frame_rate or 15), 1.0)
+        frame = 1.0 / fps
+        if total <= frame / 2:
+            return
+        reveal = [mob.animate.set_opacity(1) for mob in picture.vf_later]
+        reveal += [mob.animate.set_opacity(0) for mob in picture.vf_fade]
+        run = min(0.28, max(frame, total * 0.18))
+        used = 0.0
+        if step1:
+            mid_run = min(max(frame, total * 0.40), max(frame, total - run))
+            self.play(*step1, run_time=mid_run)
+            used = mid_run
+        remain = max(0.0, total - used)
+        run = min(run, remain) if remain > 0 else 0.0
+        hold = remain - run
+        if hold > frame / 2:
+            self.wait(hold)
+            used += hold
+        if reveal and run > frame / 2:
+            self.play(*reveal, run_time=run)
+            used += run
+        elif reveal:
+            for mob in picture.vf_later:
+                mob.set_opacity(1)
+            for mob in picture.vf_fade:
+                mob.set_opacity(0)
+        leftover = total - used
+        if leftover > frame / 2:
+            self.wait(leftover)
 
 
 class ShapePerp(_Board):

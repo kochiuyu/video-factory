@@ -11,6 +11,8 @@ from typing import Any
 
 NAVY = "#0B1F3A"
 GOLD = "#E0A83A"
+# Deeper gold for "?" and Meet / 相交 so the words stay readable on cream.
+GOLD_TEXT = "#9A7209"
 GREEN = "#1F8A4C"
 CREAM = "#F4E2B0"
 INK = "#143024"
@@ -76,6 +78,24 @@ def _dir(start: tuple[float, float], end: tuple[float, float]) -> tuple[float, f
     dx, dy = end[0] - start[0], end[1] - start[1]
     length = math.hypot(dx, dy) or 1.0
     return dx / length, dy / length
+
+
+def _canonical_dir(start: tuple[float, float], end: tuple[float, float]) -> tuple[float, float]:
+    """Point a parallel pair the same way: dx > 0, or dy > 0 when the side is vertical."""
+    ux, uy = _dir(start, end)
+    if abs(ux) < 1e-9:
+        if uy < 0:
+            return -ux, -uy
+    elif ux < 0:
+        return -ux, -uy
+    return ux, uy
+
+
+def _along_point(start, end, along: float) -> tuple[float, float]:
+    return (
+        start[0] + (end[0] - start[0]) * along,
+        start[1] + (end[1] - start[1]) * along,
+    )
 
 
 def _cross(ax: float, ay: float, bx: float, by: float) -> float:
@@ -200,39 +220,54 @@ def _gap_mark(start, end, along: float, length: float):
     return mark
 
 
-def _arrow_marks(start, end, count: int, outward: tuple[float, float]):
+def _arrow_marks(
+    start,
+    end,
+    count: int,
+    outward: tuple[float, float],
+    along: float = 0.5,
+    direction: tuple[float, float] | None = None,
+):
     from manim import Polygon, VGroup
 
-    ux, uy = _dir(start, end)
-    mx = (start[0] + end[0]) / 2.0 + outward[0]
-    my = (start[1] + end[1]) / 2.0 + outward[1]
+    # Chevron heading is independent of the walk along the side, so opposite
+    # parallel edges can share one canonical direction.
+    hx, hy = direction if direction is not None else _dir(start, end)
+    ax, ay = _dir(start, end)
+    px, py = _along_point(start, end, along)
+    mx = px + outward[0]
+    my = py + outward[1]
     marks = VGroup()
     span = 0.11
     for index in range(count):
         shift = (index - (count - 1) / 2.0) * 0.16
-        cx, cy = mx + ux * shift, my + uy * shift
-        tip = _pt(cx + ux * span, cy + uy * span)
-        left = _pt(cx - ux * span * 0.55 - uy * span * 0.7, cy - uy * span * 0.55 + ux * span * 0.7)
-        right = _pt(cx - ux * span * 0.55 + uy * span * 0.7, cy - uy * span * 0.55 - ux * span * 0.7)
+        cx, cy = mx + ax * shift, my + ay * shift
+        tip = _pt(cx + hx * span, cy + hy * span)
+        left = _pt(cx - hx * span * 0.55 - hy * span * 0.7, cy - hy * span * 0.55 + hx * span * 0.7)
+        right = _pt(cx - hx * span * 0.55 + hy * span * 0.7, cy - hy * span * 0.55 - hx * span * 0.7)
         chevron = Polygon(tip, left, right, color=GOLD, stroke_width=3, fill_color=GOLD, fill_opacity=1)
         marks.add(chevron)
     marks.set_z_index(5)
+    marks.vf_dir = (hx, hy)
+    marks.vf_along = along
     return marks
 
 
-def _tick_marks(start, end, count: int, outward: tuple[float, float]):
+def _tick_marks(start, end, count: int, outward: tuple[float, float], along: float = 0.5):
     from manim import VGroup
 
     ux, uy = _dir(start, end)
     px, py = -uy, ux
-    mx = (start[0] + end[0]) / 2.0 + outward[0] * 0.35
-    my = (start[1] + end[1]) / 2.0 + outward[1] * 0.35
+    ax, ay = _along_point(start, end, along)
+    mx = ax + outward[0] * 0.35
+    my = ay + outward[1] * 0.35
     marks = VGroup()
     for index in range(count):
         shift = (index - (count - 1) / 2.0) * 0.10
         cx, cy = mx + ux * shift, my + uy * shift
         marks.add(_line((cx - px * 0.10, cy - py * 0.10), (cx + px * 0.10, cy + py * 0.10), GREEN, 6))
     marks.set_z_index(5)
+    marks.vf_along = along
     return marks
 
 
@@ -291,6 +326,8 @@ def _blank_picture():
     picture.vf_tool = None
     picture.vf_ruler = None
     picture.vf_marks = []
+    picture.vf_arrows = []
+    picture.vf_ticks = []
     picture.vf_sides = []
     picture.vf_parallel = False
     picture.vf_mode = ""
@@ -377,7 +414,7 @@ def lines_picture(labels: dict, write, floor: float):
         ring = _dot(target, 0.09, GOLD)
         later.add(ring)
         picture.vf_meet = ring
-        note = _word(write, labels.get("meet") or "Meet", floor, GOLD)
+        note = _word(write, labels.get("meet") or "Meet", floor, GOLD_TEXT)
         # Sit the word off both lines, above the meeting point.
         note.move_to(_pt(target[0], target[1] + 0.72 + float(note.height) / 2.0))
         later.add(note)
@@ -514,6 +551,10 @@ def quad_picture(labels: dict, write, floor: float):
     pairs = _pair_list(labels.get("parallel"))
     ticks = bool(labels.get("ticks"))
     highlight = str(labels.get("highlight_pair") or "").strip().upper().replace("_", "-")
+    arrow_sides = {side for pair in pairs for side in _PAIR_SIDES[pair]}
+    tick_sides = {0, 1, 2, 3} if ticks else set()
+    arrows = []
+    tick_groups = []
     for pair_index, pair in enumerate(pairs):
         for side_index in _PAIR_SIDES[pair]:
             start, end = fitted[side_index], fitted[(side_index + 1) % 4]
@@ -521,7 +562,14 @@ def quad_picture(labels: dict, write, floor: float):
             ox, oy = mx - cx, my - cy
             length = math.hypot(ox, oy) or 1.0
             outward = (ox / length * mark_off, oy / length * mark_off)
-            mid.add(_arrow_marks(start, end, pair_index + 1, outward))
+            # Keep the arrow off the equal-length tick when both sit on this side.
+            along = 0.34 if side_index in tick_sides else 0.5
+            marks = _arrow_marks(
+                start, end, pair_index + 1, outward, along=along, direction=_canonical_dir(start, end),
+            )
+            marks.vf_side = side_index
+            arrows.append(marks)
+            mid.add(marks)
     if ticks:
         for pair_index, pair in enumerate(("AB-CD", "BC-DA")):
             for side_index in _PAIR_SIDES[pair]:
@@ -530,7 +578,13 @@ def quad_picture(labels: dict, write, floor: float):
                 ox, oy = mx - cx, my - cy
                 length = math.hypot(ox, oy) or 1.0
                 outward = (ox / length * (mark_off * 0.35), oy / length * (mark_off * 0.35))
-                mid.add(_tick_marks(start, end, pair_index + 1, outward))
+                along = 0.66 if side_index in arrow_sides else 0.5
+                marks = _tick_marks(start, end, pair_index + 1, outward, along=along)
+                marks.vf_side = side_index
+                tick_groups.append(marks)
+                mid.add(marks)
+    picture.vf_arrows = arrows
+    picture.vf_ticks = tick_groups
     if highlight in _PAIR_SIDES:
         for side_index in _PAIR_SIDES[highlight]:
             sides[side_index].set_color(GOLD)
@@ -572,7 +626,7 @@ def quad_picture(labels: dict, write, floor: float):
         picture.vf_labels.append(label)
         if name in reveal and text != shown:
             later.add(label)
-            ask = _word(write, text, floor, GOLD)
+            ask = _word(write, text, floor, GOLD_TEXT)
             ask.move_to(label.get_center())
             picture.add(ask)
             picture.vf_fade.append(ask)

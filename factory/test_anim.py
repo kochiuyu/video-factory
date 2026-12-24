@@ -7434,6 +7434,42 @@ class ParallelQuadLayoutTest(unittest.TestCase):
                         letters = "".join(label_text(letter) for letter in scene.vf_letters)
                         self.assertEqual(letters, "ABCD")
                         self.assertEqual(len(scene.vf_sides), 4)
+                        arrows = {int(group.vf_side): group for group in scene.vf_arrows}
+                        ticks = {int(group.vf_side): group for group in scene.vf_ticks}
+                        for side, group in arrows.items():
+                            opposite = arrows.get((side + 2) % 4)
+                            if opposite is None:
+                                continue
+                            heading = group.vf_dir
+                            other = opposite.vf_dir
+                            self.assertGreater(
+                                heading[0] * other[0] + heading[1] * other[1],
+                                0.99,
+                                (side, heading, other, lang, w, h),
+                            )
+                        if arrows and ticks:
+                            for side, arrow in arrows.items():
+                                tick = ticks.get(side)
+                                if tick is None:
+                                    continue
+                                self.assertAlmostEqual(float(arrow.vf_along), 0.34, places=2)
+                                self.assertAlmostEqual(float(tick.vf_along), 0.66, places=2)
+                                self.assertFalse(
+                                    boxes_overlap(arrow, tick, pad=0.02),
+                                    (side, lang, w, h, "arrow-tick"),
+                                )
+                        elif arrows:
+                            for group in arrows.values():
+                                self.assertAlmostEqual(float(group.vf_along), 0.5, places=2)
+                        elif ticks:
+                            for group in ticks.values():
+                                self.assertAlmostEqual(float(group.vf_along), 0.5, places=2)
+                        for mark in list(scene.vf_arrows) + list(scene.vf_ticks):
+                            for label in labels:
+                                self.assertFalse(
+                                    boxes_overlap(mark, label, pad=0.02),
+                                    (label_text(label), lang, w, h, "mark-label"),
+                                )
 
 
 class ShapeQuadTest(unittest.TestCase):

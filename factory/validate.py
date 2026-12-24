@@ -11,7 +11,7 @@ import yaml
 
 from fit_check_pool import map_lesson_checks, resolve_validate_jobs
 from glyphs import scan_lesson
-from langs import beat_text, has_hk_speech
+from langs import beat_text, declared_languages, has_hk_speech
 from youtube import load_series_links, youtube_errors, youtube_warnings
 
 try:
@@ -159,6 +159,7 @@ ALLOWED_VISUALS = {
     "whatis_contrast",
     "whatis_takeaway",
     "still_image",
+    "deck_slide",
     "animated",
 }
 
@@ -636,7 +637,13 @@ def fit_check_warnings(
 
 def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None) -> list[str]:
     errors: list[str] = []
-    for key in ("id", "title_en", "title_zh", "title_zh_hk", "beats"):
+    try:
+        declared = declared_languages(lesson)
+    except ValueError as exc:
+        return [str(exc)]
+    titles = declared or ["en", "zh", "zh_hk"]
+    speech = declared or ["en", "zh"]
+    for key in ("id", *(f"title_{lang}" for lang in titles), "beats"):
         if key not in lesson:
             errors.append(f"Missing field: {key}")
     if "clock" in lesson and lesson.get("clock") is not None:
@@ -658,12 +665,12 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
         errors.extend(beat_id_errors(beat, i))
         if beat.get("visual") not in ALLOWED_VISUALS:
             errors.append(f"Beat {beat.get('id', i)} has unknown visual {beat.get('visual')!r}.")
-        en = beat_text(beat, "en")
-        zh = beat_text(beat, "zh")
-        if not en:
+        if "en" in speech and not beat_text(beat, "en"):
             errors.append(f"Beat {beat.get('id', i)} missing English speech (en or s1_en).")
-        if not zh:
+        if "zh" in speech and not beat_text(beat, "zh"):
             errors.append(f"Beat {beat.get('id', i)} missing 简体 speech (zh or s1_zh).")
+        if "zh_hk" in speech and not has_hk_speech(beat):
+            errors.append(f"Beat {beat.get('id', i)} missing 繁體 speech (zh_hk or s1_zh_hk).")
         vis = beat.get("visual")
         bid = beat.get("id", i)
         if vis == "example":
@@ -727,17 +734,19 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
                 errors.append(f"Beat {bid} {vis} missing {', '.join(missing)}.")
         for msg in steps_stage_problems(beat):
             errors.append(f"Beat {bid} {msg}")
-        if vis == "still_image":
+        if vis in ("still_image", "deck_slide"):
             if not still_checked:
-                from slides import lesson_yaml, still_image_problems
+                from slides import deck_slide_problems, lesson_yaml, still_image_problems
 
                 still_yaml = lesson_yaml(lesson, source)
                 still_checked = True
-            for msg in still_image_problems(beat, still_yaml):
+            check_image = deck_slide_problems if vis == "deck_slide" else still_image_problems
+            for msg in check_image(beat, still_yaml):
                 errors.append(f"Beat {bid} {msg}")
-    hk_beats = [has_hk_speech(beat) for beat in beats if isinstance(beat, dict)]
-    if any(hk_beats) and not all(hk_beats):
-        errors.append("Some beats have zh_hk and others do not; fill every beat.")
+    if declared is None:
+        hk_beats = [has_hk_speech(beat) for beat in beats if isinstance(beat, dict)]
+        if any(hk_beats) and not all(hk_beats):
+            errors.append("Some beats have zh_hk and others do not; fill every beat.")
     errors.extend(duration_sum_errors(lesson))
     if glyphs:
         errors.extend(scan_lesson(lesson))

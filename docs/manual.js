@@ -4,6 +4,7 @@
   const search = document.getElementById('manual-search');
   const sidebar = document.getElementById('sidebar');
   const menuBtn = document.getElementById('menu-btn');
+  const searchWrap = search && search.closest('.search-wrap');
 
   function copyText(text, btn) {
     const done = () => {
@@ -52,6 +53,19 @@
     link.classList.toggle('active', href === page);
   });
 
+  function scrollActiveChapterIntoView() {
+    document.querySelectorAll('.chapters').forEach((chapters) => {
+      if (chapters.scrollWidth <= chapters.clientWidth) return;
+      const active = chapters.querySelector('a.active');
+      if (active) {
+        active.scrollIntoView({ inline: 'center', block: 'nearest' });
+      }
+    });
+  }
+
+  scrollActiveChapterIntoView();
+  window.addEventListener('resize', scrollActiveChapterIntoView);
+
   const tocLinks = [...document.querySelectorAll("#sidebar a[href^='#']")];
   const tocTargets = tocLinks
     .map((a) => document.getElementById(a.getAttribute('href').slice(1)))
@@ -72,6 +86,125 @@
   window.addEventListener('scroll', syncActive, { passive: true });
   window.addEventListener('resize', syncActive);
   syncActive();
+
+  // Keep the new controls self-contained without requiring changes to manual.css.
+  const controlStyles = document.createElement('style');
+  controlStyles.textContent = `
+    :where(.search-wrap) {
+      position: relative;
+    }
+
+    :where(.search-wrap) .search-kbd {
+      position: absolute;
+      top: 50%;
+      right: 0.75rem;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      min-width: 1.35rem;
+      height: 1.35rem;
+      padding: 0 0.3rem;
+      border: 1px solid currentColor;
+      border-radius: 0.3rem;
+      background: transparent;
+      color: inherit;
+      font: 0.8rem/1 ui-monospace, monospace;
+      opacity: 0.5;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .search-wrap.has-value .search-kbd,
+    .search-wrap:focus-within .search-kbd {
+      visibility: hidden;
+    }
+
+    :where(.lightbox-frame) {
+      position: relative;
+    }
+
+    :where(.lightbox-frame) .lightbox-prev,
+    :where(.lightbox-frame) .lightbox-next {
+      position: absolute;
+      top: 50%;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      padding: 0;
+      transform: translateY(-50%);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font: 400 2rem/1 system-ui, sans-serif;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    :where(.lightbox-frame) .lightbox-prev {
+      left: 0.75rem;
+    }
+
+    :where(.lightbox-frame) .lightbox-next {
+      right: 0.75rem;
+    }
+
+    :where(.lightbox-frame) .lightbox-prev:hover,
+    :where(.lightbox-frame) .lightbox-next:hover {
+      background: rgba(0, 0, 0, 0.85);
+    }
+
+    :where(.lightbox-frame) .lightbox-prev:focus-visible,
+    :where(.lightbox-frame) .lightbox-next:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+
+    .lightbox-prev[hidden],
+    .lightbox-next[hidden] {
+      display: none;
+    }
+
+    :where(.lightbox-frame) .lightbox-counter {
+      position: absolute;
+      top: 0.75rem;
+      left: 0.75rem;
+      z-index: 2;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      font: 500 0.8125rem/1.4 system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+  `;
+  document.head.appendChild(controlStyles);
+
+  function syncSearchHint() {
+    if (searchWrap) {
+      searchWrap.classList.toggle('has-value', search.value.length > 0);
+    }
+  }
+
+  if (searchWrap) {
+    if (!searchWrap.querySelector('.search-kbd')) {
+      const hint = document.createElement('kbd');
+      hint.className = 'search-kbd';
+      hint.setAttribute('aria-hidden', 'true');
+      hint.textContent = '/';
+      searchWrap.appendChild(hint);
+    }
+    search.addEventListener('input', syncSearchHint);
+    search.addEventListener('change', syncSearchHint);
+    window.addEventListener('pageshow', syncSearchHint);
+    syncSearchHint();
+  }
 
   const catalogs = [];
   let closeSearchResults = () => {};
@@ -118,7 +251,10 @@
         const btn = ev.target.closest('[data-cat]');
         if (!btn || !chips.contains(btn)) return;
         activeCat = btn.getAttribute('data-cat');
-        if (search) search.value = '';
+        if (search) {
+          search.value = '';
+          syncSearchHint();
+        }
         closeSearchResults();
         catalogs.forEach((catalog) => catalog.apply());
         filterPage('');
@@ -374,6 +510,7 @@
       const hiddenItem = target.closest('[data-cat].hidden');
       if (hiddenItem) {
         input.value = '';
+        syncSearchHint();
         catalogs.forEach((catalog) => {
           if (catalog.root.contains(target)) catalog.reset();
           else catalog.apply();
@@ -473,6 +610,7 @@
 
   if (search) initCrossChapterSearch(search);
 
+  // Build a single reusable lightbox for all visible gallery images.
   const lightbox = document.createElement('div');
   lightbox.id = 'lightbox';
   lightbox.className = 'lightbox';
@@ -481,54 +619,185 @@
     '<div class="lightbox-backdrop" data-close="1"></div>' +
     '<figure class="lightbox-frame" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption">' +
     '<button type="button" class="lightbox-close" data-close="1">Close</button>' +
+    '<button type="button" class="lightbox-prev" aria-label="Previous image" hidden disabled>' +
+    '<span aria-hidden="true">&#8249;</span></button>' +
+    '<button type="button" class="lightbox-next" aria-label="Next image" hidden disabled>' +
+    '<span aria-hidden="true">&#8250;</span></button>' +
+    '<span class="lightbox-counter" role="status" aria-live="polite" aria-atomic="true"></span>' +
     '<img id="lightbox-img" alt="">' +
     '<figcaption id="lightbox-caption"></figcaption>' +
     '</figure>';
   document.body.appendChild(lightbox);
+
   const lightboxImg = lightbox.querySelector('#lightbox-img');
   const lightboxCaption = lightbox.querySelector('#lightbox-caption');
-  let lightboxReturn = null;
+  const lightboxClose = lightbox.querySelector('.lightbox-close');
+  const lightboxPrev = lightbox.querySelector('.lightbox-prev');
+  const lightboxNext = lightbox.querySelector('.lightbox-next');
+  const lightboxCounter = lightbox.querySelector('.lightbox-counter');
 
-  function openLightbox(src, alt, caption) {
-    closeSearchResults();
-    lightboxReturn = document.activeElement;
-    lightboxImg.src = src;
+  let lightboxReturn = null;
+  let currentZoom = null;
+
+  function getVisibleZooms() {
+    return [...document.querySelectorAll('.zoom')].filter((zoom) =>
+      !zoom.closest('.hidden') && zoom.offsetParent !== null
+    );
+  }
+
+  function renderLightbox(items, index) {
+    const zoom = items[index];
+    if (!zoom) return false;
+
+    const image = zoom.querySelector('img');
+    const src = zoom.getAttribute('data-full') || (image && image.getAttribute('src')) || '';
+    if (!src) return false;
+
+    const alt = (image && image.getAttribute('alt')) || '';
+    const caption = zoom.getAttribute('data-caption') || alt;
+    const canNavigate = items.length > 1;
+
+    currentZoom = zoom;
     lightboxImg.alt = alt || caption || 'Rendered preview';
+    lightboxImg.src = src;
     lightboxCaption.textContent = caption || alt || '';
+    lightboxCounter.textContent = `${index + 1} / ${items.length}`;
+
+    lightboxPrev.hidden = !canNavigate;
+    lightboxPrev.disabled = !canNavigate;
+    lightboxNext.hidden = !canNavigate;
+    lightboxNext.disabled = !canNavigate;
+
+    return true;
+  }
+
+  function openLightbox(zoom) {
+    const items = getVisibleZooms();
+    const index = items.indexOf(zoom);
+    if (index === -1 || !renderLightbox(items, index)) return;
+
+    closeSearchResults();
+    lightboxReturn = zoom;
     lightbox.hidden = false;
     document.body.classList.add('lightbox-open');
-    const closeBtn = lightbox.querySelector('.lightbox-close');
-    if (closeBtn) closeBtn.focus();
+    lightboxClose.focus({ preventScroll: true });
   }
 
   function closeLightbox() {
     if (lightbox.hidden) return;
+
     lightbox.hidden = true;
     lightboxImg.removeAttribute('src');
     document.body.classList.remove('lightbox-open');
-    if (lightboxReturn && typeof lightboxReturn.focus === 'function') lightboxReturn.focus();
+
+    const trigger = lightboxReturn;
+    lightboxReturn = null;
+    currentZoom = null;
+
+    if (trigger && trigger.isConnected && typeof trigger.focus === 'function') {
+      trigger.focus({ preventScroll: true });
+    }
   }
+
+  function navigateLightbox(direction) {
+    if (lightbox.hidden) return;
+
+    // Refresh the gallery so navigation always respects the current filters.
+    const items = getVisibleZooms();
+    if (!items.length) {
+      closeLightbox();
+      return;
+    }
+
+    const current = items.indexOf(currentZoom);
+    const index = current === -1
+      ? (direction > 0 ? 0 : items.length - 1)
+      : (current + direction + items.length) % items.length;
+
+    renderLightbox(items, index);
+
+    if (items.length <= 1) {
+      lightboxClose.focus({ preventScroll: true });
+    }
+  }
+
+  lightboxPrev.addEventListener('click', () => navigateLightbox(-1));
+  lightboxNext.addEventListener('click', () => navigateLightbox(1));
 
   document.addEventListener('click', (ev) => {
     const zoom = ev.target.closest('.zoom');
     if (zoom) {
       ev.preventDefault();
-      const image = zoom.querySelector('img');
-      const src = zoom.getAttribute('data-full') || (image && image.getAttribute('src')) || '';
-      const alt = (image && image.getAttribute('alt')) || '';
-      const caption = zoom.getAttribute('data-caption') || alt;
-      if (src) openLightbox(src, alt, caption);
+      openLightbox(zoom);
       return;
     }
     if (ev.target.closest('[data-close]')) closeLightbox();
   });
 
   document.addEventListener('keydown', (ev) => {
-    if (!lightbox.hidden && ev.key === 'Escape') {
-      ev.preventDefault();
-      closeLightbox();
+    if (lightbox.hidden || ev.isComposing) return;
+
+    switch (ev.key) {
+      case 'Escape':
+        ev.preventDefault();
+        closeLightbox();
+        break;
+
+      case 'ArrowLeft':
+        ev.preventDefault();
+        navigateLightbox(-1);
+        break;
+
+      case 'ArrowRight':
+        ev.preventDefault();
+        navigateLightbox(1);
+        break;
+
+      case 'Tab': {
+        // Keep keyboard focus within the modal while it is open.
+        const controls = [lightboxClose, lightboxPrev, lightboxNext]
+          .filter((btn) => !btn.hidden && !btn.disabled);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        const active = document.activeElement;
+
+        if (!controls.includes(active)) {
+          ev.preventDefault();
+          (ev.shiftKey ? last : first).focus();
+        } else if (ev.shiftKey && active === first) {
+          ev.preventDefault();
+          last.focus();
+        } else if (!ev.shiftKey && active === last) {
+          ev.preventDefault();
+          first.focus();
+        }
+        break;
+      }
+
+      default:
+        break;
     }
   });
+
+  // Focus search with "/" without intercepting typing or modified shortcuts.
+  if (search) {
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.isComposing || ev.defaultPrevented || !lightbox.hidden) return;
+
+      const active = document.activeElement;
+      if (active && (
+        active.tagName === 'INPUT' ||
+        active.tagName === 'TEXTAREA' ||
+        active.tagName === 'SELECT' ||
+        active.isContentEditable
+      )) return;
+
+      ev.preventDefault();
+      search.focus();
+      search.select();
+    });
+  }
 
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const showcaseVideos = [...document.querySelectorAll('.motion-card video')];

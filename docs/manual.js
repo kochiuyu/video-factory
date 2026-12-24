@@ -829,4 +829,145 @@
       showcaseVideos.forEach(tryPlay);
     }
   }
+
+  // Mobile tables need a scroll container without changing native table layout.
+  const narrowTables = window.matchMedia('(max-width: 820px)');
+  const narrowChapters = window.matchMedia('(max-width: 768px)');
+  const mobileMenu = window.matchMedia('(max-width: 900px)');
+  const tableContainer = '.table-wrap, .table-scroll, .table-container';
+  const scrollCues = new Map();
+
+  function updateScrollCue(el) {
+    const remaining = el.scrollWidth - el.clientWidth;
+    const scrollable = el.clientWidth > 0 && remaining > 1;
+    el.classList.toggle('can-scroll-left', scrollable && el.scrollLeft > 1);
+    el.classList.toggle('can-scroll-right', scrollable && el.scrollLeft < remaining - 1);
+  }
+
+  function watchScrollCue(el) {
+    if (scrollCues.has(el)) return;
+    const update = () => updateScrollCue(el);
+    el.classList.add('manual-scroll-cue');
+    el.addEventListener('scroll', update, { passive: true });
+    const observer = 'ResizeObserver' in window ? new ResizeObserver(update) : null;
+    if (observer) {
+      observer.observe(el);
+      const table = el.querySelector('table');
+      if (table) observer.observe(table);
+    }
+    scrollCues.set(el, { update, observer });
+    update();
+  }
+
+  function unwatchScrollCue(el) {
+    const entry = scrollCues.get(el);
+    if (!entry) return;
+    el.removeEventListener('scroll', entry.update);
+    if (entry.observer) entry.observer.disconnect();
+    el.classList.remove('manual-scroll-cue', 'can-scroll-left', 'can-scroll-right');
+    scrollCues.delete(el);
+  }
+
+  function syncMobileScrollers() {
+    if (narrowTables.matches) {
+      document.querySelectorAll('main table').forEach((table) => {
+        if (table.closest(tableContainer) || table.parentElement.closest('table')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'table-wrap manual-table-wrap';
+        wrap.setAttribute('role', 'region');
+        wrap.tabIndex = 0;
+        const previous = table.previousElementSibling;
+        const heading = previous && previous.matches('h2, h3, h4') ? previous : null;
+        const caption = table.caption && table.caption.textContent.trim();
+        const label = caption || (heading && heading.textContent.trim()) || 'Data';
+        wrap.setAttribute('aria-label', `${label} table, scroll horizontally`);
+        table.before(wrap);
+        wrap.appendChild(table);
+      });
+      document.querySelectorAll(tableContainer).forEach((wrap) => {
+        if (wrap.querySelector('table')) watchScrollCue(wrap);
+      });
+    } else {
+      document.querySelectorAll(tableContainer).forEach(unwatchScrollCue);
+      document.querySelectorAll('.manual-table-wrap').forEach((wrap) => {
+        const table = wrap.querySelector('table');
+        if (table) wrap.replaceWith(table);
+      });
+    }
+
+    document.querySelectorAll('.chapters').forEach((nav) => {
+      if (narrowChapters.matches) watchScrollCue(nav);
+      else unwatchScrollCue(nav);
+    });
+  }
+
+  function refreshScrollCues() {
+    scrollCues.forEach(({ update }) => update());
+  }
+
+  function onMediaChange(query, handler) {
+    if (query.addEventListener) query.addEventListener('change', handler);
+    else query.addListener(handler);
+  }
+
+  syncMobileScrollers();
+  onMediaChange(narrowTables, syncMobileScrollers);
+  onMediaChange(narrowChapters, syncMobileScrollers);
+  window.addEventListener('resize', refreshScrollCues, { passive: true });
+  window.addEventListener('pageshow', refreshScrollCues);
+  document.addEventListener('toggle', (ev) => {
+    if (ev.target.open && narrowTables.matches) requestAnimationFrame(refreshScrollCues);
+  }, true);
+  if (document.fonts) document.fonts.ready.then(refreshScrollCues);
+
+  // The existing click handler remains the sole owner of Menu toggling.
+  if (menuBtn && sidebar) {
+    const isMenuOpen = () => mobileMenu.matches && sidebar.classList.contains('open');
+    const syncMenuState = () => {
+      menuBtn.setAttribute('aria-expanded', String(isMenuOpen()));
+    };
+
+    function dismissMenu(restoreFocus = false) {
+      if (!isMenuOpen()) return;
+      sidebar.classList.remove('open');
+      syncMenuState();
+      if (restoreFocus) menuBtn.focus({ preventScroll: true });
+    }
+
+    syncMenuState();
+    new MutationObserver(syncMenuState).observe(sidebar, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+
+    menuBtn.addEventListener('click', (ev) => {
+      syncMenuState();
+      if (!isMenuOpen()) return;
+      closeSearchResults();
+      // Keyboard and assistive-technology activation should reach the links directly.
+      if (ev.detail === 0) {
+        const first = sidebar.querySelector('a.active, a[aria-current="location"]') || sidebar.querySelector('a[href]');
+        if (first) first.focus();
+      }
+    });
+
+    function dismissOutsideMenu(ev) {
+      if (!isMenuOpen() || menuBtn.contains(ev.target) || sidebar.contains(ev.target)) return;
+      dismissMenu();
+    }
+
+    document.addEventListener('pointerdown', dismissOutsideMenu, true);
+    document.addEventListener('click', dismissOutsideMenu);
+    document.addEventListener('focusin', dismissOutsideMenu);
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape' || ev.isComposing || ev.defaultPrevented || !lightbox.hidden || !isMenuOpen()) return;
+      ev.preventDefault();
+      dismissMenu(true);
+    });
+
+    onMediaChange(mobileMenu, () => {
+      sidebar.classList.remove('open');
+      syncMenuState();
+    });
+  }
 })();

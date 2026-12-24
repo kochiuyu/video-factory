@@ -822,15 +822,25 @@ def parse_beamer_notes(text: str) -> list[FrameNotes]:
 # ---------------------------------------------------------------------------
 
 
+def _rgb_pixel(image: Image.Image, x: int, y: int) -> tuple[int, int, int]:
+    pixel = image.getpixel((x, y))
+    if isinstance(pixel, tuple) and len(pixel) >= 3:
+        return (int(pixel[0]), int(pixel[1]), int(pixel[2]))
+    if isinstance(pixel, (int, float)):
+        v = int(pixel)
+        return (v, v, v)
+    return (0, 0, 0)
+
+
 def _border_background(image: Image.Image) -> tuple[int, int, int]:
     width, height = image.size
     pixels: list[tuple[int, int, int]] = []
     for x in range(width):
-        pixels.append(image.getpixel((x, 0)))
-        pixels.append(image.getpixel((x, height - 1)))
+        pixels.append(_rgb_pixel(image, x, 0))
+        pixels.append(_rgb_pixel(image, x, height - 1))
     for y in range(1, height - 1):
-        pixels.append(image.getpixel((0, y)))
-        pixels.append(image.getpixel((width - 1, y)))
+        pixels.append(_rgb_pixel(image, 0, y))
+        pixels.append(_rgb_pixel(image, width - 1, y))
     return Counter(pixels).most_common(1)[0][0]
 
 

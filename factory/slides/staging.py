@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +21,13 @@ MIN_SLICE = 1.2
 def list_slide_pngs(folder: Path) -> list[Path]:
     if not folder.is_dir():
         return []
-    return sorted(p for p in folder.glob("*.png") if "_s" not in p.stem and "_c" not in p.stem)
+    # Staged ``_sN`` and caption-page ``_cN`` suffixes sit at the end of the stem.
+    # A bare ``"_s" in stem`` test also dropped base slides whose beat id starts
+    # with "s" (imported decks use slide-01, slide-02, ...).
+    return sorted(
+        p for p in folder.glob("*.png")
+        if not re.search(r"_[sc]\d+$", p.stem)
+    )
 
 
 def _whatis_contrast_stages(beat: dict) -> int:

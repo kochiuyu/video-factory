@@ -74,7 +74,15 @@ def _rel_to_root(path: Path | str) -> str:
             return f"{raw.parent.name}/{name}"
         return name
 
-from langs import beat_text, bilingual_pair, cells_for, is_tri, script_langs, selected_cells  # noqa: E402
+from langs import (  # noqa: E402
+    beat_text,
+    bilingual_pair,
+    cells_for,
+    declared_languages,
+    is_tri,
+    script_langs,
+    selected_cells,
+)
 from build import write_cell_covers  # noqa: E402
 from modules import is_minicourse, is_module, load_module, module_errors  # noqa: E402
 from catalog import existing_out_dir as lesson_out_dir, media_href, out_root  # noqa: E402
@@ -469,7 +477,8 @@ def lesson_inspect(filename: str) -> dict:
         if row["number"]:
             used.add("number")
         beats.append(row)
-        need(titles, bid, "title", required=True)
+        # deck_slide beats show the imported picture; they carry no painted title.
+        need(titles, bid, "title", required=beat.get("visual") != "deck_slide")
         if any(scripts.values()):
             need(scripts, bid, "speech", required=True)
         elif not any((row.get("s1") or {}).values()):
@@ -509,10 +518,24 @@ def lesson_inspect(filename: str) -> dict:
                           "correct": fields["answer"],
                           "options": {lang: fields[f"options_{lang}"] for lang in QUIZ_LANGS},
                           "explanation": {lang: fields[f"explanation_{lang}"] for lang in QUIZ_LANGS}})
+    declared = _declared_console_langs(lesson)
+    all_gaps = list(dict.fromkeys(list(errors) + gaps))
+    optional_gaps: list[str] = []
+    if declared is not None:
+        kept = []
+        for gap in all_gaps:
+            lang = _gap_language(gap)
+            if lang is not None and lang not in declared:
+                optional_gaps.append(gap)
+            else:
+                kept.append(gap)
+        all_gaps = kept
     return {
         "ok": True,
         "file": path.name,
         "kind": "lesson",
+        "declared": declared,
+        "optional_gaps": optional_gaps,
         "id": lesson.get("id") or path.stem,
         "title": trio(lesson, "title"),
         "course": trio(lesson, "course"),
@@ -524,7 +547,7 @@ def lesson_inspect(filename: str) -> dict:
         "used": sorted(used, key=lambda s: known.index(s) if s in known else 80 + len(s)),
         "quiz": quiz_rows,
         "glossary": glossary,
-        "gaps": list(dict.fromkeys(list(errors) + gaps)),
+        "gaps": all_gaps,
         "errors": errors,
         "has_backup": path.with_suffix(path.suffix + ".bak").exists(),
         "valid": not [e for e in errors if not str(e).startswith("Beat seconds")],
@@ -801,6 +824,26 @@ _LANG_MARK = {
 }
 
 
+_CONSOLE_LANG_ORDER = ("en", "zh", "zh_hk")
+_GAP_LANG_LABEL = {"EN": "en", "简": "zh", "繁": "zh_hk"}
+
+
+def _declared_console_langs(lesson: dict) -> list[str] | None:
+    """Explicit languages: in console codes (en, zh, zh_hk), or None for legacy lessons."""
+    try:
+        declared = declared_languages(lesson)
+    except ValueError:
+        return None
+    if declared is None:
+        return None
+    return [code for code in _CONSOLE_LANG_ORDER if code in declared]
+
+
+def _gap_language(gap: str) -> str | None:
+    match = re.search(r"\((EN|简|繁)\)\s*$", str(gap))
+    return _GAP_LANG_LABEL.get(match.group(1)) if match else None
+
+
 def _lang_marks(names: list[str]) -> list[str]:
     seen: list[str] = []
     for raw in names:
@@ -896,6 +939,18 @@ def lesson_glyphs(filename: str) -> dict:
 
 
 
+_COVER_SPEECH = {"en": "en", "zh": "zh", "hk": "zh_hk"}
+
+
+def _cover_within(name: str, declared: list[str]) -> bool:
+    """True when a cover cell's speech and slide languages are both declared."""
+    speech, _, slide = name.partition("+")
+    langs = [_COVER_SPEECH.get(speech, speech)]
+    if slide:
+        langs.append(_COVER_SPEECH.get(slide, slide))
+    return all(lang in declared for lang in langs)
+
+
 def make_covers(filename: str, wanted: list[str] | None = None) -> dict:
     """Paint the YouTube covers for one short. No slides, no speech, no video."""
     path = resolve_yaml(filename)
@@ -911,6 +966,9 @@ def make_covers(filename: str, wanted: list[str] | None = None) -> dict:
         "zh+en", "zh", "zh+hk",
         "hk+en", "hk+zh", "hk",
     ]
+    declared = _declared_console_langs(lesson)
+    if declared is not None:
+        grid = [name for name in grid if _cover_within(name, declared)]
     cells = selected_cells(lesson, grid, allow_unavailable=True)
     cell_slides = {name: bilingual_pair(voice, cap, slide) for name, (voice, cap, slide) in cells.items()}
     out_dir = lesson_out_dir(lesson.get("id") or path.stem)
@@ -920,7 +978,7 @@ def make_covers(filename: str, wanted: list[str] | None = None) -> dict:
             old.unlink()
     write_cell_covers(path, lesson, cells, cell_slides, out_dir)
     covers = _cover_urls(lesson.get("id") or path.stem)
-    return {"ok": True, "covers": covers, "count": len(covers)}
+    return {"ok": True, "covers": covers, "count": len(covers), "languages": declared}
 
 
 def lesson_outputs(filename: str) -> dict:
@@ -1029,6 +1087,7 @@ def list_lessons() -> list[dict]:
                 "quiz": [],
                 "mode": mode,
                 "tracks": script_langs(lesson),
+                "declared": _declared_console_langs(lesson) if kind == "lesson" else None,
                 "expected_cells": list(cells_for(lesson).keys()),
             }
         )
@@ -1363,6 +1422,42 @@ def read_build_report(relative: str, root: Path) -> tuple[str, dict]:
     }
 
 
+_FAIL_NEXT_STEPS = (
+    ("requires a narration track", "Untick the videos for languages this lesson does not have, then try again."),
+    ("no slides were rendered", "Run Preview slides only first, then Preview captions."),
+    ("yaml file not found", "Pick the lesson again from the catalog on the left."),
+)
+
+
+def failure_summary(log: str) -> str:
+    """Plain reason for a failed console job, plus a next step when one is known.
+
+    The raw log ends with ``(exit N)``; that code alone tells a teacher nothing.
+    """
+    lines = [line.strip() for line in (log or "").splitlines() if line.strip()]
+    lines = [line for line in lines if not re.fullmatch(r"\(exit -?\d+\)", line)]
+    reason = ""
+    for line in lines:
+        if line.startswith("FAILED "):
+            reason = line.split(": ", 1)[1] if ": " in line else line
+            break
+    if not reason:
+        for line in reversed(lines):
+            if "error" in line.lower() or "exception" in line.lower() or line.lower().startswith("traceback"):
+                reason = line
+                break
+    if not reason:
+        skip = re.compile(r"^(\d+ lesson build\(s\) failed|lesson-report:|build-report:|timing:|progress:)")
+        useful = [line for line in lines if not skip.match(line)]
+        reason = useful[-1] if useful else "See the log for details."
+    reason = re.sub(r"^[A-Za-z]*Error: ", "", reason).strip()
+    low = reason.lower()
+    for needle, step in _FAIL_NEXT_STEPS:
+        if needle in low:
+            return f"{reason} {step}"
+    return f"{reason} Open the log below for details."
+
+
 def run_build(
     filename: str,
     force_tts: bool,
@@ -1552,6 +1647,8 @@ def run_build(
         done_detail = "Open Timing for a per-short, per-version split." if (ok and report) else (
             log.strip().splitlines()[-1] if log.strip() else "See the log"
         )
+        if not ok:
+            done_detail = failure_summary(log)
         with _job_lock:
             _job.update(
                 status="ok" if ok else "error",
@@ -1589,11 +1686,19 @@ def run_build(
             )
 
 
+FAVICON_SVG = (
+    b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    b'<rect width="32" height="32" rx="7" fill="#0b1f3a"/>'
+    b'<text x="16" y="22" font-family="Arial,sans-serif" font-size="14" font-weight="700"'
+    b' text-anchor="middle" fill="#d9b25f">VF</text></svg>'
+)
+
 HTML = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
 <title>Video factory</title>
 <style>
   :root {
@@ -1825,6 +1930,8 @@ HTML = """<!DOCTYPE html>
   .presets button:hover, .presets button.on { border-color:var(--gold); color:var(--navy); background:#fff8ea; }
   .muted { color:var(--muted); font-size:12px; }
   .drop {
+    display:block;
+    box-sizing:border-box;
     border:1px dashed #c9bda8;
     background: #faf6ee;
     border-radius:12px;
@@ -1837,7 +1944,8 @@ HTML = """<!DOCTYPE html>
     transition: border-color .15s, background .15s;
   }
   .drop:hover, .drop.over { border-color: var(--gold); background:#fff8ea; }
-  .drop input { display:block; margin:10px auto 0; font-size:12px; max-width:100%; }
+  .drop input { display:block; margin:10px auto 0; font-size:12px; max-width:100%; min-width:0; }
+  .drop input::file-selector-button { max-width:100%; }
   .lesson {
     border:1px solid var(--line);
     background:#fff;
@@ -2139,6 +2247,7 @@ HTML = """<!DOCTYPE html>
   .inspect-table .lang { display:block; margin:0 0 4px; }
   .inspect-table .lang b { color:#6a7380; font-weight:650; margin-right:6px; }
   .inspect-table .miss { color:#9a3412; }
+  .lang.opt { color:var(--muted); font-style:italic; }
   .inspect-beats { display:flex; flex-direction:column; gap:10px; max-height:min(70vh, 720px); overflow:auto; padding-right:4px; }
   .inspect-beat { border:1px solid var(--line); border-radius:12px; background:#fff; padding:10px 12px; }
   .inspect-beat h4 { margin:0 0 6px; font-size:13px; }
@@ -2200,10 +2309,19 @@ HTML = """<!DOCTYPE html>
     font-weight:650;
     cursor:pointer;
   }
+  .catalog-toggle { display:none; }
   @media (max-width: 1080px) {
     main { grid-template-columns: 1fr; }
     .sidebar { position:static; max-height:none; }
     .opt-grid, .fields, .checks { grid-template-columns:1fr; }
+    /* Keep the catalog short so the workspace stays in view; the list scrolls inside. */
+    .sidebar #list { max-height:30vh; overflow:auto; overscroll-behavior:contain; padding-right:4px; }
+    .sidebar.catalog-collapsed #list, .sidebar.catalog-collapsed #listsearch,
+    .sidebar.catalog-collapsed #listfilter, .sidebar.catalog-collapsed #listarea { display:none; }
+    .catalog-toggle { display:inline-flex; align-items:center; gap:6px; margin-left:auto; border:1px solid var(--line);
+      background:#fff; color:var(--navy); border-radius:999px; padding:3px 10px; font-size:12px; cursor:pointer; }
+    .sidebar .sec-head { display:flex; align-items:center; }
+    .sidebar .drop { padding:10px 12px; margin-bottom:10px; }
   }
      .author-bar {position:sticky;top:0;z-index:8;background:#fffdf8;padding:14px;border-bottom:1px solid #ddd;}
  .editor-layout {display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;margin-top:16px;}
@@ -2225,6 +2343,19 @@ HTML = """<!DOCTYPE html>
   details.deck-import > summary { cursor:pointer; padding:8px 0; font-size:13px; font-weight:650; color:var(--navy); }
   details.deck-import .hint { margin:4px 0 8px; }
   .deck-field { display:block; font-size:12px; margin:6px 0; color:var(--navy); }
+  .deck-field[hidden], #deck-fallback-wrap[hidden], #deck-busy[hidden] { display:none !important; }
+  #deck-busy { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--navy); margin-top:8px; }
+  #deck-busy .spin { width:12px; height:12px; border:2px solid #d9cdb6; border-top-color:var(--navy); border-radius:50%; animation:deckspin .8s linear infinite; }
+  @keyframes deckspin { to { transform:rotate(360deg); } }
+  .deck-result .deck-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .deck-result .deck-actions button { margin-top:0; }
+  details.deck-import.busy { opacity:.85; }
+  #mixnote { margin:6px 0 0; }
+  #mixnote:empty { display:none; }
+  #sel span + span::before { content:''; }
+  .head-kind::after { content:' '; white-space:pre; }
+  .head-title { margin-left:6px; }
+  .head-title + .head-title { margin-left:10px; color:var(--muted); }
   .deck-field input[type=file], .deck-field input[type=text] {
     display:block; width:100%; box-sizing:border-box; margin-top:3px; font-size:12px;
   }
@@ -2256,7 +2387,7 @@ HTML = """<!DOCTYPE html>
 <main>
   <aside class="sidebar">
     <section class="card">
-      <div class="sec-head"><h2>Catalog</h2></div>
+      <div class="sec-head"><h2>Catalog</h2><button type="button" class="catalog-toggle" id="catalogtoggle" aria-expanded="false">Show lessons</button></div>
       <label class="drop" id="drop">
         Drop a lesson file here, or choose a file
         <input type="file" id="file" accept=".yaml,.yml">
@@ -2290,6 +2421,7 @@ HTML = """<!DOCTYPE html>
         <label class="deck-check"><input type="checkbox" id="deck-group"> Group overlays into staged slides</label>
         <label class="deck-check"><input type="checkbox" id="deck-xlsx"> Also export Excel workbook</label>
         <button type="button" id="deck-go">Import deck</button>
+        <div id="deck-busy" role="status" aria-live="polite" hidden><span class="spin" aria-hidden="true"></span><span id="deck-busy-text">Importing…</span></div>
         <div id="deck-result" class="deck-result" role="status" aria-live="polite"></div>
       </details>
       <div class="list-filter" id="listfilter">
@@ -2382,6 +2514,7 @@ HTML = """<!DOCTYPE html>
           <label class="cell"><input type="checkbox" data-cell="hk+zh"> 简</label>
           <label class="cell"><input type="checkbox" data-cell="hk" checked> 繁</label>
         </div>
+        <p class="hint" id="mixnote"></p>
       </div>
       <details class="options">
         <summary>Experiment pack, RA zip, faculty zip</summary>
@@ -2646,9 +2779,33 @@ function tabCount(id, n) {
   const el = document.getElementById(id);
   if (el) el.textContent = n ? String(n) : '';
 }
+const TAB_STATUS = {
+  slides: ['Slides', 'tab-slides-n', 'slide'],
+  covers: ['Covers', 'tab-covers-n', 'cover'],
+  captions: ['Captions', 'tab-caps-n', 'caption frame'],
+  quiz: ['Quiz', 'tab-quiz-n', 'quiz file'],
+  videos: ['Videos', 'tab-vids-n', 'video']
+};
 document.getElementById('tabs').onclick = (ev) => {
   const btn = ev.target.closest('[data-tab]');
-  if (btn) showTab(btn.dataset.tab);
+  if (!btn) return;
+  showTab(btn.dataset.tab);
+  if (document.body.classList.contains('busy')) return;
+  const tab = btn.dataset.tab;
+  const info = TAB_STATUS[tab];
+  const names = {build:'Build', author:'Author', check:'Check'};
+  if (!info) {
+    if (!selected) { setJob('', 'Idle'); setProgress('Idle', 0, 'Choose a lesson, then make slides or build the videos.'); return; }
+    setJob('', 'Selected');
+    setProgress(names[tab] || 'Idle', 0, lessonLabel(selectedMeta, selected) + ' selected.');
+    return;
+  }
+  if (!selected) { setProgress('Idle', 0, 'Choose a lesson, then make slides or build the videos.'); return; }
+  const countEl = document.getElementById(info[1]);
+  const n = countEl ? (parseInt(countEl.textContent, 10) || 0) : 0;
+  const id = lessonLabel(selectedMeta, selected);
+  setJob(n ? 'ok' : '', n ? info[0] + ' ready' : 'Selected');
+  setProgress(info[0], n ? 100 : 0, id + ' · ' + (n ? n + ' ' + info[2] + (n === 1 ? '' : 's') : 'none yet'));
 };
 document.querySelector('.workspace').addEventListener('click', (ev) => {
   const go = ev.target.closest('[data-run]');
@@ -2916,6 +3073,16 @@ function showCells(urls) {
   }
   g.innerHTML = parts.join('') || '<div class="empty">No videos yet.</div>';
 }
+function declaredTracks(row) {
+  if (!row || row.kind !== 'lesson' || !Array.isArray(row.declared) || !row.declared.length) return null;
+  return row.declared;
+}
+function cellLangs(name) {
+  const code = c => (c === 'hk' ? 'zh_hk' : (c === 'zh' ? 'zh' : 'en'));
+  const bits = String(name || 'en').split('+');
+  const speech = code(bits[0]);
+  return [speech, bits.length > 1 ? code(bits[1]) : speech];
+}
 function applyMeta(row) {
   selectedMeta = row || null;
   const mode = document.getElementById('mode');
@@ -2936,17 +3103,51 @@ function applyMeta(row) {
     painted.innerHTML = bits;
     painted.hidden = !bits;
   }
-  const hkOff = row.mode !== 'tri';
-  document.querySelectorAll('#mixgrid [data-cell]').forEach(el => {
-    const usesHk = (el.dataset.cell || '').includes('hk');
-    el.disabled = hkOff && usesHk;
-    if (el.disabled) el.checked = false;
-    el.parentElement.classList.toggle('on', el.checked);
-  });
-  if (row.mode === 'tri') {
-    mode.textContent = 'Tick any of the nine speech × slide pairs. Diagonal = one language.';
+  const declared = declaredTracks(row);
+  const note = document.getElementById('mixnote');
+  const names = {en:'English', zh:'Putonghua (简)', zh_hk:'Cantonese (繁)'};
+  if (declared) {
+    // Lessons with explicit languages: only declared narration tracks (rows) and
+    // declared slide languages (columns) can be built.
+    document.querySelectorAll('#mixgrid [data-cell]').forEach(el => {
+      const pair = cellLangs(el.dataset.cell || '');
+      const off = declared.indexOf(pair[0]) < 0 || declared.indexOf(pair[1]) < 0;
+      const wasDisabled = el.disabled;
+      if (off) el.checked = false;
+      else if ((wasDisabled || el.dataset.lessonOff === '1') && pair[0] === pair[1]) el.checked = true;
+      el.disabled = off;
+      el.dataset.lessonOff = off ? '1' : '0';
+      el.parentElement.classList.toggle('on', el.checked);
+      el.parentElement.classList.toggle('off', off);
+    });
+    const on = declared.map(c => names[c]).join(', ');
+    const offNames = ['en','zh','zh_hk'].filter(c => declared.indexOf(c) < 0).map(c => names[c]);
+    const text = 'This lesson declares ' + on + ' only.'
+      + (offNames.length ? ' ' + offNames.join(' and ') + ' ' + (offNames.length > 1 ? 'are' : 'is') + ' not in its languages list, so those rows and columns are off.' : '')
+      + ' Add languages in the lesson YAML (or with the Excel workbook) to enable them.';
+    mode.textContent = text;
+    if (note) note.textContent = '';
   } else {
-    mode.textContent = 'This lesson has no Cantonese track. The 繁 row and column are off.';
+    const hkOff = row.mode !== 'tri';
+    document.querySelectorAll('#mixgrid [data-cell]').forEach(el => {
+      const usesHk = (el.dataset.cell || '').includes('hk');
+      if (el.dataset.lessonOff === '1') {
+        // Coming back from a lesson with declared languages: restore the defaults.
+        const pair = cellLangs(el.dataset.cell || '');
+        el.checked = pair[0] === pair[1];
+      }
+      el.dataset.lessonOff = '0';
+      el.disabled = hkOff && usesHk;
+      if (el.disabled) el.checked = false;
+      el.parentElement.classList.toggle('on', el.checked);
+      el.parentElement.classList.toggle('off', el.disabled);
+    });
+    if (row.mode === 'tri') {
+      mode.textContent = 'Tick any of the nine speech × slide pairs. Diagonal = one language.';
+    } else {
+      mode.textContent = 'This lesson has no Cantonese track. The 繁 row and column are off.';
+    }
+    if (note) note.textContent = '';
   }
   btn.textContent = row.kind === 'module' ? 'Build this module' : 'Build this lesson';
   if (row.kind === 'module') {
@@ -3091,8 +3292,23 @@ function langBlock(obj) {
   return ['en','zh','zh_hk'].map(k => {
     const lab = {en:'EN', zh:'简', zh_hk:'繁'}[k];
     const v = obj[k] || '';
-    return `<span class="lang ${v?'':'miss'}"><b>${lab}</b>${v?esc(v):'—'}</span>`;
+    const declared = inspectData && Array.isArray(inspectData.declared) ? inspectData.declared : null;
+    const optional = !v && declared && declared.indexOf(k) < 0;
+    return `<span class="lang ${v?'':(optional?'opt':'miss')}"><b>${lab}</b>${v?esc(v):(optional?'optional':'—')}</span>`;
   }).join('');
+}
+let inspectData = null;
+const CHECK_LANG_NAMES = {en:'English', zh:'简体', zh_hk:'繁體'};
+function checkOkText(data) {
+  const declared = data && Array.isArray(data.declared) && data.declared.length ? data.declared : null;
+  if (!declared) return 'Every listed field has English, 简体, and 繁體.';
+  const names = declared.map(c => CHECK_LANG_NAMES[c] || c);
+  const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+  const optional = (data.optional_gaps || []).length;
+  return 'Every listed field has ' + list + ' (the language' + (declared.length > 1 ? 's' : '')
+    + ' this lesson declares).'
+    + (optional ? ' ' + optional + ' field' + (optional > 1 ? 's' : '') + ' in other languages '
+      + (optional > 1 ? 'are' : 'is') + ' optional and not counted.' : '');
 }
 async function showInspect(file) {
   const box = document.getElementById('inspect');
@@ -3107,6 +3323,7 @@ async function showInspect(file) {
   }
   if (selected && selected !== file) return;
   if (!data.ok) { box.innerHTML = '<div class="empty">'+(data.error||'Could not read lesson')+'</div>'; return; }
+  inspectData = data;
   const allGaps = data.gaps || [];
   const gaps = allGaps.slice(0, 20).map(g => esc(g)).join('<br>');
   const langGaps = allGaps.filter(g => /\\(EN\\)|\\(简\\)|\\(繁\\)/.test(String(g)));
@@ -3116,7 +3333,7 @@ async function showInspect(file) {
     : 'Check flags';
   const gapBox = allGaps.length
     ? `<div class="inspect-gaps"><strong>${gapLabel}${otherN ? ' · ' + otherN + ' other' : ''}</strong><br>${gaps}${allGaps.length>20?'<br>…':''}</div>`
-    : '<div class="inspect-ok">Every listed field has English, 简体, and 繁體.</div>';
+    : '<div class="inspect-ok">' + checkOkText(data) + '</div>';
   const labels = {kicker:'Kicker',formula:'Formula',gloss:'Gloss',left:'Left',right:'Right',
     mid:'Mid',setup:'Setup',result:'Result',col1:'Col 1',col2:'Col 2',col3:'Col 3',
     step1:'Step 1',step2:'Step 2',step3:'Step 3',q1:'Q1',q2:'Q2',
@@ -3192,7 +3409,7 @@ function paintGapBox(allGaps) {
   const host = document.getElementById('inspect-gapbox');
   if (!host) return;
   if (!allGaps.length) {
-    host.innerHTML = '<div class="inspect-ok">Every listed field has English, 简体, and 繁體. Slide fonts can paint the on-screen text.</div>';
+    host.innerHTML = '<div class="inspect-ok">' + checkOkText(inspectData) + ' Slide fonts can paint the on-screen text.</div>';
     return;
   }
   host.innerHTML = `<div class="inspect-gaps"><strong>${allGaps.length} check note${allGaps.length>1?'s':''}</strong><br>${allGaps.slice(0,20).map(g=>esc(g)).join('<br>')}${allGaps.length>20?'<br>…':''}</div>`;
@@ -3719,6 +3936,13 @@ function langPill(label, langs) {
   if (!bits.length) return '';
   return '<span class="pill">'+label+' '+bits.join(' ')+'</span>';
 }
+const TRACK_PILL = {en:'EN', zh:'普', zh_cn:'普', zh_hk:'粵'};
+function langPillText(r) {
+  if (Array.isArray(r.declared) && r.declared.length) {
+    return r.declared.map(c => TRACK_PILL[c] || c).join(' + ');
+  }
+  return r.mode === 'tri' ? 'EN / 普 / 粵' : 'EN + 普';
+}
 function cardHtml(r) {
   const on = selected===r.file ? ' on' : '';
   const ctx = (moduleContext && r.file===moduleContext && selected!==r.file) ? ' ctx' : '';
@@ -3730,9 +3954,27 @@ function cardHtml(r) {
       <div class="lesson-title">${r.title_en || r.file}</div>
       <div class="meta-row">
         <span class="pill">${r.kind==='lesson' ? r.beats+' sections' : r.beats+' shorts'}</span>
-        <span class="pill gold">${r.kind==='module'?'Module':(r.kind==='minicourse'?'Mini-course':(r.mode==='tri'?'EN / 普 / 粵':'EN + 普'))}</span>
+        <span class="pill gold">${r.kind==='module'?'Module':(r.kind==='minicourse'?'Mini-course':langPillText(r))}</span>
       </div>
     </div>`;
+}
+(function setupCatalogToggle() {
+  const side = document.querySelector('.sidebar');
+  const btn = document.getElementById('catalogtoggle');
+  if (!side || !btn) return;
+  side.classList.add('catalog-collapsed');
+  btn.onclick = () => {
+    const collapsed = side.classList.toggle('catalog-collapsed');
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    btn.textContent = collapsed ? 'Show lessons' : 'Hide lessons';
+  };
+})();
+function collapseCatalogOnNarrow() {
+  if (!window.matchMedia('(max-width: 1080px)').matches) return;
+  const side = document.querySelector('.sidebar');
+  const btn = document.getElementById('catalogtoggle');
+  if (side) side.classList.add('catalog-collapsed');
+  if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.textContent = 'Show lessons'; }
 }
 function renderList() {
   const box = document.getElementById('list');
@@ -3799,8 +4041,10 @@ function setWorkspace(row, file) {
     renderModuleNav(null, file);
     return;
   }
-  const kind = row.kind === 'module' ? 'Module' : 'Part';
-  sel.innerHTML = '<b>'+esc(row.id)+'</b> · '+esc(kind)+'<span>'+esc(row.title_en||'')+'</span><span>'+esc(row.title_zh||'')+'</span>';
+  const kind = row.kind === 'module' ? 'Module' : (row.kind === 'minicourse' ? 'Mini-course' : 'Short');
+  sel.innerHTML = '<b>'+esc(row.id)+'</b> · <span class="head-kind">'+esc(kind)+'</span>'
+    + (row.title_en ? '<span class="head-title">'+esc(row.title_en)+'</span>' : '')
+    + (row.title_zh ? '<span class="head-title">'+esc(row.title_zh)+'</span>' : '');
   renderModuleNav(row, file);
 }
 function partLabel(modId, childId) {
@@ -3831,12 +4075,33 @@ function renderModuleNav(row, file) {
   nav.hidden = false;
   nav.innerHTML = html;
 }
+function lessonLabel(row, file) {
+  return (row && row.id) || String(file || '').replace(/[.]ya?ml$/, '');
+}
+function resetLessonStatus(row, file) {
+  // Status, progress and reports belong to the previous lesson; start clean.
+  if (document.body.classList.contains('busy')) return;
+  const id = lessonLabel(row, file);
+  setJob('', id ? 'Selected' : 'Idle');
+  setProgress('Idle', 0, id ? (id + ' selected. Make slides, preview captions, or build the videos.') : '', '0:00', '');
+  const report = document.getElementById('buildreport');
+  if (report) report.hidden = true;
+  const timing = document.getElementById('progtiming');
+  if (timing) timing.hidden = true;
+  const detail = document.getElementById('progdetail');
+  if (detail) detail.textContent = '';
+  const log = document.getElementById('log');
+  if (log) log.textContent = '';
+}
 function selectLesson(file) {
   if (!file) return;
   if (authorDirty && !confirm("Discard unsaved edits?")) return;
   authorDirty = false;
+  const switched = selected !== file;
   selected = file;
   const row = lessonRows.find(r => r.file === file || r.id === file);
+  if (switched) resetLessonStatus(row, file);
+  collapseCatalogOnNarrow();
   setWorkspace(row, file);
   if (row) applyMeta(row);
   showInspect(file);
@@ -4032,7 +4297,11 @@ async function startJob(slidesOnly, captionPreview, preflight = false) {
     if (j.status === 'running') return;
     clearInterval(poll);
     setBusy(false);
-    setJob(j.status === 'ok' ? 'ok' : 'err', j.status === 'ok' ? 'Complete' : 'Error');
+    if (j.status === 'ok') {
+      setJob('ok', preflight ? 'Preflight passed' : captionPreview ? 'Captions ready' : slidesOnly ? 'Slides ready' : 'Videos ready');
+    } else {
+      setJob('err', preflight ? 'Preflight failed' : captionPreview ? 'Captions failed' : slidesOnly ? 'Slides failed' : 'Build failed');
+    }
     if (j.report_url) {
       const summary = j.report_summary;
       document.getElementById('buildreport').hidden = false;
@@ -4134,7 +4403,7 @@ async function makeCovers() {
   setBusy(true, 'Making covers…');
   setProgress('Making covers', 40, selected || '');
   showTab('covers');
-  if (box) box.innerHTML = '<div class="empty">Making the nine covers…</div>';
+  if (box) box.innerHTML = '<div class="empty">Making the covers…</div>';
   try {
     const res = await fetch('/api/covers', {
       method:'POST',
@@ -4145,14 +4414,21 @@ async function makeCovers() {
     let data = {};
     try { data = JSON.parse(raw); } catch (e) { data = {ok:false, error: raw.slice(0, 240) || ('HTTP '+res.status)}; }
     if (!data.ok) {
+      setJob('err', 'Covers failed');
+      setProgress('Covers failed', 0, data.error || 'Could not make covers');
       if (box) box.innerHTML = '<div class="empty">'+(data.error || 'Could not make covers')+'</div>';
       alert(data.error || 'Could not make covers');
       return;
     }
     showCovers(data.covers || []);
     showTab('covers');
-    setProgress('Covers ready', 100, (data.count || 0) + ' covers');
+    const n = data.count || (data.covers || []).length || 0;
+    setJob('ok', 'Covers ready');
+    setProgress('Covers ready', 100, n + (n === 1 ? ' cover' : ' covers')
+      + (Array.isArray(data.languages) && data.languages.length ? ' for ' + data.languages.map(c => TRACK_PILL[c] || c).join(' + ') : ''));
   } catch (err) {
+    setJob('err', 'Covers failed');
+    setProgress('Covers failed', 0, String(err));
     if (box) box.innerHTML = '<div class="empty">'+String(err)+'</div>';
     alert(String(err));
   } finally {
@@ -4223,9 +4499,15 @@ document.getElementById('exportquiz').onclick = async () => {
   });
   const data = await res.json();
   setBusy(false);
-  if (!data.ok) { alert(data.error || 'Could not export quiz'); return; }
+  if (!data.ok) {
+    setJob('err', 'Quiz failed');
+    setProgress('Quiz failed', 0, data.error || 'Could not export quiz');
+    alert(data.error || 'Could not export quiz'); return;
+  }
   document.getElementById('log').textContent = 'Wrote quiz for ' + data.id + ' (' + data.count + ' files).';
-  setProgress('Quiz ready', 100, data.id);
+  setJob('ok', 'Quiz ready');
+  setProgress('Quiz ready', 100, data.id + ' · ' + data.count + (data.count === 1 ? ' file' : ' files'));
+  showTab('quiz');
   showQuiz(data.files || []);
   refresh();
 };
@@ -4259,6 +4541,35 @@ function deckSyncFields() {
   document.getElementById('deck-tex-wrap').hidden = suffix !== '.pdf';
   document.getElementById('deck-fallback-wrap').hidden = !(suffix === '.pptx' || suffix === '.tex');
 }
+function deckClearResult() {
+  deckShowResult('');
+}
+function deckSetBusy(on, name) {
+  const busy = document.getElementById('deck-busy');
+  const panel = document.getElementById('deckimport');
+  const button = document.getElementById('deck-go');
+  if (busy) {
+    busy.hidden = !on;
+    const text = document.getElementById('deck-busy-text');
+    const suffix = deckSuffix(name || '');
+    if (text) text.textContent = suffix === '.tex'
+      ? 'Importing ' + name + '… compiling the Beamer slides with LaTeX can take a minute.'
+      : 'Importing ' + (name || 'deck') + '…';
+  }
+  if (panel) {
+    panel.classList.toggle('busy', !!on);
+    panel.querySelectorAll('input, button').forEach(el => { el.disabled = !!on; });
+  }
+  if (button) button.textContent = on ? 'Importing…' : 'Import deck';
+}
+async function deckPreviewSlides(file) {
+  await selectLesson(file);
+  const row = lessonRows.find(r => r.file === file || r.id === file);
+  if (selected !== file && !(row && selected === row.file)) return; // unsaved-edits prompt was cancelled
+  showTab('build');
+  const btn = document.getElementById('slidesonly');
+  if (btn) btn.click();
+}
 function deckShowResult(html) {
   document.getElementById('deck-result').innerHTML = html;
 }
@@ -4289,17 +4600,19 @@ async function importDeck() {
   body.append('languages', langs.join(','));
   if (document.getElementById('deck-group').checked) body.append('group_overlays', '1');
   if (document.getElementById('deck-xlsx').checked) body.append('xlsx', '1');
-  button.disabled = true;
-  deckShowResult('<div class="muted">Importing ' + esc(deck.name) + '…</div>');
+  deckSetBusy(true, deck.name);
+  deckShowResult('');
   let res, data;
   try {
     res = await fetch('/api/deck-import', {method:'POST', body});
     data = await res.json();
   } catch (err) {
+    deckSetBusy(false);
     button.disabled = false;
     deckShowResult('<div class="deck-error">Import failed: ' + esc(err && err.message || err) + '</div>');
     return;
   }
+  deckSetBusy(false);
   button.disabled = false;
   const warnings = (data.warnings || []).map(w =>
     '<li' + (/missing narration/i.test(w) ? ' class="deck-missing"' : '') + '>' + esc(w) + '</li>').join('');
@@ -4314,11 +4627,19 @@ async function importDeck() {
     + '<div class="muted">' + esc(data.path) + (data.xlsx ? ' · ' + esc(data.xlsx) : '') + '</div>'
     + (warnings ? '<ul>' + warnings + '</ul>' : '')
     + (verrs && !warnings ? '<div>Validation:</div><ul>' + verrs + '</ul>' : '')
-    + '<button type="button" id="deck-open" data-file="' + esc(data.file) + '">Open in editor</button>');
+    + '<div class="deck-actions"><button type="button" id="deck-preview" data-file="' + esc(data.file) + '">Preview slides</button>'
+    + '<button type="button" id="deck-open" data-file="' + esc(data.file) + '">Open in editor</button></div>');
   const open = document.getElementById('deck-open');
   if (open) open.onclick = () => { selectLesson(open.dataset.file); showTab('author'); };
+  const preview = document.getElementById('deck-preview');
+  if (preview) preview.onclick = () => deckPreviewSlides(preview.dataset.file);
 }
-document.getElementById('deck-file').onchange = deckSyncFields;
+document.getElementById('deck-file').onchange = () => { deckSyncFields(); deckClearResult(); };
+['deck-tex', 'deck-pdf', 'deck-slides', 'deck-id', 'deck-group', 'deck-xlsx'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(el.type === 'text' ? 'input' : 'change', deckClearResult);
+});
+document.querySelectorAll('input[name="deck-lang"]').forEach(el => el.addEventListener('change', deckClearResult));
 document.getElementById('deck-go').onclick = importDeck;
 refresh();
 </script>
@@ -4609,8 +4930,12 @@ def deck_import_request(
                     elif out.exists():
                         out.unlink(missing_ok=True)
                     detail = failure or "The importer did not write a lesson."
-                    warnings = _deck_warnings(stderr.getvalue())
-                    return 400, {"ok": False, "error": detail, "warnings": warnings}
+                    warnings = [_plain_deck_text(w, work) for w in _deck_warnings(stderr.getvalue())]
+                    return 400, {
+                        "ok": False,
+                        "error": plain_deck_error(detail, deck_suffix, work),
+                        "warnings": warnings,
+                    }
 
             lesson = yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {}
             beats = lesson.get("beats") if isinstance(lesson, dict) else None
@@ -4630,6 +4955,71 @@ def deck_import_request(
             }
     except DeckImportRequestError as exc:
         return exc.status, {"ok": False, "error": str(exc)}
+
+
+_DECK_TEMP_DIR_RE = re.compile(
+    # Temp roots may contain spaces on Windows (C:\\Users\\Jane Doe\\...\\Temp\\vf-console-deck-x).
+    r"""(?:(?:[A-Za-z]:[/\\]|(?<![\w/\\])/)(?:(?!vf-console-deck-|vf-deck-)[^'"\n])*?"""
+    r"""|[^\s'"()]*?)(?:vf-console-deck-|vf-deck-)[^\s'"()/\\]*[/\\]"""
+    r"""(?:(?:deck|tex|pdf|slides|latex)[/\\])?"""
+)
+_DECK_QUOTED_PATH_RE = re.compile(r"""(['"])(?:[A-Za-z]:)?(?:[^'"/\\]*[/\\])+([^'"/\\]+)\1""")
+_DECK_ABS_PATH_RE = re.compile(r"""(?<!\w)(?:[A-Za-z]:)?(?:[/\\][^\s'"():/\\]+)+[/\\]([^\s'"()/\\:]+)""")
+_LATEX_ERROR_RE = re.compile(r"^!\s*(.+)$", re.M)
+
+
+def _plain_deck_text(text: str, work: Path | None = None) -> str:
+    """Drop temporary upload folders and absolute paths from importer messages."""
+    out = str(text or "")
+    if work is not None:
+        out = out.replace(str(work), "").replace(work.as_posix(), "")
+    out = _DECK_TEMP_DIR_RE.sub("", out)
+    out = _DECK_QUOTED_PATH_RE.sub(lambda m: m.group(1) + m.group(2) + m.group(1), out)
+    out = _DECK_ABS_PATH_RE.sub(lambda m: m.group(1), out)
+    out = re.sub(r"\s{2,}", " ", out)
+    out = re.sub(r"\s+([:.,])", r"\1", out)
+    return out.strip()
+
+
+def plain_deck_error(detail: str, suffix: str = "", work: Path | None = None) -> str:
+    """Turn an importer failure into one plain sentence a teacher can act on."""
+    raw = str(detail or "")
+    low = raw.lower()
+    kind = {".pdf": "PDF", ".pptx": "PowerPoint", ".tex": "Beamer"}.get(suffix, "deck")
+    if "latex compilation failed" in low or "latexmk" in low or "pdflatex" in low:
+        errors = [e.strip() for e in _LATEX_ERROR_RE.findall(raw)]
+        hint = ""
+        if errors:
+            hint = " LaTeX said: " + _plain_deck_text(errors[0], work).rstrip(".") + "."
+        if ("latexmk" in low or "pdflatex" in low) and ("not found" in low or "no such file" in low) \
+            and "exited" not in low and "!" not in raw:
+            return (
+                "LaTeX is not installed on this computer, so the .tex deck cannot be compiled here. "
+                "Compile it elsewhere and import the PDF, or attach slide images."
+            )
+        return (
+            "The Beamer .tex file did not compile." + hint
+            + " Fix the LaTeX error (or compile it yourself and import the PDF), then import again."
+        )
+    if suffix == ".pdf" and (
+        "could not render pdf" in low
+        or "failed to open" in low
+        or "pdf" in low and any(word in low for word in ("cannot", "could not", "invalid", "broken", "corrupt"))
+    ):
+        return (
+            "This PDF could not be opened. It may be damaged or not a real PDF. "
+            "Export the slides to PDF again and import that file."
+        )
+    if suffix == ".pptx" and ("invalid pptx" in low or "archive" in low or "zip" in low or "package" in low):
+        return (
+            "This PowerPoint file could not be opened. It may be damaged or not a real .pptx. "
+            "Open it in PowerPoint, save it again as .pptx, and import that file."
+        )
+    cleaned = _plain_deck_text(raw, work)
+    cleaned = re.sub(r"(?i)\b(pypdfium2|pdfium|pymupdf|pdftoppm|poppler)\b", "the PDF reader", cleaned)
+    if not cleaned:
+        cleaned = f"The {kind} file could not be imported."
+    return cleaned
 
 
 _ACCESS_LOG_RE = re.compile(r' - "(?:GET|POST|HEAD|PUT|DELETE|OPTIONS|PATCH) "')
@@ -4666,6 +5056,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
+        if path == "/favicon.ico":
+            self._bytes(200, FAVICON_SVG, "image/svg+xml")
+            return
         if path in {"/", "/index.html"}:
             page = HTML.replace("__OUT_ROOT__", html.escape(str(out_root())))
             self._bytes(200, page.encode("utf-8"), "text/html; charset=utf-8")

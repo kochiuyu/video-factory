@@ -1,6 +1,7 @@
-r"""Import a PDF or PowerPoint deck as an editable Video Factory lesson.
+r"""Import a PDF, PowerPoint or Beamer deck as an editable Video Factory lesson.
 
 Examples:
+    python factory/import_deck.py lecture.tex --group-overlays --xlsx
     python factory/import_deck.py lecture.pdf --tex lecture.tex
     python factory/import_deck.py lecture.pdf --group-overlays --xlsx
     python factory/import_deck.py lecture.pptx --slides-dir exported
@@ -19,9 +20,10 @@ Groups larger than eight pages are split into consecutive beats because
 deck_slide supports at most eight staged images.
 
 PPTX metadata and speaker notes are read using zipfile and ElementTree.
-PDF rasterization prefers Poppler's pdftoppm, with optional pypdfium2 and
-PyMuPDF fallbacks. None of these external tools or optional Python packages
-is needed to import a deck with --slides-dir.
+PDF rendering prefers pypdfium2, then PyMuPDF and Poppler's pdftoppm.
+Direct .tex input requires LaTeX unless slides are supplied separately.
+PowerPoint export uses the installed Windows/macOS app or LibreOffice.
+No converter or PDF renderer is needed with --slides-dir.
 
 Narration is never generated. Missing speech is deliberately left empty
 so that teachers can complete the YAML or companion Excel workbook.
@@ -124,11 +126,18 @@ def find_tool(env_name: str, *names: str) -> str | None:
     return None
 
 
-def _run(command: list[str]) -> None:
+def _run(
+    command: list[str],
+    *,
+    cwd: Path | None = None,
+    env: dict[str, str] | None = None,
+) -> None:
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
     try:
         result = subprocess.run(
             command,
+            cwd=cwd,
+            env=env,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -140,7 +149,9 @@ def _run(command: list[str]) -> None:
         raise ImportDeckError(f"Could not run {command[0]}: {exc}") from exc
 
     if result.returncode:
-        detail = (result.stderr or result.stdout).strip()
+        # TeX often writes the useful diagnostic to stdout, not stderr.
+        streams = (result.stdout or "", result.stderr or "")
+        detail = "\n".join(stream[-4000:] for stream in streams).strip()
         raise ImportDeckError(
             f"{command[0]} exited with status {result.returncode}: "
             f"{detail or 'no diagnostic output'}"
@@ -305,14 +316,99 @@ def read_pptx(path: Path) -> tuple[str, list[FrameNotes]]:
         raise ImportDeckError(f"Invalid PPTX archive: {path}") from exc
 
 
+_POWERPOINT_WINDOWS = """
+$ErrorActionPreference = 'Stop'
+$app = $null
+$deck = $null
+try {
+    $app = New-Object -ComObject PowerPoint.Application
+    $deck = $app.Presentations.Open($env:VF_PPT_SOURCE, -1, 0, 0)
+    $deck.SaveAs($env:VF_PPT_PDF, 32)
+} finally {
+    try {
+        if ($null -ne $deck) { $deck.Close() }
+    } finally {
+        if ($null -ne $app) { $app.Quit() }
+    }
+}
+"""
+
+_POWERPOINT_MAC = """
+on run argv
+    set sourceFile to POSIX file (item 1 of argv)
+    set targetFile to (POSIX file (item 2 of argv)) as text
+    tell application "Microsoft PowerPoint"
+        open sourceFile
+        set deck to active presentation
+        try
+            save deck in targetFile as save as PDF
+        on error msg number n
+            close deck saving no
+            error msg number n
+        end try
+        close deck saving no
+    end tell
+end run
+"""
+
+
+def _export_powerpoint(path: Path, work: Path) -> Path | None:
+    if sys.platform == "darwin":
+        if not Path("/Applications/Microsoft PowerPoint.app").exists():
+            return None
+    elif sys.platform != "win32":
+        return None
+
+    output = work.resolve() / "powerpoint"
+    output.mkdir(parents=True, exist_ok=True)
+    pdf = output / f"{path.stem}.pdf"
+    source = str(path.resolve())
+    # Pass filenames as data, never as interpolated script source.
+    if sys.platform == "win32":
+        _run(
+            [
+                "powershell.exe",
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                _POWERPOINT_WINDOWS,
+            ],
+            env={**os.environ, "VF_PPT_SOURCE": source, "VF_PPT_PDF": str(pdf)},
+        )
+    else:
+        _run(["osascript", "-e", _POWERPOINT_MAC, source, str(pdf)])
+    if not pdf.is_file() or not pdf.stat().st_size:
+        raise ImportDeckError("PowerPoint did not produce a PDF.")
+    return pdf
+
+
 def convert_pptx(path: Path, work: Path) -> Path:
+    failures: list[str] = []
+    if not os.environ.get("VF_SOFFICE", "").strip():
+        try:
+            pdf = _export_powerpoint(path, work)
+            if pdf is not None:
+                return pdf
+        except (ImportDeckError, OSError) as exc:
+            failures.append(str(exc))
+
+    # Separate output directories prevent a partial native export being reused.
+    try:
+        return _convert_libreoffice(path, work)
+    except (ImportDeckError, OSError) as exc:
+        failures.append(str(exc))
+        raise ImportDeckError(
+            "Could not export PPTX. Install LibreOffice (soffice on PATH or "
+            "set VF_SOFFICE), use Microsoft PowerPoint on Windows/macOS, "
+            "or pass --pdf <exported.pdf> or --slides-dir <png_dir>.\n"
+            + "\n".join(failures)
+        ) from exc
+
+
+def _convert_libreoffice(path: Path, work: Path) -> Path:
     soffice = find_tool("VF_SOFFICE", "soffice", "libreoffice")
     if not soffice:
-        raise ImportDeckError(
-            "LibreOffice was not found. Install LibreOffice and put soffice "
-            "on PATH, set VF_SOFFICE, or pass --pdf <exported.pdf> or "
-            "--slides-dir <png_dir>."
-        )
+        raise ImportDeckError("LibreOffice was not found.")
 
     profile = work / "libreoffice-profile"
     profile.mkdir(parents=True, exist_ok=True)
@@ -333,11 +429,8 @@ def convert_pptx(path: Path, work: Path) -> Path:
     )
 
     pdf = output / f"{path.stem}.pdf"
-    if not pdf.is_file():
-        raise ImportDeckError(
-            "LibreOffice did not produce a PDF. Export the presentation "
-            "manually and pass --pdf <exported.pdf> or --slides-dir <png_dir>."
-        )
+    if not pdf.is_file() or not pdf.stat().st_size:
+        raise ImportDeckError("LibreOffice did not produce a PDF.")
     return pdf
 
 
@@ -522,10 +615,7 @@ def _simple_pdf_labels(data: bytes, count: int) -> list[str] | None:
     labels: list[str] = []
     position = 0
     for page in range(count):
-        while (
-            position + 1 < len(entries)
-            and entries[position + 1][0] <= page
-        ):
+        while position + 1 < len(entries) and entries[position + 1][0] <= page:
             position += 1
         index, prefix, style, start = entries[position]
         labels.append(prefix + _label_number(start + page - index, style))
@@ -627,7 +717,14 @@ def rasterize_pdf(
 ) -> list[Path]:
     """Rasterize a PDF into a temporary directory in natural page order."""
     output.mkdir(parents=True, exist_ok=True)
-    tool = find_tool("VF_PDFTOPPM", "pdftoppm")
+    tool = os.environ.get("VF_PDFTOPPM", "").strip() or None
+    pdfium = None if tool else _optional_module("pypdfium2")
+    fitz: Any = None
+    if not tool and pdfium is None:
+        fitz = _optional_module("pymupdf") or _optional_module("fitz")
+        if not all(hasattr(fitz, attr) for attr in ("open", "Matrix")):
+            fitz = None
+            tool = find_tool("VF_PDFTOPPM", "pdftoppm")
 
     if tool:
         command = [tool, "-png"]
@@ -639,17 +736,8 @@ def rasterize_pdf(
         _run(command)
         paths = sorted(output.glob("page-*.png"), key=natural_key)
     else:
-        pdfium = _optional_module("pypdfium2")
-        fitz = None
-        if pdfium is None:
-            fitz = _optional_module("pymupdf")
-            if fitz is None:
-                fitz = _optional_module("fitz")
-            if fitz is not None and not all(
-                hasattr(fitz, attr) for attr in ("open", "Matrix")
-            ):
-                fitz = None
-
+        # Fall back on absence, not runtime failure: retrying in the same
+        # directory could mix partial pages from two different renderers.
         try:
             if pdfium is not None:
                 paths = _rasterize_pdfium(pdfium, pdf, output, dpi)
@@ -657,16 +745,20 @@ def rasterize_pdf(
                 paths = _rasterize_fitz(fitz, pdf, output, dpi)
             else:
                 raise ImportDeckError(
-                    "PDF rendering requires pdftoppm. Install poppler-utils "
+                    "PDF rendering requires a renderer. Run "
+                    "'pip install pypdfium2', install PyMuPDF, or install "
+                    "Poppler's pdftoppm. Install poppler-utils "
                     "on Linux, run 'brew install poppler' on macOS, or install "
                     "Poppler on Windows and add its bin directory to PATH. "
-                    "Alternatively set VF_PDFTOPPM, install pypdfium2 or "
-                    "PyMuPDF, or pass --slides-dir <png_dir>."
+                    "Alternatively set VF_PDFTOPPM or pass --slides-dir <png_dir>."
                 )
         except ImportDeckError:
             raise
         except Exception as exc:
-            raise ImportDeckError(f"Could not render PDF {pdf}: {exc}") from exc
+            renderer = "pypdfium2" if pdfium is not None else "PyMuPDF"
+            raise ImportDeckError(
+                f"Could not render PDF {pdf} with {renderer}: {exc}"
+            ) from exc
 
     if not paths:
         raise ImportDeckError(f"No slide images were rendered from {pdf}.")
@@ -685,15 +777,57 @@ def _slide_files(directory: Path) -> list[Path]:
         key=lambda path: (natural_key(path.name), path.name),
     )
     if not files:
-        raise ImportDeckError(
-            f"No PNG or JPEG slide images found in {directory}."
-        )
+        raise ImportDeckError(f"No PNG or JPEG slide images found in {directory}.")
     return files
 
 
 # ---------------------------------------------------------------------------
-# Beamer notes
+# Beamer compilation and notes
 # ---------------------------------------------------------------------------
+
+
+LATEX_ENGINES = ("latexmk", "pdflatex", "xelatex", "lualatex")
+
+
+def compile_tex(path: Path, work: Path, engine: str = "auto") -> Path:
+    """Compile trusted Beamer source without writing build files beside it."""
+    names = LATEX_ENGINES if engine == "auto" else (engine,)
+    tool = find_tool("VF_LATEX", *names)
+    if not tool:
+        raise ImportDeckError(
+            f"No LaTeX engine found ({', '.join(names)}). Install TinyTeX, "
+            "MiKTeX (Windows), or TeX Live / MacTeX (macOS/Linux), or set "
+            "VF_LATEX. Alternatively compile to PDF first and pass the .pdf, "
+            "or use --pdf or --slides-dir with the .tex input."
+        )
+
+    source = path.absolute()
+    output = work.resolve() / "latex"
+    output.mkdir(parents=True, exist_ok=True)
+    # Resolve relative executable paths before changing the working directory.
+    if os.path.dirname(tool):
+        tool = os.path.abspath(tool)
+    latexmk = Path(tool.replace("\\", "/")).stem.lower() == "latexmk"
+    command = [tool]
+    if latexmk:
+        command.append("-pdf")
+    command.extend(["-interaction=nonstopmode", "-halt-on-error"])
+    if latexmk:
+        command.extend([f"-outdir={output}", f"-auxdir={output}"])
+    else:
+        command.append(f"-output-directory={output}")
+    command.append(str(source))
+
+    try:
+        for _ in range(1 if latexmk else 2):
+            _run(command, cwd=source.parent)
+    except ImportDeckError as exc:
+        raise ImportDeckError(f"LaTeX compilation failed: {exc}") from exc
+
+    pdf = output / f"{source.stem}.pdf"
+    if not pdf.is_file():
+        raise ImportDeckError(f"LaTeX finished but did not produce {pdf}.")
+    return pdf
 
 
 def _strip_tex_comments(text: str) -> str:
@@ -989,9 +1123,7 @@ def detect_groups(
     if any(len(group) > 1 for group in groups):
         report("Overlay groups detected using the additive-reveal heuristic.")
     else:
-        report(
-            "No overlay groups were detected; keeping one page per beat."
-        )
+        report("No overlay groups were detected; keeping one page per beat.")
     return groups
 
 
@@ -1048,9 +1180,10 @@ def _speech_fields(
                 text = _join_text(frame.text, text)
             page_notes.append(text)
         staged = len(group.pages) > 1 and bool(frame.overlays)
-        single_text = page_notes[0] if frame.overlays else (
-            frame.text if group.offset == 0 else ""
-        )
+        if frame.overlays:
+            single_text = page_notes[0]
+        else:
+            single_text = frame.text if group.offset == 0 else ""
 
     for language in languages:
         if staged:
@@ -1125,9 +1258,9 @@ def build_lesson(
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Import a PDF or PPTX deck as an editable video lesson."
+        description="Import a PDF, PPTX or Beamer .tex deck as an editable video lesson."
     )
-    parser.add_argument("input", type=Path, help="Source .pdf or .pptx deck")
+    parser.add_argument("input", type=Path, help="Source .pdf, .pptx or .tex deck")
     parser.add_argument("--out", type=Path, help="Output lesson directory")
     parser.add_argument("--id", dest="lesson_id", help="Lesson identifier")
     parser.add_argument("--title", help="Title for all declared languages")
@@ -1140,7 +1273,12 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--pdf",
         type=Path,
-        help="Pre-exported PDF accompanying a PPTX input",
+        help="Compiled or exported PDF accompanying a .tex or .pptx input",
+    )
+    parser.add_argument(
+        "--latex-engine",
+        choices=("auto", *LATEX_ENGINES),
+        help="Engine for compiling .tex input (default: auto; override: VF_LATEX)",
     )
     parser.add_argument("--languages", default="en", help="Subset of en,zh,zh_hk")
     parser.add_argument("--notes-lang", help="Language receiving extracted notes")
@@ -1197,24 +1335,34 @@ def import_deck(args: argparse.Namespace) -> Path:
     source: Path = args.input
     _require_file(source, "Input deck")
     suffix = source.suffix.lower()
-    if suffix not in {".pdf", ".pptx"}:
-        raise ImportDeckError("Input must be a .pdf or .pptx file.")
+    if suffix not in {".pdf", ".pptx", ".tex"}:
+        raise ImportDeckError("Input must be a .pdf, .pptx or .tex file.")
 
     if args.pdf is not None:
-        if suffix != ".pptx":
-            raise ImportDeckError("--pdf is only valid with a .pptx input.")
+        if suffix == ".pdf":
+            raise ImportDeckError("--pdf is only valid with a .pptx or .tex input.")
         if args.pdf.suffix.lower() != ".pdf":
             raise ImportDeckError("--pdf must name a .pdf file.")
         _require_file(args.pdf, "Exported PDF")
 
-    if args.tex is not None:
-        _require_file(args.tex, "Companion Beamer source")
+    tex: Path | None = args.tex
+    if suffix == ".tex":
+        if tex is not None and tex.resolve() != source.resolve():
+            raise ImportDeckError("--tex must refer to the same file as the .tex input.")
+        tex = source
+    elif tex is not None:
+        _require_file(tex, "Companion Beamer source")
 
-    lesson_id = (
-        args.lesson_id
-        if args.lesson_id is not None
-        else default_lesson_id(source)
-    )
+    needs_latex = suffix == ".tex" and args.pdf is None and args.slides_dir is None
+    engine = getattr(args, "latex_engine", None)
+    if engine is not None and not needs_latex:
+        raise ImportDeckError(
+            "--latex-engine requires .tex input without --pdf or --slides-dir."
+        )
+
+    lesson_id = args.lesson_id
+    if lesson_id is None:
+        lesson_id = default_lesson_id(source)
     if not LESSON_ID_RE.fullmatch(lesson_id):
         raise ImportDeckError(
             "Invalid lesson ID. Use only letters, digits, underscores, and hyphens."
@@ -1240,23 +1388,11 @@ def import_deck(args: argparse.Namespace) -> Path:
 
     notes: list[FrameNotes] = []
     metadata_title = ""
-    pdf: Path | None = None
+    pdf: Path | None = source if suffix == ".pdf" else args.pdf
     if suffix == ".pptx":
         metadata_title, notes = read_pptx(source)
-        pdf = args.pdf
-    else:
-        pdf = source
-        if args.title is None:
-            metadata_title = pdf_title(source)
-
-    if args.tex is not None:
-        notes = parse_beamer_notes(args.tex.read_text(encoding="utf-8-sig"))
-
-    title = (
-        args.title.strip()
-        if args.title is not None
-        else metadata_title or humanize_stem(source)
-    )
+    if tex is not None:
+        notes = parse_beamer_notes(tex.read_text(encoding="utf-8-sig"))
 
     with tempfile.TemporaryDirectory(prefix="vf-deck-") as temp:
         work = Path(temp)
@@ -1266,13 +1402,25 @@ def import_deck(args: argparse.Namespace) -> Path:
             images = _slide_files(args.slides_dir)
         else:
             if pdf is None:
-                report("Converting PPTX to PDF with LibreOffice...")
-                pdf = convert_pptx(source, work)
+                if needs_latex:
+                    report(f"Compiling {source.name} with LaTeX...")
+                    pdf = compile_tex(source, work, engine or "auto")
+                else:
+                    report("Exporting PowerPoint presentation to PDF...")
+                    pdf = convert_pptx(source, work)
             report(f"Rasterizing {pdf.name}...")
             images = rasterize_pdf(pdf, work / "rendered", args.dpi)
 
         if not images:
             raise ImportDeckError("The deck contains no slide images.")
+
+        if suffix != ".pptx" and args.title is None and pdf is not None:
+            metadata_title = pdf_title(pdf)
+        title = (
+            args.title.strip()
+            if args.title is not None
+            else metadata_title or humanize_stem(source)
+        )
 
         # Normalize all images before touching the destination. This also
         # allows --slides-dir to point at an existing output slides directory.
@@ -1299,7 +1447,7 @@ def import_deck(args: argparse.Namespace) -> Path:
 
         if (
             not args.group_overlays
-            and args.tex is not None
+            and tex is not None
             and notes
             and len(notes) < len(normalized)
         ):

@@ -196,10 +196,13 @@ python factory/build.py --all --slides-only --theme cuhk-navy</pre>
 
           <article class="card" data-cat="ops" id="cli-import-deck">
             <h3><code>python factory/import_deck.py</code></h3>
-            <p>Import a Beamer PDF or PowerPoint presentation as an editable lesson. The required input is a <code>.pdf</code> or <code>.pptx</code> file. This command prepares the lesson; it does not generate narration or build the video.</p>
-            <pre>python factory/import_deck.py &lt;lecture.pdf|lecture.pptx&gt;</pre>
-            <p><strong>Examples.</strong> Read Beamer notes, group overlays and export Excel, use pre-exported slide pictures, or pair a PowerPoint file with an exported PDF:</p>
-            <pre>python factory/import_deck.py lecture.pdf --tex lecture.tex
+            <p>Import a Beamer source file, compiled PDF or PowerPoint presentation as an editable lesson. The required input is a <code>.tex</code>, <code>.pdf</code> or <code>.pptx</code> file. This command prepares the lesson; it does not generate narration or build the video.</p>
+            <pre>python factory/import_deck.py &lt;lecture.tex|lecture.pdf|lecture.pptx&gt;</pre>
+            <p><strong>Examples.</strong> Compile Beamer directly, reuse an existing PDF or slide pictures, read speaker notes, group overlays or export Excel:</p>
+            <pre>python factory/import_deck.py lecture.tex --group-overlays --xlsx
+python factory/import_deck.py lecture.tex --pdf lecture.pdf
+python factory/import_deck.py lecture.tex --slides-dir exported
+python factory/import_deck.py lecture.pdf --tex lecture.tex
 python factory/import_deck.py lecture.pdf --group-overlays --xlsx
 python factory/import_deck.py lecture.pptx --slides-dir exported
 python factory/import_deck.py lecture.pptx --pdf exported.pdf --languages en,zh</pre>
@@ -216,15 +219,18 @@ python factory/import_deck.py lecture.pptx --pdf exported.pdf --languages en,zh<
             </ul>
             <p><strong>Slide pictures and overlays.</strong></p>
             <ul>
-              <li><code>--slides-dir DIR</code> — Use pre-exported PNG or JPEG slides in natural filename order (<code>slide-2</code> before <code>slide-10</code>). This bypasses both PowerPoint conversion and PDF rendering.</li>
-              <li><code>--pdf FILE.pdf</code> — Use a pre-exported PDF accompanying a <code>.pptx</code> input instead of converting it with LibreOffice. Only valid with a <code>.pptx</code> input.</li>
+              <li><code>--slides-dir DIR</code> — Use pre-exported PNG or JPEG slides in natural filename order (<code>slide-2</code> before <code>slide-10</code>). This bypasses LaTeX compilation, PowerPoint conversion and PDF rendering while retaining source notes.</li>
+              <li><code>--pdf FILE.pdf</code> — Use an existing compiled or exported PDF with a <code>.tex</code> or <code>.pptx</code> input. This skips compilation or conversion and keeps the source notes. Not valid with a PDF input.</li>
+              <li><code>--latex-engine {auto,latexmk,pdflatex,xelatex,lualatex}</code> — Only for <code>.tex</code> input that needs compiling. Default <code>auto</code> selects the first available executable in the listed order. A compilation error stops the import and reports the diagnostic output.</li>
               <li><code>--dpi N</code> — Positive integer DPI for PDF rendering. By default pages are scaled to 1080 pixels high.</li>
               <li><code>--group-overlays</code> — Group consecutive reveals into stages. The importer first looks for consecutive identical PDF page labels. If those produce no groups, it compares consecutive images for added content under an almost unchanged header. If neither method finds groups, it keeps one page per beat. Groups longer than eight pages are split into consecutive beats of at most eight stages. Without this flag each page gets its own beat.</li>
             </ul>
-            <p>PowerPoint conversion uses LibreOffice (<code>soffice</code> or <code>libreoffice</code> on <code>PATH</code>, or set <code>VF_SOFFICE</code>). PDF rendering prefers Poppler’s <code>pdftoppm</code> (override with <code>VF_PDFTOPPM</code>), then falls back to the optional <code>pypdfium2</code> or <code>PyMuPDF</code> packages when the tool is unavailable. None of these converters or renderers is needed with <code>--slides-dir</code>.</p>
+            <p><strong>Beamer.</strong> Direct <code>.tex</code> compilation needs a local LaTeX installation such as TinyTeX, MiKTeX, TeX Live or MacTeX. Set <code>VF_LATEX</code> to an executable path to override engine selection. The importer runs from the source directory so relative graphics and inputs work, and writes compilation files to a temporary directory. Only compile trusted sources. Without LaTeX, pass the compiled PDF instead, or use <code>--pdf</code> or <code>--slides-dir</code> with the source.</p>
+            <p><strong>PDF rendering.</strong> The standard Python requirements include <code>pypdfium2</code>, so Poppler is not required. If unavailable, the importer looks for PyMuPDF, then Poppler’s <code>pdftoppm</code> on <code>PATH</code>. Set <code>VF_PDFTOPPM</code> to a specific executable to use it first.</p>
+            <p><strong>PowerPoint.</strong> On Windows and macOS, the importer tries the installed Microsoft PowerPoint app automatically. If that export fails or the app is unavailable, it uses LibreOffice, which is also the default on Linux. Put <code>soffice</code> or <code>libreoffice</code> on <code>PATH</code>, or set <code>VF_SOFFICE</code> to use a specific LibreOffice executable instead of the native app. None of these tools is needed with <code>--slides-dir</code>.</p>
             <p><strong>Languages and narration.</strong></p>
             <ul>
-              <li><code>--tex FILE.tex</code> — Read <code>\note{...}</code> text from a companion Beamer source file. The importer parses notes without running TeX. When supplied, these notes replace any notes read from the PPTX.</li>
+              <li><code>--tex FILE.tex</code> — Read <code>\note{...}</code> text from a companion Beamer source without compiling it. These notes replace any PPTX notes. A direct <code>.tex</code> input already supplies its own notes, so <code>--tex</code> must refer to that same file if specified.</li>
               <li><code>--languages CODES</code> — Comma-separated subset of <code>en,zh,zh_hk</code> (default <code>en</code>). The importer removes duplicates and stores the selected codes in that canonical order in the lesson’s <a href="schema.html#lesson-languages"><code>languages</code> field</a>.</li>
               <li><code>--notes-lang CODE</code> — Language receiving extracted notes. Must be one of the selected languages. Default: the first declared language in the stored order.</li>
             </ul>
@@ -291,6 +297,9 @@ python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.
           <thead><tr><th>Variable</th><th>Default</th><th>Effect</th></tr></thead>
           <tbody>
             <tr><td><code>VF_OUT</code></td><td>Downloads / video-factory-out</td><td>Output root. Blank falls through to the Downloads default.</td></tr>
+            <tr><td><code>VF_LATEX</code></td><td>unset</td><td>LaTeX executable for direct Beamer imports. Overrides <code>--latex-engine</code>.</td></tr>
+            <tr><td><code>VF_PDFTOPPM</code></td><td>unset</td><td>Use this Poppler executable instead of the Python PDF renderers.</td></tr>
+            <tr><td><code>VF_SOFFICE</code></td><td>unset</td><td>Use this LibreOffice executable instead of automatic PowerPoint export.</td></tr>
             <tr><td><code>VF_TTS</code></td><td><code>edge</code></td><td><code>google</code> / <code>gcloud</code> / <code>google-cloud</code> / <code>gcp</code> select Google Cloud TTS.</td></tr>
             <tr><td><code>VF_TTS_TRIES</code></td><td>4</td><td>TTS retry count, minimum 1.</td></tr>
             <tr><td><code>VF_TTS_WAIT</code></td><td>2</td><td>Seconds between TTS retries.</td></tr>

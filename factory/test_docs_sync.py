@@ -31,6 +31,7 @@ CHAPTER_PAGES = {
     "manim.html",
     "cli-ops.html",
     "qa-ci.html",
+    "deck-import.html",
 }
 SEARCH_KEYS = {"page", "chapter", "id", "title", "kind", "snippet", "text"}
 

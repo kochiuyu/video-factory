@@ -34,6 +34,7 @@
       <a href="manim.html">5. Manim</a>
       <a href="cli-ops.html">6. CLI &amp; ops</a>
       <a href="qa-ci.html">7. QA &amp; CI</a>
+      <a href="deck-import.html">Deck import</a>
   </nav>
 
   <div class="shell">
@@ -115,32 +116,15 @@
         <details class="guide-drawer" id="import-deck">
           <summary>Turn your Beamer source, PDF or PowerPoint slides into a video</summary>
           <div class="drawer-body">
-            <p>Already have lecture slides? You can keep your existing slides and write what students should hear while each one is on screen. There is no need to recreate the slides in the factory.</p>
-            <h3>1. Send your slides and speaker notes</h3>
-            <p><strong>Beamer:</strong> Send your <code>.tex</code> file and any pictures or other files it uses. The importer reads your <code>\note{...}</code> speaker notes directly. Your TA only needs LaTeX to compile the source into slides. TinyTeX, MiKTeX, TeX Live and MacTeX are suitable options.</p>
-            <p><strong>Prefer not to install LaTeX?</strong> Send the compiled PDF instead. Include the matching source if you want to keep the notes. Your TA can pair the source with <code>--pdf lecture.pdf</code> or <code>--slides-dir exported</code> to reuse existing slide pictures without compiling anything.</p>
-            <p><strong>PowerPoint:</strong> Send the <code>.pptx</code> file with your speaker notes. On Windows and macOS, the importer automatically tries the installed Microsoft PowerPoint app. It falls back to LibreOffice if needed and uses LibreOffice on Linux. An exported PDF or slide pictures also work.</p>
-            <p>Tell your TA which languages you want: English, Putonghua, Cantonese, or a combination. Say which language your notes are in. The importer starts with English only unless your TA requests other languages.</p>
-            <h3>2. Ask your TA to import the deck</h3>
-            <p>The importer makes a lesson file and a picture of each slide. Normally, each page becomes one moment in the video, called a beat. If your slides reveal an argument one line at a time, your TA can ask the importer to group consecutive reveals into stages.</p>
-            <p>PDF pages are turned into pictures using the Python package <code>pypdfium2</code>, included in the normal setup. You do not need to install Poppler.</p>
-            <p class="note"><strong>For your TA:</strong> Use <code>--latex-engine</code> to choose a LaTeX engine or <code>VF_LATEX</code> to specify its location. The optional <code>VF_PDFTOPPM</code> and <code>VF_SOFFICE</code> settings select Poppler and LibreOffice instead of the default tools. See the <a href="cli-ops.html#cli-import-deck">deck import commands</a>.</p>
-            <p>Ask for an Excel workbook if you prefer to edit the spoken lines in a spreadsheet. Your TA can make it as part of the import.</p>
-            <h3>3. Fill in or translate the narration</h3>
+            <p>Already have lecture slides? You can keep your existing Beamer <code>.tex</code> or <code>.pdf</code>, or PowerPoint <code>.pptx</code>, slides and write what students should hear while each one is on screen. There is no need to recreate the slides in the factory.</p>
+            <p>The <a href="deck-import.html">Deck import guide</a> explains both ways to import: the <a href="deck-import.html#console">web console</a>, with no command line, and the <a href="deck-import.html#cli">command-line importer</a> for your TA. It also lists what to install, how speaker notes become narration, and how to complete and review the script.</p>
             <div class="callout">
-              <strong>The importer does not write or translate a script.</strong> It copies the speaker notes it finds into the language you specified. Missing lines and the other requested languages are left blank for you to complete.
+              <strong>The importer does not write or translate a script.</strong> It copies the speaker notes it finds into one language. Missing lines and the other requested languages are left blank for you to complete.
             </div>
-            <p>In Excel, check the title on the <code>Lesson</code> sheet. On <code>Beats</code>, read each row alongside the original slide. Turn any shorthand notes into sentences you would say in class. Fill in the missing speech for each requested language and check that each spoken line matches what students see. Follow the <a href="#excel-translate">Excel editing instructions</a> and send the workbook back to your TA.</p>
-            <p>If you already work with YAML, you can edit the spoken lines directly in the saved lesson file instead. In either case, translating the narration does not change the words in the slide pictures.</p>
-            <h3>4. Build and review the video</h3>
-            <p>Your TA imports the edited workbook if you used Excel, checks the lesson and builds the video. Ask for a preview in each requested language. Check that the explanation matches the slide, that each reveal comes at the right moment and that students can read the equations and figures.</p>
-            <p class="note">The original slide sits above the captions, so the captions do not cover the bottom of the slide. Both wide 16:9 and older 4:3 slides fit.</p>
             <ul class="deeper-links">
+              <li><a href="deck-import.html">Deck import guide</a> — The full Beamer and PowerPoint workflow.</li>
               <li><a href="cli-ops.html#cli-import-deck">Import a deck</a> — Commands and options for your TA.</li>
-              <li><a href="schema.html#lesson-languages">Choose the lesson languages</a> — See which titles and spoken lines are needed.</li>
               <li><a href="visuals.html#visual-deck_slide">How imported slides appear</a> — See how slide pictures and staged reveals work.</li>
-              <li><a href="cli-ops.html#cli-xlsx">Import the edited workbook</a> — Bring the finished speech back into the lesson.</li>
-              <li><a href="cli-ops.html#cli-validate">Check the lesson</a> and <a href="cli-ops.html#cli-build">build the video</a> — The final steps for your TA.</li>
             </ul>
           </div>
         </details>

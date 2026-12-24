@@ -44,6 +44,10 @@
       <a href="#what-you-get">What you get</a>
       <a href="#console">Web console</a>
       <a href="#cli">Command-line workflow</a>
+      <a href="#worked-beamer">Worked example: Beamer</a>
+      <a href="#worked-pptx">Worked example: PowerPoint</a>
+      <a href="#input-paths">Which input should I use?</a>
+      <a href="#tips">Tips and edge cases</a>
       <a href="#setup">Dependencies &amp; setup</a>
       <a href="#overlays">Overlays and staged reveals</a>
       <a href="#narration">After import</a>
@@ -66,6 +70,21 @@
         <h3>Path A: exact slide passthrough</h3>
         <p>Each slide becomes a picture displayed with <a href="visuals.html#visual-deck_slide"><code>visual: deck_slide</code></a>. Your original layout, equations, figures and branding remain part of the picture. Video Factory adds no header, kicker, title band, footer or side bars.</p>
         <p>The renderer fits the entire picture above the bottom caption band, preserving its aspect ratio. The top of that band is <code>caption_safe_top</code>, at <code>y=815</code> on a 1080p frame. Burned-in captions therefore never cover bottom-edge equations or slide footers. Both widescreen 16:9 and older 4:3 slides fit.</p>
+
+        <div class="strip">
+          <figure class="preview">
+            <button type="button" class="zoom" data-full="assets/deck-slide-16x9.webp" data-caption="Engine render of a 16:9 imported Beamer slide as deck_slide, stage 2, with its burned-in caption below the slide">
+              <img src="assets/deck-slide-16x9.webp" alt="Rendered 16:9 deck_slide frame: the imported Beamer slide Market equilibrium, second reveal, sits centred with a thin frame, and the caption Explain what happens when the price is above equilibrium. appears below it in the bottom caption band" width="1280" height="720" loading="lazy">
+            </button>
+            <figcaption>Engine render · 16:9 Beamer slide as <code>deck_slide</code>, stage 2 of the grouped beat. The slide ends above <code>caption_safe_top</code> (<code>y=815</code> on 1080p), so the caption never covers it.</figcaption>
+          </figure>
+          <figure class="preview">
+            <button type="button" class="zoom" data-full="assets/deck-slide-4x3.webp" data-caption="Engine render of a 4:3 imported Beamer slide as deck_slide, stage 2, with its burned-in caption below the slide">
+              <img src="assets/deck-slide-4x3.webp" alt="Rendered 4:3 deck_slide frame: the same Market equilibrium slide in 4:3 format sits centred and narrower, with wider side margins, above the caption Explain what happens when the price is above equilibrium." width="1280" height="720" loading="lazy">
+            </button>
+            <figcaption>Engine render · the same slide from a 4:3 Beamer deck. It keeps its proportions and appears narrower, with wider side margins, still above the caption band.</figcaption>
+          </figure>
+        </div>
 
         <h3>An editable lesson folder</h3>
         <p>By default, each page becomes one beat: a moment in the video with its own picture and narration. Beats receive IDs such as <code>slide-01</code> and <code>slide-02</code>. You can also <a href="#overlays">group consecutive reveals</a> into stages of a single beat.</p>
@@ -134,6 +153,13 @@
           <strong>Existing lessons are protected.</strong> If a lesson or folder with that ID already exists, the console refuses the import. The check is case-insensitive and includes modules and minicourses. The message reads: “Nothing was overwritten. Enter a different lesson id and import again.”
         </div>
         <p>Click <strong>Open in editor</strong> to load the lesson into the <strong>Author</strong> tab, or edit the exported workbook. The console never builds automatically. <a href="#narration">Complete the narration</a> before building from the console or command line.</p>
+
+        <figure class="preview">
+          <button type="button" class="zoom" data-full="assets/console-import-deck.webp" data-caption="Local console sidebar with the Import deck (Beamer / PowerPoint) panel expanded after importing supply-demand.tex">
+            <img src="assets/console-import-deck.webp" alt="Left sidebar of the local Video Factory console with the Import deck (Beamer / PowerPoint) panel expanded: Deck file supply-demand.tex, English selected, Group overlays into staged slides and Also export Excel workbook checked, and the result Imported SUPPLY-DEMAND, 3 beats, with an Open in editor button" width="606" height="1706" loading="lazy" style="max-width:320px;height:auto">
+          </button>
+          <figcaption>The <strong>Import deck (Beamer / PowerPoint)</strong> panel after importing <code>supply-demand.tex</code> with overlay grouping and Excel export. The result reports <code>Imported SUPPLY-DEMAND · 3 beat(s)</code> and offers <strong>Open in editor</strong>.</figcaption>
+        </figure>
       </section>
 
       <section id="cli">
@@ -190,6 +216,275 @@ python factory/import_deck.py lecture.pptx --pdf exported.pdf --languages en,zh<
         <p>Then <a href="cli-ops.html#cli-validate">validate the completed lesson</a> and <a href="cli-ops.html#cli-build">build the English video</a>:</p>
         <pre>python factory/validate.py lessons/LECTURE/LECTURE.yaml
 python factory/build.py lessons/LECTURE/LECTURE.yaml --cells en</pre>
+      </section>
+
+      <section id="worked-beamer">
+        <h2>Worked example: a Beamer deck</h2>
+        <p>This short deck has three frames. The middle frame uses <code>\pause</code> twice, so Beamer produces it as three pages, and each reveal has its own note written as <code>\note&lt;1&gt;{...}</code>, <code>\note&lt;2&gt;{...}</code> and <code>\note&lt;3&gt;{...}</code>.</p>
+        <pre>\documentclass[aspectratio=169]{beamer}
+\usetheme{default}
+\title{Supply and Demand}
+\author{Prof. Example}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+
+\begin{frame}
+  \titlepage
+  \note{Welcome to today's lecture on supply and demand.}
+\end{frame}
+
+\begin{frame}{Market equilibrium}
+  The market price settles where
+  \begin{itemize}
+    \item quantity supplied equals quantity demanded\pause
+    \item a higher price creates a surplus\pause
+    \item a lower price creates a shortage
+  \end{itemize}
+  \note&lt;1&gt;{Introduce the idea of equilibrium.}
+  \note&lt;2&gt;{Explain what happens when the price is above equilibrium.}
+  \note&lt;3&gt;{Now ask the class what happens below equilibrium.}
+\end{frame}
+
+\begin{frame}{Summary}
+  Prices coordinate buyers and sellers.
+  \note{Summarise the main point and preview next week.}
+\end{frame}
+
+\end{document}</pre>
+
+        <h3>Import with overlay grouping</h3>
+        <p>With LaTeX installed, the importer compiles the source itself:</p>
+        <pre>python factory/import_deck.py supply-demand.tex --group-overlays --xlsx --out lessons/SUPPLY-DEMAND --id SUPPLY-DEMAND</pre>
+        <p>It reported <code>Found 5 slide page(s).</code>, <code>Overlay groups detected using the additive-reveal heuristic.</code>, <code>Wrote lessons/SUPPLY-DEMAND/SUPPLY-DEMAND.yaml (3 beats).</code> and <code>Validation: 0 error(s).</code> The generated lesson was:</p>
+        <pre>id: SUPPLY-DEMAND
+languages:
+- en
+title_en: Supply and Demand
+duration_target_s: 45
+beats:
+- id: slide-01
+  visual: deck_slide
+  seconds: 15
+  image: slides/slide-001.png
+  en: Welcome to today's lecture on supply and demand.
+- id: slide-02
+  visual: deck_slide
+  seconds: 15
+  s1_image: slides/slide-002.png
+  s2_image: slides/slide-003.png
+  s3_image: slides/slide-004.png
+  s1_en: Introduce the idea of equilibrium.
+  s2_en: Explain what happens when the price is above equilibrium.
+  s3_en: Now ask the class what happens below equilibrium.
+- id: slide-03
+  visual: deck_slide
+  seconds: 15
+  image: slides/slide-005.png
+  en: Summarise the main point and preview next week.</pre>
+        <ul>
+          <li>The title page (page 1) became <code>slide-01</code>, and the summary (page 5) became <code>slide-03</code>. Their unnumbered <code>\note{...}</code> text went into the plain <code>en</code> field.</li>
+          <li>Pages 2–4, the three reveals of <em>Market equilibrium</em>, were grouped into <code>slide-02</code> as <code>s1_image</code>, <code>s2_image</code> and <code>s3_image</code>.</li>
+          <li><code>\note&lt;1&gt;</code>, <code>\note&lt;2&gt;</code> and <code>\note&lt;3&gt;</code> became <code>s1_en</code>, <code>s2_en</code> and <code>s3_en</code> of that beat, so each reveal is narrated by its own note. The <a href="#what-you-get">preview frames above</a> show stage 2 of this beat.</li>
+        </ul>
+        <p>Importing the compiled PDF with its notes source gives the same lesson:</p>
+        <pre>python factory/import_deck.py supply-demand.pdf --tex supply-demand.tex --group-overlays --xlsx --out lessons/SUPPLY-DEMAND --id SUPPLY-DEMAND</pre>
+
+        <h3>The same deck without overlay grouping</h3>
+        <p>Without <code>--group-overlays</code>, every page becomes its own beat:</p>
+        <pre>id: SUPPLY-DEMAND
+languages:
+- en
+title_en: Supply and Demand
+duration_target_s: 75
+beats:
+- id: slide-01
+  visual: deck_slide
+  seconds: 15
+  image: slides/slide-001.png
+  en: Welcome to today's lecture on supply and demand.
+- id: slide-02
+  visual: deck_slide
+  seconds: 15
+  image: slides/slide-002.png
+  en: Introduce the idea of equilibrium.
+- id: slide-03
+  visual: deck_slide
+  seconds: 15
+  image: slides/slide-003.png
+  en: Explain what happens when the price is above equilibrium.
+- id: slide-04
+  visual: deck_slide
+  seconds: 15
+  image: slides/slide-004.png
+  en: Now ask the class what happens below equilibrium.
+- id: slide-05
+  visual: deck_slide
+  seconds: 15
+  image: slides/slide-005.png
+  en: Summarise the main point and preview next week.</pre>
+        <p>The overlay notes still landed on the right pages, because the importer recognised the three frames among the five pages. Each beat uses the plain <code>en</code> field rather than staged speech.</p>
+
+        <div class="callout">
+          <strong>Overlay detection is conservative, so check the result.</strong> The same deck with <code>\usetheme{Madrid}</code>, which draws coloured header and footer bars, was not grouped: the importer kept five separate beats and warned <code>Found 3 source note frames for 5 detected slide frames. Check the narration assignments.</code> The notes of the later frames then landed on the wrong beats. Very small reveals, such as a few short words, may also go undetected. After importing, compare the beats with your slides and fix any misplaced notes in the editor, YAML or Excel.
+        </div>
+      </section>
+
+      <section id="worked-pptx">
+        <h2>Worked example: a PowerPoint deck</h2>
+        <p>This example uses a three-slide 16:9 presentation titled <em>Opportunity Cost</em>. Each slide has Speaker Notes:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Slide</th><th scope="col">Slide title</th><th scope="col">Speaker Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>Opportunity Cost</td><td>Introduce opportunity cost with a simple everyday choice.</td></tr>
+              <tr><td>2</td><td>A student example</td><td>Ask students what they give up when they choose to study.</td></tr>
+              <tr><td>3</td><td>Key takeaway</td><td>Summarise and set the reading for next week.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <pre>python factory/import_deck.py opportunity-cost.pptx --xlsx --out lessons/OPPORTUNITY-COST --id OPPORTUNITY-COST</pre>
+        <p>On Linux the importer converted the presentation with LibreOffice. On Windows and macOS it tries installed Microsoft PowerPoint first. It reported <code>Found 3 slide page(s).</code> and <code>Validation: 0 error(s).</code>, and wrote:</p>
+        <pre>id: OPPORTUNITY-COST
+languages:
+- en
+title_en: Opportunity Cost
+duration_target_s: 45
+beats:
+- id: slide-01
+  visual: deck_slide
+  seconds: 15
+  image: slides/slide-001.png
+  en: Introduce opportunity cost with a simple everyday choice.
+- id: slide-02
+  visual: deck_slide
+  seconds: 15
+  image: slides/slide-002.png
+  en: Ask students what they give up when they choose to study.
+- id: slide-03
+  visual: deck_slide
+  seconds: 15
+  image: slides/slide-003.png
+  en: Summarise and set the reading for next week.</pre>
+        <p>The lesson title came from the presentation's metadata title. The importer reads Speaker Notes in presentation order, one set of notes per slide, and each slide becomes one beat whose <code>en</code> field (the notes language) receives that slide's notes. A slide without notes leaves its speech empty. PowerPoint notes are not split by click animation: when <code>--group-overlays</code> groups consecutive pages into one beat, each page of the group contributes its own slide's notes as one stage.</p>
+
+        <h3>The Excel workbook</h3>
+        <p><code>--xlsx</code> also wrote <code>OPPORTUNITY-COST.xlsx</code>, with the sheets <code>Read me</code>, <code>Lesson</code>, <code>Beats</code>, <code>Glossary</code> and <code>Quiz</code>, plus a hidden <code>_visuals</code> sheet. The <code>Lesson</code> sheet has the columns <code>field</code>, <code>en</code>, <code>zh</code> and <code>zh_hk</code>, and its <code>title</code> row holds <em>Opportunity Cost</em> in the <code>en</code> column. The <code>Beats</code> sheet contains these columns:</p>
+        <pre>beat_id, visual, seconds, kicker_en, kicker_zh, kicker_zh_hk, title_en, title_zh, title_zh_hk,
+en, zh, zh_hk, s1_en, s1_zh, s1_zh_hk, s2_en, s2_zh, s2_zh_hk, s3_en, s3_zh, s3_zh_hk,
+words_en, chars_zh, image</pre>
+        <p>Staged beats add <code>s1_image</code> and further stage-image columns. The main columns for this deck were:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col"><code>beat_id</code></th><th scope="col"><code>visual</code></th><th scope="col"><code>seconds</code></th><th scope="col"><code>en</code></th><th scope="col"><code>zh</code></th><th scope="col"><code>zh_hk</code></th><th scope="col"><code>image</code></th></tr>
+            </thead>
+            <tbody>
+              <tr><td>slide-01</td><td>deck_slide</td><td>15</td><td>Introduce opportunity cost with a simple everyday choice.</td><td></td><td></td><td>slides/slide-001.png</td></tr>
+              <tr><td>slide-02</td><td>deck_slide</td><td>15</td><td>Ask students what they give up when they choose to study.</td><td></td><td></td><td>slides/slide-002.png</td></tr>
+              <tr><td>slide-03</td><td>deck_slide</td><td>15</td><td>Summarise and set the reading for next week.</td><td></td><td></td><td>slides/slide-003.png</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Edit the yellow cells, save the workbook, and bring it back with <a href="cli-ops.html#cli-xlsx"><code>factory/xlsx_lesson.py import</code></a>.</p>
+
+        <h3>Export the slides yourself when conversion is unavailable</h3>
+        <p>If neither PowerPoint nor LibreOffice can be used by the importer, export the slides from PowerPoint and keep the <code>.pptx</code> as the input so its Speaker Notes are still read:</p>
+        <ul>
+          <li><strong>PDF:</strong> In PowerPoint for Windows, choose <strong>File &gt; Export &gt; Create PDF/XPS Document</strong>, or <strong>File &gt; Save As</strong> and pick PDF. Then run <code>python factory/import_deck.py opportunity-cost.pptx --pdf opportunity-cost.pdf</code>. This produced the same lesson as automatic conversion.</li>
+          <li><strong>PNG images:</strong> Choose <strong>File &gt; Export &gt; Change File Type &gt; PNG</strong>, or <strong>File &gt; Save As</strong> and pick PNG. When PowerPoint asks, export <strong>All Slides</strong>. Put the images in one folder and run <code>python factory/import_deck.py opportunity-cost.pptx --slides-dir exported</code>.</li>
+          <li><strong>macOS:</strong> Choose <strong>File &gt; Export</strong>, select PDF or PNG as the format, and use the exported file or folder the same way.</li>
+        </ul>
+      </section>
+
+      <section id="input-paths">
+        <h2>Which input should I use?</h2>
+        <p>All routes produce the same kind of lesson folder. They differ in the software needed and where the narration notes come from.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Input path</th><th scope="col">Command</th><th scope="col">Required software</th><th scope="col">Where notes come from</th><th scope="col">When to pick it</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Direct Beamer <code>.tex</code></th>
+                <td><code>python factory/import_deck.py lecture.tex</code></td>
+                <td>LaTeX (TinyTeX, MiKTeX, TeX Live or MacTeX), plus <code>pypdfium2</code> from <code>requirements.txt</code></td>
+                <td><code>\note{...}</code> in the same <code>.tex</code></td>
+                <td>You have the source and LaTeX installed.</td>
+              </tr>
+              <tr>
+                <th scope="row">Beamer PDF with notes source</th>
+                <td><code>python factory/import_deck.py lecture.pdf --tex lecture.tex</code></td>
+                <td>No LaTeX; <code>pypdfium2</code></td>
+                <td><code>\note{...}</code> in the companion <code>.tex</code></td>
+                <td>You already compiled the PDF, or LaTeX is not installed.</td>
+              </tr>
+              <tr>
+                <th scope="row">PowerPoint <code>.pptx</code>, automatic conversion</th>
+                <td><code>python factory/import_deck.py lecture.pptx</code></td>
+                <td>Microsoft PowerPoint (Windows or macOS) or LibreOffice</td>
+                <td>Speaker Notes in the <code>.pptx</code></td>
+                <td>You want to go straight from the <code>.pptx</code>.</td>
+              </tr>
+              <tr>
+                <th scope="row">PowerPoint <code>.pptx</code> with an exported PDF</th>
+                <td><code>python factory/import_deck.py lecture.pptx --pdf lecture.pdf</code></td>
+                <td>No PowerPoint or LibreOffice; <code>pypdfium2</code></td>
+                <td>Speaker Notes in the <code>.pptx</code></td>
+                <td>Conversion software is unavailable and you exported the PDF yourself.</td>
+              </tr>
+              <tr>
+                <th scope="row">Pre-rendered slide images</th>
+                <td><code>python factory/import_deck.py lecture.pptx --slides-dir exported</code></td>
+                <td>Nothing beyond Python and Pillow</td>
+                <td>Speaker Notes in the <code>.pptx</code>; for a PDF input, the companion <code>--tex</code> source. Also works with <code>.tex</code> input.</td>
+                <td>You exported PNG or JPEG slides yourself.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tips">
+        <h2>Practical tips and edge cases</h2>
+
+        <h3>Multi-file Beamer decks</h3>
+        <p>The command-line importer compiles with the source folder as its working directory, so relative <code>\input</code>, <code>\include</code> and <code>\includegraphics</code> paths resolve. Keep companion files and figures next to the main <code>.tex</code>, and run the importer on the main file.</p>
+        <div class="callout">
+          <strong>Notes are read only from the main <code>.tex</code> file.</strong> A <code>\note{...}</code> inside an <code>\input</code> file is not read. In a test, an included frame appeared in the PDF but its note was missing, and the importer warned <code>Found 3 source note frames for 4 detected slide frames. Check the narration assignments.</code> Keep notes in the main file, or check the note assignments after importing.
+        </div>
+        <p>The console upload contains only the files you attach. For a multi-file deck, compile it yourself and import the PDF with the notes source, or use the command-line importer.</p>
+
+        <h3>Chinese fonts with XeLaTeX or LuaLaTeX</h3>
+        <p>If your Beamer deck uses <code>xeCJK</code>, <code>fontspec</code> or LuaLaTeX fonts, choose the matching engine:</p>
+        <pre>python factory/import_deck.py lecture.tex --latex-engine xelatex
+python factory/import_deck.py lecture.tex --latex-engine lualatex</pre>
+        <p>If compilation fails, or that engine is not installed, compile the deck yourself with your usual engine and import the PDF with <code>--tex lecture.tex</code> to keep the notes.</p>
+
+        <h3>More than eight overlay stages</h3>
+        <p>A <code>deck_slide</code> beat holds at most eight stages. With <code>--group-overlays</code>, a frame with more than eight overlay pages is split into consecutive beats of at most eight stages. A test frame with ten reveals produced the warning <code>Frame 1 has 10 overlay pages; splitting into chunks of at most 8 stages.</code> and two beats: <code>slide-01</code> held <code>s1_image</code> to <code>s8_image</code> with <code>s1_en</code> to <code>s8_en</code>, and <code>slide-02</code> held <code>s1_image</code> and <code>s2_image</code> with <code>s1_en</code> and <code>s2_en</code> containing the notes for the ninth and tenth reveals.</p>
+
+        <h3>4:3 and 16:9 slides</h3>
+        <p>Both formats are fitted, with their aspect ratio preserved, into the area above the caption band. A 16:9 slide fills most of the width. A 4:3 slide appears narrower, with wider margins at the sides. Nothing is cropped, stretched or covered by captions. See the <a href="#what-you-get">preview frames</a>.</p>
+
+        <h3>Adding Putonghua or Cantonese later through Excel</h3>
+        <ol>
+          <li>If you did not export a workbook during import, create one with <code>python factory/xlsx_lesson.py export lessons/LECTURE/LECTURE.yaml</code>.</li>
+          <li>In the workbook, fill the <code>zh</code> and/or <code>zh_hk</code> title cells on the <code>Lesson</code> sheet, and the matching speech cells on <code>Beats</code> (<code>zh</code>, <code>zh_hk</code>, or <code>s1_zh</code>, <code>s1_zh_hk</code> and so on for staged beats). Save it.</li>
+          <li>Import the workbook: <code>python factory/xlsx_lesson.py import lessons/LECTURE/LECTURE.yaml lessons/LECTURE/LECTURE.xlsx</code>.</li>
+          <li>Open <code>LECTURE.yaml</code> and add the new languages to <code>languages</code>, for example:
+            <pre>languages:
+- en
+- zh
+- zh_hk</pre>
+          </li>
+          <li>Validate, then build the requested languages.</li>
+        </ol>
+        <div class="callout">
+          <strong>The workbook does not change <code>languages</code>.</strong> The Excel round trip keeps the lesson's existing <code>languages</code> list. If you add Chinese text but leave <code>languages: [en]</code>, validation still passes, but the build makes only the English video. If the imported lesson has not been edited yet, you can instead import again with <code>--languages en,zh,zh_hk</code> and <code>--force</code>, or select the languages in the console before importing.
+        </div>
       </section>
 
       <section id="setup">

@@ -194,6 +194,52 @@ python factory/build.py --all --slides-only --theme cuhk-navy</pre>
             <p><code>preview.py</code> writes caption-preview stills during <code>--caption-preview</code>. Jobs: <code>VF_PREVIEW_JOBS</code>, else <code>VF_CLIP_JOBS</code>, else <code>default_worker_jobs()</code> (Windows 1, else 3). <code>focus_preview.py</code> is the focus-layout preview helper used by the console. <code>pdfexport.py</code> writes preview PDFs on <code>--slides-only</code> and <code>--caption-preview</code>.</p>
           </article>
 
+          <article class="card" data-cat="ops" id="cli-import-deck">
+            <h3><code>python factory/import_deck.py</code></h3>
+            <p>Import a Beamer PDF or PowerPoint presentation as an editable lesson. The required input is a <code>.pdf</code> or <code>.pptx</code> file. This command prepares the lesson; it does not generate narration or build the video.</p>
+            <pre>python factory/import_deck.py &lt;lecture.pdf|lecture.pptx&gt;</pre>
+            <p><strong>Examples.</strong> Read Beamer notes, group overlays and export Excel, use pre-exported slide pictures, or pair a PowerPoint file with an exported PDF:</p>
+            <pre>python factory/import_deck.py lecture.pdf --tex lecture.tex
+python factory/import_deck.py lecture.pdf --group-overlays --xlsx
+python factory/import_deck.py lecture.pptx --slides-dir exported
+python factory/import_deck.py lecture.pptx --pdf exported.pdf --languages en,zh</pre>
+            <p><strong>Lesson and output.</strong></p>
+            <ul>
+              <li><code>--out DIR</code> — Output lesson directory. Default: <code>&lt;source folder&gt;/&lt;lesson id&gt;</code>.</li>
+              <li><code>--id ID</code> — Lesson identifier. By default the importer uppercases the filename stem, replaces runs of characters outside <code>A–Z</code>, <code>0–9</code>, <code>_</code> and <code>-</code> with a hyphen, and trims leading and trailing hyphens and underscores. An empty result becomes <code>DECK</code>. An explicit ID accepts ASCII letters, digits, underscores and hyphens.</li>
+              <li><code>--title TEXT</code> — Set the same initial title for every declared language. Default: the source PPTX or PDF metadata title, otherwise the filename stem with hyphens, underscores and whitespace turned into spaces.</li>
+              <li><code>--seconds N</code> — Positive integer planning length per beat (default <code>15</code>). The lesson’s <code>duration_target_s</code> is the sum of these beat lengths.</li>
+              <li><code>--theme NAME</code> — Set the optional lesson theme. Without this flag the importer omits <code>theme</code>.</li>
+              <li><code>--xlsx</code> — Also export <code>&lt;id&gt;.xlsx</code> for editing in Excel.</li>
+              <li><code>--force</code> — Overwrite existing output files. Without it, an existing destination file stops the import.</li>
+              <li><code>--quiet</code> — Suppress progress messages. Warnings still go to standard error.</li>
+            </ul>
+            <p><strong>Slide pictures and overlays.</strong></p>
+            <ul>
+              <li><code>--slides-dir DIR</code> — Use pre-exported PNG or JPEG slides in natural filename order (<code>slide-2</code> before <code>slide-10</code>). This bypasses both PowerPoint conversion and PDF rendering.</li>
+              <li><code>--pdf FILE.pdf</code> — Use a pre-exported PDF accompanying a <code>.pptx</code> input instead of converting it with LibreOffice. Only valid with a <code>.pptx</code> input.</li>
+              <li><code>--dpi N</code> — Positive integer DPI for PDF rendering. By default pages are scaled to 1080 pixels high.</li>
+              <li><code>--group-overlays</code> — Group consecutive reveals into stages. The importer first looks for consecutive identical PDF page labels. If those produce no groups, it compares consecutive images for added content under an almost unchanged header. If neither method finds groups, it keeps one page per beat. Groups longer than eight pages are split into consecutive beats of at most eight stages. Without this flag each page gets its own beat.</li>
+            </ul>
+            <p>PowerPoint conversion uses LibreOffice (<code>soffice</code> or <code>libreoffice</code> on <code>PATH</code>, or set <code>VF_SOFFICE</code>). PDF rendering prefers Poppler’s <code>pdftoppm</code> (override with <code>VF_PDFTOPPM</code>), then falls back to the optional <code>pypdfium2</code> or <code>PyMuPDF</code> packages when the tool is unavailable. None of these converters or renderers is needed with <code>--slides-dir</code>.</p>
+            <p><strong>Languages and narration.</strong></p>
+            <ul>
+              <li><code>--tex FILE.tex</code> — Read <code>\note{...}</code> text from a companion Beamer source file. The importer parses notes without running TeX. When supplied, these notes replace any notes read from the PPTX.</li>
+              <li><code>--languages CODES</code> — Comma-separated subset of <code>en,zh,zh_hk</code> (default <code>en</code>). The importer removes duplicates and stores the selected codes in that canonical order in the lesson’s <a href="schema.html#lesson-languages"><code>languages</code> field</a>.</li>
+              <li><code>--notes-lang CODE</code> — Language receiving extracted notes. Must be one of the selected languages. Default: the first declared language in the stored order.</li>
+            </ul>
+            <p>PPTX speaker notes or Beamer notes populate the notes language only. Other declared languages and missing speech stay empty. The importer neither writes nor translates narration. Check the note assignments, especially if the source frame count differs from the detected slide count.</p>
+            <p><strong>Output.</strong> The lesson directory contains <code>&lt;id&gt;.yaml</code>, numbered PNGs such as <code>slides/slide-001.png</code>, and optionally <code>&lt;id&gt;.xlsx</code>. Beats have IDs such as <code>slide-01</code> and use <a href="visuals.html#visual-deck_slide"><code>visual: deck_slide</code></a> with <code>image</code> for a single page or <code>s1_image</code> … <code>s8_image</code> for grouped pages.</p>
+            <p class="note"><strong>An import can succeed with an incomplete script.</strong> When speech is missing, the importer warns <code>Missing narration for beat(s): ...</code>, reports validation errors as warnings and exits with status <code>0</code>. Complete the narration and validate again before building. Keep the whole lesson directory inside the repository, for example under <code>lessons/</code>, because slide images must stay inside the repo. Move an external output directory there before running <code>validate.py</code> or <code>build.py</code>.</p>
+            <p><strong>From import to video.</strong> For example, create an English lesson and workbook inside the repository:</p>
+            <pre>python factory/import_deck.py lecture.pptx --out lessons/LECTURE --xlsx</pre>
+            <p>Complete the speech in <code>LECTURE.yaml</code> directly, or edit <code>LECTURE.xlsx</code> and run the following <a href="#cli-xlsx">Excel import</a>. The workbook round trip preserves <code>languages</code>. Skip this command if you edited the YAML directly.</p>
+            <pre>python factory/xlsx_lesson.py import lessons/LECTURE/LECTURE.yaml lessons/LECTURE/LECTURE.xlsx</pre>
+            <p>Then <a href="#cli-validate">validate the completed lesson</a> and <a href="#cli-build">build the English video</a>:</p>
+            <pre>python factory/validate.py lessons/LECTURE/LECTURE.yaml
+python factory/build.py lessons/LECTURE/LECTURE.yaml --cells en</pre>
+          </article>
+
           <article class="card" data-cat="ops" id="cli-xlsx">
             <h3><code>python factory/xlsx_lesson.py</code></h3>
             <p>No argparse. <code>export LESSON.yaml [sheet.xlsx]</code> and <code>import LESSON.yaml sheet.xlsx</code>. Sheets: Read me, Lesson, hidden <code>_visuals</code>, Beats, Glossary, Quiz. Empty spreadsheet cells stay absent. Space-only text is kept. Import writes a <code>.bak</code> once and refuses the write if <code>validate.py</code> fails. Glossary extra keys such as <code>zh_zh_hk</code> round-trip. Needs <code>openpyxl</code>.</p>

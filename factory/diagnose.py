@@ -267,6 +267,20 @@ def _output_root_info(override: Path | str | None = None) -> dict[str, Any]:
     return info
 
 
+def _deck_import_tools() -> dict[str, str | None]:
+    """Report optional deck-import executables without affecting build readiness."""
+    pdftoppm = os.environ.get("VF_PDFTOPPM", "").strip()
+    soffice = os.environ.get("VF_SOFFICE", "").strip()
+    return {
+        "pdftoppm": pdftoppm or shutil.which("pdftoppm"),
+        "soffice": (
+            soffice
+            or shutil.which("soffice")
+            or shutil.which("libreoffice")
+        ),
+    }
+
+
 def collect_diagnostics(
     *,
     import_manim: bool = False,
@@ -363,6 +377,7 @@ def collect_diagnostics(
             "ready": tts_ready,
         },
         "output": _output_root_info(out),
+        "deck_import": _deck_import_tools(),
     }
     payload["ok"] = bool(
         ffmpeg_info.get("found")

@@ -1,0 +1,208 @@
+# P3-NUM-30. Mirrors MathQuiz path fractionops / lesson p3-samenumerator.
+# Official titles: "Compare the same number of parts" / "比较相同份数" / "比較相同份數".
+# Two thirds is greater than two fifths. 0/3 and 0/5 are both zero.
+# Together: 1/3 and 1/5 → >; 2/4 and 2/3 → <.
+# https://github.com/kochiuyu/mathquiz p3-fractionops-data.js (id p3-samenumerator, commit ac844ec9837f4b8ae82ff0393b42d4937fd8cfb2).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-NUM-30
+title_en: Compare the same number of parts
+title_zh: 比较相同份数
+title_zh_hk: 比較相同份數
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: ten_frame
+  grade: P3
+  seconds: 8
+  title_en: Compare the same number of parts
+  title_zh: 比较相同份数
+  title_zh_hk: 比較相同份數
+  s1_en: Two strips are the same size. One shows two thirds. The other shows two fifths. Which is greater?
+  s1_zh: 两条纸带一样大。一条表示三分之二，另一条表示五分之二。哪一条比较大？
+  s1_zh_hk: 兩條紙帶一樣大。一條表示三分之二，另一條表示五分之二。邊條大啲呀？
+
+- id: two-thirds-greater
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 2
+  a_parts: 3
+  b_marked: 2
+  b_parts: 5
+  seconds: 14
+  s1_en: The wholes are the same size, and both fractions mark two parts.
+  s1_zh: 两个整体一样大，两个分数都标记两份。
+  s1_zh_hk: 兩個整體一樣大，兩個分數都標記兩份。
+  s2_en: Fewer equal parts in the whole means each part is bigger. A third is bigger than a fifth.
+  s2_zh: 整体分成较少等份，每份就较大。三分之一比五分之一大。
+  s2_zh_hk: 整體分成較少等份，每份就較大。三分之一大過五分之一。
+  s3_en: Two thirds is greater than two fifths. Compare the covered lengths. 2/3 > 2/5.
+  s3_zh: 三分之二比五分之二大。比较覆盖的长度。2/3 > 2/5。
+  s3_zh_hk: 三分之二大過五分之二。比較覆蓋嘅長度。2/3 > 2/5。
+
+- id: bigger-denominator
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 2
+  a_parts: 3
+  b_marked: 2
+  b_parts: 5
+  seconds: 14
+  s1_en: A larger denominator does not mean a larger fraction.
+  s1_zh: 分母较大，不表示分数较大。
+  s1_zh_hk: 分母較大，唔表示分數較大。
+  s2_en: Five is larger than three, but each fifth is smaller than each third.
+  s2_zh: 五比三大，但每一份五等份比每一份三等份小。
+  s2_zh_hk: 五比三大，但每一份五等份比每一份三等份細。
+  s3_en: Two smaller parts cover less than two larger parts.
+  s3_zh: 两份较小的，覆盖得比两份较大的少。
+  s3_zh_hk: 兩份細啲嘅，覆蓋得比兩份大啲嘅少。
+
+- id: both-zero
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 0
+  a_parts: 3
+  b_marked: 0
+  b_parts: 5
+  seconds: 14
+  s1_en: Now both strips have zero parts marked. One is 0/3. The other is 0/5.
+  s1_zh: 现在两条纸带都没有标记。一条是0/3，另一条是0/5。
+  s1_zh_hk: 而家兩條紙帶都冇標記。一條係0/3，另一條係0/5。
+  s2_en: Zero marked parts always give zero, even when the partitions differ.
+  s2_zh: 零份标记都表示零，即使等分方法不同。
+  s2_zh_hk: 零份標記都表示零，就算等分方法唔同。
+  s3_en: 0/3 and 0/5 are both zero, so 0/3 = 0/5.
+  s3_zh: 0/3和0/5都是零，所以0/3 = 0/5。
+  s3_zh_hk: 0/3同0/5都係零，所以0/3 = 0/5。
+
+- id: different-wholes
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Same whole
+  kicker_zh: 同一整体
+  kicker_zh_hk: 同一整體
+  title_en: Do not compare unlike wholes
+  title_zh: 整体不同就不能只比分数
+  title_zh_hk: 整體唔同就不能淨係比分數
+  step1_en: Keep the wholes the same size
+  step1_zh: 整体大小要相同
+  step1_zh_hk: 整體大細要相同
+  step2_en: Same numerator, fewer parts, bigger
+  step2_zh: 分子相同，份数少，每份较大
+  step2_zh_hk: 分子相同，份數少，每份較大
+  step3_en: Different wholes need a new check
+  step3_zh: 整体不同，要重新判断
+  step3_zh_hk: 整體唔同，要重新判斷
+  s1_en: These comparisons need equal-sized wholes.
+  s1_zh: 这样比较，两个整体必须一样大。
+  s1_zh_hk: 咁樣比較，兩個整體必須一樣大。
+  s2_en: With the same positive numerator, fewer equal parts means each part is bigger.
+  s2_zh: 分子相同而且大于零时，等份较少，每份较大。
+  s2_zh_hk: 分子相同而且大過零時，等份較少，每份較大。
+  s3_en: If the wholes have different sizes, you cannot judge the amounts just by comparing the fraction numbers.
+  s3_zh: 整体大小不同时，不能只比较分数便判断实际量。
+  s3_zh_hk: 整體大細唔同時，唔能夠淨係比較分數就判斷實際量。
+
+- id: together-one-third
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 1
+  a_parts: 3
+  b_marked: 1
+  b_parts: 5
+  seconds: 14
+  s1_en: Together. Compare 1/3 with 1/5. Both wholes have the same size. Which is greater?
+  s1_zh: 一起看。比较1/3和1/5。两个整体一样大。哪个比较大？
+  s1_zh_hk: 一齊睇。比較1/3同1/5。兩個整體一樣大。邊個大啲呀？
+  s2_en: Both mark one part. One third is a bigger piece than one fifth.
+  s2_zh: 两个都标记一份。三分之一这一份，比五分之一这一份大。
+  s2_zh_hk: 兩個都標記一份。三分之一呢一份，大過五分之一呢一份。
+  s3_en: 1/3 > 1/5. Compare the covered lengths of the equal-sized strips.
+  s3_zh: 1/3 > 1/5。比较同大纸带的覆盖长度。
+  s3_zh_hk: 1/3 > 1/5。比較同大紙帶嘅覆蓋長度。
+
+- id: together-two-fourths
+  visual: animated
+  scene: fraction_model
+  mode: compare
+  a_marked: 2
+  a_parts: 4
+  b_marked: 2
+  b_parts: 3
+  seconds: 14
+  s1_en: Together. Compare 2/4 with 2/3. Both wholes have the same size. Which is less?
+  s1_zh: 一起看。比较2/4和2/3。两个整体一样大。哪个比较小？
+  s1_zh_hk: 一齊睇。比較2/4同2/3。兩個整體一樣大。邊個細啲呀？
+  s2_en: Both mark two parts. Each fourth is smaller than each third.
+  s2_zh: 两个都标记两份。每一份四等份，比每一份三等份小。
+  s2_zh_hk: 兩個都標記兩份。每一份四等份，比每一份三等份細。
+  s3_en: 2/4 < 2/3. Compare the covered lengths of the equal-sized strips.
+  s3_zh: 2/4 < 2/3。比较同大纸带的覆盖长度。
+  s3_zh_hk: 2/4 < 2/3。比較同大紙帶嘅覆蓋長度。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 10
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Overlay thirds, fourths, sixths
+  title_zh: 重叠三、四、六等份
+  title_zh_hk: 重疊三、四、六等份
+  step1_en: Strips in thirds, fourths, and sixths
+  step1_zh: 同大纸带分成三、四、六等份
+  step1_zh_hk: 同大紙帶分成三、四、六等份
+  step2_en: Mark one or two parts on each
+  step2_zh: 每条标一份或两份
+  step2_zh_hk: 每條標一份或兩份
+  step3_en: Explain the endpoint comparison
+  step3_zh: 解释终点比较
+  step3_zh_hk: 解釋終點比較
+  s1_en: Overlay equal-sized strips divided into thirds, fourths, and sixths.
+  s1_zh: 把同大、分成三、四、六等份的纸带叠在一起。
+  s1_zh_hk: 將同大、分成三、四、六等份嘅紙帶疊埋一齊。
+  s2_en: Mark one or two parts on each strip.
+  s2_zh: 每条纸带标一份或两份。
+  s2_zh_hk: 每條紙帶標一份或兩份。
+  s3_en: Explain the endpoint comparison. Use prepared partitions if needed.
+  s3_zh: 解释终点比较。需要时用预先分好的纸带。
+  s3_zh_hk: 解釋終點比較。需要時用預先分好嘅紙帶。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: ten_frame
+  seconds: 16
+  title_en: Compare the same number of parts
+  title_zh: 比较相同份数
+  title_zh_hk: 比較相同份數
+  cues:
+  - kind: tiles
+    values: [2, 3]
+  - kind: tiles
+    values: [0, 3]
+  - kind: tiles
+    values: [1, 3]
+  - kind: tiles
+    values: [2, 4]
+  s1_en: Two thirds is greater than two fifths. Fewer equal parts make each part bigger.
+  s1_zh: 三分之二比五分之二大。等份较少，每份较大。
+  s1_zh_hk: 三分之二大過五分之二。等份較少，每份較大。
+  s2_en: 0/3 and 0/5 are both zero. A larger denominator does not mean a larger fraction.
+  s2_zh: 0/3和0/5都是零。分母较大，不表示分数较大。
+  s2_zh_hk: 0/3同0/5都係零。分母較大，唔表示分數較大。
+  s3_en: 1/3 is greater than 1/5. One third covers more of the same-sized strip.
+  s3_zh: 1/3大于1/5。在同大纸带上，三分之一覆盖得较多。
+  s3_zh_hk: 1/3大過1/5。喺同大紙帶上，三分之一覆蓋得較多。
+  s4_en: 2/4 is less than 2/3. Two fourths cover less than two thirds.
+  s4_zh: 2/4小于2/3。两份四等份，覆盖得比两份三等份少。
+  s4_zh_hk: 2/4細過2/3。兩份四等份，覆蓋得比兩份三等份少。

@@ -81,6 +81,14 @@ class FractionModel(_Board):
         if outline is not None:
             outline.set_fill(GOLD, opacity=0)
 
+    def _glyph_groups(self, picture):
+        groups = []
+        for name in ("vf_marks", "vf_letters"):
+            group = getattr(picture, name, None)
+            if group is not None:
+                groups.append(group)
+        return groups
+
     def _set_picture_opacity(self, picture, opacity):
         outline = self._gold_frame(picture)
         for mob in picture.family_members_with_points():
@@ -88,6 +96,11 @@ class FractionModel(_Board):
                 mob.set_stroke(opacity=opacity)
                 mob.set_fill(GOLD, opacity=0)
             else:
+                mob.set_opacity(opacity)
+        # Text keeps its own fill opacity even after the SVG paths fade.
+        # Set the glyph groups too, so a faded X or letter is no longer shown.
+        for group in self._glyph_groups(picture):
+            for mob in group:
                 mob.set_opacity(opacity)
 
     def _picture_opacity(self, picture, opacity):
@@ -98,45 +111,80 @@ class FractionModel(_Board):
                 anims.append(mob.animate.set_stroke(opacity=opacity).set_fill(GOLD, opacity=0))
             else:
                 anims.append(mob.animate.set_opacity(opacity))
+        for group in self._glyph_groups(picture):
+            for mob in group:
+                anims.append(mob.animate.set_opacity(opacity))
         return anims
 
-    def _strip(self, widths, marked, step, span, marks=True, letters=None):
+    def _align_strip(self, picture, start):
+        parts = getattr(picture, "vf_parts", None)
+        origin = getattr(start, "vf_parts", None)
+        if parts is None or origin is None:
+            picture.move_to(start.get_center())
+            return
+        picture.shift(origin.get_center() - parts.get_center())
+
+    def _cross_out(self, rect):
+        pad_x = float(rect.width) * 0.16
+        pad_y = float(rect.height) * 0.16
+        left = float(rect.get_left()[0]) + pad_x
+        right = float(rect.get_right()[0]) - pad_x
+        bot = float(rect.get_bottom()[1]) + pad_y
+        top = float(rect.get_top()[1]) - pad_y
+        stroke = {"color": NAVY, "stroke_width": 8}
+        return VGroup(
+            Line([left, bot, 0], [right, top, 0], **stroke),
+            Line([left, top, 0], [right, bot, 0], **stroke),
+        )
+
+    def _strip(self, widths, marked, step, span, marks=True, letters=None, crossed=None, selected=None):
         widths = [max(1, int(value)) for value in (widths or [1, 1])]
         total = sum(widths) or 1
         height = step * 1.35
         parts = VGroup()
         crosses = VGroup()
+        tags = VGroup()
+        crossed_flags = list(crossed or [])
+        selected_flags = list(selected) if selected is not None else None
         x = 0.0
         for index, width in enumerate(widths):
             piece_w = span * width / total
-            selected = index < int(marked or 0)
+            removed = index < len(crossed_flags) and bool(crossed_flags[index])
+            if selected_flags is not None:
+                chosen = index < len(selected_flags) and bool(selected_flags[index])
+            else:
+                chosen = index < int(marked or 0)
+            selected_part = (not removed) and chosen
             rect = Rectangle(
                 width=max(piece_w, 0.04),
                 height=height,
                 stroke_color=NAVY,
                 stroke_width=3,
-                fill_color=GREEN if selected else WHITE,
-                fill_opacity=0.92 if selected else 1,
+                fill_color=GREEN if selected_part else WHITE,
+                fill_opacity=0.92 if selected_part else 1,
             )
             rect.move_to([x + piece_w / 2.0, 0, 0])
             parts.add(rect)
-            if selected and marks:
+            if selected_part and marks:
                 cross = self._glyph("X", step, 0.72, NAVY)
                 if float(cross.width) > piece_w * 0.7 > 0:
                     cross.scale((piece_w * 0.7) / float(cross.width))
                 cross.move_to(rect.get_center())
                 crosses.add(cross)
+            if removed:
+                crosses.add(self._cross_out(rect))
             if letters and index < len(letters) and letters[index]:
                 tag = self._glyph(letters[index], step, 0.62, NAVY)
-                tag.next_to(rect, UP, buff=step * 0.08)
-                crosses.add(tag)
+                tag.next_to(rect, UP, buff=step * 0.30)
+                tags.add(tag)
             x += piece_w
-        body = VGroup(parts, crosses)
+        body = VGroup(parts, crosses, tags)
         outline = SurroundingRectangle(parts, color=GOLD, buff=step * 0.08, stroke_width=6)
         outline.set_fill(GOLD, opacity=0)
         group = VGroup(body, outline)
         group.vf_parts = parts
         group.vf_marks = crosses
+        group.vf_letters = tags
         group.vf_outline = outline
         return group
 
@@ -145,7 +193,10 @@ class FractionModel(_Board):
         bar = Line(LEFT * step * 0.55, RIGHT * step * 0.55, color=NAVY, stroke_width=6)
         bot = self._glyph(str(parts), step, 0.95, NAVY)
         stack = VGroup(top, bar, bot)
-        stack.arrange(DOWN, buff=step * 0.08)
+        stack.arrange(DOWN, buff=step * 0.22)
+        stack.vf_numerator = top
+        stack.vf_bar = bar
+        stack.vf_denominator = bot
         return stack
 
     def _set_picture(self, total, marked, step, mix=False):
@@ -234,8 +285,10 @@ class FractionModel(_Board):
         answer.next_to(stack, DOWN, buff=0.26)
         extras = VGroup()
         if numerals and mode in {"mark", "bounds"}:
-            extras.add(self._fraction(marked, plan.get("parts") or len(widths), step))
+            stacked = self._fraction(marked, plan.get("parts") or len(widths), step)
+            extras.add(stacked)
             extras.next_to(answer, DOWN, buff=0.18)
+            self.vf_fraction = stacked
         group = VGroup(title, stack, answer)
         if extras:
             group.add(extras)
@@ -356,55 +409,153 @@ class FractionModel(_Board):
         last += [mob.animate.set_opacity(1) for mob in notes]
         self.spend(2, *last)
 
+    def _join_letters(self, parts, a, b, c=0):
+        return ["A"] * a + ["B"] * b + ["C"] * c + [""] * (parts - a - b - c)
+
+    def _removed_flags(self, parts, start, count):
+        flags = [False] * parts
+        for index in range(start, min(parts, start + count)):
+            flags[index] = True
+        return flags
+
     def _construct_join(self, labels, plan):
         step = _ordinal_label_height()
         span = 3.2 if self._portrait() else 6.2
         parts = int(plan["parts"])
         a = int(plan["a"])
         b = int(plan["b"])
-        letters = ["A"] * a + ["B"] * b + [""] * (parts - a - b)
+        c = int(plan["c"]) if plan.get("c") is not None else None
+        letters = self._join_letters(parts, a, b, c or 0)
         start = self._strip([1] * parts, a, step, span, letters=letters)
-        joined = self._strip([1] * parts, a + b, step, span, letters=letters)
+        pictures = [start]
+        if c is None:
+            joined = self._strip([1] * parts, a + b, step, span, letters=letters)
+            pictures.append(joined)
+        else:
+            mid = self._strip([1] * parts, a + b, step, span, letters=letters)
+            joined = self._strip([1] * parts, a + b + c, step, span, letters=letters)
+            pictures.extend([mid, joined])
         title = self._glyph(str(labels.get("title") or " "), step, 1.0)
         title.next_to(start, UP, buff=0.26)
         answer = self._glyph(str(labels.get("answer") or plan.get("joined") or " "), step, 1.05, GREEN)
         answer.next_to(start, DOWN, buff=0.26)
-        group = VGroup(title, start, joined, answer)
-        joined.move_to(start.get_center())
+        group = VGroup(title, *pictures, answer)
+        for picture in pictures[1:]:
+            self._align_strip(picture, start)
         self._fit(group)
-        self._set_picture_opacity(joined, 0)
+        for picture in pictures[1:]:
+            self._set_picture_opacity(picture, 0)
         answer.set_opacity(0)
         self.add(group)
         self.vf_title = title
         self.vf_answer = answer
+        self.vf_first = start
+        self.vf_joined = pictures[-1]
         self.spend(0)
-        self.spend(1, *self._picture_opacity(start, 0.25), *self._picture_opacity(joined, 1))
-        self.spend(2, answer.animate.set_opacity(1))
-        self._keep_gold_open(start)
-        self._keep_gold_open(joined)
+        if c is None:
+            self.spend(1, *self._picture_opacity(start, 0.25), *self._picture_opacity(pictures[-1], 1))
+            self.spend(2, answer.animate.set_opacity(1))
+            self._set_picture_opacity(start, 0.25)
+            self._set_picture_opacity(pictures[-1], 1)
+        else:
+            mid = pictures[1]
+            self.spend(1, *self._picture_opacity(start, 0.25), *self._picture_opacity(mid, 1))
+            self.spend(
+                2,
+                *self._picture_opacity(mid, 0.25),
+                *self._picture_opacity(pictures[-1], 1),
+                answer.animate.set_opacity(1),
+            )
+            self._set_picture_opacity(start, 0.25)
+            self._set_picture_opacity(mid, 0.25)
+            self._set_picture_opacity(pictures[-1], 1)
+        for picture in pictures:
+            self._keep_gold_open(picture)
 
     def _construct_remove(self, labels, plan):
         step = _ordinal_label_height()
         span = 3.2 if self._portrait() else 6.2
         parts = int(plan["parts"])
         marked = int(plan["marked"])
+        removed = int(plan["removed"])
+        removed_b = int(plan["removed_b"]) if plan.get("removed_b") is not None else None
         left = int(plan["left"])
         start = self._strip([1] * parts, marked, step, span)
-        remain = self._strip([1] * parts, left, step, span)
+        pictures = [start]
+        if removed_b is None:
+            remain = self._strip(
+                [1] * parts,
+                left,
+                step,
+                span,
+                crossed=self._removed_flags(parts, left, removed),
+            )
+            pictures.append(remain)
+        else:
+            first_keep = [removed <= index < marked for index in range(parts)]
+            last_keep = [removed + removed_b <= index < marked for index in range(parts)]
+            mid_letters = [""] * parts
+            last_letters = [""] * parts
+            for index in range(removed):
+                mid_letters[index] = "A"
+                last_letters[index] = "A"
+            for index in range(removed, removed + removed_b):
+                last_letters[index] = "B"
+            mid = self._strip(
+                [1] * parts,
+                marked,
+                step,
+                span,
+                letters=mid_letters,
+                crossed=self._removed_flags(parts, 0, removed),
+                selected=first_keep,
+            )
+            remain = self._strip(
+                [1] * parts,
+                marked,
+                step,
+                span,
+                letters=last_letters,
+                crossed=self._removed_flags(parts, 0, removed + removed_b),
+                selected=last_keep,
+            )
+            pictures.extend([mid, remain])
+        for picture in pictures[1:]:
+            self._align_strip(picture, start)
         title = self._glyph(str(labels.get("title") or " "), step, 1.0)
-        title.next_to(start, UP, buff=0.26)
+        # Two-group removal letters sit above the strip. Place the title above
+        # those letters with the same gap join uses above its lettered strip.
+        title_anchor = pictures[-1] if removed_b is not None else start
+        title.next_to(title_anchor, UP, buff=0.26)
         answer = self._glyph(str(labels.get("answer") or left), step, 1.05, GREEN)
         answer.next_to(start, DOWN, buff=0.26)
-        group = VGroup(title, start, remain, answer)
-        remain.move_to(start.get_center())
+        group = VGroup(title, *pictures, answer)
         self._fit(group)
-        self._set_picture_opacity(remain, 0)
+        for picture in pictures[1:]:
+            self._set_picture_opacity(picture, 0)
         answer.set_opacity(0)
         self.add(group)
         self.vf_title = title
         self.vf_answer = answer
+        self.vf_first = start
+        self.vf_remain = pictures[-1]
         self.spend(0)
-        self.spend(1, *self._picture_opacity(start, 0.25), *self._picture_opacity(remain, 1))
-        self.spend(2, answer.animate.set_opacity(1))
-        self._keep_gold_open(start)
-        self._keep_gold_open(remain)
+        if removed_b is None:
+            self.spend(1, *self._picture_opacity(start, 0.25), *self._picture_opacity(pictures[-1], 1))
+            self.spend(2, answer.animate.set_opacity(1))
+            self._set_picture_opacity(start, 0.25)
+            self._set_picture_opacity(pictures[-1], 1)
+        else:
+            mid = pictures[1]
+            self.spend(1, *self._picture_opacity(start, 0.25), *self._picture_opacity(mid, 1))
+            self.spend(
+                2,
+                *self._picture_opacity(mid, 0.25),
+                *self._picture_opacity(pictures[-1], 1),
+                answer.animate.set_opacity(1),
+            )
+            self._set_picture_opacity(start, 0.25)
+            self._set_picture_opacity(mid, 0.25)
+            self._set_picture_opacity(pictures[-1], 1)
+        for picture in pictures:
+            self._keep_gold_open(picture)

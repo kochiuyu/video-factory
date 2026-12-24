@@ -688,6 +688,12 @@ def fraction_model_plan(beat: dict) -> dict | None:
         if a < 0 or b < 0 or a + b > parts:
             return None
         plan.update({"parts": parts, "a": a, "b": b, "joined": a + b, "widths": [1] * parts})
+        if "c" in (beat or {}):
+            c = _as_int((beat or {}).get("c"))
+            if c is None or c < 0 or a + b + c > parts:
+                return None
+            plan["c"] = c
+            plan["joined"] = a + b + c
         return plan
     parts = _as_int((beat or {}).get("parts"))
     marked = _as_int((beat or {}).get("marked"))
@@ -696,13 +702,20 @@ def fraction_model_plan(beat: dict) -> dict | None:
         return None
     if not 0 <= marked <= parts or not 0 <= removed <= marked:
         return None
+    left = marked - removed
     plan.update({
         "parts": parts,
         "marked": marked,
         "removed": removed,
-        "left": marked - removed,
+        "left": left,
         "widths": [1] * parts,
     })
+    if "removed_b" in (beat or {}):
+        removed_b = _as_int((beat or {}).get("removed_b"))
+        if removed_b is None or removed_b < 0 or removed + removed_b > marked:
+            return None
+        plan["removed_b"] = removed_b
+        plan["left"] = marked - removed - removed_b
     return plan
 
 
@@ -718,8 +731,11 @@ class FractionModel(SceneKind):
     same-size strips. ``ask: true`` writes Yes or No under an equal-parts
     picture or a same-size pair. ``mix: true`` rearranges the same marked
     counters. ``compare``, ``join``, and ``remove`` stay ready for
-    a later comparing or pictured-operation lesson. Omitting this scene
-    leaves every earlier scene unchanged.
+    a later comparing or pictured-operation lesson. Optional ``c`` on
+    ``join`` adds a third lettered share. Optional ``removed_b`` on
+    ``remove`` crosses out a second removed group. Omitting those fields
+    keeps the two-share pictures. Omitting this scene leaves every earlier
+    scene unchanged.
     """
 
     name = "fraction_model"

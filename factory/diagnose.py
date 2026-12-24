@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import importlib.util
 import json
 import os
@@ -267,17 +268,47 @@ def _output_root_info(override: Path | str | None = None) -> dict[str, Any]:
     return info
 
 
+def _package_version(name: str) -> str | None:
+    """Read package metadata without importing native PDF libraries."""
+    try:
+        return importlib.metadata.version(name)
+    except (importlib.metadata.PackageNotFoundError, OSError, ValueError):
+        return None
+
+
+def _powerpoint_installation() -> str | None:
+    """Probe PowerPoint registration without launching the application."""
+    if sys.platform == "win32":
+        try:
+            import winreg
+
+            key = r"PowerPoint.Application\CLSID"
+            if winreg.QueryValue(winreg.HKEY_CLASSES_ROOT, key):
+                return "PowerPoint.Application (COM)"
+        except (ImportError, OSError):
+            return None
+    elif sys.platform == "darwin":
+        app = Path("/Applications/Microsoft PowerPoint.app")
+        if app.exists():
+            return str(app)
+    return None
+
+
 def _deck_import_tools() -> dict[str, str | None]:
-    """Report optional deck-import executables without affecting build readiness."""
+    """Report optional deck-import dependencies without affecting build readiness."""
     pdftoppm = os.environ.get("VF_PDFTOPPM", "").strip()
     soffice = os.environ.get("VF_SOFFICE", "").strip()
     return {
+        "pypdfium2": _package_version("pypdfium2"),
+        "pymupdf": _package_version("PyMuPDF"),
         "pdftoppm": pdftoppm or shutil.which("pdftoppm"),
-        "soffice": (
-            soffice
-            or shutil.which("soffice")
-            or shutil.which("libreoffice")
-        ),
+        "VF_LATEX": os.environ.get("VF_LATEX", "").strip() or None,
+        "latexmk": shutil.which("latexmk"),
+        "pdflatex": shutil.which("pdflatex"),
+        "xelatex": shutil.which("xelatex"),
+        "lualatex": shutil.which("lualatex"),
+        "powerpoint": _powerpoint_installation(),
+        "soffice": soffice or shutil.which("soffice") or shutil.which("libreoffice"),
     }
 
 

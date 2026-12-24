@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 import re
 import unicodedata
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 
 from pathlib import Path
 from PIL import (
@@ -62,7 +62,7 @@ from slides.canvas import (
     new_canvas,
     resolve_kicker,
 )
-from slides.staging import _whatis_contrast_stages
+from slides.staging import _whatis_contrast_stages, deck_images
 from slides import renderers_core
 from slides.renderers_core import (
     render_big_number,
@@ -1381,6 +1381,57 @@ def render_still_image(draw: Any, beat: dict[str, Any], code: str, y: int, theme
         _close_image(art)
 
 
+def render_deck_slide(canvas: Image.Image, beat: dict[str, Any], lesson: dict[str, Any],
+                      theme: dict[str, Any], stage: int | None = None) -> None:
+    """Paint an imported slide, using the last reveal for the finished still."""
+    images = deck_images(beat)
+    base = next(iter(images.values()), None)
+    raw = images.get(stage or max(images, default=0), base)
+    path, err = resolve_still_image(raw, lesson_yaml(lesson))
+    if path is None:
+        raise ValueError(err.replace("still_image", "deck_slide", 1))
+    _paste_deck_slide(canvas, path, theme)
+
+
+def deck_slide_problems(beat: dict[str, Any], yaml_path: Path | None = None) -> list[str]:
+    """Check every imported picture, including overlays not selected for painting."""
+    if beat.get("visual") != "deck_slide":
+        return []
+    images = deck_images(beat)
+    problems: list[str] = []
+    if not images:
+        problems.append("deck_slide missing image.")
+    for key in beat:
+        if isinstance(key, str) and re.fullmatch(r"s\d+_image", key) and not re.fullmatch(r"s[1-8]_image", key):
+            problems.append(f"deck_slide {key} is outside the supported range s1_image..s8_image.")
+    for stage, raw in images.items():
+        name = f"s{stage}_image" if stage else "image"
+        path, err = resolve_still_image(raw, yaml_path)
+        if err:
+            problems.append(err.replace("still_image image", f"deck_slide {name}", 1))
+        elif path is not None and not _still_image_opens(path):
+            problems.append(f"deck_slide {name} could not be read ({path.name}).")
+    return problems
+
+
+def _paste_deck_slide(canvas: Image.Image, path: Path, theme: dict[str, Any]) -> None:
+    from mux import caption_safe_top
+
+    margin = 24
+    safe = caption_safe_top(canvas.height)
+    try:
+        art = _open_still(path, theme["bg"])
+    except OSError as exc:
+        raise ValueError(f"deck_slide image could not be read ({path.name}).") from exc
+    with closing(art):
+        w, h = _contain_size(art.width, art.height, canvas.width - 2 * margin, safe - 2 * margin)
+        x = (canvas.width - w) // 2
+        y = (safe - h) // 2
+        with closing(art.resize((w, h), Image.Resampling.LANCZOS)) as resized:
+            canvas.paste(resized, (x, y))
+    ImageDraw.Draw(canvas).rectangle((x - 1, y - 1, x + w, y + h), outline=theme["muted"])
+
+
 RENDERERS: dict[str, Any] = {
     "title_card": render_title_card,
     "definition_card": render_definition,
@@ -1454,7 +1505,6 @@ def render_beat(
     try:
         if focus:
             theme = {**theme, "focus_layout": True, "blobs": False, "corner": False}
-        img, draw = new_canvas(theme)
         visual = beat.get("visual", "definition_card")
         code = label_code(lang_labels)
         second = label_code(second_lang) if second_lang else None
@@ -1463,6 +1513,11 @@ def render_beat(
         beat_token = _SLIDE_BEAT.set(str(beat.get("id") or ""))
         lang_token = _SLIDE_LANG.set(code or "")
         second_token = _SLIDE_SECOND.set(second or "")
+        if visual == "deck_slide":
+            img = Image.new("RGB", (int(W), int(H)), theme["bg"])
+            render_deck_slide(img, beat, lesson, theme, stage)
+            return img
+        img, draw = new_canvas(theme)
         if visual in WHATIS_VISUALS:
             render_whatis(draw, beat, lesson, visual, code, theme, second, index, n, stage)
             return img

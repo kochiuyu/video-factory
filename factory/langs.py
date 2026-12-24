@@ -68,7 +68,26 @@ def has_hk_speech(beat: dict) -> bool:
     ))
 
 
+def declared_languages(lesson: dict) -> list[str] | None:
+    """Explicit narration languages in canonical order, or None for legacy inference."""
+    if "languages" not in lesson:
+        return None
+    allowed = ("en", "zh", "zh_hk")
+    raw = lesson["languages"]
+    if (
+        not isinstance(raw, list)
+        or not raw
+        or any(code not in allowed for code in raw)
+        or len(set(raw)) != len(raw)
+    ):
+        raise ValueError("languages must be a non-empty list of distinct codes: en, zh, zh_hk.")
+    return [code for code in allowed if code in raw]
+
+
 def script_langs(lesson: dict) -> list[str]:
+    declared = declared_languages(lesson)
+    if declared is not None:
+        return ["zh_cn" if code == "zh" and "zh_hk" in declared else code for code in declared]
     beats = lesson.get("beats") or []
     if any(has_hk_speech(beat) for beat in beats):
         return ["en", "zh_cn", "zh_hk"]
@@ -85,16 +104,7 @@ def cells_for(lesson: dict) -> dict[str, tuple[str, str, str]]:
     Primary language sets voice, captions, and primary slide labels.
     A name with +second (en+zh) adds that language on the slides.
     """
-    if is_tri(lesson):
-        return {
-            "en": ("en", "en", "en"),
-            "zh": ("zh_cn", "zh_cn", "zh"),
-            "hk": ("zh_hk", "zh_hk", "zh_hk"),
-        }
-    return {
-        "en": ("en", "en", "en"),
-        "zh": ("zh", "zh", "zh"),
-    }
+    return {cell_name(voice): (voice, voice, label_code(voice)) for voice in script_langs(lesson)}
 
 
 # Console checkbox ids and short names -> internal language.

@@ -1683,6 +1683,17 @@ zh_hk: 你喺香港開住一間麵包店。你將「打烊」個牌翻轉嗰陣�
             
           </article>
 
+          <article class="visual" id="visual-deck_slide" data-cat="opt-in">
+            <h3><code>deck_slide</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1384" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_deck_slide</code> in <code>factory/slides/renderers_special.py</code></p>
+            <p class="meta">opt-in · slides.renderers_special.render_deck_slide · Imported Beamer / PowerPoint slides</p>
+            <p><strong>Fields.</strong> <code>image</code> (.jpg/.jpeg/.png inside the repo, beside the lesson YAML or the repo root). Optional overlay pictures <code>s1_image</code> … <code>s8_image</code> for Beamer <code>\pause</code> or PowerPoint click builds; a stage without its own picture falls back to <code>image</code>. No <code>title</code> is required.</p>
+            <p><strong>Layout.</strong> The imported slide is contain-fit, with no Video Factory header, kicker, title band, footer, or side bars, inside the area above the caption band, so burned-in captions never cover slide footers or bottom equations. 16:9 and 4:3 slides both fit. <code>slide_style: focus</code> paints the same chrome-free frame.</p>
+            <p><strong>Stages.</strong> One still per overlay: the stage count is the larger of the staged speech count and the highest <code>sN_image</code>. The base still shows the last overlay.</p>
+            <p><strong>Languages.</strong> Pair with the optional lesson field <code>languages</code> (for example <code>languages: [en]</code>) to build a single-language deck.</p>
+            <p><strong>Import.</strong> Use <a href="cli-ops.html#cli-import-deck"><code>factory/import_deck.py</code></a> to create these beats and their PNGs from a PDF or PPTX. Add <code>--group-overlays</code> to detect consecutive reveals and split groups longer than eight stages across beats. See <a href="schema.html#lesson-languages">lesson languages</a> for the title and speech requirements.</p>
+          </article>
+
           <article class="visual" id="visual-whatis_title" data-cat="whatis">
             <h3><code>whatis_title</code></h3>
             <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1169" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_whatis</code> in <code>factory/slides/renderers_special.py</code></p>

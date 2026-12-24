@@ -148,7 +148,7 @@ def _beat_paints_lesson_title_fallback(beat, lesson, code, second) -> bool:
     if not isinstance(beat, dict) or not isinstance(lesson, dict):
         return False
     visual = str(beat.get("visual") or "")
-    if visual == "animated":
+    if visual in ("animated", "deck_slide"):
         return False
     if visual == "whatis_title":
         if not field_native(beat, "title", code) and field_native(lesson, "title", code):
@@ -168,7 +168,7 @@ def _beat_footer_paints_lesson_title(beat, lesson, code, slide_style=None) -> bo
     if not isinstance(beat, dict):
         return False
     visual = str(beat.get("visual") or "")
-    if visual == "animated" or visual in _WHATIS_VISUALS:
+    if visual in ("animated", "deck_slide") or visual in _WHATIS_VISUALS:
         return False
     if _focus_slide_style(lesson, slide_style):
         return False
@@ -226,14 +226,25 @@ def _still_picture_fingerprint(beat, lesson) -> dict:
     return {"path": found.name, "sha256": digest}
 
 
+def _deck_fingerprints(beat: dict, lesson) -> dict:
+    from slides.staging import deck_images
+
+    return {
+        str(stage): _still_picture_fingerprint({"image": raw}, lesson)
+        for stage, raw in deck_images(beat).items()
+    }
+
+
 def _lesson_still_fingerprints(lesson) -> list:
-    """Resolved still_image fingerprints in beat order. Empty with no still_image."""
+    """Resolved still and deck picture fingerprints in beat order."""
     if not isinstance(lesson, dict):
         return []
     found = []
     for beat in lesson.get("beats") or []:
         if isinstance(beat, dict) and str(beat.get("visual") or "") == "still_image":
             found.append(_still_picture_fingerprint(beat, lesson))
+        elif isinstance(beat, dict) and beat.get("visual") == "deck_slide":
+            found.append({"deck": _deck_fingerprints(beat, lesson)})
     return found
 
 
@@ -303,7 +314,7 @@ def lesson_stamp(lesson, theme, code, second, stage_cards) -> str:
     if title_payload:
         payload["titles"] = title_payload
     # YAML hashes the image path string. Join the resolved picture content hash
-    # only when a still_image beat is present, so replacing that file in place
+    # only when a still or deck beat is present, so replacing a file in place
     # invalidates the slide cache and lessons with no still keep the old digest.
     stills = _lesson_still_fingerprints(lesson)
     if stills:
@@ -418,6 +429,8 @@ def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_s
     # picture bytes. Other visuals keep the historical beat digest.
     if isinstance(beat, dict) and str(beat.get("visual") or "") == "still_image":
         payload["still"] = _still_picture_fingerprint(beat, lesson)
+    elif isinstance(beat, dict) and beat.get("visual") == "deck_slide":
+        payload["deck"] = _deck_fingerprints(beat, lesson)
     return digest_obj(payload)
 
 

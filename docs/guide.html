@@ -113,14 +113,18 @@
         </div>
         <p class="note">You do not need to run the factory yourself. Ask the operator for the Excel workbook, the preview video, the subtitle file, the cover, and the contact sheet. If you later need the technical names, they live in the numbered chapters.</p>
         <details class="guide-drawer" id="import-deck">
-          <summary>Turn your Beamer PDF or PowerPoint slides into a video</summary>
+          <summary>Turn your Beamer source, PDF or PowerPoint slides into a video</summary>
           <div class="drawer-body">
             <p>Already have lecture slides? You can keep your existing slides and write what students should hear while each one is on screen. There is no need to recreate the slides in the factory.</p>
             <h3>1. Send your slides and speaker notes</h3>
-            <p>For Beamer, export your presentation as a PDF. If you have written speaker notes using <code>\note{...}</code>, send the matching <code>.tex</code> file too. For PowerPoint, send the <code>.pptx</code> file with any speaker notes you have written.</p>
+            <p><strong>Beamer:</strong> Send your <code>.tex</code> file and any pictures or other files it uses. The importer reads your <code>\note{...}</code> speaker notes directly. Your TA only needs LaTeX to compile the source into slides. TinyTeX, MiKTeX, TeX Live and MacTeX are suitable options.</p>
+            <p><strong>Prefer not to install LaTeX?</strong> Send the compiled PDF instead. Include the matching source if you want to keep the notes. Your TA can pair the source with <code>--pdf lecture.pdf</code> or <code>--slides-dir exported</code> to reuse existing slide pictures without compiling anything.</p>
+            <p><strong>PowerPoint:</strong> Send the <code>.pptx</code> file with your speaker notes. On Windows and macOS, the importer automatically tries the installed Microsoft PowerPoint app. It falls back to LibreOffice if needed and uses LibreOffice on Linux. An exported PDF or slide pictures also work.</p>
             <p>Tell your TA which languages you want: English, Putonghua, Cantonese, or a combination. Say which language your notes are in. The importer starts with English only unless your TA requests other languages.</p>
             <h3>2. Ask your TA to import the deck</h3>
             <p>The importer makes a lesson file and a picture of each slide. Normally, each page becomes one moment in the video, called a beat. If your slides reveal an argument one line at a time, your TA can ask the importer to group consecutive reveals into stages.</p>
+            <p>PDF pages are turned into pictures using the Python package <code>pypdfium2</code>, included in the normal setup. You do not need to install Poppler.</p>
+            <p class="note"><strong>For your TA:</strong> Use <code>--latex-engine</code> to choose a LaTeX engine or <code>VF_LATEX</code> to specify its location. The optional <code>VF_PDFTOPPM</code> and <code>VF_SOFFICE</code> settings select Poppler and LibreOffice instead of the default tools. See the <a href="cli-ops.html#cli-import-deck">deck import commands</a>.</p>
             <p>Ask for an Excel workbook if you prefer to edit the spoken lines in a spreadsheet. Your TA can make it as part of the import.</p>
             <h3>3. Fill in or translate the narration</h3>
             <div class="callout">

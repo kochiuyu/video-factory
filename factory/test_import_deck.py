@@ -1,4 +1,4 @@
-"""Offline, cross-platform tests for the PDF/PPTX lesson importer."""
+"""Offline, cross-platform tests for the PDF/PPTX/Beamer lesson importer."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import zipfile
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from xml.sax.saxutils import escape
 
 import openpyxl
@@ -44,7 +44,7 @@ def make_pdf(
     """Write a small valid PDF with a conventional xref table.
 
     Each page contains a colored rectangle rather than an empty content
-    stream so the real Poppler integration test exercises rendering.
+    stream so the real PDF renderer integration tests exercise rendering.
     """
     if labels is not None and len(labels) != count:
         raise ValueError("The number of labels must equal the page count.")
@@ -350,6 +350,12 @@ def make_tex(path: Path) -> None:
 
 class ImportDeckTests(unittest.TestCase):
     def setUp(self) -> None:
+        overrides = patch.dict(
+            os.environ,
+            {"VF_LATEX": "", "VF_SOFFICE": "", "VF_PDFTOPPM": ""},
+        )
+        overrides.start()
+        self.addCleanup(overrides.stop)
         temporary = tempfile.TemporaryDirectory(dir=REPO_ROOT)
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
@@ -474,6 +480,93 @@ class ImportDeckTests(unittest.TestCase):
         self.assertNotIn("commented", str(lesson))
         self.assert_valid(lesson, path)
 
+    def test_tex_auto_latexmk_and_compiled_page_labels(self) -> None:
+        def compile_deck(
+            command: list[str],
+            **kwargs: Any,
+        ) -> subprocess.CompletedProcess[str]:
+            self.assertEqual(kwargs["cwd"], self.tex.parent)
+            output = Path(command[4].removeprefix("-outdir="))
+            self.assertTrue(output.is_absolute())
+            self.assertTrue(output.parent.name.startswith("vf-deck-"))
+            self.assertEqual(
+                command,
+                [
+                    "latexmk",
+                    "-pdf",
+                    "-interaction=nonstopmode",
+                    "-halt-on-error",
+                    f"-outdir={output}",
+                    f"-auxdir={output}",
+                    str(self.tex),
+                ],
+            )
+            make_pdf(output / "lecture.pdf", labels=["1", "1", "2"])
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        with (
+            patch.object(shutil, "which", side_effect=lambda name: name) as which,
+            patch.object(subprocess, "run", side_effect=compile_deck) as run,
+            patch.object(
+                import_deck,
+                "rasterize_pdf",
+                side_effect=self.fake_rasterizer,
+            ) as render,
+        ):
+            code, stdout, stderr = self.run_cli(
+                self.tex, "--out", self.out, "--group-overlays"
+            )
+        self.assertEqual(code, 0, stderr)
+        run.assert_called_once()
+        which.assert_called_once_with("latexmk")
+        pdf = render.call_args.args[0]
+        self.assertEqual(pdf.name, "lecture.pdf")
+        self.assertFalse(pdf.exists())
+        self.assertIn("PDF /PageLabels", stdout)
+        lesson, path = self.load_lesson("LECTURE")
+        self.assertEqual(lesson["title_en"], "Synthetic PDF Lecture")
+        self.assertEqual(len(lesson["beats"]), 2)
+        self.assertEqual(lesson["beats"][0]["s2_en"], "Second frame narration.")
+        self.assert_valid(lesson, path)
+
+    def test_tex_explicit_pdflatex_runs_twice(self) -> None:
+        def invoke(command: list[str], *, cwd: Path) -> None:
+            self.assertEqual(cwd, self.tex.parent)
+            output = Path(command[3].removeprefix("-output-directory="))
+            self.assertTrue(output.is_absolute())
+            self.assertTrue(output.parent.name.startswith("vf-deck-"))
+            self.assertEqual(
+                command,
+                [
+                    "pdflatex",
+                    "-interaction=nonstopmode",
+                    "-halt-on-error",
+                    f"-output-directory={output}",
+                    str(self.tex),
+                ],
+            )
+            make_pdf(output / "lecture.pdf")
+
+        with (
+            patch.object(shutil, "which", return_value="pdflatex") as which,
+            patch.object(import_deck, "_run", side_effect=invoke) as run,
+            patch.object(
+                import_deck,
+                "rasterize_pdf",
+                side_effect=self.fake_rasterizer,
+            ),
+        ):
+            code, _, stderr = self.run_cli(
+                self.tex, "--latex-engine", "pdflatex", "--out", self.out
+            )
+        self.assertEqual(code, 0, stderr)
+        which.assert_called_once_with("pdflatex")
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+        lesson, path = self.load_lesson("LECTURE")
+        self.assertEqual(lesson["beats"][1]["en"], "Second frame narration.")
+        self.assert_valid(lesson, path)
+
     def test_beamer_parser_overlay_nested_braces_and_comments(self) -> None:
         notes = import_deck.parse_beamer_notes(
             r"""
@@ -514,6 +607,117 @@ class ImportDeckTests(unittest.TestCase):
     def test_beamer_unbalanced_note_is_actionable(self) -> None:
         with self.assertRaisesRegex(import_deck.ImportDeckError, "Unbalanced"):
             import_deck.parse_beamer_notes(r"\note{Missing closing brace")
+
+    def test_tex_precompiled_pdf_and_images_skip_compilation(self) -> None:
+        make_slides(self.slides)
+        with (
+            patch.object(import_deck, "_run") as run,
+            patch.object(import_deck, "compile_tex") as compile_tex,
+            patch.object(
+                import_deck,
+                "rasterize_pdf",
+                side_effect=self.fake_rasterizer,
+            ) as render,
+        ):
+            code, _, stderr = self.run_cli(
+                self.tex, "--pdf", self.pdf, "--out", self.out
+            )
+            self.assertEqual(code, 0, stderr)
+            self.assertEqual(render.call_args.args[0], self.pdf)
+            lesson, path = self.load_lesson("LECTURE")
+            self.assertEqual(lesson["beats"][1]["en"], "Second frame narration.")
+            self.assert_valid(lesson, path)
+
+            code, _, stderr = self.run_cli(
+                self.tex,
+                "--tex",
+                self.tex,
+                "--slides-dir",
+                self.slides,
+                "--out",
+                self.out,
+                "--force",
+            )
+            self.assertEqual(code, 0, stderr)
+            lesson, path = self.load_lesson("LECTURE")
+            self.assertEqual(lesson["title_en"], "lecture")
+            self.assertEqual(lesson["beats"][2]["en"], "Third frame narration.")
+            self.assert_valid(lesson, path)
+        render.assert_called_once()
+        compile_tex.assert_not_called()
+        run.assert_not_called()
+
+    def test_tex_rejects_conflicting_source_and_unused_engine(self) -> None:
+        other = self.root / "other.tex"
+        make_tex(other)
+        with patch.object(import_deck, "_run") as run:
+            code, _, stderr = self.run_cli(self.tex, "--tex", other)
+            self.assertEqual(code, 1)
+            self.assertIn("--tex must refer to the same file", stderr)
+            for args in (
+                (self.pdf,),
+                (self.pptx,),
+                (self.tex, "--pdf", self.pdf),
+                (self.tex, "--slides-dir", self.slides),
+            ):
+                with self.subTest(args=args):
+                    code, _, stderr = self.run_cli(*args, "--latex-engine", "auto")
+                    self.assertEqual(code, 1)
+                    self.assertIn("--latex-engine", stderr)
+        run.assert_not_called()
+
+    def test_tex_missing_latex_lists_engines_and_alternatives(self) -> None:
+        with (
+            patch.object(shutil, "which", return_value=None) as which,
+            patch.object(subprocess, "run") as run,
+        ):
+            code, _, stderr = self.run_cli(self.tex, "--out", self.out)
+        self.assertEqual(code, 1)
+        self.assertEqual(
+            [item.args[0] for item in which.call_args_list],
+            ["latexmk", "pdflatex", "xelatex", "lualatex"],
+        )
+        run.assert_not_called()
+        for hint in (
+            "TinyTeX",
+            "MiKTeX",
+            "TeX Live",
+            "MacTeX",
+            "VF_LATEX",
+            "--pdf",
+            "--slides-dir",
+        ):
+            self.assertIn(hint, stderr)
+
+    def test_tex_compile_failure_keeps_output_tail_and_stops(self) -> None:
+        result = subprocess.CompletedProcess(
+            ["latexmk"], 1, "x" * 5000 + "Undefined control sequence", "failed"
+        )
+        with (
+            patch.object(shutil, "which", side_effect=lambda name: name) as which,
+            patch.object(subprocess, "run", return_value=result) as run,
+        ):
+            code, _, stderr = self.run_cli(self.tex, "--out", self.out)
+        self.assertEqual(code, 1)
+        self.assertIn("LaTeX compilation failed", stderr)
+        self.assertIn("Undefined control sequence", stderr)
+        which.assert_called_once_with("latexmk")
+        run.assert_called_once()
+
+    def test_latex_override_detects_exe_and_checks_missing_pdf(self) -> None:
+        tool = str(self.root / "My Tools" / "LATEXMK.EXE")
+        with (
+            patch.dict(os.environ, {"VF_LATEX": tool}),
+            patch.object(shutil, "which") as which,
+            patch.object(import_deck, "_run") as run,
+        ):
+            code, _, stderr = self.run_cli(self.tex, "--out", self.out)
+        self.assertEqual(code, 1)
+        self.assertIn("did not produce", stderr)
+        self.assertIn("lecture.pdf", stderr)
+        which.assert_not_called()
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0][:2], [tool, "-pdf"])
 
     def test_pptx_notes_slide_order_and_preexported_images(self) -> None:
         make_pptx(self.pptx, order=[2, 1, 3])
@@ -605,6 +809,99 @@ class ImportDeckTests(unittest.TestCase):
         lesson, path = self.load_lesson()
         self.assert_valid(lesson, path)
 
+    def test_windows_powerpoint_export_uses_com_and_safe_paths(self) -> None:
+        source = self.root / "O'Brien $test & 2.pptx"
+        make_pptx(source)
+
+        def export(command: list[str], **kwargs: Any) -> None:
+            self.assertEqual(command[0], "powershell.exe")
+            self.assertIn("-NoProfile", command)
+            self.assertIn("-NonInteractive", command)
+            self.assertIn("-Command", command)
+            script = command[-1]
+            self.assertNotIn(source.name, script)
+            self.assertIn("New-Object -ComObject PowerPoint.Application", script)
+            self.assertIn("Presentations.Open($env:VF_PPT_SOURCE, -1, 0, 0)", script)
+            self.assertIn("SaveAs($env:VF_PPT_PDF, 32)", script)
+            self.assertIn("finally", script)
+            self.assertIn("$deck.Close()", script)
+            self.assertIn("$app.Quit()", script)
+            env = kwargs["env"]
+            self.assertEqual(env["VF_PPT_SOURCE"], str(source.resolve()))
+            make_pdf(Path(env["VF_PPT_PDF"]))
+
+        with (
+            patch.object(import_deck.sys, "platform", "win32"),
+            patch.object(import_deck, "_run", side_effect=export) as run,
+            patch.object(import_deck, "_convert_libreoffice") as libreoffice,
+        ):
+            pdf = import_deck.convert_pptx(source, self.root)
+        run.assert_called_once()
+        libreoffice.assert_not_called()
+        self.assertTrue(pdf.is_file())
+        self.assertEqual(pdf.name, source.with_suffix(".pdf").name)
+
+    def test_macos_powerpoint_export_uses_script_arguments(self) -> None:
+        def export(command: list[str]) -> None:
+            self.assertEqual(command[:2], ["osascript", "-e"])
+            script = command[2]
+            self.assertIn('tell application "Microsoft PowerPoint"', script)
+            self.assertIn("save as PDF", script)
+            self.assertIn("close deck saving no", script)
+            self.assertNotIn(self.pptx.name, script)
+            self.assertEqual(command[3], str(self.pptx.resolve()))
+            self.assertTrue(Path(command[4]).is_absolute())
+            make_pdf(Path(command[4]))
+
+        with (
+            patch.object(import_deck.sys, "platform", "darwin"),
+            patch.object(Path, "exists", return_value=True),
+            patch.object(import_deck, "_run", side_effect=export) as run,
+            patch.object(import_deck, "_convert_libreoffice") as libreoffice,
+        ):
+            pdf = import_deck.convert_pptx(self.pptx, self.root)
+        run.assert_called_once()
+        libreoffice.assert_not_called()
+        self.assertTrue(pdf.is_file())
+
+    def test_powerpoint_failure_or_absence_uses_libreoffice(self) -> None:
+        for platform, installed, native_calls in (
+            ("win32", True, 1),
+            ("darwin", True, 1),
+            ("darwin", False, 0),
+            ("linux", False, 0),
+        ):
+            with (
+                self.subTest(platform=platform, installed=installed),
+                patch.object(import_deck.sys, "platform", platform),
+                patch.object(Path, "exists", return_value=installed),
+                patch.object(
+                    import_deck,
+                    "_run",
+                    side_effect=import_deck.ImportDeckError("Export failed"),
+                ) as run,
+                patch.object(
+                    import_deck, "_convert_libreoffice", return_value=self.pdf
+                ) as libreoffice,
+            ):
+                result = import_deck.convert_pptx(self.pptx, self.root)
+                self.assertEqual(result, self.pdf)
+                self.assertEqual(run.call_count, native_calls)
+                libreoffice.assert_called_once_with(self.pptx, self.root)
+
+    def test_powerpoint_zero_exit_without_pdf_falls_back(self) -> None:
+        with (
+            patch.object(import_deck.sys, "platform", "win32"),
+            patch.object(import_deck, "_run") as run,
+            patch.object(
+                import_deck, "_convert_libreoffice", return_value=self.pdf
+            ) as libreoffice,
+        ):
+            result = import_deck.convert_pptx(self.pptx, self.root)
+        self.assertEqual(result, self.pdf)
+        run.assert_called_once()
+        libreoffice.assert_called_once()
+
     def test_pptx_mocked_soffice_and_pdftoppm(self) -> None:
         commands: list[list[str]] = []
 
@@ -640,11 +937,14 @@ class ImportDeckTests(unittest.TestCase):
                     "VF_PDFTOPPM": "mock-pdftoppm",
                 },
             ),
+            patch.object(import_deck.sys, "platform", "win32"),
+            patch.object(import_deck, "_export_powerpoint") as native,
             patch.object(import_deck.subprocess, "run", side_effect=fake_run),
         ):
             code, _, stderr = self.run_cli(self.pptx, "--out", self.out)
 
         self.assertEqual(code, 0, stderr)
+        native.assert_not_called()
         self.assertEqual(len(commands), 2)
         self.assertIn("--headless", commands[0])
         self.assertIn("--convert-to", commands[0])
@@ -662,6 +962,61 @@ class ImportDeckTests(unittest.TestCase):
         lesson, path = self.load_lesson()
         self.assert_valid(lesson, path)
 
+    def test_pdf_renderer_priority(self) -> None:
+        output = self.root / "rendered"
+        page = output / "page-1.png"
+        pdfium = object()
+        fitz = Mock()
+        modules = {"pypdfium2": pdfium, "pymupdf": fitz, "fitz": fitz}
+
+        def render_poppler(command: list[str]) -> None:
+            self.assertEqual(command[:2], ["path-pdftoppm", "-png"])
+            make_image(page)
+
+        with (
+            patch.object(shutil, "which", return_value="path-pdftoppm") as which,
+            patch.object(import_deck, "_optional_module", side_effect=modules.get) as load,
+            patch.object(import_deck, "_rasterize_pdfium", return_value=[page]) as first,
+            patch.object(import_deck, "_rasterize_fitz", return_value=[page]) as second,
+            patch.object(import_deck, "_run", side_effect=render_poppler) as run,
+        ):
+            import_deck.rasterize_pdf(self.pdf, output)
+            first.assert_called_once_with(pdfium, self.pdf, output, None)
+            load.assert_called_once_with("pypdfium2")
+            second.assert_not_called()
+            which.assert_not_called()
+
+            del modules["pypdfium2"]
+            import_deck.rasterize_pdf(self.pdf, output, 144)
+            second.assert_called_once_with(fitz, self.pdf, output, 144)
+            del modules["pymupdf"]
+            import_deck.rasterize_pdf(self.pdf, output)
+            self.assertEqual(second.call_count, 2)
+            which.assert_not_called()
+            run.assert_not_called()
+
+            modules.clear()
+            self.assertEqual(import_deck.rasterize_pdf(self.pdf, output), [page])
+            which.assert_called_once_with("pdftoppm")
+            run.assert_called_once()
+
+    def test_real_pdfium_integration(self) -> None:
+        if import_deck._optional_module("pypdfium2") is None:
+            self.skipTest("pypdfium2 is not installed")
+        make_pdf(self.pdf, count=1)
+        with patch.object(import_deck, "_run") as run:
+            for dpi, size in ((None, (1920, 1080)), (144, (640, 360))):
+                paths = import_deck.rasterize_pdf(
+                    self.pdf,
+                    self.root / f"pdfium-{dpi}",
+                    dpi,
+                )
+                self.assertEqual(len(paths), 1)
+                with Image.open(paths[0]) as image:
+                    self.assertEqual(image.format, "PNG")
+                    self.assertEqual(image.size, size)
+        run.assert_not_called()
+
     def test_explicit_dpi_and_natural_pdftoppm_order(self) -> None:
         def fake_run(command: list[str]) -> None:
             self.assertEqual(command[1:4], ["-png", "-r", "144"])
@@ -671,7 +1026,8 @@ class ImportDeckTests(unittest.TestCase):
                 make_image(output / f"page-{index}.png")
 
         with (
-            patch.object(import_deck, "find_tool", return_value="pdftoppm"),
+            patch.dict(os.environ, {"VF_PDFTOPPM": "pdftoppm"}),
+            patch.object(import_deck, "_optional_module") as load,
             patch.object(import_deck, "_run", side_effect=fake_run),
         ):
             result = import_deck.rasterize_pdf(
@@ -679,6 +1035,7 @@ class ImportDeckTests(unittest.TestCase):
                 self.root / "raster",
                 dpi=144,
             )
+        load.assert_not_called()
         self.assertEqual(
             [path.name for path in result],
             ["page-1.png", "page-2.png", "page-10.png"],
@@ -695,6 +1052,8 @@ class ImportDeckTests(unittest.TestCase):
             code, _, stderr = self.run_cli(self.pdf, "--out", self.out)
 
         message = str(captured.exception)
+        self.assertIn("pip install pypdfium2", message)
+        self.assertIn("VF_PDFTOPPM", message)
         self.assertIn("pdftoppm", message)
         self.assertIn("poppler-utils", message)
         self.assertIn("brew install poppler", message)
@@ -705,13 +1064,19 @@ class ImportDeckTests(unittest.TestCase):
         self.assertFalse(self.out.exists())
 
     def test_missing_soffice_has_actionable_error(self) -> None:
-        with patch.object(import_deck, "find_tool", return_value=None):
+        with (
+            patch.object(import_deck.sys, "platform", "linux"),
+            patch.object(import_deck, "find_tool", return_value=None),
+            patch.object(subprocess, "run") as run,
+        ):
             with self.assertRaises(import_deck.ImportDeckError) as captured:
                 import_deck.convert_pptx(self.pptx, self.root)
 
             code, _, stderr = self.run_cli(self.pptx, "--out", self.out)
 
+        run.assert_not_called()
         message = str(captured.exception)
+        self.assertIn("PowerPoint", message)
         self.assertIn("LibreOffice", message)
         self.assertIn("--pdf", message)
         self.assertIn("--slides-dir", message)
@@ -1245,12 +1610,32 @@ class ImportDeckTests(unittest.TestCase):
             {
                 "VF_PDFTOPPM": "custom-pdftoppm",
                 "VF_SOFFICE": "custom-soffice",
+                "VF_LATEX": "custom-latex",
             },
         ):
             tools = diagnose._deck_import_tools()
 
         self.assertEqual(tools["pdftoppm"], "custom-pdftoppm")
         self.assertEqual(tools["soffice"], "custom-soffice")
+        self.assertEqual(tools["VF_LATEX"], "custom-latex")
+
+    def test_diagnostics_report_optional_deck_dependencies(self) -> None:
+        versions = {"pypdfium2": "5.16.0", "PyMuPDF": None}
+        with (
+            patch.object(diagnose, "_package_version", side_effect=versions.get),
+            patch.object(diagnose, "_powerpoint_installation", return_value="COM"),
+            patch.object(shutil, "which", side_effect=lambda name: f"mock-{name}"),
+        ):
+            tools = diagnose._deck_import_tools()
+
+        self.assertEqual(tools["pypdfium2"], "5.16.0")
+        self.assertIsNone(tools["pymupdf"])
+        self.assertEqual(tools["powerpoint"], "COM")
+        self.assertIsNone(tools["VF_LATEX"])
+        for engine in import_deck.LATEX_ENGINES:
+            self.assertEqual(tools[engine], f"mock-{engine}")
+        self.assertEqual(tools["pdftoppm"], "mock-pdftoppm")
+        self.assertEqual(tools["soffice"], "mock-soffice")
 
     def test_existing_lesson_still_validates(self) -> None:
         path = REPO_ROOT / "lessons" / "STAT" / "STAT-M01-T02-MEAN.yaml"

@@ -1,0 +1,204 @@
+# P3-SHP-03. Mirrors MathQuiz path quads / lesson p3-parallelogramproperties.
+# Official titles: "Two parallel pairs and equal opposite sides" / "两组对边平行且相等" / "兩組對邊平行且相等".
+# A parallelogram has two pairs of parallel opposite sides. Opposite sides are equal.
+# Adjacent sides meet at a corner. Looking slanted alone is not a test.
+# Together: parallelogram [[0,0],[5,0],[7,3],[2,3]], AB = 7 cm, BC = 3 cm → CD = 7 cm;
+# rectangle [[0,6],[-4,6],[-4,0],[0,0]] → 2 pairs.
+# https://github.com/kochiuyu/mathquiz p3-quads-data.js (id p3-parallelogramproperties, commit 22d5519e601044b6c0351cf7e3d57e839efe6a26).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-03
+title_en: Two parallel pairs and equal opposite sides
+title_zh: 两组对边平行且相等
+title_zh_hk: 兩組對邊平行且相等
+duration_target_s: 92
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: quad
+  grade: P3
+  seconds: 8
+  title_en: Two parallel pairs and equal opposite sides
+  title_zh: 两组对边平行且相等
+  title_zh_hk: 兩組對邊平行且相等
+  s1_en: This four-sided shape leans. Which sides are opposite, and are they equal?
+  s1_zh: 这个四边形是斜的。哪些边相对？它们一样长吗？
+  s1_zh_hk: 呢個四邊形係斜嘅。邊啲邊相對？佢哋係咪一樣長呀？
+
+- id: opposite-sides
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [5, 0]
+  - [7, 3]
+  - [2, 3]
+  parallel: both
+  seconds: 14
+  title_en: Opposite sides
+  title_zh: 对边
+  title_zh_hk: 對邊
+  s1_en: A parallelogram has two pairs of parallel opposite sides.
+  s1_zh: 平行四边形有两组互相平行的对边。
+  s1_zh_hk: 平行四邊形有兩組互相平行嘅對邊。
+  s2_en: Trace ABCD around the boundary. AB is opposite CD, and BC is opposite DA.
+  s2_zh: 沿边界顺序命名ABCD。AB与CD相对，BC与DA相对。
+  s2_zh_hk: 沿邊界順序命名ABCD。AB同CD相對，BC同DA相對。
+  s3_en: Adjacent sides meet at a corner. One arrow marks the first pair. Two arrows mark the second pair.
+  s3_zh: 邻边在顶点相接。一个箭头标第一组，两个箭头标第二组。
+  s3_zh_hk: 鄰邊喺頂點相接。一個箭咀標第一組，兩個箭咀標第二組。
+
+- id: equal-sides
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [5, 0]
+  - [7, 3]
+  - [2, 3]
+  parallel: both
+  ticks: true
+  lengths:
+    AB: 7 cm
+    BC: 3 cm
+    CD: "?"
+    DA: 3 cm
+  reveal:
+    CD: 7 cm
+  seconds: 14
+  title_en: Equal opposite sides
+  title_zh: 对边相等
+  title_zh_hk: 對邊相等
+  s1_en: Each pair of opposite sides is also equal in length.
+  s1_zh: 每组对边的长度也相等。
+  s1_zh_hk: 每組對邊嘅長度都相等。
+  s2_en: The two different pairs need not be the same length. AB is 7 cm and BC is 3 cm.
+  s2_zh: 两组的长度不一定相同。AB长7厘米，BC长3厘米。
+  s2_zh_hk: 兩組嘅長度唔一定相同。AB長7厘米，BC長3厘米。
+  s3_en: Measure or overlay opposite sides. Looking slanted alone is not a test. CD is 7 cm.
+  s3_zh: 量度或重叠对边核对。只看外形倾斜并不是判断方法。CD长7厘米。
+  s3_zh_hk: 量度或重疊對邊核對。淨係睇外形傾斜並唔係判斷方法。CD長7厘米。
+
+- id: together-cd
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [5, 0]
+  - [7, 3]
+  - [2, 3]
+  ticks: true
+  lengths:
+    AB: 7 cm
+    BC: 3 cm
+    CD: "?"
+  reveal:
+    CD: 7 cm
+  seconds: 14
+  title_en: What is CD
+  title_zh: CD长多少
+  title_zh_hk: CD長多少
+  s1_en: Together. This is a parallelogram. The marked lengths are in centimetres. The diagram is not to scale. What is CD in cm?
+  s1_zh: 一起看。这是平行四边形。标示长度以厘米计。图不按比例。CD长多少厘米？
+  s1_zh_hk: 一齊睇。呢個係平行四邊形。標示長度以厘米計。圖唔按比例。CD長幾多厘米呀？
+  s2_en: CD is opposite AB. Adjacent sides need not be equal.
+  s2_zh: CD与AB相对。邻边不一定相等。
+  s2_zh_hk: CD同AB相對。鄰邊唔一定相等。
+  s3_en: 7 cm. CD equals its opposite side AB.
+  s3_zh: 7厘米。CD与对边AB相等。
+  s3_zh_hk: 7厘米。CD同對邊AB相等。
+
+- id: together-rectangle
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 6]
+  - [-4, 6]
+  - [-4, 0]
+  - [0, 0]
+  parallel: both
+  right_angles: true
+  seconds: 14
+  title_en: Check both pairs
+  title_zh: 两组都要检查
+  title_zh_hk: 兩組都要檢查
+  s1_en: Together. How many pairs of opposite sides are parallel? Check both pairs.
+  s1_zh: 一起看。有多少组对边互相平行？两组都要检查。
+  s1_zh_hk: 一齊睇。有幾多組對邊互相平行呀？兩組都要檢查。
+  s2_en: AB is parallel to CD. BC is parallel to DA.
+  s2_zh: AB与CD平行。BC与DA平行。
+  s2_zh_hk: AB同CD平行。BC同DA平行。
+  s3_en: 2 pairs. Two pairs define a parallelogram.
+  s3_zh: 2组。两组对边平行才符合平行四边形的定义。
+  s3_zh_hk: 2組。兩組對邊平行先符合平行四邊形嘅定義。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Mark, measure, compare
+  title_zh: 标示、量度、比较
+  title_zh_hk: 標示、量度、比較
+  step1_en: Draw a slanted parallelogram
+  step1_zh: 制作或画一个没有直角的平行四边形
+  step1_zh_hk: 製作或畫一個冇直角嘅平行四邊形
+  step2_en: Mark both pairs and measure each
+  step2_zh: 标示两组平行对边并量度每一组
+  step2_zh_hk: 標示兩組平行對邊並量度每一組
+  step3_en: Try a shape with only one parallel pair
+  step3_zh: 另试只有一组对边平行的四边形
+  step3_zh_hk: 另試只有一組對邊平行嘅四邊形
+  s1_en: Make or draw a non-right-angled parallelogram.
+  s1_zh: 制作或画一个没有直角的平行四边形。
+  s1_zh_hk: 製作或畫一個冇直角嘅平行四邊形。
+  s2_en: Mark both pairs of parallel opposite sides and measure each pair.
+  s2_zh: 标示两组平行对边并量度每一组。
+  s2_zh_hk: 標示兩組平行對邊並量度每一組。
+  s3_en: Try a four-sided shape with only one parallel pair and explain why it fails this definition.
+  s3_zh: 另试只有一组对边平行的四边形，解释为什么不符合这个定义。
+  s3_zh_hk: 另試只有一組對邊平行嘅四邊形，解釋點解唔符合呢個定義。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: quad
+  seconds: 16
+  title_en: Two parallel pairs and equal opposite sides
+  title_zh: 两组对边平行且相等
+  title_zh_hk: 兩組對邊平行且相等
+  cues:
+  - kind: quad
+    w: 140
+    h: 80
+    a: 60
+    labels: true
+  - kind: quad
+    w: 140
+    h: 80
+    a: 60
+    pair: [0, 2]
+    labels: true
+  - kind: quad
+    w: 120
+    h: 80
+    a: 90
+    labels: true
+  s1_en: A parallelogram has two pairs of parallel opposite sides. Opposite sides are equal.
+  s1_zh: 平行四边形有两组平行对边。对边相等。
+  s1_zh_hk: 平行四邊形有兩組平行對邊。對邊相等。
+  s2_en: AB is opposite CD. BC is opposite DA. Adjacent sides meet at a corner.
+  s2_zh: AB与CD相对。BC与DA相对。邻边在顶点相接。
+  s2_zh_hk: AB同CD相對。BC同DA相對。鄰邊喺頂點相接。
+  s3_en: CD is 7 cm, the same as AB. The rectangle has 2 pairs of parallel opposite sides.
+  s3_zh: CD长7厘米，和AB一样。长方形有2组平行对边。
+  s3_zh_hk: CD長7厘米，同AB一樣。長方形有2組平行對邊。

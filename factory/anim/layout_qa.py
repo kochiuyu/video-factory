@@ -350,6 +350,8 @@ def estimate_scene_extent(spec: dict[str, Any], frame: tuple[int, int] | list[in
         return _board_extent(portrait, (7.2, 3.6), (3.4, 4.6))
     if scene == "shape_perp":
         return _board_extent(portrait, (6.4, 3.6), (3.4, 4.4))
+    if scene == "parallel_quad":
+        return _board_extent(portrait, (6.8, 3.8), (3.4, 4.8))
     if scene == "shape_distance":
         return _board_extent(portrait, (6.4, 3.6), (3.4, 4.4))
     if scene == "shape_compass":

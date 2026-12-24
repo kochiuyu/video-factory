@@ -636,6 +636,62 @@ class SolidFaces(_Board):
             self.spend(2)
 
 
+class ParallelQuad(_Board):
+    """Parallel lines, a sliding set square, or labelled ABCD. Three spoken lines."""
+
+    def construct(self):
+        from parallel_draw import parallel_picture
+
+        labels = self.vf_labels
+        latin, cjk = self.vf_fonts
+        title = _shape_title(labels.get("title") or "", latin, cjk)
+
+        def write(text, size=48, latin=latin, cjk=cjk):
+            return styled(str(text), latin, cjk, size)
+
+        picture = parallel_picture(labels, write, _ordinal_label_height())
+        picture.vf_scale_lock = True
+        _place_shape(self, title, picture, grow=False)
+        mode = str(labels.get("mode") or "lines")
+        for mob in list(picture.vf_mid) + list(picture.vf_later):
+            mob.set_opacity(0)
+        self.spend(0)
+        if mode == "slide" and picture.vf_tool is not None and picture.vf_line is not None:
+            tool = picture.vf_tool
+            line = picture.vf_line
+            dx = float(line.get_end()[0] - line.get_start()[0])
+            dy = float(line.get_end()[1] - line.get_start()[1])
+            home = tool.get_center()
+            tool.shift((-dx * 0.18, -dy * 0.18, 0))
+            step1 = [tool.animate.move_to(home)]
+            step1.extend(mob.animate.set_opacity(1) for mob in picture.vf_mid)
+            self.spend(1, *step1)
+        else:
+            step1 = [mob.animate.set_opacity(1) for mob in picture.vf_mid]
+            if step1:
+                self.spend(1, *step1)
+            else:
+                self.spend(1)
+        step2 = [mob.animate.set_opacity(1) for mob in picture.vf_later]
+        step2 += [mob.animate.set_opacity(0) for mob in picture.vf_fade]
+        if step2:
+            self.spend(2, *step2)
+        else:
+            self.spend(2)
+        self.vf_mode = mode
+        self.vf_lines = picture.vf_lines
+        self.vf_labels = picture.vf_labels
+        self.vf_letters = picture.vf_letters
+        self.vf_gaps = picture.vf_gaps
+        self.vf_meet = picture.vf_meet
+        self.vf_tool = picture.vf_tool
+        self.vf_ruler = picture.vf_ruler
+        self.vf_marks = picture.vf_marks
+        self.vf_sides = picture.vf_sides
+        self.vf_parallel = picture.vf_parallel
+        self.vf_title = title
+
+
 class ShapePerp(_Board):
     """Perpendicular lines, or the set square through a point. Three spoken lines."""
 

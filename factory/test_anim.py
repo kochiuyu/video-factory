@@ -7297,6 +7297,144 @@ class ShapeDirectionTest(unittest.TestCase):
                         self.assertTrue(misses(label, line), label_text(label))
 
 
+class ParallelQuadLayoutTest(unittest.TestCase):
+    """parallel_quad stays caption-safe in 16:9 and 9:16 for en, zh, and zh_hk."""
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_parallel_quad_layout_both_frames_and_languages(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from mux import caption_safe_top
+
+        prepare_fonts()
+
+        def boxes_overlap(left, right, pad=0.02):
+            return not (
+                float(left.get_right()[0]) < float(right.get_left()[0]) - pad
+                or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
+                or float(left.get_top()[1]) < float(right.get_bottom()[1]) - pad
+                or float(right.get_top()[1]) < float(left.get_bottom()[1]) - pad
+            )
+
+        def label_text(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text)
+            return "".join(found)
+
+        def render(beat, w, h, lang):
+            spec = {"scene": "parallel_quad", "lang": lang, "labels": labels_for(beat, lang)}
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.35, 0.4, 0.4])
+                scene.render(preview=False)
+                return scene
+
+        beats = (
+            self._spoken(
+                scene="parallel_quad", mode="lines", short=True,
+                points=[[[0, 0], [10, -2]], [[0, 3], [10, 1]]],
+                title_en="Same gap", title_zh="间距相同", title_zh_hk="間距相同",
+            ),
+            self._spoken(
+                scene="parallel_quad", mode="lines", short=True,
+                points=[[[0, 0], [10, 0]], [[0, 4], [10, -2]]],
+                title_en="They meet", title_zh="它们相交", title_zh_hk="佢哋相交",
+            ),
+            self._spoken(
+                scene="parallel_quad", mode="slide", slope=0,
+                title_en="Slide", title_zh="滑动", title_zh_hk="滑動",
+            ),
+            self._spoken(
+                scene="parallel_quad", mode="slide", slope=1,
+                title_en="Sloping pair", title_zh="倾斜一组", title_zh_hk="傾斜一組",
+            ),
+            self._spoken(
+                scene="parallel_quad", mode="quad",
+                points=[[0, 0], [5, 0], [7, 3], [2, 3]],
+                parallel="both", ticks=True,
+                lengths={"AB": "7 cm", "BC": "3 cm", "CD": "?", "DA": "3 cm"},
+                reveal={"CD": "7 cm"},
+                title_en="ABCD", title_zh="四边形ABCD", title_zh_hk="四邊形ABCD",
+            ),
+            self._spoken(
+                scene="parallel_quad", mode="quad",
+                points=[[0, 6], [-4, 6], [-4, 0], [0, 0]],
+                parallel="both", right_angles=True, highlight_pair="BC-DA",
+                title_en="Rectangle", title_zh="长方形", title_zh_hk="長方形",
+            ),
+        )
+        frames = ((1280, 720), (720, 1280), (1920, 1080), (1080, 1920))
+        for beat in beats:
+            for lang in ("en", "zh", "zh_hk"):
+                for w, h in frames:
+                    scene = render(beat, w, h, lang)
+                    portrait = h > w
+                    floor = 56.0 * (h / 1920.0) if portrait else 48.0 * (h / 1080.0)
+                    unit = h / 8.0
+                    fh = 8.0
+                    fw = 8.0 * w / h
+                    safe_px = caption_safe_top(h)
+                    bottom = fh / 2 - (safe_px / float(h)) * fh + 0.08
+                    top = fh / 2 - 0.12
+                    left, right = -fw / 2 + 0.12, fw / 2 - 0.12
+                    title = scene.vf_title
+                    self.assertGreaterEqual(float(title.get_left()[0]), left - 0.08, (lang, w, h))
+                    self.assertLessEqual(float(title.get_right()[0]), right + 0.08, (lang, w, h))
+                    self.assertLessEqual(float(title.get_top()[1]), top + 0.12, (lang, w, h))
+                    labels = [mob for mob in scene.vf_labels if float(getattr(mob, "fill_opacity", 1) or 0) > 0.2]
+                    for label in labels:
+                        pixels = float(label.height) * unit
+                        self.assertGreaterEqual(pixels, floor * 0.90, (label_text(label), pixels, floor, lang, w, h))
+                        self.assertGreaterEqual(float(label.get_bottom()[1]), bottom - 0.06, (label_text(label), lang, w, h))
+                        self.assertGreaterEqual(float(label.get_left()[0]), left - 0.08, (label_text(label), lang, w, h))
+                        self.assertLessEqual(float(label.get_right()[0]), right + 0.08, (label_text(label), lang, w, h))
+                        self.assertFalse(
+                            boxes_overlap(title, label, pad=0.04),
+                            (label_text(label), lang, w, h, "title"),
+                        )
+                    for index, first in enumerate(labels):
+                        for second in labels[index + 1:]:
+                            self.assertFalse(
+                                boxes_overlap(first, second, pad=0.03),
+                                (label_text(first), label_text(second), lang, w, h),
+                            )
+                    if beat["mode"] == "lines":
+                        self.assertEqual(len(scene.vf_lines), 2)
+                        if scene.vf_parallel:
+                            self.assertGreaterEqual(len(scene.vf_gaps), 3)
+                            self.assertIsNone(scene.vf_meet)
+                        else:
+                            self.assertIsNotNone(scene.vf_meet)
+                    elif beat["mode"] == "slide":
+                        self.assertIsNotNone(scene.vf_tool)
+                        self.assertIsNotNone(scene.vf_ruler)
+                        self.assertGreaterEqual(len(scene.vf_gaps), 2)
+                    else:
+                        letters = "".join(label_text(letter) for letter in scene.vf_letters)
+                        self.assertEqual(letters, "ABCD")
+                        self.assertEqual(len(scene.vf_sides), 4)
+
 
 class ShapeQuadTest(unittest.TestCase):
     """Line segments, adjacent and opposite sides, squares, and rectangles.

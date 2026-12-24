@@ -538,7 +538,7 @@ class SceneRegistryTest(unittest.TestCase):
                 "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "fraction_model", "equal_groups",
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
-                "shape_perp", "shape_distance", "shape_compass", "object_place",
+                "shape_perp", "parallel_quad", "shape_distance", "shape_compass", "object_place",
                 "measure_line", "coin_row", "money_change", "note_value", "day_time",
                 "pictogram",
                 "lesson_hook", "lesson_takeaway",
@@ -4948,6 +4948,154 @@ class ShapeDirectionTest(unittest.TestCase):
 
 
 
+class ParallelQuadLessonTest(unittest.TestCase):
+    """parallel_quad is opt-in. Earlier shape scenes keep their own parameters."""
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_parallel_quad_modes_and_opt_in_cache(self):
+        lines = self._spoken(
+            scene="parallel_quad",
+            mode="lines",
+            points=[[[0, 0], [10, -2]], [[0, 3], [10, 1]]],
+            short=True,
+        )
+        self.assertEqual(scene_problems(lines), [])
+        self.assertEqual(step_count(lines), 3)
+        kept = REGISTRY["parallel_quad"].parameters(lines)
+        self.assertEqual(kept["mode"], "lines")
+        self.assertEqual(kept["first"], [[0.0, 0.0], [10.0, -2.0]])
+        self.assertTrue(kept["short"])
+        self.assertEqual(labels_for(lines, "zh")["same_gap"], "间距相同")
+        self.assertEqual(labels_for(lines, "zh_hk")["same_gap"], "間距相同")
+        slide = self._spoken(scene="parallel_quad", mode="slide", slope=1)
+        self.assertEqual(scene_problems(slide), [])
+        self.assertEqual(REGISTRY["parallel_quad"].parameters(slide), {"mode": "slide", "slope": 1})
+        quad = self._spoken(
+            scene="parallel_quad",
+            mode="quad",
+            points=[[0, 0], [5, 0], [7, 3], [2, 3]],
+            parallel="both",
+            ticks=True,
+            lengths={"AB": "7 cm", "BC": "3 cm", "CD": "?"},
+            reveal={"CD": "7 cm"},
+            right_angles=True,
+            highlight_pair="AB-CD",
+        )
+        self.assertEqual(scene_problems(quad), [])
+        params = REGISTRY["parallel_quad"].parameters(quad)
+        self.assertEqual(params["mode"], "quad")
+        self.assertEqual(params["highlight_pair"], "AB-CD")
+        self.assertTrue(params["right_angles"])
+        self.assertEqual(params["reveal"]["CD"], "7 cm")
+        self.assertTrue(scene_problems(self._spoken(scene="parallel_quad", mode="lines")))
+        self.assertTrue(scene_problems(self._spoken(scene="parallel_quad", mode="quad", points=[[0, 0], [1, 0]])))
+        self.assertTrue(scene_problems(self._spoken(scene="parallel_quad")))
+        cross = self._spoken(scene="shape_perp", mode="cross", turn=35, reference=True)
+        self.assertEqual(
+            REGISTRY["shape_perp"].parameters(cross),
+            {"mode": "cross", "turn": 35, "reference": True},
+        )
+        flat = self._spoken(scene="flat_shape", part="one", kind="quad")
+        self.assertEqual(scene_problems(flat), [])
+        self.assertNotIn("parallel", REGISTRY["flat_shape"].parameters(flat))
+        self.assertNotIn("mode", REGISTRY["flat_shape"].parameters(flat))
+
+    def test_p3_shp_01_to_03_follow_the_official_batch(self):
+        titles = {
+            "P3-SHP-01": (
+                "Parallel lines keep the same distance",
+                "平行线的距离保持相同",
+                "平行線的距離保持相同",
+            ),
+            "P3-SHP-02": (
+                "Draw and make parallel lines",
+                "绘画及制作平行线",
+                "繪畫及製作平行線",
+            ),
+            "P3-SHP-03": (
+                "Two parallel pairs and equal opposite sides",
+                "两组对边平行且相等",
+                "兩組對邊平行且相等",
+            ),
+        }
+        scenes = {
+            "P3-SHP-01": [
+                "lesson_hook", "parallel_quad", "parallel_quad", "parallel_quad",
+                "parallel_quad", "steps", "lesson_takeaway",
+            ],
+            "P3-SHP-02": [
+                "lesson_hook", "parallel_quad", "parallel_quad", "parallel_quad",
+                "parallel_quad", "parallel_quad", "steps", "lesson_takeaway",
+            ],
+            "P3-SHP-03": [
+                "lesson_hook", "parallel_quad", "parallel_quad", "parallel_quad",
+                "parallel_quad", "steps", "lesson_takeaway",
+            ],
+        }
+        for name, title in titles.items():
+            path = P3 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertNotIn("format", lesson, name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            kinds = [
+                item["scene"] if item.get("visual") == "animated" else item.get("visual")
+                for item in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes[name], name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        first = load_lesson(P3 / "P3-SHP-01.yaml")
+        pairs = [
+            (item.get("points"), item.get("short"))
+            for item in first["beats"] if item.get("scene") == "parallel_quad"
+        ]
+        self.assertEqual(
+            pairs,
+            [
+                ([[[0, 0], [10, -2]], [[0, 3], [10, 1]]], True),
+                ([[[0, 0], [10, 0]], [[0, 4], [10, -2]]], True),
+                ([[[0, 0], [10, -2]], [[0, 3], [10, 1]]], True),
+                ([[[0, 0], [10, 0]], [[0, 4], [10, -2]]], True),
+            ],
+        )
+        third = load_lesson(P3 / "P3-SHP-03.yaml")
+        quads = [item for item in third["beats"] if item.get("scene") == "parallel_quad"]
+        self.assertEqual(quads[2]["points"], [[0, 0], [5, 0], [7, 3], [2, 3]])
+        self.assertEqual(quads[2]["lengths"]["AB"], "7 cm")
+        self.assertEqual(quads[2]["reveal"]["CD"], "7 cm")
+        self.assertEqual(quads[3]["points"], [[0, 6], [-4, 6], [-4, 0], [0, 0]])
+        self.assertEqual(quads[3].get("parallel"), "both")
+        self.assertTrue(quads[3].get("right_angles"))
+
+
 class ShapeQuadTest(unittest.TestCase):
     """Line segments, adjacent and opposite sides, squares, and rectangles.
 
@@ -6249,7 +6397,7 @@ class PackageFacadeTest(unittest.TestCase):
                 "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "fraction_model", "equal_groups",
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
-                "shape_perp", "shape_distance", "shape_compass", "object_place",
+                "shape_perp", "parallel_quad", "shape_distance", "shape_compass", "object_place",
                 "measure_line", "coin_row", "money_change", "note_value", "day_time",
                 "pictogram",
                 "lesson_hook", "lesson_takeaway",
@@ -6272,7 +6420,7 @@ class PackageFacadeTest(unittest.TestCase):
             "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "fraction_model", "equal_groups",
             "share_groups",
             "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
-            "shape_perp", "shape_distance", "shape_compass", "object_place",
+            "shape_perp", "parallel_quad", "shape_distance", "shape_compass", "object_place",
             "measure_line", "coin_row", "money_change", "note_value", "day_time",
             "pictogram",
             "lesson_hook", "lesson_takeaway",

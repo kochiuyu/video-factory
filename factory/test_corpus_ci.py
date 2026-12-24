@@ -104,10 +104,10 @@ WAVE5_PORTRAIT_FAMILIES = (
     ("module_open", LESSONS / "STAT" / "STAT-M03-T15-RECAP.yaml"),
     ("portrait_charts", LESSONS / "STAT" / "STAT-M01-T11-SKEW.yaml"),
 )
-CORPUS_LESSON_COUNT = 652
-# Landscape 16:9 across all 652 lessons is the locked clean baseline.
+CORPUS_LESSON_COUNT = 655
+# Landscape 16:9 across all 655 lessons is the locked clean baseline.
 LANDSCAPE_FIT_ALLOWLIST: dict[str, tuple[str, ...]] = {}
-# Synthetic 9:16 across all 652 lessons is the locked clean Wave 7 baseline.
+# Synthetic 9:16 across all 655 lessons is the locked clean Wave 7 baseline.
 PORTRAIT_FIT_ALLOWLIST: dict[str, tuple[str, ...]] = {}
 FULL_CORPUS_FIT_ENV = "VF_FULL_CORPUS_FIT"
 CAPTION_LESSONS = (
@@ -557,7 +557,7 @@ class CaptionBurnSrtParity(unittest.TestCase):
 
 @unittest.skipUnless(
     _full_corpus_fit_enabled(),
-    f"set {FULL_CORPUS_FIT_ENV}=1 to paint the 652-lesson landscape and synthetic 9:16 portrait corpora",
+    f"set {FULL_CORPUS_FIT_ENV}=1 to paint the 655-lesson landscape and synthetic 9:16 portrait corpora",
 )
 class FullCorpusPaintedFit(unittest.TestCase):
     def test_landscape_636_lessons_match_clean_fit_baseline(self):

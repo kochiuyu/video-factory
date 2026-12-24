@@ -1,0 +1,174 @@
+# P3-SHP-01. Mirrors MathQuiz path quads / lesson p3-parallellines.
+# Official titles: "Parallel lines keep the same distance" / "平行线的距离保持相同" / "平行線的距離保持相同".
+# Parallel lines never meet, even if you make them longer; the gap stays the same.
+# Two short lines might look separate; make them longer to see if they meet.
+# Together: parallel pair [[0,0],[10,-2]] and [[0,3],[10,1]] → yes;
+# non-parallel pair [[0,0],[10,0]] and [[0,4],[10,-2]] → no.
+# https://github.com/kochiuyu/mathquiz p3-quads-data.js (id p3-parallellines, commit 22d5519e601044b6c0351cf7e3d57e839efe6a26).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-01
+title_en: Parallel lines keep the same distance
+title_zh: 平行线的距离保持相同
+title_zh_hk: 平行線的距離保持相同
+duration_target_s: 92
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: line
+  grade: P3
+  seconds: 8
+  title_en: Parallel lines keep the same distance
+  title_zh: 平行线的距离保持相同
+  title_zh_hk: 平行線的距離保持相同
+  s1_en: Two short lines sit apart. If you make them longer, will they meet?
+  s1_zh: 两条短线分开着。如果把它们画长，它们会碰在一起吗？
+  s1_zh_hk: 兩條短線分開住。如果將佢哋畫長，佢哋會唔會碰埋一齊呀？
+
+- id: same-gap
+  visual: animated
+  scene: parallel_quad
+  mode: lines
+  points:
+  - [[0, 0], [10, -2]]
+  - [[0, 3], [10, 1]]
+  short: true
+  seconds: 14
+  title_en: The gap stays the same
+  title_zh: 间距保持相同
+  title_zh_hk: 間距保持相同
+  s1_en: Parallel lines never meet, even if you make them longer.
+  s1_zh: 平行线一直画下去，也不会碰在一起。
+  s1_zh_hk: 平行線一直畫落去，都唔會碰埋一齊。
+  s2_en: Make the lines longer. The dashed parts show where the lines would go.
+  s2_zh: 把线画长。虚线就是直线画长后的部分。
+  s2_zh_hk: 將線畫長。虛線就係直線畫長之後嘅部分。
+  s3_en: The gap stays the same. Check the perpendicular gap at several places.
+  s3_zh: 两条线之间的距离一直一样。在几处检查垂直间距。
+  s3_zh_hk: 兩條線之間嘅距離一直一樣。喺幾處檢查垂直間距。
+
+- id: make-longer
+  visual: animated
+  scene: parallel_quad
+  mode: lines
+  points:
+  - [[0, 0], [10, 0]]
+  - [[0, 4], [10, -2]]
+  short: true
+  seconds: 14
+  title_en: Make the lines longer
+  title_zh: 把线画长
+  title_zh_hk: 將線畫長
+  s1_en: Two short lines might look separate. They may still meet later.
+  s1_zh: 两条短线现在看起来分开。它们之后仍可能碰在一起。
+  s1_zh_hk: 兩條短線而家睇落分開。佢哋之後仍然可能碰埋一齊。
+  s2_en: Make them longer. The dashed lines show where the lines would go.
+  s2_zh: 把它们画长。虚线就是直线画长后的部分。
+  s2_zh_hk: 將佢哋畫長。虛線就係直線畫長之後嘅部分。
+  s3_en: These lines get closer and meet. They are not parallel.
+  s3_zh: 这两条线越来越近，并且碰在一起。它们不平行。
+  s3_zh_hk: 呢兩條線越嚟越近，並且碰埋一齊。佢哋唔平行。
+
+- id: together-parallel
+  visual: animated
+  scene: parallel_quad
+  mode: lines
+  points:
+  - [[0, 0], [10, -2]]
+  - [[0, 3], [10, 1]]
+  short: true
+  seconds: 14
+  title_en: Are they parallel
+  title_zh: 它们平行吗
+  title_zh_hk: 佢哋係咪平行
+  s1_en: Together. Look at the two lines. Are they parallel?
+  s1_zh: 一起看。看看这两条线。它们平行吗？
+  s1_zh_hk: 一齊睇。睇下呢兩條線。佢哋係咪平行呀？
+  s2_en: Make the lines longer. The gap stays the same.
+  s2_zh: 把线画长。间距保持相同。
+  s2_zh_hk: 將線畫長。間距保持相同。
+  s3_en: Yes. The lines will never meet.
+  s3_zh: 是。一直画下去，它们也不会碰在一起。
+  s3_zh_hk: 係。一直畫落去，佢哋都唔會碰埋一齊。
+
+- id: together-meet
+  visual: animated
+  scene: parallel_quad
+  mode: lines
+  points:
+  - [[0, 0], [10, 0]]
+  - [[0, 4], [10, -2]]
+  short: true
+  seconds: 14
+  title_en: Are they parallel
+  title_zh: 它们平行吗
+  title_zh_hk: 佢哋係咪平行
+  s1_en: Together. Look at the two lines. Are they parallel?
+  s1_zh: 一起看。看看这两条线。它们平行吗？
+  s1_zh_hk: 一齊睇。睇下呢兩條線。佢哋係咪平行呀？
+  s2_en: Make the lines longer in the direction where they get closer.
+  s2_zh: 往两条线越来越近的方向画长。
+  s2_zh_hk: 向兩條線越嚟越近嘅方向畫長。
+  s3_en: No. They will meet.
+  s3_zh: 不是。它们会碰在一起。
+  s3_zh_hk: 唔係。佢哋會碰埋一齊。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Extend, check, turn the paper
+  title_zh: 延长、检查、转动纸张
+  title_zh_hk: 延長、檢查、轉動紙張
+  step1_en: Extend parallel and meeting pairs
+  step1_zh: 延长一组平行线和一组会相交的线
+  step1_zh_hk: 延長一組平行線同一組會相交嘅線
+  step2_en: Check gaps with a set square
+  step2_zh: 用三角尺检查垂直间距
+  step2_zh_hk: 用三角尺檢查垂直間距
+  step3_en: Turn the paper and explain
+  step3_zh: 转动纸张再解释
+  step3_zh_hk: 轉動紙張再解釋
+  s1_en: Use a ruler to extend two short line pairs on paper. Include one parallel pair and one pair that meets beyond the original segments.
+  s1_zh: 用直尺延长纸上两组短线段。一组平行，另一组在原线段以外相交。
+  s1_zh_hk: 用直尺延長紙上兩組短線段。一組平行，另一組喺原線段以外相交。
+  s2_en: Check perpendicular gaps with a set square at several points.
+  s2_zh: 用三角尺在几处检查垂直间距。
+  s2_zh_hk: 用三角尺喺幾處檢查垂直間距。
+  s3_en: Turn the paper and explain what stayed the same and what met.
+  s3_zh: 转动纸张，解释什么保持相同，什么碰在一起。
+  s3_zh_hk: 轉動紙張，解釋咩保持相同，咩碰埋一齊。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: line
+  seconds: 16
+  title_en: Parallel lines keep the same distance
+  title_zh: 平行线的距离保持相同
+  title_zh_hk: 平行線的距離保持相同
+  cues:
+  - kind: links
+    straight: 0
+    turn: 0
+  - kind: links
+    straight: 0
+    turn: 0
+  - kind: links
+    straight: 0
+    turn: 0
+  s1_en: Parallel lines never meet, even if you make them longer. The gap stays the same.
+  s1_zh: 平行线一直画下去，也不会碰在一起。间距保持相同。
+  s1_zh_hk: 平行線一直畫落去，都唔會碰埋一齊。間距保持相同。
+  s2_en: Two short lines might look separate. Make them longer to see if they meet.
+  s2_zh: 两条短线现在可能看起来分开。把它们画长，看看会不会碰在一起。
+  s2_zh_hk: 兩條短線而家可能睇落分開。將佢哋畫長，睇下會唔會碰埋一齊。
+  s3_en: The first together pair is parallel. The gap stays the same, so the answer is yes.
+  s3_zh: 第一组一起看的线平行。间距保持相同，所以答案是平行。
+  s3_zh_hk: 第一組一齊睇嘅線平行。間距保持相同，所以答案係平行。

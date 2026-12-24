@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Animated scenes · Video Factory</title>
-  <meta name="description" content="All 37 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
+  <meta name="description" content="All 38 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
   <link rel="stylesheet" href="manual.css">
   <link rel="icon" href="favicon.ico">
 </head>
@@ -43,7 +43,7 @@
       <a href="#integration">Integration</a>
       <a href="#anatomy">Anatomy of a scene</a>
       <a href="#showcase">Motion Showcase</a>
-      <a href="#catalog">37 scenes</a>
+      <a href="#catalog">38 scenes</a>
       <a href="#cache">Cache and QA</a>
     </nav>
 
@@ -52,7 +52,7 @@
       <div class="hero" id="overview">
         <p class="kicker">Chapter 5 · Manim</p>
         <h1>Animated scenes and the scene registry</h1>
-        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 37 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim. Each catalog card shows a settled keyframe from a live Manim render. Click a still to open it full size.</p>
+        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 38 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim. Each catalog card shows a settled keyframe from a live Manim render. Click a still to open it full size.</p>
       </div>
 
       <section id="integration">
@@ -60,7 +60,7 @@
         <ul>
           <li>Install only when a lesson asks: <code>python -m pip install -r requirements-manim.txt</code>. Debian/Ubuntu also need Cairo/Pango packages and <code>fonts-noto-cjk</code>.</li>
           <li>A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim raises: “This lesson has an animated scene (visual: animated), and Manim is not installed.”</li>
-          <li>168 lessons on <code>main</code> contain at least one animated beat. 36 of 37 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus.</li>
+          <li>171 lessons on <code>main</code> contain at least one animated beat. 37 of 38 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus.</li>
           <li>Speech is one line per motion. If any <code>zh_hk</code> field is set, every Cantonese line for that scene is required.</li>
           <li>On-screen labels come from the per-language table in <code>factory/scene_registry/</code>.</li>
         </ul>
@@ -271,7 +271,7 @@ python factory/build.py path/to/lesson.yaml --cells en</pre>
       </section>
 
       <section id="catalog">
-        <h2>All 37 registered scenes</h2>
+        <h2>All 38 registered scenes</h2>
         <p>Search this chapter or filter by category. Each card shows a settled keyframe from a live Manim render of a real lesson or demo beat, then the registry notes and YAML. Click a still to open it full size. View source opens the <code>SceneKind</code> class in <code>factory/scene_registry/</code> on GitHub.</p>
         <div class="filters" id="scene-filters">
           <button class="chip active" type="button" data-cat="all">All</button>
@@ -1287,6 +1287,46 @@ s2_zh_hk: 用三角尺檢查呢個交點。
 s3_en: Tilt the lines. They still meet at right angles.
 s3_zh: 把线斜着放。还是相交成直角。
 s3_zh_hk: 將線斜住放。都係相交成直角。</pre>
+            </details>
+          </article>
+
+
+          <article class="scene" id="scene-parallel_quad" data-cat="shapes">
+            <h3><code>parallel_quad</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_direction.py#L454" target="_blank" rel="noopener noreferrer">View source</a> · <code>ParallelQuad</code> in <code>factory/scene_registry/scenes_direction.py</code></p>
+            <p class="meta">registry <code>factory/scene_registry/scenes_direction.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/parallel_quad.webp" data-caption="Manim render · lessons/P3/P3-SHP-01.yaml beat same-gap">
+                <img src="assets/manim/parallel_quad.webp" alt="Rendered Manim scene parallel_quad from lessons/P3/P3-SHP-01.yaml beat same-gap" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P3/P3-SHP-01.yaml beat same-gap</figcaption>
+            </figure>
+            <p><strong>Parameters.</strong> mode lines|slide|quad. lines takes two segments. slide may set slope. quad takes four points and optional parallel, ticks, lengths, reveal, right_angles, and highlight_pair.</p>
+            <p><strong>16:9 / 9:16.</strong> Labels stay at least 48px at 1080p and 56px on a 1920-tall 9:16 frame. Title, letters, side labels, and the caption pill stay apart.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-SHP-01.yaml
+id: same-gap
+visual: animated
+scene: parallel_quad
+mode: lines
+points:
+- [[0, 0], [10, -2]]
+- [[0, 3], [10, 1]]
+short: true
+seconds: 14
+title_en: The gap stays the same
+title_zh: 间距保持相同
+title_zh_hk: 間距保持相同
+s1_en: Parallel lines never meet, even if you make them longer.
+s1_zh: 平行线一直画下去，也不会碰在一起。
+s1_zh_hk: 平行線一直畫落去，都唔會碰埋一齊。
+s2_en: Make the lines longer. The dashed parts show where the lines would go.
+s2_zh: 把线画长。虚线就是直线画长后的部分。
+s2_zh_hk: 將線畫長。虛線就係直線畫長之後嘅部分。
+s3_en: The gap stays the same. Check the perpendicular gap at several places.
+s3_zh: 两条线之间的距离一直一样。在几处检查垂直间距。
+s3_zh_hk: 兩條線之間嘅距離一直一樣。喺幾處檢查垂直間距。</pre>
             </details>
           </article>
 

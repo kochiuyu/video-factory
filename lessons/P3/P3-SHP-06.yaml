@@ -1,0 +1,191 @@
+# P3-SHP-06. Mirrors MathQuiz path quads / lesson p3-constructquads.
+# Official titles: "Draw, make and check quadrilaterals" / "绘画、制作及检查四边形" / "繪畫、製作及檢查四邊形".
+# ANY parallelogram allows a square or rectangle. NO right angles needs a non-right-angled example.
+# A trapezium needs exactly one parallel pair. Join four different points in boundary order.
+# Together: parallelogram [[0,0],[5,0],[7,3],[2,3]] for ANY parallelogram → yes;
+# rectangle [[0,6],[-4,6],[-4,0],[0,0]] for NO right angles → no.
+# https://github.com/kochiuyu/mathquiz p3-quads-data.js (id p3-constructquads, commit 22d5519e601044b6c0351cf7e3d57e839efe6a26).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-06
+title_en: Draw, make and check quadrilaterals
+title_zh: 绘画、制作及检查四边形
+title_zh_hk: 繪畫、製作及檢查四邊形
+duration_target_s: 92
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: quad
+  grade: P3
+  seconds: 8
+  title_en: Draw, make and check quadrilaterals
+  title_zh: 绘画、制作及检查四边形
+  title_zh_hk: 繪畫、製作及檢查四邊形
+  s1_en: The card asks for ANY parallelogram. Does a square count?
+  s1_zh: 卡片要求画任何平行四边形。正方形算不算？
+  s1_zh_hk: 卡片要求畫任何平行四邊形。正方形算唔算呀？
+
+- id: read-request
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [5, 0]
+  - [7, 3]
+  - [2, 3]
+  parallel: both
+  seconds: 14
+  title_en: Read the request
+  title_zh: 先读制作要求
+  title_zh_hk: 先讀製作要求
+  s1_en: Read the construction request carefully. ANY parallelogram allows a square or a rectangle.
+  s1_zh: 先细读制作要求。任何平行四边形容许正方形或长方形。
+  s1_zh_hk: 先細讀製作要求。任何平行四邊形容許正方形或長方形。
+  s2_en: A parallelogram with NO right angles needs a non-right-angled example, like this one.
+  s2_zh: 没有直角的平行四边形，就要一个没有直角的例子，像这一个。
+  s2_zh_hk: 冇直角嘅平行四邊形，就要一個冇直角嘅例子，好似呢一個。
+  s3_en: A trapezium needs exactly one parallel pair.
+  s3_zh: 梯形必须只有一组对边平行。
+  s3_zh_hk: 梯形必須只有一組對邊平行。
+
+- id: four-points
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [6, 0]
+  - [4, 3]
+  - [1, 3]
+  parallel: AB-CD
+  highlight_pair: AB-CD
+  seconds: 14
+  title_en: Join four points in order
+  title_zh: 按顺序连接四个点
+  title_zh_hk: 按順序連接四個點
+  s1_en: Use four different points and join them in boundary order.
+  s1_zh: 用四个不同的点，按边界顺序连起来。
+  s1_zh_hk: 用四個唔同嘅點，按邊界順序連埋。
+  s2_en: Crossed sides do not make a simple quadrilateral.
+  s2_zh: 交叉的边不能构成简单四边形。
+  s2_zh_hk: 交叉嘅邊唔能夠構成簡單四邊形。
+  s3_en: Use parallel-line construction and check opposite sides. Do not judge the outline alone.
+  s3_zh: 用平行线作图，并检查对边。不要只凭外形判断。
+  s3_zh_hk: 用平行線作圖，並檢查對邊。唔好淨係憑外形判斷。
+
+- id: together-any
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [5, 0]
+  - [7, 3]
+  - [2, 3]
+  parallel: both
+  seconds: 14
+  title_en: ANY parallelogram
+  title_zh: 任何平行四边形
+  title_zh_hk: 任何平行四邊形
+  s1_en: "Together. Request: draw ANY parallelogram. Does this example satisfy that request?"
+  s1_zh: 一起看。要求画任何平行四边形。这个例子符合吗？
+  s1_zh_hk: 一齊睇。要求畫任何平行四邊形。呢個例子符唔符合呀？
+  s2_en: Count the pairs of parallel opposite sides. One arrow marks the first pair. Two arrows mark the second.
+  s2_zh: 数一数有几组平行对边。一个箭头标第一组。两个箭头标第二组。
+  s2_zh_hk: 數一數有幾多組平行對邊。一個箭咀標第一組。兩個箭咀標第二組。
+  s3_en: Yes. This example has two pairs of parallel opposite sides.
+  s3_zh: 是。这个例子有两组互相平行的对边。
+  s3_zh_hk: 係。呢個例子有兩組互相平行嘅對邊。
+
+- id: together-noright
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 6]
+  - [-4, 6]
+  - [-4, 0]
+  - [0, 0]
+  parallel: both
+  right_angles: true
+  seconds: 14
+  title_en: NO right angles
+  title_zh: 没有直角
+  title_zh_hk: 冇直角
+  s1_en: "Together. Request: draw a parallelogram with NO right angles. Does this example satisfy that request?"
+  s1_zh: 一起看。要求画没有直角的平行四边形。这个例子符合吗？
+  s1_zh_hk: 一齊睇。要求畫冇直角嘅平行四邊形。呢個例子符唔符合呀？
+  s2_en: It has two parallel pairs, but the corner marks show four right angles.
+  s2_zh: 它有两组平行对边，但角上的记号显示四个直角。
+  s2_zh_hk: 佢有兩組平行對邊，但角上嘅記號顯示四個直角。
+  s3_en: No. It is a parallelogram, but it has four right angles.
+  s3_zh: 不是。它是平行四边形，但有四个直角。
+  s3_zh_hk: 唔係。佢係平行四邊形，但有四個直角。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw, make, explain the square
+  title_zh: 绘画、制作、解释正方形
+  title_zh_hk: 繪畫、製作、解釋正方形
+  step1_en: Draw a parallelogram and a trapezium
+  step1_zh: 画一个平行四边形和一个梯形
+  step1_zh_hk: 畫一個平行四邊形同一個梯形
+  step2_en: Make each shape in another size
+  step2_zh: 再用另一种大小制作
+  step2_zh_hk: 再用另一種大小製作
+  step3_en: Explain the square
+  step3_zh: 解释正方形
+  step3_zh_hk: 解釋正方形
+  s1_en: Draw a non-right-angled parallelogram and a trapezium.
+  s1_zh: 画一个没有直角的平行四边形和一个梯形。
+  s1_zh_hk: 畫一個冇直角嘅平行四邊形同一個梯形。
+  s2_en: Separately make each shape in another size or orientation, and check the parallel pairs.
+  s2_zh: 另用另一种大小或方向制作，并检查平行对边。
+  s2_zh_hk: 另用另一種大小或方向製作，並檢查平行對邊。
+  s3_en: Explain why a square meets ANY parallelogram but fails NO right angles.
+  s3_zh: 解释为什么正方形符合任何平行四边形，却不符合没有直角。
+  s3_zh_hk: 解釋點解正方形符合任何平行四邊形，卻唔符合冇直角。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: quad
+  seconds: 16
+  title_en: Draw, make and check quadrilaterals
+  title_zh: 绘画、制作及检查四边形
+  title_zh_hk: 繪畫、製作及檢查四邊形
+  cues:
+  - kind: quad
+    w: 140
+    h: 80
+    a: 60
+    labels: true
+  - kind: quad
+    w: 150
+    h: 80
+    a: 70
+    pair: [0, 2]
+    labels: true
+  - kind: quad
+    w: 120
+    h: 80
+    a: 90
+    labels: true
+  s1_en: ANY parallelogram allows a square or a rectangle. NO right angles needs a different example.
+  s1_zh: 任何平行四边形容许正方形或长方形。没有直角就要另一个例子。
+  s1_zh_hk: 任何平行四邊形容許正方形或長方形。冇直角就要另一個例子。
+  s2_en: Join four different points in boundary order. Check opposite sides, not the outline alone.
+  s2_zh: 按边界顺序连接四个不同的点。检查对边，不要只看外形。
+  s2_zh_hk: 按邊界順序連接四個唔同嘅點。檢查對邊，唔好淨係睇外形。
+  s3_en: The first together example satisfies ANY parallelogram. The rectangle fails NO right angles.
+  s3_zh: 第一个一起看的例子符合任何平行四边形。长方形不符合没有直角。
+  s3_zh_hk: 第一個一齊睇嘅例子符合任何平行四邊形。長方形唔符合冇直角。

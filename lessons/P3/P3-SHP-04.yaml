@@ -1,0 +1,191 @@
+# P3-SHP-04. Mirrors MathQuiz path quads / lesson p3-inclusivenames.
+# Official titles: "Squares and rectangles are parallelograms" / "正方形和长方形都是平行四边形" / "正方形和長方形都是平行四邊形".
+# A square has two pairs of parallel opposite sides, so it is a parallelogram. A rectangle also has two pairs.
+# Right angles do not disqualify them. Select ALL parallelograms, including squares and rectangles.
+# Together: sloping parallelogram [[0,0],[5,0],[7,3],[2,3]] → yes;
+# rectangle [[0,6],[-4,6],[-4,0],[0,0]] → yes.
+# https://github.com/kochiuyu/mathquiz p3-quads-data.js (id p3-inclusivenames, commit 22d5519e601044b6c0351cf7e3d57e839efe6a26).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-04
+title_en: Squares and rectangles are parallelograms
+title_zh: 正方形和长方形都是平行四边形
+title_zh_hk: 正方形和長方形都是平行四邊形
+duration_target_s: 92
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: quad
+  grade: P3
+  seconds: 8
+  title_en: Squares and rectangles are parallelograms
+  title_zh: 正方形和长方形都是平行四边形
+  title_zh_hk: 正方形和長方形都是平行四邊形
+  s1_en: A square has right angles. Can it still be a parallelogram?
+  s1_zh: 正方形有直角。它还可以是平行四边形吗？
+  s1_zh_hk: 正方形有直角。佢仲可唔可以係平行四邊形呀？
+
+- id: square-pairs
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [4, 0]
+  - [4, 4]
+  - [0, 4]
+  parallel: both
+  right_angles: true
+  seconds: 14
+  title_en: A square is a parallelogram
+  title_zh: 正方形是平行四边形
+  title_zh_hk: 正方形係平行四邊形
+  s1_en: A square has two pairs of parallel opposite sides.
+  s1_zh: 正方形有两组互相平行的对边。
+  s1_zh_hk: 正方形有兩組互相平行嘅對邊。
+  s2_en: One arrow marks the first pair. Two arrows mark the second pair.
+  s2_zh: 一个箭头标第一组。两个箭头标第二组。
+  s2_zh_hk: 一個箭咀標第一組。兩個箭咀標第二組。
+  s3_en: So a square is a parallelogram. Right angles do not take that name away.
+  s3_zh: 所以正方形是平行四边形。有直角也不会失去这个名称。
+  s3_zh_hk: 所以正方形係平行四邊形。有直角都唔會冇咗呢個名稱。
+
+- id: rectangle-pairs
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 6]
+  - [-4, 6]
+  - [-4, 0]
+  - [0, 0]
+  parallel: both
+  right_angles: true
+  seconds: 14
+  title_en: A rectangle is a parallelogram
+  title_zh: 长方形也是平行四边形
+  title_zh_hk: 長方形都係平行四邊形
+  s1_en: A rectangle also has two pairs of parallel opposite sides.
+  s1_zh: 长方形也有两组互相平行的对边。
+  s1_zh_hk: 長方形都有兩組互相平行嘅對邊。
+  s2_en: Check both pairs. Right angles do not disqualify a rectangle.
+  s2_zh: 两组都要检查。有直角也不会让长方形失去这个名称。
+  s2_zh_hk: 兩組都要檢查。有直角都唔會令長方形冇咗呢個名稱。
+  s3_en: When you select every parallelogram, include squares, rectangles, and sloping examples.
+  s3_zh: 选出所有平行四边形时，要包括正方形、长方形和倾斜的例子。
+  s3_zh_hk: 揀出所有平行四邊形時，要包括正方形、長方形同傾斜嘅例子。
+
+- id: together-sloping
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 0]
+  - [5, 0]
+  - [7, 3]
+  - [2, 3]
+  parallel: both
+  seconds: 14
+  title_en: Include this card
+  title_zh: 要包括这张卡吗
+  title_zh_hk: 要唔要包括呢張卡
+  s1_en: Together. Should this card be included when selecting ALL parallelograms?
+  s1_zh: 一起看。选出所有平行四边形时，应否包括这张卡？
+  s1_zh_hk: 一齊睇。揀出所有平行四邊形時，應唔應該包括呢張卡呀？
+  s2_en: Check both pairs of opposite sides. One arrow marks the first pair. Two arrows mark the second.
+  s2_zh: 两组对边都要检查。一个箭头标第一组。两个箭头标第二组。
+  s2_zh_hk: 兩組對邊都要檢查。一個箭咀標第一組。兩個箭咀標第二組。
+  s3_en: Yes. This shape has two pairs of parallel opposite sides.
+  s3_zh: 是。这个图形有两组互相平行的对边。
+  s3_zh_hk: 係。呢個圖形有兩組互相平行嘅對邊。
+
+- id: together-rectangle
+  visual: animated
+  scene: parallel_quad
+  mode: quad
+  points:
+  - [0, 6]
+  - [-4, 6]
+  - [-4, 0]
+  - [0, 0]
+  parallel: both
+  right_angles: true
+  seconds: 14
+  title_en: Include this card
+  title_zh: 要包括这张卡吗
+  title_zh_hk: 要唔要包括呢張卡
+  s1_en: Together. Should this card be included when selecting ALL parallelograms?
+  s1_zh: 一起看。选出所有平行四边形时，应否包括这张卡？
+  s1_zh_hk: 一齊睇。揀出所有平行四邊形時，應唔應該包括呢張卡呀？
+  s2_en: This rectangle has two pairs of parallel opposite sides. Right angles do not disqualify it.
+  s2_zh: 这个长方形有两组互相平行的对边。有直角也不会让它失去这个名称。
+  s2_zh_hk: 呢個長方形有兩組互相平行嘅對邊。有直角都唔會令佢冇咗呢個名稱。
+  s3_en: Yes. A shape may have more than one correct name. Test the named property.
+  s3_zh: 是。一个图形可以有多个正确名称。按指定的性质判断。
+  s3_zh_hk: 係。一個圖形可以有幾個正確名稱。按指定嘅性質判斷。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Sort, select, turn the cards
+  title_zh: 分类、选出、转动卡片
+  title_zh_hk: 分類、揀出、轉動卡片
+  step1_en: Sort a mixed set of cards
+  step1_zh: 把混合的卡片分类
+  step1_zh_hk: 將混合嘅卡片分類
+  step2_en: Select ALL parallelograms
+  step2_zh: 选出所有平行四边形
+  step2_zh_hk: 揀出所有平行四邊形
+  step3_en: Turn the cards and check again
+  step3_zh: 转动卡片再检查一次
+  step3_zh_hk: 轉動卡片再檢查一次
+  s1_en: Sort a mixed set of square, rectangle, sloping parallelogram, trapezium, and neither cards.
+  s1_zh: 把正方形、长方形、倾斜平行四边形、梯形和两者都不是的卡片混合后分类。
+  s1_zh_hk: 將正方形、長方形、傾斜平行四邊形、梯形同兩樣都唔係嘅卡片混合之後分類。
+  s2_en: Select ALL parallelograms and justify each with two parallel pairs.
+  s2_zh: 选出所有平行四边形，并用两组平行对边解释每一张。
+  s2_zh_hk: 揀出所有平行四邊形，並用兩組平行對邊解釋每一張。
+  s3_en: Turn the cards and check again.
+  s3_zh: 转动卡片，再检查一次。
+  s3_zh_hk: 轉動卡片，再檢查一次。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: quad
+  seconds: 16
+  title_en: Squares and rectangles are parallelograms
+  title_zh: 正方形和长方形都是平行四边形
+  title_zh_hk: 正方形和長方形都是平行四邊形
+  cues:
+  - kind: quad
+    w: 110
+    h: 110
+    a: 90
+    labels: true
+  - kind: quad
+    w: 140
+    h: 80
+    a: 90
+    labels: true
+  - kind: quad
+    w: 140
+    h: 80
+    a: 60
+    labels: true
+  s1_en: A square and a rectangle each have two pairs of parallel opposite sides, so each is a parallelogram.
+  s1_zh: 正方形和长方形都有两组平行对边，所以都是平行四边形。
+  s1_zh_hk: 正方形同長方形都有兩組平行對邊，所以都係平行四邊形。
+  s2_en: Right angles do not disqualify them. A shape may have more than one correct name.
+  s2_zh: 有直角也不会让它们失去这个名称。一个图形可以有多个正确名称。
+  s2_zh_hk: 有直角都唔會令佢哋冇咗呢個名稱。一個圖形可以有幾個正確名稱。
+  s3_en: Both together cards are included. Each has two pairs of parallel opposite sides.
+  s3_zh: 两张一起看的卡都要包括。每张都有两组互相平行的对边。
+  s3_zh_hk: 兩張一齊睇嘅卡都要包括。每張都有兩組互相平行嘅對邊。

@@ -32,6 +32,7 @@ CHAPTER_PAGES = {
     "cli-ops.html",
     "qa-ci.html",
     "deck-import.html",
+    "web-console.html",
 }
 SEARCH_KEYS = {"page", "chapter", "id", "title", "kind", "snippet", "text"}
 

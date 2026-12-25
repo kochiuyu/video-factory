@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web console · Video Factory</title>
+  <meta name="description" content="Use the local Video Factory web console: start it, pick a lesson in the Catalog sidebar, and work through the Build, Author, Check, Slides, Covers, Captions, Quiz and Videos tabs.">
+  <link rel="stylesheet" href="manual.css">
+  <link rel="icon" href="favicon.ico">
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to content</a>
+  <header class="topbar">
+    <button class="menu-btn" id="menu-btn" type="button" aria-controls="sidebar">Menu</button>
+    <div class="brand">
+      <strong>Video Factory</strong>
+      <span>Engine manual · kochiuyu / video-factory</span>
+    </div>
+    <div class="search-wrap">
+      <label class="skip" for="manual-search">Search manual</label>
+      <input id="manual-search" type="search" placeholder="Search manual…" autocomplete="off">
+    </div>
+    <nav class="top-links">
+      <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
+      <a href="SOP-faculty.html">Faculty SOP</a>
+    </nav>
+  </header>
+  <nav class="chapters" aria-label="Manual chapters">
+      <a href="guide.html">Author's Guide</a>
+      <a href="index.html">1. Overview</a>
+      <a href="schema.html">2. Schema</a>
+      <a href="visuals.html">3. Visuals</a>
+      <a href="audio-captions.html">4. Audio</a>
+      <a href="manim.html">5. Manim</a>
+      <a href="cli-ops.html">6. CLI &amp; ops</a>
+      <a href="qa-ci.html">7. QA &amp; CI</a>
+      <a href="deck-import.html">Deck import</a>
+      <a href="web-console.html" aria-current="page">Web console</a>
+  </nav>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="On this page">
+      <h2>On this page</h2>
+      <a href="#overview">Overview</a>
+      <a href="#start">Start the console</a>
+      <a href="#walkthrough">Walkthrough video</a>
+      <a href="#sidebar-catalog">Catalog sidebar</a>
+      <a href="#tabs">The eight tabs</a>
+      <a href="#tab-build">Build</a>
+      <a href="#tab-author">Author</a>
+      <a href="#tab-check">Check</a>
+      <a href="#tab-slides">Slides</a>
+      <a href="#tab-covers">Covers</a>
+      <a href="#tab-captions">Captions</a>
+      <a href="#tab-quiz">Quiz</a>
+      <a href="#tab-videos">Videos</a>
+      <a href="#related">Related documentation</a>
+    </nav>
+
+    <main>
+
+      <div class="hero" id="overview">
+        <p class="kicker">Guide · Local web console</p>
+        <h1>Work on a lesson in the web console</h1>
+        <p class="lede">The local web console runs on your own computer and opens in a browser. Pick a lesson from the Catalog sidebar, edit its script, preview the slides and captions, check the lesson, and build the videos, all without typing build commands. This page tours the sidebar and each of the eight tabs.</p>
+      </div>
+
+      <section id="start">
+        <h2>Start the console</h2>
+        <p>From the repository root, start the console and leave the terminal open:</p>
+        <pre>python3 factory/app.py</pre>
+        <p>Then open <a href="http://127.0.0.1:8765">http://127.0.0.1:8765</a> in your browser. The console listens only on your own computer.</p>
+        <ul>
+          <li><strong>Output folder</strong> — Built videos, slide previews, covers and reports go to the output root. By default this is <code>VF_OUT</code> if it is set, otherwise <code>video-factory-out</code> in your Downloads folder (or <code>out</code> in the repository if Downloads is unavailable). Pass <code>--out FOLDER</code> to choose another folder; it sets <code>VF_OUT</code> for that run.</li>
+          <li><strong>Address and port</strong> — The address and port come from the <code>HOST</code> and <code>PORT</code> settings in <code>factory/app.py</code>, which default to <code>127.0.0.1</code> and <code>8765</code>.</li>
+        </ul>
+        <pre>python3 factory/app.py --out ~/video-factory-out</pre>
+        <p>The same console is listed in the <a href="cli-ops.html#cli-app">CLI &amp; operations reference</a>.</p>
+      </section>
+
+      <section id="walkthrough">
+        <h2>Walkthrough video</h2>
+        <p>The short narrated walkthrough below follows one lesson, <em>What is the mean?</em> (<code>STAT-M01-T02-MEAN</code>), from the Catalog sidebar through the <strong>Build</strong>, <strong>Author</strong>, <strong>Slides</strong>, <strong>Captions</strong> and <strong>Check</strong> tabs.</p>
+        <figure class="preview walkthrough">
+          <video controls preload="metadata" playsinline width="1280" height="720" poster="assets/web-console-walkthrough-poster.webp" aria-label="Narrated walkthrough of the local Video Factory web console" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--white)">
+            <source src="assets/web-console-walkthrough.mp4" type="video/mp4">
+            <track kind="captions" src="assets/web-console-walkthrough.vtt" srclang="en" label="English" default>
+            Your browser does not support embedded video. <a href="assets/web-console-walkthrough.mp4">Download the walkthrough (MP4)</a>.
+          </video>
+          <figcaption><strong>58-second narrated walkthrough</strong> (English voiceover with English captions) · selecting <code>STAT-M01-T02-MEAN</code> in the Catalog sidebar, the speech × slide versions grid on <strong>Build</strong>, editing the <code>hook</code> scene in <strong>Author</strong>, the rendered slides on <strong>Slides</strong>, a caption frame opened full size from <strong>Captions</strong>, and a clean preflight on <strong>Check</strong> with no failures or warnings.</figcaption>
+        </figure>
+      </section>
+
+      <section id="sidebar-catalog">
+        <h2>Catalog sidebar</h2>
+        <p>The left sidebar, labelled <strong>Catalog</strong>, is where you choose the lesson to work on. The tabs on the right always act on the selected lesson.</p>
+        <ul>
+          <li><strong>Search</strong> — Type part of a lesson id or title in <strong>Search id or title…</strong> to narrow the list.</li>
+          <li><strong>Filters</strong> — Show <strong>All</strong>, <strong>Shorts</strong>, <strong>Modules</strong> or <strong>Mini-courses</strong>, and limit the list to one subject area such as <strong>STAT</strong>, <strong>LAE</strong> or <strong>ACC</strong>.</li>
+          <li><strong>Lesson list</strong> — Each card shows the lesson id, its title, its length and its languages. A <strong>Valid</strong> badge means the lesson file passes validation. Click a card to select it.</li>
+          <li><strong>Drop a lesson file</strong> — Drag a lesson YAML file onto the dashed box, or use <strong>Choose File</strong>, to open a lesson that is not in the catalog.</li>
+          <li><strong>Import deck (Beamer / PowerPoint)</strong> — Expand this panel to turn existing slides into a new lesson. See the <a href="deck-import.html#console">Deck import guide</a> for the full steps.</li>
+        </ul>
+      </section>
+
+      <section id="tabs">
+        <h2>The eight tabs</h2>
+        <p>After you select a lesson, the bar above the workspace shows its id and titles. Below it are eight tabs: <strong>Build</strong>, <strong>Author</strong>, <strong>Check</strong>, <strong>Slides</strong>, <strong>Covers</strong>, <strong>Captions</strong>, <strong>Quiz</strong> and <strong>Videos</strong>. A status line under the tabs shows progress while a job runs. The screenshots below use <code>STAT-M01-T02-MEAN</code>.</p>
+
+        <h3 id="tab-build">Build</h3>
+        <p><strong>Build</strong> is the starting tab. It holds the main actions and the versions grid.</p>
+        <ul>
+          <li><strong>Versions to make</strong> — A 3 × 3 grid of speech × slide pairs. Rows are the speech language (EN, 简, 繁) and columns are the slide language. The diagonal, ticked by default, pairs each speech with slides in the same language. Tick other cells to make mixed versions, such as English speech over Chinese slides.</li>
+          <li><strong>Run preflight</strong> — Checks the lesson without building videos. The result appears on the <strong>Check</strong> tab.</li>
+          <li><strong>Preview slides only</strong> and <strong>Preview captions</strong> — Paint the slides, with or without burned-in captions, and open the <strong>Slides</strong> or <strong>Captions</strong> tab.</li>
+          <li><strong>Build this lesson</strong> — Builds the ticked versions. <strong>Use existing narration audio</strong> reuses narration that was already generated.</li>
+          <li><strong>Make covers</strong>, <strong>Export quiz</strong> and <strong>Paint this lesson from scratch</strong> — Make the cover images, write the quiz files, or repaint the lesson without using cached pictures.</li>
+          <li><strong>Experiment pack, RA zip, faculty zip</strong> — Download packs and bundles of the lesson outputs.</li>
+        </ul>
+        <figure class="preview">
+          <button type="button" class="zoom" data-full="assets/console-build.webp" data-caption="Build tab of the local web console with STAT-M01-T02-MEAN selected">
+            <img src="assets/console-build.webp" alt="Local Video Factory console on the Build tab with STAT-M01-T02-MEAN, What is the mean?, selected. The Catalog sidebar shows the dashed drop box for a lesson file, the Import deck panel and the lesson list. Eight tabs run across the top: Build, Author, Check, Slides, Covers, Captions, Quiz and Videos. Below are Run preflight, Build this lesson, Preview slides only and Preview captions, and the versions grid with the three matched speech and slide pairs ticked." width="1280" height="900" loading="lazy">
+          </button>
+          <figcaption>The <strong>Build</strong> tab with <code>STAT-M01-T02-MEAN</code> selected: the Catalog sidebar, the eight tabs, the action buttons, and the speech × slide versions grid with the matched diagonal ticked.</figcaption>
+        </figure>
+
+        <h3 id="tab-author">Author</h3>
+        <p><strong>Author</strong> edits the lesson in the browser. The <strong>Scenes</strong> list on the left jumps to a scene, and the open card edits that scene's picture type, seconds, title, speech and kicker in English, Putonghua and Cantonese. A staged slide imported from a deck shows one speech box per overlay stage, <code>s1</code> to <code>s8</code>. Lesson details, the glossary and quiz items can be edited further down the page.</p>
+        <ul>
+          <li><strong>Save lesson</strong> — Writes your changes back to the lesson file and keeps the previous version as a one-time <code>.bak</code>. <strong>Restore .bak</strong> brings that version back.</li>
+          <li><strong>Download YAML</strong>, <strong>Download Excel</strong> and <strong>Import Excel</strong> — Download the lesson file or an Excel workbook, or bring an edited workbook back. The workbook and the Author tab edit the same lesson.</li>
+          <li><strong>Expand workspace</strong> — Gives the editor more room.</li>
+        </ul>
+        <figure class="preview">
+          <button type="button" class="zoom" data-full="assets/console-author.webp" data-caption="Author tab of the local web console with STAT-M01-T02-MEAN open: the Scenes list and the hook scene card">
+            <img src="assets/console-author.webp" alt="Author tab of the local Video Factory console for STAT-M01-T02-MEAN, What is the mean? The Save lesson bar sits at the top. A Scenes list on the left names hook, data, arithmetic, name_mean, formula, balance, limit and answer. The open hook card shows the Title card picture type and the title, speech and kicker in English, Putonghua and Cantonese." width="1280" height="900" loading="lazy">
+          </button>
+          <figcaption>The <strong>Author</strong> tab with the <code>hook</code> scene open. The toolbar holds <strong>Save lesson</strong>, <strong>Restore .bak</strong>, <strong>Download YAML</strong>, <strong>Download Excel</strong> and <strong>Import Excel</strong>.</figcaption>
+        </figure>
+
+        <h3 id="tab-check">Check</h3>
+        <p><strong>Check</strong> is a read-only audit of the selected lesson: gaps, the field table and the raw YAML. To change anything, use <strong>Author</strong>. After <strong>Run preflight</strong>, the preflight report appears here with the number of failed checks and warnings, and the languages that were checked. Fix anything it lists before building.</p>
+        <figure class="preview">
+          <button type="button" class="zoom" data-full="assets/console-check.webp" data-caption="Check tab of the local web console after Run preflight for STAT-M01-T02-MEAN, with 0 failed and 0 warnings">
+            <img src="assets/console-check.webp" alt="Check tab of the local Video Factory console for STAT-M01-T02-MEAN. The expanded preflight report reads 0 verified videos, 0 failed, 0 warnings, and lists en, zh and hk as checked. Below, the read-only audit shows the title and course in English, Putonghua and Cantonese." width="1280" height="900" loading="lazy">
+          </button>
+          <figcaption>The <strong>Check</strong> tab after <strong>Run preflight</strong>: the preflight report shows 0 failed and 0 warnings, with English, Putonghua and Cantonese each checked, above the read-only audit.</figcaption>
+        </figure>
+
+        <h3 id="tab-slides">Slides</h3>
+        <p><strong>Slides</strong> shows one frame per scene and language after <strong>Preview slides only</strong>. Rows follow the scenes, and the columns are English, Putonghua and Cantonese. Click a frame to open it full size. Use it to spot a wrong label or a crowded card before building the videos.</p>
+        <figure class="preview">
+          <button type="button" class="zoom" data-full="assets/console-slides.webp" data-caption="Slides tab of the local web console after Preview slides only for STAT-M01-T02-MEAN">
+            <img src="assets/console-slides.webp" alt="Slides tab of the local Video Factory console for STAT-M01-T02-MEAN, showing 75 slides with a build report of 0 failed and 0 warnings. Thumbnails are arranged by scene and language: the hook title card and the data table in English, Putonghua and Cantonese." width="1280" height="900" loading="lazy">
+          </button>
+          <figcaption>The <strong>Slides</strong> tab after <strong>Preview slides only</strong>: the <code>hook</code> title card and the <code>data</code> table in English, Putonghua and Cantonese.</figcaption>
+        </figure>
+
+        <h3 id="tab-covers">Covers</h3>
+        <p><strong>Covers</strong> shows the 1920×1080 YouTube cover for each version after <strong>Make covers</strong>. The title is the lesson title, and the panels say the slide language and the speech language. Click a cover to open it full size. Portrait covers for 9:16 videos are described in <a href="visuals.html#covers">the visuals chapter</a>.</p>
+
+        <h3 id="tab-captions">Captions</h3>
+        <p><strong>Captions</strong> shows the frames made by <strong>Preview captions</strong>. The spoken line is split across the scene, and on a staged slide each step gets its own caption chip. Click a frame to open it full size and check that the burned-in caption is readable and does not cover the slide content.</p>
+        <figure class="preview">
+          <button type="button" class="zoom" data-full="assets/console-captions.webp" data-caption="Captions tab of the local web console with one STAT-M01-T02-MEAN frame opened full size, showing its burned-in caption">
+            <img src="assets/console-captions.webp" alt="A caption preview frame opened full size from the Captions tab of the local Video Factory console: the English data slide Which number for the group? shows the Monday cups table with Shop A at 250, and the burned-in caption chip Shop A sold 250. is centred below the slide." width="1280" height="900" loading="lazy">
+          </button>
+          <figcaption>An English frame of <code>STAT-M01-T02-MEAN</code> opened full size from the <strong>Captions</strong> tab, with the burned-in caption <em>Shop A sold 250.</em> below the slide.</figcaption>
+        </figure>
+
+        <h3 id="tab-quiz">Quiz</h3>
+        <p><strong>Quiz</strong> shows the quiz files written by <strong>Export quiz</strong>: a spreadsheet and two HTML pages. The quiz comes from the lesson's quiz block and is worth 100 points. The student sheet has no answers; the key is for marking. Open either page in the browser to review the questions.</p>
+
+        <h3 id="tab-videos">Videos</h3>
+        <p><strong>Videos</strong> plays the MP4 files made by <strong>Build this lesson</strong>, one column per language, and lets you download them. For a module, the combined unit comes first, then each short in lesson order. Until a build has finished, the tab says there are no videos yet and offers <strong>Build this lesson</strong>.</p>
+      </section>
+
+      <section id="related">
+        <h2>Related documentation</h2>
+        <ul>
+          <li><a href="guide.html">Author's Guide</a> — A plain-language start for planning a lesson and reviewing a draft.</li>
+          <li><a href="deck-import.html#console">Deck import in the web console</a> — Import Beamer or PowerPoint slides from the sidebar panel.</li>
+          <li><a href="cli-ops.html#cli-app">CLI &amp; operations</a> — The console command and the other operator commands.</li>
+          <li><a href="audio-captions.html">Audio, TTS and captions</a> — How narration and burned-in captions are produced.</li>
+          <li><a href="qa-ci.html">QA &amp; CI</a> — What the automatic checks cover.</li>
+        </ul>
+      </section>
+
+      <nav class="chapter-pager" aria-label="Chapter navigation">
+        <a class="chapter-pager-link chapter-pager-prev" href="deck-import.html">
+          <span class="chapter-pager-dir">← Previous</span>
+          <span class="chapter-pager-title">Deck import</span>
+        </a>
+        <span class="chapter-pager-spacer" aria-hidden="true"></span>
+      </nav>
+      <footer class="page">
+        Snapshot of <code>kochiuyu/video-factory</code> <code>main</code>. Static HTML, CSS, and JS. Open <code>docs/web-console.html</code> locally, or publish GitHub Pages from <code>main</code> <code>/docs</code> at <a href="https://kochiuyu.github.io/video-factory/">https://kochiuyu.github.io/video-factory/</a>.
+      </footer>
+    </main>
+  </div>
+  <script src="manual.js"></script>
+</body>
+</html>

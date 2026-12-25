@@ -1857,6 +1857,31 @@ article.scene figure.preview img,
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
+
+/* Portrait and tall sidebar previews stay compact inline; the lightbox still opens the full-size image. */
+.strip img.portrait,
+.preview img.portrait,
+.guide-drawer .strip img.portrait {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(440px, 72vh);
+  margin-inline: auto;
+}
+
+.strip .zoom:has(> img.portrait),
+.preview .zoom:has(> img.portrait),
+.guide-drawer .strip .zoom:has(> img.portrait) {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.strip figure:has(img.portrait) figcaption,
+.preview:has(img.portrait) figcaption {
+  text-align: center;
+}
+
 /* Motion gallery */
 
 .motion-grid {

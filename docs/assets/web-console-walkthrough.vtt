@@ -1,0 +1,51 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:06.020
+This is the local Video Factory web console.
+Pick a lesson from the Catalog sidebar.
+
+2
+00:00:06.350 --> 00:00:09.080
+Search for the lesson, What is the mean, and select it.
+
+3
+00:00:10.150 --> 00:00:14.370
+On the Build tab, the versions grid pairs each speech language
+with its slide language.
+
+4
+00:00:15.450 --> 00:00:22.260
+In Author, open the hook scene to edit its title and speech.
+Save lesson writes your changes back to the lesson file.
+
+5
+00:00:24.600 --> 00:00:26.880
+Back on Build, click Preview slides only.
+
+6
+00:00:28.000 --> 00:00:32.430
+Preview slides only shows the rendered slides
+in English, Putonghua, and Cantonese.
+
+7
+00:00:33.200 --> 00:00:35.990
+Each row is one scene, shown in all three languages.
+
+8
+00:00:37.350 --> 00:00:42.580
+Preview captions shows the burned-in captions.
+Click a frame to open it full size.
+
+9
+00:00:44.300 --> 00:00:46.210
+Close the frame and open the Check tab.
+
+10
+00:00:47.700 --> 00:00:53.920
+Finally, Run preflight. Check reports no failures and no warnings,
+with all three languages checked.
+
+11
+00:00:54.600 --> 00:00:55.980
+The lesson is ready to build.

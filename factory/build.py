@@ -2236,6 +2236,58 @@ def _assemble_logged(
                                 )
                             write_mark(raw_clip, raw_key)
                     continue
+                if str(beat.get("visual") or "") == "video_clip":
+                    from slides.stamps import beat_stamp
+                    from video_clip import render_video_clip_beat, video_clip_key
+
+                    yaml_hint = Path(str(lesson.get("_yaml") or lesson_path))
+                    clip = clip_dir / f"{i:02d}_{beat['id']}.mp4"
+                    backdrop_stamp = beat_stamp(
+                        beat, code, second, theme, None,
+                        format=lesson.get("format"),
+                        slide_style=lesson.get("slide_style"),
+                        lesson=lesson,
+                    )
+                    clip_key = video_clip_key(
+                        beat, lesson, lang=audio_lang, second=second,
+                        pages=pages, holds=holds, audio=audio,
+                        captions=True, progress_bar=progress_bar, frame=frame,
+                        backdrop_stamp=backdrop_stamp, yaml_path=yaml_hint, theme=theme,
+                    )
+                    clips.append(clip)
+                    if _reuse_video(clip, clip_key):
+                        print(f"clip: reuse {clip.name}")
+                    else:
+                        print(f"clip: start {clip.name} (video_clip)", flush=True)
+                        with _clip_gate():
+                            render_video_clip_beat(
+                                beat, lesson, lang=audio_lang, dest=clip, audio=audio,
+                                duration=dur, pages=pages, holds=holds, yaml_path=yaml_hint,
+                                captions=True, progress_bar=progress_bar, theme=theme,
+                                frame=frame, second_lang=second, index=i, n=n_beats,
+                            )
+                        write_mark(clip, clip_key)
+                    if experiment_pack and pack_nocap:
+                        raw_clip = clip_dir / f"{i:02d}_{beat['id']}_nocap.mp4"
+                        raw_key = video_clip_key(
+                            beat, lesson, lang=audio_lang, second=second,
+                            pages=pages, holds=holds, audio=audio,
+                            captions=False, progress_bar=progress_bar, frame=frame,
+                            backdrop_stamp=backdrop_stamp, yaml_path=yaml_hint, theme=theme,
+                        )
+                        nocap_clips.append(raw_clip)
+                        if _reuse_video(raw_clip, raw_key):
+                            print(f"clip: reuse {raw_clip.name}")
+                        else:
+                            with _clip_gate():
+                                render_video_clip_beat(
+                                    beat, lesson, lang=audio_lang, dest=raw_clip, audio=audio,
+                                    duration=dur, pages=pages, holds=holds, yaml_path=yaml_hint,
+                                    captions=False, progress_bar=progress_bar, theme=theme,
+                                    frame=frame, second_lang=second, index=i, n=n_beats,
+                                )
+                            write_mark(raw_clip, raw_key)
+                    continue
                 base = stills_for_beat(slide_dir, i, beat, plan)
                 if not base:
                     raise RuntimeError(f"Missing slide for {name}/{beat['id']}")

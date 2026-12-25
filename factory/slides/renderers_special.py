@@ -1381,6 +1381,24 @@ def render_still_image(draw: Any, beat: dict[str, Any], code: str, y: int, theme
         _close_image(art)
 
 
+def render_video_clip(
+    beat: dict[str, Any],
+    lesson: dict[str, Any] | None,
+    code: str,
+    theme: dict[str, Any],
+    second: str | None = None,
+    index: int = 1,
+    n: int = 1,
+) -> Image.Image:
+    """Static backdrop for a video_clip beat. The movie is composited later."""
+    from video_clip import paint_video_clip_backdrop
+
+    image, _box = paint_video_clip_backdrop(
+        beat, lesson, code=code, second=second, theme=theme, index=index, n=n,
+    )
+    return image
+
+
 def render_deck_slide(canvas: Image.Image, beat: dict[str, Any], lesson: dict[str, Any],
                       theme: dict[str, Any], stage: int | None = None) -> None:
     """Paint an imported slide, using the last reveal for the finished still."""
@@ -1516,6 +1534,9 @@ def render_beat(
         if visual == "deck_slide":
             img = Image.new("RGB", (int(W), int(H)), theme["bg"])
             render_deck_slide(img, beat, lesson, theme, stage)
+            return img
+        if visual == "video_clip":
+            img = render_video_clip(beat, lesson, code, theme, second, index, n)
             return img
         img, draw = new_canvas(theme)
         if visual in WHATIS_VISUALS:

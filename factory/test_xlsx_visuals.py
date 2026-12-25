@@ -53,7 +53,7 @@ class VisualCatalogTests(unittest.TestCase):
     def test_xlsx_visuals_match_validate_allowed_visuals(self):
         self.assertEqual(set(xlsx_lesson.VISUALS), set(ALLOWED_VISUALS))
         self.assertEqual(list(xlsx_lesson.VISUALS), sorted(ALLOWED_VISUALS))
-        self.assertEqual(len(xlsx_lesson.VISUALS), 40)
+        self.assertEqual(len(xlsx_lesson.VISUALS), 41)
         for name in ("animated", "still_image", "series", "whatis_title", "whatis_contrast"):
             self.assertIn(name, xlsx_lesson.VISUALS)
 

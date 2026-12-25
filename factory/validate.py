@@ -160,6 +160,7 @@ ALLOWED_VISUALS = {
     "whatis_takeaway",
     "still_image",
     "deck_slide",
+    "video_clip",
     "animated",
 }
 
@@ -727,6 +728,8 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
 
             for msg in scene_problems(beat):
                 errors.append(f"Beat {bid} {msg}")
+        elif vis == "video_clip":
+            pass
         else:
             stems = REQUIRED_STEMS.get(vis, ()) if isinstance(vis, str) else ()
             missing = [s for s in stems if not _stem(beat, s)]
@@ -742,6 +745,16 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
                 still_checked = True
             check_image = deck_slide_problems if vis == "deck_slide" else still_image_problems
             for msg in check_image(beat, still_yaml):
+                errors.append(f"Beat {bid} {msg}")
+        if vis == "video_clip":
+            if not still_checked:
+                from slides import lesson_yaml
+
+                still_yaml = lesson_yaml(lesson, source)
+                still_checked = True
+            from video_clip import video_clip_problems
+
+            for msg in video_clip_problems(beat, lesson, still_yaml):
                 errors.append(f"Beat {bid} {msg}")
     if declared is None:
         hk_beats = [has_hk_speech(beat) for beat in beats if isinstance(beat, dict)]

@@ -301,15 +301,18 @@ p {
 .top-links {
   display: flex;
   flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.7rem;
-  white-space: nowrap;
+  justify-content: flex-end;
+  gap: 0.45rem 0.7rem;
+  max-width: 100%;
 }
 
 .top-links a {
   color: #f0e6c8;
   text-decoration: none;
   font-size: 0.9rem;
+  white-space: nowrap;
 }
 
 .top-links a:hover {

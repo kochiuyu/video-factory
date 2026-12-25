@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import http.client
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -373,6 +375,49 @@ class StagedOverlayNarration(ConsoleUxBase):
         data = app.lesson_inspect("UX-STAGED.yaml")
         again = next(b for b in data["beats"] if b["id"] == "slide-02")
         self.assertEqual(again["stages"], ["s1", "s2", "s3"])
+
+
+class AuthorExcelImportDirty(unittest.TestCase):
+    def test_dirty_tracker_ignores_excel_file_picker(self) -> None:
+        page = app.HTML
+        self.assertIn("function authorControlIsEdit(target)", page)
+        self.assertIn("target.id === 'xlsx-file' || target.type === 'file'", page)
+        self.assertIn("box.oninput = box.onchange = markAuthorDirty;", page)
+        self.assertIn('id="xlsx-file"', page)
+        self.assertIn("if (authorDirty && !confirm(\"Discard unsaved edits?\")) return;", page)
+
+    def test_import_asks_before_overwrite_and_reloads_clean(self) -> None:
+        page = app.HTML
+        self.assertIn("if (authorDirty && !confirm(\"Discard unsaved edits?\"))", page)
+        self.assertRegex(page, r"authorDirty = false;\s+selectLesson\(file\);")
+
+    def test_author_edit_helper_treats_fields_as_edits(self) -> None:
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is required to evaluate the Author dirty helper")
+        page = app.HTML
+        start = page.index("function authorControlIsEdit(target)")
+        end = page.index("function setupEditor(data)")
+        helper = page[start:end]
+        script = helper + """
+const file = {nodeType:1, id:'xlsx-file', type:'file', tagName:'INPUT'};
+const otherFile = {nodeType:1, id:'other', type:'file', tagName:'INPUT'};
+const textarea = {nodeType:1, id:'', type:'textarea', tagName:'TEXTAREA'};
+const title = {nodeType:1, id:'ed-duration', type:'number', tagName:'INPUT'};
+const visual = {nodeType:1, id:'', type:'select-one', tagName:'SELECT'};
+const button = {nodeType:1, id:'ul-xlsx', type:'button', tagName:'BUTTON'};
+if (authorControlIsEdit(file) || authorControlIsEdit(otherFile) || authorControlIsEdit(button)) {
+  throw new Error('non-edit Author controls must not mark dirty');
+}
+if (!authorControlIsEdit(textarea) || !authorControlIsEdit(title) || !authorControlIsEdit(visual)) {
+  throw new Error('Author fields must still mark dirty');
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "author-dirty.js"
+            path.write_text(script, encoding="utf-8")
+            ran = subprocess.run([node, str(path)], check=False, capture_output=True, text=True)
+        self.assertEqual(ran.returncode, 0, ran.stderr or ran.stdout)
 
 
 if __name__ == "__main__":

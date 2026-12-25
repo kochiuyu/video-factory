@@ -1,8 +1,9 @@
-"""Console UX: single-language lessons, deck-slide caption preview, import errors, favicon."""
+"""Console UX: single-language lessons, staged overlay narration, deck-slide caption preview, import errors, favicon."""
 
 from __future__ import annotations
 
 import http.client
+import json
 import sys
 import tempfile
 import threading
@@ -225,6 +226,153 @@ class FaviconAndPage(ConsoleUxBase):
         self.assertIn('id="deck-preview"', page.replace("'", '"')) if 'id="deck-preview"' in page else self.assertIn("deck-preview", page)
         self.assertIn('id="catalogtoggle"', page)
         self.assertIn(".drop {\n    display:block;", page)
+
+
+def _staged_yaml(stages: int, speech: bool = False) -> str:
+    lines = [
+        "id: UX-STAGED",
+        "languages: [en]",
+        "title_en: UX Staged",
+        "beats:",
+        "- id: slide-01",
+        "  visual: deck_slide",
+        "  seconds: 8",
+        "  image: slides/slide-001.png",
+        '  en: ""',
+        "- id: slide-02",
+        "  visual: deck_slide",
+        "  seconds: 8",
+    ]
+    for i in range(1, stages + 1):
+        lines.append(f"  s{i}_image: slides/slide-{i + 1:03d}.png")
+    lines.append('  en: ""')
+    if speech:
+        for i in range(1, stages + 1):
+            lines.append(f"  s{i}_en: Stage {i} from the notes.")
+    return "\n".join(lines) + "\n"
+
+
+class StagedOverlayNarration(ConsoleUxBase):
+    def write_staged(self, stages: int, speech: bool = False) -> Path:
+        folder = self.lessons / "UX-STAGED"
+        (folder / "slides").mkdir(parents=True)
+        path = folder / "UX-STAGED.yaml"
+        path.write_text(_staged_yaml(stages, speech), encoding="utf-8")
+        return path
+
+    def test_empty_overlay_stages_are_offered_for_editing(self) -> None:
+        self.write_staged(6)
+        data = app.lesson_inspect("UX-STAGED.yaml")
+        self.assertTrue(data["ok"], data)
+        beats = {b["id"]: b for b in data["beats"]}
+        self.assertNotIn("stages", beats["slide-01"])
+        staged = beats["slide-02"]
+        self.assertEqual(staged["stages"], ["s1", "s2", "s3", "s4", "s5", "s6"])
+        for stem in staged["stages"]:
+            self.assertEqual(staged[stem], {"en": "", "zh": "", "zh_hk": ""})
+
+    def test_author_card_renders_every_stage_and_hides_combined_speech(self) -> None:
+        page = app.HTML
+        self.assertIn("stageKeys", page)
+        self.assertIn("stagedSpeech ? '' : trioBlock('speech'", page)
+        self.assertIn("s8: ['Speech", page)
+
+    def _save(self, payload: dict) -> dict:
+        from http.server import ThreadingHTTPServer
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=30)
+            conn.request(
+                "POST",
+                "/api/lesson/save",
+                body=json.dumps(payload),
+                headers={"Content-Type": "application/json"},
+            )
+            res = conn.getresponse()
+            data = json.loads(res.read().decode("utf-8"))
+            conn.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=10)
+        return data
+
+    def test_save_persists_stage_speech_through_s8(self) -> None:
+        import yaml
+
+        path = self.write_staged(8)
+        fields = {
+            f"s{i}": {"en": f"English stage {i}.", "zh": f"普通话第{i}段。", "zh_hk": f"廣東話第{i}段。"}
+            for i in range(1, 9)
+        }
+        result = self._save({
+            "file": "UX-STAGED.yaml",
+            "beats": [
+                {
+                    "id": "slide-01",
+                    "visual": "deck_slide",
+                    "seconds": "8",
+                    "title": {"en": "", "zh": "", "zh_hk": ""},
+                    "script": {"en": "Welcome.", "zh": "", "zh_hk": ""},
+                    "fields": {},
+                },
+                {
+                    "id": "slide-02",
+                    "visual": "deck_slide",
+                    "seconds": "8",
+                    "title": {"en": "", "zh": "", "zh_hk": ""},
+                    "script": {"en": "", "zh": "", "zh_hk": ""},
+                    "fields": fields,
+                },
+            ],
+        })
+        self.assertTrue(result["ok"], result)
+        saved = yaml.safe_load(path.read_text(encoding="utf-8"))
+        beats = {b["id"]: b for b in saved["beats"]}
+        self.assertEqual(beats["slide-01"]["en"], "Welcome.")
+        self.assertEqual(beats["slide-01"]["image"], "slides/slide-001.png")
+        staged = beats["slide-02"]
+        for i in range(1, 9):
+            self.assertEqual(staged[f"s{i}_en"], f"English stage {i}.")
+            self.assertEqual(staged.get(f"s{i}_zh") or staged.get(f"s{i}_zh_cn"), f"普通话第{i}段。")
+            self.assertEqual(staged[f"s{i}_zh_hk"], f"廣東話第{i}段。")
+            self.assertEqual(staged[f"s{i}_image"], f"slides/slide-{i + 1:03d}.png")
+        for key in ("en", "zh", "zh_cn", "zh_hk"):
+            self.assertNotIn(key, staged)
+
+    def test_author_keeps_deck_slide_visual_and_saved_message(self) -> None:
+        page = app.HTML
+        self.assertIn("VISUALS.includes(vis) ? VISUALS : [vis].concat(VISUALS)", page)
+        self.assertIn("redrawn.textContent = savedText", page)
+        self.assertIn("fields.sort((a, b) => stageNo(a) - stageNo(b))", page)
+
+    def test_save_without_typing_keeps_empty_stages_editable(self) -> None:
+        import yaml
+
+        path = self.write_staged(3)
+        result = self._save({
+            "file": "UX-STAGED.yaml",
+            "beats": [
+                {
+                    "id": "slide-02",
+                    "visual": "deck_slide",
+                    "seconds": "8",
+                    "title": {"en": "", "zh": "", "zh_hk": ""},
+                    "script": {},
+                    "fields": {f"s{i}": {"en": "", "zh": "", "zh_hk": ""} for i in range(1, 4)},
+                },
+            ],
+        })
+        self.assertTrue(result["ok"], result)
+        saved = yaml.safe_load(path.read_text(encoding="utf-8"))
+        staged = next(b for b in saved["beats"] if b["id"] == "slide-02")
+        self.assertEqual([staged[f"s{i}_image"] for i in range(1, 4)], [f"slides/slide-{i + 1:03d}.png" for i in range(1, 4)])
+        data = app.lesson_inspect("UX-STAGED.yaml")
+        again = next(b for b in data["beats"] if b["id"] == "slide-02")
+        self.assertEqual(again["stages"], ["s1", "s2", "s3"])
 
 
 if __name__ == "__main__":

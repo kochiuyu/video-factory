@@ -224,6 +224,13 @@ python -m unittest factory.test_corpus_ci -q</pre>
             <tr><td>Caption / SRT parity</td><td><code>test_corpus_ci.CaptionBurnSrtParity</code> and <code>test_caption_parity.py</code></td><td>Burn-in cards and SRT cues share wrap.</td></tr>
           </tbody>
         </table>
+        <p>Before CI, the local console runs the same kind of check on one lesson. <strong>Run preflight</strong> on the <strong>Build</strong> tab validates the lesson without speech or video, and the <strong>Check</strong> tab shows the preflight report next to the read-only field audit.</p>
+        <figure class="preview">
+          <button type="button" class="zoom" data-full="assets/console-check.webp" data-caption="Check tab of the local web console after Run preflight for STAT-M01-T02-MEAN, with 0 failed and 0 warnings">
+            <img src="assets/console-check.webp" alt="Check tab of the local Video Factory console for STAT-M01-T02-MEAN. The expanded preflight report reads 0 verified videos, 0 failed, 0 warnings, and lists en, zh and hk as checked. Below, the read-only audit shows the title and course in English, Putonghua and Cantonese." width="1280" height="900" loading="lazy">
+          </button>
+          <figcaption>The <strong>Check</strong> tab after <strong>Run preflight</strong> on <code>STAT-M01-T02-MEAN</code>: the preflight report shows 0 failed and 0 warnings, with English, Putonghua and Cantonese each checked.</figcaption>
+        </figure>
       </section>
 
       <section id="limits">

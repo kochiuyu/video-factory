@@ -10,11 +10,14 @@
   <style>
     /* Landing page: keep the shared manual layout and navigation intact. */
     .hero.hero-landing {
-      --landing-ink: #0b1f3a;
-      --landing-muted: #485a70;
-      --landing-gold: #c4a35a;
-      --landing-border: #dcd6ca;
-      --landing-paper: #f7f4ee;
+      --landing-ink: #0e3d4a;
+      --landing-muted: #3f3a33;
+      --landing-gold: #f3e2b8;
+      --landing-border: #d5cbbd;
+      --landing-paper: #f3efe6;
+      --landing-sheet: #fffdf8;
+      --landing-teal-deep: #0a303b;
+      --landing-brick: #7a2e24;
       position: relative;
       display: block;
       padding: clamp(1.25rem, 3.2vw, 2.75rem);
@@ -22,10 +25,10 @@
       border: 1px solid var(--landing-border);
       border-radius: 18px;
       background:
-        radial-gradient(ellipse at 100% 0%, rgba(196, 163, 90, .13), transparent 55%),
+        radial-gradient(ellipse at 100% 0%, rgba(243, 226, 184, .42), transparent 55%),
         var(--landing-paper);
       color: var(--landing-ink);
-      box-shadow: 0 8px 28px rgba(11, 31, 58, .045);
+      box-shadow: 0 8px 28px rgba(14, 61, 74, .045);
       container-type: inline-size;
     }
 
@@ -50,7 +53,7 @@
       align-items: center;
       gap: .65rem;
       margin: 0 0 .85rem;
-      color: #75591e;
+      color: var(--landing-brick);
       font-size: .73rem;
       font-weight: 700;
       line-height: 1.5;
@@ -63,16 +66,18 @@
       flex: 0 0 1.65rem;
       height: 3px;
       border-radius: 2px;
-      background: var(--landing-gold);
+      background: var(--landing-ink);
     }
 
     .hero-landing .hero-copy h1 {
       max-width: 16ch;
       margin: 0;
       color: var(--landing-ink);
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", "Songti TC", "Noto Serif CJK SC", "Noto Serif CJK TC", "PingFang SC", "PingFang TC", "PingFang HK", "Noto Sans SC", "Noto Sans TC", "Microsoft YaHei", "Microsoft JhengHei", serif;
       font-size: clamp(2.15rem, 4.2vw, 3.65rem);
+      font-weight: 600;
       line-height: 1.06;
-      letter-spacing: -.045em;
+      letter-spacing: -.02em;
       text-wrap: balance;
     }
 
@@ -85,7 +90,7 @@
     }
 
     .hero-landing .lede a {
-      color: #244d76;
+      color: var(--landing-ink);
       font-weight: 600;
       text-decoration: underline;
       text-decoration-thickness: 1px;
@@ -151,21 +156,21 @@
     .hero-landing .hero-cta--primary {
       border-color: var(--landing-ink);
       background: var(--landing-ink);
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(11, 31, 58, .13);
+      color: var(--landing-sheet);
+      box-shadow: 0 4px 12px rgba(14, 61, 74, .13);
     }
 
     .hero-landing .hero-cta--primary span {
-      color: #dbe5f1;
+      color: #dce8ea;
     }
 
     .hero-landing .hero-cta--primary::after {
-      color: #e8cc8b;
+      color: var(--landing-gold);
     }
 
     .hero-landing .hero-cta--secondary {
-      border-color: #bdc8d3;
-      background: #fff;
+      border-color: var(--landing-border);
+      background: var(--landing-sheet);
       color: var(--landing-ink);
     }
 
@@ -175,30 +180,31 @@
 
     .hero-landing .hero-cta--secondary::after {
       content: "↓";
-      color: #395a7a;
+      color: var(--landing-ink);
     }
 
     .hero-landing .hero-cta:hover {
       transform: translateY(-2px);
-      box-shadow: 0 7px 18px rgba(11, 31, 58, .12);
+      box-shadow: 0 7px 18px rgba(14, 61, 74, .12);
       text-decoration: none;
     }
 
     .hero-landing .hero-cta--primary:hover {
-      background: #163457;
-      border-color: #163457;
-      color: #fff;
+      background: var(--landing-teal-deep);
+      border-color: var(--landing-teal-deep);
+      color: var(--landing-sheet);
     }
 
     .hero-landing .hero-cta--secondary:hover {
-      border-color: #59748e;
+      border-color: var(--landing-ink);
       color: var(--landing-ink);
     }
 
     .hero-landing .hero-cta--gallery {
-      border-color: #d4c08a;
-      background: #fffdf8;
+      border-color: var(--landing-ink);
+      background: var(--landing-sheet);
       color: var(--landing-ink);
+      box-shadow: inset 0 3px 0 var(--landing-gold);
     }
 
     .hero-landing .hero-cta--gallery span {
@@ -207,11 +213,11 @@
 
     .hero-landing .hero-cta--gallery::after {
       content: "→";
-      color: #8a7340;
+      color: var(--landing-ink);
     }
 
     .hero-landing .hero-cta--gallery:hover {
-      border-color: #b08532;
+      border-color: var(--landing-ink);
       color: var(--landing-ink);
     }
 
@@ -232,7 +238,7 @@
       gap: 1rem .9rem;
       min-width: 0;
       padding: .9rem;
-      border: 1px solid rgba(11, 31, 58, .09);
+      border: 1px solid rgba(14, 61, 74, .09);
       border-radius: 15px;
       background:
         linear-gradient(135deg, rgba(255, 255, 255, .75), rgba(255, 255, 255, .28));
@@ -264,10 +270,10 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
-      border: 1px solid rgba(11, 31, 58, .16);
+      border: 1px solid rgba(14, 61, 74, .16);
       border-radius: 8px;
-      background: #fff;
-      box-shadow: 0 4px 12px rgba(11, 31, 58, .1);
+      background: var(--landing-sheet);
+      box-shadow: 0 4px 12px rgba(14, 61, 74, .1);
       cursor: zoom-in;
       transition: transform .18s ease, box-shadow .18s ease;
     }
@@ -300,8 +306,8 @@
       place-items: center;
       border: 1px solid rgba(255, 255, 255, .35);
       border-radius: 5px;
-      background: rgba(11, 31, 58, .86);
-      color: #fff;
+      background: rgba(14, 61, 74, .86);
+      color: var(--landing-sheet);
       font-size: 1rem;
       line-height: 1;
       pointer-events: none;
@@ -309,7 +315,7 @@
 
     .hero-landing .hero-shot .zoom:hover {
       transform: translateY(-2px);
-      box-shadow: 0 7px 18px rgba(11, 31, 58, .17);
+      box-shadow: 0 7px 18px rgba(14, 61, 74, .17);
     }
 
     .hero-landing .hero-shot figcaption {
@@ -371,7 +377,7 @@
     .hero-landing a:focus-visible,
     .hero-landing .hero-shot .zoom:focus-visible,
     .chapter-pager .chapter-pager-link:focus-visible {
-      outline: 3px solid #28669e;
+      outline: 3px solid var(--landing-ink);
       outline-offset: 4px;
     }
 
@@ -386,7 +392,7 @@
       gap: 1rem;
       margin: 2.5rem 0 1.5rem;
       padding-top: 1.5rem;
-      border-top: 1px solid #dcd6ca;
+      border-top: 1px solid var(--landing-border);
     }
 
     .chapter-pager .chapter-pager-link {
@@ -398,10 +404,10 @@
       min-width: 0;
       min-height: 6rem;
       padding: 1.1rem 1.3rem;
-      border: 1px solid #d3dce5;
+      border: 1px solid var(--landing-border);
       border-radius: 12px;
-      background: #fff;
-      color: #0b1f3a;
+      background: var(--landing-sheet);
+      color: var(--landing-ink);
       text-decoration: none;
       transition: transform .18s ease, border-color .18s ease,
                   box-shadow .18s ease, background-color .18s ease;
@@ -416,15 +422,15 @@
     .chapter-pager .chapter-pager-next {
       align-items: flex-end;
       padding-right: 3.25rem;
-      border-color: #c8d3df;
-      background: #f5f8fb;
+      border-color: var(--landing-border);
+      background: var(--landing-paper);
       text-align: right;
     }
 
     .chapter-pager .chapter-pager-link::before {
       position: absolute;
       top: 50%;
-      color: #395a7a;
+      color: var(--landing-ink);
       font-size: 1.4rem;
       line-height: 1;
       transform: translateY(-50%);
@@ -441,7 +447,7 @@
     }
 
     .chapter-pager .chapter-pager-dir {
-      color: #53677e;
+      color: var(--landing-muted);
       font-size: .72rem;
       font-weight: 700;
       line-height: 1.4;
@@ -450,7 +456,7 @@
     }
 
     .chapter-pager .chapter-pager-title {
-      color: #0b1f3a;
+      color: var(--landing-ink);
       font-size: 1.05rem;
       font-weight: 700;
       line-height: 1.35;
@@ -458,9 +464,9 @@
 
     .chapter-pager .chapter-pager-link:hover {
       transform: translateY(-2px);
-      border-color: #59748e;
-      background: #f3f6f9;
-      box-shadow: 0 5px 15px rgba(11, 31, 58, .08);
+      border-color: var(--landing-ink);
+      background: var(--landing-paper);
+      box-shadow: 0 5px 15px rgba(14, 61, 74, .08);
       text-decoration: none;
     }
 
@@ -624,12 +630,12 @@
       .hero-landing .hero-cta,
       .hero-landing .hero-shot .zoom {
         background: #fff;
-        color: #0b1f3a;
+        color: #0e3d4a;
         box-shadow: none;
       }
 
       .hero-landing .hero-cta span {
-        color: #485a70;
+        color: #3f3a33;
       }
 
       .hero-landing .hero-shot .zoom::after,
@@ -810,39 +816,39 @@
         <svg class="pipeline" viewBox="0 0 1100 250" role="img" aria-label="Lesson YAML through validate, paint, TTS, loudness, captions, mux, and sidecars">
           <defs>
             <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-              <path d="M0,0 L8,4 L0,8 Z" fill="#0B1F3A"></path>
+              <path d="M0,0 L8,4 L0,8 Z" fill="#0e3d4a"></path>
             </marker>
           </defs>
-          <g font-family="Segoe UI, sans-serif" font-size="12" fill="#0B1F3A">
-            <rect x="8" y="16" width="130" height="52" rx="8" fill="#F7F4EE" stroke="#0B1F3A"></rect>
+          <g font-family="Segoe UI, sans-serif" font-size="12" fill="#0e3d4a">
+            <rect x="8" y="16" width="130" height="52" rx="8" fill="#f3efe6" stroke="#0e3d4a"></rect>
             <text x="73" y="38" text-anchor="middle">Lesson YAML</text>
             <text x="73" y="54" text-anchor="middle">validate.load_lesson</text>
-            <rect x="158" y="16" width="140" height="52" rx="8" fill="#ECE4D2" stroke="#0B1F3A"></rect>
+            <rect x="158" y="16" width="140" height="52" rx="8" fill="#ebe4d8" stroke="#0e3d4a"></rect>
             <text x="228" y="38" text-anchor="middle">validate.py</text>
             <text x="228" y="54" text-anchor="middle">schema + glyphs</text>
-            <rect x="318" y="16" width="170" height="52" rx="8" fill="#F7F4EE" stroke="#0B1F3A"></rect>
+            <rect x="318" y="16" width="170" height="52" rx="8" fill="#f3efe6" stroke="#0e3d4a"></rect>
             <text x="403" y="36" text-anchor="middle">slides / still / Manim</text>
             <text x="403" y="52" text-anchor="middle">render_beat · anim.runner</text>
-            <rect x="508" y="16" width="160" height="52" rx="8" fill="#ECE4D2" stroke="#0B1F3A"></rect>
+            <rect x="508" y="16" width="160" height="52" rx="8" fill="#ebe4d8" stroke="#0e3d4a"></rect>
             <text x="588" y="36" text-anchor="middle">TTS + word times</text>
             <text x="588" y="52" text-anchor="middle">tts.py sidecars</text>
-            <rect x="688" y="16" width="170" height="52" rx="8" fill="#F7F4EE" stroke="#0B1F3A"></rect>
+            <rect x="688" y="16" width="170" height="52" rx="8" fill="#f3efe6" stroke="#0e3d4a"></rect>
             <text x="773" y="36" text-anchor="middle">PCM pad + concat</text>
             <text x="773" y="52" text-anchor="middle">loudness.py −16 LUFS</text>
-            <rect x="878" y="16" width="204" height="52" rx="8" fill="#0B1F3A"></rect>
-            <text x="980" y="36" text-anchor="middle" fill="#F7F4EE">captions + FFmpeg mux</text>
-            <text x="980" y="52" text-anchor="middle" fill="#F7F4EE">mux.py · build.py</text>
-            <rect x="158" y="108" width="924" height="48" rx="8" fill="#F7F4EE" stroke="#C4A35A"></rect>
+            <rect x="878" y="16" width="204" height="52" rx="8" fill="#0e3d4a"></rect>
+            <text x="980" y="36" text-anchor="middle" fill="#fffdf8">captions + FFmpeg mux</text>
+            <text x="980" y="52" text-anchor="middle" fill="#fffdf8">mux.py · build.py</text>
+            <rect x="158" y="108" width="924" height="48" rx="8" fill="#f3e2b8" stroke="#0e3d4a"></rect>
             <text x="620" y="137" text-anchor="middle">covers · preview PDFs · contact sheets · quiz / packs / bundles · .srt · .youtube.txt</text>
-            <rect x="158" y="176" width="924" height="52" rx="8" fill="#ECE4D2" stroke="#0B1F3A"></rect>
+            <rect x="158" y="176" width="924" height="52" rx="8" fill="#ebe4d8" stroke="#0e3d4a"></rect>
             <text x="620" y="198" text-anchor="middle">stamps, LAYOUT_VERSION, BuildReport v2, --resume / --only-failed</text>
             <text x="620" y="216" text-anchor="middle">cache.py · slides/stamps.py · preview.py · contact_sheet.py · pdfexport.py</text>
-            <path d="M138 42 H156" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
-            <path d="M298 42 H316" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
-            <path d="M488 42 H506" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
-            <path d="M668 42 H686" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
-            <path d="M858 42 H876" stroke="#0B1F3A" marker-end="url(#arrow)"></path>
-            <path d="M980 68 V108" stroke="#C4A35A" marker-end="url(#arrow)"></path>
+            <path d="M138 42 H156" stroke="#0e3d4a" marker-end="url(#arrow)"></path>
+            <path d="M298 42 H316" stroke="#0e3d4a" marker-end="url(#arrow)"></path>
+            <path d="M488 42 H506" stroke="#0e3d4a" marker-end="url(#arrow)"></path>
+            <path d="M668 42 H686" stroke="#0e3d4a" marker-end="url(#arrow)"></path>
+            <path d="M858 42 H876" stroke="#0e3d4a" marker-end="url(#arrow)"></path>
+            <path d="M980 68 V108" stroke="#7a2e24" marker-end="url(#arrow)"></path>
           </g>
         </svg>
 

@@ -59,7 +59,7 @@ class VisualCatalogTests(unittest.TestCase):
 
     def test_export_dropdown_lists_every_allowed_visual(self):
         original = load_lesson(P3)
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             root = Path(tmp)
             book = xlsx_lesson.export_lesson(original, root / "lesson.xlsx")
             workbook = xlsx_lesson.load_workbook(book)
@@ -86,7 +86,7 @@ class VisualCatalogTests(unittest.TestCase):
 class VisualRoundTripTests(unittest.TestCase):
     def _assert_round_trip(self, src: Path, visual: str, fields: tuple[str, ...]) -> dict:
         original = load_lesson(src)
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             root = Path(tmp)
             lesson = _copy_lesson(src, root)
             book = xlsx_lesson.export_lesson(original, root / "lesson.xlsx")
@@ -124,7 +124,7 @@ class VisualRoundTripTests(unittest.TestCase):
             ("scene", "motif", "grade", "mode", "count", "exchange", "focus", "cues", "s4_en", "s4_zh", "s4_zh_hk"),
         )
         original = load_lesson(P3)
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             root = Path(tmp)
             lesson = _copy_lesson(P3, root)
             book = xlsx_lesson.export_lesson(original, root / "lesson.xlsx")
@@ -140,7 +140,7 @@ class VisualRoundTripTests(unittest.TestCase):
 
     def test_p2_animated_round_trip_keeps_boolean_rows(self):
         original = load_lesson(P2)
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             root = Path(tmp)
             lesson = _copy_lesson(P2, root)
             book = xlsx_lesson.export_lesson(original, root / "lesson.xlsx")
@@ -216,7 +216,7 @@ class LegacyWorkbookTests(unittest.TestCase):
 
     def test_legacy_workbook_keeps_unlisted_visuals_and_fields(self):
         original = load_lesson(ACC)
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             root = Path(tmp)
             lesson = _copy_lesson(ACC, root)
             book = self._legacy_book(root / "legacy.xlsx", original)
@@ -234,7 +234,7 @@ class LegacyWorkbookTests(unittest.TestCase):
     def test_legacy_series_visual_still_imports(self):
         original = load_lesson(STAT_MEAN)
         self.assertNotIn("series", LEGACY_VISUALS)
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             root = Path(tmp)
             lesson = _copy_lesson(STAT_MEAN, root)
             book = self._legacy_book(root / "legacy.xlsx", original)
@@ -251,7 +251,7 @@ class LegacyWorkbookTests(unittest.TestCase):
 
     def test_legacy_inline_visual_list_workbook_imports(self):
         original = load_lesson(STAT_MEAN)
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             root = Path(tmp)
             lesson = _copy_lesson(STAT_MEAN, root)
             book = root / "legacy-inline.xlsx"

@@ -442,10 +442,17 @@ def _put(beat: dict, key: str, value) -> None:
         beat.pop(key, None)
         return
     text = exact.strip()
-    if key == "seconds":
-        beat[key] = float(text)
-        return
     original = beat.get(key)
+    if key == "seconds":
+        # Keep integer YAML seconds as ints. json.dumps(44) and json.dumps(44.0)
+        # differ, so a no-op Excel import must not rewrite 44 as 44.0 and bust
+        # the slide stamp.
+        if original is None:
+            number = float(text)
+            beat[key] = int(number) if number.is_integer() else number
+        else:
+            beat[key] = _restore_number(text, original)
+        return
     parsed_json = _parse_json(text)
     if parsed_json is not None and (
         isinstance(original, (dict, list)) or original is None or key in {"cues", "bonds", "items"}
@@ -597,7 +604,7 @@ def merge_lesson(lesson: dict, book: Path) -> tuple[dict, list[str]]:
 def import_workbook(yaml_path: Path, book: Path, dump) -> dict:
     lesson = load_lesson(yaml_path)
     merged, notes = merge_lesson(lesson, book)
-    errors = validate(merged, glyphs=False)
+    errors = validate(merged, glyphs=False, source=yaml_path)
     if errors:
         return {"ok": False, "error": "Import refused. The sheet no longer validates.", "errors": errors, "notes": notes}
     bak = yaml_path.with_suffix(yaml_path.suffix + ".bak")

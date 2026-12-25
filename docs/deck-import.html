@@ -154,7 +154,7 @@
         </div>
         <p>Click <strong>Open in editor</strong> to load the lesson into the <strong>Author</strong> tab, or edit the exported workbook. The console never builds automatically. <a href="#narration">Complete the narration</a> before building from the console or command line.</p>
 
-        <p>Watch the 45-second narrated walkthrough below to see the whole console flow, from importing a Beamer deck to checking the lesson.</p>
+        <p>Watch the 59-second narrated walkthrough below to see the whole console flow, from importing a Beamer deck to checking the lesson. The last part shows how to type narration for each overlay stage right in the <strong>Author</strong> tab when the slides have no notes.</p>
 
         <figure class="preview walkthrough">
           <video controls preload="metadata" playsinline width="1280" height="720" poster="assets/deck-import-walkthrough-poster.webp" aria-label="Narrated walkthrough of importing a Beamer deck in the local Video Factory web console" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--white)">
@@ -162,7 +162,7 @@
             <track kind="captions" src="assets/deck-import-walkthrough.vtt" srclang="en" label="English" default>
             Your browser does not support embedded video. <a href="assets/deck-import-walkthrough.mp4">Download the walkthrough (MP4)</a>.
           </video>
-          <figcaption><strong>45-second narrated walkthrough</strong> (English voiceover with English captions) · importing <code>supply-demand.tex</code> with overlay grouping, previewing the rendered slides, reviewing beats in <strong>Author</strong>, the English-only <strong>Build</strong> grid, burned-in captions in <strong>Captions</strong>, and a clean <strong>Check</strong> with no failures or warnings.</figcaption>
+          <figcaption><strong>59-second narrated walkthrough</strong> (English voiceover with English captions) · importing <code>supply-demand.tex</code> with overlay grouping, previewing the rendered slides, reviewing beats in <strong>Author</strong>, the English-only <strong>Build</strong> grid, burned-in captions in <strong>Captions</strong>, and a clean <strong>Check</strong> with no failures or warnings. The appended ending shows a deck with no notes: after the missing-narration warning, <strong>Open in editor</strong> leads to the staged slide in <strong>Author</strong>, where each overlay stage (<code>s1</code>, <code>s2</code>, <code>s3</code>) gets its narration before <strong>Save lesson</strong>.</figcaption>
         </figure>
 
         <figure class="preview">
@@ -537,7 +537,7 @@ python3 factory/diagnose.py</pre>
         <h3>1. Edit the script</h3>
         <p>Choose the editing method that suits you and your TA:</p>
         <ul>
-          <li><strong>Author tab:</strong> Click <strong>Open in editor</strong> after importing in the console. Review each beat against its slide and fill in the spoken lines.</li>
+          <li><strong>Author tab:</strong> Click <strong>Open in editor</strong> after importing in the console. Review each beat against its slide and fill in the spoken lines. If your deck has no <code>\note{...}</code> or Speaker Notes, you can type the narration directly into each slide's speech boxes in the <strong>Author</strong> tab, or into each overlay stage's <code>s1</code>–<code>s8</code> speech boxes on a staged slide, and then click <strong>Save lesson</strong>.</li>
           <li><strong>YAML:</strong> Edit the narration directly in <code>&lt;ID&gt;.yaml</code>.</li>
           <li><strong>Excel:</strong> Check the title on the <code>Lesson</code> sheet and edit the speech on <code>Beats</code>. Save the workbook and <a href="cli-ops.html#cli-xlsx">import it back into the lesson</a>.</li>
         </ul>

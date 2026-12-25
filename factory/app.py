@@ -464,6 +464,11 @@ def lesson_inspect(filename: str) -> dict:
                 row[stem] = trio(beat, stem)
             if any(row[stem].values()):
                 used.add(stem)
+        stages = _overlay_stages(beat)
+        if stages:
+            row["stages"] = stages
+            for stem in stages:
+                row.setdefault(stem, trio(beat, stem))
         local = []
         if any(kicker.values()):
             used.add("kicker")
@@ -603,6 +608,25 @@ def restore_lesson_backup(filename: str) -> dict:
     return {"ok": True, "file": path.name, "restored": bak.name}
 
 
+_STAGE_SUFFIXES = ("image", "en", "zh", "zh_cn", "zh_hk")
+MAX_OVERLAY_STAGES = 8
+
+
+def _overlay_stages(beat: dict) -> list[str]:
+    """Stage names s1..sN of a beat split into overlay stages (up to 8).
+
+    A beat is staged when it carries per-stage slide pictures (s1_image ...)
+    or per-stage speech keys (s1_en ...), even when every stage's speech is
+    still empty, so the Author tab can offer one speech box per stage.
+    """
+    last = 0
+    for i in range(1, MAX_OVERLAY_STAGES + 1):
+        keys = [f"{prefix}{i}_{suf}" for prefix in ("s", "stage") for suf in _STAGE_SUFFIXES]
+        if any(key in beat for key in keys):
+            last = i
+    return [f"s{i}" for i in range(1, last + 1)]
+
+
 def save_light_edits(filename: str, payload: dict) -> dict:
     path = resolve_yaml(filename)
     if path is None:
@@ -642,7 +666,10 @@ def save_light_edits(filename: str, payload: dict) -> dict:
         beat["visual"] = visual
         _apply_trio(beat, "title", row.get("title"))
         fields = row.get("fields") or {}
-        staged = any(isinstance(fields.get(f"s{i}"), dict) and any((fields.get(f"s{i}") or {}).values()) for i in range(1, 6))
+        staged = bool(_overlay_stages(beat)) or any(
+            isinstance(fields.get(f"s{i}"), dict) and any((fields.get(f"s{i}") or {}).values())
+            for i in range(1, MAX_OVERLAY_STAGES + 1)
+        )
         script = row.get("script") or {}
         zh_key = "zh_cn" if "zh_cn" in beat else "zh"
         if staged:
@@ -3342,7 +3369,7 @@ async function showInspect(file) {
     item1:'Item 1',item2:'Item 2',item3:'Item 3',item4:'Item 4',next:'Next'};
   const extraCols = data.used || [];
   const fieldOrder = ['title','script'].concat(extraCols.filter(c => c !== 'title' && c !== 'script' && c !== 'speech'));
-  const fieldName = Object.assign({title:'Title', script:'Speech'}, labels, {s1:'Speech s1',s2:'Speech s2',s3:'Speech s3',s4:'Speech s4',s5:'Speech s5'});
+  const fieldName = Object.assign({title:'Title', script:'Speech'}, labels, {s1:'Speech s1',s2:'Speech s2',s3:'Speech s3',s4:'Speech s4',s5:'Speech s5',s6:'Speech s6',s7:'Speech s7',s8:'Speech s8'});
   function filled(val) {
     if (val == null || val === '') return false;
     if (typeof val === 'object') return !!(val.en || val.zh || val.zh_hk);
@@ -3480,6 +3507,9 @@ const FIELD_META = {
   s3: ['Speech · stage 3', 'What is said when the third stage appears.'],
   s4: ['Speech · stage 4', 'What is said when the fourth stage appears.'],
   s5: ['Speech · stage 5', 'What is said when the fifth stage appears.'],
+  s6: ['Speech · stage 6', 'What is said when the sixth stage appears.'],
+  s7: ['Speech · stage 7', 'What is said when the seventh stage appears.'],
+  s8: ['Speech · stage 8', 'What is said when the eighth stage appears.'],
   kicker: ['Kicker', 'Small label at the top left of the card. Example: This part.'],
   formula: ['Formula or definition line', 'The sentence or equation in the middle of a definition card.'],
   gloss: ['Gloss', 'One short line under the formula.'],
@@ -3577,8 +3607,15 @@ function beatCard(b, extraCols, labels, open) {
   extraCols = extraCols || [];
   const vis = b.visual || 'title_card';
   const want = VISUAL_FIELDS[vis] || ['kicker'];
-  const fields = Array.from(new Set(want.concat(extraCols.filter(c => c !== 'number' && b[c] && (b[c].en || b[c].zh || b[c].zh_hk)))));
-  const opts = VISUALS.map(v => `<option value="${v}" ${v===vis?'selected':''}>${VISUAL_NAMES[v]||v}</option>`).join('');
+  const stageKeys = Array.isArray(b.stages) ? b.stages.filter(c => /^s[1-8]$/.test(c)) : [];
+  const fields = Array.from(new Set(want.concat(extraCols.filter(c => c !== 'number' && b[c] && (b[c].en || b[c].zh || b[c].zh_hk)), stageKeys)));
+  const stagedSpeech = stageKeys.length > 0 || fields.some(c => /^s[1-8]$/.test(c));
+  // Show stage speech in stage order (s1, s2, ... s8), after the card's other fields.
+  const stageNo = c => /^s[1-8]$/.test(c) ? Number(c.slice(1)) : 0;
+  fields.sort((a, b) => stageNo(a) - stageNo(b));
+  // Keep visuals the picker does not list (deck_slide, animated, ...) so saving never rewrites them.
+  const choices = VISUALS.includes(vis) ? VISUALS : [vis].concat(VISUALS);
+  const opts = choices.map(v => `<option value="${v}" ${v===vis?'selected':''}>${VISUAL_NAMES[v]||v}</option>`).join('');
   return `<details class="edit-card" data-beat="${esc(b.id)}" ${open?'open':''}>
     <summary>${esc(b.id)} · ${esc(VISUAL_NAMES[vis]||vis)}${b.seconds? ' · '+b.seconds+'s':''}</summary>
     <div class="beat-tools">
@@ -3590,7 +3627,7 @@ function beatCard(b, extraCols, labels, open) {
       <button type="button" data-del>Remove</button>
     </div>
     ${trioBlock('on-title', 'bt-'+b.id, b.title||{}, 2)}
-    ${fields.includes('s1') ? '' : trioBlock('speech', 'bs-'+b.id, b.script||{}, 3, true)}
+    ${stagedSpeech ? '' : trioBlock('speech', 'bs-'+b.id, b.script||{}, 3, true)}
     ${fields.map(c => trioBlock(c, 'bf-'+b.id+'-'+c, b[c]||{}, /^s\\d$/.test(c) ? 3 : 2, /^s\\d$/.test(c))).join('')}
   </details>`;
 }
@@ -3673,6 +3710,10 @@ function showAuthor(file, data, extraCols, labels) {
     box.innerHTML = '<div class="empty">Pick a short on the left.</div>';
     return;
   }
+  // Redrawing the same lesson (after Save lesson) keeps the scenes that were open.
+  const sameLesson = box.dataset.file === file;
+  const openBefore = sameLesson ? new Set(Array.from(box.querySelectorAll('#beat-list details[data-beat]')).filter(d => d.open).map(d => d.dataset.beat)) : null;
+  box.dataset.file = file;
   if (data.kind === 'module' || data.kind === 'minicourse') {
     box.innerHTML = `<p class="hint">A module only names children. Open a short to edit speech.</p>
       <div>${(data.children||[]).map(c => `<button type="button" class="child-link" data-open="${esc(c.file || (c.id+'.yaml'))}">${esc(c.id || c.file)} · ${esc((c.title && c.title.en) || c.title || '')}</button>`).join('')}</div>`;
@@ -3706,7 +3747,7 @@ function showAuthor(file, data, extraCols, labels) {
       ${trioBlock('answer', 'qa-'+q.id, q.answer||{}, 2)}
     </div>`).join('')}</div>
     <button type="button" class="ghost-btn" id="add-quiz">Add quiz item</button>
-    <div id="beat-list">${(data.beats||[]).map((b,i)=>beatCard(b, extraCols, labels, i===0)).join('')}</div>
+    <div id="beat-list">${(data.beats||[]).map((b,i)=>beatCard(b, extraCols, labels, openBefore && openBefore.size ? openBefore.has(String(b.id)) : i===0)).join('')}</div>
     <button type="button" class="ghost-btn" id="add-beat">Add section</button>`;
   bindSpeechCounts(box);
   const saveBtn = document.getElementById('saveedits');
@@ -3843,9 +3884,13 @@ async function saveLightEdits(file, extraCols) {
     alert(data.error || 'Save failed');
     return;
   }
-  if (status) status.textContent = 'Saved. Backup: ' + (data.backup||'') + (data.valid===false ? ' · checker still has notes.' : '');
+  const savedText = 'Saved. Backup: ' + (data.backup||'') + (data.valid===false ? ' · checker still has notes.' : '');
+  if (status) status.textContent = savedText;
   authorDirty = false;
   await showInspect(file);
+  // showInspect redraws the Author tab, so put the saved message back.
+  const redrawn = document.getElementById('editstatus');
+  if (redrawn) redrawn.textContent = savedText;
   refresh();
 }
 async function restoreEdits(file) {

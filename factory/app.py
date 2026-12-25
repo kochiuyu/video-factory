@@ -684,9 +684,23 @@ def save_light_edits(filename: str, payload: dict) -> dict:
             )
         if row.get("seconds") not in (None, ""):
             try:
-                beat["seconds"] = float(row["seconds"])
+                raw_seconds = float(row["seconds"])
             except (TypeError, ValueError):
                 pass
+            else:
+                original_seconds = beat.get("seconds")
+                if (
+                    isinstance(original_seconds, int)
+                    and not isinstance(original_seconds, bool)
+                    and raw_seconds.is_integer()
+                ):
+                    beat["seconds"] = int(raw_seconds)
+                elif isinstance(original_seconds, float):
+                    beat["seconds"] = raw_seconds
+                elif raw_seconds.is_integer():
+                    beat["seconds"] = int(raw_seconds)
+                else:
+                    beat["seconds"] = raw_seconds
         for stem, values in fields.items():
             if stem in {"en", "zh", "zh_cn", "zh_hk", "id", "visual"}:
                 continue
@@ -723,17 +737,36 @@ def save_light_edits(filename: str, payload: dict) -> dict:
                 if not isinstance(choices, list) or len(choices) != 4 or not all(str(c).strip() for c in choices):
                     return {"ok": False, "error": f"Enter four choices for {question['id']} ({lang})."}
     if payload.get("glossary") is not None:
+        original_gloss = [row for row in (lesson.get("glossary") or []) if isinstance(row, dict)]
         gloss_out = []
-        for row in payload.get("glossary") or []:
+        for index, row in enumerate(payload.get("glossary") or []):
             if not isinstance(row, dict):
                 continue
-            item = {
-                "en": row.get("en") or "",
-                "zh": row.get("zh") or "",
-                "zh_hk": row.get("zh_hk") or "",
-            }
+            term = row.get("en") or ""
+            prior = None
+            if index < len(original_gloss) and str(original_gloss[index].get("en") or "") == str(term):
+                prior = original_gloss[index]
+            else:
+                prior = next(
+                    (item for item in original_gloss if str(item.get("en") or "") == str(term)),
+                    None,
+                )
+            item = {}
+            if prior:
+                # Author inspect/save only edits the spoken trio. Keep lock and
+                # extra keys such as zh_zh_hk that Excel roundtrip already preserves.
+                item.update({
+                    key: value
+                    for key, value in prior.items()
+                    if key not in {"en", "zh", "zh_hk", "zh_cn"}
+                })
+            item["en"] = term
+            item["zh"] = row.get("zh") or ""
+            item["zh_hk"] = row.get("zh_hk") or ""
             if row.get("lock"):
                 item["lock"] = True
+            elif "lock" in row and not row.get("lock"):
+                item.pop("lock", None)
             gloss_out.append(item)
         lesson["glossary"] = gloss_out
     errors = validate(lesson, glyphs=False)

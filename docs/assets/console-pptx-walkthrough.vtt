@@ -1,0 +1,26 @@
+WEBVTT
+
+1
+00:00:00.600 --> 00:00:04.924
+To turn a PowerPoint deck into a lesson, expand Import deck in the left sidebar.
+
+2
+00:00:05.204 --> 00:00:09.547
+Choose your PowerPoint file, keep the languages you need checked, and click Import deck.
+
+3
+00:00:10.970 --> 00:00:15.173
+The console exports each slide and reads your speaker notes into three lesson beats.
+
+4
+00:00:16.880 --> 00:00:21.720
+Click Preview slides to verify every PowerPoint slide sits cleanly above the caption band.
+
+5
+00:00:27.130 --> 00:00:31.993
+In Author, each slide's speaker notes are already populated as editable English narration.
+
+6
+00:00:34.260 --> 00:00:38.825
+And Check confirms the imported lesson passes validation with zero errors or warnings.
+

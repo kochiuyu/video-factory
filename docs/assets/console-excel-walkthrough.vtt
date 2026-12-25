@@ -1,0 +1,22 @@
+WEBVTT
+
+1
+00:00:00.600 --> 00:00:04.711
+To edit or translate a lesson in Excel, select it and open the Author tab.
+
+2
+00:00:06.610 --> 00:00:09.759
+Here, the hook beat opens with four coffee shops on Monday.
+
+3
+00:00:12.680 --> 00:00:16.610
+Click Download Excel to export the six-sheet workbook for offline editing.
+
+4
+00:00:16.890 --> 00:00:21.168
+After updating a line in the Beats sheet, click Import Excel and pick the saved file.
+
+5
+00:00:22.140 --> 00:00:27.173
+The console imports the workbook, keeps a backup, and shows the updated narration right away.
+

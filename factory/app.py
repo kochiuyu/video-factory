@@ -3641,13 +3641,23 @@ function editorButton(label, action) {
   button.type = 'button'; button.textContent = label; button.onclick = action;
   return button;
 }
+function authorControlIsEdit(target) {
+  // Import Excel uses a hidden file input inside #author. Picking a workbook
+  // fires input/change, which must not count as an unsaved lesson edit.
+  if (!target || target.nodeType !== 1) return false;
+  if (target.id === 'xlsx-file' || target.type === 'file') return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+function markAuthorDirty(event) {
+  if (!authorControlIsEdit(event && event.target)) return;
+  authorDirty = true;
+  document.getElementById('editstatus').textContent = 'Unsaved changes';
+}
 function setupEditor(data) {
   const box = document.getElementById('author');
   authorDirty = false;
-  box.oninput = box.onchange = () => {
-    authorDirty = true;
-    document.getElementById('editstatus').textContent = 'Unsaved changes';
-  };
+  box.oninput = box.onchange = markAuthorDirty;
   box.querySelector('.author-bar').prepend(editorButton('Expand workspace', event => {
     document.body.classList.toggle('editing-wide');
     event.currentTarget.textContent = document.body.classList.contains('editing-wide') ? 'Normal workspace' : 'Expand workspace';
@@ -3773,6 +3783,11 @@ function showAuthor(file, data, extraCols, labels) {
       xfile.value = '';
       if (!picked) return;
       const status = document.getElementById('editstatus');
+      // Import replaces the YAML. Ask before uploading when Author already has edits.
+      if (authorDirty && !confirm("Discard unsaved edits?")) {
+        if (status) status.textContent = 'Unsaved changes';
+        return;
+      }
       if (status) status.textContent = 'Importing…';
       const res = await fetch('/api/lesson/xlsx-import?file=' + encodeURIComponent(file), {method:'POST', body: picked});
       const body = await res.json();
@@ -3782,6 +3797,7 @@ function showAuthor(file, data, extraCols, labels) {
         return;
       }
       if (status) status.textContent = 'Imported. ' + (body.notes || []).join(' ');
+      authorDirty = false;
       selectLesson(file);
     };
   }

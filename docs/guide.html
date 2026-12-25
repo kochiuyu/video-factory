@@ -144,6 +144,14 @@
       <section id="excel">
         <h2>No-code Excel workflow</h2>
         <p>YAML remains the saved lesson file. The Excel workbook is a copy made for people. You edit the yellow cells, send the workbook back, and the operator imports it. You never need to open the YAML file.</p>
+        <p>You can also edit the same lesson in the browser. In the local web console, the <strong>Author</strong> tab lists the lesson's scenes on the left and opens one scene at a time as an editable card: the picture type, the on-screen title, and the spoken lines in English, Putonghua, and Cantonese. <strong>Save lesson</strong> writes the change back to the lesson file. The Excel workbook and the Author tab edit the same lesson, so use whichever is easier for you.</p>
+        <figure class="preview">
+          <button type="button" class="zoom" data-full="assets/console-author.webp" data-caption="Author tab of the local web console with STAT-M01-T02-MEAN open: the Scenes list and the hook scene card">
+            <img src="assets/console-author.webp" alt="Author tab of the local Video Factory console for STAT-M01-T02-MEAN, What is the mean? The Save lesson bar sits at the top. A Scenes list on the left names hook, data, arithmetic, name_mean, formula, balance, limit and answer. The open hook card shows the Title card picture type and the title, speech and kicker in English, Putonghua and Cantonese." width="1280" height="900" loading="lazy">
+          </button>
+          <figcaption>The <strong>Author</strong> tab with <em>What is the mean?</em> (<code>STAT-M01-T02-MEAN</code>) open. The <strong>Scenes</strong> list jumps to a scene, and the open card edits its picture type, title, speech and kicker in all three languages. <strong>Save lesson</strong> saves the change.</figcaption>
+        </figure>
+
         <div class="callout">
           <strong>Ask the operator for a workbook.</strong> They export the current lesson to Excel, you edit it, and they import the same file. If the edited lesson would no longer be valid, the import is refused and the saved lesson stays as it was.
         </div>
@@ -505,6 +513,20 @@
           </figure>
         </div>
         <p class="note">These four stills are real factory renders. A contact sheet places tiles like these in lesson order, so a wrong number or a crowded card is easy to spot.</p>
+
+        <p>If you use the local web console, you can also look at the pictures before a full video is built. <strong>Preview slides only</strong> paints every slide and shows them on the <strong>Slides</strong> tab, one frame per scene and language. <strong>Preview captions</strong> adds the burned-in captions, and clicking a frame on the <strong>Captions</strong> tab opens it full size so you can read the caption.</p>
+        <figure class="preview">
+          <button type="button" class="zoom" data-full="assets/console-slides.webp" data-caption="Slides tab of the local web console after Preview slides only for STAT-M01-T02-MEAN">
+            <img src="assets/console-slides.webp" alt="Slides tab of the local Video Factory console for STAT-M01-T02-MEAN, showing 75 slides with a build report of 0 failed and 0 warnings. Thumbnails are arranged by scene and language: the hook title card and the data table in English, Putonghua and Cantonese." width="1280" height="900" loading="lazy">
+          </button>
+          <figcaption>The <strong>Slides</strong> tab after <strong>Preview slides only</strong>. Each row is one scene, shown in English, Putonghua and Cantonese, so a wrong label or a crowded card shows up before the videos are built.</figcaption>
+        </figure>
+        <figure class="preview">
+          <button type="button" class="zoom" data-full="assets/console-captions.webp" data-caption="Captions tab of the local web console with one STAT-M01-T02-MEAN frame opened full size, showing its burned-in caption">
+            <img src="assets/console-captions.webp" alt="A caption preview frame opened full size from the Captions tab: the English data slide Which number for the group? shows the Monday cups table with Shop A at 250, and the burned-in caption Shop A sold 250. appears below the slide." width="1280" height="900" loading="lazy">
+          </button>
+          <figcaption>A frame opened full size from the <strong>Captions</strong> tab after <strong>Preview captions</strong>. The burned-in caption <em>Shop A sold 250.</em> sits below the slide, clear of the table.</figcaption>
+        </figure>
 
         <h3 id="review-checklist">Author QA checklist</h3>
         <ul class="checklist">

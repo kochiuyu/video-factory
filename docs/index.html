@@ -98,7 +98,12 @@
 
     .hero-landing .hero-paths {
       display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: .8rem;
+    }
+
+    .hero-landing .hero-cta--gallery {
+      grid-column: 1 / -1;
     }
 
     .hero-landing .hero-cta {
@@ -190,7 +195,28 @@
       color: var(--landing-ink);
     }
 
-    .hero-landing .hero-cta--primary:hover::after {
+    .hero-landing .hero-cta--gallery {
+      border-color: #d4c08a;
+      background: #fffdf8;
+      color: var(--landing-ink);
+    }
+
+    .hero-landing .hero-cta--gallery span {
+      color: var(--landing-muted);
+    }
+
+    .hero-landing .hero-cta--gallery::after {
+      content: "→";
+      color: #8a7340;
+    }
+
+    .hero-landing .hero-cta--gallery:hover {
+      border-color: #b08532;
+      color: var(--landing-ink);
+    }
+
+    .hero-landing .hero-cta--primary:hover::after,
+    .hero-landing .hero-cta--gallery:hover::after {
       transform: translate(.2rem, -50%);
     }
 
@@ -475,6 +501,10 @@
         font-size: .96rem;
       }
 
+      .hero-landing .hero-paths {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
       .hero-landing .hero-cta {
         padding: 1rem 2.5rem 1rem 1rem;
       }
@@ -526,6 +556,10 @@
       .hero.hero-landing {
         padding: 1.1rem;
         border-radius: 14px;
+      }
+
+      .hero-landing .hero-paths {
+        grid-template-columns: minmax(0, 1fr);
       }
 
       .hero-landing .hero-grid {
@@ -619,6 +653,7 @@
     </div>
     <nav class="top-links">
       <a href="https://github.com/kochiuyu/video-factory">GitHub</a>
+      <a href="https://kochiuyu.github.io/educational-videos/">Video Gallery</a>
       <a href="SOP-faculty.html">Faculty SOP</a>
     </nav>
   </header>
@@ -664,6 +699,10 @@
               <a class="hero-cta hero-cta--secondary" href="#mental-model">
                 <strong>Technical Reference</strong>
                 <span>Explore the engine architecture, YAML schema, visual layouts, Manim scenes, and CLI commands.</span>
+              </a>
+              <a class="hero-cta hero-cta--gallery" id="video-gallery" href="https://kochiuyu.github.io/educational-videos/">
+                <strong>Video Gallery</strong>
+                <span>Browse finished narrated lessons built with Video Factory, including Statistics, Low-Altitude Economy, Business Micro Cases, and primary maths in English, Mandarin, and Cantonese.</span>
               </a>
             </div>
           </div>

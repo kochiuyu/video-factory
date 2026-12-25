@@ -35,6 +35,11 @@ CHAPTER_PAGES = {
     "web-console.html",
 }
 SEARCH_KEYS = {"page", "chapter", "id", "title", "kind", "snippet", "text"}
+GALLERY_HREF = 'href="https://kochiuyu.github.io/educational-videos/"'
+TOP_LINKS_PATTERN = re.compile(
+    r'<nav class="top-links">(.*?)</nav>',
+    re.DOTALL,
+)
 
 
 def _read_doc(filename: str) -> str:
@@ -266,6 +271,20 @@ class DocsSyncTests(unittest.TestCase):
         index = _read_doc("index.html")
         self.assertIn("Non-technical / Start Here: Author's Guide", index)
         self.assertIn('href="guide.html"', index)
+
+    def test_video_gallery_is_linked_from_every_chapter_top_nav(self) -> None:
+        for filename in sorted(CHAPTER_PAGES):
+            html = _read_doc(filename)
+            with self.subTest(page=filename):
+                match = TOP_LINKS_PATTERN.search(html)
+                self.assertIsNotNone(
+                    match,
+                    f"{filename} is missing nav.top-links",
+                )
+                assert match is not None
+                nav = match.group(1)
+                self.assertIn(GALLERY_HREF, nav)
+                self.assertIn("Video Gallery", nav)
 
 
 if __name__ == "__main__":

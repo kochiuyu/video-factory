@@ -344,6 +344,15 @@
   {
     "page": "index.html",
     "chapter": "1. Overview",
+    "id": "video-gallery",
+    "title": "Video Gallery",
+    "kind": "section",
+    "snippet": "Browse finished narrated lessons built with Video Factory, including Statistics, Low-Altitude Economy, Business Micro Cases, and primary maths in English, Mandarin, and Cantonese.",
+    "text": "video gallery browse finished narrated lessons built with video factory, including statistics, low-altitude economy, business micro cases, and primary maths in english, mandarin, and cantonese. live educational video library of prof. chiu yu ko at https://kochiuyu.github.io/educational-videos/."
+  },
+  {
+    "page": "index.html",
+    "chapter": "1. Overview",
     "id": "mental-model",
     "title": "Mental model: engine, authoring, publishing",
     "kind": "section",

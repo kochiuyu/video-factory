@@ -13,6 +13,7 @@ import math
 import os
 import re
 import shutil
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -467,6 +468,204 @@ def paint_video_clip_backdrop(
             if cap_y + 28 < safe:
                 _paint_muted_line(draw, note, box_x, cap_y, box_w, theme)
         return img, (box_x, box_y, box_w, box_h)
+
+
+def _close_image(image: Any) -> None:
+    closer = getattr(image, "close", None)
+    if closer is None:
+        return
+    try:
+        closer()
+    except Exception:
+        pass
+
+
+def poster_seek_seconds(beat: dict[str, Any], duration_s: float | None) -> float:
+    """Representative poster time: midpoint of the trim, else ``clip_start``."""
+    start, _ = clip_start_of(beat)
+    start_s = float(start or 0.0)
+    if duration_s is None:
+        return max(0.0, start_s)
+    try:
+        probed = float(duration_s)
+    except (TypeError, ValueError):
+        return max(0.0, start_s)
+    if probed <= 0:
+        return max(0.0, start_s)
+    start_s, end_s, segment = clip_timing(beat, probed)
+    midpoint = start_s + (segment / 2.0)
+    if midpoint >= end_s:
+        midpoint = start_s
+    return max(0.0, midpoint)
+
+
+def extract_clip_frame(path: Path, seek_s: float) -> Any | None:
+    """Grab one RGB frame with ffmpeg. Failures return None."""
+    from ff import check_call
+    from PIL import Image
+
+    clip = Path(path)
+    try:
+        if not clip.is_file() or clip.stat().st_size <= 0:
+            return None
+    except OSError:
+        return None
+    seeks = [max(0.0, float(seek_s))]
+    if seeks[0] > 0.05:
+        seeks.append(0.0)
+
+    with tempfile.TemporaryDirectory(prefix="vf-clip-poster-") as tmp:
+        dest = Path(tmp) / "poster.png"
+        for seek in seeks:
+            try:
+                dest.unlink(missing_ok=True)
+            except OSError:
+                pass
+            try:
+                check_call(
+                    [
+                        "-y",
+                        "-ss",
+                        f"{seek:.3f}",
+                        "-i",
+                        str(clip),
+                        "-frames:v",
+                        "1",
+                        "-f",
+                        "image2",
+                        str(dest),
+                    ],
+                    timeout=30,
+                )
+            except Exception:
+                continue
+            try:
+                if not dest.is_file() or dest.stat().st_size <= 0:
+                    continue
+            except OSError:
+                continue
+            try:
+                with Image.open(dest) as opened:
+                    frame = opened.convert("RGB")
+                    frame.load()
+                    return frame
+            except Exception:
+                continue
+    return None
+
+
+def _label_clip_box(
+    image: Any,
+    box: tuple[int, int, int, int],
+    label: str,
+    theme: dict[str, Any] | None,
+) -> None:
+    from PIL import ImageDraw, ImageFont
+
+    from paths import latin_regular
+
+    draw = ImageDraw.Draw(image)
+    box_x, box_y, box_w, box_h = box
+    ink = (theme or {}).get("muted") or (theme or {}).get("navy") or (70, 80, 96)
+    try:
+        font_path = latin_regular()
+        font = ImageFont.truetype(font_path, 36) if font_path else ImageFont.load_default()
+        sub = ImageFont.truetype(font_path, 24) if font_path else ImageFont.load_default()
+    except Exception:
+        font = ImageFont.load_default()
+        sub = font
+    title = "video_clip"
+    note = label or "clip missing"
+    title_box = draw.textbbox((0, 0), title, font=font)
+    note_box = draw.textbbox((0, 0), note, font=sub)
+    title_w, title_h = title_box[2] - title_box[0], title_box[3] - title_box[1]
+    note_w = note_box[2] - note_box[0]
+    cx = box_x + box_w / 2
+    cy = box_y + box_h / 2
+    draw.text((cx - title_w / 2, cy - title_h - 8), title, font=font, fill=ink)
+    draw.text((cx - note_w / 2, cy + 8), note, font=sub, fill=ink)
+
+
+def paste_contained_frame(
+    canvas: Any,
+    frame: Any,
+    box: tuple[int, int, int, int],
+) -> tuple[int, int, int, int]:
+    """Contain-fit ``frame`` into ``box`` using the shared overlay rectangle."""
+    from PIL import Image
+
+    overlay = contain_overlay_rect(int(frame.width), int(frame.height), box)
+    x, y, dst_w, dst_h = overlay
+    fitted = frame.resize((max(1, dst_w), max(1, dst_h)), Image.Resampling.LANCZOS)
+    try:
+        canvas.paste(fitted, (x, y))
+    finally:
+        if fitted is not frame:
+            _close_image(fitted)
+    return overlay
+
+
+def compose_video_clip_poster(
+    beat: dict[str, Any],
+    lesson: dict[str, Any] | None = None,
+    *,
+    code: str = "en",
+    second: str | None = None,
+    theme: dict[str, Any] | None = None,
+    frame: tuple[int, int] | None = None,
+    yaml_path: Path | None = None,
+    lang: str | None = None,
+    index: int = 1,
+    n: int = 1,
+    backdrop: Any | None = None,
+) -> tuple[Any, bool, str | None]:
+    """Paint the video_clip backdrop and composite a poster frame.
+
+    Returns ``(image, placeholder, source)``. A missing or unreadable clip
+    keeps the painted backdrop and labels the target box instead of raising.
+    Geometry comes from ``paint_video_clip_backdrop`` / ``contain_overlay_rect``.
+    """
+    from theme import load_theme
+
+    lesson = lesson or {}
+    theme = theme or load_theme(None)
+    voice = lang or code
+    image = backdrop
+    box: tuple[int, int, int, int]
+    if image is None:
+        image, box = paint_video_clip_backdrop(
+            beat, lesson, code=code, second=second, theme=theme, frame=frame,
+            index=index, n=n,
+        )
+    else:
+        painted, box = paint_video_clip_backdrop(
+            beat, lesson, code=code, second=second, theme=theme,
+            frame=frame or (int(image.size[0]), int(image.size[1])),
+            index=index, n=n,
+        )
+        _close_image(painted)
+    path, _err = resolved_clip_for_lang(beat, voice, yaml_path)
+    raw = beat_video_raw(beat, voice)
+    missing_label = Path(str(raw or "").strip()).name or "clip missing"
+    if path is None:
+        _label_clip_box(image, box, missing_label, theme)
+        return image, True, None
+    info = probe_clip(path)
+    duration = info.get("duration_s") if info.get("ok") else None
+    try:
+        duration_s = float(duration) if duration is not None else None
+    except (TypeError, ValueError):
+        duration_s = None
+    seek = poster_seek_seconds(beat, duration_s)
+    poster = extract_clip_frame(path, seek)
+    if poster is None:
+        _label_clip_box(image, box, missing_label, theme)
+        return image, True, str(path)
+    try:
+        paste_contained_frame(image, poster, box)
+    finally:
+        _close_image(poster)
+    return image, False, str(path)
 
 
 def contain_overlay_rect(

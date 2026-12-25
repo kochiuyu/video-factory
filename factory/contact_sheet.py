@@ -1231,8 +1231,79 @@ def contact_sheet_stamp(
         "clips": _fingerprint_tree(Path(out_dir) / "clips", (".mp4",)),
         "anim": _fingerprint_tree(Path(out_dir) / "anim", (".mp4",)),
         "anim_portrait": _fingerprint_tree(Path(out_dir) / "9x16" / "anim", (".mp4",)),
+        "video_clips": _video_clip_fingerprints(lesson, yaml_path),
     }
     return sha256_obj(payload)
+
+
+def _video_clip_fingerprints(lesson: dict, yaml_path: Path | None) -> list[dict[str, Any]]:
+    """Resolved source-clip fingerprints so poster tiles rebuild when bytes change."""
+    from video_clip import video_clip_fingerprint
+
+    found: list[dict[str, Any]] = []
+    if not isinstance(lesson, dict):
+        return found
+    yaml = Path(yaml_path) if yaml_path is not None else None
+    if yaml is None:
+        raw = lesson.get("_yaml")
+        yaml = Path(str(raw)) if raw else None
+    for beat in lesson.get("beats") or []:
+        if not isinstance(beat, dict) or str(beat.get("visual") or "") != "video_clip":
+            continue
+        found.append({
+            "id": str(beat.get("id") or ""),
+            "en": video_clip_fingerprint(beat, lesson, "en", yaml),
+            "zh": video_clip_fingerprint(beat, lesson, "zh", yaml),
+            "zh_hk": video_clip_fingerprint(beat, lesson, "zh_hk", yaml),
+            "clip_start": beat.get("clip_start"),
+            "clip_end": beat.get("clip_end"),
+        })
+    return found
+
+
+def video_clip_tile_image(
+    beat: dict,
+    lesson: dict,
+    *,
+    code: str,
+    second: str | None,
+    theme: dict,
+    frame_size: tuple[int, int],
+    yaml_path: Path | None,
+    lang: str,
+    index: int,
+    n: int,
+    backdrop_path: Path | None,
+) -> tuple[Image.Image, bool, str | None]:
+    """Poster still for a video_clip beat. Missing clips stay labelled, never raise."""
+    from video_clip import compose_video_clip_poster
+
+    backdrop = None
+    if backdrop_path is not None and Path(backdrop_path).is_file():
+        try:
+            backdrop = _open_rgb(Path(backdrop_path))
+        except Exception:
+            backdrop = None
+    try:
+        image, placeholder, source = compose_video_clip_poster(
+            beat,
+            lesson,
+            code=code,
+            second=second,
+            theme=theme,
+            frame=frame_size,
+            yaml_path=yaml_path,
+            lang=lang,
+            index=index,
+            n=n,
+            backdrop=backdrop,
+        )
+        return image, placeholder, source
+    except Exception:
+        if backdrop is not None:
+            return backdrop, True, str(backdrop_path) if backdrop_path else None
+        image = placeholder_tile(f"{beat.get('id') or 'clip'}  video_clip", size=frame_size)
+        return image, True, None
 
 
 def _load_cached_sheet_manifest(dest: Path) -> dict[str, Any] | None:
@@ -1357,6 +1428,9 @@ def write_lesson_sheets(
 ) -> dict:
     """Write one labelled grid per cell, plus a JSON manifest, into the lesson output folder."""
     lesson = apply_format_override(lesson, format_override)
+    if yaml_path is not None and isinstance(lesson, dict) and not lesson.get("_yaml"):
+        lesson = dict(lesson)
+        lesson["_yaml"] = str(Path(yaml_path).resolve())
     out_dir = Path(out_dir)
     dest = out_dir / SHEET_DIR_NAME
     dest.mkdir(parents=True, exist_ok=True)
@@ -1438,7 +1512,7 @@ def write_lesson_sheets(
                 beats_by_id, manifest, parsed_all, written,
                 raw_warnings=raw_warnings, render=render, measure_fit=measure_fit,
                 stage_cards=stage_cards, captions=captions, lesson_id=lesson_id,
-                badges=badges,
+                badges=badges, yaml_path=yaml_path,
             )
     else:
         manifest = _write_lesson_sheet_cells(
@@ -1446,7 +1520,7 @@ def write_lesson_sheets(
             beats_by_id, manifest, parsed_all, written,
             raw_warnings=raw_warnings, render=render, measure_fit=measure_fit,
             stage_cards=stage_cards, captions=captions, lesson_id=lesson_id,
-            badges=badges,
+            badges=badges, yaml_path=yaml_path,
         )
     if summary_json:
         summary_path = write_summary_json(dest / SUMMARY_NAME, lesson_summary_payload(manifest, layout))
@@ -1479,6 +1553,7 @@ def _write_lesson_sheet_cells(
     captions: bool,
     lesson_id: str,
     badges: bool = True,
+    yaml_path: Path | None = None,
 ) -> dict:
     for name, (voice, caption_lang, slides) in cells.items():
         code, second = bilingual_pair(voice, caption_lang, slides)
@@ -1504,12 +1579,31 @@ def _write_lesson_sheet_cells(
         sheet_name = f"{name.replace('+', '-')}.png"
         sheet_path = dest / sheet_name
         try:
+            beat_total = max(1, len(lesson.get("beats") or []))
+            yaml_for_clips = yaml_path
+            if yaml_for_clips is None and lesson.get("_yaml"):
+                yaml_for_clips = Path(str(lesson.get("_yaml")))
             for spec in planned_tiles(lesson, slide_dir):
                 path = spec.get("path")
                 placeholder = False
                 source = None
                 image: Image.Image
-                if path is not None and Path(path).is_file():
+                beat = beats_by_id.get(str(spec["beat"])) or {}
+                if str(beat.get("visual") or "") == "video_clip":
+                    image, placeholder, source = video_clip_tile_image(
+                        beat,
+                        lesson,
+                        code=code,
+                        second=second,
+                        theme=theme,
+                        frame_size=frame_size,
+                        yaml_path=yaml_for_clips,
+                        lang=caption_lang or code,
+                        index=int(spec.get("index") or 1),
+                        n=beat_total,
+                        backdrop_path=Path(path) if path is not None else None,
+                    )
+                elif path is not None and Path(path).is_file():
                     image = _open_rgb(Path(path))
                     source = str(Path(path))
                 elif spec["animated"]:

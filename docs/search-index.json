@@ -420,7 +420,7 @@
     "title": "Beat-level fields",
     "kind": "section",
     "snippet": "Required stems from validate.REQUIRED_STEMS: example and big_number have extra branches: example needs setup/result or left/right…",
-    "text": "beat-level fields field rule id unique within the lesson. filesystem-safe: ^[a-za-z0-9][a-za-z0-9._-]*$. used as the audio filename. visual one of the 39 names in validate.allowed_visuals. see visuals and manim. speech one source only."
+    "text": "beat-level fields field rule id unique within the lesson. filesystem-safe: ^[a-za-z0-9][a-za-z0-9._-]*$. used as the audio filename. visual one of the 39 names in validate.allowed_visuals. see visuals and manim. speech one source only. video video_en video_zh video_zh_hk clip_start clip_end clip_fit clip_audio video_clip media"
   },
   {
     "page": "schema.html",
@@ -474,7 +474,7 @@
     "title": "Speech: unstaged vs staged",
     "kind": "section",
     "snippet": "Voice and captions join stage lines in order. Guidance, not a build fail: around 70 English words or 140 简/繁 characters fits a 20s card.…",
-    "text": "speech: unstaged vs staged voice and captions join stage lines in order. guidance, not a build fail: around 70 english words or 140 简/繁 characters fits a 20s card. expand seconds when a beginner explanation needs more room. visuals stages"
+    "text": "speech: unstaged vs staged voice and captions join stage lines in order. guidance, not a build fail: around 70 english words or 140 简/繁 characters fits a 20s card. expand seconds when a beginner explanation needs more room. visuals stages video_clip still_image unstaged en zh zh_hk"
   },
   {
     "page": "schema.html",
@@ -808,6 +808,15 @@
     "kind": "visual",
     "snippet": "Fields. Required image (.jpg/.jpeg/.png inside the repo) and title_*. Optional kicker_*, caption_* or footer_*. Validation. URL, ..…",
     "text": "still_image view source · render_still_image in factory/slides/renderers_special.py opt-in · slides.renderers_special.render_still_image · used in current lesson yaml engine render · lessons/acc/acc-01.yaml beat hook fields. required image"
+  },
+  {
+    "page": "visuals.html",
+    "chapter": "3. Visuals",
+    "id": "visual-video_clip",
+    "title": "video_clip",
+    "kind": "visual",
+    "snippet": "Local .mp4 / .mov / .webm clip. Titled beats use the compact still-image frame; untitled beats use the full-width deck-slide box.",
+    "text": "video_clip view source · render_video_clip in factory/slides/renderers_special.py opt-in · slides.renderers_special.render_video_clip · local .mp4 .mov .webm clip video video_en video_zh video_zh_hk clip_start clip_end clip_fit hold loop clip_audio mute duck keep media vf_media_root out vf_out titled untitled compact still-image frame full-width deck-slide box caption_safe_top poster frame contact sheet handout pdf placeholder"
   },
   {
     "page": "visuals.html",

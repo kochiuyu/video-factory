@@ -1690,10 +1690,13 @@ zh_hk: 你喺香港開住一間麵包店。你將「打烊」個牌翻轉嗰陣�
             <h3><code>video_clip</code></h3>
             <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1384" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_video_clip</code> in <code>factory/slides/renderers_special.py</code></p>
             <p class="meta">opt-in · slides.renderers_special.render_video_clip · Local .mp4 / .mov / .webm clip</p>
-            <p><strong>Fields.</strong> Shared <code>video</code> path, optional <code>video_en</code> / <code>video_zh</code> / <code>video_zh_hk</code> overrides, optional <code>title_*</code>, <code>clip_start</code>, <code>clip_end</code>, <code>clip_fit</code> (<code>hold</code> or <code>loop</code>), and <code>clip_audio</code> (<code>mute</code>, <code>duck</code>, or <code>keep</code>). Paths stay relative: beside the lesson YAML, the repo root, gitignored <code>media/</code> (<code>VF_MEDIA_ROOT</code>), or the local output root.</p>
-            <p><strong>Validation.</strong> Unstaged speech. URLs, absolute paths, <code>..</code>, and other suffixes fail. <code>clip_audio: keep</code> fails when the clip has no audio stream.</p>
+            <p><strong>Fields.</strong> Shared <code>video</code> path, optional language overrides <code>video_en</code> / <code>video_zh</code> / <code>video_zh_hk</code>, optional <code>title_*</code> and <code>note_*</code>, plus <code>clip_start</code>, <code>clip_end</code>, <code>clip_fit</code> (<code>hold</code> or <code>loop</code>), and <code>clip_audio</code> (<code>mute</code>, <code>duck</code>, or <code>keep</code>). A language override wins for that cell; otherwise the shared <code>video</code> path is used.</p>
+            <p><strong>Paths.</strong> Keep clip paths relative. The factory looks beside the lesson YAML, then the repo root, then gitignored <code>media/</code> (or <code>VF_MEDIA_ROOT</code>), then the local output root (<code>VF_OUT</code> or the Downloads default). A path may start with <code>media/</code> or <code>out/</code>. URLs, absolute paths, and <code>..</code> fail. Accepted suffixes are <code>.mp4</code>, <code>.mov</code>, and <code>.webm</code>.</p>
+            <p><strong>Trim and playback.</strong> <code>clip_start</code> is seconds from the start of the file (default 0). <code>clip_end</code> is the exclusive end time and must be greater than <code>clip_start</code>. <code>clip_fit: hold</code> plays the trimmed segment once and freezes the last frame for the rest of the beat. <code>clip_fit: loop</code> repeats the segment until the narration ends. <code>clip_audio: mute</code> drops clip sound, <code>duck</code> mixes it quietly under TTS, and <code>keep</code> uses the clip soundtrack instead of TTS.</p>
+            <p><strong>Validation.</strong> Unstaged speech only. Missing files, URLs, absolute paths, <code>..</code>, and other suffixes fail. <code>clip_audio: keep</code> fails when the clip has no audio stream.</p>
             <p><strong>Stages.</strong> 1. Unstaged speech.</p>
-            <p><strong>16:9 vs 9:16.</strong> Contain-fit above the caption band. A beat title uses the compact still-image frame; omitting the title uses the full-width deck-slide box.</p>
+            <p><strong>Titled vs untitled.</strong> A beat title uses the compact still-image frame: kicker, title, optional note, and a navy rounded box. Omitting the title uses the full-width deck-slide box with no header, kicker, or footer, like <code>deck_slide</code>. Contact sheets and handout PDFs composite a poster frame from the midpoint of the trim onto that same caption-safe rectangle. If the clip is not in the current checkout, those previews keep a labelled placeholder instead of failing.</p>
+            <p><strong>16:9 vs 9:16.</strong> The movie is contain-fit above <code>caption_safe_top</code> on both frames. Portrait lessons keep the same titled or untitled framing.</p>
             <details class="snippet">
               <summary>Minimal YAML example</summary>
               <pre>id: clip
@@ -1702,8 +1705,20 @@ seconds: 12
 title_en: Watch the tray
 video: media/tray.mp4
 clip_start: 0
+clip_end: 8
 clip_fit: hold
 clip_audio: mute
+en: Watch the last tray leave the counter.</pre>
+            </details>
+            <details class="snippet">
+              <summary>Untitled full-width clip</summary>
+              <pre>id: plate
+visual: video_clip
+seconds: 10
+video: media/tray.mp4
+video_zh: media/tray-zh.mp4
+clip_fit: loop
+clip_audio: duck
 en: Watch the last tray leave the counter.</pre>
             </details>
           </article>

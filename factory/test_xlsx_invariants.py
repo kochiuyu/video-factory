@@ -273,6 +273,115 @@ class DeckSlideRoundTrip(unittest.TestCase):
             _close_book(book)
 
 
+def _write_silent_mp4(path: Path) -> None:
+    from ff import check_call
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    check_call(
+        [
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=red:s=160x90:d=1.000:r=15",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-an",
+            str(path),
+        ]
+    )
+
+
+class VideoClipRoundTrip(unittest.TestCase):
+    def test_video_clip_keys_types_and_stamp_survive_noop_import(self) -> None:
+        from ff import ffmpeg_exe
+
+        try:
+            ffmpeg_exe()
+        except FileNotFoundError:
+            self.skipTest("ffmpeg is required to synthesize a video_clip source")
+        theme = load_theme("cuhk-navy")
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+            root = Path(tmp)
+            _write_silent_mp4(root / "tray.mp4")
+            _write_silent_mp4(root / "tray-zh.mp4")
+            lesson = {
+                "id": "CLIP-XLSX",
+                "languages": ["en", "zh"],
+                "title_en": "Clip workbook",
+                "title_zh": "片段表",
+                "duration_target_s": 16,
+                "beats": [
+                    {
+                        "id": "titled",
+                        "visual": "video_clip",
+                        "seconds": 8,
+                        "title_en": "Watch the tray",
+                        "title_zh": "看托盘",
+                        "note_en": "Hold still",
+                        "note_zh": "停住",
+                        "video": "tray.mp4",
+                        "video_en": "tray.mp4",
+                        "video_zh": "tray-zh.mp4",
+                        "video_zh_hk": "tray.mp4",
+                        "clip_start": 0,
+                        "clip_end": 1,
+                        "clip_fit": "hold",
+                        "clip_audio": "mute",
+                        "en": "Watch the tray.",
+                        "zh": "看托盘。",
+                    },
+                    {
+                        "id": "full",
+                        "visual": "video_clip",
+                        "seconds": 8,
+                        "video": "tray.mp4",
+                        "clip_start": 0.0,
+                        "clip_end": 0.8,
+                        "clip_fit": "loop",
+                        "clip_audio": "duck",
+                        "en": "Watch again.",
+                        "zh": "再看一次。",
+                    },
+                ],
+            }
+            path = root / "CLIP-XLSX.yaml"
+            path.write_text(app._dump_yaml(lesson), encoding="utf-8")
+            original = load_lesson(path)
+            self.assertEqual(validate(original, glyphs=False, source=path), [])
+            stamped = dict(original)
+            stamped["_yaml"] = str(path)
+            before_stamp = lesson_stamp(stamped, theme, "en", None, True)
+            book = xlsx_lesson.export_lesson(original, root / "lesson.xlsx")
+            headers = []
+            workbook = xlsx_lesson.load_workbook(book)
+            try:
+                headers = [cell.value for cell in workbook["Beats"][1]]
+            finally:
+                workbook.close()
+            for name in (
+                "visual", "video", "video_en", "video_zh", "video_zh_hk",
+                "clip_start", "clip_end", "clip_fit", "clip_audio", "note_en",
+            ):
+                self.assertIn(name, headers)
+            result = xlsx_lesson.import_workbook(path, book, app._dump_yaml)
+            self.assertTrue(result["ok"], result)
+            after = load_lesson(path)
+            self.assertEqual(_types_match(original, after), [])
+            self.assertEqual(after["beats"][0]["visual"], "video_clip")
+            self.assertEqual(after["beats"][1]["visual"], "video_clip")
+            self.assertIs(type(after["beats"][0]["clip_start"]), int)
+            self.assertIs(type(after["beats"][0]["clip_end"]), int)
+            self.assertIs(type(after["beats"][1]["clip_start"]), float)
+            self.assertIs(type(after["beats"][1]["clip_end"]), float)
+            restamped = dict(after)
+            restamped["_yaml"] = str(path)
+            self.assertEqual(lesson_stamp(restamped, theme, "en", None, True), before_stamp)
+            _close_book(book)
+
+
 class TouchedFieldDoesNotRewriteUntouchedKeys(unittest.TestCase):
     def test_editing_one_speech_cell_keeps_other_beats_and_top_level_keys(self) -> None:
         original = load_lesson(MEAN)

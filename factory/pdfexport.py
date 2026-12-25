@@ -153,6 +153,147 @@ def _to_rgb(path: Path) -> Image.Image:
         im.close()
 
 
+def _beat_from_png_name(name: str, lesson: dict | None) -> tuple[int, dict] | None:
+    """Map ``01_hook.png`` / ``01_hook_s2.png`` to ``(index, beat)``."""
+    if not isinstance(lesson, dict):
+        return None
+    stem = Path(name).stem
+    match = re.match(r"^(\d+)_(.+?)(?:_s\d+|_c\d+)?$", stem)
+    if not match:
+        return None
+    index = int(match.group(1))
+    beat_id = match.group(2)
+    beats = lesson.get("beats") or []
+    if 1 <= index <= len(beats) and isinstance(beats[index - 1], dict):
+        beat = beats[index - 1]
+        if str(beat.get("id") or index) == beat_id or str(beat.get("id") or "") == beat_id:
+            return index, beat
+    for i, beat in enumerate(beats, start=1):
+        if isinstance(beat, dict) and str(beat.get("id") or "") == beat_id:
+            return i, beat
+    return None
+
+
+def _folder_langs(folder: str) -> tuple[str, str | None]:
+    token = str(folder or "en")
+    if "+" in token:
+        first, second = token.split("+", 1)
+        return first, second
+    if token in {"hk", "zh_hk", "zhhk"}:
+        return "zh_hk", None
+    return token, None
+
+
+def _lesson_yaml_path(lid: str, lesson: dict | None) -> Path | None:
+    if isinstance(lesson, dict) and lesson.get("_yaml"):
+        path = Path(str(lesson.get("_yaml")))
+        if path.is_file():
+            return path
+    found = lesson_path(lid)
+    if found is not None and found.is_file():
+        return found
+    return None
+
+
+def _video_clip_fingerprints(lesson: dict | None, yaml_path: Path | None) -> list[dict[str, Any]]:
+    from video_clip import video_clip_fingerprint
+
+    found: list[dict[str, Any]] = []
+    if not isinstance(lesson, dict):
+        return found
+    for beat in lesson.get("beats") or []:
+        if not isinstance(beat, dict) or str(beat.get("visual") or "") != "video_clip":
+            continue
+        found.append({
+            "id": str(beat.get("id") or ""),
+            "en": video_clip_fingerprint(beat, lesson, "en", yaml_path),
+            "zh": video_clip_fingerprint(beat, lesson, "zh", yaml_path),
+            "zh_hk": video_clip_fingerprint(beat, lesson, "zh_hk", yaml_path),
+            "clip_start": beat.get("clip_start"),
+            "clip_end": beat.get("clip_end"),
+        })
+    return found
+
+
+def _poster_page(
+    path: Path,
+    size: tuple[int, int],
+    *,
+    lesson: dict | None,
+    folder: str,
+    yaml_path: Path | None,
+    theme: dict | str | None,
+) -> Image.Image:
+    """Handout page, compositing a video_clip poster when the beat needs one."""
+    matched = _beat_from_png_name(path.name, lesson)
+    if matched is None or str(matched[1].get("visual") or "") != "video_clip":
+        return _handout_page(path, size)
+    index, beat = matched
+    from theme import load_theme
+    from video_clip import compose_video_clip_poster
+
+    native = _to_rgb(path)
+    code, second = _folder_langs(folder)
+    resolved_theme = theme if isinstance(theme, dict) else load_theme(
+        theme if isinstance(theme, str) else None
+    )
+    n = len((lesson or {}).get("beats") or []) or 1
+    poster = native
+    try:
+        poster, _placeholder, _source = compose_video_clip_poster(
+            beat,
+            lesson,
+            code=code,
+            second=second,
+            theme=resolved_theme,
+            frame=(int(native.size[0]), int(native.size[1])),
+            yaml_path=yaml_path,
+            lang=code,
+            index=index,
+            n=n,
+            backdrop=native,
+        )
+        if poster.size == size:
+            return poster
+        fitted = _handout_from_image(poster, size)
+        if poster is not native:
+            poster.close()
+        else:
+            native.close()
+        return fitted
+    except Exception:
+        if poster is not native:
+            try:
+                poster.close()
+            except Exception:
+                pass
+        if native.size == size:
+            return native
+        try:
+            return _handout_from_image(native, size)
+        finally:
+            native.close()
+
+
+def _handout_from_image(rgb: Image.Image, size: tuple[int, int]) -> Image.Image:
+    if rgb.size == size:
+        copied = rgb.copy()
+        copied.load()
+        return copied
+    canvas = Image.new("RGB", size, PAGE_BG)
+    src_w, src_h = rgb.size
+    dst_w, dst_h = size
+    scale = min(dst_w / src_w, dst_h / src_h)
+    new_w = max(1, int(round(src_w * scale)))
+    new_h = max(1, int(round(src_h * scale)))
+    fitted = rgb.resize((new_w, new_h), Image.Resampling.LANCZOS)
+    try:
+        canvas.paste(fitted, ((dst_w - new_w) // 2, (dst_h - new_h) // 2))
+    finally:
+        fitted.close()
+    return canvas
+
+
 def _handout_page(path: Path, size: tuple[int, int]) -> Image.Image:
     """RGB page at ``size``. Matching slides stay unscaled; others letterbox."""
     rgb = _to_rgb(path)
@@ -401,6 +542,16 @@ def _pdf_key(
         "banner": _banner_record(frame),
         "yaml": yaml_records,
         "assets": assets,
+        "video_clips": [
+            {
+                "lesson": child,
+                "clips": _video_clip_fingerprints(
+                    lesson if child == (lid or child) else _load_lesson_dict(child),
+                    _lesson_yaml_path(child, lesson if child == (lid or child) else None),
+                ),
+            }
+            for child in lids
+        ],
     }
     return sha256_obj(payload)
 
@@ -479,7 +630,19 @@ def export_preview_pdfs(
             if not files:
                 continue
             pages.append(_banner(child, f"{title} · {label} · {len(files)} cards", frame))
-            pages.extend(_handout_page(p, frame) for p in files)
+            child_lesson = lesson if child == lid and isinstance(lesson, dict) else _load_lesson_dict(child)
+            yaml_for_child = _lesson_yaml_path(child, child_lesson)
+            pages.extend(
+                _poster_page(
+                    p,
+                    frame,
+                    lesson=child_lesson,
+                    folder=folder,
+                    yaml_path=yaml_for_child,
+                    theme=theme,
+                )
+                for p in files
+            )
             total += len(files)
         if total == 0:
             for im in pages:

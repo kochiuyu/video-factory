@@ -45,7 +45,10 @@ SKIP_IMPORT = {"beat_id", "words_en", "chars_zh"}
 LABEL_STEMS = {
     "kicker", "title", "formula", "sentence", "body", "stamp", "what", "not",
     "rule", "caption", "source", "image",
+    "video", "video_en", "video_zh", "video_zh_hk",
+    "clip_start", "clip_end", "clip_fit", "clip_audio",
 }
+NUMERIC_BEAT_KEYS = {"seconds", "clip_start", "clip_end"}
 VISUALS_SHEET = "_visuals"
 _TRUE = {"true"}
 _FALSE = {"false"}
@@ -443,12 +446,16 @@ def _put(beat: dict, key: str, value) -> None:
         return
     text = exact.strip()
     original = beat.get(key)
-    if key == "seconds":
-        # Keep integer YAML seconds as ints. json.dumps(44) and json.dumps(44.0)
+    if key in NUMERIC_BEAT_KEYS:
+        # Keep integer YAML numbers as ints. json.dumps(44) and json.dumps(44.0)
         # differ, so a no-op Excel import must not rewrite 44 as 44.0 and bust
-        # the slide stamp.
+        # the slide stamp. clip_start / clip_end follow the same rule.
         if original is None:
-            number = float(text)
+            try:
+                number = float(text)
+            except ValueError:
+                beat[key] = exact
+                return
             beat[key] = int(number) if number.is_integer() else number
         else:
             beat[key] = _restore_number(text, original)

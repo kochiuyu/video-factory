@@ -115,6 +115,12 @@
             <tr><td><code>title_en</code> / <code>title_zh</code> / <code>title_zh_hk</code></td><td>Beat title. Required stem on <code>title_card</code>, <code>still_image</code>, and <code>whatis_title</code>.</td></tr>
             <tr><td><code>footer_*</code> / <code>caption_*</code></td><td>Optional gold or muted line. On <code>still_image</code>, <code>caption_*</code> wins when both are set.</td></tr>
             <tr><td><code>source_*</code></td><td>What-is citation. Optional.</td></tr>
+            <tr><td><code>video</code></td><td>Relative <code>.mp4</code> / <code>.mov</code> / <code>.webm</code> path for <code>visual: video_clip</code>. Resolved beside the lesson YAML, the repo root, gitignored <code>media/</code> (<code>VF_MEDIA_ROOT</code>), then the local output root.</td></tr>
+            <tr><td><code>video_en</code> / <code>video_zh</code> / <code>video_zh_hk</code></td><td>Optional language override for a <code>video_clip</code> beat. Empty or omitted falls back to <code>video</code>.</td></tr>
+            <tr><td><code>clip_start</code></td><td>Optional non-negative number. Seconds from the start of the source clip. Default <code>0</code>.</td></tr>
+            <tr><td><code>clip_end</code></td><td>Optional number greater than <code>clip_start</code>. Exclusive end of the trimmed segment. Omitted uses the clip duration.</td></tr>
+            <tr><td><code>clip_fit</code></td><td><code>hold</code> (default) or <code>loop</code>. Hold freezes the last trimmed frame; loop repeats the segment for the beat.</td></tr>
+            <tr><td><code>clip_audio</code></td><td><code>mute</code> (default), <code>duck</code>, or <code>keep</code>. <code>keep</code> needs an audio stream on the clip.</td></tr>
             <tr><td>on-screen stems</td><td><code>REQUIRED_STEMS</code> in <code>validate.py</code> lists the hard stems. Chart visuals have extra numeric checks.</td></tr>
           </tbody>
         </table>
@@ -140,6 +146,7 @@
             <tr><td><code>whatis_contrast</code></td><td><code>what</code>, <code>not</code></td></tr>
             <tr><td><code>whatis_takeaway</code></td><td><code>rule</code></td></tr>
             <tr><td><code>still_image</code></td><td><code>title</code>; <code>image</code> checked separately</td></tr>
+            <tr><td><code>video_clip</code></td><td>no title stem; <code>video</code> / <code>video_*</code> checked separately. Optional <code>title_*</code> selects compact framing.</td></tr>
           </tbody>
         </table>
         <p><code>example</code> and <code>big_number</code> have extra branches: <code>example</code> needs setup/result or left/right; <code>big_number</code> needs <code>number</code> or <code>formula</code>. Chart visuals (<code>rank_line</code>, <code>freq_bars</code>, <code>balance_line</code>, <code>box_line</code>, <code>dev_bars</code>, <code>ratio_bars</code>, <code>quad_scatter</code>) are checked by dedicated problem functions.</p>
@@ -181,7 +188,7 @@
             <tr><td><code>two_column</code>, <code>example</code>, <code>takeaway</code>, <code>three_column</code>, <code>steps</code></td><td>3</td><td><code>s1_*</code> … <code>s3_*</code>. A steps stack with <code>step4_*</code>/<code>step5_*</code> takes one stage per row.</td></tr>
             <tr><td><code>payoff_matrix</code></td><td>up to 5</td><td><code>s1_*</code> … <code>s5_*</code></td></tr>
             <tr><td>charts, <code>series</code>, <code>table_grid</code>, pair family, <code>dag</code></td><td>3</td><td><code>s1_*</code> … <code>s3_*</code></td></tr>
-            <tr><td><code>title_card</code>, <code>big_number</code>, <code>module_open</code>, <code>module_close</code>, <code>still_image</code>, <code>whatis_*</code></td><td>1</td><td><code>en</code> / <code>zh</code> / <code>zh_hk</code> only</td></tr>
+            <tr><td><code>title_card</code>, <code>big_number</code>, <code>module_open</code>, <code>module_close</code>, <code>still_image</code>, <code>video_clip</code>, <code>whatis_*</code></td><td>1</td><td><code>en</code> / <code>zh</code> / <code>zh_hk</code> only</td></tr>
             <tr><td><code>animated</code></td><td>one per motion</td><td><code>s1_*</code> … one line per step. <code>one_ten</code> has four. <code>lesson_hook</code> has one. <code>lesson_takeaway</code> has three, or four when <code>s4</code> is written.</td></tr>
           </tbody>
         </table>

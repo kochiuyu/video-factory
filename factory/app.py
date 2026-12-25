@@ -373,7 +373,8 @@ def lesson_inspect(filename: str) -> dict:
                 "yaml": raw,
             }
         lesson = load_lesson(path)
-        errors = _speech_errors(validate(lesson, glyphs=False), lesson)
+        lesson["_yaml"] = str(path.resolve())
+        errors = _speech_errors(validate(lesson, glyphs=False, source=path), lesson)
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": str(exc)}
 
@@ -460,6 +461,9 @@ def lesson_inspect(filename: str) -> dict:
         for stem in stems_of(beat):
             if stem in {"en", "zh", "zh_cn", "zh_hk"}:
                 continue
+            # video_en / video_zh are path overrides, not spoken trios.
+            if stem == "video":
+                continue
             if stem not in row:
                 row[stem] = trio(beat, stem)
             if any(row[stem].values()):
@@ -469,6 +473,13 @@ def lesson_inspect(filename: str) -> dict:
             row["stages"] = stages
             for stem in stages:
                 row.setdefault(stem, trio(beat, stem))
+        if beat.get("visual") == "video_clip":
+            for key in (
+                "video", "video_en", "video_zh", "video_zh_hk",
+                "clip_start", "clip_end", "clip_fit", "clip_audio",
+            ):
+                if key in beat:
+                    row[key] = beat.get(key)
         local = []
         if any(kicker.values()):
             used.add("kicker")
@@ -482,8 +493,13 @@ def lesson_inspect(filename: str) -> dict:
         if row["number"]:
             used.add("number")
         beats.append(row)
-        # deck_slide beats show the imported picture; they carry no painted title.
-        need(titles, bid, "title", required=beat.get("visual") != "deck_slide")
+        # deck_slide and untitled video_clip beats carry no painted title.
+        need(
+            titles,
+            bid,
+            "title",
+            required=beat.get("visual") not in {"deck_slide", "video_clip"},
+        )
         if any(scripts.values()):
             need(scripts, bid, "speech", required=True)
         elif not any((row.get("s1") or {}).values()):
@@ -575,6 +591,29 @@ def _dump_yaml(data: dict) -> str:
     )
 
 
+def _keep_clip_number(original: Any, value: Any) -> Any:
+    """Keep YAML int/float types for clip_start and clip_end across Author save."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and not isinstance(original, float):
+        return int(value)
+    if isinstance(value, float):
+        if isinstance(original, int) and not isinstance(original, bool) and float(value).is_integer():
+            return int(value)
+        return float(value)
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return value
+    if isinstance(original, int) and not isinstance(original, bool) and number.is_integer():
+        return int(number)
+    if isinstance(original, float):
+        return number
+    if number.is_integer():
+        return int(number)
+    return number
+
+
 def _apply_trio(obj: dict, stem: str, values: dict | None, *, plain: dict | None = None) -> None:
     if not values:
         return
@@ -664,7 +703,14 @@ def save_light_edits(filename: str, payload: dict) -> dict:
         beat["id"] = bid
         visual = (row.get("visual") or beat.get("visual") or "title_card").strip()
         beat["visual"] = visual
-        _apply_trio(beat, "title", row.get("title"))
+        title_values = row.get("title")
+        title_optional = visual in {"deck_slide", "video_clip"}
+        if title_optional and not any((title_values or {}).values()):
+            # Untitled deck_slide / video_clip beats stay untitled. Do not invent
+            # empty title_* keys that were never on the YAML.
+            pass
+        else:
+            _apply_trio(beat, "title", title_values)
         fields = row.get("fields") or {}
         staged = bool(_overlay_stages(beat)) or any(
             isinstance(fields.get(f"s{i}"), dict) and any((fields.get(f"s{i}") or {}).values())
@@ -704,10 +750,34 @@ def save_light_edits(filename: str, payload: dict) -> dict:
         for stem, values in fields.items():
             if stem in {"en", "zh", "zh_cn", "zh_hk", "id", "visual"}:
                 continue
+            if stem in {
+                "video", "video_en", "video_zh", "video_zh_hk",
+                "clip_start", "clip_end", "clip_fit", "clip_audio",
+            }:
+                if values in (None, ""):
+                    beat.pop(stem, None)
+                elif stem in {"clip_start", "clip_end"}:
+                    beat[stem] = _keep_clip_number(beat.get(stem), values)
+                else:
+                    beat[stem] = values
+                continue
             if not isinstance(values, dict):
                 beat[stem] = values
                 continue
             _apply_trio(beat, stem, values)
+        if visual == "video_clip":
+            for key in (
+                "video", "video_en", "video_zh", "video_zh_hk",
+                "clip_start", "clip_end", "clip_fit", "clip_audio",
+            ):
+                if key in row and key not in (row.get("fields") or {}):
+                    value = row.get(key)
+                    if value in (None, ""):
+                        continue
+                    if key in {"clip_start", "clip_end"}:
+                        beat[key] = _keep_clip_number(beat.get(key), value)
+                    else:
+                        beat[key] = value
         rebuilt.append(beat)
     if rebuilt:
         lesson["beats"] = rebuilt
@@ -769,7 +839,9 @@ def save_light_edits(filename: str, payload: dict) -> dict:
                 item.pop("lock", None)
             gloss_out.append(item)
         lesson["glossary"] = gloss_out
-    errors = validate(lesson, glyphs=False)
+    lesson["_yaml"] = str(path.resolve())
+    errors = validate(lesson, glyphs=False, source=path)
+    lesson.pop("_yaml", None)
     bak = path.with_suffix(path.suffix + ".bak")
     if not bak.exists():
         bak.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")

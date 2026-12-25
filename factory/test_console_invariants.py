@@ -7,9 +7,11 @@ Build/Covers/Check, and glossary extras that Excel already keeps.
 
 from __future__ import annotations
 
+import os
 import random
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,10 +19,14 @@ from unittest.mock import patch
 
 from PIL import Image
 
-import app
-import catalog
-from langs import cells_for, declared_languages, script_langs
-from validate import ALLOWED_VISUALS, load_lesson
+FACTORY = Path(__file__).resolve().parent
+if str(FACTORY) not in sys.path:
+    sys.path.insert(0, str(FACTORY))
+
+import app  # noqa: E402
+import catalog  # noqa: E402
+from langs import cells_for, declared_languages, script_langs  # noqa: E402
+from validate import ALLOWED_VISUALS, load_lesson  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -272,6 +278,123 @@ class AuthorSaveInvariant(unittest.TestCase):
         again = app.lesson_inspect("STAGE-KEEP.yaml")
         restaged = next(beat for beat in again["beats"] if beat["id"] == "slide-02")
         self.assertEqual(restaged["stages"], [f"s{i}" for i in range(1, 9)])
+
+    def test_video_clip_inspect_and_save_keep_clip_keys(self) -> None:
+        from ff import check_call, ffmpeg_exe
+
+        try:
+            ffmpeg_exe()
+        except FileNotFoundError:
+            self.skipTest("ffmpeg is required to synthesize a video_clip source")
+        folder = self.lessons
+        clip = folder / "tray.mp4"
+        check_call(
+            [
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=blue:s=160x90:d=1.000:r=15",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-an",
+                str(clip),
+            ]
+        )
+        path = self.lessons / "CLIP-KEEP.yaml"
+        path.write_text(
+            "\n".join([
+                "id: CLIP-KEEP",
+                "languages: [en]",
+                "title_en: Clips",
+                "duration_target_s: 16",
+                "beats:",
+                "- id: titled",
+                "  visual: video_clip",
+                "  seconds: 8",
+                "  title_en: Watch the tray",
+                "  note_en: Hold still",
+                "  video: tray.mp4",
+                "  video_en: tray.mp4",
+                "  video_zh: tray.mp4",
+                "  video_zh_hk: tray.mp4",
+                "  clip_start: 0",
+                "  clip_end: 1",
+                "  clip_fit: hold",
+                "  clip_audio: mute",
+                "  en: Watch the tray.",
+                "- id: full",
+                "  visual: video_clip",
+                "  seconds: 8",
+                "  note_en: Full frame",
+                "  video: tray.mp4",
+                "  clip_start: 0.0",
+                "  clip_end: 0.8",
+                "  clip_fit: loop",
+                "  clip_audio: duck",
+                "  en: Watch again.",
+            ])
+            + "\n",
+            encoding="utf-8",
+        )
+        original = load_lesson(path)
+        with patch.dict(os.environ, {"VF_MEDIA_ROOT": str(folder)}):
+            inspected = app.lesson_inspect("CLIP-KEEP.yaml")
+            self.assertTrue(inspected["ok"], inspected)
+            untitled = next(beat for beat in inspected["beats"] if beat["id"] == "full")
+            self.assertFalse(any("full: missing title" in gap for gap in inspected.get("gaps") or []))
+            self.assertEqual(untitled["video"], "tray.mp4")
+            self.assertEqual(untitled["clip_fit"], "loop")
+            self.assertEqual(untitled["clip_audio"], "duck")
+            self.assertEqual(untitled["note"]["en"], "Full frame")
+            titled = next(beat for beat in inspected["beats"] if beat["id"] == "titled")
+            self.assertEqual(titled["video_zh"], "tray.mp4")
+            self.assertIs(type(titled["clip_start"]), int)
+            self.assertIs(type(untitled["clip_start"]), float)
+            beats = []
+            for beat in inspected["beats"]:
+                beats.append({
+                    "id": beat["id"],
+                    "visual": beat["visual"],
+                    "seconds": str(beat.get("seconds") or ""),
+                    "title": beat.get("title") or {},
+                    "script": beat.get("script") or {},
+                    "fields": {"note": beat.get("note") or {"en": "", "zh": "", "zh_hk": ""}},
+                    "video": beat.get("video"),
+                    "video_en": beat.get("video_en"),
+                    "video_zh": beat.get("video_zh"),
+                    "video_zh_hk": beat.get("video_zh_hk"),
+                    "clip_start": beat.get("clip_start"),
+                    "clip_end": beat.get("clip_end"),
+                    "clip_fit": beat.get("clip_fit"),
+                    "clip_audio": beat.get("clip_audio"),
+                })
+            result = app.save_light_edits("CLIP-KEEP.yaml", {"beats": beats, "duration": "16"})
+        self.assertTrue(result["ok"], result)
+        after = load_lesson(path)
+        self.assertEqual(after["beats"][0]["visual"], "video_clip")
+        self.assertEqual(after["beats"][1]["visual"], "video_clip")
+        self.assertEqual(after["beats"][0]["video"], original["beats"][0]["video"])
+        self.assertEqual(after["beats"][0]["video_en"], original["beats"][0]["video_en"])
+        self.assertEqual(after["beats"][0]["video_zh"], original["beats"][0]["video_zh"])
+        self.assertEqual(after["beats"][0]["video_zh_hk"], original["beats"][0]["video_zh_hk"])
+        self.assertEqual(after["beats"][0]["clip_start"], original["beats"][0]["clip_start"])
+        self.assertEqual(after["beats"][0]["clip_end"], original["beats"][0]["clip_end"])
+        self.assertEqual(after["beats"][0]["clip_fit"], original["beats"][0]["clip_fit"])
+        self.assertEqual(after["beats"][0]["clip_audio"], original["beats"][0]["clip_audio"])
+        self.assertEqual(after["beats"][0]["note_en"], original["beats"][0]["note_en"])
+        self.assertEqual(after["beats"][1]["video"], original["beats"][1]["video"])
+        self.assertEqual(after["beats"][1]["clip_start"], original["beats"][1]["clip_start"])
+        self.assertEqual(after["beats"][1]["clip_end"], original["beats"][1]["clip_end"])
+        self.assertEqual(after["beats"][1]["clip_fit"], original["beats"][1]["clip_fit"])
+        self.assertEqual(after["beats"][1]["clip_audio"], original["beats"][1]["clip_audio"])
+        self.assertEqual(after["beats"][1]["note_en"], original["beats"][1]["note_en"])
+        self.assertNotIn("title_en", after["beats"][1])
+        self.assertIs(type(after["beats"][0]["clip_start"]), int)
+        self.assertIs(type(after["beats"][1]["clip_start"]), float)
+        self.assertIs(type(after["beats"][0]["seconds"]), int)
 
 
 class SingleLanguageConsoleInvariant(unittest.TestCase):

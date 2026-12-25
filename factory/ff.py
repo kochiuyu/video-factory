@@ -481,11 +481,101 @@ def _stream_duration(stream: dict[str, Any], fmt: dict[str, Any]) -> float | Non
     return None
 
 
+_DURATION_RE = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
+_VIDEO_CODEC_RE = re.compile(r"Video:\s*([A-Za-z0-9_]+)")
+_AUDIO_CODEC_RE = re.compile(r"Audio:\s*([A-Za-z0-9_]+)")
+_FRAME_SIZE_RE = re.compile(r"\b(\d{2,5})x(\d{2,5})\b")
+_SAMPLE_RATE_RE = re.compile(r"(\d+)\s*Hz")
+_CHANNEL_COUNT_RE = re.compile(r"(\d+)\s*channels", re.IGNORECASE)
+
+
+def _channels_from_audio_line(line: str) -> int | None:
+    if re.search(r"\bmono\b", line, re.IGNORECASE):
+        return 1
+    if re.search(r"\bstereo\b", line, re.IGNORECASE):
+        return 2
+    match = _CHANNEL_COUNT_RE.search(line)
+    if match:
+        return int(match.group(1))
+    return None
+
+
+def _probe_media_ffmpeg(path: Path, timeout: int | None = None) -> dict[str, Any]:
+    """Structured probe from ``ffmpeg -i`` when ffprobe is unavailable.
+
+    ``imageio-ffmpeg`` ships ffmpeg without a sibling ffprobe, which is the
+    CI and fallback install path in ``requirements.txt``.
+    """
+    try:
+        text = _ffmpeg_info(path, timeout=timeout)
+    except FileNotFoundError as exc:
+        return _empty_media_probe(path, str(exc))
+    except RuntimeError as exc:
+        return _empty_media_probe(path, str(exc))
+    except OSError as exc:
+        return _empty_media_probe(path, f"ffmpeg could not start: {exc}")
+
+    duration = None
+    duration_match = _DURATION_RE.search(text)
+    if duration_match:
+        hours, minutes, seconds = duration_match.groups()
+        duration = int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+    video_info: dict[str, Any] | None = None
+    audio_info: dict[str, Any] | None = None
+    for line in text.splitlines():
+        if "Stream #" not in line:
+            continue
+        if video_info is None and "Video:" in line:
+            codec_match = _VIDEO_CODEC_RE.search(line)
+            size_match = _FRAME_SIZE_RE.search(line)
+            if codec_match:
+                video_info = {
+                    "codec": codec_match.group(1),
+                    "width": int(size_match.group(1)) if size_match else None,
+                    "height": int(size_match.group(2)) if size_match else None,
+                    "duration_s": duration,
+                }
+        elif audio_info is None and "Audio:" in line:
+            codec_match = _AUDIO_CODEC_RE.search(line)
+            rate_match = _SAMPLE_RATE_RE.search(line)
+            if codec_match:
+                audio_info = {
+                    "codec": codec_match.group(1),
+                    "sample_rate": int(rate_match.group(1)) if rate_match else None,
+                    "channels": _channels_from_audio_line(line),
+                    "duration_s": duration,
+                }
+
+    if duration is None or (video_info is None and audio_info is None):
+        detail = bounded_stderr_tail(text, 800) or f"Could not read media of {path}"
+        return _empty_media_probe(path, detail)
+
+    return {
+        "ok": True,
+        "path": str(path),
+        "error": None,
+        "has_video": video_info is not None,
+        "has_audio": audio_info is not None,
+        "duration_s": duration,
+        "video_codec": None if video_info is None else video_info["codec"],
+        "audio_codec": None if audio_info is None else audio_info["codec"],
+        "width": None if video_info is None else video_info["width"],
+        "height": None if video_info is None else video_info["height"],
+        "sample_rate": None if audio_info is None else audio_info["sample_rate"],
+        "channels": None if audio_info is None else audio_info["channels"],
+        "video": video_info,
+        "audio": audio_info,
+    }
+
+
 def probe_media(path: Path | str, timeout: int | None = None) -> dict[str, Any]:
     """Structured media metadata from ``ffprobe -of json``.
 
-    Missing, unreadable, or corrupt files return ``ok=False`` with an error
-    string instead of raising. KeyboardInterrupt and SystemExit still propagate.
+    When ffprobe is missing, fall back to ``ffmpeg -i`` so imageio-ffmpeg
+    installs can still validate clips. Missing, unreadable, or corrupt files
+    return ``ok=False`` with an error string instead of raising.
+    KeyboardInterrupt and SystemExit still propagate.
     """
     media = Path(path)
     try:
@@ -506,8 +596,8 @@ def probe_media(path: Path | str, timeout: int | None = None) -> dict[str, Any]:
     ]
     try:
         proc = run_ffprobe(args, capture_output=True, text=True, timeout=limit)
-    except FileNotFoundError as exc:
-        return _empty_media_probe(media, str(exc))
+    except FileNotFoundError:
+        return _probe_media_ffmpeg(media, timeout=limit)
     except subprocess.TimeoutExpired as exc:
         return _empty_media_probe(media, _timeout_message("ffprobe", limit, args, exc))
     except OSError as exc:

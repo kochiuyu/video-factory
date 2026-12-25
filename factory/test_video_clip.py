@@ -33,10 +33,9 @@ SEED = 20261225
 
 def _ffmpeg_ok() -> bool:
     try:
-        from ff import ffmpeg_exe, ffprobe_exe
+        from ff import ffmpeg_exe
 
         ffmpeg_exe()
-        ffprobe_exe()
         return True
     except FileNotFoundError:
         return False
@@ -175,7 +174,7 @@ class VideoClipValidationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         if not _ffmpeg_ok():
-            raise unittest.SkipTest("ffmpeg/ffprobe required")
+            raise unittest.SkipTest("ffmpeg required")
 
     def test_valid_and_invalid_timing_fit_audio(self) -> None:
         with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
@@ -290,7 +289,7 @@ class VideoClipGeometryTests(unittest.TestCase):
                         image.close()
 
 
-@unittest.skipUnless(_ffmpeg_ok(), "ffmpeg/ffprobe required")
+@unittest.skipUnless(_ffmpeg_ok(), "ffmpeg required")
 class VideoClipRenderTests(unittest.TestCase):
     def _render(self, root: Path, beat: dict, *, duration: float = 1.2, lang: str = "en") -> Path:
         audio = write_silence(root / "tts.wav", seconds=duration)

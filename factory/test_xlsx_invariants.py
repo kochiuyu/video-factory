@@ -9,19 +9,24 @@ from __future__ import annotations
 
 import random
 import shutil
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from PIL import Image
 
-import app
-import catalog
-import xlsx_lesson
-from cache import digest_obj
-from slides.stamps import lesson_stamp
-from theme import load_theme
-from validate import load_lesson, validate
+FACTORY = Path(__file__).resolve().parent
+if str(FACTORY) not in sys.path:
+    sys.path.insert(0, str(FACTORY))
+
+import app  # noqa: E402
+import catalog  # noqa: E402
+import xlsx_lesson  # noqa: E402
+from cache import digest_obj  # noqa: E402
+from slides.stamps import lesson_stamp  # noqa: E402
+from theme import load_theme  # noqa: E402
+from validate import load_lesson, validate  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[1]

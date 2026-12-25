@@ -27,6 +27,14 @@ def shutil_which_ffprobe() -> bool:
         return False
 
 
+def shutil_which_ffmpeg() -> bool:
+    try:
+        ff.ffmpeg_exe()
+        return True
+    except FileNotFoundError:
+        return False
+
+
 def _completed(
     *,
     returncode: int = 0,
@@ -210,9 +218,39 @@ class ProbeMediaTests(unittest.TestCase):
             with patch.object(ff, "run_ffprobe", side_effect=FileNotFoundError("ffprobe was not found")):
                 info = ff.probe_media(media)
         self.assertFalse(info["ok"])
-        self.assertIn("ffprobe was not found", info["error"])
+        self.assertTrue(info["error"])
 
-    @unittest.skipUnless(shutil_which_ffprobe(), "ffprobe is required for the live probe")
+    @unittest.skipUnless(shutil_which_ffmpeg(), "ffmpeg is required for the live fallback probe")
+    def test_missing_ffprobe_falls_back_to_ffmpeg_for_a_real_clip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            media = Path(tmp) / "tray.mp4"
+            ff.check_call(
+                [
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "color=c=red:s=160x90:d=1.000:r=15",
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-an",
+                    str(media),
+                ],
+                timeout=20,
+            )
+            with patch.object(ff, "run_ffprobe", side_effect=FileNotFoundError("ffprobe was not found")):
+                info = ff.probe_media(media, timeout=20)
+        self.assertTrue(info["ok"], info)
+        self.assertTrue(info["has_video"])
+        self.assertFalse(info["has_audio"])
+        self.assertEqual(info["video_codec"], "h264")
+        self.assertEqual(info["width"], 160)
+        self.assertEqual(info["height"], 90)
+        self.assertGreater(info["duration_s"] or 0, 0.9)
+
+    @unittest.skipUnless(shutil_which_ffmpeg(), "ffmpeg is required for the live probe")
     def test_live_probe_reads_generated_wav(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             wav = Path(tmp) / "tone.wav"

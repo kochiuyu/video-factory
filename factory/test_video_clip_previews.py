@@ -30,10 +30,9 @@ from video_clip import (  # noqa: E402
 
 def _ffmpeg_ok() -> bool:
     try:
-        from ff import ffmpeg_exe, ffprobe_exe
+        from ff import ffmpeg_exe
 
         ffmpeg_exe()
-        ffprobe_exe()
         return True
     except FileNotFoundError:
         return False
@@ -117,7 +116,7 @@ def _lesson(root: Path, *, portrait: bool, titled: bool, video: str) -> tuple[di
     return lesson, yaml_path
 
 
-@unittest.skipUnless(_ffmpeg_ok(), "ffmpeg/ffprobe required")
+@unittest.skipUnless(_ffmpeg_ok(), "ffmpeg required")
 class VideoClipPosterHelperTests(unittest.TestCase):
     def test_poster_seek_uses_trim_midpoint(self) -> None:
         beat = {"clip_start": 0, "clip_end": 1}
@@ -194,7 +193,7 @@ class VideoClipPosterHelperTests(unittest.TestCase):
                 image.close()
 
 
-@unittest.skipUnless(_ffmpeg_ok(), "ffmpeg/ffprobe required")
+@unittest.skipUnless(_ffmpeg_ok(), "ffmpeg required")
 class VideoClipContactSheetAndPdfTests(unittest.TestCase):
     def _paint(self, lesson: dict, slide_dir: Path) -> None:
         theme = load_theme(None)

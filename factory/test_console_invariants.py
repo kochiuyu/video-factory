@@ -11,6 +11,7 @@ import os
 import random
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,10 +19,14 @@ from unittest.mock import patch
 
 from PIL import Image
 
-import app
-import catalog
-from langs import cells_for, declared_languages, script_langs
-from validate import ALLOWED_VISUALS, load_lesson
+FACTORY = Path(__file__).resolve().parent
+if str(FACTORY) not in sys.path:
+    sys.path.insert(0, str(FACTORY))
+
+import app  # noqa: E402
+import catalog  # noqa: E402
+from langs import cells_for, declared_languages, script_langs  # noqa: E402
+from validate import ALLOWED_VISUALS, load_lesson  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[1]

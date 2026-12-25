@@ -148,7 +148,7 @@ def _beat_paints_lesson_title_fallback(beat, lesson, code, second) -> bool:
     if not isinstance(beat, dict) or not isinstance(lesson, dict):
         return False
     visual = str(beat.get("visual") or "")
-    if visual in ("animated", "deck_slide"):
+    if visual in ("animated", "deck_slide", "video_clip"):
         return False
     if visual == "whatis_title":
         if not field_native(beat, "title", code) and field_native(lesson, "title", code):
@@ -170,6 +170,11 @@ def _beat_footer_paints_lesson_title(beat, lesson, code, slide_style=None) -> bo
     visual = str(beat.get("visual") or "")
     if visual in ("animated", "deck_slide") or visual in _WHATIS_VISUALS:
         return False
+    if visual == "video_clip":
+        from slides.typography import field2
+
+        if not field2(beat, "title", code, None):
+            return False
     if _focus_slide_style(lesson, slide_style):
         return False
     return bool(_lesson_footer_title(lesson, code))

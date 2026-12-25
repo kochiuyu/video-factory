@@ -127,5 +127,6 @@ files = [
     "factory/slides/renderers_core.py",
     "factory/slides/renderers_special.py",
     "factory/youtube.py",
+    "factory/video_clip.py",
     "factory/modules.py",
 ]

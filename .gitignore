@@ -1,6 +1,9 @@
 # Build outputs
 out/
 
+# Local source clips. Keep large media off git.
+media/
+
 # Secrets / local env
 .env
 .env.*

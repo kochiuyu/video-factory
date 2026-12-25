@@ -1686,6 +1686,28 @@ zh_hk: 你喺香港開住一間麵包店。你將「打烊」個牌翻轉嗰陣�
             
           </article>
 
+          <article class="visual" id="visual-video_clip" data-cat="opt-in">
+            <h3><code>video_clip</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1384" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_video_clip</code> in <code>factory/slides/renderers_special.py</code></p>
+            <p class="meta">opt-in · slides.renderers_special.render_video_clip · Local .mp4 / .mov / .webm clip</p>
+            <p><strong>Fields.</strong> Shared <code>video</code> path, optional <code>video_en</code> / <code>video_zh</code> / <code>video_zh_hk</code> overrides, optional <code>title_*</code>, <code>clip_start</code>, <code>clip_end</code>, <code>clip_fit</code> (<code>hold</code> or <code>loop</code>), and <code>clip_audio</code> (<code>mute</code>, <code>duck</code>, or <code>keep</code>). Paths stay relative: beside the lesson YAML, the repo root, gitignored <code>media/</code> (<code>VF_MEDIA_ROOT</code>), or the local output root.</p>
+            <p><strong>Validation.</strong> Unstaged speech. URLs, absolute paths, <code>..</code>, and other suffixes fail. <code>clip_audio: keep</code> fails when the clip has no audio stream.</p>
+            <p><strong>Stages.</strong> 1. Unstaged speech.</p>
+            <p><strong>16:9 vs 9:16.</strong> Contain-fit above the caption band. A beat title uses the compact still-image frame; omitting the title uses the full-width deck-slide box.</p>
+            <details class="snippet">
+              <summary>Minimal YAML example</summary>
+              <pre>id: clip
+visual: video_clip
+seconds: 12
+title_en: Watch the tray
+video: media/tray.mp4
+clip_start: 0
+clip_fit: hold
+clip_audio: mute
+en: Watch the last tray leave the counter.</pre>
+            </details>
+          </article>
+
           <article class="visual" id="visual-deck_slide" data-cat="opt-in">
             <h3><code>deck_slide</code></h3>
             <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/slides/renderers_special.py#L1384" target="_blank" rel="noopener noreferrer">View source</a> · <code>render_deck_slide</code> in <code>factory/slides/renderers_special.py</code></p>

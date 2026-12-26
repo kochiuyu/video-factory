@@ -484,6 +484,99 @@ class BuildForwardingTests(unittest.TestCase):
                     _capture(build_module, path, Path(tmp) / "out")
             build_mock.assert_not_called()
 
+    def test_shift_and_concat_srt_preserve_cue_one_with_utf8_bom(self) -> None:
+        raw = "\ufeff1\n00:00:00,000 --> 00:00:01,000\nBOM cue\n"
+        body, nxt = _shift_srt(raw, 0.5, 1)
+        self.assertEqual(nxt, 2)
+        self.assertIn("1\n00:00:00,500 --> 00:00:01,500\nBOM cue", body)
+        with tempfile.TemporaryDirectory(prefix="vf-mod-bom-") as tmp:
+            src = Path(tmp) / "bom.srt"
+            src.write_bytes(raw.encode("utf-8"))
+            dest = Path(tmp) / "out.srt"
+            _concat_srts([(src, 1.0)], dest)
+            self.assertIn("1\n00:00:00,000 --> 00:00:01,000\nBOM cue", dest.read_text(encoding="utf-8"))
+
+    def test_module_pack_nocap_joins_twins_and_sets_shared_slide_label(self) -> None:
+        import csv
+        import build_report
+
+        child_calls: list[dict] = []
+        srt_calls: list[Path] = []
+        video_calls: list[tuple] = []
+
+        def fake_build(child, out_root, **kwargs):
+            lid = Path(child).stem
+            child_calls.append({"lid": lid, **kwargs})
+            cell_dir = Path(out_root) / "lessons" / lid / "cells"
+            cell_dir.mkdir(parents=True, exist_ok=True)
+            cap = cell_dir / f"{lid}_zh.mp4"
+            nocap = cell_dir / f"{lid}_zh_nocap.mp4"
+            cap.write_bytes(b"cap")
+            nocap.write_bytes(b"nocap")
+            return [cap, nocap]
+
+        class FakeReport:
+            def run(self, child, fn, *args, **kwargs):
+                return fn(child, *args, **kwargs)
+
+            def video(self, name, dest, duration, reused=False):
+                video_calls.append((name, Path(dest).name, reused))
+
+            def phase(self, name, elapsed):
+                pass
+
+        with tempfile.TemporaryDirectory(prefix="vf-mod-nocap-") as tmp:
+            out_root = Path(tmp) / "out"
+            with (
+                patch("modules.export_module_quiz", return_value=[]),
+                patch("build.build", side_effect=fake_build),
+                patch("modules.concat_clips", side_effect=lambda clips, dest: Path(dest).write_bytes(b"joined")),
+                patch("modules.video_ok", return_value=True),
+                patch("modules.probe_duration", return_value=2.0),
+                patch("modules._concat_srts", side_effect=lambda parts, dest: srt_calls.append(Path(dest))),
+                patch("pack.speed_copy", side_effect=lambda src, dest, speed: Path(dest).write_bytes(Path(src).read_bytes())),
+                patch("pack.format_for_video", return_value="16:9"),
+                patch("pack.probe_duration", return_value=2.0),
+            ):
+                videos, _log = _capture(
+                    build_module,
+                    GAME_M01,
+                    out_root,
+                    label_lang="zh_hk",
+                    wanted_cells=["zh"],
+                    match_titles=False,
+                    experiment_pack=True,
+                    pack_speeds=[1.0],
+                    pack_nocap=True,
+                    tts=False,
+                    report=FakeReport(),
+                )
+            self.assertTrue(all(call["nocap_cells"] for call in child_calls))
+            self.assertTrue(all(not call["experiment_pack"] for call in child_calls))
+            self.assertEqual([p.name for p in srt_calls], ["zh.srt"])
+            self.assertTrue(any(name == "zh_nocap" for name, _f, _r in video_calls))
+            self.assertTrue(all(reused is False for _n, _f, reused in video_calls if _n.endswith("_nocap") or _n == "zh"))
+            csv_path = out_root / "modules" / "GAME-M01" / "pack" / "treatments.csv"
+            with csv_path.open(encoding="utf-8", newline="") as handle:
+                rows = list(csv.DictReader(handle))
+            modes = {row["caption_mode"] for row in rows}
+            self.assertEqual(modes, {"burned", "none"})
+            self.assertTrue(all(row["slides"] == "zhhk" for row in rows), rows)
+            self.assertTrue(any(p.name.endswith("cap-off__1p00x.mp4") for p in videos))
+        del build_report
+
+    def test_build_and_contact_sheet_accept_labels_zh_hk(self) -> None:
+        import build
+        import contact_sheet
+
+        with patch.object(sys, "argv", ["build.py", "--labels", "zh_hk", "--bundle", "GAME"]), patch(
+            "bundle.write_course_zip", return_value=Path("fake.zip")
+        ):
+            _capture(build.main)
+        with patch.object(sys, "argv", ["contact_sheet.py", "--labels", "zh_hk", "nonexistent.yaml"]):
+            with self.assertRaises(FileNotFoundError):
+                _capture(contact_sheet.main)
+
 
 if __name__ == "__main__":
     unittest.main()

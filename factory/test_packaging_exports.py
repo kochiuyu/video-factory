@@ -408,6 +408,149 @@ class BundleExportTests(unittest.TestCase):
             "lessons/ACC-01/cells/en.mp4",
         )
 
+    def test_course_and_ra_zips_skip_tmp_mp4_partial_and_dotfiles(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_root = Path(tmp)
+            self._seed_lesson_out(out_root, "ACC-01")
+            lesson_dir = out_root / "lessons" / "ACC-01"
+            for folder, name in (
+                ("cells", "ACC-01_en.tmp.mp4"),
+                ("cells", "ACC-01_en.partial"),
+                ("cells", ".hidden.mp4"),
+                ("pack", "ACC-01__en__cap-burn__1p00x.tmp.mp4"),
+            ):
+                (lesson_dir / folder / name).write_bytes(b"junk")
+            with _quiet():
+                course_zip = bundle.write_course_zip("ACC", out_root)
+                ra_zip, _meta = bundle.write_ra_zip("ACC-01", out_root)
+            for zpath in (course_zip, ra_zip):
+                with zipfile.ZipFile(zpath) as zf:
+                    names = zf.namelist()
+                self.assertFalse(any(".tmp.mp4" in n or n.endswith(".partial") or "/.hidden" in n for n in names), names)
+
+    def test_srt_rollover_bom_arrow_text_and_short_hold_non_overlap(self) -> None:
+        import mux
+
+        self.assertEqual(mux.format_srt_timestamp(59.9996), "00:01:00,000")
+        self.assertEqual(mux.format_srt_timestamp(3599.9996), "01:00:00,000")
+        with tempfile.TemporaryDirectory() as tmp:
+            srt_path = Path(tmp) / "roll.srt"
+            mux.write_srt([(59.9996, 60.5, "A --> B")], srt_path)
+            text = srt_path.read_text(encoding="utf-8")
+            self.assertIn("00:01:00,000 --> 00:01:00,500", text)
+            self.assertNotIn("00:00:60", text)
+
+            bom_src = Path(tmp) / "bom.srt"
+            bom_src.write_bytes(
+                "\ufeff1\n00:00:01,999 --> 00:00:03,000\nRule: A --> B\n".encode("utf-8")
+            )
+            scaled = Path(tmp) / "scaled.srt"
+            pack.scale_srt(bom_src, scaled, 1.0001)
+            out_txt = scaled.read_text(encoding="utf-8")
+            self.assertIn("Rule: A --> B", out_txt)
+            self.assertNotIn(",1000", out_txt)
+            self.assertFalse(out_txt.startswith("\ufeff"))
+
+            roll_src = Path(tmp) / "exact.srt"
+            roll_src.write_text("1\n00:00:01,9996 --> 00:00:03,000\nHi\n", encoding="utf-8")
+            rolled = Path(tmp) / "rolled.srt"
+            pack.scale_srt(roll_src, rolled, 0.5)
+            self.assertNotIn(",1000", rolled.read_text(encoding="utf-8"))
+
+        cues = mux.split_beat_cues(0.0, 0.6, "a b c", pages=["a", "b", "c"], holds=[0.2, 0.2, 0.2])
+        self.assertLessEqual(cues[0][1], cues[1][0] + 1e-9)
+        self.assertLessEqual(cues[1][1], cues[2][0] + 1e-9)
+
+
+class Batch3PackagingExportTests(unittest.TestCase):
+    def test_write_course_zip_uses_stored_for_mp4_and_deflated_for_html_csv(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_root = Path(tmp) / "out"
+            cells_dir = out_root / "lessons" / "TINY-ZIP" / "cells"
+            cells_dir.mkdir(parents=True)
+            (cells_dir / "tiny.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"x" * 64)
+            fake_spec = {
+                "title_en": "Test Econ",
+                "title_zh": "测试经济",
+                "modules": [],
+                "lessons": ["TINY-ZIP"],
+            }
+            with (
+                patch.object(bundle, "course_members", return_value=fake_spec),
+                patch.object(bundle, "sop_html", return_value="<html><body>SOP</body></html>"),
+                patch.object(bundle, "lesson_export_format", return_value="landscape"),
+                _quiet(),
+            ):
+                zip_path = bundle.write_course_zip("ECON", out_root)
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                infos = {info.filename: info.compress_type for info in zf.infolist()}
+            self.assertEqual(infos["lessons/TINY-ZIP/cells/tiny.mp4"], zipfile.ZIP_STORED)
+            self.assertEqual(infos["SOP.html"], zipfile.ZIP_DEFLATED)
+            self.assertEqual(infos["MANIFEST.csv"], zipfile.ZIP_DEFLATED)
+
+    def test_pdf_readable_valid_and_truncated_via_tail_read(self) -> None:
+        import pdfexport
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            valid = root / "valid.pdf"
+            body = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"
+            pad = b"%" + b"0" * (70 * 1024) + b"\n"
+            xref_offset = len(body) + len(pad)
+            valid.write_bytes(
+                body
+                + pad
+                + b"xref\n0 1\n0000000000 65535 f \n"
+                + b"trailer\n<< /Size 1 >>\nstartxref\n"
+                + f"{xref_offset}\n".encode("ascii")
+                + b"%%EOF\n"
+            )
+            self.assertTrue(pdfexport.pdf_readable(valid))
+
+            truncated = root / "truncated.pdf"
+            truncated.write_bytes(body + b"xref\n0 1\nstartxref\n29\n")
+            self.assertFalse(pdfexport.pdf_readable(truncated))
+
+            bad_offset = root / "bad_offset.pdf"
+            bad_offset.write_bytes(body + b"startxref\n999999\n%%EOF\n")
+            self.assertFalse(pdfexport.pdf_readable(bad_offset))
+
+    def test_quiz_collect_items_zh_hk_and_merge_type_to_multiple_choice(self) -> None:
+        lesson = {
+            "id": "HK-ONLY",
+            "beats": [
+                {
+                    "id": "b1",
+                    "q1_zh_hk": "點解要比較邊際成本？",
+                }
+            ],
+        }
+        items = quiz.collect_items(lesson)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["prompt_zh_hk"], "點解要比較邊際成本？")
+
+        existing = [{"id": "Q1", "type": "short_answer"}]
+        merged = quiz.merge_quiz_rows(
+            existing,
+            [{"id": "Q1", "original_id": "Q1", "type": "multiple_choice", "prompt_en": "Pick one?"}],
+        )
+        self.assertEqual(merged[0]["type"], "multiple_choice")
+        self.assertEqual(merged[0]["question_en"], "Pick one?")
+
+    def test_series_links_issues_flags_malformed_per_cell_order(self) -> None:
+        import series_links
+
+        bad_type = series_links.series_links_issues({"MOD-1": {"en": {"order": "not-a-list"}}})
+        self.assertTrue(any("order must be a list" in msg for msg in bad_type), bad_type)
+
+        bad_entries = series_links.series_links_issues(
+            {"MOD-1": {"en": {"order": ["", "L1", "L1", "MISS"]}}},
+            known_lesson_ids={"L1"},
+        )
+        self.assertTrue(any("empty lesson id" in msg for msg in bad_entries), bad_entries)
+        self.assertTrue(any("duplicate lesson id L1" in msg for msg in bad_entries), bad_entries)
+        self.assertTrue(any("unknown lesson id MISS" in msg for msg in bad_entries), bad_entries)
+
 
 if __name__ == "__main__":
     unittest.main()

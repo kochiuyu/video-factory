@@ -486,7 +486,12 @@ class ImportDeckTests(unittest.TestCase):
             **kwargs: Any,
         ) -> subprocess.CompletedProcess[str]:
             self.assertEqual(kwargs["cwd"], self.tex.parent)
-            output = Path(command[4].removeprefix("-outdir="))
+            env = kwargs.get("env") or {}
+            self.assertEqual(env.get("openin_any"), "p")
+            self.assertEqual(env.get("openout_any"), "p")
+            self.assertEqual(env.get("shell_escape"), "f")
+            self.assertEqual(env.get("shell_escape_commands"), "")
+            output = Path(command[5].removeprefix("-outdir="))
             self.assertTrue(output.is_absolute())
             self.assertTrue(output.parent.name.startswith("vf-deck-"))
             self.assertEqual(
@@ -494,6 +499,7 @@ class ImportDeckTests(unittest.TestCase):
                 [
                     "latexmk",
                     "-pdf",
+                    "-no-shell-escape",
                     "-interaction=nonstopmode",
                     "-halt-on-error",
                     f"-outdir={output}",
@@ -530,15 +536,26 @@ class ImportDeckTests(unittest.TestCase):
         self.assert_valid(lesson, path)
 
     def test_tex_explicit_pdflatex_runs_twice(self) -> None:
-        def invoke(command: list[str], *, cwd: Path) -> None:
+        def invoke(
+            command: list[str],
+            *,
+            cwd: Path,
+            env: dict[str, str] | None = None,
+        ) -> None:
             self.assertEqual(cwd, self.tex.parent)
-            output = Path(command[3].removeprefix("-output-directory="))
+            assert env is not None
+            self.assertEqual(env.get("openin_any"), "p")
+            self.assertEqual(env.get("openout_any"), "p")
+            self.assertEqual(env.get("shell_escape"), "f")
+            self.assertEqual(env.get("shell_escape_commands"), "")
+            output = Path(command[4].removeprefix("-output-directory="))
             self.assertTrue(output.is_absolute())
             self.assertTrue(output.parent.name.startswith("vf-deck-"))
             self.assertEqual(
                 command,
                 [
                     "pdflatex",
+                    "-no-shell-escape",
                     "-interaction=nonstopmode",
                     "-halt-on-error",
                     f"-output-directory={output}",
@@ -1642,6 +1659,79 @@ class ImportDeckTests(unittest.TestCase):
         self.assertTrue(path.is_file(), f"Regression lesson not found: {path}")
         lesson = yaml.safe_load(path.read_text(encoding="utf-8"))
         self.assertEqual(validate.validate(lesson, source=path), [])
+
+
+class ImportDeckSecurityTests(unittest.TestCase):
+    def test_compile_tex_refuses_write18_and_piped_input(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "work"
+            work.mkdir()
+            for name, body in (
+                ("w18.tex", r"\documentclass{beamer}\begin{document}\write18{echo hi}\end{document}"),
+                ("pipe.tex", r"\documentclass{beamer}\begin{document}\input{|id}\end{document}"),
+            ):
+                tex = root / name
+                tex.write_text(body, encoding="utf-8")
+                with (
+                    self.subTest(case=name),
+                    patch.object(shutil, "which", return_value="pdflatex"),
+                    patch.object(import_deck, "_run") as run,
+                ):
+                    with self.assertRaisesRegex(import_deck.ImportDeckError, "Refusing to compile"):
+                        import_deck.compile_tex(tex, work, engine="pdflatex")
+                    run.assert_not_called()
+
+    def test_compile_tex_ignores_commented_write18(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "work"
+            work.mkdir()
+            tex = root / "safe.tex"
+            tex.write_text(
+                "% \\write18{echo hi}\n\\documentclass{beamer}\\begin{document}\\end{document}\n",
+                encoding="utf-8",
+            )
+
+            def fake_run(command: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> None:
+                output = Path(command[4].removeprefix("-output-directory="))
+                make_pdf(output / "safe.pdf")
+
+            with (
+                patch.object(shutil, "which", return_value="pdflatex"),
+                patch.object(import_deck, "_run", side_effect=fake_run) as run,
+            ):
+                pdf = import_deck.compile_tex(tex, work, engine="pdflatex")
+            self.assertTrue(pdf.is_file())
+            self.assertEqual(run.call_count, 2)
+
+    def test_run_timeout_raises_import_deck_error(self) -> None:
+        with patch.object(
+            subprocess,
+            "run",
+            side_effect=subprocess.TimeoutExpired(cmd=["pdflatex"], timeout=5),
+        ):
+            with self.assertRaisesRegex(import_deck.ImportDeckError, "timed out after 5s"):
+                import_deck._run(["pdflatex"], timeout=5)
+
+    def test_pptx_xml_rejects_doctype_and_oversized_part(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_dtd = Path(tmp) / "dtd.pptx"
+            with zipfile.ZipFile(bad_dtd, "w") as archive:
+                archive.writestr(
+                    "docProps/core.xml",
+                    '<!DOCTYPE foo [<!ENTITY x "boom">]><core/>',
+                )
+            with zipfile.ZipFile(bad_dtd) as archive:
+                with self.assertRaisesRegex(import_deck.ImportDeckError, "Unsafe XML declaration"):
+                    import_deck._xml(archive, "docProps/core.xml")
+
+            huge = Path(tmp) / "huge.pptx"
+            with zipfile.ZipFile(huge, "w") as archive:
+                archive.writestr("docProps/core.xml", "<core>" + ("a" * 64) + "</core>")
+            with zipfile.ZipFile(huge) as archive, patch.object(import_deck, "MAX_PPTX_XML_BYTES", 32):
+                with self.assertRaisesRegex(import_deck.ImportDeckError, "exceeds size limit"):
+                    import_deck._xml(archive, "docProps/core.xml")
 
 
 if __name__ == "__main__":

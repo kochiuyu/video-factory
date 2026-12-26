@@ -1297,5 +1297,47 @@ class StillImageStampBytes(unittest.TestCase):
                 sys.stdout, sys.stderr = previous
 
 
+class ScopedThemeFontIsolationTests(unittest.TestCase):
+    def test_use_theme_fonts_and_layout_flags_do_not_mutate_os_environ(self) -> None:
+        import threading
+        from unittest.mock import patch
+        from paths import active_font_overrides, latin_regular
+        from slides import typography, use_theme_fonts
+
+        with tempfile.TemporaryDirectory() as tmp:
+            override = _copy_font(latin_regular(), Path(tmp) / "theme-title.ttf")
+            env_before = dict(os.environ)
+            custom_theme = {**load_theme("cuhk-navy"), "title_font": str(override)}
+            default_theme = load_theme("cuhk-navy")
+            barrier = threading.Barrier(2)
+            seen: dict[str, str] = {}
+            errors: list[BaseException] = []
+
+            def worker(name: str, theme: dict) -> None:
+                try:
+                    with use_theme_fonts(theme):
+                        barrier.wait(timeout=5)
+                        seen[name] = typography.active_font_latin_bold()
+                        flags = layout_flags(theme)
+                        seen[f"{name}_flag"] = flags.get("font_latin_bold", "")
+                except BaseException as exc:  # noqa: BLE001
+                    errors.append(exc)
+
+            with patch("slides.canvas.font_covers", return_value=[]):
+                t1 = threading.Thread(target=worker, args=("custom", custom_theme))
+                t2 = threading.Thread(target=worker, args=("default", default_theme))
+                t1.start()
+                t2.start()
+                t1.join(timeout=5)
+                t2.join(timeout=5)
+            self.assertEqual(errors, [])
+            self.assertEqual(seen["custom"], str(override))
+            self.assertEqual(seen["custom_flag"], str(override))
+            self.assertNotEqual(seen["default"], str(override))
+            self.assertEqual(seen["default_flag"], "")
+            self.assertEqual(active_font_overrides(), {})
+            self.assertEqual(dict(os.environ), env_before)
+
+
 if __name__ == "__main__":
     unittest.main()

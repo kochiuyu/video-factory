@@ -40,16 +40,20 @@ Google Cloud TTS:
 
 from __future__ import annotations
 
+import array
 import asyncio
 import base64
 import json
 import math
 import os
-import struct
+import struct  # noqa: F401
+import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 import wave
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
@@ -58,6 +62,10 @@ from cache import digest_obj, stamp_ok, write_mark
 from ff import audio_ok
 from langs import beat_text, script_langs
 from paths import replace_file
+
+_EDGE_PATCH_LOCK = threading.Lock()
+_EDGE_PATCHED = False
+_REJECTED_MARK_VOICES: ContextVar[set[str] | None] = ContextVar("vf_tts_rejected_mark_voices", default=None)
 
 TTS_TRIES = max(1, int(os.environ.get("VF_TTS_TRIES", "4")))
 TTS_WAIT = float(os.environ.get("VF_TTS_WAIT", "2"))
@@ -229,6 +237,20 @@ def _pitch_semitones() -> float:
         return 0.0
     # Rough map: Edge pitch is in Hz; Google expects semitones.
     return max(-20.0, min(20.0, hz / 10.0))
+
+
+def _volume_gain_db() -> float:
+    raw = tts_volume().strip().rstrip("%")
+    try:
+        pct = float(raw)
+    except ValueError:
+        return 0.0
+    if abs(pct) < 1e-6:
+        return 0.0
+    ratio = 1.0 + pct / 100.0
+    if ratio <= 0.0:
+        return -96.0
+    return max(-96.0, min(16.0, round(20.0 * math.log10(ratio), 3)))
 
 
 # Edge WordBoundary offset/duration are in 100 ns ticks.
@@ -436,36 +458,43 @@ def measure_wav_silence(
     nbytes = expected * 2
     if len(raw) < nbytes:
         raise ValueError(f"WAV PCM data is truncated: {path}")
-    samples = struct.unpack(f"<{expected}h", raw[:nbytes])
+    samples = array.array("h")
+    samples.frombytes(raw[:nbytes])
+    if sys.byteorder != "little":
+        samples.byteswap()
     limit = PCM_FULL_SCALE * math.pow(10.0, float(threshold_dbfs) / 20.0)
-    peak = 0
-    silent_frames = [True] * nframes
-    for frame in range(nframes):
-        base = frame * channels
-        frame_peak = 0
-        for ch in range(channels):
-            value = abs(int(samples[base + ch]))
-            if value > frame_peak:
-                frame_peak = value
-        if frame_peak > peak:
-            peak = frame_peak
-        silent_frames[frame] = frame_peak <= limit
+    peak = max(-min(samples), max(samples))
+    peak_dbfs = _dbfs_from_peak(peak)
+    if peak <= limit:
+        return SilenceDiagnostics(
+            duration_s=duration_s,
+            leading_silence_s=duration_s,
+            trailing_silence_s=duration_s,
+            peak_dbfs=peak_dbfs,
+            is_mostly_silent=True,
+        )
     leading = 0
-    while leading < nframes and silent_frames[leading]:
-        leading += 1
     trailing = 0
-    while trailing < nframes and silent_frames[nframes - 1 - trailing]:
-        trailing += 1
+    if channels == 1:
+        while leading < nframes and abs(samples[leading]) <= limit:
+            leading += 1
+        while trailing < nframes and abs(samples[nframes - 1 - trailing]) <= limit:
+            trailing += 1
+    else:
+        while leading < nframes:
+            base = leading * channels
+            if any(abs(samples[base + ch]) > limit for ch in range(channels)):
+                break
+            leading += 1
+        while trailing < nframes:
+            base = (nframes - 1 - trailing) * channels
+            if any(abs(samples[base + ch]) > limit for ch in range(channels)):
+                break
+            trailing += 1
     leading_s = leading / float(rate)
     trailing_s = trailing / float(rate)
-    peak_dbfs = _dbfs_from_peak(peak)
     spoken_s = max(0.0, duration_s - leading_s - trailing_s)
     mostly = peak_dbfs <= float(threshold_dbfs) or spoken_s < MOSTLY_SILENT_MIN_S
-    if leading == nframes:
-        leading_s = duration_s
-        trailing_s = duration_s
-        spoken_s = 0.0
-        mostly = True
     return SilenceDiagnostics(
         duration_s=duration_s,
         leading_silence_s=leading_s,
@@ -552,21 +581,31 @@ def load_word_times(audio: Path) -> list[dict] | None:
     ]
 
 
-async def _save_edge(text: str, voice: str, dest: Path) -> None:
+def _ensure_edge_wss_patched():
+    global _EDGE_PATCHED
     import edge_tts
     import edge_tts.communicate as edge_communicate
     import edge_tts.constants as edge_constants
 
-    token = getattr(edge_constants, "TRUSTED_CLIENT_TOKEN", "6A5AA1D4EAFF4E9FB37E23D68491D6F4")
-    new_wss = (
-        "wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1"
-        f"?Ocp-Apim-Subscription-Key={token}"
-    )
-    # communicate.py binds WSS_URL at import time, so patching constants alone
-    # leaves the old host in the request that actually gets sent.
-    edge_constants.WSS_URL = new_wss
-    edge_communicate.WSS_URL = new_wss
-    print("tts: using api.msedgeservices.com")
+    if not _EDGE_PATCHED:
+        with _EDGE_PATCH_LOCK:
+            if not _EDGE_PATCHED:
+                token = getattr(edge_constants, "TRUSTED_CLIENT_TOKEN", "6A5AA1D4EAFF4E9FB37E23D68491D6F4")
+                new_wss = (
+                    "wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1"
+                    f"?Ocp-Apim-Subscription-Key={token}"
+                )
+                # communicate.py binds WSS_URL at import time, so patching constants alone
+                # leaves the old host in the request that actually gets sent.
+                edge_constants.WSS_URL = new_wss
+                edge_communicate.WSS_URL = new_wss
+                _EDGE_PATCHED = True
+                print("tts: using api.msedgeservices.com")
+    return edge_tts
+
+
+async def _save_edge(text: str, voice: str, dest: Path) -> None:
+    edge_tts = _ensure_edge_wss_patched()
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     meta = dest.with_name(dest.name + ".boundary.ndjson")
@@ -687,17 +726,21 @@ def words_from_google_timepoints(words: list[str], timepoints: object) -> list[d
 
 
 def _google_plain_payload(text: str, voice: str, language: str) -> dict:
+    audio_config: dict[str, object] = {
+        "audioEncoding": "MP3",
+        "speakingRate": _speaking_rate(),
+        "pitch": _pitch_semitones(),
+    }
+    gain_db = _volume_gain_db()
+    if abs(gain_db) > 1e-6:
+        audio_config["volumeGainDb"] = gain_db
     return {
         "input": {"text": text},
         "voice": {
             "languageCode": language_code_for(language, voice),
             "name": voice,
         },
-        "audioConfig": {
-            "audioEncoding": "MP3",
-            "speakingRate": _speaking_rate(),
-            "pitch": _pitch_semitones(),
-        },
+        "audioConfig": audio_config,
     }
 
 
@@ -736,7 +779,7 @@ def _google_post(url: str, payload: dict, key: str) -> dict:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=TTS_CALL_TIMEOUT) as resp:
             body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
@@ -759,8 +802,9 @@ class _GoogleMarksRejected(RuntimeError):
 
 def _google_synthesize(text: str, voice: str, language: str, key: str) -> tuple[bytes, list[dict] | None]:
     """One paid synthesis. Marks share that request when the voice allows it."""
+    rejected = _REJECTED_MARK_VOICES.get()
     marked = None
-    if google_voice_supports_marks(voice):
+    if google_voice_supports_marks(voice) and (rejected is None or voice not in rejected):
         marked = google_ssml_with_marks(text)
     if marked is not None:
         ssml, tokens = marked
@@ -796,6 +840,9 @@ async def _save_google(text: str, voice: str, dest: Path, language: str) -> None
         try:
             return _google_synthesize(text, voice, language, key)
         except _GoogleMarksRejected as exc:
+            rejected = _REJECTED_MARK_VOICES.get()
+            if rejected is not None:
+                rejected.add(voice)
             print(f"tts: Google SSML marks unavailable ({exc}); plain synthesis")
             body = _google_post(
                 GOOGLE_TTS_URL,
@@ -841,6 +888,15 @@ def _google_voice(language: str) -> str:
     return os.environ.get("VF_VOICE_EN_GOOGLE") or GOOGLE_VOICES["en"]
 
 
+def _is_non_retryable_tts_error(exc: Exception) -> bool:
+    if not isinstance(exc, RuntimeError):
+        return False
+    msg = str(exc)
+    if "no API key was found" in msg:
+        return True
+    return any(code in msg for code in ("Google Cloud TTS HTTP 400:", "Google Cloud TTS HTTP 401:", "Google Cloud TTS HTTP 403:"))
+
+
 def _tmp_mp3(dest: Path, attempt: int) -> Path:
     return dest.with_name(f"{dest.stem}.{os.getpid()}.{attempt}.part.mp3")
 
@@ -884,9 +940,12 @@ def synthesize(text: str, language: str, dest: Path) -> Path:
             return _commit_audio(tmp, dest)
         except Exception as exc:  # noqa: BLE001
             last = exc
-            print(f"tts retry {attempt}/{TTS_TRIES} {language} {dest.stem}: {type(exc).__name__}")
             _drop_tmp(tmp)
-            time.sleep(TTS_WAIT * attempt)
+            if _is_non_retryable_tts_error(exc):
+                break
+            print(f"tts retry {attempt}/{TTS_TRIES} {language} {dest.stem}: {type(exc).__name__}")
+            if attempt < TTS_TRIES:
+                time.sleep(TTS_WAIT * attempt)
     raise RuntimeError(_fail_message(last)) from last
 
 
@@ -909,7 +968,7 @@ def _speech_key(text: str, lang: str) -> str:
 
 
 def _reuse_speech(dest: Path, key: str) -> bool:
-    if not dest.exists() or not audio_ok(dest) or not stamp_ok(dest, key):
+    if not dest.exists() or not stamp_ok(dest, key) or not audio_ok(dest):
         return False
     if word_times_required() and not words_sidecar_ok(dest):
         return False
@@ -947,9 +1006,12 @@ async def _save_with_retries(text: str, lang: str, dest: Path) -> Path:
             return _commit_audio(tmp, dest)
         except Exception as exc:  # noqa: BLE001
             last = exc
-            print(f"tts retry {attempt}/{TTS_TRIES} {lang} {dest.stem}: {type(exc).__name__}")
             _drop_tmp(tmp)
-            await asyncio.sleep(TTS_WAIT * attempt)
+            if _is_non_retryable_tts_error(exc):
+                break
+            print(f"tts retry {attempt}/{TTS_TRIES} {lang} {dest.stem}: {type(exc).__name__}")
+            if attempt < TTS_TRIES:
+                await asyncio.sleep(TTS_WAIT * attempt)
     raise RuntimeError(_fail_message(last)) from last
 
 
@@ -965,6 +1027,7 @@ def synthesize_lesson(
     planned = [(lang, beat) for lang in langs for beat in lesson["beats"]]
     total = max(1, len(planned))
     done = 0
+    require_words = word_times_required()
     _LAST_TTS_OUTCOMES.clear()
     print(f"tts backend: {tts_backend()}")
     for lang in langs:
@@ -979,40 +1042,43 @@ def synthesize_lesson(
             key = _speech_key(text, lang)
             beat_id = str(beat["id"])
             out[lang].append(dest)
-            if _reuse_speech(dest, key) and not overwrite:
-                status = check_sidecar_status(dest, cache_hit=True, language=lang)
-                warning = _sidecar_warning(lang, beat_id, status)
-                if warning:
-                    print(warning)
-                _record_tts_outcome(
-                    lang,
-                    beat_id,
-                    dest,
-                    cache_hit=True,
-                    sidecar_status=status,
-                    warning=warning,
-                )
-                if warning and tts_strict_sidecar():
-                    raise RuntimeError(
-                        f"{warning}. Strict sidecar mode keeps the cached MP3 and "
-                        "does not resynthesize; pass --force-tts to regenerate, "
-                        "or unset VF_TTS_STRICT_SIDECAR."
-                    )
-                print(f"progress: speech {done}/{total} {lang}/{beat['id']} reuse")
-                continue
-            if (
-                dest.exists()
-                and not overwrite
-                and audio_ok(dest)
-                and stamp_ok(dest, key)
-                and word_times_required()
-                and not words_sidecar_ok(dest)
-            ):
-                print(f"tts: word times missing {lang}/{beat['id']}")
-            elif dest.exists() and not overwrite and audio_ok(dest) and not stamp_ok(dest, key):
-                print(f"tts: script changed {lang}/{beat['id']}")
-            elif dest.exists() and not overwrite:
-                print(f"tts: replacing broken {lang}/{beat['id']}")
+            if not overwrite and dest.exists():
+                stamp_hit = stamp_ok(dest, key)
+                playable = audio_ok(dest)
+                sidecar_ok: bool | None = None
+                if stamp_hit and playable:
+                    sidecar_ok = words_sidecar_ok(dest)
+                    if not require_words or sidecar_ok:
+                        if sidecar_ok:
+                            status = SIDECAR_PRESENT
+                        elif not word_times_desired(lang):
+                            status = SIDECAR_NOT_SUPPORTED
+                        else:
+                            status = SIDECAR_MISSING_ON_CACHE_HIT
+                        warning = _sidecar_warning(lang, beat_id, status)
+                        if warning:
+                            print(warning)
+                        _record_tts_outcome(
+                            lang,
+                            beat_id,
+                            dest,
+                            cache_hit=True,
+                            sidecar_status=status,
+                            warning=warning,
+                        )
+                        if warning and tts_strict_sidecar():
+                            raise RuntimeError(
+                                f"{warning}. Strict sidecar mode keeps the cached MP3 and "
+                                "does not resynthesize; pass --force-tts to regenerate, "
+                                "or unset VF_TTS_STRICT_SIDECAR."
+                            )
+                        print(f"progress: speech {done}/{total} {lang}/{beat['id']} reuse")
+                        continue
+                    print(f"tts: word times missing {lang}/{beat['id']}")
+                elif playable and not stamp_hit:
+                    print(f"tts: script changed {lang}/{beat['id']}")
+                else:
+                    print(f"tts: replacing broken {lang}/{beat['id']}")
             pending.append((lang, beat, dest, text, key))
     if not pending:
         return out
@@ -1022,6 +1088,7 @@ def synthesize_lesson(
     async def _run() -> None:
         sem = asyncio.Semaphore(workers)
         finished = 0
+        rejected_token = _REJECTED_MARK_VOICES.set(set())
 
         async def one(lang: str, beat: dict, dest: Path, text: str, key: str) -> None:
             nonlocal finished
@@ -1031,11 +1098,11 @@ def synthesize_lesson(
                 words = load_word_times(dest)
                 if words:
                     print(f"tts: {lang}/{beat['id']} {len(words)} word times")
-                elif word_times_required():
+                elif require_words:
                     print(f"tts: {lang}/{beat['id']} no word times")
                 write_mark(dest, key)
                 beat_id = str(beat["id"])
-                status = check_sidecar_status(dest, cache_hit=False, language=lang)
+                status = SIDECAR_GENERATED if words is not None else SIDECAR_NOT_SUPPORTED
                 _record_tts_outcome(
                     lang,
                     beat_id,
@@ -1046,7 +1113,10 @@ def synthesize_lesson(
                 finished += 1
                 print(f"progress: speech {finished}/{len(pending)} {lang}/{beat['id']}")
 
-        await asyncio.gather(*(one(*job) for job in pending))
+        try:
+            await asyncio.gather(*(one(*job) for job in pending))
+        finally:
+            _REJECTED_MARK_VOICES.reset(rejected_token)
 
     asyncio.run(_run())
     return out

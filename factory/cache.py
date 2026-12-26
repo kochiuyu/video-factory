@@ -8,9 +8,10 @@ import json
 import math
 import os
 import re
+import stat
 import tempfile
 from collections.abc import Mapping
-from dataclasses import asdict, is_dataclass
+from dataclasses import fields, is_dataclass
 from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,12 @@ def _json_scalar_key(key: Any) -> str | None:
     """Return the object-key spelling ``json.dumps`` uses for JSON scalar keys."""
     if isinstance(key, str):
         return key
+    if key is None:
+        return "null"
+    if isinstance(key, bool):
+        return "true" if key else "false"
+    if isinstance(key, int):
+        return str(int(key))
     if isinstance(key, float):
         if math.isnan(key):
             return "NaN"
@@ -31,11 +38,7 @@ def _json_scalar_key(key: Any) -> str | None:
             return "Infinity" if key > 0 else "-Infinity"
         if key == 0.0:
             key = 0.0
-        encoded = json.dumps({key: 0}, ensure_ascii=False, allow_nan=False)
-        return next(iter(json.loads(encoded)))
-    if key is None or isinstance(key, (bool, int)):
-        encoded = json.dumps({key: 0}, ensure_ascii=False, allow_nan=False)
-        return next(iter(json.loads(encoded)))
+        return float.__repr__(key)
     return None
 
 
@@ -80,7 +83,7 @@ def canonical_obj(obj: Any, _seen: set[int] | None = None) -> Any:
         seen.add(marker)
     try:
         if is_dataclass(obj) and not isinstance(obj, type):
-            return canonical_obj(asdict(obj), seen)
+            return {f.name: canonical_obj(getattr(obj, f.name), seen) for f in fields(obj)}
         if isinstance(obj, Mapping):
             out: dict[str, Any] = {}
             for raw_key, raw_value in obj.items():
@@ -127,18 +130,12 @@ def sha256_obj(obj: Any) -> str:
 
 
 def file_sha256(path: Path) -> str:
-    """SHA-256 hex digest of ``path``, read in 64 KiB chunks.
+    """SHA-256 hex digest of ``path``, streamed with ``hashlib.file_digest``.
 
     The handle is closed before this returns.
     """
-    hasher = hashlib.sha256()
     with path.open("rb") as handle:
-        while True:
-            chunk = handle.read(_HASH_CHUNK)
-            if not chunk:
-                break
-            hasher.update(chunk)
-    return hasher.hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def file_fingerprint(path: Path) -> dict:
@@ -148,10 +145,15 @@ def file_fingerprint(path: Path) -> dict:
     changes ``mtime_ns`` without changing content, so mtime is not part of the
     fingerprint. A same-size rewrite still misses because the digest changes.
     """
-    if not path.is_file():
+    try:
+        with path.open("rb") as handle:
+            st = os.fstat(handle.fileno())
+            if not stat.S_ISREG(st.st_mode):
+                return {"path": path.name, "missing": True}
+            digest = hashlib.file_digest(handle, "sha256").hexdigest()
+            return {"path": path.name, "size": st.st_size, "sha256": digest}
+    except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
         return {"path": path.name, "missing": True}
-    st = path.stat()
-    return {"path": path.name, "size": st.st_size, "sha256": file_sha256(path)}
 
 
 def mark_path(target: Path) -> Path:

@@ -8,11 +8,14 @@ import io
 import os
 import re
 import shutil
-import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextvars import ContextVar
 from pathlib import Path
 
-from ff import atomic_replace, check_call, ffmpeg_exe, probe_duration, video_ok
+from ff import atomic_replace, check_call, ffmpeg_timeout, probe_duration, probe_media, video_ok
+
+_FP_CACHE_VAR: ContextVar[dict[Path, dict] | None] = ContextVar("vf_pack_fp_cache", default=None)
 
 DEFAULT_SPEEDS = (1.0, 1.25, 1.5, 2.0)
 VOICE_LABEL = {
@@ -94,24 +97,17 @@ def normalize_format(raw: object) -> str:
 
 
 def probe_frame_size(path: Path) -> tuple[int, int] | None:
-    """Read width x height from ffmpeg stderr. None when the file is not a video."""
+    """Read width x height via ff.probe_media. None when the file is not a video."""
     if not path.is_file():
         return None
-    try:
-        proc = subprocess.run(
-            [ffmpeg_exe(), "-i", str(path)],
-            capture_output=True,
-            text=True,
-            timeout=20,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
+    info = probe_media(path, timeout=ffmpeg_timeout(default=20))
+    if not info.get("ok"):
         return None
-    text = (proc.stderr or "") + (proc.stdout or "")
-    match = re.search(r"Video:.*?(\d{2,5})x(\d{2,5})", text)
-    if not match:
+    width = info.get("width")
+    height = info.get("height")
+    if not isinstance(width, int) or not isinstance(height, int) or width <= 0 or height <= 0:
         return None
-    return int(match.group(1)), int(match.group(2))
+    return width, height
 
 
 def format_for_video(path: Path, fallback: str = "16:9") -> str:
@@ -180,7 +176,14 @@ def speed_copy(src: Path, dest: Path, speed: float) -> Path:
 
     if not src.is_file():
         raise FileNotFoundError(f"pack source missing: {src}")
-    key = digest_obj({"src": file_fingerprint(src), "speed": round(float(speed), 4)})
+    fp_cache = _FP_CACHE_VAR.get()
+    if fp_cache is not None and src in fp_cache:
+        src_fp = fp_cache[src]
+    else:
+        src_fp = file_fingerprint(src)
+        if fp_cache is not None:
+            fp_cache[src] = src_fp
+    key = digest_obj({"src": src_fp, "speed": round(float(speed), 4)})
     if stamp_ok(dest, key) and video_ok(dest):
         print(f"pack: reuse {dest.name}")
         return dest
@@ -233,6 +236,11 @@ def speed_copy(src: Path, dest: Path, speed: float) -> Path:
             pass
 
 
+_SRT_RANGE_RE = re.compile(
+    r"^\s*(\d+:\d{2}:\d{2}[,.]\d{1,3})\s*-->\s*(\d+:\d{2}:\d{2}[,.]\d{1,3})\s*$"
+)
+
+
 def scale_srt(src: Path, dest: Path, speed: float) -> Path | None:
     if not src.is_file():
         return None
@@ -240,24 +248,21 @@ def scale_srt(src: Path, dest: Path, speed: float) -> Path | None:
     if abs(speed - 1.0) < 1e-6:
         _atomic_write_bytes(dest, src.read_bytes())
         return dest
-    text = src.read_text(encoding="utf-8")
+    from mux import format_srt_timestamp
+
+    text = src.read_text(encoding="utf-8-sig")
 
     def shift(stamp: str) -> str:
-        hh, mm, rest = stamp.split(":")
-        ss, ms = rest.split(",")
-        total = int(hh) * 3600 + int(mm) * 60 + int(ss) + int(ms) / 1000.0
-        total = max(0.0, total / speed)
-        h = int(total // 3600)
-        m = int(total % 3600 // 60)
-        s = int(total % 60)
-        milli = int(round((total - int(total)) * 1000))
-        return f"{h:02d}:{m:02d}:{s:02d},{milli:03d}"
+        hh, mm, rest = stamp.replace(".", ",").split(":")
+        ss, ms = (rest + ",000").split(",")[:2]
+        total = int(hh) * 3600 + int(mm) * 60 + int(ss) + int(ms[:3].ljust(3, "0")) / 1000.0
+        return format_srt_timestamp(total / speed)
 
     lines = []
     for line in text.splitlines():
-        if " --> " in line:
-            a, b = line.split(" --> ", 1)
-            lines.append(f"{shift(a.strip())} --> {shift(b.strip())}")
+        match = _SRT_RANGE_RE.match(line)
+        if match:
+            lines.append(f"{shift(match.group(1))} --> {shift(match.group(2))}")
         else:
             lines.append(line)
     _atomic_write_text(dest, "\n".join(lines) + "\n")
@@ -286,10 +291,20 @@ def write_experiment_pack(
     if sources is None:
         sources = list(cell_dir.glob("*.mp4")) if cell_dir.is_dir() else []
     sources = _sorted_sources(sources)
-    fallback_format = lesson_format if lesson_format else lesson_format_lookup(lesson_id)
+    fallback_format: str | None = lesson_format if lesson_format else None
+
+    def _fallback() -> str:
+        nonlocal fallback_format
+        if fallback_format is None:
+            fallback_format = lesson_format_lookup(lesson_id)
+        return fallback_format
+
     rows: list[dict] = []
     present = [src for src in sources if src.is_file()]
     total = max(1, len(present) * max(1, len(speeds)))
+    tasks: list[tuple[int, Path, dict, Path, float, str, Path]] = []
+    src_formats: dict[Path, str] = {}
+    fp_cache: dict[Path, dict] = {}
     done = 0
     for src in sources:
         if not src.is_file():
@@ -301,37 +316,66 @@ def write_experiment_pack(
         base = name[:-6] if name.endswith("_nocap") else name
         meta = describe_cell(name, cells.get(base))
         srt_src = srt_dir / f"{base}.srt"
+        src_formats[src] = format_for_video(src, _fallback())
         for speed in speeds:
             done += 1
             stem = pack_stem(lesson_id, meta["cell"], meta["caption_mode"], speed)
             dest = pack_dir / f"{stem}.mp4"
-            print(f"progress: pack {done}/{total} {dest.name}")
-            print(f"pack: {dest.name}")
-            speed_copy(src, dest, speed)
-            srt_path = ""
-            if meta["caption_mode"] == "burned" and srt_src.is_file():
-                written = scale_srt(srt_src, pack_dir / f"{stem}.srt", speed)
-                srt_path = written.name if written else ""
+            tasks.append((done, src, meta, srt_src, speed, stem, dest))
+
+    def _run_task(task: tuple[int, Path, dict, Path, float, str, Path]) -> tuple[int, dict]:
+        idx, src, meta, srt_src, speed, stem, dest = task
+        print(f"progress: pack {idx}/{total} {dest.name}")
+        print(f"pack: {dest.name}")
+        speed_copy(src, dest, speed)
+        srt_path = ""
+        if meta["caption_mode"] == "burned" and srt_src.is_file():
+            written = scale_srt(srt_src, pack_dir / f"{stem}.srt", speed)
+            srt_path = written.name if written else ""
+        try:
+            dur = probe_duration(dest)
+        except Exception:
+            dur = 0.0
+        return idx, {
+            "cell_id": stem,
+            "file": dest.name,
+            "lesson": lesson_id,
+            "voice": meta["voice"],
+            "captions": meta["captions"],
+            "slides": meta["slides"],
+            "caption_mode": meta["caption_mode"],
+            "speed": f"{speed:.2f}",
+            "duration_s": f"{dur:.2f}",
+            "srt": srt_path,
+            "source_cell": src.name,
+            "format": src_formats[src],
+        }
+
+    # Pre-populate fingerprints once before fanning out across worker threads.
+    token = _FP_CACHE_VAR.set(fp_cache)
+    try:
+        workers = 1 if os.name == "nt" else min(3, len(tasks))
+        if workers <= 1 or len(tasks) <= 1:
+            results = [_run_task(task) for task in tasks]
+        else:
+            from cache import file_fingerprint as _fp
+
+            for src in {task[1] for task in tasks}:
+                fp_cache[src] = _fp(src)
+            pool = ThreadPoolExecutor(max_workers=workers)
             try:
-                dur = probe_duration(dest)
-            except Exception:
-                dur = 0.0
-            rows.append(
-                {
-                    "cell_id": stem,
-                    "file": dest.name,
-                    "lesson": lesson_id,
-                    "voice": meta["voice"],
-                    "captions": meta["captions"],
-                    "slides": meta["slides"],
-                    "caption_mode": meta["caption_mode"],
-                    "speed": f"{speed:.2f}",
-                    "duration_s": f"{dur:.2f}",
-                    "srt": srt_path,
-                    "source_cell": src.name,
-                    "format": format_for_video(dest, fallback_format),
-                }
-            )
+                futures = [pool.submit(_run_task, task) for task in tasks]
+                results = [fut.result() for fut in as_completed(futures)]
+            except BaseException:
+                pool.shutdown(wait=True, cancel_futures=True)
+                raise
+            else:
+                pool.shutdown(wait=True)
+    finally:
+        _FP_CACHE_VAR.reset(token)
+
+    results.sort(key=lambda item: item[0])
+    rows = [row for _idx, row in results]
     csv_path = pack_dir / "treatments.csv"
     buf = io.StringIO()
     writer = csv.DictWriter(

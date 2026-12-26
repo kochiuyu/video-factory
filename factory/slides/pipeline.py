@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 
@@ -15,7 +16,7 @@ from slides.staging import (
     slice_durations,
     stage_plan,
 )
-from slides.stamps import _slide_style_token, beat_stamp
+from slides.stamps import _slide_style_token, _theme_pixel_overrides, beat_stamp, layout_flags
 
 
 
@@ -50,7 +51,12 @@ def _paint_jobs(jobs, kind: str) -> None:
                 fails.append(f"{_paint_label(job)}: {err}")
     else:
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            for job, (_path, err) in zip(jobs, pool.map(_paint_one, jobs)):
+            futures = [
+                pool.submit(contextvars.copy_context().run, _paint_one, job)
+                for job in jobs
+            ]
+            for job, fut in zip(jobs, futures):
+                _path, err = fut.result()
                 if err:
                     fails.append(f"{_paint_label(job)}: {err}")
     for msg in fails:
@@ -128,9 +134,23 @@ def _lesson_for_style(lesson, style: str):
     return painted
 
 
-def _staged_still_ready(path: Path, beat, code, second_lang, theme, stage, fmt, slide_style, lesson=None) -> bool:
-    expected = beat_stamp(beat, code, second_lang, theme, stage, format=fmt, slide_style=slide_style, lesson=lesson)
-    return png_readable(path) and stamp_ok(path, expected)
+def _staged_still_ready(
+    path: Path,
+    beat,
+    code,
+    second_lang,
+    theme,
+    stage,
+    fmt,
+    slide_style,
+    lesson=None,
+    *,
+    expected: str | None = None,
+) -> bool:
+    stamp = expected if expected is not None else beat_stamp(
+        beat, code, second_lang, theme, stage, format=fmt, slide_style=slide_style, lesson=lesson,
+    )
+    return stamp_ok(path, stamp) and png_readable(path)
 
 
 def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, force: bool = False, second_lang=None, slide_style=None):
@@ -148,6 +168,8 @@ def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, for
     jobs = []
     painted = []
     fmt = lesson.get("format")
+    flags = layout_flags(theme)
+    pixels = _theme_pixel_overrides(theme)
     prev_plans = _load_stage_plans(dest)
     next_plans = dict(prev_plans)
     reused = 0
@@ -164,25 +186,42 @@ def write_stage_slides(lesson, dest: Path, code: str, durations, theme=None, for
             written.append(dest / f"{i:02d}_{beat.get('id') or i}.png")
             continue
         staged_paths = [dest / f"{i:02d}_{beat.get('id') or i}_s{st}.png" for st in plan]
+        beat_fp_cache: dict[str, dict] = {}
+        expected_stamps = [
+            beat_stamp(
+                beat,
+                code,
+                second_lang,
+                theme,
+                st,
+                format=fmt,
+                slide_style=style,
+                lesson=paint_lesson,
+                _flags=flags,
+                _pixels=pixels,
+                _still_fp=beat_fp_cache,
+            )
+            for st in plan
+        ]
         plan_unchanged = prev_plans.get(key) == list(plan)
-        stamps_ok = all(
-            _staged_still_ready(path, beat, code, second_lang, theme, st, fmt, style, paint_lesson)
-            for path, st in zip(staged_paths, plan)
-        )
-        if plan_unchanged and stamps_ok:
+        if plan_unchanged and all(
+            _staged_still_ready(path, beat, code, second_lang, theme, st, fmt, style, paint_lesson, expected=exp)
+            for path, st, exp in zip(staged_paths, plan, expected_stamps)
+        ):
             written.extend(staged_paths)
             reused += len(staged_paths)
             continue
-        for st, path in zip(plan, staged_paths):
+        for st, path, exp in zip(plan, staged_paths, expected_stamps):
             jobs.append((beat, paint_lesson, i, n, code, theme, path, st, second_lang))
-            painted.append((path, beat, st))
+            painted.append((path, exp))
             written.append(path)
     if reused:
         print("slides: reuse", dest, f"({reused} staged png)")
     if jobs:
         _paint_jobs(jobs, "stage")
-    for path, beat, st in painted:
-        write_mark(path, beat_stamp(beat, code, second_lang, theme, st, format=fmt, slide_style=style, lesson=paint_lesson))
-    _write_stage_plans(dest, next_plans)
+    for path, exp in painted:
+        write_mark(path, exp)
+    if next_plans != prev_plans or not _stage_plan_path(dest).is_file():
+        _write_stage_plans(dest, next_plans)
     print("slides: wrote", dest)
     return written, holds_all

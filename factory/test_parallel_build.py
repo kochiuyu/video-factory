@@ -393,5 +393,197 @@ class AllBatchReportTests(unittest.TestCase):
                     _release_build_logs()
 
 
+class ContextVarAndCacheConcurrencyTests(unittest.TestCase):
+    def test_caption_lines_for_isolated_across_threads_without_env_mutation(self) -> None:
+        from mux import caption_line_count, caption_lines_env_value, caption_lines_for
+
+        original_fn = caption_line_count
+        env_before = os.environ.get("VF_CAPTION_LINES")
+        barrier = threading.Barrier(2)
+        seen: dict[str, tuple[int, str, str | None]] = {}
+        errors: list[BaseException] = []
+
+        def worker(name: str, count: int) -> None:
+            try:
+                with caption_lines_for({"caption_lines": count}):
+                    barrier.wait(timeout=5)
+                    seen[name] = (
+                        caption_line_count(),
+                        caption_lines_env_value(),
+                        os.environ.get("VF_CAPTION_LINES"),
+                    )
+            except BaseException as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        t1 = threading.Thread(target=worker, args=("one", 1))
+        t2 = threading.Thread(target=worker, args=("three", 3))
+        t1.start()
+        t2.start()
+        t1.join(timeout=5)
+        t2.join(timeout=5)
+        self.assertEqual(errors, [])
+        self.assertEqual(seen["one"], (1, "1", env_before))
+        self.assertEqual(seen["three"], (3, "3", env_before))
+        self.assertIs(caption_line_count, original_fn)
+
+    def test_typography_caches_thread_safe_under_contention(self) -> None:
+        from slides import typography
+
+        errors: list[BaseException] = []
+        samples = [
+            "Demand curves slope downward when prices rise.",
+            "需求曲线在价格上升时向右下方倾斜 1,234。",
+            "邊際收益等於邊際成本 MC = MR (2026)。",
+            "Nash equilibrium (A, B) = (3, 3) with mixed strategies.",
+        ]
+
+        def worker(tid: int) -> None:
+            try:
+                for i in range(40):
+                    text = samples[(tid + i) % len(samples)]
+                    font = typography.font_for(text, 32 + (i % 4) * 4, bold=bool(i % 2))
+                    typography.mixed_length(None, text, 32 + (i % 4) * 4, bold=bool(i % 2))
+                    typography.wrap(None, text, font, 420)
+            except BaseException as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=15)
+        self.assertEqual(errors, [])
+
+    def test_slide_pipeline_propagates_fit_warning_sink_per_thread(self) -> None:
+        from slides import pipeline
+        from slides.fit import _append_fit_warning, capture_landscape_fit_warnings
+
+        barrier = threading.Barrier(2)
+        results: dict[str, list[str]] = {}
+        errors: list[BaseException] = []
+
+        def fake_paint(job):
+            label = job[0]["id"]
+            _append_fit_warning(f"warn:{label}")
+            return job[6], None
+
+        def run_sink(name: str) -> None:
+            try:
+                with capture_landscape_fit_warnings() as warnings:
+                    barrier.wait(timeout=5)
+                    jobs = [
+                        ({"id": f"{name}-{i}"}, {}, i, 2, "en", {}, Path(f"{name}-{i}.png"), None, None)
+                        for i in range(1, 3)
+                    ]
+                    pipeline._paint_jobs(jobs, "paint")
+                    results[name] = sorted(warnings)
+            except BaseException as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        with (
+            patch.dict(os.environ, {"VF_SLIDE_JOBS": "2"}),
+            patch.object(pipeline, "_paint_one", side_effect=fake_paint),
+            redirect_stdout(StringIO()),
+        ):
+            t1 = threading.Thread(target=run_sink, args=("alpha",))
+            t2 = threading.Thread(target=run_sink, args=("beta",))
+            t1.start()
+            t2.start()
+            t1.join(timeout=10)
+            t2.join(timeout=10)
+        self.assertEqual(errors, [])
+        self.assertEqual(results["alpha"], ["warn:alpha-1", "warn:alpha-2"])
+        self.assertEqual(results["beta"], ["warn:beta-1", "warn:beta-2"])
+
+
+class Batch3BuildWiringTests(unittest.TestCase):
+    def test_assemble_dedups_word_times_and_passes_concat_key(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_root = root / "out"
+            lesson = _tiny_lesson("BATCH3-DEDUP", beats=1)
+            source = root / f"{lesson['id']}.yaml"
+            source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            _seed_audio(out_root, lesson)
+
+            word_calls: list[str] = []
+            real_load_word_times = build.load_word_times
+
+            def spy_load_word_times(path: Path):
+                word_calls.append(Path(path).name)
+                return real_load_word_times(path)
+
+            concat_keys: list[str | None] = []
+            real_concat = build._default_concat_clips
+
+            def spy_concat(clips: list[Path], out_path: Path, *, key: str | None = None) -> Path:
+                concat_keys.append(key)
+                return real_concat(clips, out_path, key=key)
+
+            try:
+                with (
+                    patch.dict(os.environ, _job_env()),
+                    patch.object(build, "load_word_times", side_effect=spy_load_word_times),
+                    patch.object(build, "concat_clips", spy_concat),
+                    patch.object(build, "_default_concat_clips", spy_concat),
+                    redirect_stdout(StringIO()),
+                ):
+                    build.build(
+                        source,
+                        out_root,
+                        "en",
+                        tts=False,
+                        wanted_cells=["en", "en+zh"],
+                        match_titles=True,
+                        progress_bar=False,
+                        write_pdfs=False,
+                    )
+            finally:
+                _release_build_logs()
+            self.assertEqual(word_calls, ["opening.mp3"])
+            self.assertTrue(concat_keys)
+            self.assertTrue(all(isinstance(k, str) and len(k) > 0 for k in concat_keys))
+
+    def test_strict_sidecars_error_records_diagnostics_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_root = root / "out"
+            lesson = _tiny_lesson("BATCH3-STRICT", beats=1)
+            source = root / f"{lesson['id']}.yaml"
+            source.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+
+            diag_calls = 0
+            real_diag = build.record_lesson_build_diagnostics
+
+            def spy_diag(*args, **kwargs) -> None:
+                nonlocal diag_calls
+                diag_calls += 1
+                real_diag(*args, **kwargs)
+
+            try:
+                with (
+                    patch.dict(os.environ, _job_env()),
+                    patch.object(build, "verify_required_sidecars", side_effect=RuntimeError("missing sidecar")),
+                    patch.object(build, "record_lesson_build_diagnostics", side_effect=spy_diag),
+                    redirect_stdout(StringIO()),
+                ):
+                    with self.assertRaisesRegex(RuntimeError, "missing sidecar"):
+                        build.build(
+                            source,
+                            out_root,
+                            "en",
+                            tts=False,
+                            slides_only=True,
+                            strict_sidecars=True,
+                            wanted_cells=["en"],
+                            match_titles=True,
+                            progress_bar=False,
+                            write_pdfs=False,
+                        )
+            finally:
+                _release_build_logs()
+            self.assertEqual(diag_calls, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

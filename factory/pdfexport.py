@@ -254,12 +254,13 @@ def _poster_page(
             backdrop=native,
         )
         if poster.size == size:
+            if poster is not native:
+                native.close()
             return poster
         fitted = _handout_from_image(poster, size)
         if poster is not native:
             poster.close()
-        else:
-            native.close()
+        native.close()
         return fitted
     except Exception:
         if poster is not native:
@@ -322,12 +323,15 @@ def _png_size(path: Path) -> tuple[int, int] | None:
         return None
 
 
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
 def _load_lesson_dict(lid: str) -> dict | None:
     path = lesson_path(lid)
     if path is None or not path.is_file():
         return None
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = yaml.load(path.read_text(encoding="utf-8"), Loader=_YAML_LOADER)
     except (OSError, yaml.YAMLError):
         return None
     return data if isinstance(data, dict) else None
@@ -341,6 +345,7 @@ def resolve_export_frame(
     size: tuple[int, int] | None = None,
     frame_spec: Any = None,
     sample_png: Path | None = None,
+    lesson_loader: Any = None,
 ) -> tuple[int, int]:
     """Pick the PDF page size from explicit args, lesson format, or a PNG."""
     explicit = _as_size(size)
@@ -353,8 +358,9 @@ def resolve_export_frame(
     if isinstance(lesson, dict):
         spec = frame_spec_for_lesson(lesson)
         return int(spec.width), int(spec.height)
+    loader = lesson_loader or _load_lesson_dict
     for candidate in [lid, *(lids or [])]:
-        loaded = _load_lesson_dict(str(candidate))
+        loaded = loader(str(candidate))
         if loaded is not None:
             spec = frame_spec_for_lesson(loaded)
             return int(spec.width), int(spec.height)
@@ -368,23 +374,42 @@ def resolve_export_frame(
 def _write_pdf(pages: list[Image.Image], dest: Path) -> Path | None:
     if not pages:
         return None
+    import os
+    import tempfile
+
     dest.parent.mkdir(parents=True, exist_ok=True)
-    first, rest = pages[0], pages[1:]
-    first.save(
-        dest,
-        "PDF",
-        save_all=bool(rest),
-        append_images=rest,
-        resolution=120,
-    )
-    for im in pages:
-        im.close()
-    return dest
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.stem}.", suffix=".tmp.pdf", dir=str(dest.parent))
+    os.close(fd)
+    tmp = Path(tmp_name)
+    try:
+        first, rest = pages[0], pages[1:]
+        first.save(
+            tmp,
+            "PDF",
+            save_all=bool(rest),
+            append_images=rest,
+            resolution=120,
+        )
+        os.replace(tmp, dest)
+        return dest
+    finally:
+        for im in pages:
+            try:
+                im.close()
+            except Exception:
+                pass
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def _member_ids(out_root: Path, lid: str) -> list[str]:
+    del out_root
     root = Path(__file__).resolve().parents[1]
     path = root / "modules" / f"{lid}.yaml"
+    if not path.is_file():
+        path = root / "minicourses" / f"{lid}.yaml"
     if not path.is_file():
         return [lid]
     try:
@@ -418,6 +443,7 @@ def pdf_readable(path: Path) -> bool:
     """
     if not path.is_file():
         return False
+    tail_window = 65536
     try:
         with path.open("rb") as fh:
             header = fh.read(8)
@@ -427,26 +453,28 @@ def pdf_readable(path: Path) -> bool:
             size = fh.tell()
             if size < 32:
                 return False
-            fh.seek(0)
-            data = fh.read()
+            read_from = max(0, size - tail_window)
+            fh.seek(read_from)
+            tail = fh.read(size - read_from)
+            eof = tail.rfind(b"%%EOF")
+            if eof < 0:
+                return False
+            start = tail.rfind(b"startxref", 0, eof)
+            if start < 0:
+                return False
+            token = tail[start + len(b"startxref"):eof].strip().split()
+            if not token:
+                return False
+            try:
+                offset = int(token[0])
+            except ValueError:
+                return False
+            if offset < 0 or offset >= size:
+                return False
+            fh.seek(offset)
+            marker = fh.read(32).lstrip()
     except OSError:
         return False
-    eof = data.rfind(b"%%EOF")
-    if eof < 0:
-        return False
-    start = data.rfind(b"startxref", 0, eof)
-    if start < 0:
-        return False
-    token = data[start + len(b"startxref"):eof].strip().split()
-    if not token:
-        return False
-    try:
-        offset = int(token[0])
-    except ValueError:
-        return False
-    if offset < 0 or offset >= size:
-        return False
-    marker = data[offset:offset + 32].lstrip()
     if marker.startswith(b"xref"):
         return True
     return bool(re.match(rb"\d+\s+\d+\s+obj", marker))
@@ -515,12 +543,18 @@ def _pdf_key(
     lesson: dict | None = None,
     theme: dict | str | None = None,
     size: tuple[int, int] | None = None,
+    _yaml_records: list[dict[str, Any]] | None = None,
+    _theme_rec: dict[str, Any] | None = None,
+    _video_clips: list[dict[str, Any]] | None = None,
+    _png_lookup: Any = None,
 ) -> str:
     assets: list[dict[str, Any]] = []
     yaml_records: list[dict[str, Any]] = []
+    png_fn = _png_lookup or _pngs
     for child in lids:
-        yaml_records.append(_lesson_yaml_record(child, lesson if child == (lid or child) else None))
-        for path in _pngs(lesson_out_dir(child, module=False, root=out_root) / root_name / folder):
+        if _yaml_records is None:
+            yaml_records.append(_lesson_yaml_record(child, lesson if child == (lid or child) else None))
+        for path in png_fn(lesson_out_dir(child, module=False, root=out_root) / root_name / folder):
             fingerprint = file_fingerprint(path)
             fingerprint["lesson"] = child
             fingerprint["folder"] = folder
@@ -538,11 +572,11 @@ def _pdf_key(
         "kinds": list(kinds or ()),
         "frame": [int(frame[0]), int(frame[1])],
         "size": [int(size[0]), int(size[1])] if size is not None else None,
-        "theme": _theme_record(theme),
+        "theme": _theme_rec if _theme_rec is not None else _theme_record(theme),
         "banner": _banner_record(frame),
-        "yaml": yaml_records,
+        "yaml": _yaml_records if _yaml_records is not None else yaml_records,
         "assets": assets,
-        "video_clips": [
+        "video_clips": _video_clips if _video_clips is not None else [
             {
                 "lesson": child,
                 "clips": _video_clip_fingerprints(
@@ -581,25 +615,74 @@ def export_preview_pdfs(
     dest_dir = lesson_out_dir(lid, root=out_root) / "pdf"
     dest_dir.mkdir(parents=True, exist_ok=True)
 
-    sample_png: Path | None = None
-    for folder in langs:
-        for child in lids:
-            files = _pngs(lesson_out_dir(child, module=False, root=out_root) / "slides" / folder)
-            if not files:
-                files = _pngs(lesson_out_dir(child, module=False, root=out_root) / "preview" / folder)
-            if files:
-                sample_png = files[0]
-                break
-        if sample_png is not None:
-            break
-    frame = resolve_export_frame(
-        lid, lids, lesson=lesson, size=size, frame_spec=frame_spec, sample_png=sample_png,
+    lesson_cache: dict[str, dict | None] = {}
+    pngs_cache: dict[Path, list[Path]] = {}
+    yaml_path_cache: dict[str, Path | None] = {}
+
+    def _get_lesson(child: str) -> dict | None:
+        if child not in lesson_cache:
+            if child == lid and isinstance(lesson, dict):
+                lesson_cache[child] = lesson
+            else:
+                lesson_cache[child] = _load_lesson_dict(child)
+        return lesson_cache[child]
+
+    def _get_pngs(folder_path: Path) -> list[Path]:
+        if folder_path not in pngs_cache:
+            pngs_cache[folder_path] = _pngs(folder_path)
+        return pngs_cache[folder_path]
+
+    def _get_yaml_path(child: str) -> Path | None:
+        if child not in yaml_path_cache:
+            yaml_path_cache[child] = _lesson_yaml_path(child, _get_lesson(child))
+        return yaml_path_cache[child]
+
+    need_sample = size is None and frame_spec is None and not isinstance(lesson, dict) and all(
+        _get_lesson(str(candidate)) is None for candidate in [lid, *lids]
     )
+    sample_png: Path | None = None
+    if need_sample:
+        for folder in langs:
+            for child in lids:
+                files = _get_pngs(lesson_out_dir(child, module=False, root=out_root) / "slides" / folder)
+                if not files:
+                    files = _get_pngs(lesson_out_dir(child, module=False, root=out_root) / "preview" / folder)
+                if files:
+                    sample_png = files[0]
+                    break
+            if sample_png is not None:
+                break
+    frame = resolve_export_frame(
+        lid,
+        lids,
+        lesson=lesson,
+        size=size,
+        frame_spec=frame_spec,
+        sample_png=sample_png,
+        lesson_loader=_get_lesson,
+    )
+    theme_rec = _theme_record(theme)
+    resolved_theme: dict | None = theme if isinstance(theme, dict) else None
+    yaml_records = [_lesson_yaml_record(child, _get_lesson(child)) for child in lids]
+    video_clips_cache: list[dict[str, Any]] | None = None
+
+    def _get_video_clips() -> list[dict[str, Any]]:
+        nonlocal video_clips_cache
+        if video_clips_cache is None:
+            video_clips_cache = [
+                {
+                    "lesson": child,
+                    "clips": _video_clip_fingerprints(_get_lesson(child), _get_yaml_path(child)),
+                }
+                for child in lids
+            ]
+        return video_clips_cache
 
     def pack(folder: str, kind: str, title: str, root_name: str) -> None:
+        nonlocal resolved_theme
         files_exist = False
         for child in lids:
-            if _pngs(lesson_out_dir(child, module=False, root=out_root) / root_name / folder):
+            if _get_pngs(lesson_out_dir(child, module=False, root=out_root) / root_name / folder):
                 files_exist = True
                 break
         if not files_exist:
@@ -617,6 +700,10 @@ def export_preview_pdfs(
             lesson=lesson,
             theme=theme,
             size=size,
+            _yaml_records=yaml_records,
+            _theme_rec=theme_rec,
+            _video_clips=_get_video_clips(),
+            _png_lookup=_get_pngs,
         )
         if not force and _stamp_matches(dest, key) and pdf_readable(dest):
             written.append(dest)
@@ -626,12 +713,19 @@ def export_preview_pdfs(
         pages: list[Image.Image] = [_banner(f"{lid}  ·  {label}", title, frame)]
         total = 0
         for child in lids:
-            files = _pngs(lesson_out_dir(child, module=False, root=out_root) / root_name / folder)
+            files = _get_pngs(lesson_out_dir(child, module=False, root=out_root) / root_name / folder)
             if not files:
                 continue
             pages.append(_banner(child, f"{title} · {label} · {len(files)} cards", frame))
-            child_lesson = lesson if child == lid and isinstance(lesson, dict) else _load_lesson_dict(child)
-            yaml_for_child = _lesson_yaml_path(child, child_lesson)
+            child_lesson = _get_lesson(child)
+            yaml_for_child = _get_yaml_path(child)
+            if resolved_theme is None and any(
+                isinstance(b, dict) and str(b.get("visual") or "") == "video_clip"
+                for b in ((child_lesson or {}).get("beats") or [])
+            ):
+                from theme import load_theme
+
+                resolved_theme = load_theme(theme if isinstance(theme, str) else None)
             pages.extend(
                 _poster_page(
                     p,
@@ -639,7 +733,7 @@ def export_preview_pdfs(
                     lesson=child_lesson,
                     folder=folder,
                     yaml_path=yaml_for_child,
-                    theme=theme,
+                    theme=resolved_theme if resolved_theme is not None else theme,
                 )
                 for p in files
             )

@@ -477,5 +477,69 @@ class MicroBenchmark(_DrawCase):
         print(f"typography_wrap_bench cold_s={cold:.4f} warm_s={warm:.4f}")
 
 
+class Batch3CacheAndFitSinkTests(_DrawCase):
+    def test_font_override_and_theme_fonts_avoid_stale_measure_caches(self) -> None:
+        import os
+
+        from slides import canvas
+
+        latin_reg = typography.active_font_latin()
+        latin_bold = typography.active_font_latin_bold()
+        alt_font = latin_bold if str(latin_bold) != str(latin_reg) else ""
+        if not alt_font:
+            self.skipTest("distinct latin regular/bold fonts not available")
+
+        sample = "Marginal benefit equals marginal cost."
+        clear_measure_caches()
+        env_clean = {k: v for k, v in os.environ.items() if k != "VF_FONT_LATIN"}
+        with patch.dict(os.environ, env_clean, clear=True):
+            mixed_length(self.draw, sample, 32, False)
+            wrap(self.draw, sample, font_for(sample, 32, False), 300, bold=False)
+            before = measure_cache_sizes()
+            self.assertGreaterEqual(before["mixed_length"], 1)
+            self.assertEqual(before["wrap"], 1)
+
+            with patch.dict(os.environ, {"VF_FONT_LATIN": str(alt_font)}):
+                mixed_length(self.draw, sample, 32, False)
+                wrap(self.draw, sample, font_for(sample, 32, False), 300, bold=False)
+                after_env = measure_cache_sizes()
+            self.assertEqual(after_env["mixed_length"], before["mixed_length"] * 2)
+            self.assertEqual(after_env["wrap"], 2)
+
+            clear_measure_caches()
+            mixed_length(self.draw, sample, 32, False)
+            wrap(self.draw, sample, font_for(sample, 32, False), 300, bold=False)
+            before_theme = measure_cache_sizes()
+            self.assertGreaterEqual(before_theme["mixed_length"], 1)
+            self.assertEqual(before_theme["wrap"], 1)
+            with (
+                patch.object(
+                    canvas,
+                    "_resolve_theme_font_overrides",
+                    return_value=({"VF_FONT_LATIN": str(alt_font)}, []),
+                ),
+                canvas.use_theme_fonts({"id": "alt", "body_font": str(alt_font)}),
+            ):
+                mixed_length(self.draw, sample, 32, False)
+                wrap(self.draw, sample, font_for(sample, 32, False), 300, bold=False)
+                after_theme = measure_cache_sizes()
+            self.assertEqual(after_theme["mixed_length"], before_theme["mixed_length"] * 2)
+            self.assertEqual(after_theme["wrap"], 2)
+
+    def test_capture_landscape_fit_warnings_nested_cleanup(self) -> None:
+        from slides import fit
+
+        with fit.capture_landscape_fit_warnings() as outer:
+            fit._append_fit_warning("outer-1")
+            with fit.capture_landscape_fit_warnings() as inner:
+                fit._append_fit_warning("inner-1")
+            fit._append_fit_warning("outer-2")
+        self.assertEqual(inner, ["inner-1"])
+        self.assertEqual(outer, ["outer-1", "outer-2"])
+        self.assertIsNone(fit._FIT_SINK.get())
+        with fit._FIT_LOCK:
+            self.assertEqual(fit._FIT_SINK_STACK, [])
+
+
 if __name__ == "__main__":
     unittest.main()

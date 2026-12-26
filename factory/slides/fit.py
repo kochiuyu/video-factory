@@ -41,12 +41,14 @@ FIT_WARNINGS_NAME = ".fit-warnings.json"
 
 def write_fit_warnings(folder: Path, stamp: str, warnings) -> None:
     """Save landscape-fit warnings beside `.stamp` so a warm reuse can replay them."""
+    from cache import atomic_write_text
+
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     payload = {"stamp": str(stamp), "warnings": [str(item) for item in (warnings or [])]}
-    (folder / FIT_WARNINGS_NAME).write_text(
+    atomic_write_text(
+        folder / FIT_WARNINGS_NAME,
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
     )
 
 
@@ -111,8 +113,10 @@ def _fit_language(role: str) -> str:
 
 def _fit_sink() -> list[str] | None:
     sink = _FIT_SINK.get()
-    if sink is None and _FIT_SINK_STACK:
-        sink = _FIT_SINK_STACK[-1]
+    if sink is None:
+        with _FIT_LOCK:
+            if _FIT_SINK_STACK:
+                sink = _FIT_SINK_STACK[-1]
     return sink
 
 
@@ -489,11 +493,19 @@ def _band_palette(image, box: tuple[int, int, int, int]) -> list[tuple[int, int,
             converted.close()
 
 
-def _footer_chrome_pixel(color: tuple[int, int, int], theme: dict | None) -> bool:
-    muted = _theme_rgb(theme, "muted")
-    gold = _theme_rgb(theme, "gold")
-    bg = _theme_rgb(theme, "bg")
-    wash = _theme_rgb(theme, "wash")
+def _footer_chrome_pixel(
+    color: tuple[int, int, int],
+    theme: dict | None,
+    *,
+    palette: tuple[tuple[int, int, int] | None, tuple[int, int, int] | None, tuple[int, int, int] | None, tuple[int, int, int] | None] | None = None,
+) -> bool:
+    if palette is not None:
+        muted, gold, bg, wash = palette
+    else:
+        muted = _theme_rgb(theme, "muted")
+        gold = _theme_rgb(theme, "gold")
+        bg = _theme_rgb(theme, "bg")
+        wash = _theme_rgb(theme, "wash")
     return (
         color in {muted, gold}
         or _near_blend(color, bg, muted)
@@ -534,6 +546,12 @@ def _scan_teaching_pixels(
                 bands.append((overlap_top, overlap_bot, True))
             if y1 > footer_bot + 1:
                 bands.append((max(y0, footer_bot + 1), y1, False))
+        footer_palette = (
+            _theme_rgb(theme, "muted"),
+            _theme_rgb(theme, "gold"),
+            _theme_rgb(theme, "bg"),
+            _theme_rgb(theme, "wash"),
+        ) if ignore_footer_chrome else None
         for band_top, band_bot, footer_band in bands:
             if band_bot <= band_top:
                 continue
@@ -547,15 +565,14 @@ def _scan_teaching_pixels(
                         rgb_color = _pixel_rgb(px[xx, yy])
                         if rgb_color is None or rgb_color in chrome:
                             continue
-                        if footer_band and _footer_chrome_pixel(rgb_color, theme):
+                        if footer_band and _footer_chrome_pixel(rgb_color, theme, palette=footer_palette):
                             continue
                         return xx, yy
                 continue
-            teaching = [
-                color for color in palette
-                if color not in chrome and not (footer_band and _footer_chrome_pixel(color, theme))
-            ]
-            if teaching:
+            if any(
+                color not in chrome and not (footer_band and _footer_chrome_pixel(color, theme, palette=footer_palette))
+                for color in palette
+            ):
                 return left, band_top
         return None
     finally:
@@ -580,22 +597,22 @@ def record_painted_collision(image, theme: dict | None = None) -> None:
         bg_pixel = rgb.getpixel((int(W) // 2, 8))
         sampled = _pixel_rgb(bg_pixel)
         bg = sampled if sampled is not None else (0, 0, 0)
+        chrome = _chrome_colors(theme, bg)
+        # Teaching overflow into a raised chip, then any teaching paint that
+        # crosses the caption-safe top even when the chip sits in the footer band.
+        hit = _scan_teaching_pixels(
+            rgb,
+            top=safe,
+            bottom=int(H),
+            x0=28,
+            x1=int(W) - 28,
+            chrome=chrome,
+            ignore_footer_chrome=True,
+            theme=theme,
+        )
     finally:
         if owned:
             rgb.close()
-    chrome = _chrome_colors(theme, bg)
-    # Teaching overflow into a raised chip, then any teaching paint that
-    # crosses the caption-safe top even when the chip sits in the footer band.
-    hit = _scan_teaching_pixels(
-        image,
-        top=safe,
-        bottom=int(H),
-        x0=28,
-        x1=int(W) - 28,
-        chrome=chrome,
-        ignore_footer_chrome=True,
-        theme=theme,
-    )
     if hit is None:
         return
     _record_layout_collision(
@@ -627,22 +644,26 @@ def record_table_paint_collision(image, geom: object, theme: dict | None = None)
     try:
         width, height = rgb.size
 
-        def _palette_has(box: tuple[int, int, int, int], wants: set[tuple[int, int, int]]) -> bool:
+        def _palette_matches(box: tuple[int, int, int, int], wants: set[tuple[int, int, int]]) -> set[tuple[int, int, int]]:
             x0, y0, x1, y1 = box
-            if x1 <= x0 or y1 <= y0:
-                return False
+            if x1 <= x0 or y1 <= y0 or not wants:
+                return set()
             palette = _band_palette(rgb, box)
             if palette is None:
                 px = rgb.load()
                 if px is None:
-                    return False
+                    return set()
+                found: set[tuple[int, int, int]] = set()
                 for yy in range(max(0, y0), min(height, y1)):
                     for xx in range(max(0, x0), min(width, x1), 2):
                         color = _pixel_rgb(px[xx, yy])
                         if color in wants:
-                            return True
-                return False
-            return any(color in wants for color in palette)
+                            assert color is not None
+                            found.add(color)
+                            if len(found) == len(wants):
+                                return found
+                return found
+            return wants.intersection(palette)
 
         footer_box = (
             max(0, grid_left),
@@ -650,7 +671,7 @@ def record_table_paint_collision(image, geom: object, theme: dict | None = None)
             min(width, grid_right),
             min(height, max(footer_top, panel_bottom)),
         )
-        if _palette_has(footer_box, {white}):
+        if _palette_matches(footer_box, {white}):
             _record_layout_collision(
                 "table_grid",
                 "painted_footer_overlap",
@@ -658,15 +679,18 @@ def record_table_paint_collision(image, geom: object, theme: dict | None = None)
                 hit_y=footer_top,
             )
         below_box = (64, min(height, content_bottom + 1), min(width, int(W) - 64), height)
-        if _palette_has(below_box, {white}):
+        below_wants = {white}
+        if navy is not None:
+            below_wants.add(navy)
+        below_hits = _palette_matches(below_box, below_wants)
+        if white in below_hits:
             _record_layout_collision(
                 "table_grid",
                 "painted_exceeds_content",
                 content_bottom=content_bottom,
                 hit_y=content_bottom + 1,
             )
-        navy_wants = {navy} if navy is not None else set()
-        if navy_wants and _palette_has(below_box, navy_wants):
+        if navy is not None and navy in below_hits:
             _record_layout_collision(
                 "table_grid",
                 "painted_panel_exceeds_content",
@@ -674,10 +698,7 @@ def record_table_paint_collision(image, geom: object, theme: dict | None = None)
                 hit_y=content_bottom + 1,
             )
         caption_box = (64, max(0, int(safe)), min(width, int(W) - 64), height)
-        caption_wants = {white}
-        if navy is not None:
-            caption_wants.add(navy)
-        if _palette_has(caption_box, caption_wants):
+        if _palette_matches(caption_box, below_wants):
             _record_layout_collision(
                 "table_grid",
                 "painted_caption_bleed",
@@ -693,13 +714,18 @@ def record_table_paint_collision(image, geom: object, theme: dict | None = None)
 def capture_landscape_fit_warnings():
     """Collect landscape fit warnings from renders on this thread and its workers."""
     sink: list[str] = []
-    _FIT_SINK_STACK.append(sink)
+    with _FIT_LOCK:
+        _FIT_SINK_STACK.append(sink)
     token = _FIT_SINK.set(sink)
     try:
         yield sink
     finally:
         _FIT_SINK.reset(token)
-        _FIT_SINK_STACK.pop()
+        with _FIT_LOCK:
+            for idx in range(len(_FIT_SINK_STACK) - 1, -1, -1):
+                if _FIT_SINK_STACK[idx] is sink:
+                    del _FIT_SINK_STACK[idx]
+                    break
 
 
 def measure_landscape_fit(lesson, theme, code, second=None, durations=None, force: bool = False) -> None:
@@ -718,7 +744,6 @@ def measure_landscape_fit(lesson, theme, code, second=None, durations=None, forc
             continue
         painted = slides.render_beat(beat, lesson, i, n, lang_labels=code, theme=theme, second_lang=second)
         try:
-            record_caption_collision(painted)
             if durations is None:
                 continue
             dur = float(durations[i - 1]) if i - 1 < len(durations) else float(beat.get("seconds") or 20)
@@ -731,7 +756,6 @@ def measure_landscape_fit(lesson, theme, code, second=None, durations=None, forc
                     stage=st, second_lang=second,
                 )
                 if staged is not None:
-                    record_caption_collision(staged)
                     staged.close()
         finally:
             if painted is not None:

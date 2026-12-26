@@ -72,24 +72,28 @@ def discover_lesson_sidecars(lesson_out_dir: Path) -> list[dict[str, str]]:
 
     Paths are lesson-relative POSIX strings. Missing directories yield [].
     """
+    import os
+
     root = Path(lesson_out_dir)
     if not root.is_dir():
         return []
     found: list[dict[str, str]] = []
-    for path in sorted(root.rglob("*"), key=lambda item: normalize_posix_path(item.as_posix())):
-        if not path.is_file() or _skip_sidecar_file(path):
-            continue
-        try:
-            relative = path.relative_to(root)
-        except ValueError:
-            continue
-        if any(part in _SKIP_DIR_NAMES for part in relative.parts[:-1]):
-            continue
-        rel_posix = normalize_posix_path(relative.as_posix())
-        kind = classify_sidecar(rel_posix)
-        if kind is None:
-            continue
-        found.append({"kind": kind, "path": rel_posix})
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIR_NAMES]
+        base = Path(dirpath)
+        for name in filenames:
+            path = base / name
+            if _skip_sidecar_file(path):
+                continue
+            try:
+                relative = path.relative_to(root)
+            except ValueError:
+                continue
+            rel_posix = normalize_posix_path(relative.as_posix())
+            kind = classify_sidecar(rel_posix)
+            if kind is None:
+                continue
+            found.append({"kind": kind, "path": rel_posix})
     found.sort(key=lambda item: (item["path"], item["kind"]))
     return found
 
@@ -171,22 +175,26 @@ def _item_failed_or_incomplete(item: Mapping[str, Any]) -> bool:
 
 def failed_lesson_paths(report: Mapping[str, Any] | BuildReport) -> list[str]:
     """Return failed or incomplete lesson sources, deduplicated in report order."""
-    data = _normalize_report(_as_report_dict(report))
+    data = _as_report_dict(report)
+    raw_items = data.get("items")
+    items = raw_items if isinstance(raw_items, list) else []
     failed: list[str] = []
     seen: set[str] = set()
-    for item in data["items"]:
+    succeeded: set[str] = set()
+    for item in items:
+        if not isinstance(item, Mapping):
+            continue
         source = item.get("source")
-        if not isinstance(source, str) or not source or source in seen:
+        if not isinstance(source, str) or not source:
             continue
         if _item_failed_or_incomplete(item):
-            seen.add(source)
-            failed.append(source)
-    succeeded = {
-        item.get("source")
-        for item in data["items"]
-        if isinstance(item.get("source"), str) and not _item_failed_or_incomplete(item)
-    }
-    for source in data.get("failed_sources") or []:
+            if source not in seen:
+                seen.add(source)
+                failed.append(source)
+        else:
+            succeeded.add(source)
+    raw_failed = data.get("failed_sources")
+    for source in raw_failed if isinstance(raw_failed, list) else ():
         if not isinstance(source, str) or not source or source in seen or source in succeeded:
             continue
         seen.add(source)
@@ -203,32 +211,33 @@ def merge_resumed_report(
     rerun: Mapping[str, Any] | BuildReport,
 ) -> dict[str, Any]:
     """Replace retried lesson entries from ``rerun`` and keep untouched prior items."""
-    prior_data = _normalize_report(_as_report_dict(prior))
-    rerun_data = _normalize_report(_as_report_dict(rerun))
-    replacements = {_item_key(item): item for item in rerun_data["items"]}
+    prior_raw = _as_report_dict(prior)
+    rerun_raw = _as_report_dict(rerun)
+    prior_items = [item for item in (prior_raw.get("items") or []) if isinstance(item, dict)]
+    rerun_items = [item for item in (rerun_raw.get("items") or []) if isinstance(item, dict)]
+    replacements = {_item_key(item): item for item in rerun_items}
     merged_items: list[dict[str, Any]] = []
     seen: set[tuple[Any, Any]] = set()
-    for item in prior_data["items"]:
+    for item in prior_items:
         key = _item_key(item)
-        if key in replacements:
-            merged_items.append(deepcopy(replacements[key]))
-            seen.add(key)
-        else:
-            merged_items.append(deepcopy(item))
-            seen.add(key)
-    for item in rerun_data["items"]:
+        src_item = replacements[key] if key in replacements else item
+        merged_items.append(_ensure_item_slots(deepcopy(src_item)))
+        seen.add(key)
+    for item in rerun_items:
         key = _item_key(item)
         if key not in seen:
-            merged_items.append(deepcopy(item))
+            merged_items.append(_ensure_item_slots(deepcopy(item)))
             seen.add(key)
-    merged = deepcopy(prior_data)
+    merged: dict[str, Any] = {
+        k: deepcopy(v) for k, v in prior_raw.items() if k != "items"
+    }
     merged["schema_version"] = SCHEMA_VERSION
     merged["items"] = merged_items
     failed = failed_lesson_paths(merged)
     merged["failed_sources"] = failed
     merged["status"] = "failed" if failed else "complete"
-    if rerun_data.get("run_id"):
-        merged["resume_run_id"] = rerun_data["run_id"]
+    if rerun_raw.get("run_id"):
+        merged["resume_run_id"] = rerun_raw["run_id"]
     return merged
 
 

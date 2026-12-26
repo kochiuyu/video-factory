@@ -94,7 +94,7 @@ def merge_quiz_rows(existing: list[dict], rows: list[dict]) -> list[dict]:
                 if stem == "prompt":
                     keys = _prompt_keys(lang)
                     key = next((key for key in keys if original.get(key)),
-                               f"question_{lang}" if fields["type"] == "multiple_choice" else lang)
+                               f"question_{lang}" if item.get("type") == "multiple_choice" else lang)
                     if not row[field]:
                         for alias in keys:
                             item.pop(alias, None)
@@ -150,18 +150,18 @@ def collect_items(lesson: dict, source_id: str | None = None) -> list[dict]:
             continue
         qid = str(raw.get("id") or f"Q{len(items)+1}")
         row = {"id": qid, "source": src, **quiz_fields(raw)}
-        key = _norm(row["prompt_en"] or row["prompt_zh"])
+        key = _norm(row["prompt_en"] or row["prompt_zh"] or row["prompt_zh_hk"])
         if key and key not in seen:
             seen.add(key)
             items.append(row)
     for beat in lesson.get("beats") or []:
-        if not (beat.get("q1_en") or beat.get("q1_zh") or beat.get("q2_en")):
+        if not isinstance(beat, dict):
             continue
         for stem, kind in (("q1", "check"), ("q2", "transfer")):
-            prompt_en = _pick(beat, stem, "en")
-            if not prompt_en and not _pick(beat, stem, "zh"):
+            picked = {lang: _pick(beat, stem, lang) for lang in QUIZ_LANGS}
+            if not any(picked.values()):
                 continue
-            key = _norm(prompt_en or _pick(beat, stem, "zh"))
+            key = _norm(picked["en"] or picked["zh"] or picked["zh_hk"])
             if key in seen:
                 continue
             seen.add(key)
@@ -170,9 +170,9 @@ def collect_items(lesson: dict, source_id: str | None = None) -> list[dict]:
                     "id": f"{beat.get('id') or 'takeaway'}-{stem}",
                     "source": src,
                     "type": kind,
-                    "prompt_en": prompt_en,
-                    "prompt_zh": _pick(beat, stem, "zh"),
-                    "prompt_zh_hk": _pick(beat, stem, "zh_hk"),
+                    "prompt_en": picked["en"],
+                    "prompt_zh": picked["zh"],
+                    "prompt_zh_hk": picked["zh_hk"],
                     "answer_en": "",
                     "answer_zh": "",
                     "answer_zh_hk": "",

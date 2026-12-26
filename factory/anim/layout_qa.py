@@ -36,20 +36,32 @@ def _repo_root() -> Path:
     return _factory_dir().parent
 
 
+_SYS_PATH_READY = False
+_COVERED_SCENES: frozenset[str] | None = None
+
+
 def _prepare_sys_path() -> None:
     """Factory imports expect ``factory/`` on ``sys.path``."""
+    global _SYS_PATH_READY
+    if _SYS_PATH_READY:
+        return
     for folder in (_factory_dir(), _repo_root()):
         text = str(folder)
         if text not in sys.path:
             sys.path.insert(0, text)
+    _SYS_PATH_READY = True
 
 
 def covered_scenes() -> frozenset[str]:
     """Registered animated scene names this offline probe estimates."""
+    global _COVERED_SCENES
+    if _COVERED_SCENES is not None:
+        return _COVERED_SCENES
     _prepare_sys_path()
     from scene_manifest import SCENE_NAMES
 
-    return frozenset(SCENE_NAMES)
+    _COVERED_SCENES = frozenset(SCENE_NAMES)
+    return _COVERED_SCENES
 
 
 def _as_frame(frame: tuple[int, int] | list[int] | None) -> tuple[int, int]:
@@ -389,12 +401,17 @@ def _speech_lines(beat: dict[str, Any], lang: str, steps: int) -> list[str]:
     return lines
 
 
-def probe_beat(
+def _probe_beat_impl(
     beat: dict[str, Any],
-    lang: str = "en",
-    frame: tuple[int, int] | list[int] | None = None,
+    lang: str,
+    frame: tuple[int, int] | list[int] | None,
+    *,
+    box: dict[str, Any] | None = None,
+    spec_problems: list[str] | None = None,
+    spec: dict[str, Any] | None = None,
+    steps: int | None = None,
+    max_lines: int | None = None,
 ) -> list[str]:
-    """Problems for one animated beat on one frame. Empty means caption-safe."""
     _prepare_sys_path()
     from mux import caption_line_count, caption_pages
     from scene_registry import label_lang, scene_problems, scene_spec, step_count
@@ -403,8 +420,9 @@ def probe_beat(
     if str((beat or {}).get("visual") or "") != "animated":
         return problems
     width, height = _as_frame(frame)
+    lang_code = label_lang(lang)
     beat_id = str(beat.get("id") or beat.get("scene") or "?")
-    where = f"{beat_id} {width}x{height} {label_lang(lang)}"
+    where = f"{beat_id} {width}x{height} {lang_code}"
 
     if width <= 0 or height <= 0:
         problems.append(f"{where}: frame size must be positive.")
@@ -415,7 +433,8 @@ def probe_beat(
     if not landscape and not portrait:
         problems.append(f"{where}: animated frames must be 16:9 or 9:16.")
 
-    box = frame_geometry((width, height))
+    if box is None:
+        box = frame_geometry((width, height))
     if box["caption_safe_top"] <= 0 or box["caption_safe_top"] >= height:
         problems.append(f"{where}: caption-safe top {box['caption_safe_top']} is outside the frame.")
     if box["safe_width"] <= 0.5 or box["safe_height"] <= 0.5:
@@ -426,18 +445,21 @@ def probe_beat(
     if box["caption_band"] < 48:
         problems.append(f"{where}: caption band is only {box['caption_band']} px.")
 
-    spec_problems = scene_problems(beat)
+    if spec_problems is None:
+        spec_problems = scene_problems(beat)
     for row in spec_problems:
         problems.append(f"{where}: {row}")
     if spec_problems:
         return problems
 
-    spec = scene_spec(beat, lang)
+    if spec is None:
+        spec = scene_spec(beat, lang)
     raw_labels = spec.get("labels") if isinstance(spec, dict) else None
     labels: dict[str, Any] = raw_labels if isinstance(raw_labels, dict) else {}
     if not labels:
         problems.append(f"{where}: scene spec has no labels.")
-    steps = step_count(beat)
+    if steps is None:
+        steps = step_count(beat)
     if steps < 1:
         problems.append(f"{where}: animated scene needs at least one step.")
 
@@ -453,8 +475,9 @@ def probe_beat(
             f"{scale:.2f}, below {_MIN_FIT_SCALE:.2f}."
         )
 
-    max_lines = caption_line_count()
-    for text in _speech_lines(beat, label_lang(lang), steps):
+    if max_lines is None:
+        max_lines = caption_line_count()
+    for text in _speech_lines(beat, lang_code, steps):
         pages = caption_pages(text, frame_size=(width, height))
         if not pages:
             problems.append(f"{where}: caption wrap produced no cards.")
@@ -468,12 +491,25 @@ def probe_beat(
     return problems
 
 
+def probe_beat(
+    beat: dict[str, Any],
+    lang: str = "en",
+    frame: tuple[int, int] | list[int] | None = None,
+) -> list[str]:
+    """Problems for one animated beat on one frame. Empty means caption-safe."""
+    return _probe_beat_impl(beat, lang, frame)
+
+
 def probe_lesson(
     lesson: dict[str, Any],
     frames: tuple[tuple[int, int], ...] | list[tuple[int, int]] | None = None,
     langs: tuple[str, ...] | list[str] | None = None,
 ) -> list[str]:
     """Problems for every animated beat on each frame and language."""
+    _prepare_sys_path()
+    from mux import caption_line_count
+    from scene_registry import scene_problems, scene_spec, step_count
+
     frames = tuple(frames) if frames is not None else DEFAULT_FRAMES
     langs = tuple(langs) if langs is not None else DEFAULT_LANGS
     problems: list[str] = []
@@ -483,13 +519,31 @@ def probe_lesson(
     animated = [beat for beat in beats if isinstance(beat, dict) and beat.get("visual") == "animated"]
     if not animated:
         return problems
+    max_lines = caption_line_count()
+    beat_meta = [(beat, scene_problems(beat), step_count(beat)) for beat in animated]
+    spec_cache: dict[tuple[int, str], dict[str, Any]] = {}
+    for lang in langs:
+        for idx, (beat, spec_probs, _steps) in enumerate(beat_meta):
+            if not spec_probs:
+                spec_cache[(idx, lang)] = scene_spec(beat, lang)
     for frame in frames:
         box = frame_geometry(frame)
         if box["safe_height"] <= 0:
             problems.append(f"{frame[0]}x{frame[1]}: caption-safe teaching height is empty.")
         for lang in langs:
-            for beat in animated:
-                problems.extend(probe_beat(beat, lang, frame))
+            for idx, (beat, spec_probs, steps) in enumerate(beat_meta):
+                problems.extend(
+                    _probe_beat_impl(
+                        beat,
+                        lang,
+                        frame,
+                        box=box,
+                        spec_problems=spec_probs,
+                        spec=spec_cache.get((idx, lang)),
+                        steps=steps,
+                        max_lines=max_lines,
+                    )
+                )
     return problems
 
 
@@ -521,14 +575,19 @@ def iter_lesson_yamls(root: Path) -> list[Path]:
     return found
 
 
-def animated_lesson_paths(root: Path | None = None) -> list[Path]:
-    """YAML paths whose beats include at least one animated scene."""
+def _iter_animated_lessons(root: Path | None = None) -> list[tuple[Path, dict[str, Any]]]:
     _prepare_sys_path()
     from validate import load_lesson
 
     base = Path(root) if root is not None else _repo_root() / "lessons"
-    paths: list[Path] = []
+    found: list[tuple[Path, dict[str, Any]]] = []
     for path in iter_lesson_yamls(base):
+        try:
+            raw = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if "animated" not in raw:
+            continue
         try:
             lesson = load_lesson(path)
         except (OSError, ValueError):
@@ -537,20 +596,21 @@ def animated_lesson_paths(root: Path | None = None) -> list[Path]:
         if not isinstance(beats, list):
             continue
         if any(isinstance(beat, dict) and beat.get("visual") == "animated" for beat in beats):
-            paths.append(path)
-    return paths
+            found.append((path, lesson))
+    return found
+
+
+def animated_lesson_paths(root: Path | None = None) -> list[Path]:
+    """YAML paths whose beats include at least one animated scene."""
+    return [path for path, _lesson in _iter_animated_lessons(root)]
 
 
 def corpus_inventory(root: Path | None = None) -> dict[str, Any]:
     """Counts of animated lessons, beats, and scene names in the corpus."""
-    _prepare_sys_path()
-    from validate import load_lesson
-
     lessons = 0
     beats = 0
     scenes: set[str] = set()
-    for path in animated_lesson_paths(root):
-        lesson = load_lesson(path)
+    for _path, lesson in _iter_animated_lessons(root):
         lessons += 1
         for beat in lesson.get("beats") or []:
             if isinstance(beat, dict) and beat.get("visual") == "animated":

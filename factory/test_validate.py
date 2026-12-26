@@ -687,5 +687,26 @@ class BatchCli(unittest.TestCase):
         self.assertNotIn("OK CLEAN-TWO", out)
 
 
+class VideoClipOrderTests(unittest.TestCase):
+    def test_video_clip_before_still_image_and_deck_slide_does_not_crash(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            yaml_path = root / "ORDER.yaml"
+            lesson = _lesson(
+                id="ORDER",
+                duration_target_s=36,
+                beats=[
+                    _beat(id="clip", visual="video_clip", video="missing.mp4"),
+                    _beat(id="still", visual="still_image", image="missing.png"),
+                    _beat(id="deck", visual="deck_slide", image="missing-deck.png"),
+                ],
+            )
+            yaml_path.write_text(yaml.safe_dump(lesson, allow_unicode=True), encoding="utf-8")
+            errors = validate(lesson, glyphs=False, source=yaml_path)
+            self.assertTrue(any("clip" in e for e in errors), errors)
+            self.assertTrue(any("still" in e for e in errors), errors)
+            self.assertTrue(any("deck" in e for e in errors), errors)
+
+
 if __name__ == "__main__":
     unittest.main()

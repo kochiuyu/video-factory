@@ -539,7 +539,7 @@ def _render_two_column_portrait(draw: Any, left_full: str, right_full: str, y: i
     if vs_on or (not legacy and right_on):
         cx = W // 2
         draw.ellipse([cx - 44, mid_y - 44, cx + 44, mid_y + 44], fill=theme["gold"])
-        vf = _font(typography.FONT_LATIN_B, 28)
+        vf = _font(typography.active_font_latin_bold(), 28)
         tw = draw.textlength("VS", font=vf)
         draw.text((cx - tw / 2, mid_y - 16), "VS", font=vf, fill=theme["navy"])
     if lays[0] and left_on:
@@ -580,7 +580,7 @@ def render_two_column(draw: Any, beat: dict[str, Any], code: str, y: int, theme:
     if vs_on or (not legacy and right_on):
         cy = top + panel_h // 2
         draw.ellipse([mid - 44, cy - 44, mid + 44, cy + 44], fill=theme["gold"])
-        vf = _font(typography.FONT_LATIN_B, 28)
+        vf = _font(typography.active_font_latin_bold(), 28)
         tw = draw.textlength("VS", font=vf)
         draw.text((mid - tw / 2, cy - 16), "VS", font=vf, fill=theme["navy"])
     if lays[0] and left_on:
@@ -621,7 +621,7 @@ def _render_takeaway_portrait(draw: Any, beat: dict[str, Any], code: str, y: int
         draw.rounded_rectangle([64, top, W - 64, bot], radius=22, fill=fills[i % 2])
         cy = top + (bot - top) // 2
         draw.ellipse([96, cy - 40, 176, cy + 40], fill=theme["gold"])
-        nf = _font(typography.FONT_LATIN_B, 34)
+        nf = _font(typography.active_font_latin_bold(), 34)
         tw = draw.textlength(str(i + 1), font=nf)
         draw.text((136 - tw / 2, cy - 20), str(i + 1), font=nf, fill=theme["navy"])
         first_on, second_on, _verdict, _active = _pair_reveal(stage)
@@ -659,7 +659,7 @@ def render_takeaway(draw: Any, beat: dict[str, Any], code: str, y: int, theme: d
         draw.rounded_rectangle([64, top, W - 64, top + hbox], radius=22, fill=fills[i % 2])
         cy = top + hbox // 2
         draw.ellipse([100, cy - 44, 188, cy + 44], fill=theme["gold"])
-        nf = _font(typography.FONT_LATIN_B, 36)
+        nf = _font(typography.active_font_latin_bold(), 36)
         tw = draw.textlength(str(i + 1), font=nf)
         draw.text((144 - tw / 2, cy - 22), str(i + 1), font=nf, fill=theme["navy"])
         first_on, second_on, _verdict, _active = _pair_reveal(stage)
@@ -792,7 +792,7 @@ def render_three_column(draw: Any, beat: dict[str, Any], code: str, y: int, them
         x0 = 64 + i * (width + gap)
         draw.rounded_rectangle([x0, top, x0 + width, top + panel_h], radius=20, fill=fills[i % 3])
         draw.ellipse([x0 + width / 2 - 28, top + 24, x0 + width / 2 + 28, top + 80], fill=theme["gold"])
-        nf = _font(typography.FONT_LATIN_B, SCALE["index"])
+        nf = _font(typography.active_font_latin_bold(), SCALE["index"])
         tw = draw.textlength(str(i + 1), font=nf)
         draw.text((x0 + width / 2 - tw / 2, top + 38), str(i + 1), font=nf, fill=theme["navy"])
         if lays[i] and _show(stage, i + 1):
@@ -822,7 +822,7 @@ def _render_three_column_portrait(draw: Any, cols: Any, y: int, theme: dict[str,
         y0 = top + i * (panel_h + gap)
         draw.rounded_rectangle([64, y0, W - 64, y0 + panel_h], radius=20, fill=fills[i % 3])
         draw.ellipse([88, y0 + 20, 144, y0 + 76], fill=theme["gold"])
-        nf = _font(typography.FONT_LATIN_B, SCALE["index"])
+        nf = _font(typography.active_font_latin_bold(), SCALE["index"])
         tw = draw.textlength(str(i + 1), font=nf)
         draw.text((116 - tw / 2, y0 + 34), str(i + 1), font=nf, fill=theme["navy"])
         if lays[i] and _show(stage, i + 1):

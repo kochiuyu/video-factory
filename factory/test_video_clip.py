@@ -158,6 +158,7 @@ class VideoClipPathTests(unittest.TestCase):
                 ("http://example.com/a.mp4", "URL"),
                 ("file://tmp/a.mp4", "URL"),
                 ("../secret.mp4", "allowed roots"),
+                (r"..\secret.mp4", "allowed roots"),
                 ("clips/../../secret.mp4", "allowed roots"),
                 (str((work / "abs.mp4").resolve()), "absolute"),
                 ("clip.avi", ".mp4, .mov, or .webm"),
@@ -287,6 +288,23 @@ class VideoClipGeometryTests(unittest.TestCase):
                         self.assertEqual(image.size, frame)
                     finally:
                         image.close()
+
+    def test_focus_mode_backdrop_matches_render_beat(self) -> None:
+        from PIL import ImageChops
+        from slides import render_beat
+        from theme import load_theme
+
+        theme = load_theme("cuhk-navy")
+        beat = {"id": "focus-clip", "visual": "video_clip", "kicker_en": "Demo", "title_en": "Focus"}
+        lesson = {"id": "CLIP-FOCUS", "title_en": "Lesson", "slide_style": "focus"}
+        direct, _box = paint_video_clip_backdrop(beat, lesson, code="en", theme=theme, frame=(1920, 1080))
+        via_render = render_beat(beat, lesson, 1, 1, lang_labels="en", theme=theme)
+        try:
+            diff = ImageChops.difference(direct, via_render)
+            self.assertIsNone(diff.getbbox(), "focus-mode video_clip backdrop diverged from render_beat")
+        finally:
+            direct.close()
+            via_render.close()
 
 
 @unittest.skipUnless(_ffmpeg_ok(), "ffmpeg required")
@@ -440,6 +458,135 @@ class VideoClipRenderTests(unittest.TestCase):
             self.assertGreater(float(info.get("duration_s") or 0), 1.6)
             self.assertTrue(clip_v_args())
             self.assertTrue(CLIP_A)
+
+    def test_trimmed_loop_repeats_clip_start_instead_of_freezing(self) -> None:
+        from video_clip import extract_clip_frame
+
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+            root = Path(tmp)
+            src = root / "multi.mp4"
+            check_call([
+                "-y",
+                "-f", "lavfi", "-i", "color=c=blue:s=160x90:d=0.500:r=15",
+                "-f", "lavfi", "-i", "color=c=red:s=160x90:d=0.500:r=15",
+                "-f", "lavfi", "-i", "color=c=green:s=160x90:d=0.500:r=15",
+                "-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]",
+                "-map", "[v]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "15", "-an",
+                str(src),
+            ])
+            beat = {
+                "id": "loop-motion",
+                "visual": "video_clip",
+                "seconds": 2.4,
+                "en": "Loop.",
+                "video": "multi.mp4",
+                "clip_start": 0.5,
+                "clip_end": 1.5,
+                "clip_fit": "loop",
+                "clip_audio": "mute",
+            }
+            dest = self._render(root, beat, duration=2.4)
+            f_start = extract_clip_frame(dest, 0.2)
+            f_mid = extract_clip_frame(dest, 0.75)
+            f_loop = extract_clip_frame(dest, 1.2)
+            self.assertIsNotNone(f_start)
+            self.assertIsNotNone(f_mid)
+            self.assertIsNotNone(f_loop)
+            assert f_start is not None and f_mid is not None and f_loop is not None
+            try:
+                p_start = f_start.getpixel((960, 450))
+                p_mid = f_mid.getpixel((960, 450))
+                p_loop = f_loop.getpixel((960, 450))
+                # First half of trim is red (R > G, R > B); second half is green (G > R, G > B).
+                self.assertGreater(p_start[0], p_start[1] + 50, p_start)
+                self.assertGreater(p_mid[1], p_mid[0] + 50, p_mid)
+                # After 1.0s segment finishes, t=1.2s must loop back to red (not stay green or jump to blue).
+                self.assertGreater(p_loop[0], p_loop[1] + 50, p_loop)
+                self.assertGreater(p_loop[0], p_loop[2] + 50, p_loop)
+            finally:
+                f_start.close()
+                f_mid.close()
+                f_loop.close()
+
+    def test_duck_preserves_narration_loudness_without_6db_drop(self) -> None:
+        from loudness import measure_loudness
+
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+            root = Path(tmp)
+            voiced = write_color_clip(root / "voiced.mp4", seconds=1.0, audio=True, freq=220)
+            tts = root / "tts_tone.wav"
+            check_call([
+                "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=1.2",
+                "-ac", "2", "-ar", "48000", str(tts),
+            ])
+            lesson = _lesson([{
+                "id": "duck-check",
+                "visual": "video_clip",
+                "seconds": 1.2,
+                "en": "Watch.",
+                "video": "voiced.mp4",
+            }], languages=["en"])
+            yaml_path = root / "lesson.yaml"
+            yaml_path.write_text("id: CLIP-TEST\n", encoding="utf-8")
+            mute_mp4 = root / "mute.mp4"
+            duck_mp4 = root / "duck.mp4"
+            render_video_clip_beat(
+                dict(lesson["beats"][0], clip_audio="mute"),
+                lesson, lang="en", dest=mute_mp4, audio=tts, duration=1.2,
+                pages=["Watch."], holds=[1.2], yaml_path=yaml_path, frame=(1920, 1080),
+            )
+            render_video_clip_beat(
+                dict(lesson["beats"][0], clip_audio="duck"),
+                lesson, lang="en", dest=duck_mp4, audio=tts, duration=1.2,
+                pages=["Watch."], holds=[1.2], yaml_path=yaml_path, frame=(1920, 1080),
+            )
+            mute_lufs = measure_loudness(mute_mp4).integrated_lufs
+            duck_lufs = measure_loudness(duck_mp4).integrated_lufs
+            self.assertAlmostEqual(duck_lufs, mute_lufs, delta=1.5)
+            self.assertTrue(voiced.is_file())
+
+    def test_slide_lang_index_n_and_bilingual_title_stamp(self) -> None:
+        from slides.stamps import beat_stamp
+
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+            root = Path(tmp)
+            write_color_clip(root / "zh.mp4", seconds=0.6, color="blue")
+            yaml_path = root / "lesson.yaml"
+            yaml_path.write_text("id: CLIP-TEST\n", encoding="utf-8")
+            audio = write_silence(root / "tts.wav", 0.8)
+            beat = {
+                "id": "bi",
+                "visual": "video_clip",
+                "seconds": 0.8,
+                "title_zh": "中文标题",
+                "video_zh": "zh.mp4",
+            }
+            lesson = {"id": "CLIP-BI", "title_en": "English lesson", "title_zh": "中文课", "beats": [beat]}
+            key_a = video_clip_key(
+                beat, lesson, lang="zh", slide_lang="en", second=None,
+                pages=["p"], holds=[0.8], audio=audio, captions=True,
+                progress_bar=True, frame=(1920, 1080), backdrop_stamp="b",
+                yaml_path=yaml_path, index=1, n=3,
+            )
+            key_b = video_clip_key(
+                beat, lesson, lang="zh", slide_lang="zh", second=None,
+                pages=["p"], holds=[0.8], audio=audio, captions=True,
+                progress_bar=True, frame=(1920, 1080), backdrop_stamp="b",
+                yaml_path=yaml_path, index=1, n=3,
+            )
+            key_idx = video_clip_key(
+                beat, lesson, lang="zh", slide_lang="en", second=None,
+                pages=["p"], holds=[0.8], audio=audio, captions=True,
+                progress_bar=True, frame=(1920, 1080), backdrop_stamp="b",
+                yaml_path=yaml_path, index=2, n=3,
+            )
+            self.assertNotEqual(key_a, key_b)
+            self.assertNotEqual(key_a, key_idx)
+
+            stamp_1 = beat_stamp(beat, "en", "zh", None, None, lesson=lesson)
+            lesson_edited = dict(lesson, title_en="Renamed lesson")
+            stamp_2 = beat_stamp(beat, "en", "zh", None, None, lesson=lesson_edited)
+            self.assertNotEqual(stamp_1, stamp_2)
 
 
 if __name__ == "__main__":

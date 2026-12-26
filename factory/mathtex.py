@@ -370,6 +370,27 @@ def _normalize_render_args(
     )
 
 
+def _cache_key_normalized(
+    source: str,
+    hex_color: str,
+    size: int,
+    width: int,
+    height: int,
+    dots: int,
+) -> str:
+    payload = {
+        "tex": source,
+        "color": hex_color,
+        "fontsize": size,
+        "max_w": width,
+        "max_h": height,
+        "dpi": dots,
+        "renderer": RENDERER_VERSION,
+    }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
 def cache_key(
     tex: str,
     color: str = "#F7F1E3",
@@ -392,19 +413,10 @@ def cache_key(
             "renderer": RENDERER_VERSION,
             "invalid": True,
         }
-    else:
-        source, hex_color, size, width, height, dots = normalized
-        payload = {
-            "tex": source,
-            "color": hex_color,
-            "fontsize": size,
-            "max_w": width,
-            "max_h": height,
-            "dpi": dots,
-            "renderer": RENDERER_VERSION,
-        }
-    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+        raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+    source, hex_color, size, width, height, dots = normalized
+    return _cache_key_normalized(source, hex_color, size, width, height, dots)
 
 
 def _close_image(image: Image.Image | None) -> None:
@@ -429,12 +441,6 @@ def _close_figure(fig) -> None:
             canvas.figure = None
         except Exception:
             pass
-    try:
-        import matplotlib.pyplot as plt
-
-        plt.close(fig)
-    except Exception:
-        pass
 
 
 def _image_from_png_bytes(data: bytes) -> Image.Image | None:
@@ -466,9 +472,9 @@ def _png_readable_bytes(path: Path) -> bytes | None:
     return data
 
 
-def _cache_png_path(key: str) -> Path | None:
+def _cache_png_path(key: str, root: Path | None = None) -> Path | None:
     try:
-        folder = cache_dir()
+        folder = root if root is not None else cache_dir()
         folder.mkdir(parents=True, exist_ok=True)
         return folder / f"{key}.png"
     except (OSError, SystemExit, ValueError):
@@ -516,9 +522,6 @@ def _render_png_bytes(
         return None
 
     fig = None
-    converted: Image.Image | None = None
-    cropped: Image.Image | None = None
-    bands: tuple[Image.Image, ...] | None = None
     current: Image.Image | None = None
     try:
         fig = Figure(figsize=(14, 3.2), dpi=dpi)
@@ -540,25 +543,23 @@ def _render_png_bytes(
         )
         canvas.draw()
         width, height = (int(v) for v in canvas.get_width_height())
-        # Copy the Agg buffer so the returned PNG does not alias matplotlib memory.
-        flat = np.frombuffer(memoryview(canvas.buffer_rgba()), dtype=np.uint8)
-        pixels = flat.reshape((height, width, 4)).copy()
-        converted = Image.fromarray(pixels, mode="RGBA")
-        current = converted
-        if current.width <= 2 or current.height <= 2:
+        if width <= 2 or height <= 2:
             return None
-        bands = current.split()
-        box = bands[-1].getbbox()
-        if box:
+        raw = np.frombuffer(memoryview(canvas.buffer_rgba()), dtype=np.uint8).reshape((height, width, 4))
+        alpha = raw[:, :, 3]
+        rows = np.flatnonzero(alpha.any(axis=1))
+        cols = np.flatnonzero(alpha.any(axis=0))
+        if rows.size and cols.size:
             pad = 8
-            box = (
-                max(0, box[0] - pad),
-                max(0, box[1] - pad),
-                min(current.width, box[2] + pad),
-                min(current.height, box[3] + pad),
-            )
-            cropped = current.crop(box)
-            current = cropped
+            y0 = max(0, int(rows[0]) - pad)
+            y1 = min(height, int(rows[-1]) + 1 + pad)
+            x0 = max(0, int(cols[0]) - pad)
+            x1 = min(width, int(cols[-1]) + 1 + pad)
+            # Copy the cropped Agg slice so the returned PNG does not alias matplotlib memory.
+            pixels = raw[y0:y1, x0:x1].copy()
+        else:
+            pixels = raw.copy()
+        current = Image.fromarray(pixels, mode="RGBA")
         if current.width > max_w or current.height > max_h:
             current.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
         out = io.BytesIO()
@@ -570,12 +571,7 @@ def _render_png_bytes(
     except Exception:
         return None
     finally:
-        if bands:
-            for band in bands:
-                _close_image(band)
-        _close_image(cropped)
-        if converted is not cropped:
-            _close_image(converted)
+        _close_image(current)
         _close_figure(fig)
 
 
@@ -587,9 +583,10 @@ def _cached_png(
     max_w: int,
     max_h: int,
     dpi: int,
+    cache_root: str = "",
 ) -> bytes | None:
-    key = cache_key(source, color=color, fontsize=fontsize, max_w=max_w, max_h=max_h, dpi=dpi)
-    path = _cache_png_path(key)
+    key = _cache_key_normalized(source, color, fontsize, max_w, max_h, dpi)
+    path = _cache_png_path(key, Path(cache_root) if cache_root else None)
     if path is not None:
         cached = _png_readable_bytes(path)
         if cached is not None:
@@ -626,17 +623,15 @@ def render_math(
     if normalized is None:
         return None
     source, hex_color, size, width, height, dots = normalized
-    data = _cached_png(source, hex_color, size, width, height, dots)
+    try:
+        cache_root = str(cache_dir())
+    except (OSError, SystemExit, ValueError):
+        cache_root = ""
+    data = _cached_png(source, hex_color, size, width, height, dots, cache_root)
     if not data:
         return None
-    image = _image_from_png_bytes(data)
-    if image is None:
-        return None
-    try:
-        # Callers may close the returned image; never hand out a cached original.
-        return image.copy()
-    finally:
-        _close_image(image)
+    # _image_from_png_bytes decodes into a fresh RGBA image owned by the caller.
+    return _image_from_png_bytes(data)
 
 
 def paste_math(draw, box: tuple[int, int, int, int], tex: str, color, fontsize: int = 36) -> bool:

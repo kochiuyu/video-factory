@@ -392,3 +392,175 @@ class ProbeDurationCompatTests(unittest.TestCase):
                 ff.probe_duration(Path("clip.mp3"), timeout=7)
         self.assertIn("ffmpeg timed out after 7s", str(raised.exception))
         self.assertEqual(run.call_args.kwargs.get("timeout"), 7)
+
+
+class ReplaceFileAtomicityTests(unittest.TestCase):
+    def test_missing_src_preserves_dest(self) -> None:
+        import paths
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dest = root / "keep.mp4"
+            dest.write_bytes(b"original")
+            with self.assertRaises(FileNotFoundError):
+                paths.replace_file(root / "missing.mp4", dest)
+            self.assertEqual(dest.read_bytes(), b"original")
+
+    def test_same_file_is_noop(self) -> None:
+        import paths
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "same.mp4"
+            dest.write_bytes(b"data")
+            self.assertEqual(paths.replace_file(dest, dest), dest)
+            self.assertEqual(dest.read_bytes(), b"data")
+
+    def test_repeated_permission_error_never_unlinks_dest(self) -> None:
+        import paths
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "src.mp4"
+            dest = root / "dest.mp4"
+            src.write_bytes(b"new")
+            dest.write_bytes(b"old")
+            with patch.object(paths.os, "replace", side_effect=PermissionError("locked")), patch.object(
+                paths.time, "sleep"
+            ):
+                with self.assertRaises(PermissionError):
+                    paths.replace_file(src, dest, attempts=3)
+            self.assertEqual(dest.read_bytes(), b"old")
+            self.assertEqual(src.read_bytes(), b"new")
+
+    def test_exdev_stages_sibling_temp_and_replaces(self) -> None:
+        import errno
+        import paths
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "src.mp4"
+            dest = root / "dest.mp4"
+            src.write_bytes(b"new-bytes")
+            dest.write_bytes(b"old-bytes")
+            real_replace = os.replace
+            calls = []
+
+            def fake_replace(a, b):
+                calls.append((Path(a), Path(b)))
+                if len(calls) == 1:
+                    raise OSError(errno.EXDEV, "cross-device link")
+                return real_replace(a, b)
+
+            with patch.object(paths.os, "replace", side_effect=fake_replace):
+                paths.replace_file(src, dest, attempts=2)
+            self.assertEqual(dest.read_bytes(), b"new-bytes")
+            self.assertFalse(src.exists())
+            self.assertEqual(calls[1][0].parent, dest.parent)
+
+
+class ProbeGeometryTests(unittest.TestCase):
+    def test_ffprobe_applies_rotation_and_sar(self) -> None:
+        payload = {
+            "streams": [{
+                "codec_type": "video",
+                "codec_name": "h264",
+                "width": 1080,
+                "height": 1920,
+                "sample_aspect_ratio": "1:1",
+                "side_data_list": [{"rotation": -90}],
+                "duration": "1.000",
+            }],
+            "format": {"duration": "1.000"},
+        }
+        proc = _completed(stdout=json.dumps(payload))
+        with tempfile.TemporaryDirectory() as tmp:
+            media = Path(tmp) / "rot.mp4"
+            media.write_bytes(b"x")
+            with patch.object(ff, "run_ffprobe", return_value=proc):
+                info = ff.probe_media(media)
+        self.assertEqual((info["width"], info["height"]), (1920, 1080))
+
+        payload_sar = {
+            "streams": [{
+                "codec_type": "video",
+                "codec_name": "h264",
+                "width": 720,
+                "height": 480,
+                "sample_aspect_ratio": "4:3",
+                "tags": {"rotate": "90"},
+                "duration": "1.000",
+            }],
+            "format": {"duration": "1.000"},
+        }
+        proc_sar = _completed(stdout=json.dumps(payload_sar))
+        with tempfile.TemporaryDirectory() as tmp:
+            media = Path(tmp) / "sar.mp4"
+            media.write_bytes(b"x")
+            with patch.object(ff, "run_ffprobe", return_value=proc_sar):
+                info_sar = ff.probe_media(media)
+        self.assertEqual((info_sar["width"], info_sar["height"]), (480, 960))
+
+    def test_ffmpeg_fallback_applies_rotation_and_skips_attached_pic(self) -> None:
+        sample = (
+            "Input #0, mov,mp4, from 'phone.mp4':\n"
+            "  Duration: 00:00:02.00, start: 0.000000, bitrate: 1000 kb/s\n"
+            "  Stream #0:0[0x1]: Video: mjpeg, yuvj420p, 300x300 (attached pic)\n"
+            "  Stream #0:1[0x2]: Video: h264, yuv420p, 1920x1080 [SAR 1:1 DAR 16:9], 30 fps\n"
+            "    Side data:\n"
+            "      displaymatrix: rotation of -90.00 degrees\n"
+            "  Stream #0:2[0x3]: Audio: aac, 48000 Hz, stereo\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            media = Path(tmp) / "phone.mp4"
+            media.write_bytes(b"x")
+            with patch.object(ff, "run_ffprobe", side_effect=FileNotFoundError("no ffprobe")), patch.object(
+                ff, "_ffmpeg_info", return_value=sample
+            ):
+                info = ff.probe_media(media)
+        self.assertTrue(info["ok"])
+        self.assertEqual(info["video_codec"], "h264")
+        self.assertEqual((info["width"], info["height"]), (1080, 1920))
+        self.assertTrue(info["has_audio"])
+
+    def test_wav_probe_duration_uses_stdlib_fast_path_without_ffprobe(self) -> None:
+        import wave
+
+        with tempfile.TemporaryDirectory() as tmp:
+            wav_path = Path(tmp) / "tone.wav"
+            with wave.open(str(wav_path), "wb") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(8000)
+                handle.writeframes(b"\x00\x00" * 2000)
+            with (
+                patch.object(ff, "run_ffprobe", side_effect=AssertionError("should not call ffprobe")),
+                patch.object(ff, "run", side_effect=AssertionError("should not call ffmpeg")),
+            ):
+                dur = ff.probe_duration(wav_path)
+        self.assertAlmostEqual(dur, 0.25, places=4)
+
+    def test_diagnose_main_import_manim_prints_status_in_human_mode(self) -> None:
+        buf = io.StringIO()
+        with (
+            patch.object(diagnose, "cjk_regular", return_value="MockCJK.ttf"),
+            patch.object(diagnose, "latin_regular", return_value="MockLatin.ttf"),
+            patch.object(diagnose, "extra_cjk", return_value=""),
+            patch.object(diagnose, "face_paths", return_value=[]),
+            patch.object(diagnose, "bundled_cjk", return_value=""),
+            patch.object(diagnose, "bundled_latin", return_value=""),
+            patch.object(diagnose, "fonts_dir", return_value=""),
+            patch.object(diagnose, "caption_font_name", return_value="Arial"),
+            patch.object(diagnose, "write_probe", return_value=Path("probe.png")),
+            patch.object(diagnose, "char_ok", return_value=True),
+            patch.object(diagnose, "lesson_yaml_paths", return_value=[]),
+            patch.object(
+                diagnose,
+                "_manim_info",
+                return_value={"imported": True, "version": "0.18.1"},
+            ) as manim_mock,
+            redirect_stdout(buf),
+        ):
+            diagnose.main(["--import-manim"])
+        manim_mock.assert_called_once_with(import_manim=True)
+        self.assertIn("manim   : ok (0.18.1)", buf.getvalue())
+

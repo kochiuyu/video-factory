@@ -53,7 +53,7 @@ _SERIES_ID = re.compile(r"^([A-Za-z]+)-M(\d{1,3})-T(\d{1,3})(?:-|$)")
 
 
 def legacy_series() -> bool:
-    return os.environ.get("VF_LEGACY_YT_SERIES", "").strip() not in {"", "0", "false", "no"}
+    return os.environ.get("VF_LEGACY_YT_SERIES", "").strip().lower() not in {"", "0", "false", "no"}
 
 
 def series_parts(lesson_id: str) -> tuple[str, int, int] | None:
@@ -98,7 +98,8 @@ def series_prefix(lesson_id: str, voice: str = "en") -> str:
 # ---------------------------------------------------------------------------
 # Module title from minicourses/<COURSE>-M<mm>.yaml (title_en / _zh / _zh_hk).
 # ---------------------------------------------------------------------------
-_MODULE_CACHE: dict[str, dict[str, str]] = {}
+_MODULE_CACHE: dict[tuple[str, int, int], dict[str, str]] = {}
+_SERIES_LINKS_CACHE: dict[tuple[str, int, int], dict[str, Any]] = {}
 
 
 def _minicourse_dirs(lesson_path: str | Path | None = None) -> list[Path]:
@@ -130,12 +131,17 @@ def module_titles(lesson_id: str, lesson_path: str | Path | None = None) -> dict
         path = folder / f"{key}.yaml"
         if not path.is_file():
             continue
-        cache_key = str(path)
+        try:
+            st = path.stat()
+            cache_key = (str(path), st.st_mtime_ns, st.st_size)
+        except OSError:
+            continue
         if cache_key not in _MODULE_CACHE:
             try:
                 import yaml
 
-                data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+                loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+                data = yaml.load(path.read_text(encoding="utf-8"), Loader=loader) or {}
             except Exception:
                 data = {}
             titles: dict[str, str] = {}
@@ -310,16 +316,27 @@ def _read_series_links(lesson_path: str | Path | None = None) -> dict[str, Any]:
         if not path.is_file():
             continue
         try:
+            st = path.stat()
+            cache_key = (str(path), st.st_mtime_ns, st.st_size)
+        except OSError:
+            return {}
+        cached = _SERIES_LINKS_CACHE.get(cache_key)
+        if cached is not None:
+            return dict(cached)
+        try:
             text = path.read_text(encoding="utf-8")
             if path.suffix == ".json":
                 data = json.loads(text)
             else:
                 import yaml
 
-                data = yaml.safe_load(text)
+                loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+                data = yaml.load(text, Loader=loader)
         except Exception:
             return {}
-        return data if isinstance(data, dict) else {}
+        parsed = data if isinstance(data, dict) else {}
+        _SERIES_LINKS_CACHE[cache_key] = parsed
+        return dict(parsed)
     return {}
 
 
@@ -692,24 +709,6 @@ def _language_limit_warnings(lesson: dict[str, Any]) -> list[str]:
                     f"youtube.{key} is {len(body)} characters;"
                     f" YouTube descriptions must be <= {YOUTUBE_DESCRIPTION_MAX}."
                 )
-    for voice, cell in (("en", "en"), ("zh", "zh"), ("zh_hk", "hk")):
-        title_key = "title_zh_hk" if voice == "zh_hk" else f"title_{voice}"
-        if voice == "zh_hk" and not str(lesson.get("title_zh_hk") or lesson.get("title_zh") or "").strip():
-            continue
-        if voice != "zh_hk" and not str(lesson.get(title_key) or "").strip():
-            continue
-        try:
-            title = youtube_title(lesson, cell)
-        except ValueError:
-            continue
-        # Existing title_issue already reports the 100-character guidance.
-        # This pass only records the hard YouTube title ceiling when the
-        # tagged title is over the limit and title_issue stayed silent.
-        status, _message = title_issue(lesson, cell)
-        if len(title) > TITLE_GUIDE and status == "ok":
-            warnings.append(
-                f"YouTube title for {cell} is {len(title)} characters (limit {TITLE_GUIDE})."
-            )
     return warnings
 
 
@@ -763,14 +762,22 @@ def youtube_warnings(
             add(message)
     checked_descriptions: set[str] = set()
     for name in names:
-        status, message = title_issue(lesson, name)
-        if status == "warn":
-            add(message)
         try:
-            built = description_for_cell(lesson, name, links)
+            voice, _second = _voice_and_second(name)
             title = youtube_title(lesson, name)
+            body = description_body(lesson, name)
+            block = series_block(lesson, name, links)
         except ValueError:
             continue
+        if len(title) > TITLE_GUIDE:
+            base = base_title(lesson, voice)
+            message = (
+                f"YouTube title for {name} is {len(title)} characters"
+                f" (guidance {TITLE_GUIDE}): {title}"
+            )
+            if "+" in name or len(base) > TITLE_GUIDE or len(unprefixed_title(lesson, name)) <= TITLE_GUIDE:
+                add(message)
+        built = f"{block}\n\n{body}" if (block and body) else (block or body)
         if len(built) > DESCRIPTION_WARN:
             add(
                 f"YouTube description for {name} is {len(built)} characters with the"
@@ -782,7 +789,6 @@ def youtube_warnings(
                 f"YouTube description for {name} is {len(built)} characters"
                 f" (limit {YOUTUBE_DESCRIPTION_MAX})."
             )
-        body = description_body(lesson, name)
         chapter_key = body or name
         if chapter_key not in checked_descriptions:
             checked_descriptions.add(chapter_key)

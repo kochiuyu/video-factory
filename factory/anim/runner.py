@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 import tempfile
+import threading
 from pathlib import Path
 
 from scene_registry import label_lang, scene_spec, schedule_marks, step_count
@@ -19,6 +20,8 @@ from .cache import _silent_path, cache_key, step_durations
 from .fonts import _manim_version, cjk_family, latin_family, require_manim
 from .scenes import _scene_types
 from .spec import CREAM, frame_size
+
+_SILENT_RENDER_LOCK = threading.Lock()
 
 
 def _silent_movie_ok(path: Path) -> bool:
@@ -71,25 +74,29 @@ def render_animated_clip(
     if _silent_movie_ok(silent):
         print(f"anim: reuse {silent.name}", flush=True)
     else:
-        if silent.exists():
-            try:
-                silent.unlink()
-            except OSError:
-                pass
-        silent.parent.mkdir(parents=True, exist_ok=True)
-        print(
-            f"anim: render {beat.get('id')} {label_lang(label_lang_code)} "
-            f"{frame[0]}x{frame[1]} steps {', '.join(f'{d:.2f}s' for d in durs)}",
-            flush=True,
-        )
-        _render_silent(beat, spec, durs, marks, frame, fps, silent)
-        silent.with_suffix(".json").write_text(
-            json.dumps(
-                {"steps": durs, "frame": list(frame), "scene": spec.get("scene"), "lang": spec.get("lang")},
-                ensure_ascii=False,
-            ),
-            encoding="utf-8",
-        )
+        with _SILENT_RENDER_LOCK:
+            if _silent_movie_ok(silent):
+                print(f"anim: reuse {silent.name}", flush=True)
+            else:
+                if silent.exists():
+                    try:
+                        silent.unlink()
+                    except OSError:
+                        pass
+                silent.parent.mkdir(parents=True, exist_ok=True)
+                print(
+                    f"anim: render {beat.get('id')} {label_lang(label_lang_code)} "
+                    f"{frame[0]}x{frame[1]} steps {', '.join(f'{d:.2f}s' for d in durs)}",
+                    flush=True,
+                )
+                _render_silent(beat, spec, durs, marks, frame, fps, silent)
+                silent.with_suffix(".json").write_text(
+                    json.dumps(
+                        {"steps": durs, "frame": list(frame), "scene": spec.get("scene"), "lang": spec.get("lang")},
+                        ensure_ascii=False,
+                    ),
+                    encoding="utf-8",
+                )
     audio_len = probe_duration(Path(audio))
     total = max(audio_len, sum(durs), 0.05)
     _mux(silent, Path(audio), pages if captions else [], holds if captions else [], dest, frame, fps, total, progress_bar)
@@ -108,7 +115,7 @@ def _render_silent(beat, spec, durs, marks, frame, fps, dest: Path, media_dir=No
     # Manim's frame is 8 units tall. Width follows the pixel aspect.
     frame_h = 8.0
     frame_w = 8.0 * (w / h)
-    partial = dest.with_name(f".{dest.name}.{os.getpid()}.partial")
+    partial = dest.with_name(f".{dest.name}.{os.getpid()}.{threading.get_ident()}.partial")
     owned_tmp = None
     try:
         if media_dir is None:

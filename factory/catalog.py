@@ -11,6 +11,8 @@ from pathlib import Path
 
 import yaml
 
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 ROOT = Path(__file__).resolve().parents[1]
 LESSONS = ROOT / "lessons"
 MODULES = ROOT / "modules"
@@ -148,25 +150,7 @@ def _sorted_subdirs(folder: Path) -> list[Path]:
 
 
 def lesson_path(lid_or_file: str) -> Path | None:
-    name = _yaml_name(lid_or_file)
-    area = area_for_id(name)
-    candidates = [
-        LESSONS / area / name,
-        LESSONS / name,
-    ]
-    if LESSONS.is_dir():
-        for sub in _sorted_subdirs(LESSONS):
-            if sub.name.startswith(".") or sub.name in HIDDEN_DIRS:
-                continue
-            candidates.append(sub / name)
-    seen: set[Path] = set()
-    for path in candidates:
-        if path in seen:
-            continue
-        seen.add(path)
-        if path.is_file():
-            return path
-    return None
+    return _lesson_file_in(LESSONS, lid_or_file)
 
 
 def lesson_dest(lid_or_file: str) -> Path:
@@ -238,7 +222,7 @@ def _report_root(
 
 def _read_yaml_mapping(path: Path) -> dict | None:
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = yaml.load(path.read_text(encoding="utf-8"), Loader=_YAML_LOADER)
     except Exception:
         return None
     return data if isinstance(data, dict) else None
@@ -273,22 +257,24 @@ def _lesson_file_in(lessons_dir: Path, lid_or_file: str) -> Path | None:
     """Resolve a lesson id against ``lessons_dir`` with the same candidate order as ``lesson_path``."""
     name = _yaml_name(lid_or_file)
     area = area_for_id(name)
-    candidates = [
-        lessons_dir / area / name,
-        lessons_dir / name,
-    ]
-    if lessons_dir.is_dir():
-        for sub in _sorted_subdirs(lessons_dir):
-            if sub.name.startswith(".") or sub.name in HIDDEN_DIRS:
-                continue
-            candidates.append(sub / name)
+    direct = (lessons_dir / area / name, lessons_dir / name)
     seen: set[Path] = set()
-    for path in candidates:
+    for path in direct:
         if path in seen:
             continue
         seen.add(path)
         if path.is_file():
             return path
+    if lessons_dir.is_dir():
+        for sub in _sorted_subdirs(lessons_dir):
+            if sub.name.startswith(".") or sub.name in HIDDEN_DIRS:
+                continue
+            path = sub / name
+            if path in seen:
+                continue
+            seen.add(path)
+            if path.is_file():
+                return path
     return None
 
 
@@ -352,47 +338,48 @@ def catalog_integrity_issues(
     lesson_files = _lesson_yaml_files(lesson_root, include_hidden=include_hidden)
     module_files = _collection_yaml_files(module_root)
     mini_files = _collection_yaml_files(mini_root)
+    collection_set = set(module_files + mini_files)
 
     by_name: dict[str, list[Path]] = {}
+    member_names: set[str] = set()
     for path in lesson_files:
         by_name.setdefault(path.name, []).append(path)
+        if not include_hidden or (path.parent == lesson_root or (path.parent.name not in HIDDEN_DIRS and not path.parent.name.startswith("."))):
+            member_names.add(path.name)
     for name, paths in sorted(by_name.items()):
         if len(paths) < 2:
             continue
         listed = ", ".join(_rel_posix(path, report_root) for path in sorted(paths, key=_name_sort_key))
         issues.append(f"Ambiguous lesson filename {name}: {listed}")
 
+    by_id: dict[str, list[str]] = {}
+    parsed_collections: dict[Path, tuple[str, dict]] = {}
     for path in lesson_files + module_files + mini_files:
         data = _read_yaml_mapping(path)
         rel = _rel_posix(path, report_root)
         if data is None:
             issues.append(f"Unreadable YAML mapping: {rel}")
             continue
+        if path in collection_set:
+            parsed_collections[path] = (rel, data)
         lid = data.get("id")
         if not isinstance(lid, str) or not lid.strip():
             issues.append(f"Missing id in {rel}")
             continue
-        if lid.strip() != path.stem:
-            issues.append(f"Id {lid.strip()} does not match filename {path.name} ({rel})")
+        key = lid.strip()
+        by_id.setdefault(key, []).append(rel)
+        if key != path.stem:
+            issues.append(f"Id {key} does not match filename {path.name} ({rel})")
 
-    for lid, dup_paths in find_duplicate_lesson_ids(
-        lessons_dir=lesson_root,
-        modules_dir=module_root,
-        minicourses_dir=mini_root,
-        include_hidden=include_hidden,
-    ).items():
-        issues.append(f"Duplicate id {lid}: {', '.join(dup_paths)}")
-
-    def _member_exists(member: str) -> bool:
-        if lessons_dir is None:
-            return lesson_path(member) is not None
-        return _lesson_file_in(lesson_root, member) is not None
+    for lid, dup_paths in sorted(by_id.items()):
+        if len(dup_paths) > 1:
+            issues.append(f"Duplicate id {lid}: {', '.join(sorted(dup_paths))}")
 
     for path in module_files + mini_files:
-        data = _read_yaml_mapping(path)
-        if not data:
+        entry = parsed_collections.get(path)
+        if entry is None:
             continue
-        rel = _rel_posix(path, report_root)
+        rel, data = entry
         members = data.get("lessons")
         if members is None:
             issues.append(f"Missing lessons list in {rel}")
@@ -409,7 +396,7 @@ def catalog_integrity_issues(
             if member in seen_members:
                 issues.append(f"Duplicate lesson reference {member} in {rel}")
             seen_members.add(member)
-            if not _member_exists(member):
+            if _yaml_name(member) not in member_names:
                 issues.append(f"Broken lesson reference {member} in {rel}")
 
     return issues
@@ -430,10 +417,10 @@ def out_dir(lid: str, *, module: bool | None = None, root: Path | None = None) -
 
 def existing_out_dir(lid: str, *, module: bool | None = None, root: Path | None = None) -> Path:
     """Prefer out/lessons|modules/<id>; fall back to a leftover out/<id>."""
-    modern = out_dir(lid, module=module, root=root)
+    base = Path(root) if root is not None else out_root()
+    modern = out_dir(lid, module=module, root=base)
     if modern.exists():
         return modern
-    base = Path(root) if root is not None else out_root()
     legacy = base / Path(str(lid)).stem
     if legacy.exists() and legacy.name not in OUT_RESERVED:
         return legacy
@@ -441,8 +428,8 @@ def existing_out_dir(lid: str, *, module: bool | None = None, root: Path | None 
 
 
 def media_href(lid: str, *parts: str, module: bool | None = None, root: Path | None = None) -> str:
-    dest = existing_out_dir(lid, module=module, root=root)
     base = Path(root) if root is not None else out_root()
+    dest = existing_out_dir(lid, module=module, root=base)
     try:
         rel = dest.resolve().relative_to(base.resolve()).as_posix()
     except ValueError:

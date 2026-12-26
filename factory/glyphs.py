@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from paths import cjk_bold, cjk_regular, extra_cjk, image_pixels, latin_bold, latin_regular
+from paths import _font_env, cjk_bold, cjk_regular, extra_cjk, image_pixels, latin_bold, latin_regular
 
 # Painted text stems. Language suffixes (_en / _zh / _zh_cn / _zh_hk) are
 # scanned with each stem. Table cells use c11 / lc11 / rc11 keys instead.
@@ -140,16 +140,8 @@ def is_cjk(ch: str) -> bool:
 
 
 def face_paths(bold: bool = False) -> list[str]:
-    ordered = [
-        cjk_bold() if bold else cjk_regular(),
-        extra_cjk(),
-        latin_bold() if bold else latin_regular(),
-    ]
-    out: list[str] = []
-    for path in ordered:
-        if path and path not in out:
-            out.append(path)
-    return out
+    reg, bld, _latin_faces, _all_faces = _resolved_glyph_faces(_font_env_signature())
+    return list(bld if bold else reg)
 
 
 @lru_cache(maxsize=32)
@@ -201,18 +193,60 @@ def paints(path: str, ch: str) -> bool:
     return not (missing and ink == missing)
 
 
+_GLYPH_FONT_ENVS = (
+    "VF_FONT_LATIN",
+    "VF_FONT_LATIN_BOLD",
+    "VF_FONT_CJK",
+    "VF_FONT_CJK_BOLD",
+    "VF_FONT_CJK_EXTRA",
+    "VF_FONTSDIR",
+)
+
+
+def _font_env_signature() -> tuple[str | None, ...]:
+    return tuple(_font_env(key) for key in _GLYPH_FONT_ENVS)
+
+
+@lru_cache(maxsize=32)
+def _resolved_glyph_faces(
+    env_sig: tuple[str | None, ...],
+) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+    del env_sig
+    lat = latin_regular()
+    lat_b = latin_bold()
+    reg = tuple(dict.fromkeys(p for p in (cjk_regular(), extra_cjk(), lat) if p))
+    bld = tuple(dict.fromkeys(p for p in (cjk_bold(), extra_cjk(), lat_b) if p))
+    all_faces = tuple(dict.fromkeys(reg + bld))
+    return reg, bld, (lat, lat_b), all_faces
+
+
+def _clear_glyph_font_cache() -> None:
+    _resolved_glyph_faces.cache_clear()
+    _font_path_for_char_cached.cache_clear()
+
+
+def _clear_char_ok_cache() -> None:
+    _resolved_glyph_faces.cache_clear()
+    _char_ok_cached.cache_clear()
+
+
 @lru_cache(maxsize=8192)
-def font_path_for_char(ch: str, bold: bool = False) -> str:
-    paths = face_paths(bold)
+def _font_path_for_char_cached(
+    ch: str,
+    bold: bool,
+    paths: tuple[str, ...],
+    latin_faces: tuple[str, ...],
+) -> str:
     if not paths:
         return ""
+    latin_set = set(latin_faces)
     if is_cjk(ch):
-        ranked = [p for p in paths if p != latin_regular() and p != latin_bold()] + [
-            p for p in paths if p in {latin_regular(), latin_bold()}
+        ranked = [p for p in paths if p not in latin_set] + [
+            p for p in paths if p in latin_set
         ]
     else:
-        ranked = [p for p in paths if p in {latin_regular(), latin_bold()}] + [
-            p for p in paths if p not in {latin_regular(), latin_bold()}
+        ranked = [p for p in paths if p in latin_set] + [
+            p for p in paths if p not in latin_set
         ]
     for path in ranked:
         if paints(path, ch):
@@ -220,11 +254,30 @@ def font_path_for_char(ch: str, bold: bool = False) -> str:
     return paths[0]
 
 
+def font_path_for_char(ch: str, bold: bool = False) -> str:
+    reg, bld, latin_faces, _all_faces = _resolved_glyph_faces(_font_env_signature())
+    paths = bld if bold else reg
+    return _font_path_for_char_cached(ch, bool(bold), paths, latin_faces)
+
+
+font_path_for_char.cache_clear = _clear_glyph_font_cache  # type: ignore[attr-defined]
+
+
 @lru_cache(maxsize=8192)
+def _char_ok_cached(ch: str, faces: tuple[str, ...]) -> bool:
+    if not ch or ch.isspace():
+        return True
+    return any(paints(path, ch) for path in faces)
+
+
 def char_ok(ch: str) -> bool:
     if not ch or ch.isspace():
         return True
-    return any(paints(path, ch) for path in face_paths(False) + face_paths(True))
+    _reg, _bld, _latin_faces, all_faces = _resolved_glyph_faces(_font_env_signature())
+    return _char_ok_cached(ch, all_faces)
+
+
+char_ok.cache_clear = _clear_char_ok_cache  # type: ignore[attr-defined]
 
 
 # Directional marks and embeddings. Faces may "paint" them as empty ink.
@@ -237,11 +290,12 @@ def sanitize(text: str) -> str:
     """Drop bidi controls; keep a character if some face can paint it."""
     if not text:
         return ""
+    _reg, _bld, _latin_faces, all_faces = _resolved_glyph_faces(_font_env_signature())
     out: list[str] = []
     for ch in text:
         if ch in BIDI_STRIP:
             continue
-        if char_ok(ch):
+        if _char_ok_cached(ch, all_faces):
             out.append(ch)
             continue
         out.append(SAFE_AFTER_SANITIZE.get(ch, ch))
@@ -249,9 +303,14 @@ def sanitize(text: str) -> str:
 
 
 def missing_chars(text: str) -> list[str]:
+    if not text:
+        return []
+    _reg, _bld, _latin_faces, all_faces = _resolved_glyph_faces(_font_env_signature())
     seen: list[str] = []
-    for ch in sanitize(text or ""):
-        if ch not in seen and not char_ok(ch):
+    seen_set: set[str] = set()
+    for ch in sanitize(text):
+        if ch not in seen_set and not _char_ok_cached(ch, all_faces):
+            seen_set.add(ch)
             seen.append(ch)
     return seen
 
@@ -584,16 +643,11 @@ def find_missing_glyphs(text: str, font_path: str) -> list[str]:
 
 
 def _stack_paths() -> list[str]:
-    ordered: list[str] = []
-    for path in face_paths(False) + face_paths(True):
-        if path and path not in ordered:
-            ordered.append(path)
-    return ordered
+    _reg, _bld, _latin_faces, all_faces = _resolved_glyph_faces(_font_env_signature())
+    return list(all_faces)
 
 
-def stack_missing_glyphs(text: str) -> list[str]:
-    """Characters that no face in the slide/caption font stack can cover."""
-    paths = _stack_paths()
+def _stack_missing_with_paths(text: str, paths: list[str] | tuple[str, ...]) -> list[str]:
     missing: list[str] = []
     seen: set[str] = set()
     for ch in text or "":
@@ -603,6 +657,11 @@ def stack_missing_glyphs(text: str) -> list[str]:
         if not any(_font_covers_codepoint(path, ch) for path in paths):
             missing.append(ch)
     return missing
+
+
+def stack_missing_glyphs(text: str) -> list[str]:
+    """Characters that no face in the slide/caption font stack can cover."""
+    return _stack_missing_with_paths(text, _stack_paths())
 
 
 def _lang_for_loc(loc: str) -> str:
@@ -657,9 +716,10 @@ def check_lesson_glyphs(lesson: dict) -> list[str]:
     Unlike :func:`scan_lesson`, this does not rasterize glyphs and is not
     called during normal painting or ``validate.py``.
     """
+    _reg, _bld, _latin_faces, all_faces = _resolved_glyph_faces(_font_env_signature())
     errors: list[str] = []
     for loc, text in lesson_coverage_strings(lesson):
-        bad = stack_missing_glyphs(text)
+        bad = _stack_missing_with_paths(text, all_faces)
         if not bad:
             continue
         lang = _lang_for_loc(loc)

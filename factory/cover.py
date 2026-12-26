@@ -9,11 +9,14 @@ from __future__ import annotations
 
 import argparse
 import os
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import yaml
 from PIL import Image, ImageDraw, ImageFont
+
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 ROOT = Path(__file__).resolve().parents[1]
 W, H = 1920, 1080
@@ -54,9 +57,14 @@ SLIDES = {
 }
 
 
+@lru_cache(maxsize=128)
+def _load_font(path_str: str, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(path_str, size)
+
+
 def font(size: int, cjk: bool = False) -> ImageFont.FreeTypeFont:
     path = CJK if cjk else LATIN
-    return ImageFont.truetype(str(path), size)
+    return _load_font(str(path), int(size))
 
 
 def is_cjk(ch: str) -> bool:
@@ -520,7 +528,7 @@ def cover_title_layout(
     try:
         if portrait:
             header_bottom = _portrait_header_bottom(draw, lesson, slide, width)
-            speech_kind, speech_name = _speech_chip(slide, "en")
+            speech_kind, speech_name = _speech_chip(slide, _langs(slide)[0])
             chip_h = 112
             need = (
                 mixed_textlength(draw, speech_kind, 26)
@@ -828,8 +836,10 @@ def write_cover(
     dest: Path,
     size: tuple[int, int] | None = None,
     frame_spec: Any = None,
+    lesson: dict | None = None,
 ) -> Path:
-    lesson = yaml.safe_load(lesson_path.read_text(encoding="utf-8"))
+    if lesson is None:
+        lesson = yaml.load(lesson_path.read_text(encoding="utf-8"), Loader=_YAML_LOADER)
     dest.parent.mkdir(parents=True, exist_ok=True)
     img = paint(lesson, slide, speech, size=size, frame_spec=frame_spec)
     try:
@@ -851,7 +861,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     lesson_path = Path(args.lesson)
-    lesson = yaml.safe_load(lesson_path.read_text(encoding="utf-8"))
+    lesson = yaml.load(lesson_path.read_text(encoding="utf-8"), Loader=_YAML_LOADER)
     name = f"{lesson['id']}_slides-{args.slide}_speech-{args.speech}.png"
     if args.out:
         dest = Path(args.out)
@@ -859,7 +869,7 @@ def main() -> None:
         from catalog import out_root
 
         dest = out_root() / "lessons" / lesson["id"] / "covers" / name
-    print(write_cover(lesson_path, args.slide, args.speech, dest))
+    print(write_cover(lesson_path, args.slide, args.speech, dest, lesson=lesson))
 
 
 if __name__ == "__main__":

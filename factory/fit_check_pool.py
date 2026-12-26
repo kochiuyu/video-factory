@@ -68,12 +68,11 @@ def init_validate_worker() -> None:
     factory = str(Path(__file__).resolve().parent)
     if factory not in sys.path:
         sys.path.insert(0, factory)
-    from theme import load_theme
-
-    load_theme(None)
     import slides  # noqa: F401
     from glyphs import scan_lesson  # noqa: F401
-    from validate import fit_check_warnings  # noqa: F401
+    from validate import _cached_theme, fit_check_warnings  # noqa: F401
+
+    _cached_theme(None, None)
 
 
 def check_lesson_path(payload: tuple[str, bool]) -> dict[str, Any]:
@@ -113,11 +112,17 @@ def map_lesson_checks(
         return [check_lesson_path(payload) for payload in payloads]
     ctx = get_context("spawn")
     try:
-        with ProcessPoolExecutor(
+        pool = ProcessPoolExecutor(
             max_workers=workers,
             mp_context=ctx,
             initializer=init_validate_worker,
-        ) as pool:
-            return list(pool.map(check_lesson_path, payloads, chunksize=1))
-    except (OSError, RuntimeError, ValueError):
+        )
+    except (OSError, PermissionError, ValueError):
         return [check_lesson_path(payload) for payload in payloads]
+    try:
+        return list(pool.map(check_lesson_path, payloads, chunksize=1))
+    except BaseException:
+        pool.shutdown(wait=True, cancel_futures=True)
+        raise
+    else:
+        pool.shutdown(wait=True)

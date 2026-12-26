@@ -103,7 +103,7 @@ def _speech_stage(key: str) -> int | None:
 
 
 def _is_speech(name: str) -> bool:
-    return name in LANGS or _speech_stage(name) is not None
+    return name in {*LANGS, "zh_cn"} or _speech_stage(name) is not None
 
 
 def _speech_columns(beats: list[dict]) -> list[str]:
@@ -120,7 +120,7 @@ def _speech_columns(beats: list[dict]) -> list[str]:
 
 
 def _append_stem(cols: list[str], stem: str, present: set[str]) -> None:
-    has_lang = any(f"{stem}_{lang}" in present for lang in LANGS)
+    has_lang = any(f"{stem}_{lang}" in present for lang in LANGS) or f"{stem}_zh_cn" in present
     if has_lang:
         for lang in LANGS:
             name = f"{stem}_{lang}"
@@ -130,26 +130,35 @@ def _append_stem(cols: list[str], stem: str, present: set[str]) -> None:
         cols.append(stem)
 
 
+def _add_unique(cols: list[str], name: str) -> None:
+    if name not in cols:
+        cols.append(name)
+
+
 def _beat_columns(beats: list[dict]) -> list[str]:
     present: set[str] = set()
     for beat in beats:
         present.update(str(key) for key in beat.keys())
     cols = ["beat_id", "visual", "seconds"]
     for stem in ("kicker", "title"):
-        cols.extend(f"{stem}_{lang}" for lang in LANGS)
-    cols.extend(_speech_columns(beats))
-    cols.extend(["words_en", "chars_zh"])
+        for lang in LANGS:
+            _add_unique(cols, f"{stem}_{lang}")
+    for name in _speech_columns(beats):
+        _add_unique(cols, name)
+    for name in ("words_en", "chars_zh"):
+        _add_unique(cols, name)
     for stem in TRIO_STEMS:
         if stem in {"kicker", "title"}:
             continue
-        if any(f"{stem}_{lang}" in present or stem in present for lang in LANGS):
-            if stem in present and not any(f"{stem}_{lang}" in present for lang in LANGS):
-                cols.append(stem)
-            else:
-                cols.extend(f"{stem}_{lang}" for lang in LANGS)
+        has_lang = any(f"{stem}_{lang}" in present for lang in LANGS) or f"{stem}_zh_cn" in present
+        if has_lang:
+            for lang in LANGS:
+                _add_unique(cols, f"{stem}_{lang}")
+        elif stem in present:
+            _add_unique(cols, stem)
     for stem in SCALAR:
         if stem in present:
-            cols.append(stem)
+            _add_unique(cols, stem)
     covered = set(cols) | {"id"}
     extra_stems: set[str] = set()
     extra_keys: set[str] = set()
@@ -164,8 +173,7 @@ def _beat_columns(beats: list[dict]) -> list[str]:
     for stem in sorted(extra_stems):
         _append_stem(cols, stem, present)
     for key in sorted(extra_keys):
-        if key not in cols:
-            cols.append(key)
+        _add_unique(cols, key)
     return cols
 
 
@@ -184,7 +192,13 @@ def _cell_value(beat: dict, col: str):
         return beat.get("id") or ""
     if col in {"words_en", "chars_zh"}:
         return None
-    return _sheet_value(beat.get(col))
+    val = beat.get(col)
+    if val is None:
+        if col == "zh":
+            val = beat.get("zh_cn")
+        elif col.endswith("_zh"):
+            val = beat.get(f"{col}_cn")
+    return _sheet_value(val)
 
 
 def _style_header(ws, ncols: int) -> None:
@@ -229,11 +243,15 @@ def _write_lesson(wb: Workbook, lesson: dict) -> None:
     col: int | str
     for col, name in enumerate(headers, start=1):
         ws.cell(1, col, name)
+    def _lesson_zh(stem: str):
+        val = lesson.get(f"{stem}_zh")
+        return lesson.get(f"{stem}_zh_cn") if val is None else val
+
     rows = [
-        ("title", lesson.get("title_en"), lesson.get("title_zh"), lesson.get("title_zh_hk")),
-        ("objective", lesson.get("objective_en"), lesson.get("objective_zh"), lesson.get("objective_zh_hk")),
-        ("course", lesson.get("course_en") or lesson.get("course"), lesson.get("course_zh"), lesson.get("course_zh_hk")),
-        ("audience", lesson.get("audience_en") or lesson.get("audience"), lesson.get("audience_zh"), lesson.get("audience_zh_hk")),
+        ("title", lesson.get("title_en"), _lesson_zh("title"), lesson.get("title_zh_hk")),
+        ("objective", lesson.get("objective_en"), _lesson_zh("objective"), lesson.get("objective_zh_hk")),
+        ("course", lesson.get("course_en") or lesson.get("course"), _lesson_zh("course"), lesson.get("course_zh_hk")),
+        ("audience", lesson.get("audience_en") or lesson.get("audience"), _lesson_zh("audience"), lesson.get("audience_zh_hk")),
         ("duration_target_s", lesson.get("duration_target_s"), "", ""),
     ]
     for r, row in enumerate(rows, start=2):
@@ -264,8 +282,8 @@ def _write_beats(wb: Workbook, lesson: dict, visual_formula: str) -> None:
     cols = _beat_columns(beats)
     for c, name in enumerate(cols, start=1):
         ws.cell(1, c, name)
-    speech_en = [name for name in cols if name == "en" or (name.startswith("s") and name.endswith("_en"))]
-    speech_zh = [name for name in cols if name == "zh" or (name.startswith("s") and name.endswith("_zh"))]
+    speech_en = [name for name in cols if name == "en" or (_speech_stage(name) is not None and name.endswith("_en"))]
+    speech_zh = [name for name in cols if name == "zh" or (_speech_stage(name) is not None and name.endswith("_zh"))]
     speech_at: dict[str, int] = {name: cols.index(name) + 1 for name in speech_en + speech_zh if name in cols}
     for r, beat in enumerate(beats, start=2):
         for c, name in enumerate(cols, start=1):
@@ -275,7 +293,7 @@ def _write_beats(wb: Workbook, lesson: dict, visual_formula: str) -> None:
                     src = speech_at.get(src_name)
                     if src:
                         ref = f"{get_column_letter(src)}{r}"
-                        bits.append(f'IF({ref}="","",LEN(TRIM({ref}))-LEN(SUBSTITUTE(TRIM({ref})," ",""))+1)')
+                        bits.append(f'IF({ref}="",0,LEN(TRIM({ref}))-LEN(SUBSTITUTE(TRIM({ref})," ",""))+1)')
                 cell = ws.cell(r, c, "=" + "+".join(bits) if bits else "")
             elif name == "chars_zh":
                 bits = []
@@ -283,7 +301,7 @@ def _write_beats(wb: Workbook, lesson: dict, visual_formula: str) -> None:
                     src = speech_at.get(src_name)
                     if src:
                         ref = f"{get_column_letter(src)}{r}"
-                        bits.append(f'IF({ref}="","",LEN({ref}))')
+                        bits.append(f'IF({ref}="",0,LEN({ref}))')
                 cell = ws.cell(r, c, "=" + "+".join(bits) if bits else "")
             else:
                 cell = ws.cell(r, c, _cell_value(beat, name))
@@ -440,6 +458,10 @@ def _restore_number(text: str, original):
 
 
 def _put(beat: dict, key: str, value) -> None:
+    if key == "zh" and "zh_cn" in beat and "zh" not in beat:
+        key = "zh_cn"
+    elif key.endswith("_zh") and f"{key}_cn" in beat and key not in beat:
+        key = f"{key}_cn"
     exact = _exact(value)
     if exact == "":
         beat.pop(key, None)

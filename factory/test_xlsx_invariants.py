@@ -417,5 +417,104 @@ class TouchedFieldDoesNotRewriteUntouchedKeys(unittest.TestCase):
             _close_book(book)
 
 
+class FormulaAndColumnInvariantTests(unittest.TestCase):
+    def test_formulas_use_zero_and_only_speech_columns_and_no_duplicate_headers(self) -> None:
+        lesson = {
+            "id": "XLSX-FORMULAS",
+            "title_en": "Formulas",
+            "title_zh": "公式",
+            "title_zh_hk": "公式",
+            "duration_target_s": 12,
+            "beats": [{
+                "id": "box",
+                "visual": "box_line",
+                "seconds": 12,
+                "en": "One two three.",
+                "zh": "一二三",
+                "zh_hk": "一二三",
+                "setup_en": "Not speech",
+                "step1_en": "Not speech",
+                "source_en": "Not speech",
+                "span_en": "Not speech",
+                "q1": 10,
+                "span": "0..20",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            book = xlsx_lesson.export_lesson(lesson, Path(tmp) / "formulas.xlsx")
+            wb = xlsx_lesson.load_workbook(book)
+            try:
+                ws = wb["Beats"]
+                headers = [cell.value for cell in ws[1]]
+                self.assertEqual(len(headers), len(set(headers)), f"duplicate headers: {headers}")
+                words_col = headers.index("words_en") + 1
+                chars_col = headers.index("chars_zh") + 1
+                words_formula = str(ws.cell(2, words_col).value)
+                chars_formula = str(ws.cell(2, chars_col).value)
+                self.assertNotIn(',"",', words_formula)
+                self.assertNotIn(',"",', chars_formula)
+                self.assertIn(",0,", words_formula)
+                self.assertIn(",0,", chars_formula)
+                from openpyxl.utils import get_column_letter
+                for bad in ("setup_en", "step1_en", "source_en", "span_en"):
+                    letter = get_column_letter(headers.index(bad) + 1)
+                    self.assertNotIn(f"{letter}2", words_formula, bad)
+            finally:
+                wb.close()
+            _close_book(book)
+
+    def test_zh_cn_and_s1_zh_cn_survive_round_trip(self) -> None:
+        lesson = {
+            "id": "XLSX-ZHCN",
+            "languages": ["en", "zh"],
+            "title_en": "ZHCN",
+            "title_zh_cn": "简体标题",
+            "duration_target_s": 16,
+            "beats": [
+                {"id": "b1", "visual": "title_card", "seconds": 8, "en": "Hello.", "zh_cn": "你好。"},
+                {"id": "b2", "visual": "title_card", "seconds": 8, "s1_en": "One.", "s1_zh_cn": "第一。"},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            book = xlsx_lesson.export_lesson(lesson, Path(tmp) / "zhcn.xlsx")
+            wb = xlsx_lesson.load_workbook(book)
+            try:
+                beats_ws = wb["Beats"]
+                headers = [cell.value for cell in beats_ws[1]]
+                self.assertEqual(len(headers), len(set(headers)), f"duplicate headers: {headers}")
+                self.assertNotIn("zh_cn", headers)
+                self.assertNotIn("s1_zh_cn", headers)
+
+                lesson_ws = wb["Lesson"]
+                lesson_headers = [cell.value for cell in lesson_ws[1]]
+                lesson_zh_col = lesson_headers.index("zh") + 1
+                lesson_field_col = lesson_headers.index("field") + 1
+                for r in range(2, lesson_ws.max_row + 1):
+                    if lesson_ws.cell(r, lesson_field_col).value == "title":
+                        self.assertEqual(lesson_ws.cell(r, lesson_zh_col).value, "简体标题")
+                        lesson_ws.cell(r, lesson_zh_col, "新版标题")
+                        break
+                else:
+                    self.fail("title row missing from Lesson sheet")
+
+                zh_col = headers.index("zh") + 1
+                s1_zh_col = headers.index("s1_zh") + 1
+                beats_ws.cell(2, zh_col, "新版你好。")
+                beats_ws.cell(3, s1_zh_col, "新版第一。")
+                wb.save(book)
+            finally:
+                wb.close()
+
+            fresh = dict(lesson, beats=[dict(b) for b in lesson["beats"]])
+            merged, _notes = xlsx_lesson.merge_lesson(fresh, book)
+            self.assertEqual(merged["title_zh_cn"], "新版标题")
+            self.assertNotIn("title_zh", merged)
+            self.assertEqual(merged["beats"][0]["zh_cn"], "新版你好。")
+            self.assertNotIn("zh", merged["beats"][0])
+            self.assertEqual(merged["beats"][1]["s1_zh_cn"], "新版第一。")
+            self.assertNotIn("s1_zh", merged["beats"][1])
+            _close_book(book)
+
+
 if __name__ == "__main__":
     unittest.main()

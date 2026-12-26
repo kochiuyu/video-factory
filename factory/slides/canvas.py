@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from PIL import (
@@ -17,10 +19,9 @@ from glyphs import (
 )
 from langs import field_native
 from paths import (
-    cjk_bold,
-    cjk_regular,
-    latin_bold,
-    latin_regular,
+    active_font_overrides,
+    reset_font_overrides,
+    set_font_overrides,
 )
 from mux import caption_safe_top
 
@@ -154,6 +155,11 @@ def _title_max_lines(draw: Any = None, text: str = "", cap: int = 0, max_w: int 
     if not frame_is_portrait():
         return 2
     if draw is None or not text:
+        return 3
+    cap_size = max(12, int(cap))
+    cap_font = font_for(text, cap_size, bold=bold)
+    cap_lines = wrap(draw, text, cap_font, max_w, bold=bold) or [sanitize(text)]
+    if len(cap_lines) <= 3 and max((mixed_length(draw, ln, cap_size, bold) for ln in cap_lines), default=0) <= max_w:
         return 3
     if _title_fits_lines(draw, text, cap, max_w, bold, role, 3):
         return 3
@@ -373,16 +379,14 @@ def _theme_font_path(raw: str) -> str:
     return ""
 
 
-def apply_theme_fonts(theme: Any) -> list[str]:
-    """Optional theme keys: title_font replaces the bold face (titles), body_font
-    the regular face (body under typography 2, second-language lines, captions).
-    A font is used only when it paints both CJK and Latin samples; otherwise the
-    current faces stay and a warning is returned."""
-    from slides import typography
+_THEME_FONT_ENV_KEYS = ("VF_FONT_CJK_BOLD", "VF_FONT_LATIN_BOLD", "VF_FONT_CJK", "VF_FONT_LATIN")
+
+
+def _resolve_theme_font_overrides(theme: Any) -> tuple[dict[str, str], list[str]]:
     notes: list[str] = []
+    overrides: dict[str, str] = {}
     if not isinstance(theme, dict):
-        return notes
-    changed = False
+        return overrides, notes
     for key, envs in (("title_font", ("VF_FONT_CJK_BOLD", "VF_FONT_LATIN_BOLD")), ("body_font", ("VF_FONT_CJK", "VF_FONT_LATIN"))):
         raw = str(theme.get(key) or "").strip()
         if not raw:
@@ -393,14 +397,35 @@ def apply_theme_fonts(theme: Any) -> list[str]:
             notes.append(f"theme {key} {raw!r} ignored: cannot paint {''.join(missing[:12])!r}")
             continue
         for env in envs:
-            os.environ[env] = path
-        changed = True
+            overrides[env] = path
         notes.append(f"theme {key}: {path}")
-    if changed:
-        import glyphs
+    return overrides, notes
 
-        for fn in (glyphs.font_path_for_char, glyphs.char_ok):
-            fn.cache_clear()
-        typography._LATIN_K.clear()
-        typography.FONT_LATIN, typography.FONT_LATIN_B, typography.FONT_CJK, typography.FONT_CJK_B = latin_regular(), latin_bold(), cjk_regular(), cjk_bold()
+
+@contextmanager
+def use_theme_fonts(theme: Any) -> Iterator[list[str]]:
+    """Temporarily apply a theme's title_font/body_font overrides via ContextVar."""
+    overrides, notes = _resolve_theme_font_overrides(theme)
+    merged = active_font_overrides()
+    for key in _THEME_FONT_ENV_KEYS:
+        merged.pop(key, None)
+    merged.update(overrides)
+    token = set_font_overrides(merged or None)
+    try:
+        yield notes
+    finally:
+        reset_font_overrides(token)
+
+
+def apply_theme_fonts(theme: Any) -> list[str]:
+    """Optional theme keys: title_font replaces the bold face (titles), body_font
+    the regular face (body under typography 2, second-language lines, captions).
+    A font is used only when it paints both CJK and Latin samples; otherwise the
+    current faces stay and a warning is returned."""
+    overrides, notes = _resolve_theme_font_overrides(theme)
+    merged = active_font_overrides()
+    for key in _THEME_FONT_ENV_KEYS:
+        merged.pop(key, None)
+    merged.update(overrides)
+    set_font_overrides(merged or None)
     return notes

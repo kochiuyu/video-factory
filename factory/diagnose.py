@@ -376,13 +376,16 @@ def collect_diagnostics(
     else:
         tts_ready = edge_available
 
+    latin = latin_regular()
+    cjk = cjk_regular()
+    extra = extra_cjk()
     fonts = {
-        "en": latin_regular() or None,
-        "zh": cjk_regular() or None,
+        "en": latin or None,
+        "zh": cjk or None,
         "zh_hk": cjk_hk_regular() or None,
-        "latin": latin_regular() or None,
-        "cjk": cjk_regular() or None,
-        "cjk_extra": extra_cjk() or None,
+        "latin": latin or None,
+        "cjk": cjk or None,
+        "cjk_extra": extra or None,
         "bundled_latin": bundled_latin() or None,
         "bundled_cjk": bundled_cjk() or None,
         "fonts_dir": fonts_dir() or None,
@@ -442,17 +445,25 @@ def _parse_cli(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _print_human_diagnose() -> None:
+def _print_human_diagnose(*, import_manim: bool = False) -> None:
+    latin = latin_regular()
+    cjk = cjk_regular()
+    extra = extra_cjk()
     print("platform:", sys.platform)
-    print("latin   :", latin_regular() or "(none)")
-    print("cjk     :", cjk_regular() or "(none)")
-    print("cjk extra:", extra_cjk() or "(none)")
+    print("latin   :", latin or "(none)")
+    print("cjk     :", cjk or "(none)")
+    print("cjk extra:", extra or "(none)")
     print("stack   :", " | ".join(face_paths()) or "(none)")
     print("bundled cjk  :", bundled_cjk() or "(missing fonts/CJKFallback.ttf)")
     print("bundled latin:", bundled_latin() or "(missing fonts/LatinFallback.ttf)")
     print("fontsdir:", fonts_dir() or "(none)")
     print("caption :", caption_font_name())
-    latin, cjk = latin_regular(), cjk_regular()
+    if import_manim:
+        manim = _manim_info(import_manim=True)
+        if manim.get("imported"):
+            print("manim   :", f"ok ({manim.get('version')})")
+        else:
+            print("manim   :", f"unavailable ({manim.get('error') or 'import failed'})")
     if not cjk:
         print("FAIL: no CJK font.")
         raise SystemExit(2)
@@ -485,7 +496,7 @@ def main(argv: list[str] | None = None) -> None:
         payload = collect_diagnostics(import_manim=opts.import_manim)
         print(json.dumps(payload, indent=2, sort_keys=True))
         return
-    _print_human_diagnose()
+    _print_human_diagnose(import_manim=opts.import_manim)
 
 
 if __name__ == "__main__":

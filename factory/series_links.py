@@ -24,6 +24,7 @@ import re
 import tempfile
 import threading
 import time
+import weakref
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -48,18 +49,25 @@ def playlist_url(playlist_id: str) -> str:
     return f"https://www.youtube.com/playlist?list={playlist_id}"
 
 
-_DEST_LOCKS: dict[str, threading.Lock] = {}
+class _LockBox:
+    __slots__ = ("lock", "__weakref__")
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+
+
+_DEST_LOCKS: weakref.WeakValueDictionary[str, _LockBox] = weakref.WeakValueDictionary()
 _DEST_LOCKS_GUARD = threading.Lock()
 
 
 def _dest_lock(dest: Path) -> threading.Lock:
     key = os.path.normcase(str(dest.resolve()))
     with _DEST_LOCKS_GUARD:
-        lock = _DEST_LOCKS.get(key)
-        if lock is None:
-            lock = threading.Lock()
-            _DEST_LOCKS[key] = lock
-        return lock
+        box = _DEST_LOCKS.get(key)
+        if box is None:
+            box = _LockBox()
+            _DEST_LOCKS[key] = box
+        return box.lock
 
 
 def _replace_with_retry(src: Path, dest: Path, attempts: int = 8) -> None:
@@ -92,14 +100,21 @@ def atomic_write_text(path: Path, text: str) -> Path:
         dir=str(dest.parent),
     )
     tmp = Path(tmp_name)
+    owned = True
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            owned = False
             handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
         with _dest_lock(dest):
             _replace_with_retry(tmp, dest)
     except Exception:
+        if owned:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
         try:
             tmp.unlink(missing_ok=True)
         except OSError:
@@ -191,6 +206,22 @@ def series_links_issues(
                 continue
             if not isinstance(cell_entry, dict):
                 continue
+            cell_order = cell_entry.get("order")
+            if cell_order is not None:
+                if not isinstance(cell_order, list):
+                    issues.append(f"{module_id} {cell}: order must be a list of lesson ids.")
+                else:
+                    seen_cell_order: set[str] = set()
+                    for raw in cell_order:
+                        lid = str(raw).strip()
+                        if not lid:
+                            issues.append(f"{module_id} {cell}: empty lesson id in order.")
+                            continue
+                        if lid in seen_cell_order:
+                            issues.append(f"{module_id} {cell}: duplicate lesson id {lid} in order.")
+                        seen_cell_order.add(lid)
+                        if known and lid not in known:
+                            issues.append(f"{module_id} {cell}: unknown lesson id {lid}.")
             playlist = cell_entry.get("playlist_url")
             if playlist is not None:
                 kind = youtube_url_kind(str(playlist))

@@ -63,10 +63,10 @@ from langs import bilingual_pair, label_code, parse_wanted, selected_cells
 from paths import latin_regular
 from slides import (
     LAYOUT_VERSION,
-    apply_theme_fonts,
     cached_or_measure_fit_warnings,
     capture_landscape_fit_warnings,
     frame_spec_for_lesson,
+    use_theme_fonts,
     lesson_stamp,
     render_lesson_slides,
     stage_count,
@@ -160,11 +160,49 @@ class SheetLayout:
     format_token: str = "16:9"
 
 
+_CS_FONT_LOCK = None
+_CS_FONT_PATH_CACHE: dict[tuple[tuple[tuple[str, str], ...], str, str], str] = {}
+_CS_FONT_OBJ_CACHE: dict[tuple[str, int], ImageFont.FreeTypeFont | ImageFont.ImageFont] = {}
+
+
+def _cs_font_lock():
+    global _CS_FONT_LOCK
+    if _CS_FONT_LOCK is None:
+        import threading
+
+        _CS_FONT_LOCK = threading.Lock()
+    return _CS_FONT_LOCK
+
+
 def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    path = latin_regular()
-    if path:
-        return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
+    from paths import active_font_overrides
+
+    overrides = tuple(sorted(active_font_overrides().items()))
+    env_key = os.environ.get("VF_FONT_LATIN", "")
+    fonts_dir = os.environ.get("VF_FONTSDIR", "")
+    path_key = (overrides, env_key, fonts_dir)
+    lock = _cs_font_lock()
+    with lock:
+        path = _CS_FONT_PATH_CACHE.get(path_key)
+    if path is None:
+        path = latin_regular() or ""
+        with lock:
+            if len(_CS_FONT_PATH_CACHE) >= 32:
+                _CS_FONT_PATH_CACHE.clear()
+            _CS_FONT_PATH_CACHE[path_key] = path
+    if not path:
+        return ImageFont.load_default()
+    obj_key = (path, int(size))
+    with lock:
+        cached = _CS_FONT_OBJ_CACHE.get(obj_key)
+        if cached is not None:
+            return cached
+    loaded = ImageFont.truetype(path, size)
+    with lock:
+        if len(_CS_FONT_OBJ_CACHE) >= 64:
+            _CS_FONT_OBJ_CACHE.clear()
+        _CS_FONT_OBJ_CACHE[obj_key] = loaded
+    return loaded
 
 
 def _is_fit_warning(text: str) -> bool:
@@ -271,12 +309,12 @@ def badge_style(badge: str | None) -> tuple[tuple[int, int, int], str]:
     return CLEAN_BORDER, ""
 
 
-def collect_report_warnings(out_root: Path, lesson_id: str, source_name: str | None = None) -> list[str]:
-    """Read landscape and portrait fit warnings from the newest matching build report."""
+def _index_report_warnings(out_root: Path) -> list[dict[str, list[str]]]:
+    """Load report files newest-first, mapping lesson_id/source keys to fit warnings."""
     reports = Path(out_root) / "reports"
     if not reports.is_dir():
         return []
-    found: list[str] = []
+    indexed: list[dict[str, list[str]]] = []
     files = sorted(reports.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
     for path in files:
         try:
@@ -286,22 +324,46 @@ def collect_report_warnings(out_root: Path, lesson_id: str, source_name: str | N
         items = data.get("items") if isinstance(data, dict) else None
         if not isinstance(items, list):
             continue
-        matched = False
+        by_key: dict[str, list[str]] = {}
         for item in items:
             if not isinstance(item, dict):
                 continue
+            warns = [str(w) for w in (item.get("warnings") or []) if _is_fit_warning(str(w))]
             item_id = str(item.get("lesson_id") or "")
             source = str(item.get("source") or "")
-            if item_id != lesson_id and source != (source_name or "") and Path(source).stem != lesson_id:
-                continue
-            matched = True
-            for warning in item.get("warnings") or []:
-                text = str(warning)
-                if _is_fit_warning(text) and text not in found:
-                    found.append(text)
+            keys = {k for k in (item_id, source, Path(source).stem if source else "") if k}
+            for key in keys:
+                bucket = by_key.setdefault(key, [])
+                for text in warns:
+                    if text not in bucket:
+                        bucket.append(text)
+        if by_key:
+            indexed.append(by_key)
+    return indexed
+
+
+def collect_report_warnings(
+    out_root: Path,
+    lesson_id: str,
+    source_name: str | None = None,
+    *,
+    report_index: list[dict[str, list[str]]] | None = None,
+) -> list[str]:
+    """Read landscape and portrait fit warnings from the newest matching build report."""
+    indexed = _index_report_warnings(out_root) if report_index is None else report_index
+    keys = (lesson_id, source_name or "", lesson_id)
+    for by_key in indexed:
+        found: list[str] = []
+        matched = False
+        for key in dict.fromkeys(k for k in keys if k):
+            if key in by_key:
+                matched = True
+                for text in by_key[key]:
+                    if text not in found:
+                        found.append(text)
         if matched:
-            break
-    return found
+            return found
+    return []
 
 
 def slide_folder_name(code: str, second: str | None) -> str:
@@ -928,7 +990,10 @@ def compose_sheet(
     height = head_h + PAD + rows * (sample_h + label_h + GAP)
     sheet = Image.new("RGB", (width, height), BG)
     draw = ImageDraw.Draw(sheet)
-    draw.text((PAD, 18), title, font=_font(title_size), fill=INK)
+    title_font = _font(title_size)
+    label_font = _font(label_size)
+    badge_font = _font(badge_size) if badges else None
+    draw.text((PAD, 18), title, font=title_font, fill=INK)
     boxes = []
     for i, tile in enumerate(tiles):
         row, col = divmod(i, cols)
@@ -952,13 +1017,13 @@ def compose_sheet(
         if badges and flagged:
             color, label_badge = badge_style(badge)
             draw.rectangle([x, y, x + tile_w - 1, y + sample_h - 1], outline=color, width=6)
-            font = _font(badge_size)
-            bw = draw.textbbox((0, 0), label_badge, font=font)
+            assert badge_font is not None
+            bw = draw.textbbox((0, 0), label_badge, font=badge_font)
             badge_w = (bw[2] - bw[0]) + 12
             badge_h = (bw[3] - bw[1]) + 8
             badge_x = max(x + 4, x + tile_w - badge_w - 8)
             draw.rectangle([badge_x, y + 8, x + tile_w - 8, y + 8 + badge_h], fill=color)
-            draw.text((badge_x + 6, y + 10), label_badge, font=font, fill=(255, 255, 255))
+            draw.text((badge_x + 6, y + 10), label_badge, font=badge_font, fill=(255, 255, 255))
         elif tile.get("placeholder"):
             draw.rectangle([x, y, x + tile_w - 1, y + sample_h - 1], outline=(160, 168, 180), width=2)
         elif badges:
@@ -967,7 +1032,7 @@ def compose_sheet(
         label_color = INK
         if flagged and badges:
             label_color = badge_style(badge)[0]
-        draw.text((x, y + sample_h + 8), label, font=_font(label_size), fill=label_color)
+        draw.text((x, y + sample_h + 8), label, font=label_font, fill=label_color)
         boxes.append({
             "label": label,
             "box": [x, y, x + tile_w, y + sample_h],
@@ -1131,10 +1196,12 @@ def _theme_stamp_record(theme: dict | None, theme_name: str | None) -> dict[str,
 
 
 def _caption_option_record() -> dict[str, str]:
+    from mux import caption_lines_env_value
+
     return {
         "size": os.environ.get("VF_CAPTION_SIZE", ""),
         "align": os.environ.get("VF_CAPTION_ALIGN", ""),
-        "lines": os.environ.get("VF_CAPTION_LINES", ""),
+        "lines": caption_lines_env_value(),
         "opacity": os.environ.get("VF_CAPTION_OPACITY", ""),
     }
 
@@ -1173,6 +1240,31 @@ def _fingerprint_tree(folder: Path, suffixes: tuple[str, ...]) -> list[dict[str,
     return found
 
 
+def _fingerprint_slides_dir(folder: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    root = Path(folder)
+    if not root.is_dir():
+        return [], []
+    slides: list[dict[str, Any]] = []
+    fit_warnings: list[dict[str, Any]] = []
+    for path in sorted(root.rglob("*"), key=lambda item: item.as_posix().replace("\\", "/")):
+        if not path.is_file():
+            continue
+        is_png = path.suffix.lower() == ".png"
+        is_warn = path.name == ".fit-warnings.json"
+        if not is_png and not is_warn:
+            continue
+        fingerprint = file_fingerprint(path)
+        try:
+            fingerprint["rel"] = path.relative_to(root).as_posix()
+        except ValueError:
+            fingerprint["rel"] = path.name
+        if is_png:
+            slides.append(fingerprint)
+        else:
+            fit_warnings.append(fingerprint)
+    return slides, fit_warnings
+
+
 def contact_sheet_stamp(
     lesson: dict,
     out_dir: Path,
@@ -1195,6 +1287,11 @@ def contact_sheet_stamp(
     layout: SheetLayout | None = None,
 ) -> str:
     """Deterministic SHA-256 stamp for one lesson contact-sheet run."""
+    slides_fp, fit_warnings_fp = _fingerprint_slides_dir(Path(out_dir) / "slides")
+    has_animated = isinstance(lesson, dict) and any(
+        isinstance(beat, dict) and str(beat.get("visual") or "") == "animated"
+        for beat in (lesson.get("beats") or [])
+    )
     payload = {
         "kind": "contact-sheet",
         "layout_version": LAYOUT_VERSION,
@@ -1225,12 +1322,11 @@ def contact_sheet_stamp(
             "portrait": layout.portrait,
             "format_token": layout.format_token,
         } if layout is not None else None,
-        "slides": _fingerprint_tree(Path(out_dir) / "slides", (".png",)),
-        "fit_warnings": _fingerprint_named(Path(out_dir) / "slides", ".fit-warnings.json"),
-        "preview": _fingerprint_tree(Path(out_dir) / "preview", (".png",)),
-        "clips": _fingerprint_tree(Path(out_dir) / "clips", (".mp4",)),
-        "anim": _fingerprint_tree(Path(out_dir) / "anim", (".mp4",)),
-        "anim_portrait": _fingerprint_tree(Path(out_dir) / "9x16" / "anim", (".mp4",)),
+        "slides": slides_fp,
+        "fit_warnings": fit_warnings_fp,
+        "clips": _fingerprint_tree(Path(out_dir) / "clips", (".mp4",)) if has_animated else [],
+        "anim": _fingerprint_tree(Path(out_dir) / "anim", (".mp4",)) if has_animated else [],
+        "anim_portrait": _fingerprint_tree(Path(out_dir) / "9x16" / "anim", (".mp4",)) if has_animated else [],
         "video_clips": _video_clip_fingerprints(lesson, yaml_path),
     }
     return sha256_obj(payload)
@@ -1414,6 +1510,8 @@ def write_lesson_sheets(
     match_titles: bool = False,
     label_lang: str = "en",
     theme_name: str | None = None,
+    theme: dict | None = None,
+    report_index: list[dict[str, list[str]]] | None = None,
     render: bool = False,
     measure_fit: bool = False,
     stage_cards: bool = True,
@@ -1434,103 +1532,110 @@ def write_lesson_sheets(
     out_dir = Path(out_dir)
     dest = out_dir / SHEET_DIR_NAME
     dest.mkdir(parents=True, exist_ok=True)
-    theme = load_theme(theme_name)
-    for note in apply_theme_fonts(theme):
-        print("theme:", note)
-    lesson_id = str(lesson.get("id") or (yaml_path.stem if yaml_path else out_dir.name))
-    source_name = yaml_path.name if yaml_path else f"{lesson_id}.yaml"
-    report_root = Path(out_root) if out_root is not None else out_dir.parent.parent
-    raw_warnings = painted_fit_failures(list(extra_warnings or []))
-    for warning in collect_report_warnings(report_root, lesson_id, source_name):
-        if warning not in raw_warnings:
-            raw_warnings.append(warning)
-    cells = cells_for_sheets(lesson, wanted_cells, match_titles=match_titles, label_lang=label_lang)
-    layout = sheet_layout_for_lesson(
-        lesson, cols, format_override=format_override, sample_size=sample_slide_size(out_dir),
-    )
-    if render:
-        for _name, (voice, caption_lang, slides) in cells.items():
-            code, second = bilingual_pair(voice, caption_lang, slides)
-            folder = slide_folder_name(code, second)
-            slide_dir = out_dir / "slides" / folder
-            _ensure_slides(
-                lesson, slide_dir, code, second, theme, render=True, stage_cards=stage_cards,
-            )
-    stamp = contact_sheet_stamp(
-        lesson,
-        out_dir,
-        yaml_path=yaml_path,
-        wanted_cells=wanted_cells,
-        match_titles=match_titles,
-        label_lang=label_lang,
-        theme_name=theme_name,
-        theme=theme,
-        render=render,
-        measure_fit=measure_fit,
-        stage_cards=stage_cards,
-        cols=cols,
-        extra_warnings=raw_warnings,
-        captions=captions,
-        format_override=format_override,
-        summary_json=summary_json,
-        badges=badges,
-        layout=layout,
-    )
-    cached = None if force else _load_cached_sheet_manifest(dest)
-    if cached is not None and folder_stamp_ok(dest, stamp):
-        return _reuse_lesson_sheets(dest, cached, layout, summary_json=summary_json)
-    frame_size = (layout.frame_w, layout.frame_h)
-    beats_by_id = {
-        str(beat.get("id") or ""): beat
-        for beat in (lesson.get("beats") or [])
-        if isinstance(beat, dict)
-    }
-    manifest: dict[str, Any] = {
-        "lesson_id": lesson_id,
-        "source": str(yaml_path) if yaml_path else None,
-        "output_dir": str(out_dir),
-        "format": lesson_format_token(lesson),
-        "render": bool(render),
-        "measure_fit": bool(measure_fit),
-        "captions": bool(captions),
-        "cols": layout.cols,
-        "tile_w": layout.tile_w,
-        "sample_h": layout.sample_h,
-        "portrait": layout.portrait,
-        "cells": {},
-        "landscape_fit_warnings": [],
-        "sheets": [],
-    }
-    parsed_all: list[dict] = []
-    written: list[Path] = []
-    if captions:
-        from mux import caption_lines_for
+    theme = theme if theme is not None else load_theme(theme_name)
+    with use_theme_fonts(theme) as theme_notes:
+        for note in theme_notes:
+            print("theme:", note)
+        lesson_id = str(lesson.get("id") or (yaml_path.stem if yaml_path else out_dir.name))
+        source_name = yaml_path.name if yaml_path else f"{lesson_id}.yaml"
+        report_root = Path(out_root) if out_root is not None else out_dir.parent.parent
+        raw_warnings = painted_fit_failures(list(extra_warnings or []))
+        for warning in collect_report_warnings(report_root, lesson_id, source_name, report_index=report_index):
+            if warning not in raw_warnings:
+                raw_warnings.append(warning)
+        cells = cells_for_sheets(lesson, wanted_cells, match_titles=match_titles, label_lang=label_lang)
+        layout = sheet_layout_for_lesson(
+            lesson, cols, format_override=format_override, sample_size=sample_slide_size(out_dir),
+        )
+        rendered_warnings: dict[str, list[str]] | None = None
+        if render:
+            rendered_warnings = {}
+            for _name, (voice, caption_lang, slides) in cells.items():
+                code, second = bilingual_pair(voice, caption_lang, slides)
+                folder = slide_folder_name(code, second)
+                if folder in rendered_warnings:
+                    continue
+                slide_dir = out_dir / "slides" / folder
+                rendered_warnings[folder] = _ensure_slides(
+                    lesson, slide_dir, code, second, theme, render=True, stage_cards=stage_cards,
+                )
+        stamp = contact_sheet_stamp(
+            lesson,
+            out_dir,
+            yaml_path=yaml_path,
+            wanted_cells=wanted_cells,
+            match_titles=match_titles,
+            label_lang=label_lang,
+            theme_name=theme_name,
+            theme=theme,
+            render=render,
+            measure_fit=measure_fit,
+            stage_cards=stage_cards,
+            cols=cols,
+            extra_warnings=raw_warnings,
+            captions=captions,
+            format_override=format_override,
+            summary_json=summary_json,
+            badges=badges,
+            layout=layout,
+        )
+        if not force and folder_stamp_ok(dest, stamp):
+            cached = _load_cached_sheet_manifest(dest)
+            if cached is not None:
+                return _reuse_lesson_sheets(dest, cached, layout, summary_json=summary_json)
+        frame_size = (layout.frame_w, layout.frame_h)
+        beats_by_id = {
+            str(beat.get("id") or ""): beat
+            for beat in (lesson.get("beats") or [])
+            if isinstance(beat, dict)
+        }
+        manifest: dict[str, Any] = {
+            "lesson_id": lesson_id,
+            "source": str(yaml_path) if yaml_path else None,
+            "output_dir": str(out_dir),
+            "format": lesson_format_token(lesson),
+            "render": bool(render),
+            "measure_fit": bool(measure_fit),
+            "captions": bool(captions),
+            "cols": layout.cols,
+            "tile_w": layout.tile_w,
+            "sample_h": layout.sample_h,
+            "portrait": layout.portrait,
+            "cells": {},
+            "landscape_fit_warnings": [],
+            "sheets": [],
+        }
+        parsed_all: list[dict] = []
+        written: list[Path] = []
+        cell_render = False if rendered_warnings is not None else render
+        if captions:
+            from mux import caption_lines_for
 
-        with caption_lines_for(lesson):
+            with caption_lines_for(lesson):
+                manifest = _write_lesson_sheet_cells(
+                    lesson, out_dir, dest, theme, cells, layout, frame_size,
+                    beats_by_id, manifest, parsed_all, written,
+                    raw_warnings=raw_warnings, render=cell_render, measure_fit=measure_fit,
+                    stage_cards=stage_cards, captions=captions, lesson_id=lesson_id,
+                    badges=badges, yaml_path=yaml_path, rendered_warnings=rendered_warnings,
+                )
+        else:
             manifest = _write_lesson_sheet_cells(
                 lesson, out_dir, dest, theme, cells, layout, frame_size,
                 beats_by_id, manifest, parsed_all, written,
-                raw_warnings=raw_warnings, render=render, measure_fit=measure_fit,
+                raw_warnings=raw_warnings, render=cell_render, measure_fit=measure_fit,
                 stage_cards=stage_cards, captions=captions, lesson_id=lesson_id,
-                badges=badges, yaml_path=yaml_path,
+                badges=badges, yaml_path=yaml_path, rendered_warnings=rendered_warnings,
             )
-    else:
-        manifest = _write_lesson_sheet_cells(
-            lesson, out_dir, dest, theme, cells, layout, frame_size,
-            beats_by_id, manifest, parsed_all, written,
-            raw_warnings=raw_warnings, render=render, measure_fit=measure_fit,
-            stage_cards=stage_cards, captions=captions, lesson_id=lesson_id,
-            badges=badges, yaml_path=yaml_path,
-        )
-    if summary_json:
-        summary_path = write_summary_json(dest / SUMMARY_NAME, lesson_summary_payload(manifest, layout))
-        written_paths = [str(path) for path in (manifest.get("written") or [])]
-        if str(summary_path) not in written_paths:
-            written_paths.append(str(summary_path))
-        manifest["written"] = written_paths
-        manifest["summary"] = str(summary_path)
-    write_folder_stamp(dest, stamp)
-    return manifest
+        if summary_json:
+            summary_path = write_summary_json(dest / SUMMARY_NAME, lesson_summary_payload(manifest, layout))
+            written_paths = [str(path) for path in (manifest.get("written") or [])]
+            if str(summary_path) not in written_paths:
+                written_paths.append(str(summary_path))
+            manifest["written"] = written_paths
+            manifest["summary"] = str(summary_path)
+        write_folder_stamp(dest, stamp)
+        return manifest
 
 
 def _write_lesson_sheet_cells(
@@ -1554,15 +1659,19 @@ def _write_lesson_sheet_cells(
     lesson_id: str,
     badges: bool = True,
     yaml_path: Path | None = None,
+    rendered_warnings: dict[str, list[str]] | None = None,
 ) -> dict:
     for name, (voice, caption_lang, slides) in cells.items():
         code, second = bilingual_pair(voice, caption_lang, slides)
         folder = slide_folder_name(code, second)
         slide_dir = out_dir / "slides" / folder
         cell_warnings = list(raw_warnings)
-        cell_warnings.extend(_ensure_slides(
-            lesson, slide_dir, code, second, theme, render=render, stage_cards=stage_cards,
-        ))
+        if rendered_warnings is not None and folder in rendered_warnings:
+            cell_warnings.extend(rendered_warnings[folder])
+        else:
+            cell_warnings.extend(_ensure_slides(
+                lesson, slide_dir, code, second, theme, render=render, stage_cards=stage_cards,
+            ))
         if measure_fit:
             for warning in _measure_fit(lesson, theme, code, second, stage_cards, slide_dir):
                 if warning not in cell_warnings:
@@ -1742,7 +1851,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Cells or language mixes to include, e.g. en,zh,hk,en+zh.",
     )
     parser.add_argument("--match-titles", action="store_true", help="Use each cell's slide language.")
-    parser.add_argument("--labels", choices=("en", "zh"), default="en")
+    parser.add_argument("--labels", choices=("en", "zh", "zh_hk"), default="en")
     parser.add_argument("--theme", default="cuhk-navy", help="Palette in themes/<name>.yaml.")
     parser.add_argument(
         "--render",
@@ -1811,6 +1920,8 @@ def main(argv: list[str] | None = None) -> int:
     index_entries: list[dict[str, Any]] = []
     summaries: list[dict[str, Any]] = []
     write_summary = bool(args.summary_json)
+    report_index = _index_report_warnings(root) if jobs else None
+    shared_theme = load_theme(args.theme) if jobs else None
     for job in jobs:
         try:
             lesson, out_dir, yaml_path = _job_lesson_and_out(job, root)
@@ -1822,6 +1933,8 @@ def main(argv: list[str] | None = None) -> int:
                 match_titles=args.match_titles,
                 label_lang=args.labels,
                 theme_name=args.theme,
+                theme=shared_theme,
+                report_index=report_index,
                 render=args.render,
                 measure_fit=args.measure_fit,
                 stage_cards=not args.no_stage_cards,
@@ -1838,13 +1951,25 @@ def main(argv: list[str] | None = None) -> int:
                     lesson, manifest, yaml_path=yaml_path, out_dir=out_dir,
                 ))
             if write_summary:
-                layout = sheet_layout_for_lesson(
-                    apply_format_override(lesson, args.format),
-                    args.cols,
-                    format_override=args.format,
-                    sample_size=sample_slide_size(out_dir),
-                )
-                summaries.append(lesson_summary_payload(manifest, layout))
+                reused_summary: dict[str, Any] | None = None
+                summary_file = manifest.get("summary")
+                if summary_file:
+                    try:
+                        parsed_summary = json.loads(Path(summary_file).read_text(encoding="utf-8"))
+                        if isinstance(parsed_summary, dict):
+                            reused_summary = parsed_summary
+                    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                        reused_summary = None
+                if reused_summary is not None:
+                    summaries.append(reused_summary)
+                else:
+                    layout = sheet_layout_for_lesson(
+                        apply_format_override(lesson, args.format),
+                        args.cols,
+                        format_override=args.format,
+                        sample_size=sample_slide_size(out_dir),
+                    )
+                    summaries.append(lesson_summary_payload(manifest, layout))
         except Exception as exc:  # noqa: BLE001
             label = job.get("yaml") or job.get("out_dir") or job
             print(f"FAILED {label}: {exc}", flush=True)

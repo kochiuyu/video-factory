@@ -738,9 +738,9 @@ def validate(lesson: dict, glyphs: bool = True, source: Path | str | None = None
         for msg in steps_stage_problems(beat):
             errors.append(f"Beat {bid} {msg}")
         if vis in ("still_image", "deck_slide"):
-            if not still_checked:
-                from slides import deck_slide_problems, lesson_yaml, still_image_problems
+            from slides import deck_slide_problems, lesson_yaml, still_image_problems
 
+            if not still_checked:
                 still_yaml = lesson_yaml(lesson, source)
                 still_checked = True
             check_image = deck_slide_problems if vis == "deck_slide" else still_image_problems

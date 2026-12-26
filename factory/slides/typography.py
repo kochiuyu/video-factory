@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 import unicodedata
 
 from collections import OrderedDict
+from functools import lru_cache as _lru_cache
 from pathlib import Path
 from typing import TypedDict, cast
 from PIL import (
@@ -24,6 +26,8 @@ from langs import (
     field_native,
 )
 from paths import (
+    _font_env,
+    active_font_overrides,
     cjk_bold,
     cjk_regular,
     latin_bold,
@@ -39,6 +43,7 @@ from slides.spec import (
     readable_floor,
 )
 from slides.fit import (
+    _fit_sink,
     _record_landscape_fit,
     _record_layout_overflow,
     _secondary_role,
@@ -51,6 +56,39 @@ FONT_CJK = cjk_regular()
 FONT_CJK_B = cjk_bold()
 
 
+def _active_font_for(env_key: str, default: str) -> str:
+    override = active_font_overrides().get(env_key)
+    if override:
+        return override
+    env = os.environ.get(env_key)
+    if env and Path(env).is_file():
+        return env
+    return default
+
+
+def active_font_latin() -> str:
+    return _active_font_for("VF_FONT_LATIN", FONT_LATIN)
+
+
+def active_font_latin_bold() -> str:
+    return _active_font_for("VF_FONT_LATIN_BOLD", FONT_LATIN_B)
+
+
+def active_font_cjk() -> str:
+    return _active_font_for("VF_FONT_CJK", FONT_CJK)
+
+
+def active_font_cjk_bold() -> str:
+    return _active_font_for("VF_FONT_CJK_BOLD", FONT_CJK_B)
+
+
+def _measure_font_sig(bold: bool) -> tuple[str, str, str, str]:
+    lat = active_font_latin_bold() if bold else active_font_latin()
+    cjk = active_font_cjk_bold() if bold else active_font_cjk()
+    return (lat, cjk, _font_env("VF_FONT_CJK_EXTRA") or "", _font_env("VF_FONTSDIR") or "")
+
+
+_MEASURE_LOCK = threading.Lock()
 _font_cache: dict = {}
 
 # Bounded measurement caches. Keys are font identity/size + text, never the
@@ -66,43 +104,47 @@ _ADVANCE_CACHE: OrderedDict[tuple, float] = OrderedDict()
 _WRAP_CACHE: OrderedDict[tuple, tuple[str, ...]] = OrderedDict()
 _TOKEN_CACHE: OrderedDict[str, tuple[str, ...]] = OrderedDict()
 _FACE_HAS_CACHE: OrderedDict[tuple, bool] = OrderedDict()
-# One reusable probe so measurement never allocates a fresh ImageDraw.
-_PROBE_DRAW: ImageDraw.ImageDraw | None = None
+# Per-thread reusable probe so measurement never shares an ImageDraw across threads.
+_PROBE_LOCAL = threading.local()
 
 
 def _lru_get(cache: OrderedDict, key):
-    try:
-        value = cache[key]
-    except KeyError:
-        return _MISS
-    cache.move_to_end(key)
-    return value
+    with _MEASURE_LOCK:
+        try:
+            value = cache[key]
+        except KeyError:
+            return _MISS
+        cache.move_to_end(key)
+        return value
 
 
 def _lru_put(cache: OrderedDict, key, value, maxsize: int) -> None:
-    cache[key] = value
-    cache.move_to_end(key)
-    while len(cache) > maxsize:
-        cache.popitem(last=False)
+    with _MEASURE_LOCK:
+        cache[key] = value
+        cache.move_to_end(key)
+        while len(cache) > maxsize:
+            cache.popitem(last=False)
 
 
 def clear_measure_caches() -> None:
     """Drop wrap/measure caches. Tests use this to prove cache safety."""
-    _MIXED_LEN_CACHE.clear()
-    _ADVANCE_CACHE.clear()
-    _WRAP_CACHE.clear()
-    _TOKEN_CACHE.clear()
-    _FACE_HAS_CACHE.clear()
+    with _MEASURE_LOCK:
+        _MIXED_LEN_CACHE.clear()
+        _ADVANCE_CACHE.clear()
+        _WRAP_CACHE.clear()
+        _TOKEN_CACHE.clear()
+        _FACE_HAS_CACHE.clear()
 
 
 def measure_cache_sizes() -> dict[str, int]:
-    return {
-        "mixed_length": len(_MIXED_LEN_CACHE),
-        "advance": len(_ADVANCE_CACHE),
-        "wrap": len(_WRAP_CACHE),
-        "tokens": len(_TOKEN_CACHE),
-        "face_has": len(_FACE_HAS_CACHE),
-    }
+    with _MEASURE_LOCK:
+        return {
+            "mixed_length": len(_MIXED_LEN_CACHE),
+            "advance": len(_ADVANCE_CACHE),
+            "wrap": len(_WRAP_CACHE),
+            "tokens": len(_TOKEN_CACHE),
+            "face_has": len(_FACE_HAS_CACHE),
+        }
 
 
 def measure_cache_limits() -> dict[str, int]:
@@ -116,12 +158,13 @@ def measure_cache_limits() -> dict[str, int]:
 
 
 def _probe_draw() -> ImageDraw.ImageDraw:
-    global _PROBE_DRAW
-    if _PROBE_DRAW is None:
+    probe = getattr(_PROBE_LOCAL, "draw", None)
+    if probe is None:
         from PIL import Image
 
-        _PROBE_DRAW = ImageDraw.Draw(Image.new("RGB", (1, 1)))
-    return _PROBE_DRAW
+        probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+        _PROBE_LOCAL.draw = probe
+    return probe
 
 
 def _advance(draw, shown: str, font) -> float:
@@ -138,21 +181,26 @@ def _advance(draw, shown: str, font) -> float:
 
 def _font(path, size: int) -> ImageFont.FreeTypeFont:
     key = (str(path), int(size))
-    hit = _font_cache.get(key)
+    with _MEASURE_LOCK:
+        hit = _font_cache.get(key)
     if hit is not None:
         return hit
     try:
         font = ImageFont.truetype(str(path), int(size)) if path else ImageFont.load_default()
     except Exception:
         font = ImageFont.load_default()
-    _font_cache[key] = font
+    with _MEASURE_LOCK:
+        cached = _font_cache.get(key)
+        if cached is not None:
+            return cached
+        _font_cache[key] = font
     return cast(ImageFont.FreeTypeFont, font)
 
 
 def font_for(text: str, size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
     if any(is_cjk(ch) for ch in (text or "")):
-        return _font(FONT_CJK_B if bold else FONT_CJK, size)
-    return _font(FONT_LATIN_B if bold else FONT_LATIN, size)
+        return _font(active_font_cjk_bold() if bold else active_font_cjk(), size)
+    return _font(active_font_latin_bold() if bold else active_font_latin(), size)
 
 
 def font_for_char(ch: str, size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
@@ -243,11 +291,11 @@ def _cjk_face_has(ch: str, bold: bool) -> bool:
     """Printable ASCII the CJK face itself can paint (YaHei / Noto digits)."""
     if not ch or len(ch) != 1 or not ch.isascii() or not ch.isprintable() or ch.isspace():
         return False
-    key = (ch, bool(bold))
+    path = _cjk_face_path(bold)
+    key = (path, ch)
     hit = _lru_get(_FACE_HAS_CACHE, key)
     if hit is not _MISS:
         return bool(hit)
-    path = _cjk_face_path(bold)
     ok = bool(path) and paints(path, ch)
     _lru_put(_FACE_HAS_CACHE, key, ok, _FACE_HAS_MAX)
     return ok
@@ -259,12 +307,16 @@ _LATIN_K: dict = {}
 def _latin_k(bold: bool) -> float:
     """Scale for a Latin fallback face inside CJK text, so digit height matches
     the CJK face's own digit-to-ideograph ratio (about 0.93 of the ideograph top)."""
-    hit = _LATIN_K.get(bold)
+    latin_path = active_font_latin_bold() if bold else active_font_latin()
+    cjk_path = _cjk_face_path(bold)
+    key = (bool(bold), latin_path, cjk_path)
+    with _MEASURE_LOCK:
+        hit = _LATIN_K.get(key)
     if hit is not None:
         return hit
     k = 1.0
     try:
-        cjk = _font(_cjk_face_path(bold), 100)
+        cjk = _font(cjk_path, 100)
         lat = _font(font_path_for_char("0", bold=bold), 100)
         ideo = -cjk.getbbox("\u56fd", anchor="ls")[1]
         digit = -lat.getbbox("0", anchor="ls")[1]
@@ -272,7 +324,8 @@ def _latin_k(bold: bool) -> float:
             k = max(0.85, min(1.0, 0.93 * ideo / digit))
     except Exception:
         k = 1.0
-    _LATIN_K[bold] = k
+    with _MEASURE_LOCK:
+        _LATIN_K[key] = k
     return k
 
 
@@ -286,12 +339,13 @@ def _mixed_face(cl: str, size: int, bold: bool, line_cjk: bool, piece_cjk: bool,
     ch = cl[0]
     if not line_cjk or is_cjk(ch):
         return font_for_char(ch, size, bold), 0.0
-    if piece_cjk and not equation and _cjk_face_has(ch, bold) and all(_cjk_face_has(c, bold) or unicodedata.combining(c) for c in cl):
-        return _font(_cjk_face_path(bold), size), 0.0
+    cjk_path = _cjk_face_path(bold)
+    if piece_cjk and not equation and _cjk_face_has(ch, bold) and all(_cjk_face_has(c, bold) or unicodedata.combining(c) for c in cl[1:]):
+        return _font(cjk_path, size), 0.0
     sz = max(10, int(round(size * (_latin_k(bold) if piece_cjk and not equation else 1.0))))
     font = font_for_char(ch, sz, bold)
     try:
-        cjk_asc = _font(_cjk_face_path(bold), size).getmetrics()[0]
+        cjk_asc = _font(cjk_path, size).getmetrics()[0]
         dy = max(0.0, float(cjk_asc - font.getmetrics()[0]))
     except Exception:
         dy = size * 0.10
@@ -305,7 +359,8 @@ def latin_baseline_dy(cl: str, size: int, bold: bool, line_cjk: bool, piece_cjk:
 
 
 def mixed_length(draw: ImageDraw.ImageDraw, text: str, size: int, bold: bool = False) -> float:
-    key = (text or "", int(size), bool(bold))
+    is_bold = bool(bold)
+    key = (text or "", int(size), is_bold, _measure_font_sig(is_bold))
     hit = _lru_get(_MIXED_LEN_CACHE, key)
     if hit is not _MISS:
         return float(hit)
@@ -615,7 +670,8 @@ def wrap(draw, text: str, font, max_w: int, bold: bool = False) -> list[str]:
             lines.extend(wrap(draw, part, font, max_w, bold=bold) or ([part] if part else []))
         return lines
     size = int(getattr(font, "size", 32) or 32)
-    cache_key = (text, size, int(max_w), bool(bold))
+    is_bold = bool(bold)
+    cache_key = (text, size, int(max_w), is_bold, _measure_font_sig(is_bold))
     cached = _lru_get(_WRAP_CACHE, cache_key)
     if cached is not _MISS:
         return list(cached)
@@ -629,13 +685,13 @@ def wrap(draw, text: str, font, max_w: int, bold: bool = False) -> list[str]:
         elif any(is_cjk(ch) for ch in text):
             raw_tokens = _cjk_tokens(text)
             lines = _wrap_tokens(draw, raw_tokens, size, max_w, bold) or [text]
-            glued = _maybe_glue_wrap(draw, text, raw_tokens, size, max_w, bold, True)
+            glued = _maybe_glue_wrap(draw, text, raw_tokens, size, max_w, bold, True, plain_lines=lines)
             if glued is not None:
                 lines = glued
         else:
             raw_tokens = text.split()
             lines = _wrap_latin_tokens(draw, raw_tokens, size, max_w, bold) or [text]
-            glued = _maybe_glue_wrap(draw, text, raw_tokens, size, max_w, bold, False)
+            glued = _maybe_glue_wrap(draw, text, raw_tokens, size, max_w, bold, False, plain_lines=lines)
             if glued is not None:
                 lines = glued
         lines = _keep_number_with_lead(draw, lines, size, max_w, bold) or [text]
@@ -687,6 +743,8 @@ def _maybe_glue_wrap(
     max_w: int,
     bold: bool,
     cjk: bool,
+    *,
+    plain_lines: list[str] | None = None,
 ) -> list[str] | None:
     """Glue a single embedded equation, unless that wrap needs more lines."""
     if _relation_count(text) != 1:
@@ -696,10 +754,10 @@ def _maybe_glue_wrap(
         return None
     if cjk:
         glued = _wrap_tokens(draw, glued_tokens, size, max_w, bold) or [text]
-        plain = _wrap_tokens(draw, raw_tokens, size, max_w, bold) or [text]
+        plain = plain_lines if plain_lines is not None else (_wrap_tokens(draw, raw_tokens, size, max_w, bold) or [text])
     else:
         glued = _wrap_latin_tokens(draw, glued_tokens, size, max_w, bold) or [text]
-        plain = _wrap_latin_tokens(draw, raw_tokens, size, max_w, bold) or [text]
+        plain = plain_lines if plain_lines is not None else (_wrap_latin_tokens(draw, raw_tokens, size, max_w, bold) or [text])
     if len(glued) > len(plain):
         return None
     if any(mixed_length(draw, ln, size, bold) > max_w for ln in glued):
@@ -850,12 +908,15 @@ def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h
     floor = max(18, int(min_size), readable_floor(role, min_size) if role else 0)
     best = font_for(text, floor, bold=bold)
 
-    def finish(font):
+    def finish(font, *, fits: bool = False):
+        if _fit_sink() is None:
+            return font
         drawn = int(getattr(font, "size", size) or size)
         _record_landscape_fit(role, drawn)
-        reasons = _face_overflow_reasons(draw, text, font, max_w, bold, max_lines, max_h)
-        if reasons:
-            _record_layout_overflow(role, "+".join(reasons), drawn)
+        if not fits:
+            reasons = _face_overflow_reasons(draw, text, font, max_w, bold, max_lines, max_h)
+            if reasons:
+                _record_layout_overflow(role, "+".join(reasons), drawn)
         return font
 
     while size >= floor:
@@ -865,7 +926,7 @@ def fit_font(draw, text, size, max_w, bold=True, min_size=28, max_lines=3, max_h
         tall = int(size * 1.18) * max(1, len(lines))
         if widest <= max_w and len(lines) <= max_lines and (max_h is None or tall <= max_h):
             if _equations_fit(draw, text, size, max_w, bold):
-                return finish(font)
+                return finish(font, fits=True)
             # Prefer one line by shrinking toward the floor, then wrap at the floor.
             lo = max(floor, int(size * _EQ_SHRINK))
             for alt in range(size - 2, lo - 1, -2):
@@ -1083,13 +1144,26 @@ def _body_bold(theme) -> bool:
 FONT_SAMPLE = "统计样本平均数概率數據機會點歸類AaBbXyZz0123456789%=.,"
 
 
-def font_covers(path: str, sample: str = FONT_SAMPLE) -> list[str]:
-    """Characters of `sample` the font at `path` cannot paint (empty = OK)."""
+@_lru_cache(maxsize=64)
+def _font_covers_cached(path: str, mtime_ns: int, size: int, sample: str) -> tuple[str, ...]:
+    del mtime_ns, size
     from glyphs import paints
 
-    if not path or not Path(path).is_file():
+    return tuple(ch for ch in sample if not ch.isspace() and not paints(path, ch))
+
+
+def font_covers(path: str, sample: str = FONT_SAMPLE) -> list[str]:
+    """Characters of `sample` the font at `path` cannot paint (empty = OK)."""
+    if not path:
         return list(sample)
-    return [ch for ch in sample if not ch.isspace() and not paints(path, ch)]
+    target = Path(path)
+    try:
+        st = target.stat()
+    except OSError:
+        return list(sample)
+    if not target.is_file():
+        return list(sample)
+    return list(_font_covers_cached(str(target), st.st_mtime_ns, st.st_size, sample))
 
 
 def _is_cjk_text(text: str) -> bool:
@@ -1112,6 +1186,9 @@ def measure_pair(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_li
     primary, secondary = _equation_once_pair(plain_primary, plain_secondary)
     equation_once = bool(plain_secondary) and secondary != plain_secondary
     primary = sanitize(primary or "")
+    primary_cjk = _is_cjk_text(primary)
+    secondary_cjk = _is_cjk_text(secondary) if secondary else False
+    second_role = (_secondary_role(role) or role) if role else None
     if role:
         floor = max(int(floor), readable_floor(role, floor))
     size = max(floor, int(cap))
@@ -1120,12 +1197,11 @@ def measure_pair(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_li
         if not _shrinking:
             _record_landscape_fit(role, int(lay["size"]))
             if lay.get("ssz"):
-                second_role = _secondary_role(role)
-                second_lang = None
-                if second_role:
+                sec_lang = None
+                if _secondary_role(role):
                     from slides.spec import _SLIDE_LANG as _lang, _SLIDE_SECOND as _second
-                    second_lang = _second.get() or _lang.get() or "?"
-                _record_landscape_fit(second_role or role, int(lay["ssz"]), lang=second_lang)
+                    sec_lang = _second.get() or _lang.get() or "?"
+                _record_landscape_fit(second_role or role, int(lay["ssz"]), lang=sec_lang)
             overflow = (
                 lay["w"] > max_w
                 or lay["h"] > max_h
@@ -1142,25 +1218,31 @@ def measure_pair(draw, text, max_w, max_h, cap, floor=24, sub_ratio=0.66, max_li
                     reasons.append("height")
                 _record_layout_overflow(role, "+".join(reasons) or "box", int(lay["size"]))
         return lay
+
+    p_factor = 1.24 if primary_cjk else 1.12
+    s_factor = 1.24 if secondary_cjk else 1.14
     while True:
         ssz = max(16, int(size * sub_ratio)) if secondary else 0
-        if secondary and role:
-            second_role = _secondary_role(role) or role
+        if secondary and second_role:
             ssz = max(ssz, readable_floor(second_role, ssz))
         p_lines = wrap(draw, primary, font_for(primary, size, bold), max_w, bold) or ([primary] if primary else [])
         s_lines = (wrap(draw, secondary, font_for(secondary, ssz, False), max_w, False) or [secondary]) if secondary else []
-        p_lh = int(size * (1.24 if _is_cjk_text(primary) else 1.12))
-        s_lh = int(ssz * (1.24 if _is_cjk_text(secondary) else 1.14)) if secondary else 0
+        p_lh = int(size * p_factor)
+        s_lh = int(ssz * s_factor) if secondary else 0
         gap = max(8, int(size * 0.2)) if (secondary and p_lines) else 0
         h = p_lh * len(p_lines) + gap + s_lh * len(s_lines)
+        dims_ok = len(p_lines) <= max_lines and len(s_lines) <= sub_max_lines and h <= max_h
+        if not dims_ok and size > floor:
+            size -= 2
+            continue
         widest = max([mixed_length(draw, ln, size, bold) for ln in p_lines] + [mixed_length(draw, ln, ssz, False) for ln in s_lines] + [0])
-        ok = widest <= max_w and len(p_lines) <= max_lines and len(s_lines) <= sub_max_lines and h <= max_h
+        ok = dims_ok and widest <= max_w
         if ok and not _shrinking and not (_equations_fit(draw, primary, size, max_w, bold) and (not secondary or _equations_fit(draw, secondary, ssz, max_w, False))):
             lo = floor
             for alt in range(size - 2, lo - 1, -2):
                 a_ssz = max(16, int(alt * sub_ratio)) if secondary else 0
-                if secondary and role:
-                    a_ssz = max(a_ssz, readable_floor(_secondary_role(role) or role, a_ssz))
+                if secondary and second_role:
+                    a_ssz = max(a_ssz, readable_floor(second_role, a_ssz))
                 if _equations_fit(draw, primary, alt, max_w, bold) and (not secondary or _equations_fit(draw, secondary, a_ssz, max_w, False)):
                     trial = measure_pair(draw, text, max_w, max_h, alt, alt, sub_ratio, max_lines, sub_max_lines, bold, _shrinking=True, role=role)
                     if trial["w"] <= max_w and trial["h"] <= max_h:

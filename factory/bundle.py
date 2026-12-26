@@ -23,9 +23,11 @@ from catalog import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-LESSONS = ROOT / "lessons"
-DOCS = ROOT / "docs"
 ZIP_DATE = (1980, 1, 1, 0, 0, 0)
+_ZIP_COPY_BYTES = 1024 * 1024
+_INCOMPRESSIBLE_SUFFIXES = frozenset(
+    {".mp4", ".mov", ".webm", ".mp3", ".m4a", ".png", ".jpg", ".jpeg", ".webp", ".zip", ".xlsx"}
+)
 
 COURSES = {
     "ECON": {
@@ -98,11 +100,12 @@ def _esc(value: object) -> str:
     return html.escape("" if value is None else str(value), quote=True)
 
 
-def sop_html(course_id: str | None = None) -> str:
+def sop_html(course_id: str | None = None, *, members: dict | None = None) -> str:
     spec = COURSES.get(course_id or "", {})
     heading = spec.get("title_en") or "AI bilingual teaching videos"
     zh = spec.get("title_zh") or "双语教学短片"
-    members = course_members(course_id) if course_id in COURSES else {"modules": [], "lessons": []}
+    if members is None:
+        members = course_members(course_id) if course_id in COURSES else {"modules": [], "lessons": []}
     mod_line = ", ".join(members["modules"]) or "ACC-M01 / ECON-M01 / GBA-M01"
     les_n = len(members["lessons"]) or "—"
     heading_html = _esc(heading)
@@ -231,12 +234,18 @@ def posix_arcname(*parts: str) -> str:
     return "/".join(bits)
 
 
+def _is_temp_or_meta(path: Path) -> bool:
+    name = path.name
+    low = name.lower()
+    return (
+        name.startswith(".")
+        or ".tmp." in low
+        or low.endswith((".tmp", ".partial", ".stamp", ".concat.txt"))
+    )
+
+
 def _skip_pack_file(path: Path) -> bool:
-    if path.suffix in {".tmp"} or path.name.endswith(".concat.txt") or path.name == ".stamp":
-        return True
-    if path.name.endswith(".stamp") or path.name.endswith(".tmp"):
-        return True
-    return False
+    return _is_temp_or_meta(path)
 
 
 def _zip_writestr(zf: zipfile.ZipFile, arc: str, data: bytes | str) -> None:
@@ -255,10 +264,12 @@ def _zip_write_file(zf: zipfile.ZipFile, src: Path, arc: str) -> int:
     if not name or not src.is_file() or _skip_pack_file(src):
         return 0
     info = zipfile.ZipInfo(filename=name, date_time=ZIP_DATE)
-    info.compress_type = zipfile.ZIP_DEFLATED
+    info.compress_type = (
+        zipfile.ZIP_STORED if src.suffix.lower() in _INCOMPRESSIBLE_SUFFIXES else zipfile.ZIP_DEFLATED
+    )
     info.external_attr = 0o644 << 16
     with src.open("rb") as src_fh, zf.open(info, "w") as dest_fh:
-        shutil.copyfileobj(src_fh, dest_fh)
+        shutil.copyfileobj(src_fh, dest_fh, _ZIP_COPY_BYTES)
     return 1
 
 
@@ -338,7 +349,7 @@ def write_course_zip(course_id: str, out_root: Path | None = None) -> Path:
     manifest_rows: list[dict] = []
 
     def _fill(zf: zipfile.ZipFile) -> None:
-        _zip_writestr(zf, "SOP.html", sop_html(course_id))
+        _zip_writestr(zf, "SOP.html", sop_html(course_id, members=spec))
         readme = (
             f"{spec['title_en']}\n{spec['title_zh']}\n\n"
             "Open SOP.html first.\n"
@@ -349,10 +360,14 @@ def write_course_zip(course_id: str, out_root: Path | None = None) -> Path:
         _zip_writestr(zf, "README.txt", readme)
         for mid in spec["modules"]:
             root = lesson_out_dir(mid, module=True, root=out_root)
-            fmt = lesson_export_format(mid)
+            if not root.is_dir():
+                continue
+            fmt: str | None = None
             for folder, label in (("cells", "video"), ("pack", "treatment"), ("quiz", "quiz"), ("srt", "subtitle")):
                 n = _add_tree(zf, root / folder, f"modules/{mid}/{folder}")
                 if n:
+                    if fmt is None:
+                        fmt = lesson_export_format(mid)
                     manifest_rows.append({
                         "path": f"modules/{mid}/{folder}/",
                         "kind": label,
@@ -362,10 +377,14 @@ def write_course_zip(course_id: str, out_root: Path | None = None) -> Path:
                     })
         for lid in spec["lessons"]:
             root = lesson_out_dir(lid, module=False, root=out_root)
-            fmt = lesson_export_format(lid)
+            if not root.is_dir():
+                continue
+            fmt = None
             for folder, label in (("cells", "video"), ("pack", "treatment"), ("quiz", "quiz"), ("srt", "subtitle")):
                 n = _add_tree(zf, root / folder, f"lessons/{lid}/{folder}")
                 if n:
+                    if fmt is None:
+                        fmt = lesson_export_format(lid)
                     manifest_rows.append({
                         "path": f"lessons/{lid}/{folder}/",
                         "kind": label,
@@ -413,9 +432,7 @@ def _ra_members(lid: str) -> tuple[str, list[str], Path | None]:
 def _add_ra_file(zf: zipfile.ZipFile, src: Path, arc: str) -> int:
     if not src.is_file():
         return 0
-    if src.suffix in _RA_SKIP_SUFFIX or src.name in _RA_SKIP_NAME:
-        return 0
-    if src.name.endswith(".concat.txt") or src.name.endswith(".stamp"):
+    if _is_temp_or_meta(src) or src.suffix in _RA_SKIP_SUFFIX or src.name in _RA_SKIP_NAME:
         return 0
     return _zip_write_file(zf, src, arc)
 
@@ -491,9 +508,10 @@ def write_ra_zip(lid: str, out_root: Path | None = None) -> tuple[Path, dict]:
         mod_root = lesson_out_dir(stem, module=True, root=out_root) if is_module_id(stem) else None
         if mod_root and mod_root.is_dir():
             for path in sorted(mod_root.rglob("*.mp4"), key=lambda item: item.relative_to(mod_root).as_posix()):
-                if "pack" in path.parts:
+                rel_path = path.relative_to(mod_root)
+                if "pack" in rel_path.parts:
                     continue
-                rel = path.relative_to(mod_root).as_posix()
+                rel = rel_path.as_posix()
                 _add_ra_file(zf, path, f"{stem}/video/_module/{rel}")
             pdf_dir = mod_root / "pdf"
             if pdf_dir.is_dir():

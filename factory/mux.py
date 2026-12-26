@@ -7,10 +7,13 @@ import json
 import os
 import shutil
 import unicodedata
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, NamedTuple
 
 from ff import atomic_replace, check_call, concat_escape, probe_duration, video_ok  # noqa: F401
+
+_CAPTION_LINES_OVERRIDE: ContextVar[int | None] = ContextVar("vf_caption_lines_override", default=None)
 
 
 def _unlink_quiet(*paths: Path) -> None:
@@ -137,23 +140,22 @@ def _srt_cue_body(text: str) -> str:
     return "" if not text else str(text)
 
 
-def write_srt(cues: list[tuple[float, float, str]], path: Path) -> Path:
-    def ts(t: float) -> str:
-        if t < 0:
-            t = 0
-        h = int(t // 3600)
-        m = int((t % 3600) // 60)
-        s = int(t % 60)
-        ms = int(round((t - int(t)) * 1000))
-        if ms == 1000:
-            s += 1
-            ms = 0
-        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+def format_srt_timestamp(seconds: float) -> str:
+    """Format seconds as HH:MM:SS,mmm with full millisecond/second/minute carry."""
+    total_ms = int(round(max(0.0, float(seconds)) * 1000.0))
+    total_s, ms = divmod(total_ms, 1000)
+    total_m, s = divmod(total_s, 60)
+    h, m = divmod(total_m, 60)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
+
+def write_srt(cues: list[tuple[float, float, str]], path: Path) -> Path:
     chunks = []
     for i, (start, end, text) in enumerate(cues, start=1):
         wrapped = _srt_cue_body(text)
-        chunks.append(f"{i}\n{ts(start)} --> {ts(end)}\n{wrapped}\n")
+        chunks.append(
+            f"{i}\n{format_srt_timestamp(start)} --> {format_srt_timestamp(end)}\n{wrapped}\n"
+        )
     path.write_text("\n".join(chunks) + "\n", encoding="utf-8")
     return path
 
@@ -185,17 +187,55 @@ def caption_safe_top(
     return int(frame_height) - CAPTION_BOTTOM_PAD - pill_h
 
 
+_CAPTION_FONT_LOCK = None
+_CAPTION_FONT_PATH_CACHE: dict[tuple[bool, tuple[tuple[str, str], ...], str, str], str] = {}
+_CAPTION_FONT_OBJ_CACHE: dict[tuple[str, int], object] = {}
+
+
+def _caption_font_lock():
+    global _CAPTION_FONT_LOCK
+    if _CAPTION_FONT_LOCK is None:
+        import threading
+
+        _CAPTION_FONT_LOCK = threading.Lock()
+    return _CAPTION_FONT_LOCK
+
+
 def _caption_font(text: str, size: int):
     from PIL import ImageFont
 
-    from paths import cjk_regular, latin_regular
+    from paths import active_font_overrides, cjk_regular, latin_regular
 
     cjk = any("\u4e00" <= ch <= "\u9fff" for ch in (text or ""))
-    path = cjk_regular() if cjk else latin_regular()
+    overrides = tuple(sorted(active_font_overrides().items()))
+    env_key = os.environ.get("VF_FONT_CJK" if cjk else "VF_FONT_LATIN", "")
+    fonts_dir = os.environ.get("VF_FONTSDIR", "")
+    path_key = (cjk, overrides, env_key, fonts_dir)
+    lock = _caption_font_lock()
+    with lock:
+        path = _CAPTION_FONT_PATH_CACHE.get(path_key)
+    if path is None:
+        path = (cjk_regular() if cjk else latin_regular()) or ""
+        with lock:
+            if len(_CAPTION_FONT_PATH_CACHE) >= 64:
+                _CAPTION_FONT_PATH_CACHE.clear()
+            _CAPTION_FONT_PATH_CACHE[path_key] = path
+    if not path:
+        return ImageFont.load_default()
+    obj_key = (path, int(size))
+    with lock:
+        cached = _CAPTION_FONT_OBJ_CACHE.get(obj_key)
+        if cached is not None:
+            return cached
     try:
-        return ImageFont.truetype(path, size) if path else ImageFont.load_default()
+        loaded = ImageFont.truetype(path, size)
     except OSError:
         return ImageFont.load_default()
+    with lock:
+        if len(_CAPTION_FONT_OBJ_CACHE) >= 128:
+            _CAPTION_FONT_OBJ_CACHE.clear()
+        _CAPTION_FONT_OBJ_CACHE[obj_key] = loaded
+    return loaded
 
 
 def _greedy_caption_line(text: str, font, max_w: float) -> list[str]:
@@ -399,24 +439,30 @@ def balanced_cards(units: list[str], width, max_w: float, cjk: bool, max_cards: 
         if _card_short(text, cjk):
             c += 6.0 if last else 3.0
         if not last:
-            tail = text.rstrip()[-1:] if text.rstrip() else ""
+            stripped = text.rstrip()
+            tail = stripped[-1:] if stripped else ""
             if tail in _CAP_CLAUSE:
                 c -= 0.12
             elif cjk:
                 c += 0.06
-            elif text.split() and text.split()[-1].lower().strip(",.;:") in _CAP_WEAK_END:
-                c += 0.10
+            else:
+                parts = text.split()
+                if parts and parts[-1].lower().strip(",.;:") in _CAP_WEAK_END:
+                    c += 0.10
         return c
 
     best = [[INF] * (m + 1) for _ in range(k + 1)]
     back = [[-1] * (m + 1) for _ in range(k + 1)]
     best[0][0] = 0.0
     for p in range(1, k + 1):
+        is_last = p == k
         for j in range(p, m + 1):
-            for i in range(p - 1, j):
+            for i in range(j - 1, p - 2, -1):
+                if j - i > 1 and w(i, j) > max_w:
+                    break
                 if best[p - 1][i] == INF:
                     continue
-                c = cost(i, j, p == k)
+                c = cost(i, j, is_last)
                 if c == INF:
                     continue
                 total = best[p - 1][i] + c
@@ -433,7 +479,14 @@ def balanced_cards(units: list[str], width, max_w: float, cjk: bool, max_cards: 
     return [piece(i, j) for i, j in reversed(cuts) if piece(i, j)]
 
 
-def _wrap_caption_line(text: str, font, max_w: float, keep_units: bool = False) -> list[str]:
+def _wrap_caption_line(
+    text: str,
+    font,
+    max_w: float,
+    keep_units: bool = False,
+    *,
+    draw=None,
+) -> list[str]:
     """One sentence -> single-line caption cards (balanced; VF_CAPTION_GREEDY=1 for legacy)."""
     from PIL import Image, ImageDraw
 
@@ -442,9 +495,11 @@ def _wrap_caption_line(text: str, font, max_w: float, keep_units: bool = False) 
     body = (text or "").replace("\n", " ").strip()
     if not body:
         return [" "]
-    probe = Image.new("RGB", (8, 8))
+    owned_probe = None
     try:
-        draw = ImageDraw.Draw(probe)
+        if draw is None:
+            owned_probe = Image.new("RGB", (8, 8))
+            draw = ImageDraw.Draw(owned_probe)
         units, cjk = _caption_units(body, keep_units)
         out = balanced_cards(units, lambda s: draw.textlength(s, font=font), max_w, cjk)
         if any(draw.textlength(p, font=font) > max_w for p in out if len(p) > 1) and len(out) > 0:
@@ -452,7 +507,8 @@ def _wrap_caption_line(text: str, font, max_w: float, keep_units: bool = False) 
             return _greedy_caption_line(text, font, max_w)
         return out or [body]
     finally:
-        probe.close()
+        if owned_probe is not None:
+            owned_probe.close()
 
 
 def caption_wrap_width(
@@ -481,21 +537,28 @@ def caption_orphans(
     max_width: float | None = None,
 ) -> list[str]:
     """Sentences whose last caption card is short (<=2 EN words / <=3 CJK letters)."""
+    from PIL import Image, ImageDraw
+
     size = int(os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT) or CAPTION_SIZE_DEFAULT)
     body = (text or "").replace("\n", " ").strip()
     if not body:
         return []
-    font = _caption_font(body, max(24, min(72, size)))
+    font = _caption_font(body, max(CAPTION_SIZE_MIN, min(CAPTION_SIZE_MAX, size)))
     max_w = caption_wrap_width(frame_size, max_width)
     bad = []
-    for sent in _sentences(body):
-        bits = [b for b in _wrap_caption_line(sent, font, max_w) if b.strip()]
-        if len(bits) < 2:
-            continue
-        last = bits[-1]
-        short = _cjk_letters(last) <= 3 if _is_cjk(last) else len(last.split()) <= 2
-        if short:
-            bad.append(" | ".join(bits))
+    probe = Image.new("RGB", (8, 8))
+    try:
+        draw = ImageDraw.Draw(probe)
+        for sent in _sentences(body):
+            bits = [b for b in _wrap_caption_line(sent, font, max_w, draw=draw) if b.strip()]
+            if len(bits) < 2:
+                continue
+            last = bits[-1]
+            short = _cjk_letters(last) <= 3 if _is_cjk(last) else len(last.split()) <= 2
+            if short:
+                bad.append(" | ".join(bits))
+    finally:
+        probe.close()
     return bad
 
 
@@ -506,6 +569,9 @@ def caption_line_count() -> int:
     ``VF_CAPTION_LINES`` may raise that to two or three. A lesson may also set
     ``caption_lines``; :func:`caption_lines_for` applies it for that build only.
     """
+    override = _CAPTION_LINES_OVERRIDE.get()
+    if override is not None:
+        return max(1, min(3, int(override)))
     raw = os.environ.get("VF_CAPTION_LINES", CAPTION_LINES_DEFAULT) or CAPTION_LINES_DEFAULT
     try:
         count = int(raw)
@@ -514,10 +580,18 @@ def caption_line_count() -> int:
     return max(1, min(3, count))
 
 
-def caption_lines_for(lesson: dict | None):
-    """Apply a lesson's ``caption_lines`` for one build, then restore the default.
+def caption_lines_env_value() -> str:
+    """Effective caption_lines string for cache keys without mutating os.environ."""
+    override = _CAPTION_LINES_OVERRIDE.get()
+    if override is not None:
+        return str(max(1, min(3, int(override))))
+    return os.environ.get("VF_CAPTION_LINES", "")
 
-    Omitting the field leaves ``VF_CAPTION_LINES`` untouched.
+
+def caption_lines_for(lesson: dict | None):
+    """Apply a lesson's ``caption_lines`` for the current context, then restore.
+
+    Omitting the field leaves ``VF_CAPTION_LINES`` and the active override untouched.
     """
     from contextlib import contextmanager
 
@@ -527,16 +601,11 @@ def caption_lines_for(lesson: dict | None):
         if raw is None or str(raw).strip() == "":
             yield
             return
-        key = "VF_CAPTION_LINES"
-        previous = os.environ.get(key)
-        os.environ[key] = str(max(1, min(3, int(raw))))
+        token = _CAPTION_LINES_OVERRIDE.set(max(1, min(3, int(raw))))
         try:
             yield
         finally:
-            if previous is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = previous
+            _CAPTION_LINES_OVERRIDE.reset(token)
 
     return scope()
 
@@ -552,8 +621,10 @@ def caption_pages(
     ``frame_size`` defaults to landscape ``(1920, 1080)`` so existing 16:9
     callers keep the 1124 px wrap. Portrait ``(1080, 1920)`` wraps at 960 px.
     """
+    from PIL import Image, ImageDraw
+
     size = int(os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT) or CAPTION_SIZE_DEFAULT)
-    size = max(24, min(72, size))
+    size = max(CAPTION_SIZE_MIN, min(CAPTION_SIZE_MAX, size))
     max_lines = caption_line_count()
     body = (text or "").replace("\n", " ").strip()
     if not body:
@@ -561,13 +632,18 @@ def caption_pages(
     font = _caption_font(body, size)
     max_w = caption_wrap_width(frame_size, max_width)
     pages: list[str] = []
-    for sent in _sentences(body, keep_units):
-        bits = _wrap_caption_line(sent, font, max_w, keep_units)
-        if max_lines <= 1:
-            pages.extend(bits)
-        else:
-            for i in range(0, len(bits), max_lines):
-                pages.append("\n".join(bits[i : i + max_lines]))
+    probe = Image.new("RGB", (8, 8))
+    try:
+        draw = ImageDraw.Draw(probe)
+        for sent in _sentences(body, keep_units):
+            bits = _wrap_caption_line(sent, font, max_w, keep_units, draw=draw)
+            if max_lines <= 1:
+                pages.extend(bits)
+            else:
+                for i in range(0, len(bits), max_lines):
+                    pages.append("\n".join(bits[i : i + max_lines]))
+    finally:
+        probe.close()
     glued: list[str] = []
     punct = set("，。、．；：？！…—～,.;:!?")
     for page in pages:
@@ -691,13 +767,6 @@ def script_chunks(text: str, n: int) -> list[str]:
     join = "" if _is_cjk(body) else " "
     if len(parts) <= n:
         while len(parts) < n:
-            i = max(range(len(parts)), key=lambda k: len(parts[k]))
-            split = _halve(parts[i])
-            if len(split) < 2:
-                parts.append(parts[-1])
-                break
-            parts[i : i + 1] = split
-        while len(parts) < n:
             parts.append(parts[-1] if parts else " ")
         return [p.strip() or " " for p in parts[:n]]
     q, r = divmod(len(parts), n)
@@ -724,7 +793,8 @@ def split_beat_cues(
         t = start
         held: list[tuple[float, float, str]] = []
         for hold, page in zip(holds, pages):
-            span = max(float(hold) - 0.02, 0.35)
+            h = max(float(hold), 0.001)
+            span = max(h - 0.02, min(h, 0.35))
             held.append((t, t + span, page))
             t += float(hold)
         return held
@@ -866,11 +936,9 @@ def mux_cell(
         _unlink_quiet(tmp)
 
 
-def _caption_card(text: str, dest: Path, frame_w: int = 1920, frame_h: int = 1080) -> Path:
-    """Full-frame transparent overlay with a compact caption chip at the bottom."""
+def _render_caption_card(text: str, frame_w: int = 1920, frame_h: int = 1080):
+    """Render a full-frame transparent RGBA overlay with a bottom caption chip."""
     from PIL import Image, ImageDraw
-
-    import os
 
     size = int(os.environ.get("VF_CAPTION_SIZE", CAPTION_SIZE_DEFAULT) or CAPTION_SIZE_DEFAULT)
     size = max(CAPTION_SIZE_MIN, min(CAPTION_SIZE_MAX, size))
@@ -918,14 +986,24 @@ def _caption_card(text: str, dest: Path, frame_w: int = 1920, frame_h: int = 108
                 x = x0 + (pill_w - tw) / 2
             draw_mixed(draw, (x, y), ln, size, (255, 255, 255, 255), False)
             y += line_h
-
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        img.save(dest)
-        return dest
+        result = img
+        img = None
+        return result
     finally:
         probe_img.close()
         if img is not None:
             img.close()
+
+
+def _caption_card(text: str, dest: Path, frame_w: int = 1920, frame_h: int = 1080) -> Path:
+    """Full-frame transparent overlay with a compact caption chip at the bottom."""
+    img = _render_caption_card(text, frame_w, frame_h)
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        img.save(dest)
+        return dest
+    finally:
+        img.close()
 
 
 def _parse_srt(path: Path) -> list[tuple[float, float, str]]:
@@ -1040,17 +1118,13 @@ def stamp_caption(
     if stamp_ok(dest, key) and png_readable(dest):
         return dest
 
-    overlay_path = dest.with_name(dest.stem + "_bar.png")
     opened_slide = None
-    opened_bar = None
     base = None
     overlay = None
     try:
-        bar = _caption_card(text, overlay_path, frame_w, frame_h)
+        overlay = _render_caption_card(text, frame_w, frame_h)
         opened_slide = Image.open(slide)
-        opened_bar = Image.open(bar)
         base = opened_slide.convert("RGBA")
-        overlay = opened_bar.convert("RGBA")
         if overlay.size != base.size:
             resized = overlay.resize(base.size)
             overlay.close()
@@ -1065,12 +1139,9 @@ def stamp_caption(
         write_mark(dest, key)
         return dest
     finally:
-        try:
-            for image in (opened_slide, opened_bar, base, overlay):
-                if image is not None:
-                    image.close()
-        finally:
-            _unlink_quiet(overlay_path)
+        for image in (opened_slide, base, overlay):
+            if image is not None:
+                image.close()
 
 
 def page_speech_weight(page: str) -> float:
@@ -1090,7 +1161,8 @@ def page_holds(duration: float, pages: list[str]) -> list[float]:
     if n == 1:
         return [duration]
     weights = [page_speech_weight(p) for p in pages]
-    raw = [duration * w / sum(weights) for w in weights]
+    total_w = sum(weights)
+    raw = [duration * w / total_w for w in weights]
     floor = min(0.9, duration / (n * 1.2))
     raw = [max(h, floor) for h in raw]
     scale = duration / max(sum(raw), 0.05)
@@ -1183,18 +1255,24 @@ def _page_edit_cap(page_len: int, remain_budget: int) -> int:
     return max(0, min(int(remain_budget), local))
 
 
-def _edit_matrix(target: str, spoken: str) -> list[list[int]]:
-    n, m = len(target), len(spoken)
+def _fold_letters(text: str) -> str:
+    return "".join(_align_letter(ch) for ch in text)
+
+
+def _edit_matrix(target: str, spoken: str, *, _folded: bool = False) -> list[list[int]]:
+    t = target if _folded else _fold_letters(target)
+    s = spoken if _folded else _fold_letters(spoken)
+    n, m = len(t), len(s)
     dp = [[0] * (m + 1) for _ in range(n + 1)]
     for i in range(1, n + 1):
         dp[i][0] = i
     for j in range(1, m + 1):
         dp[0][j] = j
-    for i, tch in enumerate(target, start=1):
+    for i, tch in enumerate(t, start=1):
         row = dp[i]
         prev = dp[i - 1]
-        for j, sch in enumerate(spoken, start=1):
-            cost = 0 if _letters_match(tch, sch) else 1
+        for j, sch in enumerate(s, start=1):
+            cost = 0 if tch == sch else 1
             row[j] = min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost)
     return dp
 
@@ -1204,14 +1282,18 @@ def _trace_align(
     spoken: str,
     dp: list[list[int]],
     end: int,
+    *,
+    _folded: bool = False,
 ) -> tuple[int, int, int | None]:
     """Walk one alignment. Returns (edits, exact matches, first mapped spoken index)."""
-    i, j = len(target), int(end)
+    t = target if _folded else _fold_letters(target)
+    s = spoken if _folded else _fold_letters(spoken)
+    i, j = len(t), int(end)
     matches = 0
     first_mapped: int | None = None
     while i > 0 or j > 0:
         if i > 0 and j > 0:
-            cost = 0 if _letters_match(target[i - 1], spoken[j - 1]) else 1
+            cost = 0 if t[i - 1] == s[j - 1] else 1
             if dp[i][j] == dp[i - 1][j - 1] + cost:
                 if cost == 0:
                     matches += 1
@@ -1226,16 +1308,16 @@ def _trace_align(
             j -= 1
             continue
         break
-    return dp[len(target)][int(end)], matches, first_mapped
+    return dp[len(t)][int(end)], matches, first_mapped
 
 
-def _best_prefix_cost(target: str, spoken: str, cap: int) -> int:
+def _best_prefix_cost(target: str, spoken: str, cap: int, *, _folded: bool = False) -> int:
     if not target:
         return 0
     if not spoken:
         return len(target)
-    dp = _edit_matrix(target, spoken)
     window = min(len(spoken), len(target) + cap)
+    dp = _edit_matrix(target, spoken[:window], _folded=_folded)
     return min(dp[len(target)][end] for end in range(1, window + 1))
 
 
@@ -1245,6 +1327,9 @@ def _choose_prefix_end(
     cap: int,
     next_target: str | None,
     next_cap: int,
+    *,
+    dp: list[list[int]] | None = None,
+    _folded: bool = False,
 ) -> tuple[int, int] | None:
     """Best spoken prefix for a non-final card.
 
@@ -1252,17 +1337,21 @@ def _choose_prefix_end(
     does not pull the following sentence onto this one. Distant prefixes
     with the same combined cost are ambiguous.
     """
-    dp = _edit_matrix(target, remain)
-    window = min(len(remain), len(target) + cap)
+    t = target if _folded else _fold_letters(target)
+    r = remain if _folded else _fold_letters(remain)
+    nt = (_fold_letters(next_target) if not _folded else next_target) if next_target else None
+    window = min(len(r), len(t) + cap)
+    if dp is None:
+        dp = _edit_matrix(t, r[:window], _folded=True)
     scored: list[tuple[int, int, int, int]] = []
     for end in range(1, window + 1):
-        dist = dp[len(target)][end]
+        dist = dp[len(t)][end]
         if dist > cap:
             continue
         look = 0
-        if next_target:
-            look = _best_prefix_cost(next_target, remain[end:], next_cap)
-        scored.append((dist + look, dist, abs(end - len(target)), end))
+        if nt:
+            look = _best_prefix_cost(nt, r[end:], next_cap, _folded=True)
+        scored.append((dist + look, dist, abs(end - len(t)), end))
     if not scored:
         return None
     scored.sort()
@@ -1339,40 +1428,51 @@ def _tolerant_page_starts(
     letters: list[tuple[str, float]],
 ) -> tuple[list[float] | None, str | None, int]:
     spoken = "".join(ch for ch, _t in letters)
-    caption = "".join(_caption_letters(page) for page in pages)
-    budget = _align_budget(len(caption), len(spoken))
+    spoken_folded = _fold_letters(spoken)
+    folded_pages = [_fold_letters(_caption_letters(page)) for page in pages]
+    caption_len = sum(len(p) for p in folded_pages)
+    budget = _align_budget(caption_len, len(spoken_folded))
     cursor = 0
     used = 0
     page_starts: list[float] = []
     last_index = len(pages) - 1
-    for index, page in enumerate(pages):
-        target = _caption_letters(page)
+    for index in range(len(pages)):
+        target = folded_pages[index]
         if not target:
             return None, ALIGN_BLANK_PAGE, used
-        remain = spoken[cursor:]
+        remain = spoken_folded[cursor:]
         if not remain:
             return None, ALIGN_LETTER_MISMATCH, used
         cap = _page_edit_cap(len(target), budget - used)
-        dp = _edit_matrix(target, remain)
         if index < last_index:
-            next_target = _caption_letters(pages[index + 1])
+            window = min(len(remain), len(target) + cap)
+            dp = _edit_matrix(target, remain[:window], _folded=True)
+            next_target = folded_pages[index + 1]
             next_cap = _page_edit_cap(len(next_target), budget - used)
-            chosen = _choose_prefix_end(target, remain, cap, next_target, next_cap)
+            chosen = _choose_prefix_end(
+                target,
+                remain,
+                cap,
+                next_target,
+                next_cap,
+                dp=dp,
+                _folded=True,
+            )
             if chosen is None:
                 # No prefix stayed inside the card budget, or two distant
                 # prefixes scored the same. Either way, do not guess.
-                window = min(len(remain), len(target) + cap)
                 best = min((dp[len(target)][end] for end in range(1, window + 1)), default=cap + 1)
                 if best > cap:
                     return None, ALIGN_TOLERANCE_EXCEEDED, used
                 return None, ALIGN_AMBIGUOUS, used
             end, dist = chosen
         else:
+            dp = _edit_matrix(target, remain, _folded=True)
             end, dist = len(remain), dp[len(target)][len(remain)]
             extra = len(remain) - len(target)
             if extra > budget and dist > cap:
                 return None, ALIGN_LEFTOVER_WORDS, used
-        edits, matches, first_mapped = _trace_align(target, remain, dp, end)
+        edits, matches, first_mapped = _trace_align(target, remain, dp, end, _folded=True)
         if first_mapped is None or not _page_alignment_ok(len(target), edits, matches, cap):
             if index == last_index and len(remain) > len(target) + cap:
                 return None, ALIGN_LEFTOVER_WORDS, used
@@ -1499,7 +1599,8 @@ def stage_scripts(beat: dict, lang: str, n: int) -> list[str]:
     from langs import beat_text, stage_lines
 
     n = max(1, int(n))
-    written = [p for p in stage_lines(beat, lang, n) if p]
+    full = stage_lines(beat, lang, n)
+    written = [p for p in full if p]
     reveal = (
         beat.get("visual") == "series"
         and str(beat.get("reveal") or "").strip().lower() == "cells"
@@ -1520,9 +1621,8 @@ def stage_scripts(beat: dict, lang: str, n: int) -> list[str]:
         while len(out) < n:
             out.append(" ")
         return out[:n]
-    if any(stage_lines(beat, lang, n)):
+    if written:
         out = []
-        full = stage_lines(beat, lang, n)
         for i in range(n):
             line = full[i] if i < len(full) else ""
             out.append((line or " ").strip() or " ")
@@ -1730,14 +1830,15 @@ def concat_clips_key(clips: list[Path]) -> str:
     return digest_obj({"clips": [file_fingerprint(p) for p in clips], "join": "concat"})
 
 
-def concat_clips(clips: list[Path], out_path: Path) -> Path:
+def concat_clips(clips: list[Path], out_path: Path, *, key: str | None = None) -> Path:
     """Join beat MP4s with stream copy — no second encode."""
     from cache import stamp_ok, write_mark
 
     if not clips:
         raise ValueError("No beat clips to concatenate")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    key = concat_clips_key(clips)
+    if key is None:
+        key = concat_clips_key(clips)
     if stamp_ok(out_path, key) and video_ok(out_path):
         print(f"concat: reuse {out_path.name}")
         return out_path

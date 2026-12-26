@@ -15,7 +15,7 @@ import time
 
 from cache import file_fingerprint, png_readable, sha256_obj
 from langs import bilingual_pair, label_code, script_langs
-from mux import _caption_card, _caption_letters, caption_pages, stage_scripts
+from mux import _caption_card, _caption_letters, caption_lines_env_value, caption_pages, stage_scripts
 from paths import default_worker_jobs
 from slides import (
     LAYOUT_VERSION,
@@ -134,9 +134,15 @@ def _plan_caption_preview_jobs(
     jobs: list[tuple[Path, str, Path, Path, int, int]] = []
     failures: list[str] = []
     grouped: dict[str, list[tuple[Path, dict]]] = {}
+    beat_by_id = {beat.get("id"): beat for beat in beats}
     for slide in pack:
-        beat = _beat_for_slide(slide, beats)
+        stem = slide.stem
+        core = re.sub(r"_s\d+$", "", stem)
+        core = re.sub(r"_c\d+$", "", core)
+        bid = core.split("_", 1)[1] if "_" in core else core
+        beat = beat_by_id.get(bid)
         if beat is None:
+            print(f"preview warn: no beat id {bid!r} for {slide.name}")
             failures.append(f"preview skip unmatched {slide.name}")
             continue
         grouped.setdefault(beat["id"], []).append((slide, beat))
@@ -174,6 +180,7 @@ def render_caption_previews(
     cells: dict[str, tuple[str, str, str]] | None = None,
     force: bool = False,
 ) -> list[Path]:
+    del slides, shared_slides
     langs = list(langs) if langs else script_langs(lesson)
     spec = frame_spec_for_lesson(lesson)
     frame_w, frame_h = spec.width, spec.height
@@ -181,44 +188,46 @@ def render_caption_previews(
     written: list[Path] = []
     failures: list[str] = []
     durations = [float(beat.get("seconds") or 20) for beat in beats]
-    plans: list[tuple[str, str, str, str | None, str]] = []
+    plans: list[tuple[str, str, str, str | None, str, str]] = []
     if cells:
         for name, (voice, _cap, slide_lang) in cells.items():
             code, second = bilingual_pair(voice, _cap, slide_lang)
             slide_folder = code if not second else f"{code}+{second}"
-            plans.append((name, voice, code, second, slide_folder))
+            plans.append((name, voice, code, second, slide_folder, slide_folder))
     if not plans:
         for lang in langs:
             code = label_code(lang) if match_titles else label_code(langs[0])
-            plans.append((lang, lang, code, None, code))
-    keep = {folder for _name, _voice, _code, _second, folder in plans}
+            dest_folder = code if match_titles else label_code(lang)
+            plans.append((lang, lang, code, None, code, dest_folder))
+    keep = {dest_folder for _n, _v, _c, _s, _slide_f, dest_folder in plans}
     preview_root = out_dir / "preview"
     if preview_root.is_dir():
         for child in preview_root.iterdir():
             if child.is_dir() and child.name not in keep and child.name != "_bars":
                 shutil.rmtree(child, ignore_errors=True)
     done_folders: set[str] = set()
-    unique = []
-    for _n, _v, _c, _s, folder in plans:
-        if folder not in unique:
-            unique.append(folder)
+    unique: list[str] = []
+    for _n, _v, _c, _s, _slide_f, dest_folder in plans:
+        if dest_folder not in unique:
+            unique.append(dest_folder)
     plan_n = max(1, len(unique))
     plan_i = 0
-    for _name, lang, code, second, folder in plans:
-        if folder in done_folders:
+    for _name, lang, code, second, folder, dest_name in plans:
+        if dest_name in done_folders:
             continue
-        done_folders.add(folder)
+        done_folders.add(dest_name)
         plan_i += 1
         fold_t0 = time.perf_counter()
         slide_dir = out_dir / "slides" / folder
-        pack = sorted(p for p in slide_dir.glob("*.png")) if slide_dir.is_dir() else []
         need = lesson_stamp(lesson, theme, code, second, stage_cards)
+        pack: list[Path] = []
         try:
             # Base stills must all be present. write_stage_slides restores any
             # missing staged _sN.png after this unstaged completeness check.
-            if not stamp_cache_reusable(
+            base_reusable = stamp_cache_reusable(
                 slide_dir, need, lesson, stage_cards=False, durations=durations,
-            ):
+            )
+            if not base_reusable:
                 pack = render_lesson_slides(
                     lesson, slide_dir, label_lang=code, theme=theme, second_lang=second
                 )
@@ -237,6 +246,10 @@ def render_caption_previews(
                 )
                 if staged:
                     pack = staged
+                elif not pack and slide_dir.is_dir():
+                    pack = sorted(p for p in slide_dir.glob("*.png"))
+            elif base_reusable and slide_dir.is_dir():
+                pack = sorted(p for p in slide_dir.glob("*.png"))
         except Exception as exc:  # noqa: BLE001
             msg = f"preview cannot paint slides {folder}: {type(exc).__name__}: {exc}"
             print(msg)
@@ -248,16 +261,16 @@ def render_caption_previews(
             print(msg)
             failures.append(msg)
             continue
-        dest_dir = out_dir / "preview" / folder
+        dest_dir = out_dir / "preview" / dest_name
         cap_opts = {
             "kind": "caption-preview",
             "layout_version": LAYOUT_VERSION,
             "size": os.environ.get("VF_CAPTION_SIZE", ""),
             "align": os.environ.get("VF_CAPTION_ALIGN", ""),
-            "lines": os.environ.get("VF_CAPTION_LINES", ""),
+            "lines": caption_lines_env_value(),
             "opacity": os.environ.get("VF_CAPTION_OPACITY", ""),
             "lang": lang,
-            "folder": folder,
+            "folder": dest_name,
             "code": code,
             "second": second,
             "match_titles": bool(match_titles),
@@ -268,7 +281,7 @@ def render_caption_previews(
                 for key in sorted(theme)
                 if key != "file"
             } if isinstance(theme, dict) else None,
-            "slides": lesson_stamp(lesson, theme, code, second, stage_cards),
+            "slides": need,
             "slide_files": [
                 {**file_fingerprint(path), "name": path.name}
                 for path in pack
@@ -294,31 +307,47 @@ def render_caption_previews(
         ):
             kept = sorted(path for path in expected if path.is_file())
             written.extend(kept)
-            print(f"preview reuse {folder} ({len(kept)} png)")
-            print(f"progress: preview {plan_i}/{plan_n} {folder} reuse")
-            print(f"timing: captions {folder} {time.perf_counter() - fold_t0:.1f}s")
+            print(f"preview reuse {dest_name} ({len(kept)} png)")
+            print(f"progress: preview {plan_i}/{plan_n} {dest_name} reuse")
+            print(f"timing: captions {dest_name} {time.perf_counter() - fold_t0:.1f}s")
             continue
         failures.extend(plan_failures)
         dest_dir.mkdir(parents=True, exist_ok=True)
         for stale in dest_dir.glob("*.png"):
             stale.unlink()
         workers = _preview_workers()
-        print(f"preview stamp {folder}: {len(jobs)} frames, {workers} workers")
+        print(f"preview stamp {dest_name}: {len(jobs)} frames, {workers} workers")
         if jobs:
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                futs = [pool.submit(_stamp_caption_frame, *job) for job in jobs]
-                for fut in as_completed(futs):
-                    dest, err = fut.result()
+            if workers <= 1 or len(jobs) <= 1:
+                for job in jobs:
+                    dest, err = _stamp_caption_frame(*job)
                     if err:
-                        msg = f"preview fail {folder}/{dest.stem}: {err}"
+                        msg = f"preview fail {dest_name}/{dest.stem}: {err}"
                         print(msg)
                         failures.append(msg)
                     else:
                         written.append(dest)
+            else:
+                pool = ThreadPoolExecutor(max_workers=workers)
+                try:
+                    futs = [pool.submit(_stamp_caption_frame, *job) for job in jobs]
+                    for fut in as_completed(futs):
+                        dest, err = fut.result()
+                        if err:
+                            msg = f"preview fail {dest_name}/{dest.stem}: {err}"
+                            print(msg)
+                            failures.append(msg)
+                        else:
+                            written.append(dest)
+                except BaseException:
+                    pool.shutdown(wait=True, cancel_futures=True)
+                    raise
+                else:
+                    pool.shutdown(wait=True)
         if any(dest_dir.glob("*.png")):
             write_stamp(dest_dir, cap_stamp)
-        print(f"progress: preview {plan_i}/{plan_n} {folder}")
-        print(f"timing: captions {folder} {time.perf_counter() - fold_t0:.1f}s")
+        print(f"progress: preview {plan_i}/{plan_n} {dest_name}")
+        print(f"timing: captions {dest_name} {time.perf_counter() - fold_t0:.1f}s")
     if not written:
         detail = "; ".join(failures[:6]) or "no caption frames"
         raise RuntimeError(f"caption preview wrote no frames ({detail})")

@@ -8,6 +8,7 @@ and places the finished movie with an atomic replace.
 from __future__ import annotations
 
 import importlib
+import json
 import os
 import shutil
 import tempfile
@@ -83,10 +84,13 @@ def render_silent_movies_batch(
 
     pending: list[dict[str, Any]] = []
     copies: list[tuple[Path, Path]] = []
+    reusable_set: set[Path] = set()
+    probed_bad: set[Path] = set()
     for indices in groups.values():
         dests = [normalized[i]["dest"] for i in indices]
-        reusable = _first_reusable(dests)
+        reusable = _first_reusable(dests, probed_bad)
         if reusable is not None:
+            reusable_set.add(reusable)
             for dest in dests:
                 if dest != reusable:
                     copies.append((reusable, dest))
@@ -102,9 +106,15 @@ def render_silent_movies_batch(
     for src, dest in copies:
         if src.resolve() == dest.resolve():
             continue
-        if _first_reusable([dest]) is not None:
+        if dest in reusable_set:
+            continue
+        if dest not in probed_bad and _first_reusable([dest]) is not None:
+            reusable_set.add(dest)
             continue
         _atomic_copy(src, dest)
+        src_meta = src.with_suffix(".json")
+        if src_meta.is_file():
+            _atomic_copy(src_meta, dest.with_suffix(".json"))
 
     return [job["dest"] for job in normalized]
 
@@ -127,12 +137,14 @@ def _normalize_job(job: Mapping[str, Any], index: int) -> dict[str, Any]:
     }
 
 
-def _first_reusable(dests: Sequence[Path]) -> Path | None:
+def _first_reusable(dests: Sequence[Path], probed_bad: set[Path] | None = None) -> Path | None:
     from .runner import _silent_movie_ok
 
     for dest in dests:
         if _silent_movie_ok(dest):
             return dest
+        if probed_bad is not None:
+            probed_bad.add(dest)
     return None
 
 
@@ -141,6 +153,8 @@ def _render_pending(
     pool_size: int,
     renderer: SilentRenderer | str | None,
 ) -> None:
+    from concurrent.futures import as_completed
+
     payloads = [_payload(job, renderer) for job in pending]
     if pool_size <= 1 or len(payloads) == 1:
         for payload in payloads:
@@ -148,10 +162,16 @@ def _render_pending(
         return
     ctx = get_context("spawn")
     workers = min(pool_size, len(payloads))
-    with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
+    pool = ProcessPoolExecutor(max_workers=workers, mp_context=ctx)
+    try:
         futures = [pool.submit(_pool_render_job, payload) for payload in payloads]
-        for future in futures:
+        for future in as_completed(futures):
             future.result()
+    except BaseException:
+        pool.shutdown(wait=True, cancel_futures=True)
+        raise
+    else:
+        pool.shutdown(wait=True)
 
 
 def _payload(job: Mapping[str, Any], renderer: SilentRenderer | str | None) -> dict[str, Any]:
@@ -238,6 +258,30 @@ def _pool_render_job(payload: Mapping[str, Any]) -> str:
         from ff import atomic_replace
 
         atomic_replace(partial, dest)
+        from scene_registry import label_lang
+
+        meta_path = dest.with_suffix(".json")
+        meta_tmp = meta_path.with_name(f".{meta_path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+        spec = payload["spec"]
+        try:
+            meta_tmp.write_text(
+                json.dumps(
+                    {
+                        "steps": list(payload["durs"]),
+                        "frame": list(payload["frame"]),
+                        "scene": spec.get("scene") if isinstance(spec, dict) else None,
+                        "lang": spec.get("lang") if isinstance(spec, dict) else label_lang("en"),
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            atomic_replace(meta_tmp, meta_path)
+        finally:
+            try:
+                meta_tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
         return str(dest)
     finally:
         shutil.rmtree(media_dir, ignore_errors=True)

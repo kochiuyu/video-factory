@@ -3,15 +3,45 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import shutil
 import sys
+import tempfile
 import time
+from contextvars import ContextVar, Token
 from pathlib import Path
 
 IS_WIN = sys.platform.startswith("win")
 IS_MAC = sys.platform == "darwin"
 IS_LINUX = sys.platform.startswith("linux")
+
+_FONT_OVERRIDES: ContextVar[dict[str, str] | None] = ContextVar("vf_font_overrides", default=None)
+
+
+def active_font_overrides() -> dict[str, str]:
+    """Return a copy of the active thread/context-scoped font override mapping."""
+    return dict(_FONT_OVERRIDES.get() or {})
+
+
+def set_font_overrides(overrides: dict[str, str] | None) -> Token[dict[str, str] | None]:
+    """Set scoped font overrides for the current context."""
+    cleaned = {str(k): str(v) for k, v in overrides.items() if v} if overrides else None
+    return _FONT_OVERRIDES.set(cleaned)
+
+
+def reset_font_overrides(token: Token[dict[str, str] | None]) -> None:
+    """Restore scoped font overrides from a previous token."""
+    _FONT_OVERRIDES.reset(token)
+
+
+def _font_env(key: str, *, use_env: bool = True) -> str | None:
+    if not use_env:
+        return None
+    overrides = _FONT_OVERRIDES.get()
+    if overrides and key in overrides:
+        return overrides[key]
+    return os.environ.get(key)
 
 
 def _file(path: Path | str) -> str | None:
@@ -33,9 +63,9 @@ def _home_fonts() -> list[Path]:
     ]
 
 
-def font_search_dirs() -> list[Path]:
+def font_search_dirs(*, use_env: bool = True) -> list[Path]:
     dirs: list[Path] = []
-    extra = os.environ.get("VF_FONTSDIR")
+    extra = _font_env("VF_FONTSDIR", use_env=use_env)
     if extra:
         dirs.append(Path(extra))
     if IS_WIN:
@@ -67,8 +97,8 @@ def font_search_dirs() -> list[Path]:
     return [d for d in dirs if d.is_dir()]
 
 
-def _named(names: list[str]) -> str | None:
-    for folder in font_search_dirs():
+def _named(names: list[str], *, use_env: bool = True) -> str | None:
+    for folder in font_search_dirs(use_env=use_env):
         for name in names:
             hit = _file(folder / name)
             if hit:
@@ -118,8 +148,8 @@ def _renders_latin(path: str) -> bool:
         return False
 
 
-def latin_regular() -> str:
-    env = os.environ.get("VF_FONT_LATIN")
+def latin_regular(*, use_env: bool = True) -> str:
+    env = _font_env("VF_FONT_LATIN", use_env=use_env)
     if env and _renders_latin(env):
         return env
     bundled = bundled_latin()
@@ -135,14 +165,14 @@ def latin_regular() -> str:
         "NotoSans-Regular.ttf",
         "NotoSans-Regular.otf",
     ):
-        hit = _named([name])
+        hit = _named([name], use_env=use_env)
         if hit and _renders_latin(hit):
             return hit
     return bundled or ""
 
 
-def latin_bold() -> str:
-    env = os.environ.get("VF_FONT_LATIN_BOLD")
+def latin_bold(*, use_env: bool = True) -> str:
+    env = _font_env("VF_FONT_LATIN_BOLD", use_env=use_env)
     if env and _renders_latin(env):
         return env
     bundled = bundled_latin_bold()
@@ -156,10 +186,10 @@ def latin_bold() -> str:
         "DejaVuSans-Bold.ttf",
         "NotoSans-Bold.ttf",
     ):
-        hit = _named([name])
+        hit = _named([name], use_env=use_env)
         if hit and _renders_latin(hit):
             return hit
-    return latin_regular()
+    return latin_regular(use_env=use_env)
 
 
 def bundled_cjk() -> str:
@@ -167,9 +197,9 @@ def bundled_cjk() -> str:
     return str(bundled) if bundled.is_file() else ""
 
 
-def extra_cjk() -> str:
+def extra_cjk(*, use_env: bool = True) -> str:
     """System CJK face used after the bundle for punctuation and rare marks."""
-    env = os.environ.get("VF_FONT_CJK_EXTRA")
+    env = _font_env("VF_FONT_CJK_EXTRA", use_env=use_env)
     if env and Path(env).is_file():
         return env
     return (
@@ -186,14 +216,15 @@ def extra_cjk() -> str:
                 "msyh.ttf",
                 "PingFang.ttc",
                 "PingFang SC.ttc",
-            ]
+            ],
+            use_env=use_env,
         )
         or ""
     )
 
 
-def cjk_regular() -> str:
-    env = os.environ.get("VF_FONT_CJK")
+def cjk_regular(*, use_env: bool = True) -> str:
+    env = _font_env("VF_FONT_CJK", use_env=use_env)
     if env and Path(env).is_file():
         return env
     bundled = bundled_cjk()
@@ -221,14 +252,15 @@ def cjk_regular() -> str:
                 "Songti.ttc",
                 "Songti SC.ttc",
                 "Arial Unicode.ttf",
-            ]
+            ],
+            use_env=use_env,
         )
         or ""
     )
 
 
-def cjk_bold() -> str:
-    env = os.environ.get("VF_FONT_CJK_BOLD")
+def cjk_bold(*, use_env: bool = True) -> str:
+    env = _font_env("VF_FONT_CJK_BOLD", use_env=use_env)
     if env and Path(env).is_file():
         return env
     return (
@@ -240,14 +272,15 @@ def cjk_bold() -> str:
                 "simhei.ttf",
                 "STHeiti Medium.ttc",
                 "PingFang.ttc",
-            ]
+            ],
+            use_env=use_env,
         )
-        or cjk_regular()
+        or cjk_regular(use_env=use_env)
     )
 
 
-def fonts_dir() -> str:
-    env = os.environ.get("VF_FONTSDIR")
+def fonts_dir(*, use_env: bool = True) -> str:
+    env = _font_env("VF_FONTSDIR", use_env=use_env)
     if env and Path(env).is_dir():
         return env
     if IS_WIN:
@@ -266,7 +299,7 @@ def fonts_dir() -> str:
     ):
         if candidate.is_dir():
             return str(candidate)
-    dirs = font_search_dirs()
+    dirs = font_search_dirs(use_env=use_env)
     return str(dirs[0]) if dirs else ""
 
 
@@ -298,28 +331,62 @@ def ffmpeg_candidates() -> list[Path]:
 
 
 def replace_file(src: Path, dest: Path, attempts: int = 8) -> Path:
-    """Replace dest with src. Retries WinError 32 (Dropbox / Defender / preview lock)."""
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    last: BaseException | None = None
-    for i in range(attempts):
+    """Atomically replace dest with src. Retries WinError 32 (Dropbox / Defender / preview lock)."""
+    src = Path(src)
+    dest = Path(dest)
+    if not src.exists():
+        raise FileNotFoundError(src)
+    if dest.exists():
         try:
-            if dest.exists():
-                try:
-                    dest.unlink()
-                except OSError:
-                    pass
+            if src.resolve() == dest.resolve():
+                return dest
+        except OSError:
+            pass
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tries = max(1, int(attempts))
+    last: OSError | None = None
+    tmp: Path | None = None
+    try:
+        for i in range(tries):
+            active = tmp if tmp is not None else src
             try:
-                src.replace(dest)
+                os.replace(active, dest)
+                if tmp is not None:
+                    tmp = None
+                    try:
+                        src.unlink(missing_ok=True)
+                    except OSError:
+                        pass
                 return dest
+            except OSError as exc:
+                if exc.errno == errno.EXDEV and tmp is None:
+                    fd, tmp_name = tempfile.mkstemp(
+                        prefix=f".{dest.name}.",
+                        suffix=".tmp",
+                        dir=str(dest.parent),
+                    )
+                    os.close(fd)
+                    tmp = Path(tmp_name)
+                    shutil.copy2(src, tmp)
+                    try:
+                        os.replace(tmp, dest)
+                        tmp = None
+                        try:
+                            src.unlink(missing_ok=True)
+                        except OSError:
+                            pass
+                        return dest
+                    except OSError as inner_exc:
+                        last = inner_exc
+                else:
+                    last = exc
+                if i + 1 < tries:
+                    time.sleep(0.2 * (i + 1))
+        assert last is not None
+        raise last
+    finally:
+        if tmp is not None:
+            try:
+                tmp.unlink(missing_ok=True)
             except OSError:
-                shutil.copy2(src, dest)
-                try:
-                    src.unlink()
-                except OSError:
-                    pass
-                return dest
-        except OSError as exc:
-            last = exc
-            time.sleep(0.2 * (i + 1))
-    assert last is not None
-    raise last
+                pass

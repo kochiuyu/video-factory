@@ -12,6 +12,9 @@ import math
 import os
 import re
 import subprocess
+import threading
+import wave
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -146,7 +149,9 @@ def measure_joined_loudness(paths: list[Path], timeout: int | None = None) -> Lo
         raise ValueError("measure_joined_loudness needs at least one audio path")
     if len(paths) == 1:
         return measure_loudness(paths[0], timeout=timeout)
-    listing = paths[0].with_name(f"{paths[0].stem}.{os.getpid()}.loudness.concat.txt")
+    listing = paths[0].with_name(
+        f"{paths[0].stem}.{os.getpid()}.{threading.get_ident()}.loudness.concat.txt"
+    )
     try:
         listing.write_text(
             "".join(f"file '{concat_escape(path)}'\n" for path in paths),
@@ -223,12 +228,25 @@ def _limit_linear(peak_dbtp: float) -> float:
     return 10 ** (float(peak_dbtp) / 20.0)
 
 
+def _wav_duration(src: Path) -> float:
+    if src.suffix.lower() == ".wav" and src.is_file():
+        try:
+            with wave.open(str(src), "rb") as handle:
+                nframes = handle.getnframes()
+                rate = handle.getframerate()
+                if nframes > 0 and rate > 0:
+                    return nframes / float(rate)
+        except (wave.Error, OSError, EOFError):
+            pass
+    return probe_duration(src)
+
+
 def apply_loudness_plan(src: Path, dest: Path, plan: LoudnessPlan) -> Path:
     """Apply one language plan to a PCM WAV without changing duration or format."""
     src = Path(src)
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    duration = probe_duration(src)
+    duration = _wav_duration(src)
     filters: list[str] = []
     if not plan.skipped and abs(plan.gain_db) >= GAIN_EPSILON_DB:
         filters.append(f"volume={plan.gain_db:.3f}dB")
@@ -243,7 +261,7 @@ def apply_loudness_plan(src: Path, dest: Path, plan: LoudnessPlan) -> Path:
                 "aresample=48000",
             ]
         )
-    tmp = dest.with_name(f"{dest.stem}.{os.getpid()}.loudness.tmp.wav")
+    tmp = dest.with_name(f"{dest.stem}.{os.getpid()}.{threading.get_ident()}.loudness.tmp.wav")
     try:
         args = ["-y", "-i", str(src)]
         if filters:
@@ -278,14 +296,34 @@ def apply_loudness_plan(src: Path, dest: Path, plan: LoudnessPlan) -> Path:
     return written
 
 
-def master_padded_wavs(paths: list[Path]) -> LoudnessPlan:
+def master_padded_wavs(paths: list[Path], *, workers: int | None = None) -> LoudnessPlan:
     """Measure the joined language track and apply one plan to every padded beat."""
+    if not paths:
+        raise ValueError("measure_joined_loudness needs at least one audio path")
+    if not loudness_enabled():
+        return plan_loudness(LoudnessStats(float("-inf"), float("-inf")))
     stats = measure_joined_loudness(paths)
     plan = plan_loudness(stats)
-    if plan.skipped and abs(plan.gain_db) < GAIN_EPSILON_DB and not plan.limited:
+    if plan.skipped or (abs(plan.gain_db) < GAIN_EPSILON_DB and not plan.limited):
         return plan
-    for path in paths:
-        apply_loudness_plan(path, path, plan)
+    if workers is None:
+        pool_size = 1 if os.name == "nt" else min(3, len(paths))
+    else:
+        pool_size = max(1, min(int(workers), len(paths)))
+    if pool_size <= 1 or len(paths) <= 1:
+        for path in paths:
+            apply_loudness_plan(path, path, plan)
+        return plan
+    pool = ThreadPoolExecutor(max_workers=pool_size)
+    try:
+        futures = [pool.submit(apply_loudness_plan, path, path, plan) for path in paths]
+        for fut in as_completed(futures):
+            fut.result()
+    except BaseException:
+        pool.shutdown(wait=True, cancel_futures=True)
+        raise
+    else:
+        pool.shutdown(wait=True)
     return plan
 
 

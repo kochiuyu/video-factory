@@ -21,6 +21,9 @@ def _is_hashed_python(path: Path) -> bool:
     return path.is_file() and path.suffix == ".py" and "__pycache__" not in path.parts
 
 
+_DRAWING_DIGEST_CACHE: tuple[tuple[tuple[str, int, int], ...], str] | None = None
+
+
 def drawing_source_files(root: Path | None = None) -> list[tuple[str, Path]]:
     """Python sources that can change an animated silent movie.
 
@@ -28,13 +31,14 @@ def drawing_source_files(root: Path | None = None) -> list[tuple[str, Path]]:
     on Windows and Ubuntu. Missing optional files are skipped.
     """
     factory = Path(root) if root is not None else _factory_root()
+    factory_resolved = factory.resolve()
     found: dict[str, Path] = {}
 
     def add(path: Path) -> None:
         if not _is_hashed_python(path):
             return
         try:
-            rel = path.resolve().relative_to(factory.resolve()).as_posix()
+            rel = path.resolve().relative_to(factory_resolved).as_posix()
         except ValueError:
             return
         found[rel] = path
@@ -71,13 +75,27 @@ def drawing_digest(root: Path | None = None) -> str:
     keys. Unchanged sources keep the same digest, so a rebuild can reuse
     the cached movie. Importing this helper does not import Manim.
     """
+    global _DRAWING_DIGEST_CACHE
+    sources = drawing_source_files(root)
+    if root is None:
+        sig_items: list[tuple[str, int, int]] = []
+        for rel, path in sources:
+            st = path.stat()
+            sig_items.append((rel, st.st_mtime_ns, st.st_size))
+        sig = tuple(sig_items)
+        cached = _DRAWING_DIGEST_CACHE
+        if cached is not None and cached[0] == sig:
+            return cached[1]
     hasher = hashlib.sha256()
-    for rel, path in drawing_source_files(root):
+    for rel, path in sources:
         hasher.update(rel.encode("utf-8"))
         hasher.update(b"\0")
         hasher.update(hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).digest())
         hasher.update(b"\0")
-    return hasher.hexdigest()[:20]
+    digest = hasher.hexdigest()[:20]
+    if root is None:
+        _DRAWING_DIGEST_CACHE = (sig, digest)
+    return digest
 
 
 def step_durations(holds: list[float], still_idx: list[int], n: int) -> list[float]:

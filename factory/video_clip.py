@@ -82,7 +82,7 @@ def _is_url(text: str) -> bool:
 
 
 def _has_parent_ref(text: str) -> bool:
-    return any(part == ".." for part in Path(text).parts)
+    return any(part == ".." for part in Path(text.replace("\\", "/")).parts)
 
 
 def _is_absolute_path(text: str) -> bool:
@@ -161,8 +161,6 @@ def resolve_video_clip(
 
     candidate = Path(text)
     parts = candidate.parts
-    media = media_root()
-    out = clip_out_root()
     candidate_media = Path(*parts[1:]) if parts and parts[0].lower() == "media" and len(parts) > 1 else candidate
     candidate_out = Path(*parts[1:]) if parts and parts[0].lower() == "out" and len(parts) > 1 else candidate
 
@@ -177,24 +175,43 @@ def resolve_video_clip(
         if _inside(beside_resolved, repo) or beside_resolved == repo:
             ordered.append((beside_resolved, repo, candidate))
     ordered.append((repo, repo, candidate))
-    ordered.append((media, media, candidate))
-    if candidate_media != candidate:
-        ordered.append((media, media, candidate_media))
-    ordered.append((out, out, candidate))
-    if candidate_out != candidate:
-        ordered.append((out, out, candidate_out))
 
     saw_escape = False
-    for base, confine, rel in ordered:
-        try:
-            resolved = (base / rel).resolve()
-        except OSError:
-            return None, "video_clip video must be a relative path."
-        if not _inside(resolved, confine):
-            saw_escape = True
-            continue
-        if resolved.is_file():
-            return resolved, ""
+
+    def _try_candidates(entries: list[tuple[Path, Path, Path]]) -> tuple[Path | None, str | None]:
+        nonlocal saw_escape
+        for base, confine, rel in entries:
+            try:
+                resolved = (base / rel).resolve()
+            except OSError:
+                return None, "video_clip video must be a relative path."
+            if not _inside(resolved, confine):
+                saw_escape = True
+                continue
+            if resolved.is_file():
+                return resolved, ""
+        return None, None
+
+    hit, err = _try_candidates(ordered)
+    if err is not None or hit is not None:
+        return hit, err or ""
+
+    media = media_root()
+    media_entries: list[tuple[Path, Path, Path]] = [(media, media, candidate)]
+    if candidate_media != candidate:
+        media_entries.append((media, media, candidate_media))
+    hit, err = _try_candidates(media_entries)
+    if err is not None or hit is not None:
+        return hit, err or ""
+
+    out = clip_out_root()
+    out_entries: list[tuple[Path, Path, Path]] = [(out, out, candidate)]
+    if candidate_out != candidate:
+        out_entries.append((out, out, candidate_out))
+    hit, err = _try_candidates(out_entries)
+    if err is not None or hit is not None:
+        return hit, err or ""
+
     if saw_escape:
         return None, "video_clip video must stay inside the allowed roots."
     return None, "video_clip video file was not found."
@@ -274,7 +291,7 @@ def video_clip_problems(
     if start_err:
         problems.append(start_err)
         start = 0.0
-    _end, end_err = clip_end_of(beat, float(start or 0.0))
+    end_value, end_err = clip_end_of(beat, float(start or 0.0))
     if end_err:
         problems.append(end_err)
     _fit, fit_err = clip_fit_of(beat)
@@ -286,12 +303,18 @@ def video_clip_problems(
 
     langs = lesson_video_langs(lesson)
     seen_paths: dict[str, Path] = {}
+    resolved_cache: dict[object, tuple[Path | None, str]] = {}
     for lang in langs:
         raw = beat_video_raw(beat, lang)
         if raw in (None, "") or (isinstance(raw, str) and not raw.strip()):
             problems.append(f"video_clip missing video for language {lang}.")
             continue
-        path, err = resolve_video_clip(raw, yaml_path)
+        cache_key = raw if isinstance(raw, (str, bytes, int, float, bool)) else id(raw)
+        cached = resolved_cache.get(cache_key)
+        if cached is None:
+            cached = resolve_video_clip(raw, yaml_path)
+            resolved_cache[cache_key] = cached
+        path, err = cached
         if err:
             problems.append(f"{err} ({lang})")
             continue
@@ -324,7 +347,6 @@ def video_clip_problems(
             problems.append(
                 f"video_clip clip_start must be less than the video duration ({path.name}, {lang})."
             )
-        end_value, _ = clip_end_of(beat, float(start or 0.0))
         if end_value is not None and end_value > duration_s + 1e-3:
             problems.append(
                 f"video_clip clip_end must not exceed the video duration ({path.name}, {lang})."
@@ -351,6 +373,75 @@ def _even(value: int) -> int:
     return number if number % 2 == 0 else number - 1
 
 
+def _compute_target_box(
+    beat: dict[str, Any],
+    lesson: dict[str, Any] | None = None,
+    *,
+    code: str = "en",
+    second: str | None = None,
+    theme: dict[str, Any] | None = None,
+    frame: tuple[int, int] | None = None,
+) -> tuple[int, int, int, int]:
+    from PIL import Image, ImageDraw
+
+    from mux import caption_safe_top
+    from slides.renderers_special import _paint_compact_title, _still_note, _still_title_top
+    from slides.spec import LANDSCAPE_SPEC, PORTRAIT_SPEC, _FOCUS, frame_spec_for_lesson, use_frame
+    from slides.typography import field2
+    from theme import load_theme
+
+    lesson = lesson or {}
+    theme = theme or load_theme(None)
+    focus = str(lesson.get("slide_style") or "").strip().lower() == "focus"
+    if focus:
+        theme = {**theme, "focus_layout": True, "blobs": False, "corner": False}
+    spec = frame_spec_for_lesson(lesson)
+    if frame is not None:
+        width, height = int(frame[0]), int(frame[1])
+        if (width, height) == (int(PORTRAIT_SPEC.width), int(PORTRAIT_SPEC.height)):
+            spec = PORTRAIT_SPEC
+        elif (width, height) == (int(LANDSCAPE_SPEC.width), int(LANDSCAPE_SPEC.height)):
+            spec = LANDSCAPE_SPEC
+    else:
+        width, height = int(spec.width), int(spec.height)
+    safe = caption_safe_top(height)
+    mode = framing_mode(beat, code, second)
+    if mode == "full":
+        margin = FULL_MARGIN
+        box_x = margin
+        box_y = margin
+        box_w = max(2, width - 2 * margin)
+        box_h = max(2, safe - 2 * margin)
+        if box_y + box_h >= safe:
+            box_h = max(2, safe - box_y - 1)
+        return (box_x, box_y, box_w, box_h)
+
+    focus_token = _FOCUS.set(focus)
+    probe = Image.new("RGB", (8, 8))
+    try:
+        with use_frame(spec):
+            draw = ImageDraw.Draw(probe)
+            title = field2(beat, "title", code, second)
+            top = _paint_compact_title(draw, title, theme, _still_title_top(beat, code, second))
+            note = _still_note(beat, code, second)
+            reserve = 46 if note else 0
+            left = FRAMED_MARGIN
+            right = width - FRAMED_MARGIN
+            bottom = safe - 2
+            if reserve and bottom - top - reserve < 160:
+                reserve = 0
+            box_x = left
+            box_y = top
+            box_w = max(2, right - left)
+            box_h = max(2, bottom - reserve - top)
+            if box_y + box_h >= safe:
+                box_h = max(2, safe - box_y - 1)
+            return (box_x, box_y, box_w, box_h)
+    finally:
+        probe.close()
+        _FOCUS.reset(focus_token)
+
+
 def video_clip_target_box(
     beat: dict[str, Any],
     lesson: dict[str, Any] | None = None,
@@ -361,11 +452,9 @@ def video_clip_target_box(
     frame: tuple[int, int] | None = None,
 ) -> tuple[int, int, int, int]:
     """Deterministic target rectangle (x, y, w, h), strictly above captions."""
-    image, box = paint_video_clip_backdrop(
+    return _compute_target_box(
         beat, lesson, code=code, second=second, theme=theme, frame=frame,
     )
-    image.close()
-    return box
 
 
 def paint_video_clip_backdrop(
@@ -390,12 +479,15 @@ def paint_video_clip_backdrop(
         _still_note,
         _still_title_top,
     )
-    from slides.spec import LANDSCAPE_SPEC, PORTRAIT_SPEC, frame_spec_for_lesson, use_frame
+    from slides.spec import LANDSCAPE_SPEC, PORTRAIT_SPEC, _FOCUS, frame_spec_for_lesson, use_frame
     from slides.typography import field2
     from theme import load_theme
 
     lesson = lesson or {}
     theme = theme or load_theme(None)
+    focus = str(lesson.get("slide_style") or "").strip().lower() == "focus"
+    if focus:
+        theme = {**theme, "focus_layout": True, "blobs": False, "corner": False}
     spec = frame_spec_for_lesson(lesson)
     if frame is not None:
         width, height = int(frame[0]), int(frame[1])
@@ -408,66 +500,73 @@ def paint_video_clip_backdrop(
     safe = caption_safe_top(height)
     mode = framing_mode(beat, code, second)
 
-    with use_frame(spec):
-        if mode == "full":
-            img = Image.new("RGB", (width, height), theme["bg"])
-            draw = ImageDraw.Draw(img)
-            margin = FULL_MARGIN
-            box_x = margin
-            box_y = margin
-            box_w = max(2, width - 2 * margin)
-            box_h = max(2, safe - 2 * margin)
-            # Keep the box strictly above the caption band.
+    focus_token = _FOCUS.set(focus)
+    img: Any = None
+    try:
+        with use_frame(spec):
+            if mode == "full":
+                img = Image.new("RGB", (width, height), theme["bg"])
+                draw = ImageDraw.Draw(img)
+                margin = FULL_MARGIN
+                box_x = margin
+                box_y = margin
+                box_w = max(2, width - 2 * margin)
+                box_h = max(2, safe - 2 * margin)
+                # Keep the box strictly above the caption band.
+                if box_y + box_h >= safe:
+                    box_h = max(2, safe - box_y - 1)
+                draw.rectangle(
+                    [box_x, box_y, box_x + box_w - 1, box_y + box_h - 1],
+                    outline=theme.get("muted") or theme["navy"],
+                )
+                return img, (box_x, box_y, box_w, box_h)
+
+            img, draw = new_canvas(theme)
+            from langs import field, field_native
+
+            foot = field_native(lesson, "title", code) or field(lesson, "title", code) or str(lesson.get("id") or "")
+            if not focus:
+                draw_footer(draw, foot, index, n, theme)
+            kicker = resolve_kicker(beat, code)
+            if second:
+                other_k = resolve_kicker(beat, second)
+                if other_k and other_k != kicker:
+                    kicker = f"{kicker}  {other_k}" if kicker else other_k
+            if not focus:
+                draw_kicker(draw, kicker, theme)
+            title = field2(beat, "title", code, second)
+            top = _paint_compact_title(draw, title, theme, _still_title_top(beat, code, second))
+            note = _still_note(beat, code, second)
+            reserve = 46 if note else 0
+            left = FRAMED_MARGIN
+            right = width - FRAMED_MARGIN
+            bottom = safe - 2
+            if reserve and bottom - top - reserve < 160:
+                reserve = 0
+                note = ""
+            box_x = left
+            box_y = top
+            box_w = max(2, right - left)
+            box_h = max(2, bottom - reserve - top)
             if box_y + box_h >= safe:
                 box_h = max(2, safe - box_y - 1)
-            draw.rectangle(
+            draw.rounded_rectangle(
                 [box_x, box_y, box_x + box_w - 1, box_y + box_h - 1],
-                outline=theme.get("muted") or theme["navy"],
+                radius=18,
+                outline=theme["navy"],
+                width=4,
             )
+            if note:
+                cap_y = box_y + box_h + 8
+                if cap_y + 28 < safe:
+                    _paint_muted_line(draw, note, box_x, cap_y, box_w, theme)
             return img, (box_x, box_y, box_w, box_h)
-
-        img, draw = new_canvas(theme)
-        foot = ""
-        from langs import field, field_native
-
-        foot = field_native(lesson, "title", code) or field(lesson, "title", code) or str(lesson.get("id") or "")
-        focus = str(lesson.get("slide_style") or "").strip().lower() == "focus"
-        if not focus:
-            draw_footer(draw, foot, index, n, theme)
-        kicker = resolve_kicker(beat, code)
-        if second:
-            other_k = resolve_kicker(beat, second)
-            if other_k and other_k != kicker:
-                kicker = f"{kicker}  {other_k}" if kicker else other_k
-        if not focus:
-            draw_kicker(draw, kicker, theme)
-        title = field2(beat, "title", code, second)
-        top = _paint_compact_title(draw, title, theme, _still_title_top(beat, code, second))
-        note = _still_note(beat, code, second)
-        reserve = 46 if note else 0
-        left = FRAMED_MARGIN
-        right = width - FRAMED_MARGIN
-        bottom = safe - 2
-        if reserve and bottom - top - reserve < 160:
-            reserve = 0
-            note = ""
-        box_x = left
-        box_y = top
-        box_w = max(2, right - left)
-        box_h = max(2, bottom - reserve - top)
-        if box_y + box_h >= safe:
-            box_h = max(2, safe - box_y - 1)
-        draw.rounded_rectangle(
-            [box_x, box_y, box_x + box_w - 1, box_y + box_h - 1],
-            radius=18,
-            outline=theme["navy"],
-            width=4,
-        )
-        if note:
-            cap_y = box_y + box_h + 8
-            if cap_y + 28 < safe:
-                _paint_muted_line(draw, note, box_x, cap_y, box_w, theme)
-        return img, (box_x, box_y, box_w, box_h)
+    except Exception:
+        if img is not None:
+            _close_image(img)
+        raise
+    finally:
+        _FOCUS.reset(focus_token)
 
 
 def _close_image(image: Any) -> None:
@@ -501,7 +600,7 @@ def poster_seek_seconds(beat: dict[str, Any], duration_s: float | None) -> float
 
 def extract_clip_frame(path: Path, seek_s: float) -> Any | None:
     """Grab one RGB frame with ffmpeg. Failures return None."""
-    from ff import check_call
+    from ff import check_call, ffmpeg_timeout
     from PIL import Image
 
     clip = Path(path)
@@ -513,6 +612,7 @@ def extract_clip_frame(path: Path, seek_s: float) -> Any | None:
     seeks = [max(0.0, float(seek_s))]
     if seeks[0] > 0.05:
         seeks.append(0.0)
+    limit = ffmpeg_timeout(default=30)
 
     with tempfile.TemporaryDirectory(prefix="vf-clip-poster-") as tmp:
         dest = Path(tmp) / "poster.png"
@@ -535,7 +635,7 @@ def extract_clip_frame(path: Path, seek_s: float) -> Any | None:
                         "image2",
                         str(dest),
                     ],
-                    timeout=30,
+                    timeout=limit,
                 )
             except Exception:
                 continue
@@ -638,12 +738,10 @@ def compose_video_clip_poster(
             index=index, n=n,
         )
     else:
-        painted, box = paint_video_clip_backdrop(
+        box = _compute_target_box(
             beat, lesson, code=code, second=second, theme=theme,
             frame=frame or (int(image.size[0]), int(image.size[1])),
-            index=index, n=n,
         )
-        _close_image(painted)
     path, _err = resolved_clip_for_lang(beat, voice, yaml_path)
     raw = beat_video_raw(beat, voice)
     missing_label = Path(str(raw or "").strip()).name or "clip missing"
@@ -740,6 +838,9 @@ def video_clip_key(
     backdrop_stamp: str,
     yaml_path: Path | None = None,
     theme: dict[str, Any] | None = None,
+    slide_lang: str | None = None,
+    index: int = 1,
+    n: int = 1,
 ) -> str:
     from cache import digest_obj, file_fingerprint
     from mux import clip_fps
@@ -748,14 +849,18 @@ def video_clip_key(
     end, _ = clip_end_of(beat, float(start or 0.0))
     fit, _ = clip_fit_of(beat)
     audio_mode, _ = clip_audio_of(beat)
-    payload = {
+    slide_code = video_lang_code(slide_lang or lang)
+    sec = video_lang_code(second) if second else None
+    if sec == slide_code:
+        sec = None
+    payload: dict[str, Any] = {
         "visual": VIDEO_CLIP_VISUAL,
         "video": video_clip_fingerprint(beat, lesson, lang, yaml_path),
         "clip_start": 0.0 if start is None else round(float(start), 4),
         "clip_end": None if end is None else round(float(end), 4),
         "clip_fit": fit or "hold",
         "clip_audio": audio_mode or "mute",
-        "framing": framing_mode(beat, lang if lang in {"en", "zh", "zh_hk"} else video_lang_code(lang), second),
+        "framing": framing_mode(beat, slide_code, sec),
         "backdrop": backdrop_stamp,
         "pages": list(pages),
         "holds": [round(float(h), 3) for h in holds],
@@ -765,9 +870,16 @@ def video_clip_key(
         "fps": clip_fps(),
         "frame": [int(frame[0]), int(frame[1])],
         "lang": video_lang_code(lang),
-        "second": second or "",
+        "slide_lang": slide_code,
+        "second": sec or "",
+        "index": int(index),
+        "n": int(n),
         "theme": (theme or {}).get("id") if isinstance(theme, dict) else "",
     }
+    if captions:
+        payload["cap_size"] = os.environ.get("VF_CAPTION_SIZE", "")
+        payload["cap_align"] = os.environ.get("VF_CAPTION_ALIGN", "")
+        payload["cap_opacity"] = os.environ.get("VF_CAPTION_OPACITY", "")
     return digest_obj(payload)
 
 
@@ -797,9 +909,10 @@ def render_video_clip_beat(
     second_lang: str | None = None,
     index: int = 1,
     n: int = 1,
+    slide_lang: str | None = None,
 ) -> Path:
     """Composite one video_clip beat into the standard beat MP4."""
-    from ff import atomic_replace, check_call
+    from ff import atomic_replace, check_call, ffmpeg_timeout
     from mux import CLIP_A, _caption_card, clip_fps, clip_v_args
     from slides.spec import frame_spec_for_lesson
 
@@ -809,7 +922,7 @@ def render_video_clip_beat(
     spec = frame_spec_for_lesson(lesson)
     width, height = (int(spec.width), int(spec.height)) if frame is None else (int(frame[0]), int(frame[1]))
     total = max(float(duration), 0.05)
-    code = video_lang_code(lang)
+    code = video_lang_code(slide_lang or lang)
     second = video_lang_code(second_lang) if second_lang else None
     if second == code:
         second = None
@@ -844,17 +957,63 @@ def render_video_clip_beat(
     work.mkdir(parents=True, exist_ok=True)
     backdrop_path = work / "backdrop.png"
     tmp = dest.with_suffix(".tmp.mp4")
-    overlays: list[Path] = []
+    has_clip_audio = bool(info.get("has_audio"))
+    encode_timeout = ffmpeg_timeout(default=300)
     try:
         backdrop.save(backdrop_path, "PNG")
         backdrop.close()
 
         fps = clip_fps()
-        cmd: list[str] = ["-y", "-loop", "1", "-i", str(backdrop_path)]
-        # Loop the trimmed segment by repeating the input, then trim to the beat.
-        if fit == "loop":
-            cmd += ["-stream_loop", "-1"]
-        cmd += ["-ss", f"{start_s:.3f}", "-t", f"{segment:.3f}", "-i", str(path)]
+        needs_loop = fit == "loop" and total > segment + 1e-3
+        is_trimmed = start_s > 1e-3 or end_s < probed_dur - 0.02
+        cmd: list[str] = [
+            "-y",
+            "-framerate",
+            str(fps),
+            "-loop",
+            "1",
+            "-t",
+            f"{total:.3f}",
+            "-i",
+            str(backdrop_path),
+        ]
+        if needs_loop:
+            if is_trimmed:
+                loop_src = work / "loop_src.mp4"
+                trim_cmd = [
+                    "-y",
+                    "-ss",
+                    f"{start_s:.3f}",
+                    "-i",
+                    str(path),
+                    "-t",
+                    f"{segment:.3f}",
+                    "-r",
+                    str(fps),
+                    "-vf",
+                    f"scale='trunc(iw*sar/2)*2':ih,setsar=1,"
+                    f"scale={overlay_w}:{overlay_h}:force_original_aspect_ratio=decrease:"
+                    f"force_divisible_by=2,setsar=1",
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    "ultrafast",
+                    "-crf",
+                    "16",
+                    "-pix_fmt",
+                    "yuv420p",
+                ]
+                if has_clip_audio and audio_mode != "mute":
+                    trim_cmd += ["-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k"]
+                else:
+                    trim_cmd += ["-an"]
+                trim_cmd.append(str(loop_src))
+                check_call(trim_cmd, timeout=encode_timeout)
+            else:
+                loop_src = path
+            cmd += ["-stream_loop", "-1", "-i", str(loop_src)]
+        else:
+            cmd += ["-ss", f"{start_s:.3f}", "-t", f"{segment:.3f}", "-i", str(path)]
 
         tts_index: int | None = None
         if audio_mode != "keep":
@@ -874,14 +1033,13 @@ def render_video_clip_beat(
                     continue
                 png = work / f"cap-{i:02d}.png"
                 _caption_card(page, png, width, height)
-                overlays.append(png)
                 spans.append((start_t, end_t))
-                cmd += ["-loop", "1", "-i", str(png)]
+                cmd += ["-framerate", str(fps), "-loop", "1", "-t", f"{total:.3f}", "-i", str(png)]
 
-        pad = total + 1.0
         hold_pad = max(0.0, total - segment) if fit == "hold" else 0.0
         video_chain = (
-            f"[1:v]fps={fps},scale={overlay_w}:{overlay_h}:force_original_aspect_ratio=decrease:"
+            f"[1:v]fps={fps},scale='trunc(iw*sar/2)*2':ih,setsar=1,"
+            f"scale={overlay_w}:{overlay_h}:force_original_aspect_ratio=decrease:"
             f"force_divisible_by=2,setsar=1,format=yuv420p"
         )
         if fit == "hold" and hold_pad > 0:
@@ -889,9 +1047,7 @@ def render_video_clip_beat(
         video_chain += f",trim=duration={total:.3f},setpts=PTS-STARTPTS[clip]"
 
         parts = [
-            f"[0:v]fps={fps},scale={width}:{height},setsar=1,format=yuv420p,"
-            f"tpad=stop_mode=clone:stop_duration={pad:.3f},trim=duration={total:.3f},"
-            f"setpts=PTS-STARTPTS[base]",
+            f"[0:v]setsar=1,format=yuv420p,trim=duration={total:.3f},setpts=PTS-STARTPTS[base]",
             video_chain,
             f"[base][clip]overlay={overlay_x}:{overlay_y}:shortest=0[v0]",
         ]
@@ -912,32 +1068,38 @@ def render_video_clip_beat(
         else:
             parts.append(f"[{current}]format=yuv420p[vout]")
 
-        has_clip_audio = bool(info.get("has_audio"))
         map_audio = True
         if audio_mode == "keep":
-            audio_chain = (
-                f"[1:a]atrim=start=0:duration={segment:.3f},asetpts=PTS-STARTPTS,"
-                f"aresample=48000,aformat=channel_layouts=stereo"
-            )
-            if fit == "loop":
-                # aloop size is in samples; loop enough to cover the beat.
-                audio_chain += f",aloop=loop=-1:size={max(1, int(segment * 48000))}"
-            audio_chain += f",apad=pad_dur={total:.3f},atrim=duration={total:.3f}[aout]"
+            if needs_loop:
+                audio_chain = (
+                    f"[1:a]aresample=48000,aformat=channel_layouts=stereo,"
+                    f"apad=pad_dur={total:.3f},atrim=duration={total:.3f},asetpts=PTS-STARTPTS[aout]"
+                )
+            else:
+                audio_chain = (
+                    f"[1:a]atrim=start=0:duration={segment:.3f},asetpts=PTS-STARTPTS,"
+                    f"aresample=48000,aformat=channel_layouts=stereo,"
+                    f"apad=pad_dur={total:.3f},atrim=duration={total:.3f}[aout]"
+                )
             parts.append(audio_chain)
         elif audio_mode == "duck" and has_clip_audio and tts_index is not None:
             parts.append(
                 f"[{tts_index}:a]aresample=48000,aformat=channel_layouts=stereo,"
                 f"apad=pad_dur={total:.3f},atrim=duration={total:.3f}[atts]"
             )
-            duck = (
-                f"[1:a]atrim=start=0:duration={segment:.3f},asetpts=PTS-STARTPTS,"
-                f"volume={CLIP_AUDIO_DUCK_VOLUME},aresample=48000,aformat=channel_layouts=stereo"
-            )
-            if fit == "loop":
-                duck += f",aloop=loop=-1:size={max(1, int(segment * 48000))}"
-            duck += f",apad=pad_dur={total:.3f},atrim=duration={total:.3f}[aduck]"
+            if needs_loop:
+                duck = (
+                    f"[1:a]volume={CLIP_AUDIO_DUCK_VOLUME},aresample=48000,aformat=channel_layouts=stereo,"
+                    f"apad=pad_dur={total:.3f},atrim=duration={total:.3f},asetpts=PTS-STARTPTS[aduck]"
+                )
+            else:
+                duck = (
+                    f"[1:a]atrim=start=0:duration={segment:.3f},asetpts=PTS-STARTPTS,"
+                    f"volume={CLIP_AUDIO_DUCK_VOLUME},aresample=48000,aformat=channel_layouts=stereo,"
+                    f"apad=pad_dur={total:.3f},atrim=duration={total:.3f}[aduck]"
+                )
             parts.append(duck)
-            parts.append("[atts][aduck]amix=inputs=2:duration=first:dropout_transition=0[aout]")
+            parts.append("[atts][aduck]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]")
         elif tts_index is not None:
             parts.append(
                 f"[{tts_index}:a]aresample=48000,aformat=channel_layouts=stereo,"
@@ -958,7 +1120,7 @@ def render_video_clip_beat(
             "+faststart",
             str(tmp),
         ]
-        check_call(cmd, timeout=300)
+        check_call(cmd, timeout=encode_timeout)
         return atomic_replace(tmp, dest)
     finally:
         try:

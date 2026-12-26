@@ -163,7 +163,7 @@ def _beat_paints_lesson_title_fallback(beat, lesson, code, second) -> bool:
     return bool(field2(lesson, "title", code, second))
 
 
-def _beat_footer_paints_lesson_title(beat, lesson, code, slide_style=None) -> bool:
+def _beat_footer_paints_lesson_title(beat, lesson, code, slide_style=None, second=None) -> bool:
     """Non-focus, non-What-is cards footer the lesson title."""
     if not isinstance(beat, dict):
         return False
@@ -173,23 +173,23 @@ def _beat_footer_paints_lesson_title(beat, lesson, code, slide_style=None) -> bo
     if visual == "video_clip":
         from slides.typography import field2
 
-        if not field2(beat, "title", code, None):
+        if not field2(beat, "title", code, second):
             return False
     if _focus_slide_style(lesson, slide_style):
         return False
     return bool(_lesson_footer_title(lesson, code))
 
 
-def _painted_lesson_titles(beat, lesson, code, second, slide_style=None) -> dict:
+def _painted_lesson_titles(beat, lesson, code, second, slide_style=None, *, _payload: dict | None = None) -> dict:
     """Lesson title keys this beat paints in the footer or as a title fallback.
 
     What-is cards footer a source line, not the lesson title. Focus cards skip
     the usual footer. Either case joins titles only when a fallback paints them.
     """
-    payload = _lesson_title_payload(lesson)
+    payload = _payload if _payload is not None else _lesson_title_payload(lesson)
     if not payload:
         return {}
-    if _beat_footer_paints_lesson_title(beat, lesson, code, slide_style):
+    if _beat_footer_paints_lesson_title(beat, lesson, code, slide_style, second=second):
         return payload
     if _beat_paints_lesson_title_fallback(beat, lesson, code, second):
         return payload
@@ -203,7 +203,7 @@ def _lesson_painted_titles(lesson, code, second) -> dict:
         return {}
     style = lesson.get("slide_style")
     for beat in lesson.get("beats") or []:
-        if _painted_lesson_titles(beat, lesson, code, second, style):
+        if _painted_lesson_titles(beat, lesson, code, second, style, _payload=payload):
             return payload
     return {}
 
@@ -404,14 +404,28 @@ def write_stamp(folder: Path, stamp: str) -> None:
     write_folder_stamp(folder, stamp)
 
 
-def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_style=None, lesson=None) -> str:
-    payload = {"v": LAYOUT_VERSION, "beat": beat, "code": code, "second": second, "stage": stage, "flags": layout_flags(theme)}
+def beat_stamp(
+    beat: dict,
+    code: str,
+    second,
+    theme,
+    stage,
+    format=None,
+    slide_style=None,
+    lesson=None,
+    *,
+    _flags: dict | None = None,
+    _pixels: dict | None = None,
+    _still_fp: dict[str, dict] | None = None,
+) -> str:
+    flags = _flags if _flags is not None else layout_flags(theme)
+    payload = {"v": LAYOUT_VERSION, "beat": beat, "code": code, "second": second, "stage": stage, "flags": flags}
     fmt = str(format or "").strip()
     if fmt and fmt not in {"16:9", "landscape"}:
         payload["format"] = fmt
     # Keep the default cuhk-navy digest byte-identical. Only colours and
     # decorations that differ from that theme join the payload.
-    pixels = _theme_pixel_overrides(theme)
+    pixels = _pixels if _pixels is not None else _theme_pixel_overrides(theme)
     if pixels:
         payload["pixels"] = pixels
     # An empty slide_style stays out, matching lesson_stamp. A set style
@@ -433,13 +447,25 @@ def beat_stamp(beat: dict, code: str, second, theme, stage, format=None, slide_s
     # still_image is unstaged, but the beat stamp still has to follow the
     # picture bytes. Other visuals keep the historical beat digest.
     if isinstance(beat, dict) and str(beat.get("visual") or "") == "still_image":
-        payload["still"] = _still_picture_fingerprint(beat, lesson)
+        if _still_fp is not None and "still" in _still_fp:
+            payload["still"] = _still_fp["still"]
+        else:
+            fp = _still_picture_fingerprint(beat, lesson)
+            if _still_fp is not None:
+                _still_fp["still"] = fp
+            payload["still"] = fp
     elif isinstance(beat, dict) and beat.get("visual") == "deck_slide":
-        payload["deck"] = _deck_fingerprints(beat, lesson)
+        if _still_fp is not None and "deck" in _still_fp:
+            payload["deck"] = _still_fp["deck"]
+        else:
+            fp = _deck_fingerprints(beat, lesson)
+            if _still_fp is not None:
+                _still_fp["deck"] = fp
+            payload["deck"] = fp
     return digest_obj(payload)
 
 
-def _resolved_font_faces() -> dict[str, str]:
+def _resolved_font_faces(*, use_env: bool = True) -> dict[str, str]:
     """Current Latin/CJK faces and fonts directory, after env overrides."""
     from paths import (
         cjk_bold,
@@ -451,25 +477,24 @@ def _resolved_font_faces() -> dict[str, str]:
     )
 
     return {
-        "font_latin": str(latin_regular() or ""),
-        "font_latin_bold": str(latin_bold() or ""),
-        "font_cjk": str(cjk_regular() or ""),
-        "font_cjk_bold": str(cjk_bold() or ""),
-        "font_cjk_extra": str(extra_cjk() or ""),
-        "fontsdir": str(fonts_dir() or ""),
+        "font_latin": str(latin_regular(use_env=use_env) or ""),
+        "font_latin_bold": str(latin_bold(use_env=use_env) or ""),
+        "font_cjk": str(cjk_regular(use_env=use_env) or ""),
+        "font_cjk_bold": str(cjk_bold(use_env=use_env) or ""),
+        "font_cjk_extra": str(extra_cjk(use_env=use_env) or ""),
+        "fontsdir": str(fonts_dir(use_env=use_env) or ""),
     }
+
+
+_NO_ENV_FONT_FACES: dict[str, str] | None = None
 
 
 def _font_faces_without_overrides() -> dict[str, str]:
     """Resolve faces as if VF_FONT_* and VF_FONTSDIR were unset."""
-    saved: dict[str, str] = {}
-    try:
-        for key in _FONT_OVERRIDE_ENVS:
-            if key in os.environ:
-                saved[key] = os.environ.pop(key)
-        return _resolved_font_faces()
-    finally:
-        os.environ.update(saved)
+    global _NO_ENV_FONT_FACES
+    if _NO_ENV_FONT_FACES is None:
+        _NO_ENV_FONT_FACES = _resolved_font_faces(use_env=False)
+    return _NO_ENV_FONT_FACES
 
 
 def _font_file_sha256(path: str) -> str | None:
@@ -498,19 +523,24 @@ def _font_override_flags() -> dict[str, str]:
     bytes at the same path invalidates the slide cache. ``fontsdir`` stays a
     path: it is a directory, not a face file.
     """
-    if not any(os.environ.get(key) for key in _FONT_OVERRIDE_ENVS):
+    from paths import active_font_overrides
+
+    if not any(os.environ.get(key) for key in _FONT_OVERRIDE_ENVS) and not active_font_overrides():
         return {}
     with _FONT_RESOLVE_LOCK:
-        current = _resolved_font_faces()
+        current = _resolved_font_faces(use_env=True)
         baseline = _font_faces_without_overrides()
     flags: dict[str, str] = {}
+    sha_by_path: dict[str, str | None] = {}
     for key, path in current.items():
         if path == baseline.get(key):
             continue
         flags[key] = path
         if key == "fontsdir":
             continue
-        digest = _font_file_sha256(path)
+        if path not in sha_by_path:
+            sha_by_path[path] = _font_file_sha256(path)
+        digest = sha_by_path[path]
         if digest:
             flags[f"{key}_sha256"] = digest
     return flags

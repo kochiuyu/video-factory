@@ -435,6 +435,43 @@ class SidecarReportTests(unittest.TestCase):
             self.assertIn("SIDECAR-STRICT-MISS.yaml", str(raised.exception))
             self.assertIn("strict-sidecars", log.getvalue())
 
+    def test_strict_sidecars_uses_9x16_anim_cache_for_portrait_lessons(self) -> None:
+        lesson = {
+            "id": "PORTRAIT-ANIM-SC",
+            "format": "9:16",
+            "title_en": "Portrait",
+            "title_zh": "竖屏",
+            "title_zh_hk": "直屏",
+            "duration_target_s": 8,
+            "beats": [{"id": "a1", "visual": "animated", "scene": "one_ten", "seconds": 8, "en": "Ten."}],
+        }
+        cells = {"en": ("en", "en", "en")}
+        with tempfile.TemporaryDirectory() as tmp:
+            lesson_out = Path(tmp) / "lessons" / lesson["id"]
+            for rel in (
+                "quiz/PORTRAIT-ANIM-SC_quiz.csv",
+                "quiz/PORTRAIT-ANIM-SC_quiz.html",
+                "quiz/PORTRAIT-ANIM-SC_quiz_key.html",
+                "covers/PORTRAIT-ANIM-SC_en.png",
+                "srt/en.srt",
+                "build_manifest.json",
+            ):
+                p = lesson_out / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(b"ok")
+            missing = build.missing_required_sidecars(lesson, lesson_out, cells)
+            self.assertTrue(any("silent_movie" in row for row in missing), missing)
+            anim_movie = lesson_out / "9x16" / "anim" / "en" / "a1.mp4"
+            anim_movie.parent.mkdir(parents=True, exist_ok=True)
+            anim_movie.write_bytes(b"mp4-data")
+            self.assertEqual(build.missing_required_sidecars(lesson, lesson_out, cells), [])
+            self.assertEqual(
+                build.missing_required_sidecars(
+                    lesson, lesson_out, cells, slides_only=True, write_pdfs=True,
+                ),
+                [],
+            )
+
 
 class HelperUnitTests(unittest.TestCase):
     def test_discover_batch_paths_reads_catalog_helpers(self) -> None:

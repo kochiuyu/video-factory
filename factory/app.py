@@ -35,11 +35,13 @@ except ModuleNotFoundError:
 force_utf8()
 
 import argparse
+import hmac
 import html
 import io
 import json
 import mimetypes
 import os
+import secrets
 os.environ.setdefault("PYTHONUTF8", "1")
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 import re
@@ -109,7 +111,123 @@ CELL_LABELS = {
 HOST = "127.0.0.1"
 PORT = 8765
 
+_ALLOWED_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+_CSRF_TOKEN = secrets.token_urlsafe(24)
+JSON_POST_MAX_BYTES = 16 * 1024 * 1024
+YAML_UPLOAD_MAX_BYTES = 5 * 1024 * 1024
+XLSX_UPLOAD_MAX_BYTES = 25 * 1024 * 1024
+_MEDIA_CHUNK_BYTES = 64 * 1024
+_UPLOAD_STEM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+
 _job_lock = threading.Lock()
+_list_cache_lock = threading.Lock()
+_yaml_write_lock = threading.Lock()
+
+
+def _parse_host_header(raw: str | None) -> tuple[str | None, int | None]:
+    text = (raw or "").strip()
+    if not text or any(ch.isspace() for ch in text):
+        return None, None
+    if text.startswith("["):
+        end = text.find("]")
+        if end < 0:
+            return None, None
+        host = text[1:end].lower()
+        rest = text[end + 1 :]
+        if not rest:
+            return host, None
+        if not rest.startswith(":") or not rest[1:].isdigit():
+            return None, None
+        port = int(rest[1:])
+        return (host, port) if 1 <= port <= 65535 else (None, None)
+    if text.count(":") > 1:
+        return None, None
+    if ":" in text:
+        host, port_txt = text.rsplit(":", 1)
+        if not host or not port_txt.isdigit():
+            return None, None
+        port = int(port_txt)
+        return (host.lower(), port) if 1 <= port <= 65535 else (None, None)
+    return text.lower(), None
+
+
+def _is_allowed_host(raw: str | None) -> bool:
+    if raw is None or not raw.strip():
+        return True
+    host, _port = _parse_host_header(raw)
+    return host in _ALLOWED_HOSTS
+
+
+def _same_origin_url(raw_url: str, expected_port: int | None) -> bool:
+    text = (raw_url or "").strip()
+    if not text or text.lower() == "null":
+        return False
+    parsed = urlparse(text)
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in {"http", "https"}:
+        return False
+    host = (parsed.hostname or "").lower()
+    if host not in _ALLOWED_HOSTS:
+        return False
+    if expected_port is not None:
+        default_port = 443 if scheme == "https" else 80
+        if (parsed.port or default_port) != expected_port:
+            return False
+    return True
+
+
+def _parse_byte_range(header: str, size: int) -> tuple[str, tuple[int, int] | None]:
+    raw = (header or "").strip()
+    if not raw.lower().startswith("bytes="):
+        return "ignore", None
+    spec = raw[6:].strip()
+    if size <= 0 or not spec or "," in spec or "-" not in spec:
+        return "unsatisfiable", None
+    start_s, end_s = spec.split("-", 1)
+    start_s = start_s.strip()
+    end_s = end_s.strip()
+    if not start_s and not end_s:
+        return "unsatisfiable", None
+    if not start_s:
+        if not end_s.isdigit():
+            return "unsatisfiable", None
+        suffix = int(end_s)
+        if suffix <= 0:
+            return "unsatisfiable", None
+        start = max(0, size - suffix)
+        return "ok", (start, size - 1)
+    if not start_s.isdigit():
+        return "unsatisfiable", None
+    start = int(start_s)
+    if start >= size:
+        return "unsatisfiable", None
+    if not end_s:
+        return "ok", (start, size - 1)
+    if not end_s.isdigit():
+        return "unsatisfiable", None
+    end = min(int(end_s), size - 1)
+    if start > end:
+        return "unsatisfiable", None
+    return "ok", (start, end)
+
+
+def _write_bytes_atomic(dest: Path, data: bytes) -> None:
+    import tempfile
+    from paths import replace_file
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=str(dest.parent))
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        replace_file(tmp, dest)
+    except Exception:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 _job: dict[str, Any] = {
     "status": "idle",
     "log": "",
@@ -155,7 +273,8 @@ def _preview_urls(lid: str) -> list[str]:
             for name in names:
                 rows.append((name, lang_order.get(lang_dir.name, 9), lang_dir.name))
     rows.sort()
-    urls = [media_href(lid, "preview", lang, fname) for fname, _rank, lang in rows]
+    base_href = media_href(lid)
+    urls = [f"{base_href}/preview/{lang}/{fname}" for fname, _rank, lang in rows]
     for child in _member_ids(lid):
         if child != lid:
             urls.extend(_preview_urls(child))
@@ -164,12 +283,13 @@ def _preview_urls(lid: str) -> list[str]:
 
 def _cell_urls(lid: str) -> list[str]:
     urls: list[str] = []
+    base_href = media_href(lid)
     folder = lesson_out_dir(lid) / "cells"
     if folder.is_dir():
-        urls.extend(media_href(lid, "cells", p.name) for p in sorted(folder.glob("*.mp4")))
+        urls.extend(f"{base_href}/cells/{p.name}" for p in sorted(folder.glob("*.mp4")))
     pack = lesson_out_dir(lid) / "pack"
     if pack.is_dir():
-        urls.extend(media_href(lid, "pack", p.name) for p in sorted(pack.glob("*.mp4")))
+        urls.extend(f"{base_href}/pack/{p.name}" for p in sorted(pack.glob("*.mp4")))
     for child in _member_ids(lid):
         if child != lid:
             urls.extend(_cell_urls(child))
@@ -208,7 +328,8 @@ def _slide_urls(lid: str) -> list[str]:
             for name in names:
                 rows.append((rank.get(folder.name, 8), folder.name, name))
     rows.sort()
-    urls = [media_href(lid, "slides", lang, fname) for _rank, lang, fname in rows]
+    base_href = media_href(lid)
+    urls = [f"{base_href}/slides/{lang}/{fname}" for _rank, lang, fname in rows]
     for child in _member_ids(lid):
         if child != lid:
             urls.extend(_slide_urls(child))
@@ -219,7 +340,8 @@ def _cover_urls(lid: str) -> list[str]:
     urls: list[str] = []
     folder = lesson_out_dir(lid) / "covers"
     if folder.is_dir():
-        urls.extend(media_href(lid, "covers", item.name) for item in sorted(folder.glob("*.png")))
+        base_href = media_href(lid)
+        urls.extend(f"{base_href}/covers/{item.name}" for item in sorted(folder.glob("*.png")))
     for child in _member_ids(lid):
         if child != lid:
             urls.extend(_cover_urls(child))
@@ -318,11 +440,20 @@ def lesson_inspect(filename: str) -> dict:
                 "course": {"en": mod.get("course_en") or "", "zh": mod.get("course_zh") or "", "zh_hk": mod.get("course_zh_hk") or ""},
                 "audience": {"en": "", "zh": "", "zh_hk": ""},
                 "objective": {"en": mod.get("objective_en") or "", "zh": mod.get("objective_zh") or "", "zh_hk": mod.get("objective_zh_hk") or ""},
+                "duration": mod.get("duration_target_s") or "",
+                "children": [
+                    {"file": f"{m['id']}.yaml", "id": m["id"], "title": m["title"]["en"]}
+                    for m in members
+                ],
+                "used": [],
+                "gaps": list(errors),
                 "errors": errors,
+                "valid": not errors,
                 "beats": members,
                 "glossary": [],
                 "quiz": [],
                 "raw": raw,
+                "yaml": raw,
             }
         if path.parent.name == "modules":
             mod = load_module(path)
@@ -428,7 +559,7 @@ def lesson_inspect(filename: str) -> dict:
         }
         if not any(scripts.values()):
             from langs import beat_text as _beat_text, stage_lines as _stage_lines
-            if not any(_stage_lines(beat, "en")):
+            if not any(_stage_lines(beat, lang) for lang in ("en", "zh", "zh_hk")):
                 scripts = {
                     "en": _beat_text(beat, "en"),
                     "zh": _beat_text(beat, "zh"),
@@ -576,14 +707,22 @@ def lesson_inspect(filename: str) -> dict:
     }
 
 
-def _dump_yaml(data: dict) -> str:
-    def represent_str(dumper: Any, value: str) -> Any:
-        style = "|" if "\n" in value else None
-        return dumper.represent_scalar("tag:yaml.org,2002:str", value, style=style)
+def _represent_yaml_str(dumper: Any, value: str) -> Any:
+    style = "|" if "\n" in value else None
+    return dumper.represent_scalar("tag:yaml.org,2002:str", value, style=style)
 
-    yaml.add_representer(str, represent_str)
+
+class _YamlDumper(yaml.SafeDumper):
+    pass
+
+
+_YamlDumper.add_representer(str, _represent_yaml_str)
+
+
+def _dump_yaml(data: dict) -> str:
     return yaml.dump(
         data,
+        Dumper=_YamlDumper,
         allow_unicode=True,
         default_flow_style=False,
         sort_keys=False,
@@ -666,13 +805,29 @@ def _overlay_stages(beat: dict) -> list[str]:
     return [f"s{i}" for i in range(1, last + 1)]
 
 
+def _has_nonempty_trio(values: Any) -> bool:
+    return isinstance(values, dict) and any(str(v or "").strip() for v in values.values())
+
+
+def _beat_has_stage_speech_keys(beat: dict, stem: str) -> bool:
+    if not re.fullmatch(r"s[1-8]", stem):
+        return False
+    idx = stem[1:]
+    keys = [f"{prefix}{idx}_{suf}" for prefix in ("s", "stage") for suf in ("en", "zh", "zh_cn", "zh_hk")]
+    return any(key in beat for key in keys)
+
+
+def _beat_has_whole_speech(beat: dict) -> bool:
+    return any(str(beat.get(key) or "").strip() for key in ("en", "zh", "zh_cn", "zh_hk"))
+
+
 def save_light_edits(filename: str, payload: dict) -> dict:
     path = resolve_yaml(filename)
     if path is None:
         return {"ok": False, "error": "Lesson file not found."}
     if payload.get("restore"):
         return restore_lesson_backup(filename)
-    if path.parent.name == "modules":
+    if path.parent.name in {"modules", "minicourses"} or _is_collection_yaml(path):
         data = load_module(path)
         data.pop("_path", None)
         _apply_trio(data, "title", payload.get("title"))
@@ -683,7 +838,8 @@ def save_light_edits(filename: str, payload: dict) -> dict:
         path.write_text(_dump_yaml(data), encoding="utf-8")
         invalidate_list_cache()
         invalidate_paint_cache(data.get("id") or path.stem)
-        return {"ok": True, "file": path.name, "kind": "module", "backup": bak.name}
+        kind = "minicourse" if (path.parent.name == "minicourses" or data.get("kind") == "minicourse") else "module"
+        return {"ok": True, "file": path.name, "kind": kind, "backup": bak.name}
 
     lesson = load_lesson(path)
     _apply_trio(lesson, "title", payload.get("title"))
@@ -695,11 +851,18 @@ def save_light_edits(filename: str, payload: dict) -> dict:
             lesson["duration_target_s"] = int(float(payload["duration"]))
         except (TypeError, ValueError):
             pass
-    by_id = {str(b.get("id")): b for b in lesson.get("beats") or []}
+    by_id: dict[str, list[dict[str, Any]]] = {}
+    for existing in lesson.get("beats") or []:
+        if isinstance(existing, dict):
+            by_id.setdefault(str(existing.get("id") or ""), []).append(dict(existing))
     rebuilt: list[dict[str, Any]] = []
     for row in payload.get("beats") or []:
         bid = str(row.get("id") or "").strip() or f"beat-{len(rebuilt)+1}"
-        beat = by_id.get(bid) or {"id": bid}
+        orig_id = str(row.get("original_id") or "").strip()
+        pool = by_id.get(orig_id) if orig_id else None
+        if not pool:
+            pool = by_id.get(bid)
+        beat: dict[str, Any] = pool.pop(0) if pool else {"id": bid}
         beat["id"] = bid
         visual = (row.get("visual") or beat.get("visual") or "title_card").strip()
         beat["visual"] = visual
@@ -712,15 +875,35 @@ def save_light_edits(filename: str, payload: dict) -> dict:
         else:
             _apply_trio(beat, "title", title_values)
         fields = row.get("fields") or {}
-        staged = bool(_overlay_stages(beat)) or any(
-            isinstance(fields.get(f"s{i}"), dict) and any((fields.get(f"s{i}") or {}).values())
+        has_submitted_stage = any(
+            _has_nonempty_trio(fields.get(f"s{i}"))
             for i in range(1, MAX_OVERLAY_STAGES + 1)
         )
         script = row.get("script") or {}
+        has_submitted_whole = _has_nonempty_trio(script)
         zh_key = "zh_cn" if "zh_cn" in beat else "zh"
-        if staged:
+        if has_submitted_stage:
             for key in ("en", "zh", "zh_cn", "zh_hk"):
                 beat.pop(key, None)
+        elif has_submitted_whole:
+            _apply_trio(
+                beat,
+                "",
+                script,
+                plain={"en": "en", "zh": zh_key, "zh_hk": "zh_hk"},
+            )
+        elif _overlay_stages(beat):
+            if _beat_has_whole_speech(beat):
+                if script:
+                    _apply_trio(
+                        beat,
+                        "",
+                        script,
+                        plain={"en": "en", "zh": zh_key, "zh_hk": "zh_hk"},
+                    )
+            else:
+                for key in ("en", "zh", "zh_cn", "zh_hk"):
+                    beat.pop(key, None)
         else:
             _apply_trio(
                 beat,
@@ -763,6 +946,12 @@ def save_light_edits(filename: str, payload: dict) -> dict:
                 continue
             if not isinstance(values, dict):
                 beat[stem] = values
+                continue
+            if (
+                re.fullmatch(r"s[1-8]", stem)
+                and not _has_nonempty_trio(values)
+                and not _beat_has_stage_speech_keys(beat, stem)
+            ):
                 continue
             _apply_trio(beat, stem, values)
         if visual == "video_clip":
@@ -862,15 +1051,16 @@ def export_quiz_now(filename: str) -> dict:
     path = resolve_yaml(filename)
     if path is None:
         return {"ok": False, "error": "Select a lesson first."}
-    if path.parent.name == "modules":
+    if _is_collection_yaml(path):
         mod = load_module(path)
         lid = mod.get("id") or path.stem
-        files = export_module_quiz(mod, lesson_out_dir(lid, module=True))
+        files = export_module_quiz(mod, lesson_out_dir(lid, module=(path.parent.name == "modules")))
     else:
         lesson = load_lesson(path)
         lid = lesson.get("id") or path.stem
         files = export_lesson_quiz(lesson, lesson_out_dir(lid, module=False))
-    urls = [media_href(lid, "quiz", p.name) for p in files]
+    base_href = media_href(lid)
+    urls = [f"{base_href}/quiz/{p.name}" for p in files]
     return {"ok": True, "id": lid, "files": urls, "count": len(files)}
 
 
@@ -878,10 +1068,8 @@ def export_pdf_now(filename: str, kind: str = "") -> dict:
     path = resolve_yaml(filename)
     if path is None:
         return {"ok": False, "error": "Select a lesson or module first."}
-    if path.parent.name == "modules":
-        lid = (load_module(path).get("id") or path.stem)
-    else:
-        lid = (load_lesson(path).get("id") or path.stem)
+    data = _load_console_yaml(path)
+    lid = data.get("id") or path.stem
     try:
         kinds = ("slides",) if kind == "slides" else (("captions",) if kind == "captions" else ("slides", "captions"))
         files = export_preview_pdfs(lid, out_root(), kinds)
@@ -889,7 +1077,8 @@ def export_pdf_now(filename: str, kind: str = "") -> dict:
         return {"ok": False, "error": str(exc)}
     if not files:
         return {"ok": False, "error": "No slide or caption PNGs yet. Preview first."}
-    urls = [media_href(lid, "pdf", p.name) for p in files]
+    base_href = media_href(lid)
+    urls = [f"{base_href}/pdf/{p.name}" for p in files]
     return {"ok": True, "id": lid, "files": urls, "count": len(files)}
 
 
@@ -897,7 +1086,8 @@ def _quiz_urls(lid: str) -> list[str]:
     folder = lesson_out_dir(lid) / "quiz"
     urls: list[str] = []
     if folder.is_dir():
-        urls.extend(media_href(lid, "quiz", p.name) for p in sorted(folder.iterdir()) if p.is_file())
+        base_href = media_href(lid)
+        urls.extend(f"{base_href}/quiz/{p.name}" for p in sorted(folder.iterdir()) if p.is_file())
     for child in _member_ids(lid):
         if child != lid:
             urls.extend(_quiz_urls(child))
@@ -927,7 +1117,7 @@ def clear_lesson_cache(filename: str) -> dict:
     if path is None:
         return {"ok": False, "error": "Select a lesson first."}
     try:
-        data = load_module(path) if path.parent.name == "modules" else load_lesson(path)
+        data = _load_console_yaml(path)
         lid = data.get("id") or path.stem
     except Exception:
         lid = path.stem
@@ -943,6 +1133,7 @@ def clear_lesson_cache(filename: str) -> dict:
 
 
 _LIST_CACHE: dict = {"key": None, "rows": []}
+_FILE_PARSE_CACHE: dict[tuple[str, int, int], tuple[dict, list[str]]] = {}
 
 
 _LANG_MARK = {
@@ -1008,22 +1199,31 @@ def _folder_langs(root: Path) -> list[str]:
     return _lang_marks(names)
 
 
-def _video_langs(root: Path) -> list[str]:
+def _video_langs(root: Path, cells_mp4s: list[str] | None = None) -> list[str]:
+    if cells_mp4s is not None:
+        return _lang_marks([Path(name).stem for name in cells_mp4s])
     cells = root / "cells"
     if not cells.is_dir():
         return []
     return _lang_marks([p.stem for p in cells.glob("*.mp4")])
 
 
-def _paint_langs(lid: str) -> tuple[list[str], list[str], list[str]]:
-    root = lesson_out_dir(lid)
-    slides = list(_folder_langs(root / "slides"))
-    caps = list(_folder_langs(root / "preview"))
-    videos = list(_video_langs(root))
-    for child in _member_ids(lid):
+def _paint_langs(
+    lid: str,
+    *,
+    member_ids: list[str] | None = None,
+    cells_mp4s: list[str] | None = None,
+    root: Path | None = None,
+) -> tuple[list[str], list[str], list[str]]:
+    ldir = lesson_out_dir(lid, root=root)
+    slides = list(_folder_langs(ldir / "slides"))
+    caps = list(_folder_langs(ldir / "preview"))
+    videos = list(_video_langs(ldir, cells_mp4s=cells_mp4s))
+    members = _member_ids(lid) if member_ids is None else member_ids
+    for child in members:
         if child == lid:
             continue
-        cr = lesson_out_dir(child)
+        cr = lesson_out_dir(child, root=root)
         for bucket, extra in (
             (slides, _folder_langs(cr / "slides")),
             (caps, _folder_langs(cr / "preview")),
@@ -1041,7 +1241,7 @@ def _list_cache_key() -> tuple[tuple[str, int, int] | tuple[str, int, str], ...]
 
     for path in list(iter_lesson_paths()) + list(iter_module_paths()) + list(iter_minicourse_paths()):
         st = path.stat()
-        parts.append((str(path), int(st.st_mtime), st.st_size))
+        parts.append((str(path), st.st_mtime_ns, st.st_size))
     root = out_root()
     for kind in ("lessons", "modules"):
         base = root / kind
@@ -1050,10 +1250,14 @@ def _list_cache_key() -> tuple[tuple[str, int, int] | tuple[str, int, str], ...]
         for folder in base.iterdir():
             if not folder.is_dir():
                 continue
-            for sub in ("cells", "slides", "preview", "covers"):
+            for sub in ("cells", "pack", "slides", "preview", "covers"):
                 target = folder / sub
                 if target.is_dir():
-                    parts.append((str(target), int(target.stat().st_mtime), target.name))
+                    parts.append((str(target), target.stat().st_mtime_ns, target.name))
+                    if sub in ("slides", "preview"):
+                        for lang_dir in target.iterdir():
+                            if lang_dir.is_dir() and lang_dir.name != "_bars":
+                                parts.append((str(lang_dir), lang_dir.stat().st_mtime_ns, lang_dir.name))
     return tuple(parts)
 
 
@@ -1061,7 +1265,7 @@ def lesson_glyphs(filename: str) -> dict:
     path = resolve_yaml(filename)
     if path is None:
         return {"ok": False, "gaps": [], "error": "Lesson file not found."}
-    if path.parent.name == "modules":
+    if _is_collection_yaml(path):
         return {"ok": True, "file": path.name, "gaps": []}
     try:
         lesson = load_lesson(path)
@@ -1118,7 +1322,7 @@ def lesson_outputs(filename: str) -> dict:
     if path is None:
         return {"ok": False, "slides": [], "previews": [], "covers": [], "quiz": [], "cells": [], "pack": []}
     try:
-        data = load_module(path) if path.parent.name == "modules" else load_lesson(path)
+        data = _load_console_yaml(path)
         lid = data.get("id") or path.stem
     except Exception:
         lid = path.stem
@@ -1137,20 +1341,37 @@ def list_lessons() -> list[dict]:
     LESSONS.mkdir(exist_ok=True)
     MODULES.mkdir(exist_ok=True)
     key = _list_cache_key()
-    if _LIST_CACHE["key"] == key and _LIST_CACHE["rows"]:
-        return _LIST_CACHE["rows"]
+    with _list_cache_lock:
+        if _LIST_CACHE["key"] == key and _LIST_CACHE["rows"]:
+            return list(_LIST_CACHE["rows"])
     rows = []
-    from catalog import iter_lesson_paths, iter_module_paths, iter_minicourse_paths
+    from catalog import iter_lesson_paths, iter_module_paths, iter_minicourse_paths, lesson_path as _lp
 
+    root = out_root()
     lesson_files = iter_lesson_paths()
     module_files = iter_module_paths()
     minicourse_files = iter_minicourse_paths()
     parsed: dict[str, dict] = {}
+    parsed_errors: dict[str, list[str]] = {}
     for path in lesson_files:
         try:
-            parsed[path.stem] = load_lesson(path)
-        except Exception:
-            parsed[path.stem] = {"id": path.stem, "title_en": path.name}
+            st = path.stat()
+            fkey = (str(path), st.st_mtime_ns, st.st_size)
+        except OSError:
+            fkey = (str(path), 0, 0)
+        cached = _FILE_PARSE_CACHE.get(fkey)
+        if cached is not None:
+            parsed[path.stem], parsed_errors[path.stem] = cached
+            continue
+        try:
+            les = load_lesson(path)
+            errs = [e for e in _speech_errors(validate(les, glyphs=False), les) if not e.startswith("Beat seconds")]
+        except Exception as exc:  # noqa: BLE001
+            les, errs = {"id": path.stem, "title_en": path.name}, [str(exc)]
+        parsed[path.stem] = les
+        parsed_errors[path.stem] = errs
+        if fkey[1]:
+            _FILE_PARSE_CACHE[fkey] = (les, errs)
     files = lesson_files + module_files + minicourse_files
     for path in files:
         try:
@@ -1163,22 +1384,24 @@ def list_lessons() -> list[dict]:
                 if len(ids) < 2:
                     errors.append("A module needs at least two lessons.")
                 for lid0 in ids:
-                    from catalog import lesson_path as _lp
-
-                    if _lp(lid0) is None:
+                    if lid0 not in parsed and _lp(lid0) is None:
                         errors.append(f"Lesson not found: {lid0}.yaml")
             else:
-                lesson = parsed.get(path.stem) or load_lesson(path)
-                errors = [e for e in _speech_errors(validate(lesson, glyphs=False), lesson) if not e.startswith("Beat seconds")]
+                lesson = parsed[path.stem]
+                errors = list(parsed_errors[path.stem])
         except Exception as exc:  # noqa: BLE001
             lesson, errors = {"id": path.stem, "title_en": path.name}, [str(exc)]
         lid = lesson.get("id") or path.stem
         kind = "module" if path.parent.name == "modules" else ("minicourse" if path.parent.name == "minicourses" else "lesson")
-        slide_langs, cap_langs, video_langs = _paint_langs(lid)
-        cell_dir = lesson_out_dir(lid) / "cells"
+        ldir = lesson_out_dir(lid, root=root)
+        cell_dir = ldir / "cells"
         cells = sorted(p.name for p in cell_dir.glob("*.mp4")) if cell_dir.exists() else []
-        pack_dir = lesson_out_dir(lid) / "pack"
+        pack_dir = ldir / "pack"
         packs = sorted(p.name for p in pack_dir.glob("*.mp4")) if pack_dir.is_dir() else []
+        member_ids = [str(x) for x in (lesson.get("lessons") or []) if x] if kind in {"module", "minicourse"} else []
+        slide_langs, cap_langs, video_langs = _paint_langs(
+            lid, member_ids=member_ids, cells_mp4s=cells, root=root,
+        )
         children = []
         if kind in {"module", "minicourse"}:
             child_mode = "cross"
@@ -1223,14 +1446,17 @@ def list_lessons() -> list[dict]:
                 "expected_cells": list(cells_for(lesson).keys()),
             }
         )
-    _LIST_CACHE["key"] = key
-    _LIST_CACHE["rows"] = rows
-    return rows
+    with _list_cache_lock:
+        _LIST_CACHE["key"] = key
+        _LIST_CACHE["rows"] = rows
+    return list(rows)
 
 
 def invalidate_list_cache() -> None:
-    _LIST_CACHE["key"] = None
-    _LIST_CACHE["rows"] = []
+    with _list_cache_lock:
+        _LIST_CACHE["key"] = None
+        _LIST_CACHE["rows"] = []
+        _FILE_PARSE_CACHE.clear()
 
 
 def invalidate_paint_cache(lid: str) -> None:
@@ -1692,6 +1918,7 @@ def run_build(
             env=env,
         )
         chunks: list[str] = []
+        tail = ""
         assert proc.stdout is not None
         videos: list[str] = []
         report_url = ""
@@ -1699,6 +1926,7 @@ def run_build(
         output_root = out_root().resolve()
         for raw in proc.stdout:
             chunks.append(raw)
+            tail = (tail + raw)[-12000:]
             if raw.startswith("build-video: "):
                 relative = Path(json.loads(raw.removeprefix("build-video: ")))
                 published = (output_root / relative).resolve()
@@ -1711,7 +1939,7 @@ def run_build(
             elapsed_s = time.time() - started
             low = raw.strip().lower()
             with _job_lock:
-                _job["log"] = "".join(chunks)[-12000:]
+                _job["log"] = tail
                 _job["elapsed_s"] = elapsed_s
                 _job["elapsed"] = _fmt_elapsed(elapsed_s)
                 if low.startswith("timing: breakdown"):
@@ -1830,6 +2058,7 @@ HTML = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="vf-csrf" content="__CSRF_TOKEN__">
 <link rel="icon" href="/favicon.ico" type="image/svg+xml">
 <title>Video factory</title>
 <style>
@@ -3068,9 +3297,11 @@ function mixLabel(key) {
 function cellKey(url) {
   const name = (url.split('/').pop() || '').replace(/[.]mp4$/,'');
   if (name.includes('__')) return name;
-  const bits = String(url).split('/');
+  const bits = String(url).split('/').filter(Boolean);
   const mi = bits.indexOf('media');
-  const owner = mi >= 0 && bits[mi+1] ? bits[mi+1] : '';
+  let oi = mi >= 0 ? mi + 1 : -1;
+  if (oi >= 0 && (bits[oi] === 'lessons' || bits[oi] === 'modules')) oi += 1;
+  const owner = oi >= 0 && bits[oi] ? bits[oi] : '';
   if (owner && name.indexOf(owner + '_') === 0) return name.slice(owner.length + 1);
   const parts = name.split('_');
   return parts.slice(1).join('_') || name;
@@ -3129,9 +3360,9 @@ function showQuiz(urls) {
     return;
   }
   box.innerHTML = urls.map(u => {
-    const name = u.split('/').pop();
+    const name = u.split('/').pop() || '';
     const kind = name.endsWith('_key.html') ? 'Answer key' : name.endsWith('.html') ? 'Student sheet' : name.endsWith('.csv') ? 'CSV' : 'File';
-    return `<a class="btn" href="${u}" target="_blank" style="margin:0 8px 8px 0;display:inline-block">${kind} · ${name}</a>`;
+    return `<a class="btn" href="${safeHref(u)}" target="_blank" rel="noopener" style="margin:0 8px 8px 0;display:inline-block">${esc(kind)} · ${esc(name)}</a>`;
   }).join('');
 }
 function showCells(urls) {
@@ -3157,14 +3388,14 @@ function showCells(urls) {
   }
   function card(u) {
     const key = cellKey(u);
-    return `<article class="cell-card"><header><strong>${mixLabel(key)}</strong><span>${(u.split('/').pop()||'')}</span></header><video controls preload="metadata" src="${u}"></video></article>`;
+    return `<article class="cell-card"><header><strong>${esc(mixLabel(key))}</strong><span>${esc(u.split('/').pop()||'')}</span></header><video controls preload="metadata" src="${safeHref(u)}"></video></article>`;
   }
   function grid(rows) {
     const cols = [];
     rows.forEach(r => Object.keys(r.byCol).forEach(c => { if (!cols.includes(c)) cols.push(c); }));
     cols.sort((a,b) => (COL_RANK[a] ?? 8) - (COL_RANK[b] ?? 8) || a.localeCompare(b));
     const html = ['<div class="video-board" style="grid-template-columns:108px '+cols.map(()=> '1fr').join(' ')+'">'];
-    html.push('<div class="head"><div></div>'+cols.map(c => '<div class="lbl">'+(COL_NAME[c]||mixLabel(c))+'</div>').join('')+'</div>');
+    html.push('<div class="head"><div></div>'+cols.map(c => '<div class="lbl">'+esc(COL_NAME[c]||mixLabel(c))+'</div>').join('')+'</div>');
     rows.forEach(r => {
       html.push('<div class="beat"><div class="lbl">'+esc(r.label)+'</div>');
       cols.forEach(c => {
@@ -3297,9 +3528,9 @@ function showLangGrid(box, urls, emptyMsg, actionId, actionLabel) {
   if (!box) return;
   if (!urls || !urls.length) {
     const go = actionId
-      ? `<p><button type="button" class="empty-go" data-run="${actionId}">${actionLabel}</button></p>`
+      ? `<p><button type="button" class="empty-go" data-run="${esc(actionId)}">${esc(actionLabel)}</button></p>`
       : '';
-    box.innerHTML = `<div class="empty">${emptyMsg}${go}</div>`;
+    box.innerHTML = `<div class="empty">${esc(emptyMsg)}${go}</div>`;
     box.style.gridTemplateColumns = '';
     return;
   }
@@ -3367,7 +3598,7 @@ function showLangGrid(box, urls, emptyMsg, actionId, actionLabel) {
     return a.localeCompare(b);
   });
   box.style.gridTemplateColumns = (memberOrder.length ? '108px ' : '72px ') + cols.map(() => '1fr').join(' ');
-  let html = '<div class="head"><div></div>' + cols.map(l => `<div class="lbl">${LABELS[l]||l}</div>`).join('') + '</div>';
+  let html = '<div class="head"><div></div>' + cols.map(l => `<div class="lbl">${esc(LABELS[l]||l)}</div>`).join('') + '</div>';
   beats.forEach(file => {
     const clean = file.replace(/[.]png$/,'');
     const bits = clean.split('/');
@@ -3379,7 +3610,7 @@ function showLangGrid(box, urls, emptyMsg, actionId, actionLabel) {
     const lbl = (memberOrder.length && owner)
       ? owner.replace(/^[A-Z]+-/,'') + ' · ' + shown
       : shown;
-    html += `<div class="beat"><div class="lbl">${lbl}</div>`;
+    html += `<div class="beat"><div class="lbl">${esc(lbl)}</div>`;
     const keys = [];
     cols.forEach(l => {
       (byBeat[file][l] || []).forEach(u => {
@@ -3406,18 +3637,29 @@ function showLangGrid(box, urls, emptyMsg, actionId, actionLabel) {
       if (!list.some(Boolean)) { html += '<div></div>'; return; }
       const thumbs = list.map(u => {
         if (!u) return '<div class="lb-gap"></div>';
-        return `<a class="lb-open" href="${u}?t=${stamp}" data-lang="${l}" data-core="${file}"><img src="${u}?t=${stamp}" alt="${l}"></a>`;
+        return `<a class="lb-open" href="${safeHref(u)}?t=${stamp}" data-lang="${esc(l)}" data-core="${esc(file)}"><img src="${safeHref(u)}?t=${stamp}" alt="${esc(l)}"></a>`;
       }).join('');
       const n = list.filter(Boolean).length;
-      const extras = n > 1 ? `<figcaption>${n} cards · aligned by stage</figcaption>` : `<figcaption>${l}</figcaption>`;
+      const extras = n > 1 ? `<figcaption>${n} cards · aligned by stage</figcaption>` : `<figcaption>${esc(l)}</figcaption>`;
       html += `<figure class="stack">${thumbs}${extras}</figure>`;
     });
     html += '</div>';
   });
   box.innerHTML = html;
 }
+const CSRF_TOKEN = (document.querySelector('meta[name="vf-csrf"]') || {}).content || '';
+function csrfHeaders(extra) {
+  return Object.assign(CSRF_TOKEN ? {'X-VF-CSRF': CSRF_TOKEN} : {}, extra || {});
+}
 function esc(s) {
-  return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function safeHref(u) {
+  const s = String(u || '').trim();
+  if (!s) return '#';
+  if (s.startsWith('/') && !s.startsWith('//')) return esc(s);
+  if (/^https?:\\/\\//i.test(s)) return esc(s);
+  return '#';
 }
 function langBlock(obj) {
   if (!obj) return '';
@@ -3454,7 +3696,7 @@ async function showInspect(file) {
     return;
   }
   if (selected && selected !== file) return;
-  if (!data.ok) { box.innerHTML = '<div class="empty">'+(data.error||'Could not read lesson')+'</div>'; return; }
+  if (!data.ok) { box.innerHTML = '<div class="empty">'+esc(data.error||'Could not read lesson')+'</div>'; return; }
   inspectData = data;
   const allGaps = data.gaps || [];
   const gaps = allGaps.slice(0, 20).map(g => esc(g)).join('<br>');
@@ -3465,7 +3707,7 @@ async function showInspect(file) {
     : 'Check flags';
   const gapBox = allGaps.length
     ? `<div class="inspect-gaps"><strong>${gapLabel}${otherN ? ' · ' + otherN + ' other' : ''}</strong><br>${gaps}${allGaps.length>20?'<br>…':''}</div>`
-    : '<div class="inspect-ok">' + checkOkText(data) + '</div>';
+    : '<div class="inspect-ok">' + esc(checkOkText(data)) + '</div>';
   const labels = {kicker:'Kicker',formula:'Formula',gloss:'Gloss',left:'Left',right:'Right',
     mid:'Mid',setup:'Setup',result:'Result',col1:'Col 1',col2:'Col 2',col3:'Col 3',
     step1:'Step 1',step2:'Step 2',step3:'Step 3',q1:'Q1',q2:'Q2',
@@ -3490,12 +3732,12 @@ async function showInspect(file) {
       if (!filled(val)) return '';
       return `<div class="inspect-field"><div class="fname">${esc(fieldName[c]||c)}</div><div>${langBlock(val)}</div></div>`;
     }).join('');
-    return `<article class="inspect-beat"><h4>${esc(b.id)}<span>${esc(b.visual||'')}${b.seconds? ' · '+b.seconds+'s':''}</span></h4>${rows}</article>`;
+    return `<article class="inspect-beat"><h4>${esc(b.id)}<span>${esc(b.visual||'')}${b.seconds? ' · '+esc(String(b.seconds))+'s':''}</span></h4>${rows}</article>`;
   }).join('');
   const chips = [
     data.duration ? data.duration + 's' : '',
     (data.beats||[]).length ? (data.beats||[]).length + ' sections' : '',
-    data.kind === 'module' ? 'module' : 'short'
+    data.kind === 'module' ? 'module' : (data.kind === 'minicourse' ? 'minicourse' : 'short')
   ].filter(Boolean);
   box.innerHTML = `
     <div class="inspect-head">
@@ -3541,7 +3783,7 @@ function paintGapBox(allGaps) {
   const host = document.getElementById('inspect-gapbox');
   if (!host) return;
   if (!allGaps.length) {
-    host.innerHTML = '<div class="inspect-ok">' + checkOkText(inspectData) + ' Slide fonts can paint the on-screen text.</div>';
+    host.innerHTML = '<div class="inspect-ok">' + esc(checkOkText(inspectData)) + ' Slide fonts can paint the on-screen text.</div>';
     return;
   }
   host.innerHTML = `<div class="inspect-gaps"><strong>${allGaps.length} check note${allGaps.length>1?'s':''}</strong><br>${allGaps.slice(0,20).map(g=>esc(g)).join('<br>')}${allGaps.length>20?'<br>…':''}</div>`;
@@ -3552,7 +3794,9 @@ async function loadGlyphs(file) {
     if (selected !== file || !g.ok) return;
     const extra = g.gaps || [];
     if (!extra.length) return;
-    paintGapBox(extra);
+    const base = (inspectData && Array.isArray(inspectData.gaps)) ? inspectData.gaps : [];
+    const merged = Array.from(new Set(base.concat(extra)));
+    paintGapBox(merged);
   } catch (e) {}
 }
 const VISUALS = ['title_card','definition_card','two_column','formula','takeaway','example','three_column','big_number','steps','module_open','module_close','payoff_matrix','table_grid','series','rank_line','pair','pair_chart','pair_box','schematic_chart','dag'];
@@ -3623,8 +3867,8 @@ const FIELD_META = {
   mid: ['Middle column', 'Centre box on a three-column card.'],
   setup: ['Setup', 'The situation before the result.'],
   result: ['Result', 'What follows from the setup.'],
-  col1: ['Column 1', 'First box on a three-column card.'],
-  col2: ['Column 2', 'Second box on a three-column card.'],
+  col1: ['Column 1', 'First box on a three-column card, or left strategy label in a payoff table.'],
+  col2: ['Column 2', 'Second box on a three-column card, or right strategy label in a payoff table.'],
   col3: ['Column 3', 'Third box on a three-column card.'],
   step1: ['Step 1', 'First line of a steps card.'],
   step2: ['Step 2', 'Second line of a steps card.'],
@@ -3644,8 +3888,6 @@ const FIELD_META = {
   col_player: ['Column player', 'Name of the player who chooses the column.'],
   row1: ['Row 1 label', 'Top strategy name. Example: Left, Yield, High.'],
   row2: ['Row 2 label', 'Bottom strategy name.'],
-  col1: ['Column 1 label', 'Left strategy name for the other player.'],
-  col2: ['Column 2 label', 'Right strategy name for the other player.'],
   item1: ['Agenda item 1', 'First bullet on a module-open card.'],
   item2: ['Agenda item 2', 'Second bullet on a module-open card.'],
   item3: ['Agenda item 3', 'Third bullet on a module-open card.'],
@@ -3680,7 +3922,7 @@ function trioBlock(key, prefix, obj, rows, tall) {
 }
 function readTrio(prefix, root) {
   const o = {};
-  (root || document).querySelectorAll('[data-trio="'+prefix+'"]').forEach(el => { o[el.dataset.lang] = el.value; });
+  Array.from((root || document).querySelectorAll('[data-trio]')).filter(el => el.dataset.trio === prefix).forEach(el => { o[el.dataset.lang] = el.value; });
   return o;
 }
 function speechCount(text, lang) {
@@ -3714,15 +3956,17 @@ function beatCard(b, extraCols, labels, open) {
   const want = VISUAL_FIELDS[vis] || ['kicker'];
   const stageKeys = Array.isArray(b.stages) ? b.stages.filter(c => /^s[1-8]$/.test(c)) : [];
   const fields = Array.from(new Set(want.concat(extraCols.filter(c => c !== 'number' && b[c] && (b[c].en || b[c].zh || b[c].zh_hk)), stageKeys)));
-  const stagedSpeech = stageKeys.length > 0 || fields.some(c => /^s[1-8]$/.test(c));
+  const hasWholeSpeech = Boolean(b.script && (b.script.en || b.script.zh || b.script.zh_hk));
+  const hasStageSpeech = Array.from(new Set(want.concat(stageKeys, extraCols))).some(c => /^s[1-8]$/.test(c) && b[c] && (b[c].en || b[c].zh || b[c].zh_hk));
+  const stagedSpeech = (stageKeys.length > 0 || fields.some(c => /^s[1-8]$/.test(c))) && (!hasWholeSpeech || hasStageSpeech);
   // Show stage speech in stage order (s1, s2, ... s8), after the card's other fields.
   const stageNo = c => /^s[1-8]$/.test(c) ? Number(c.slice(1)) : 0;
   fields.sort((a, b) => stageNo(a) - stageNo(b));
   // Keep visuals the picker does not list (deck_slide, animated, ...) so saving never rewrites them.
   const choices = VISUALS.includes(vis) ? VISUALS : [vis].concat(VISUALS);
-  const opts = choices.map(v => `<option value="${v}" ${v===vis?'selected':''}>${VISUAL_NAMES[v]||v}</option>`).join('');
+  const opts = choices.map(v => `<option value="${esc(v)}" ${v===vis?'selected':''}>${esc(VISUAL_NAMES[v]||v)}</option>`).join('');
   return `<details class="edit-card" data-beat="${esc(b.id)}" ${open?'open':''}>
-    <summary>${esc(b.id)} · ${esc(VISUAL_NAMES[vis]||vis)}${b.seconds? ' · '+b.seconds+'s':''}</summary>
+    <summary>${esc(b.id)} · ${esc(VISUAL_NAMES[vis]||vis)}${b.seconds? ' · '+esc(String(b.seconds))+'s':''}</summary>
     <div class="beat-tools">
       <label class="field">Id <input data-beat-id type="text" value="${esc(b.id)}"></label>
       <label class="field">Card <select data-visual>${opts}</select></label>
@@ -3894,7 +4138,7 @@ function showAuthor(file, data, extraCols, labels) {
         return;
       }
       if (status) status.textContent = 'Importing…';
-      const res = await fetch('/api/lesson/xlsx-import?file=' + encodeURIComponent(file), {method:'POST', body: picked});
+      const res = await fetch('/api/lesson/xlsx-import?file=' + encodeURIComponent(file), {method:'POST', headers: csrfHeaders(), body: picked});
       const body = await res.json();
       if (!body.ok) {
         if (status) status.textContent = body.error || 'Import refused.';
@@ -3927,8 +4171,9 @@ function showAuthor(file, data, extraCols, labels) {
     const id = 'beat-' + (list.querySelectorAll('[data-beat]').length + 1);
     const wrap = document.createElement('div');
     wrap.innerHTML = beatCard({id, visual:'title_card', seconds:24, title:{}, script:{}}, extraCols, labels, true);
-    list.appendChild(wrap.firstChild);
-    bindSpeechCounts(wrap);
+    const card = wrap.firstChild;
+    list.appendChild(card);
+    bindSpeechCounts(card);
   };
   box.onclick = (ev) => {
     const card = ev.target.closest('[data-beat]');
@@ -3962,6 +4207,7 @@ async function saveLightEdits(file, extraCols) {
     });
     return {
       id,
+      original_id: oldId,
       visual: (card.querySelector('[data-visual]')||{}).value || '',
       seconds: (card.querySelector('[data-seconds]')||{}).value || '',
       title: readTrio('bt-'+oldId, card),
@@ -3988,7 +4234,7 @@ async function saveLightEdits(file, extraCols) {
   if (status) status.textContent = 'Saving…';
   const res = await fetch('/api/lesson/save', {
     method:'POST',
-    headers:{'Content-Type':'application/json'},
+    headers: csrfHeaders({'Content-Type':'application/json'}),
     body: JSON.stringify({
       file,
       title: readTrio('title'),
@@ -4020,7 +4266,7 @@ async function restoreEdits(file) {
   if (status) status.textContent = 'Restoring…';
   const res = await fetch('/api/lesson/save', {
     method:'POST',
-    headers:{'Content-Type':'application/json'},
+    headers: csrfHeaders({'Content-Type':'application/json'}),
     body: JSON.stringify({file, restore:true})
   });
   const data = await res.json();
@@ -4068,7 +4314,7 @@ function showCovers(urls) {
     const stem = name.replace(/\\.png$/, '');
     const cell = stem.split('_').pop() || stem;
     const label = labels[cell] || cell;
-    return '<figure><a class="lb-open" data-lang="'+cell+'" href="'+u+'?t='+stamp+'"><img src="'+u+'?t='+stamp+'" alt="'+label+'"></a><figcaption>'+label+'</figcaption></figure>';
+    return '<figure><a class="lb-open" data-lang="'+esc(cell)+'" href="'+safeHref(u)+'?t='+stamp+'"><img src="'+safeHref(u)+'?t='+stamp+'" alt="'+esc(label)+'"></a><figcaption>'+esc(label)+'</figcaption></figure>';
   }).join('');
 }
 async function loadThemes() {
@@ -4076,7 +4322,7 @@ async function loadThemes() {
   if (!sel || sel.options.length) return;
   const rows = await (await fetch('/api/themes')).json();
   sel.innerHTML = rows.map(t =>
-    `<option value="${t.id}">${t.label || t.id}</option>`
+    `<option value="${esc(t.id)}">${esc(t.label || t.id)}</option>`
   ).join('');
 }
 let lessonRows = [];
@@ -4094,13 +4340,13 @@ function renderAreaFilters() {
   box.innerHTML = chips.map(a => {
     const label = a === 'all' ? 'All areas' : a;
     const on = listArea === a ? ' on' : '';
-    return '<button type="button" data-area="'+a+'" class="'+on.trim()+'">'+label+'</button>';
+    return '<button type="button" data-area="'+esc(a)+'" class="'+on.trim()+'">'+esc(label)+'</button>';
   }).join('');
 }
 function langPill(label, langs) {
   const bits = langs || [];
   if (!bits.length) return '';
-  return '<span class="pill">'+label+' '+bits.join(' ')+'</span>';
+  return '<span class="pill">'+esc(label)+' '+esc(bits.join(' '))+'</span>';
 }
 const TRACK_PILL = {en:'EN', zh:'普', zh_cn:'普', zh_hk:'粵'};
 function langPillText(r) {
@@ -4112,15 +4358,15 @@ function langPillText(r) {
 function cardHtml(r) {
   const on = selected===r.file ? ' on' : '';
   const ctx = (moduleContext && r.file===moduleContext && selected!==r.file) ? ' ctx' : '';
-  return `<div class="lesson${on}${ctx}" data-file="${r.file}">
+  return `<div class="lesson${on}${ctx}" data-file="${esc(r.file)}">
       <div class="lesson-top">
-        <b>${r.id}</b>
+        <b>${esc(r.id)}</b>
         <span class="pill ${r.valid?'ok':'bad'}">${r.valid?'Valid':'Invalid'}</span>
       </div>
-      <div class="lesson-title">${r.title_en || r.file}</div>
+      <div class="lesson-title">${esc(r.title_en || r.file)}</div>
       <div class="meta-row">
-        <span class="pill">${r.kind==='lesson' ? r.beats+' sections' : r.beats+' shorts'}</span>
-        <span class="pill gold">${r.kind==='module'?'Module':(r.kind==='minicourse'?'Mini-course':langPillText(r))}</span>
+        <span class="pill">${r.kind==='lesson' ? esc(r.beats)+' sections' : esc(r.beats)+' shorts'}</span>
+        <span class="pill gold">${r.kind==='module'?'Module':(r.kind==='minicourse'?'Mini-course':esc(langPillText(r)))}</span>
       </div>
     </div>`;
 }
@@ -4318,12 +4564,11 @@ async function uploadYaml(f) {
   if (!f) return;
   const body = new FormData();
   body.append('file', f);
-  const res = await fetch('/api/upload', {method:'POST', body});
+  const res = await fetch('/api/upload', {method:'POST', headers: csrfHeaders(), body});
   const data = await res.json();
   if (!data.ok) { alert(data.error); return; }
-  selected = data.file;
-  document.getElementById('sel').textContent = 'Selected: ' + selected;
-  refresh();
+  await refresh();
+  selectLesson(data.file);
 }
 document.getElementById('file').onchange = (e) => uploadYaml(e.target.files[0]);
 const drop = document.getElementById('drop');
@@ -4405,7 +4650,7 @@ async function startJob(slidesOnly, captionPreview, preflight = false) {
   try {
   const response = await fetch('/api/build', {
     method:'POST',
-    headers:{'Content-Type':'application/json'},
+    headers: csrfHeaders({'Content-Type':'application/json'}),
     body: JSON.stringify({
       file: selected,
       force_tts: document.getElementById('force').checked,
@@ -4454,7 +4699,7 @@ async function startJob(slidesOnly, captionPreview, preflight = false) {
     if (j.log_path) {
       const box = document.getElementById('logpath');
       const href = j.log_url || ('/media/' + String(j.log_path).replace(/^out\\//,''));
-      if (box) box.innerHTML = 'Log: <a href="'+href+'" target="_blank">'+j.log_path+'</a>';
+      if (box) box.innerHTML = 'Log: <a href="'+safeHref(href)+'" target="_blank" rel="noopener">'+esc(j.log_path)+'</a>';
     }
     if (j.log_url) {
       const a = document.getElementById('lessonlog');
@@ -4545,7 +4790,7 @@ function fillVoices(selectId, pairs, prefer) {
   const el = document.getElementById(selectId);
   if (!el) return;
   const keep = prefer || el.value;
-  el.innerHTML = pairs.map(([v, label]) => '<option value="'+v+'">'+label+'</option>').join('');
+  el.innerHTML = pairs.map(([v, label]) => '<option value="'+esc(v)+'">'+esc(label)+'</option>').join('');
   if (pairs.some(([v]) => v === keep)) el.value = keep;
 }
 function applyTtsBackend() {
@@ -4573,7 +4818,7 @@ async function makeCovers() {
   try {
     const res = await fetch('/api/covers', {
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers: csrfHeaders({'Content-Type':'application/json'}),
       body: JSON.stringify({file: selected})
     });
     const raw = await res.text();
@@ -4582,7 +4827,7 @@ async function makeCovers() {
     if (!data.ok) {
       setJob('err', 'Covers failed');
       setProgress('Covers failed', 0, data.error || 'Could not make covers');
-      if (box) box.innerHTML = '<div class="empty">'+(data.error || 'Could not make covers')+'</div>';
+      if (box) box.innerHTML = '<div class="empty">'+esc(data.error || 'Could not make covers')+'</div>';
       alert(data.error || 'Could not make covers');
       return;
     }
@@ -4595,7 +4840,7 @@ async function makeCovers() {
   } catch (err) {
     setJob('err', 'Covers failed');
     setProgress('Covers failed', 0, String(err));
-    if (box) box.innerHTML = '<div class="empty">'+String(err)+'</div>';
+    if (box) box.innerHTML = '<div class="empty">'+esc(String(err))+'</div>';
     alert(String(err));
   } finally {
     setBusy(false);
@@ -4611,7 +4856,7 @@ async function zipCourse(course) {
   setProgress('Writing zip', 30, course);
   const res = await fetch('/api/bundle', {
     method:'POST',
-    headers:{'Content-Type':'application/json'},
+    headers: csrfHeaders({'Content-Type':'application/json'}),
     body: JSON.stringify({course})
   });
   const data = await res.json();
@@ -4623,7 +4868,8 @@ async function zipCourse(course) {
     return;
   }
   const mb = ((data.bytes || 0)/1048576).toFixed(1);
-  if (hint) hint.innerHTML = 'Wrote <a href="'+data.zip+'" download> '+data.zip.split('/').pop()+'</a> ('+mb+' MB). <a href="'+data.sop+'" target="_blank">SOP</a>';
+  const zipName = String(data.zip || '').split('/').pop();
+  if (hint) hint.innerHTML = 'Wrote <a href="'+safeHref(data.zip)+'" download> '+esc(zipName)+'</a> ('+mb+' MB). <a href="'+safeHref(data.sop)+'" target="_blank" rel="noopener">SOP</a>';
   document.getElementById('log').textContent = 'Course pack ' + data.course + ' → ' + data.zip;
 }
 async function zipRa() {
@@ -4632,7 +4878,7 @@ async function zipRa() {
   setProgress('Writing RA zip', 30, selected);
   const res = await fetch('/api/ra-zip', {
     method:'POST',
-    headers:{'Content-Type':'application/json'},
+    headers: csrfHeaders({'Content-Type':'application/json'}),
     body: JSON.stringify({file: selected})
   });
   const data = await res.json();
@@ -4645,7 +4891,8 @@ async function zipRa() {
   }
   const mb = ((data.bytes || 0)/1048576).toFixed(1);
   const miss = (data.missing && data.missing.length) ? ' Missing: ' + data.missing.length + '.' : '';
-  if (hint) hint.innerHTML = 'Wrote <a href="'+data.zip+'" download>'+data.zip.split('/').pop()+'</a> ('+mb+' MB).'+miss;
+  const zipName = String(data.zip || '').split('/').pop();
+  if (hint) hint.innerHTML = 'Wrote <a href="'+safeHref(data.zip)+'" download>'+esc(zipName)+'</a> ('+mb+' MB).'+esc(miss);
   document.getElementById('log').textContent = 'RA pack ' + data.id + ' → ' + data.zip;
 }
 document.getElementById('bundle-ra').onclick = zipRa;
@@ -4660,7 +4907,7 @@ document.getElementById('exportquiz').onclick = async () => {
   setProgress('Exporting quiz', 20, selected);
   const res = await fetch('/api/quiz', {
     method:'POST',
-    headers:{'Content-Type':'application/json'},
+    headers: csrfHeaders({'Content-Type':'application/json'}),
     body: JSON.stringify({file: selected})
   });
   const data = await res.json();
@@ -4683,7 +4930,7 @@ document.getElementById('clearcache').onclick = async () => {
   setBusy(true, 'Clearing cache…');
   const res = await fetch('/api/clear', {
     method:'POST',
-    headers:{'Content-Type':'application/json'},
+    headers: csrfHeaders({'Content-Type':'application/json'}),
     body: JSON.stringify({file: selected})
   });
   const data = await res.json();
@@ -4770,7 +5017,7 @@ async function importDeck() {
   deckShowResult('');
   let res, data;
   try {
-    res = await fetch('/api/deck-import', {method:'POST', body});
+    res = await fetch('/api/deck-import', {method:'POST', headers: csrfHeaders(), body});
     data = await res.json();
   } catch (err) {
     deckSetBusy(false);
@@ -4841,6 +5088,12 @@ class DeckImportRequestError(Exception):
         self.status = status
 
 
+_RAW_FILENAME_RE = re.compile(
+    r'(?:^|;)\s*filename\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;\s]*)|(".*))',
+    re.IGNORECASE,
+)
+
+
 def _parse_multipart(content_type: str, raw: bytes) -> tuple[dict[str, str], dict[str, list[tuple[str, bytes]]]]:
     """Parse a browser multipart/form-data body into text fields and file parts."""
     from email.parser import BytesParser
@@ -4868,6 +5121,16 @@ def _parse_multipart(content_type: str, raw: bytes) -> tuple[dict[str, str], dic
         elif filename == "" and not data:
             continue  # an empty optional file input
         else:
+            # email.policy.HTTP applies RFC 5322 quoted-pair unescaping, which
+            # silently strips single backslashes from filename="sub\evil.yaml".
+            raw_disp = next(
+                (val for key, val in part.raw_items() if key.lower() == "content-disposition"),
+                "",
+            )
+            for match in _RAW_FILENAME_RE.finditer(raw_disp):
+                raw_fn = next((g for g in match.groups() if g is not None), "")
+                if "\\" in raw_fn:
+                    raise DeckImportRequestError(f"unsafe file name {raw_fn!r}")
             files.setdefault(name, []).append((filename, data))
     return fields, files
 
@@ -4934,7 +5197,11 @@ def _extract_slide_zip(data: bytes, target: Path, budget: list[int]) -> None:
                 raise DeckImportRequestError(f"Too many slide images (limit {DECK_IMPORT_MAX_SLIDES}).")
             if budget[1] < 0:
                 raise DeckImportRequestError("Slide images are too large when uncompressed.")
+            if Path(base).stem.upper() in _WINDOWS_RESERVED:
+                raise DeckImportRequestError(f"Slide images zip contains a reserved name: {member!r}.")
             dest = target / base
+            if dest.resolve().parent != target.resolve():
+                raise DeckImportRequestError(f"Slide images zip contains an unsafe path: {member!r}.")
             if dest.exists():
                 raise DeckImportRequestError(f"Two slide images share the name {base!r}.")
             with archive.open(info) as src:
@@ -5203,31 +5470,189 @@ def _deck_warnings(text: str) -> list[str]:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def _send_security_headers(self, *, is_html: bool = False) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "same-origin")
+        if is_html:
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+                "media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'",
+            )
+
     def _json(self, code: int, payload: Any) -> None:
         raw = json.dumps(payload).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        self._send_security_headers()
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
 
-    def _bytes(self, code: int, data: bytes, mime: str) -> None:
+    def _bytes(self, code: int, data: bytes, mime: str, *, is_html: bool = False, head_only: bool = False) -> None:
         self.send_response(code)
         self.send_header("Content-Type", mime)
+        self._send_security_headers(is_html=is_html)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
-        self.wfile.write(data)
+        if not head_only:
+            self.wfile.write(data)
+
+    def _check_host(self) -> bool:
+        if not _is_allowed_host(self.headers.get("Host")):
+            self._json(403, {"ok": False, "error": "Forbidden host."})
+            return False
+        return True
+
+    def _check_post_csrf(self) -> bool:
+        addr = getattr(self.server, "server_address", None)
+        server_port = addr[1] if isinstance(addr, tuple) and len(addr) >= 2 and isinstance(addr[1], int) else None
+        sec_fetch_site = self.headers.get("Sec-Fetch-Site")
+        if sec_fetch_site is not None and sec_fetch_site.strip().lower() not in {"same-origin", "none"}:
+            self._json(403, {"ok": False, "error": "Cross-site request blocked."})
+            return False
+        origin = self.headers.get("Origin")
+        referer = self.headers.get("Referer")
+        if origin is not None:
+            if not _same_origin_url(origin, server_port):
+                self._json(403, {"ok": False, "error": "Cross-origin request blocked."})
+                return False
+        elif referer is not None:
+            if not _same_origin_url(referer, server_port):
+                self._json(403, {"ok": False, "error": "Cross-origin request blocked."})
+                return False
+        token = self.headers.get("X-VF-CSRF")
+        if token is not None:
+            if not hmac.compare_digest(token.strip(), _CSRF_TOKEN):
+                self._json(403, {"ok": False, "error": "Invalid CSRF token."})
+                return False
+        has_browser_context = any(
+            self.headers.get(name) is not None
+            for name in ("Origin", "Referer", "Sec-Fetch-Site", "Sec-Fetch-Mode")
+        )
+        if has_browser_context and (token is None or not hmac.compare_digest(token.strip(), _CSRF_TOKEN)):
+            self._json(403, {"ok": False, "error": "Missing or invalid CSRF token."})
+            return False
+        return True
+
+    def _read_json_body(self, raw: bytes) -> dict[str, Any] | None:
+        try:
+            text = raw.decode("utf-8")
+            parsed = json.loads(text or "{}")
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._json(400, {"ok": False, "error": "Invalid JSON body."})
+            return None
+        if not isinstance(parsed, dict):
+            self._json(400, {"ok": False, "error": "Invalid JSON body."})
+            return None
+        return parsed
+
+    def _serve_media(self, rel: str, *, head_only: bool = False) -> None:
+        if "\x00" in rel:
+            self._json(403, {"error": "forbidden"})
+            return
+        root = out_root().resolve()
+        target = (root / rel).resolve()
+        if not target.is_relative_to(root):
+            self._json(403, {"error": "forbidden"})
+            return
+        if not target.is_file():
+            self._json(404, {"error": "missing"})
+            return
+        size = target.stat().st_size
+        mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        range_hdr = self.headers.get("Range")
+        if range_hdr:
+            status, bounds = _parse_byte_range(range_hdr, size)
+            if status == "unsatisfiable":
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self._send_security_headers()
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if status == "ok" and bounds is not None:
+                start, end = bounds
+                count = end - start + 1
+                self.send_response(206)
+                self.send_header("Content-Type", mime)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                self._send_security_headers()
+                self.send_header("Content-Length", str(count))
+                self.end_headers()
+                if not head_only:
+                    try:
+                        with target.open("rb") as handle:
+                            handle.seek(start)
+                            remaining = count
+                            while remaining > 0:
+                                chunk = handle.read(min(_MEDIA_CHUNK_BYTES, remaining))
+                                if not chunk:
+                                    break
+                                self.wfile.write(chunk)
+                                remaining -= len(chunk)
+                    except (BrokenPipeError, ConnectionResetError):
+                        pass
+                return
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Accept-Ranges", "bytes")
+        self._send_security_headers()
+        self.send_header("Content-Length", str(size))
+        self.end_headers()
+        if not head_only:
+            try:
+                with target.open("rb") as handle:
+                    while True:
+                        chunk = handle.read(_MEDIA_CHUNK_BYTES)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+    def do_HEAD(self) -> None:  # noqa: N802
+        if not self._check_host():
+            return
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+        if path == "/favicon.ico":
+            self._bytes(200, FAVICON_SVG, "image/svg+xml", head_only=True)
+            return
+        if path in {"/", "/index.html"}:
+            page = (
+                HTML.replace("__OUT_ROOT__", html.escape(str(out_root())))
+                .replace("__CSRF_TOKEN__", html.escape(_CSRF_TOKEN, quote=True))
+            )
+            self._bytes(200, page.encode("utf-8"), "text/html; charset=utf-8", is_html=True, head_only=True)
+            return
+        if path.startswith("/media/"):
+            self._serve_media(path[len("/media/") :], head_only=True)
+            return
+        self.send_response(404)
+        self._send_security_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self) -> None:  # noqa: N802
+        if not self._check_host():
+            return
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
         if path == "/favicon.ico":
             self._bytes(200, FAVICON_SVG, "image/svg+xml")
             return
         if path in {"/", "/index.html"}:
-            page = HTML.replace("__OUT_ROOT__", html.escape(str(out_root())))
-            self._bytes(200, page.encode("utf-8"), "text/html; charset=utf-8")
+            page = (
+                HTML.replace("__OUT_ROOT__", html.escape(str(out_root())))
+                .replace("__CSRF_TOKEN__", html.escape(_CSRF_TOKEN, quote=True))
+            )
+            self._bytes(200, page.encode("utf-8"), "text/html; charset=utf-8", is_html=True)
             return
         if path == "/api/lessons":
             self._json(200, list_lessons())
@@ -5252,9 +5677,11 @@ class Handler(BaseHTTPRequestHandler):
             dest = out_root() / "_packs" / f"{yaml_path.stem}.xlsx"
             export_lesson(load_lesson(yaml_path), dest)
             data = dest.read_bytes()
+            safe_stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", yaml_path.stem) or "lesson"
             self.send_response(200)
             self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-            self.send_header("Content-Disposition", f'attachment; filename="{yaml_path.stem}.xlsx"')
+            self.send_header("Content-Disposition", f'attachment; filename="{safe_stem}.xlsx"')
+            self._send_security_headers()
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -5272,43 +5699,71 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, dict(_job))
             return
         if path.startswith("/media/"):
-            rel = path[len("/media/") :]
-            root = out_root().resolve()
-            target = (root / rel).resolve()
-            if root not in target.parents and target != root:
-                self._json(403, {"error": "forbidden"})
-                return
-            if not target.is_file():
-                self._json(404, {"error": "missing"})
-                return
-            mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
-            self._bytes(200, target.read_bytes(), mime)
+            self._serve_media(path[len("/media/") :], head_only=False)
             return
         self._json(404, {"error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802
+        if not self._check_host():
+            return
+        if not self._check_post_csrf():
+            return
         parsed = urlparse(self.path)
-        length = int(self.headers.get("Content-Length") or 0)
-        if parsed.path == "/api/deck-import" and length > DECK_IMPORT_MAX_BYTES:
-            limit_mb = DECK_IMPORT_MAX_BYTES // (1024 * 1024)
+        if parsed.path == "/api/deck-import":
+            limit = DECK_IMPORT_MAX_BYTES
+        elif parsed.path == "/api/lesson/xlsx-import":
+            limit = XLSX_UPLOAD_MAX_BYTES
+        elif parsed.path == "/api/upload":
+            limit = YAML_UPLOAD_MAX_BYTES
+        else:
+            limit = JSON_POST_MAX_BYTES
+        header_length = self.headers.get("Content-Length")
+        if parsed.path == "/api/deck-import" and header_length is None:
+            self._json(411, {"ok": False, "error": "Content-Length is required."})
+            return
+        length = 0
+        if header_length is not None:
+            try:
+                length = int(header_length.strip())
+            except ValueError:
+                self._json(400, {"ok": False, "error": "Invalid Content-Length."})
+                return
+            if length < 0:
+                self._json(400, {"ok": False, "error": "Invalid Content-Length."})
+                return
+        if length > limit:
+            limit_mb = limit // (1024 * 1024)
             self.close_connection = True
             self._json(413, {"ok": False, "error": f"The upload is too large (limit {limit_mb} MB)."})
             return
         raw = self.rfile.read(length) if length else b""
         if parsed.path == "/api/covers":
+            body = self._read_json_body(raw)
+            if body is None:
+                return
             try:
-                body = json.loads(raw.decode("utf-8") or "{}")
                 wanted = body.get("cells") if isinstance(body.get("cells"), list) else None
                 self._json(200, make_covers(body.get("file", ""), wanted))
             except Exception as exc:  # noqa: BLE001
                 self._json(200, {"ok": False, "error": str(exc)})
             return
         if parsed.path == "/api/build":
-            body = json.loads(raw.decode("utf-8") or "{}")
+            body = self._read_json_body(raw)
+            if body is None:
+                return
+            detail = str(body.get("file") or ("all lessons" if body.get("all") else ""))
             with _job_lock:
                 if _job["status"] == "running":
                     self._json(409, {"error": "a build is already running"})
                     return
+                _job.update(
+                    status="running",
+                    step="Starting",
+                    detail=detail,
+                    pct=1,
+                    log="Starting build…\n",
+                    cells=[],
+                )
             t = threading.Thread(
                 target=run_build,
                 args=(
@@ -5323,11 +5778,19 @@ class Handler(BaseHTTPRequestHandler):
                 ),
                 daemon=True,
             )
-            t.start()
+            try:
+                t.start()
+            except Exception as exc:  # noqa: BLE001
+                with _job_lock:
+                    _job.update(status="error", step="Build failed", detail=str(exc), log=str(exc))
+                self._json(500, {"ok": False, "error": str(exc)})
+                return
             self._json(200, {"ok": True})
             return
         if parsed.path == "/api/bundle":
-            body = json.loads(raw.decode("utf-8") or "{}")
+            body = self._read_json_body(raw)
+            if body is None:
+                return
             cid = (body.get("course") or "").upper()
             if not cid and body.get("file"):
                 stem = Path(body["file"]).stem.upper()
@@ -5346,7 +5809,9 @@ class Handler(BaseHTTPRequestHandler):
             })
             return
         if parsed.path == "/api/ra-zip":
-            body = json.loads(raw.decode("utf-8") or "{}")
+            body = self._read_json_body(raw)
+            if body is None:
+                return
             stem = Path(body.get("file") or "").stem
             if not stem:
                 self._json(400, {"ok": False, "error": "Pick a short or a module first."})
@@ -5362,6 +5827,12 @@ class Handler(BaseHTTPRequestHandler):
             })
             return
         if parsed.path == "/api/lesson/xlsx-import":
+            import tempfile
+
+            with _job_lock:
+                if _job["status"] == "running":
+                    self._json(409, {"ok": False, "error": "a build is already running"})
+                    return
             file = (parse_qs(parsed.query).get("file") or [""])[0]
             yaml_path = resolve_yaml(file)
             if yaml_path is None or yaml_path.parent.name in {"modules", "minicourses"}:
@@ -5370,33 +5841,43 @@ class Handler(BaseHTTPRequestHandler):
             if not raw:
                 self._json(400, {"ok": False, "error": "No workbook uploaded."})
                 return
-            tmp = out_root() / "_packs" / f"{yaml_path.stem}.import.xlsx"
-            tmp.parent.mkdir(parents=True, exist_ok=True)
-            tmp.write_bytes(raw)
-            result = import_workbook(yaml_path, tmp, _dump_yaml)
+            with tempfile.TemporaryDirectory(prefix="vf-xlsx-import-") as temp_dir:
+                tmp = Path(temp_dir) / f"{yaml_path.stem}.import.xlsx"
+                tmp.write_bytes(raw)
+                with _yaml_write_lock:
+                    result = import_workbook(yaml_path, tmp, _dump_yaml)
             if result.get("ok"):
                 invalidate_list_cache()
                 invalidate_paint_cache(yaml_path.stem)
             self._json(200, result)
             return
         if parsed.path == "/api/lesson/save":
-            body = json.loads(raw.decode("utf-8") or "{}")
+            body = self._read_json_body(raw)
+            if body is None:
+                return
             with _job_lock:
                 if _job["status"] == "running":
                     self._json(409, {"ok": False, "error": "a build is already running"})
                     return
-            self._json(200, save_light_edits(body.get("file") or "", body))
+            with _yaml_write_lock:
+                self._json(200, save_light_edits(body.get("file") or "", body))
             return
         if parsed.path == "/api/quiz":
-            body = json.loads(raw.decode("utf-8") or "{}")
+            body = self._read_json_body(raw)
+            if body is None:
+                return
             self._json(200, export_quiz_now(body.get("file") or ""))
             return
         if parsed.path == "/api/pdf":
-            body = json.loads(raw.decode("utf-8") or "{}")
+            body = self._read_json_body(raw)
+            if body is None:
+                return
             self._json(200, export_pdf_now(body.get("file") or "", body.get("kind") or ""))
             return
         if parsed.path == "/api/clear":
-            body = json.loads(raw.decode("utf-8") or "{}")
+            body = self._read_json_body(raw)
+            if body is None:
+                return
             with _job_lock:
                 if _job["status"] == "running":
                     self._json(409, {"ok": False, "error": "a build is already running"})
@@ -5405,18 +5886,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/deck-import":
             ctype = self.headers.get("Content-Type", "")
-            header_length = self.headers.get("Content-Length")
-            if header_length is None:
-                self._json(411, {"ok": False, "error": "Content-Length is required."})
-                return
             try:
-                int(header_length)
-            except ValueError:
-                self._json(400, {"ok": False, "error": "Invalid Content-Length."})
-                return
-            deck_raw = raw  # body already read above
-            try:
-                deck_fields, deck_files = _parse_multipart(ctype, deck_raw)
+                deck_fields, deck_files = _parse_multipart(ctype, raw)
             except DeckImportRequestError as exc:
                 self._json(exc.status, {"ok": False, "error": str(exc)})
                 return
@@ -5424,23 +5895,43 @@ class Handler(BaseHTTPRequestHandler):
             self._json(status, payload)
             return
         if parsed.path == "/api/upload":
-            # Minimal multipart: filename in Content-Disposition, body after blank line
+            with _job_lock:
+                if _job["status"] == "running":
+                    self._json(409, {"ok": False, "error": "a build is already running"})
+                    return
             ctype = self.headers.get("Content-Type", "")
             if "multipart/form-data" not in ctype:
                 self._json(400, {"ok": False, "error": "expected multipart upload"})
                 return
             try:
                 name, data = _parse_upload(ctype, raw)
-            except ValueError as exc:
+                safe_name = _safe_upload_name(name, {".yaml", ".yml"}, "Lesson YAML")
+            except (ValueError, DeckImportRequestError) as exc:
                 self._json(400, {"ok": False, "error": str(exc)})
                 return
-            if not name.endswith((".yaml", ".yml")):
-                self._json(400, {"ok": False, "error": "only .yaml files"})
+            stem = Path(safe_name).stem
+            if not _UPLOAD_STEM_RE.fullmatch(stem) or stem.upper() in _WINDOWS_RESERVED:
+                self._json(400, {"ok": False, "error": f"Invalid lesson file name {safe_name!r}."})
+                return
+            try:
+                decoded = data.decode("utf-8")
+                parsed_yaml = yaml.safe_load(decoded)
+            except (UnicodeDecodeError, yaml.YAMLError) as exc:
+                self._json(400, {"ok": False, "error": f"Invalid YAML file: {exc}"})
+                return
+            if not isinstance(parsed_yaml, dict):
+                self._json(400, {"ok": False, "error": "Uploaded YAML must be a valid mapping."})
                 return
             from catalog import lesson_dest
 
-            dest = lesson_dest(name)
-            dest.write_bytes(data)
+            dest = lesson_dest(safe_name)
+            if not dest.resolve().is_relative_to(LESSONS.resolve()):
+                self._json(400, {"ok": False, "error": "Invalid lesson destination."})
+                return
+            with _yaml_write_lock:
+                _write_bytes_atomic(dest, data)
+            invalidate_list_cache()
+            invalidate_paint_cache(dest.stem)
             self._json(200, {"ok": True, "file": dest.name})
             return
         self._json(404, {"error": "not found"})
@@ -5450,27 +5941,14 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def _parse_upload(content_type: str, raw: bytes) -> tuple[str, bytes]:
-    bound = None
-    for part in content_type.split(";"):
-        part = part.strip()
-        if part.startswith("boundary="):
-            bound = part.split("=", 1)[1].strip('"').encode()
-    if not bound:
-        raise ValueError("no multipart boundary")
-    chunks = raw.split(b"--" + bound)
-    for chunk in chunks:
-        if b"Content-Disposition" not in chunk:
-            continue
-        header, _, body = chunk.partition(b"\r\n\r\n")
-        if not body:
-            continue
-        if body.endswith(b"\r\n"):
-            body = body[:-2]
-        name = "upload.yaml"
-        for line in header.decode("utf-8", "replace").split("\r\n"):
-            if "filename=" in line:
-                name = line.split("filename=")[-1].strip().strip('"')
-        return name, body
+    try:
+        _fields, files = _parse_multipart(content_type, raw)
+    except DeckImportRequestError as exc:
+        raise ValueError(str(exc)) from exc
+    for parts in files.values():
+        if parts:
+            name, data = parts[0]
+            return name, data
     raise ValueError("no file part")
 
 

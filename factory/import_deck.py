@@ -126,18 +126,42 @@ def find_tool(env_name: str, *names: str) -> str | None:
     return None
 
 
+DEFAULT_SUBPROCESS_TIMEOUT_S = 180
+MAX_PPTX_XML_BYTES = 16 * 1024 * 1024
+_DANGEROUS_TEX_RE = re.compile(r"\\write\s*18\b|\\(?:input|@@input)\s*\{\s*\|", re.IGNORECASE)
+_XML_ENTITY_DECL_RE = re.compile(rb"<!(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+
+
+def _subprocess_timeout(timeout: int | None = None) -> int:
+    if timeout is not None and timeout > 0:
+        return int(timeout)
+    raw = os.environ.get("VF_IMPORT_TIMEOUT", "").strip()
+    if raw:
+        try:
+            parsed = int(raw)
+            if parsed > 0:
+                return parsed
+        except ValueError:
+            pass
+    return DEFAULT_SUBPROCESS_TIMEOUT_S
+
+
 def _run(
     command: list[str],
     *,
     cwd: Path | None = None,
     env: dict[str, str] | None = None,
+    timeout: int | None = None,
 ) -> None:
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+    effective_timeout = _subprocess_timeout(timeout)
     try:
         result = subprocess.run(
             command,
             cwd=cwd,
             env=env,
+            stdin=subprocess.DEVNULL,
+            timeout=effective_timeout,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -145,6 +169,10 @@ def _run(
             check=False,
             creationflags=flags,
         )
+    except subprocess.TimeoutExpired as exc:
+        raise ImportDeckError(
+            f"{command[0]} timed out after {effective_timeout}s"
+        ) from exc
     except OSError as exc:
         raise ImportDeckError(f"Could not run {command[0]}: {exc}") from exc
 
@@ -207,7 +235,16 @@ def _join_text(*parts: str) -> str:
 
 def _xml(archive: zipfile.ZipFile, name: str) -> ET.Element:
     try:
-        return ET.fromstring(archive.read(name))
+        info = archive.getinfo(name)
+        if info.file_size > MAX_PPTX_XML_BYTES:
+            raise ImportDeckError(f"PPTX XML part {name} exceeds size limit.")
+        with archive.open(info) as src:
+            raw = src.read(MAX_PPTX_XML_BYTES + 1)
+        if len(raw) > MAX_PPTX_XML_BYTES:
+            raise ImportDeckError(f"PPTX XML part {name} exceeds size limit.")
+        if _XML_ENTITY_DECL_RE.search(raw):
+            raise ImportDeckError(f"Unsafe XML declaration in PPTX part {name}.")
+        return ET.fromstring(raw)
     except (KeyError, ET.ParseError) as exc:
         raise ImportDeckError(f"Invalid PPTX XML part {name}: {exc}") from exc
 
@@ -790,7 +827,7 @@ LATEX_ENGINES = ("latexmk", "pdflatex", "xelatex", "lualatex")
 
 
 def compile_tex(path: Path, work: Path, engine: str = "auto") -> Path:
-    """Compile trusted Beamer source without writing build files beside it."""
+    """Compile Beamer source with shell escape disabled and restricted file I/O."""
     names = LATEX_ENGINES if engine == "auto" else (engine,)
     tool = find_tool("VF_LATEX", *names)
     if not tool:
@@ -802,6 +839,16 @@ def compile_tex(path: Path, work: Path, engine: str = "auto") -> Path:
         )
 
     source = path.absolute()
+    try:
+        tex_text = source.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        tex_text = ""
+    if tex_text and _DANGEROUS_TEX_RE.search(_strip_tex_comments(tex_text)):
+        raise ImportDeckError(
+            "Refusing to compile .tex containing shell-escape or piped input "
+            "commands (\\write18 / \\input{|...})."
+        )
+
     output = work.resolve() / "latex"
     output.mkdir(parents=True, exist_ok=True)
     # Resolve relative executable paths before changing the working directory.
@@ -811,16 +858,23 @@ def compile_tex(path: Path, work: Path, engine: str = "auto") -> Path:
     command = [tool]
     if latexmk:
         command.append("-pdf")
-    command.extend(["-interaction=nonstopmode", "-halt-on-error"])
+    command.extend(["-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error"])
     if latexmk:
         command.extend([f"-outdir={output}", f"-auxdir={output}"])
     else:
         command.append(f"-output-directory={output}")
     command.append(str(source))
+    tex_env = {
+        **os.environ,
+        "openin_any": "p",
+        "openout_any": "p",
+        "shell_escape": "f",
+        "shell_escape_commands": "",
+    }
 
     try:
         for _ in range(1 if latexmk else 2):
-            _run(command, cwd=source.parent)
+            _run(command, cwd=source.parent, env=tex_env)
     except ImportDeckError as exc:
         raise ImportDeckError(f"LaTeX compilation failed: {exc}") from exc
 

@@ -16,7 +16,7 @@ import hashlib
 import importlib
 import json
 import sys
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -92,10 +92,14 @@ def _import_factory(module: str) -> Any:
         return importlib.import_module(module)
 
 
+_CACHED_FILE_FINGERPRINT: Callable[[Path], Any] | None = None
+
+
 def _file_fingerprint(path: Path) -> dict[str, Any]:
-    cache = _import_factory("cache")
-    payload = cache.file_fingerprint(path)
-    return dict(payload)
+    global _CACHED_FILE_FINGERPRINT
+    if _CACHED_FILE_FINGERPRINT is None:
+        _CACHED_FILE_FINGERPRINT = _import_factory("cache").file_fingerprint
+    return dict(_CACHED_FILE_FINGERPRINT(path))
 
 
 def posix_relpath(path: Path, root: Path) -> str:
@@ -195,25 +199,29 @@ def classify_artifact(rel_posix: str) -> str | None:
 
 
 def _iter_files(root: Path) -> Iterable[Path]:
+    import os
+
     if not root.is_dir():
         return
-    for path in sorted(root.rglob("*"), key=lambda item: item.as_posix().replace("\\", "/")):
-        if not path.is_file() or _skip_file(path):
-            continue
-        try:
-            relative = path.relative_to(root)
-        except ValueError:
-            continue
-        if any(part in SKIP_DIR_NAMES for part in relative.parts[:-1]):
-            continue
+    entries: list[tuple[str, Path]] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIR_NAMES]
+        base = Path(dirpath)
+        for name in filenames:
+            path = base / name
+            if _skip_file(path):
+                continue
+            entries.append((path.as_posix().replace("\\", "/"), path))
+    entries.sort(key=lambda item: item[0])
+    for _key, path in entries:
         yield path
 
 
-def _artifact_record(path: Path, root: Path, kind: str) -> dict[str, Any]:
+def _artifact_record(path: Path, root: Path, kind: str, *, rel: str | None = None) -> dict[str, Any]:
     fingerprint = _file_fingerprint(path)
     record: dict[str, Any] = {
         "kind": kind,
-        "path": posix_relpath(path, root),
+        "path": rel if rel is not None else posix_relpath(path, root),
         "sha256": fingerprint.get("sha256"),
         "size": fingerprint.get("size"),
     }
@@ -224,15 +232,39 @@ def _artifact_record(path: Path, root: Path, kind: str) -> dict[str, Any]:
     return record
 
 
-def collect_artifacts(lesson_dir: Path) -> list[dict[str, Any]]:
+def _collect_artifacts_and_loudness(
+    lesson_dir: Path,
+    *,
+    include_loudness: bool,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    import os
+
+    root = lesson_dir.resolve()
     artifacts: list[dict[str, Any]] = []
-    for path in _iter_files(lesson_dir):
-        rel = posix_relpath(path, lesson_dir)
-        kind = classify_artifact(rel)
-        if kind is None:
-            continue
-        artifacts.append(_artifact_record(path, lesson_dir, kind))
+    loudness: dict[str, Any] = {}
+    if not root.is_dir():
+        return artifacts, loudness
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIR_NAMES]
+        base = Path(dirpath)
+        for name in filenames:
+            path = base / name
+            if _skip_file(path):
+                continue
+            rel = path.relative_to(root).as_posix()
+            kind = classify_artifact(rel)
+            if kind is not None:
+                artifacts.append(_artifact_record(path, root, kind, rel=rel))
+            elif include_loudness and name.endswith(".wav.src") and rel.startswith("audio/padded/"):
+                stats = _loudness_from_mark(path)
+                if stats:
+                    loudness[rel] = stats
     artifacts.sort(key=lambda item: (item["path"], item["kind"]))
+    return artifacts, dict(sorted(loudness.items()))
+
+
+def collect_artifacts(lesson_dir: Path) -> list[dict[str, Any]]:
+    artifacts, _loudness = _collect_artifacts_and_loudness(Path(lesson_dir), include_loudness=False)
     return artifacts
 
 
@@ -249,7 +281,8 @@ def _loudness_from_mark(path: Path) -> dict[str, Any] | None:
 
 def collect_loudness(lesson_dir: Path) -> dict[str, Any]:
     """Optional loudness stats from padded-WAV ``.src`` marks, keyed by POSIX path."""
-    padded = lesson_dir / "audio" / "padded"
+    root = Path(lesson_dir).resolve()
+    padded = root / "audio" / "padded"
     found: dict[str, Any] = {}
     if not padded.is_dir():
         return found
@@ -259,7 +292,7 @@ def collect_loudness(lesson_dir: Path) -> dict[str, Any]:
         stats = _loudness_from_mark(path)
         if not stats:
             continue
-        found[posix_relpath(path, lesson_dir)] = stats
+        found[path.relative_to(root).as_posix()] = stats
     return dict(sorted(found.items()))
 
 
@@ -286,24 +319,22 @@ def find_lesson_yaml(
     if yaml_path is not None:
         return Path(yaml_path)
     lid = lesson_id or lesson_dir.name
-    candidates = [
-        lesson_dir / f"{lid}.yaml",
-        lesson_dir / "lesson.yaml",
-    ]
+    for direct in (lesson_dir / f"{lid}.yaml", lesson_dir / "lesson.yaml"):
+        if direct.is_file():
+            return direct
     if lessons_root is not None:
         root = Path(lessons_root)
-        candidates.extend(
-            [
-                root / f"{lid}.yaml",
-                *sorted(root.glob(f"*/{lid}.yaml")),
-            ]
-        )
+        direct_root = root / f"{lid}.yaml"
+        if direct_root.is_file():
+            return direct_root
+        for candidate in sorted(root.glob(f"*/{lid}.yaml")):
+            if candidate.is_file():
+                return candidate
     repo_lessons = _REPO_ROOT / "lessons"
     if repo_lessons.is_dir():
-        candidates.extend(sorted(repo_lessons.glob(f"*/{lid}.yaml")))
-    for candidate in candidates:
-        if candidate.is_file():
-            return candidate
+        for candidate in sorted(repo_lessons.glob(f"*/{lid}.yaml")):
+            if candidate.is_file():
+                return candidate
     return None
 
 
@@ -360,12 +391,13 @@ def build_lesson_manifest(
     )
     if yaml_path is not None and not Path(yaml_path).is_file():
         raise FileNotFoundError(f"lesson YAML not found: {yaml_path}")
+    artifacts, loudness = _collect_artifacts_and_loudness(lesson_dir, include_loudness=True)
     manifest: dict[str, Any] = {
-        "artifacts": collect_artifacts(lesson_dir),
+        "artifacts": artifacts,
         "engine": dict(engine) if engine is not None else engine_record(),
         "kind": MANIFEST_KIND_LESSON,
         "lesson_id": lid,
-        "loudness": collect_loudness(lesson_dir),
+        "loudness": loudness,
         "schema_version": SCHEMA_VERSION,
         "yaml": _yaml_record(resolved_yaml),
     }
@@ -393,15 +425,15 @@ def corpus_lesson_dirs(root: Path) -> list[Path]:
     return _lesson_child_dirs(root)
 
 
-def build_corpus_manifests(
-    root: Path,
+def _build_corpus_from_dirs(
+    lesson_dirs: Iterable[Path],
     *,
     lessons_root: Path | None = None,
     engine: Mapping[str, str] | None = None,
 ) -> dict[str, dict[str, Any]]:
     manifests: dict[str, dict[str, Any]] = {}
     shared_engine = dict(engine) if engine is not None else engine_record()
-    for lesson_dir in corpus_lesson_dirs(root):
+    for lesson_dir in lesson_dirs:
         manifest = build_lesson_manifest(
             lesson_dir,
             lessons_root=lessons_root,
@@ -410,6 +442,19 @@ def build_corpus_manifests(
         )
         manifests[str(manifest["lesson_id"])] = manifest
     return dict(sorted(manifests.items()))
+
+
+def build_corpus_manifests(
+    root: Path,
+    *,
+    lessons_root: Path | None = None,
+    engine: Mapping[str, str] | None = None,
+) -> dict[str, dict[str, Any]]:
+    return _build_corpus_from_dirs(
+        corpus_lesson_dirs(root),
+        lessons_root=lessons_root,
+        engine=engine,
+    )
 
 
 def corpus_document(lessons: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
@@ -464,15 +509,24 @@ def load_manifest_source(
     if not path.is_dir():
         raise FileNotFoundError(f"manifest source not found: {path}")
 
-    json_files = sorted(
-        child for child in path.iterdir() if child.is_file() and child.suffix.lower() == ".json"
-    )
-    manifest_files = [child for child in json_files if looks_like_manifest_file(child)]
+    loaded_docs: list[dict[str, Any]] = []
+    for child in sorted(path.iterdir()):
+        if not child.is_file() or child.suffix.lower() != ".json":
+            continue
+        try:
+            payload = json.loads(child.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        if isinstance(payload, dict) and payload.get("kind") in {
+            MANIFEST_KIND_LESSON,
+            MANIFEST_KIND_CORPUS,
+        }:
+            loaded_docs.append(payload)
     lesson_dirs = corpus_lesson_dirs(path)
-    if manifest_files and not lesson_dirs:
+    if loaded_docs and not lesson_dirs:
         loaded: dict[str, dict[str, Any]] = {}
-        for child in manifest_files:
-            loaded.update(_manifest_map_from_document(load_json(child)))
+        for doc in loaded_docs:
+            loaded.update(_manifest_map_from_document(doc))
         return dict(sorted(loaded.items()))
     if looks_like_lesson_dir(path) and not lesson_dirs[1:]:
         manifest = build_lesson_manifest(
@@ -482,11 +536,11 @@ def load_manifest_source(
         )
         return {str(manifest["lesson_id"]): manifest}
     if lesson_dirs:
-        return build_corpus_manifests(path, lessons_root=lessons_root)
-    if manifest_files:
+        return _build_corpus_from_dirs(lesson_dirs, lessons_root=lessons_root)
+    if loaded_docs:
         fallback: dict[str, dict[str, Any]] = {}
-        for child in manifest_files:
-            fallback.update(_manifest_map_from_document(load_json(child)))
+        for doc in loaded_docs:
+            fallback.update(_manifest_map_from_document(doc))
         return dict(sorted(fallback.items()))
     raise ValueError(f"{path} is not a manifest file, manifest directory, or lesson build tree")
 
@@ -757,8 +811,8 @@ def _cmd_build(args: argparse.Namespace) -> int:
             sys.stdout.write(canonical_dumps(manifest))
         return 0
 
-    manifests = build_corpus_manifests(
-        source,
+    manifests = _build_corpus_from_dirs(
+        lesson_dirs,
         lessons_root=Path(args.lessons_root) if args.lessons_root else None,
         engine=engine,
     )

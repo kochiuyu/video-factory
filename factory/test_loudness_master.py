@@ -358,6 +358,43 @@ class LoudnessCacheTests(unittest.TestCase):
                 _release_build_logs()
             _unlink_quiet(padded, joined, clip, lesson_out / "build.log", audio, words)
 
+    def test_vf_loudness_disabled_skips_measure_joined_loudness(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            wav = Path(tmp) / "beat.wav"
+            wav.write_bytes(b"RIFF")
+            with (
+                patch.dict(os.environ, {"VF_LOUDNESS": "0"}),
+                patch.object(
+                    loudness,
+                    "measure_joined_loudness",
+                    side_effect=AssertionError("should not measure when VF_LOUDNESS=0"),
+                ),
+            ):
+                plan = loudness.master_padded_wavs([wav])
+        self.assertFalse(plan.enabled)
+        self.assertTrue(plan.skipped)
+
+    def test_noop_gain_skips_ffmpeg_reencode_when_target_differs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            wav = Path(tmp) / "beat.wav"
+            wav.write_bytes(b"RIFF")
+            stats = loudness.LoudnessStats(integrated_lufs=-18.02, true_peak_dbtp=-3.0)
+            with (
+                patch.dict(os.environ, {"VF_LOUDNESS": "1", "VF_LOUDNESS_LUFS": "-18.0", "VF_TRUE_PEAK_DBTP": "-1.5"}),
+                patch.object(loudness, "measure_joined_loudness", return_value=stats),
+                patch.object(
+                    loudness,
+                    "apply_loudness_plan",
+                    side_effect=AssertionError("should skip re-encode for near-zero gain"),
+                ),
+            ):
+                plan = loudness.master_padded_wavs([wav])
+        self.assertTrue(plan.enabled)
+        self.assertFalse(plan.skipped)
+        self.assertFalse(plan.limited)
+        self.assertEqual(plan.target_lufs, -18.0)
+        self.assertLess(abs(plan.gain_db), loudness.GAIN_EPSILON_DB)
+
 
 if __name__ == "__main__":
     unittest.main()

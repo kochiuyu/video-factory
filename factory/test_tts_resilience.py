@@ -407,6 +407,52 @@ class WavSilenceDiagnostics(unittest.TestCase):
         self.assertIn("import wave", source)
         self.assertIn("import struct", source)
 
+    def test_non_retryable_http_and_missing_key_skip_retry_sleeps(self) -> None:
+        import tts as tts_mod
+
+        messages = (
+            "Google Cloud TTS HTTP 400: bad request",
+            "Google Cloud TTS HTTP 401: invalid key",
+            "Google Cloud TTS HTTP 403: forbidden",
+            "Google Cloud TTS is selected but no API key was found.",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "out.mp3"
+            for msg in messages:
+                with self.subTest(msg=msg):
+                    calls = 0
+
+                    async def fake_save(*_args, _msg: str = msg, **_kwargs):
+                        nonlocal calls
+                        calls += 1
+                        raise RuntimeError(_msg)
+
+                    with (
+                        patch.object(tts_mod, "_save", side_effect=fake_save),
+                        patch.object(tts_mod.time, "sleep") as sleep_mock,
+                        redirect_stdout(StringIO()),
+                    ):
+                        with self.assertRaises(RuntimeError):
+                            tts_mod.synthesize("Hello", "en", dest)
+                    self.assertEqual(calls, 1)
+                    sleep_mock.assert_not_called()
+
+    def test_measure_wav_silence_all_zero_and_non_silent_pcm(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            silent_wav = Path(tmp) / "silent.wav"
+            _write_pcm_wav(silent_wav, _silent_frames(0.25, rate=24000, channels=1), rate=24000, channels=1)
+            silent_stats = measure_wav_silence(silent_wav)
+            self.assertTrue(silent_stats.is_mostly_silent)
+            self.assertAlmostEqual(silent_stats.duration_s, 0.25, places=3)
+            self.assertFalse(math.isfinite(silent_stats.peak_dbfs) and silent_stats.peak_dbfs > -60.0)
+
+            loud_wav = Path(tmp) / "loud.wav"
+            _write_pcm_wav(loud_wav, _tone_frames(0.25, rate=24000, channels=1, amplitude=8000), rate=24000, channels=1)
+            loud_stats = measure_wav_silence(loud_wav)
+            self.assertFalse(loud_stats.is_mostly_silent)
+            self.assertTrue(math.isfinite(loud_stats.peak_dbfs))
+            self.assertGreater(loud_stats.peak_dbfs, -20.0)
+
 
 if __name__ == "__main__":
     unittest.main()

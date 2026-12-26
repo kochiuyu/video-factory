@@ -34,14 +34,13 @@ force_utf8()
 
 import argparse
 import contextvars
-import inspect
 import json
 import os
 import shutil
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
@@ -51,6 +50,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from ff import audio_ok, atomic_replace, check_call, concat_escape, require as require_ffmpeg, video_ok  # noqa: E402
+_default_audio_ok = audio_ok
+_default_video_ok = video_ok
 from langs import (  # noqa: E402
     beat_text,
     bilingual_pair,
@@ -82,8 +83,10 @@ from mux import (  # noqa: E402
     write_srt,
     _caption_letters,
 )
+_default_concat_clips = concat_clips
+_default_probe_duration = probe_duration
 from paths import fonts_dir  # noqa: E402
-from modules import build_minicourse, build_module, is_minicourse, is_module, load_module  # noqa: E402
+from modules import build_minicourse, build_module, is_module, load_module  # noqa: E402
 import catalog  # noqa: E402
 from catalog import (  # noqa: E402
     LESSONS,
@@ -116,9 +119,9 @@ from loudness import (  # noqa: E402
 from preview import render_caption_previews  # noqa: E402
 from pdfexport import export_preview_pdfs  # noqa: E402
 from slides import (  # noqa: E402
-    apply_theme_fonts,
     cached_or_measure_fit_warnings,
     capture_landscape_fit_warnings,
+    use_theme_fonts,
     lesson_stamp,
     list_slide_pngs,
     render_lesson_slides,
@@ -224,15 +227,12 @@ _CLIP_GATE: threading.BoundedSemaphore | None = None
 _CLIP_GATE_SIZE = 0
 _ANIM_LOCK = threading.Lock()
 _PREVIEW_LOCK = threading.Lock()
-_THEME_FONT_LOCK = threading.Lock()
 _TTS_LESSON_LOCK = threading.Lock()
 _PRINT_LOCK = threading.Lock()
 _LAST_LOG_LOCK = threading.Lock()
-_CAPTION_TLS = threading.local()
-_CAPTION_PATCH_LOCK = threading.Lock()
-_CAPTION_PATCHED = False
-_CAPTION_LINE_COUNT_ORIG: Callable[[], int] | None = None
-_LOG_LOCAL = threading.local()
+_LOG_HANDLES_VAR: contextvars.ContextVar[list | None] = contextvars.ContextVar(
+    "vf_log_handles", default=None,
+)
 _PARALLEL_LESSONS_ENABLED = False
 
 
@@ -275,10 +275,19 @@ def _run_bounded(items: list, workers: int, fn: Callable) -> list:
     if workers <= 1 or len(items) <= 1:
         return [fn(item) for item in items]
     results: list = [None] * len(items)
-    with ThreadPoolExecutor(max_workers=max(1, min(workers, len(items)))) as pool:
-        futures = {pool.submit(fn, item): index for index, item in enumerate(items)}
+    pool = ThreadPoolExecutor(max_workers=max(1, min(workers, len(items))))
+    try:
+        futures = {
+            pool.submit(contextvars.copy_context().run, fn, item): index
+            for index, item in enumerate(items)
+        }
         for fut in as_completed(futures):
             results[futures[fut]] = fut.result()
+    except BaseException:
+        pool.shutdown(wait=True, cancel_futures=True)
+        raise
+    else:
+        pool.shutdown(wait=True)
     return results
 
 
@@ -296,41 +305,6 @@ def _atomic_write_text(path: Path, text: str) -> None:
             pass
 
 
-def _ensure_caption_line_isolation() -> None:
-    """Keep lesson caption_lines thread-local so parallel --all cannot clobber VF_CAPTION_LINES."""
-    global _CAPTION_PATCHED, _CAPTION_LINE_COUNT_ORIG
-    with _CAPTION_PATCH_LOCK:
-        if _CAPTION_PATCHED:
-            return
-        import mux
-
-        original = mux.caption_line_count
-        _CAPTION_LINE_COUNT_ORIG = original
-
-        def caption_line_count() -> int:
-            override = getattr(_CAPTION_TLS, "count", None)
-            if override is not None:
-                return int(override)
-            return original()
-
-        mux.caption_line_count = caption_line_count
-        _CAPTION_PATCHED = True
-
-
-def _lesson_caption_count(lesson: dict | None) -> int:
-    raw = None if not isinstance(lesson, dict) else lesson.get("caption_lines")
-    if raw is None or str(raw).strip() == "":
-        if _CAPTION_LINE_COUNT_ORIG is not None:
-            return int(_CAPTION_LINE_COUNT_ORIG())
-        from mux import caption_line_count
-
-        return int(caption_line_count())
-    try:
-        return max(1, min(3, int(raw)))
-    except (TypeError, ValueError):
-        return 1
-
-
 def _clip_key(
     stills: list[Path],
     holds: list[float],
@@ -342,8 +316,17 @@ def _clip_key(
 ) -> str:
     from mux import clip_fps
 
+    fp_by_path: dict[Path, dict] = {}
+    still_fps: list[dict] = []
+    for p in stills:
+        fp = fp_by_path.get(p)
+        if fp is None:
+            fp = file_fingerprint(p)
+            fp_by_path[p] = fp
+        still_fps.append(fp)
+
     payload = {
-        "stills": [file_fingerprint(p) for p in stills],
+        "stills": still_fps,
         "holds": [round(float(h), 3) for h in holds],
         "audio": file_fingerprint(audio),
         "bar": progress_bar,
@@ -375,6 +358,7 @@ def write_lesson_build_manifest(
     *,
     yaml_path: Path | None = None,
     lesson_id: str | None = None,
+    engine: Mapping[str, str] | None = None,
 ) -> Path:
     """Write a deterministic ``build_manifest.json`` beside finished lesson outputs.
 
@@ -390,6 +374,7 @@ def write_lesson_build_manifest(
         lesson_dir,
         yaml_path=Path(yaml_path) if yaml_path is not None else None,
         lesson_id=lesson_id or lesson_dir.name,
+        engine=engine,
     )
     dest = lesson_dir / BUILD_MANIFEST_NAME
     _atomic_write_text(dest, canonical_dumps(manifest))
@@ -405,6 +390,23 @@ def _reuse_video(path: Path, key: str) -> bool:
     return stamp_ok(path, key) and video_ok(path)
 
 
+def _reuse_video_duration(path: Path, key: str) -> float | None:
+    """Return probed duration when ``path`` matches ``key`` and is readable, else None."""
+    if not stamp_ok(path, key):
+        return None
+    if video_ok is _default_video_ok and probe_duration is _default_probe_duration:
+        try:
+            if not path.is_file() or path.stat().st_size < 256:
+                return None
+            dur = float(probe_duration(path))
+            return dur if dur > 0 else None
+        except (OSError, RuntimeError, ValueError):
+            return None
+    if not video_ok(path):
+        return None
+    return float(probe_duration(path))
+
+
 def _run_one_clip(stills, holds, audio, clip, key, bar: bool, size: tuple[int, int] = (1920, 1080)) -> Path:
     print(f"clip: start {clip.name} ({len(stills)} stills)", flush=True)
     with _clip_gate():
@@ -416,9 +418,27 @@ def _run_one_clip(stills, holds, audio, clip, key, bar: bool, size: tuple[int, i
 def _encode_clips(pending: list[tuple], workers: int, cell_i: int, n_cells: int, n_beats: int) -> None:
     done = 0
     total = max(1, len(pending))
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+    if workers <= 1 or len(pending) <= 1:
+        for clip, stills, holds, audio, key, label, bar, size in pending:
+            _run_one_clip(stills, holds, audio, clip, key, bar, size)
+            done += 1
+            print(f"clip: encoded {label}")
+            print(f"progress: clip {cell_i}/{n_cells} {done}/{total} {label}")
+        return
+    pool = ThreadPoolExecutor(max_workers=max(1, min(workers, len(pending))))
+    try:
         futures = {
-            pool.submit(_run_one_clip, stills, holds, audio, clip, key, bar, size): label
+            pool.submit(
+                contextvars.copy_context().run,
+                _run_one_clip,
+                stills,
+                holds,
+                audio,
+                clip,
+                key,
+                bar,
+                size,
+            ): label
             for clip, stills, holds, audio, key, label, bar, size in pending
         }
         for fut in as_completed(futures):
@@ -427,6 +447,11 @@ def _encode_clips(pending: list[tuple], workers: int, cell_i: int, n_cells: int,
             done += 1
             print(f"clip: encoded {label}")
             print(f"progress: clip {cell_i}/{n_cells} {done}/{total} {label}")
+    except BaseException:
+        pool.shutdown(wait=True, cancel_futures=True)
+        raise
+    else:
+        pool.shutdown(wait=True)
 
 
 class _Tee:
@@ -495,14 +520,14 @@ class _ThreadLogTee:
         self.error = error
 
     def write(self, data: str) -> int:
-        handles = getattr(_LOG_LOCAL, "handles", None)
+        handles = _LOG_HANDLES_VAR.get()
         streams = [self.fallback]
         if handles:
             streams.extend(handles)
         return _Tee(*streams).write(data)
 
     def flush(self) -> None:
-        handles = getattr(_LOG_LOCAL, "handles", None) or []
+        handles = _LOG_HANDLES_VAR.get() or []
         self.fallback.flush()
         for handle in handles:
             try:
@@ -519,8 +544,8 @@ def _detach_log() -> None:
     """Restore stdout/stderr and close build log handles from `_attach_log`."""
     global _LOG_STREAMS
     if _parallel_lesson_logs():
-        handles = list(getattr(_LOG_LOCAL, "handles", []) or [])
-        _LOG_LOCAL.handles = []
+        handles = list(_LOG_HANDLES_VAR.get() or [])
+        _LOG_HANDLES_VAR.set(None)
         for handle in handles:
             _close_log_handle(handle)
         return
@@ -549,15 +574,19 @@ def _attach_log(out_dir: Path, lesson_id: str, root: Path | None = None) -> Path
         try:
             handle = lesson_log.open("a", encoding="utf-8")
             latest_handle = latest.open("a", encoding="utf-8")
+            lesson_lock = threading.Lock()
             handle.write(header)
             with _LAST_LOG_LOCK:
                 latest_handle.write(header)
-            _LOG_LOCAL.handles = [handle, _LockedHandle(latest_handle)]
+            _LOG_HANDLES_VAR.set([
+                _LockedHandle(handle, lesson_lock),
+                _LockedHandle(latest_handle, _LAST_LOG_LOCK),
+            ])
             print("log file:", lesson_log)
             print("latest  :", latest)
             return lesson_log
         except Exception:
-            _LOG_LOCAL.handles = []
+            _LOG_HANDLES_VAR.set(None)
             _close_log_handle(handle)
             _close_log_handle(latest_handle)
             raise
@@ -584,19 +613,21 @@ def _attach_log(out_dir: Path, lesson_id: str, root: Path | None = None) -> Path
 
 
 class _LockedHandle:
-    def __init__(self, handle) -> None:
+    def __init__(self, handle, lock: threading.Lock | None = None) -> None:
         self.handle = handle
+        self._lock = lock if lock is not None else _LAST_LOG_LOCK
 
     def write(self, data: str) -> int:
-        with _LAST_LOG_LOCK:
+        with self._lock:
             return self.handle.write(data)
 
     def flush(self) -> None:
-        with _LAST_LOG_LOCK:
+        with self._lock:
             self.handle.flush()
 
     def close(self) -> None:
-        self.handle.close()
+        with self._lock:
+            self.handle.close()
 
     @property
     def closed(self) -> bool:
@@ -685,9 +716,7 @@ def _pad_loudness_settings_match(saved: dict) -> bool:
     return loudness_settings_match(saved)
 
 
-def _pad_source_matches(src: Path, dest: Path, seconds: float | None = None) -> bool:
-    """True when the padded WAV matches this source MP3, PCM format, and loudness target."""
-    saved = _read_pad_source_mark(dest)
+def _pad_saved_matches(saved: dict | None, src: Path, seconds: float | None = None) -> bool:
     if saved is None:
         return False
     fingerprint = file_fingerprint(src)
@@ -707,6 +736,28 @@ def _pad_source_matches(src: Path, dest: Path, seconds: float | None = None) -> 
     try:
         return abs(float(saved_seconds) - _pad_seconds_key(seconds)) < 0.0005
     except (TypeError, ValueError):
+        return False
+
+
+def _pad_source_matches(src: Path, dest: Path, seconds: float | None = None) -> bool:
+    """True when the padded WAV matches this source MP3, PCM format, and loudness target."""
+    return _pad_saved_matches(_read_pad_source_mark(dest), src, seconds)
+
+
+def _pad_wav_ok_and_matches_duration(dest: Path, seconds: float) -> bool:
+    if audio_ok is _default_audio_ok and probe_duration is _default_probe_duration:
+        try:
+            if not dest.is_file() or dest.stat().st_size < 256:
+                return False
+            dur = float(probe_duration(dest))
+            return dur > 0 and abs(dur - float(seconds)) < PAD_REUSE_SLACK_S
+        except (OSError, RuntimeError, ValueError):
+            return False
+    if not audio_ok(dest):
+        return False
+    try:
+        return abs(probe_duration(dest) - float(seconds)) < PAD_REUSE_SLACK_S
+    except (OSError, RuntimeError, ValueError):
         return False
 
 
@@ -758,19 +809,14 @@ def pad_audio(src: Path, seconds: float, dest: Path, *, reuse: bool = True) -> P
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     drop_legacy_mp3_cache(dest, keep=src)
-    reusable = (
+    if (
         reuse
         and dest.is_file()
         and dest.suffix.lower() == ".wav"
         and _pad_source_matches(src, dest, seconds)
-        and audio_ok(dest)
-    )
-    if reusable:
-        try:
-            if abs(probe_duration(dest) - float(seconds)) < PAD_REUSE_SLACK_S:
-                return dest
-        except (OSError, RuntimeError, ValueError):
-            pass
+        and _pad_wav_ok_and_matches_duration(dest, seconds)
+    ):
+        return dest
     tmp = dest.with_name(f"{dest.stem}.{os.getpid()}.{threading.get_ident()}.tmp.wav")
     try:
         with _pad_gate():
@@ -870,16 +916,15 @@ def language_master_ready(
     gains: list[float] = []
     for src, seconds, pad in zip(sources, durations, pads):
         pad = Path(pad)
-        if not (
-            pad.is_file()
-            and pad.suffix.lower() == ".wav"
-            and _pad_source_matches(src, pad, seconds)
-            and audio_ok(pad)
-            and _pad_duration_matches(pad, seconds)
-        ):
+        if not pad.is_file() or pad.suffix.lower() != ".wav":
             return False
         saved = _read_pad_source_mark(pad)
-        if saved is None or not saved_plan_matches(saved):
+        if not _pad_saved_matches(saved, src, seconds):
+            return False
+        if not _pad_wav_ok_and_matches_duration(pad, seconds):
+            return False
+        assert saved is not None
+        if not saved_plan_matches(saved):
             return False
         try:
             gains.append(float(saved["loudness_gain_db"]))
@@ -918,16 +963,18 @@ def pad_language_narration(
     pads = [padded_wav_path(pad_dir, src) for src in sources]
     ready = language_master_ready(sources, durations, pads)
     jobs = list(_zip_eq(sources, durations, pads, what=f"pad {lang}"))
+    if ready:
+        for src, _duration, dest in jobs:
+            drop_legacy_mp3_cache(dest, keep=src)
+        print(f"loudness: reuse {lang}")
+        return pads
     pool = _pad_workers() if workers is None else max(1, int(workers))
 
     def _pad_one(job: tuple) -> Path:
         src, duration, dest = job
-        return pad_audio(src, duration, dest, reuse=ready)
+        return pad_audio(src, duration, dest, reuse=False)
 
     pads = _run_bounded(jobs, pool, _pad_one)
-    if ready:
-        print(f"loudness: reuse {lang}")
-        return pads
     return master_language_pads(sources, pads, lang)
 
 
@@ -945,7 +992,7 @@ def pad_lesson_narration(
     workers = _pad_workers()
     print("pad-jobs", workers)
     prepared: list[tuple[str, list[Path], list[float], list[Path], bool]] = []
-    jobs: list[tuple[Path, float, Path, bool]] = []
+    jobs: list[tuple[Path, float, Path]] = []
     for lang in langs:
         sources = list(tracks[lang])
         durations = list(lang_durations[lang])
@@ -953,22 +1000,26 @@ def pad_lesson_narration(
         pads = [padded_wav_path(pad_dir, src) for src in sources]
         ready = language_master_ready(sources, durations, pads)
         prepared.append((lang, sources, durations, pads, ready))
+        if ready:
+            for src, dest in _zip_eq(sources, pads, what=f"pad {lang}"):
+                drop_legacy_mp3_cache(dest, keep=src)
+            continue
         for src, duration, dest in _zip_eq(sources, durations, pads, what=f"pad {lang}"):
-            jobs.append((src, duration, dest, ready))
+            jobs.append((src, duration, dest))
 
-    def _pad_one(job: tuple[Path, float, Path, bool]) -> Path:
-        src, duration, dest, ready = job
-        return pad_audio(src, duration, dest, reuse=ready)
+    def _pad_one(job: tuple[Path, float, Path]) -> Path:
+        src, duration, dest = job
+        return pad_audio(src, duration, dest, reuse=False)
 
-    padded_paths = _run_bounded(jobs, workers, _pad_one)
+    padded_paths = _run_bounded(jobs, workers, _pad_one) if jobs else []
     by_dest = {Path(path): path for path in padded_paths}
     padded: dict[str, list[Path]] = {}
     for lang, sources, _durations, pads, ready in prepared:
-        lang_pads = [by_dest.get(Path(dest), dest) for dest in pads]
         if ready:
             print(f"loudness: reuse {lang}")
-            padded[lang] = lang_pads
+            padded[lang] = pads
         else:
+            lang_pads = [by_dest.get(Path(dest), dest) for dest in pads]
             padded[lang] = master_language_pads(sources, lang_pads, lang)
         concat_audio(padded[lang], concat_wav_path(audio_root, lang))
     return padded
@@ -1138,41 +1189,38 @@ def sweep_intermediates(out_dir: Path, *, videos: bool = False) -> None:
     drop_tree(out_dir / "preview" / "_bars")
     audio_dir = out_dir / "audio"
     padded_root = audio_dir / "padded"
-    if padded_root.is_dir():
-        for path in padded_root.rglob("*"):
-            if not path.is_file():
-                continue
-            name = path.name
-            if path.suffix.lower() == ".mp3" or name.endswith(".mp3.src") or name.endswith(".mp3.stamp"):
-                path.unlink(missing_ok=True)
+    for dirpath, _dirnames, filenames in os.walk(out_dir):
+        cur_dir = Path(dirpath)
+        in_audio_top = cur_dir == audio_dir
+        in_padded = cur_dir == padded_root or padded_root in cur_dir.parents
+        for name in filenames:
+            drop = False
+            if in_padded and (
+                name.lower().endswith(".mp3")
+                or name.endswith(".mp3.src")
+                or name.endswith(".mp3.stamp")
+            ):
+                drop = True
+            elif in_audio_top and (
+                name.lower().endswith(".mp3")
+                or name.endswith(".mp3.stamp")
+                or name.endswith(".mp3.src")
+            ):
+                drop = True
+            elif (
+                name.endswith(".concat.txt")
+                or ".tmp." in name
+                or name.endswith(".tmp.mp4")
+                or name.endswith(".tmp.mp3")
+                or name.endswith(".tmp.wav")
+                or name.endswith(".part.mp3")
+                or name.endswith(".part.mp3.words.json")
+                or name.endswith(".boundary.ndjson")
+            ):
+                drop = True
+            if drop:
+                (cur_dir / name).unlink(missing_ok=True)
                 removed += 1
-    if audio_dir.is_dir():
-        for path in audio_dir.iterdir():
-            if not path.is_file():
-                continue
-            name = path.name
-            if path.suffix.lower() == ".mp3" or name.endswith(".mp3.stamp") or name.endswith(".mp3.src"):
-                path.unlink(missing_ok=True)
-                removed += 1
-    for path in out_dir.rglob("*"):
-        if not path.is_file():
-            continue
-        name = path.name
-        leftover_tts = (
-            name.endswith(".part.mp3")
-            or name.endswith(".part.mp3.words.json")
-            or name.endswith(".boundary.ndjson")
-        )
-        if (
-            name.endswith(".concat.txt")
-            or ".tmp." in name
-            or name.endswith(".tmp.mp4")
-            or name.endswith(".tmp.mp3")
-            or name.endswith(".tmp.wav")
-            or leftover_tts
-        ):
-            path.unlink(missing_ok=True)
-            removed += 1
     if removed:
         print(f"cleanup: removed {removed} intermediate item(s)")
 
@@ -1226,6 +1274,8 @@ def load_audio_tracks(
     audio_root: Path,
     required: list[str],
     langs: list[str] | None = None,
+    *,
+    durations_out: dict[str, list[float]] | None = None,
 ) -> dict[str, list[Path]]:
     """Load complete narration tracks needed for this build.
 
@@ -1237,11 +1287,31 @@ def load_audio_tracks(
     tracks: dict[str, list[Path]] = {}
     missing: list[str] = []
     wanted = list(langs) if langs is not None else script_langs(lesson)
+    fast_probe = audio_ok is _default_audio_ok and probe_duration is _default_probe_duration
     for lang in wanted:
         parts = [audio_root / lang / f"{beat['id']}.mp3" for beat in lesson["beats"]]
-        unusable = [part for part in parts if not audio_ok(part)]
+        unusable: list[Path] = []
+        durs: list[float] = []
+        for part in parts:
+            if fast_probe:
+                try:
+                    if not part.is_file() or part.stat().st_size < 256:
+                        unusable.append(part)
+                        continue
+                    dur = float(probe_duration(part))
+                except (OSError, RuntimeError, ValueError):
+                    unusable.append(part)
+                    continue
+                if dur <= 0:
+                    unusable.append(part)
+                else:
+                    durs.append(dur)
+            elif not audio_ok(part):
+                unusable.append(part)
         if not unusable:
             tracks[lang] = parts
+            if durations_out is not None and fast_probe:
+                durations_out[lang] = durs
         elif lang in required:
             missing.extend(part.relative_to(audio_root).as_posix() for part in unusable)
     if missing:
@@ -1261,7 +1331,7 @@ def write_cell_covers(lesson_path: Path, lesson: dict, cells: dict, cell_slides:
         # cell_slides (those follow the shared --labels override for video slides).
         slide_key = name
         dest = cover_dir / f"{lesson['id']}_{name}.png"
-        write_cover(lesson_path, slide_key, audio_lang, dest)
+        write_cover(lesson_path, slide_key, audio_lang, dest, lesson=lesson)
         print("cover:", dest)
 
 
@@ -1640,9 +1710,36 @@ def prepare_short(
     return lesson, out_dir, cells, theme, tracks
 
 
+_YAML_LOADER: Any = None
+
+
+def _yaml_kind(path: Path) -> str:
+    """Classify ``path`` as 'minicourse', 'module', or 'lesson' in one read."""
+    global _YAML_LOADER
+    if path.parent.name == "minicourses":
+        return "minicourse"
+    if path.parent.name == "modules":
+        return "module"
+    try:
+        import yaml
+
+        if _YAML_LOADER is None:
+            _YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+        data = yaml.load(path.read_text(encoding="utf-8-sig"), Loader=_YAML_LOADER)
+    except Exception:
+        return "lesson"
+    if not isinstance(data, dict):
+        return "lesson"
+    if data.get("kind") == "minicourse":
+        return "minicourse"
+    if data.get("kind") == "module" or bool(data.get("lessons")):
+        return "module"
+    return "lesson"
+
+
 def preflight(source: Path, root: Path, *, report: BuildReport, **options) -> list[Path]:
-    is_collection = is_minicourse(source) or is_module(source)
-    if is_collection:
+    kind = _yaml_kind(source)
+    if kind in {"minicourse", "module"}:
         collection = load_module(source)
         ids = collection.get("lessons")
         if not isinstance(ids, list) or len(ids) < 2 or not all(isinstance(lid, str) for lid in ids):
@@ -1700,24 +1797,26 @@ def build(
     experiment_pack: bool = False,
     pack_speeds: list[float] | None = None,
     pack_nocap: bool = False,
+    nocap_cells: bool = False,
     write_pdfs: bool = True,
     contact_sheet: bool = False,
     strict_captions: bool = False,
     strict_sidecars: bool = False,
     force: bool = False,
     report: BuildReport | None = None,
+    *,
+    engine: Mapping[str, str] | None = None,
 ) -> list[Path]:
     lesson, out_dir, cells, theme, tracks = prepare_short(
         lesson_path, out_root, label_lang=label_lang, tts=tts, slides_only=slides_only,
         caption_preview=caption_preview, wanted_cells=wanted_cells, match_titles=match_titles,
         theme_name=theme_name, report=report,
     )
-    _ensure_caption_line_isolation()
-    previous_caption_lines = getattr(_CAPTION_TLS, "count", None)
-    _CAPTION_TLS.count = _lesson_caption_count(lesson)
     strict_captions = strict_captions_enabled(strict_captions)
     strict_sidecars = strict_sidecars_enabled(strict_sidecars)
     videos: list[Path] = []
+    build_state: dict[str, Any] = {}
+    diagnostics_recorded = False
     try:
         with caption_lines_for(lesson):
             videos = _assemble_lesson(
@@ -1726,9 +1825,10 @@ def build(
                 tts=tts, force_tts=force_tts, slides_only=slides_only,
                 caption_preview=caption_preview, progress_bar=progress_bar,
                 stage_cards=stage_cards, experiment_pack=experiment_pack,
-                pack_speeds=pack_speeds, pack_nocap=pack_nocap,
+                pack_speeds=pack_speeds, pack_nocap=pack_nocap, nocap_cells=nocap_cells,
                 write_pdfs=write_pdfs, contact_sheet=contact_sheet,
                 strict_captions=strict_captions, force=force, report=report,
+                engine=engine, build_state=build_state,
             )
         record_lesson_build_diagnostics(
             report,
@@ -1738,7 +1838,9 @@ def build(
             slides_only=slides_only,
             caption_preview=caption_preview,
             tts=tts,
+            tts_outcomes=build_state.get("tts_outcomes"),
         )
+        diagnostics_recorded = True
         if strict_sidecars:
             verify_required_sidecars(
                 lesson,
@@ -1750,18 +1852,18 @@ def build(
             )
         return videos
     except Exception:
-        record_lesson_build_diagnostics(
-            report,
-            lesson=lesson,
-            out_dir=out_dir,
-            cells=cells,
-            slides_only=slides_only,
-            caption_preview=caption_preview,
-            tts=tts,
-        )
+        if not diagnostics_recorded:
+            record_lesson_build_diagnostics(
+                report,
+                lesson=lesson,
+                out_dir=out_dir,
+                cells=cells,
+                slides_only=slides_only,
+                caption_preview=caption_preview,
+                tts=tts,
+                tts_outcomes=build_state.get("tts_outcomes"),
+            )
         raise
-    finally:
-        _CAPTION_TLS.count = previous_caption_lines
 
 
 def _assemble_lesson(
@@ -1784,23 +1886,30 @@ def _assemble_lesson(
     experiment_pack: bool,
     pack_speeds: list[float] | None,
     pack_nocap: bool,
+    nocap_cells: bool = False,
     write_pdfs: bool,
     contact_sheet: bool,
     strict_captions: bool,
     force: bool = False,
     report: BuildReport | None,
+    engine: Mapping[str, str] | None = None,
+    build_state: dict[str, Any] | None = None,
 ) -> list[Path]:
     try:
-        return _assemble_logged(
-            lesson_path, lesson, out_dir, cells, theme, tracks, out_root,
-            label_lang=label_lang, match_titles=match_titles,
-            tts=tts, force_tts=force_tts, slides_only=slides_only,
-            caption_preview=caption_preview, progress_bar=progress_bar,
-            stage_cards=stage_cards, experiment_pack=experiment_pack,
-            pack_speeds=pack_speeds, pack_nocap=pack_nocap,
-            write_pdfs=write_pdfs, contact_sheet=contact_sheet,
-            strict_captions=strict_captions, force=force, report=report,
-        )
+        with use_theme_fonts(theme) as theme_notes:
+            return _assemble_logged(
+                lesson_path, lesson, out_dir, cells, theme, tracks, out_root,
+                label_lang=label_lang, match_titles=match_titles,
+                tts=tts, force_tts=force_tts, slides_only=slides_only,
+                caption_preview=caption_preview, progress_bar=progress_bar,
+                stage_cards=stage_cards, experiment_pack=experiment_pack,
+                pack_speeds=pack_speeds, pack_nocap=pack_nocap, nocap_cells=nocap_cells,
+                write_pdfs=write_pdfs, contact_sheet=contact_sheet,
+                strict_captions=strict_captions, force=force, report=report,
+                theme_notes=theme_notes,
+                engine=engine,
+                build_state=build_state,
+            )
     finally:
         _detach_log()
 
@@ -1825,12 +1934,17 @@ def _assemble_logged(
     experiment_pack: bool,
     pack_speeds: list[float] | None,
     pack_nocap: bool,
+    nocap_cells: bool = False,
     write_pdfs: bool,
     contact_sheet: bool,
     strict_captions: bool,
     force: bool = False,
     report: BuildReport | None,
+    theme_notes: list[str] | None = None,
+    engine: Mapping[str, str] | None = None,
+    build_state: dict[str, Any] | None = None,
 ) -> list[Path]:
+    make_nocap = bool(nocap_cells or (experiment_pack and pack_nocap))
     langs = selected_voices(cells)
     audio_root = out_dir / "audio"
     _attach_log(out_dir, lesson.get("id", lesson_path.stem), out_root)
@@ -1846,9 +1960,7 @@ def _assemble_logged(
     for path in write_youtube_sidecars(lesson, cells, out_dir, series_links):
         print("youtube:", path)
     clock = StepClock(report)
-    with _THEME_FONT_LOCK:
-        theme_notes = apply_theme_fonts(theme)
-    for note in theme_notes:
+    for note in (theme_notes or []):
         print("theme:", note)
     cell_slides: dict[str, tuple[str, str | None]] = {}
     for name, (voice, cap, slide) in cells.items():
@@ -1962,19 +2074,19 @@ def _assemble_logged(
             )
         raise RuntimeError("No slides were rendered.")
     if caption_preview:
-        preview_kw = dict(
-            langs=langs,
-            match_titles=match_titles,
-            shared_slides=slides,
-            theme=theme,
-            stage_cards=stage_cards,
-            cells=cells,
-            force=force,
-        )
-        accepted = set(inspect.signature(render_caption_previews).parameters)
-        preview_kw = {k: v for k, v in preview_kw.items() if k in accepted}
         try:
-            previews = render_caption_previews(lesson, slides, out_dir, **preview_kw)
+            previews = render_caption_previews(
+                lesson,
+                slides,
+                out_dir,
+                langs=langs,
+                match_titles=match_titles,
+                shared_slides=slides,
+                theme=theme,
+                stage_cards=stage_cards,
+                cells=cells,
+                force=force,
+            )
         except Exception as exc:  # noqa: BLE001
             raise RuntimeError(f"caption-preview failed: {exc}") from exc
         if not previews:
@@ -2033,14 +2145,22 @@ def _assemble_logged(
         clock.lap("covers")
         clock.total()
         return []
+    probed_raw_len: dict[str, list[float]] = {}
     if tts:
         audio_langs = narration_langs_for_cells(lesson, cells)
         print("tts: preparing narration")
         with _TTS_LESSON_LOCK:
             synthesize_lesson(lesson, audio_root, overwrite=force_tts, langs=audio_langs)
-        tracks = load_audio_tracks(lesson, audio_root, audio_langs, langs=audio_langs)
+            if build_state is not None:
+                build_state["tts_outcomes"] = list(last_tts_outcomes())
+        tracks = load_audio_tracks(
+            lesson, audio_root, audio_langs, langs=audio_langs, durations_out=probed_raw_len,
+        )
     clock.lap("speech")
-    raw_len = {lang: [probe_duration(path) for path in parts] for lang, parts in tracks.items()}
+    raw_len = {
+        lang: probed_raw_len[lang] if lang in probed_raw_len else [probe_duration(path) for path in parts]
+        for lang, parts in tracks.items()
+    }
     durations = [max(values) for values in _zip_eq(*raw_len.values(), what="speech durations")]
     cap = pad_cap()
     if owns_speech_clock(lesson):
@@ -2061,9 +2181,16 @@ def _assemble_logged(
     padded = pad_lesson_narration(langs, tracks, lang_durations, audio_root)
     tracks = padded
 
+    non_anim_beats = [b for b in lesson["beats"] if str(b.get("visual") or "") != "animated"]
+    non_anim_durs = [d for b, d in zip(lesson["beats"], durations) if str(b.get("visual") or "") != "animated"]
+    non_anim_previews = [p for b, p in zip(lesson["beats"], preview_holds) if str(b.get("visual") or "") != "animated"]
+    stage_plans_already_satisfied = bool(stage_cards) and (
+        [stage_plan(b, d) for b, d in zip(non_anim_beats, non_anim_durs)]
+        == [stage_plan(b, p, force=True) for b, p in zip(non_anim_beats, non_anim_previews)]
+    )
     for code, second in codes:
         folder = code if not second else f"{code}+{second}"
-        if stage_cards:
+        if stage_cards and not stage_plans_already_satisfied:
             write_stage_slides(
                 lesson,
                 out_dir / "slides" / folder,
@@ -2079,6 +2206,21 @@ def _assemble_logged(
     from anim import frame_size
 
     frame = frame_size(lesson)
+    memo_lock = threading.Lock()
+    word_times_cache: dict[tuple[str, str], list] = {}
+    pages_cache: dict[tuple[str, float, str, str], tuple[list[str], list[float], list[int], list[int], str]] = {}
+    warned_align: set[tuple[str, str]] = set()
+
+    def _cached_word_times(spoken: str, beat_id: str) -> list:
+        key = (spoken, beat_id)
+        with memo_lock:
+            if key in word_times_cache:
+                return word_times_cache[key]
+        found = load_word_times(audio_root / spoken / f"{beat_id}.mp3")
+        words: list = list(found) if found else []
+        with memo_lock:
+            word_times_cache.setdefault(key, words)
+            return word_times_cache[key]
 
     def beat_pages_and_holds(
         beat: dict,
@@ -2090,7 +2232,26 @@ def _assemble_logged(
         # Captions are sub_lang. Word times come from the spoken MP3 so a
         # bilingual cell follows that cell's voice. A mismatch falls back.
         spoken = spoken_lang or sub_lang
-        words = load_word_times(audio_root / spoken / f"{beat['id']}.mp3")
+        beat_id = str(beat["id"])
+        ckey = (beat_id, round(float(dur), 6), sub_lang, spoken)
+        with memo_lock:
+            cached = pages_cache.get(ckey)
+        if cached is not None:
+            pages, holds, plan, still_idx, how = cached
+            if not quiet and how != CAP_TIME_WORDS:
+                words = _cached_word_times(spoken, beat_id)
+                if words:
+                    with memo_lock:
+                        first_warn = (spoken, beat_id) not in warned_align
+                        if first_warn:
+                            warned_align.add((spoken, beat_id))
+                    if first_warn:
+                        reason = align_word_times(dur, pages, words).reason or "letter_mismatch"
+                        print(
+                            f"caption timing: {spoken}/{beat_id} word match failed ({reason}); speech-weight"
+                        )
+            return cached
+        words = _cached_word_times(spoken, beat_id)
         text = beat_text(beat, sub_lang)
         keep_units = bool(lesson.get("caption_keep"))
         if str(beat.get("visual") or "") == "animated":
@@ -2099,29 +2260,33 @@ def _assemble_logged(
             pages, holds, plan, still_idx, how = pages_for_animated(
                 beat, text, dur, sub_lang, words, keep_units, frame_size=frame
             )
-            if words and how != CAP_TIME_WORDS and not quiet:
+            result = (pages, holds, plan, still_idx, how)
+        else:
+            plan = stage_plan(beat, dur) if stage_cards else [0]
+            if plan == [0]:
+                pages = caption_pages(text, keep_units, frame_size=frame)
+                holds, how = holds_for_pages(dur, pages, words)
+                still_idx = [0] * max(1, len(pages))
+            else:
+                chunks = stage_scripts(beat, sub_lang, len(plan))
+                pages, holds, still_idx, how = pages_for_stages(
+                    text, dur, len(plan), chunks=chunks, words=words, keep_units=keep_units,
+                    frame_size=frame,
+                )
+            result = (pages, holds, plan, still_idx, how)
+        with memo_lock:
+            pages_cache[ckey] = result
+        if words and how != CAP_TIME_WORDS and not quiet:
+            with memo_lock:
+                first_warn = (spoken, beat_id) not in warned_align
+                if first_warn:
+                    warned_align.add((spoken, beat_id))
+            if first_warn:
                 reason = align_word_times(dur, pages, words).reason or "letter_mismatch"
                 print(
-                    f"caption timing: {spoken}/{beat['id']} word match failed ({reason}); speech-weight"
+                    f"caption timing: {spoken}/{beat_id} word match failed ({reason}); speech-weight"
                 )
-            return pages, holds, plan, still_idx, how
-        plan = stage_plan(beat, dur) if stage_cards else [0]
-        if plan == [0]:
-            pages = caption_pages(text, keep_units, frame_size=frame)
-            holds, how = holds_for_pages(dur, pages, words)
-            still_idx = [0] * max(1, len(pages))
-        else:
-            chunks = stage_scripts(beat, sub_lang, len(plan))
-            pages, holds, still_idx, how = pages_for_stages(
-                text, dur, len(plan), chunks=chunks, words=words, keep_units=keep_units,
-                frame_size=frame,
-            )
-        if words and how != CAP_TIME_WORDS and not quiet:
-            reason = align_word_times(dur, pages, words).reason or "letter_mismatch"
-            print(
-                f"caption timing: {spoken}/{beat['id']} word match failed ({reason}); speech-weight"
-            )
-        return pages, holds, plan, still_idx, how
+        return result
 
     def cues(spoken_lang: str, caption_lang: str) -> list[tuple[float, float, str]]:
         t = 0.0
@@ -2129,8 +2294,10 @@ def _assemble_logged(
         for beat, d in _zip_eq(lesson["beats"], lang_durations.get(spoken_lang, durations), what=f"cues {spoken_lang}"):
             pages, holds, _plan, _idx, _how = beat_pages_and_holds(beat, d, caption_lang, spoken_lang)
             for page, hold in _zip_eq(pages, holds, what=f"cue holds {beat['id']}"):
-                out.append((t, t + max(hold - 0.02, 0.35), page))
-                t += hold
+                h = max(float(hold), 0.001)
+                span = max(h - 0.02, min(h, 0.35))
+                out.append((t, t + span, page))
+                t += float(hold)
         return out
 
     from mux import clip_fps
@@ -2166,8 +2333,9 @@ def _assemble_logged(
     n_beats = len(lesson["beats"])
     n_cells = max(1, len(cells))
     cell_jobs = _cell_workers()
-    clip_jobs = _cell_clip_workers(cell_jobs)
-    print("cell-jobs", cell_jobs)
+    effective_cell_jobs = min(cell_jobs, n_cells)
+    clip_jobs = _cell_clip_workers(effective_cell_jobs)
+    print("cell-jobs", effective_cell_jobs)
     report_lock = threading.Lock()
 
     def _report_video(name: str, dest: Path, duration: float, reused: bool) -> None:
@@ -2199,7 +2367,7 @@ def _assemble_logged(
                 if str(beat.get("visual") or "") == "animated":
                     from anim import anim_cache_dir, animated_clip_key, render_animated_clip
 
-                    spoken_words = narration_word_times(audio_root, audio_lang, str(beat["id"]))
+                    spoken_words = _cached_word_times(audio_lang, str(beat["id"]))
                     cache = anim_cache_dir(out_dir, lesson)
                     clip = clip_dir / f"{i:02d}_{beat['id']}.mp4"
                     clip_key = animated_clip_key(
@@ -2211,14 +2379,14 @@ def _assemble_logged(
                         print(f"clip: reuse {clip.name}")
                     else:
                         print(f"clip: start {clip.name} (animated)", flush=True)
-                        with _ANIM_LOCK:
+                        with _clip_gate():
                             render_animated_clip(
                                 beat, lesson, label_lang_code=code, holds=holds, still_idx=still_idx,
                                 pages=pages, audio=audio, dest=clip, cache_dir=cache,
                                 captions=True, progress_bar=progress_bar, words=spoken_words,
                             )
                         write_mark(clip, clip_key)
-                    if experiment_pack and pack_nocap:
+                    if make_nocap:
                         raw_clip = clip_dir / f"{i:02d}_{beat['id']}_nocap.mp4"
                         raw_key = animated_clip_key(
                             beat, lesson, code, holds, still_idx, pages, audio,
@@ -2228,7 +2396,7 @@ def _assemble_logged(
                         if _reuse_video(raw_clip, raw_key):
                             print(f"clip: reuse {raw_clip.name}")
                         else:
-                            with _ANIM_LOCK:
+                            with _clip_gate():
                                 render_animated_clip(
                                     beat, lesson, label_lang_code=code, holds=holds, still_idx=still_idx,
                                     pages=pages, audio=audio, dest=raw_clip, cache_dir=cache,
@@ -2249,10 +2417,11 @@ def _assemble_logged(
                         lesson=lesson,
                     )
                     clip_key = video_clip_key(
-                        beat, lesson, lang=audio_lang, second=second,
+                        beat, lesson, lang=audio_lang, slide_lang=code, second=second,
                         pages=pages, holds=holds, audio=audio,
                         captions=True, progress_bar=progress_bar, frame=frame,
                         backdrop_stamp=backdrop_stamp, yaml_path=yaml_hint, theme=theme,
+                        index=i, n=n_beats,
                     )
                     clips.append(clip)
                     if _reuse_video(clip, clip_key):
@@ -2261,19 +2430,20 @@ def _assemble_logged(
                         print(f"clip: start {clip.name} (video_clip)", flush=True)
                         with _clip_gate():
                             render_video_clip_beat(
-                                beat, lesson, lang=audio_lang, dest=clip, audio=audio,
+                                beat, lesson, lang=audio_lang, slide_lang=code, dest=clip, audio=audio,
                                 duration=dur, pages=pages, holds=holds, yaml_path=yaml_hint,
                                 captions=True, progress_bar=progress_bar, theme=theme,
                                 frame=frame, second_lang=second, index=i, n=n_beats,
                             )
                         write_mark(clip, clip_key)
-                    if experiment_pack and pack_nocap:
+                    if make_nocap:
                         raw_clip = clip_dir / f"{i:02d}_{beat['id']}_nocap.mp4"
                         raw_key = video_clip_key(
-                            beat, lesson, lang=audio_lang, second=second,
+                            beat, lesson, lang=audio_lang, slide_lang=code, second=second,
                             pages=pages, holds=holds, audio=audio,
                             captions=False, progress_bar=progress_bar, frame=frame,
                             backdrop_stamp=backdrop_stamp, yaml_path=yaml_hint, theme=theme,
+                            index=i, n=n_beats,
                         )
                         nocap_clips.append(raw_clip)
                         if _reuse_video(raw_clip, raw_key):
@@ -2281,7 +2451,7 @@ def _assemble_logged(
                         else:
                             with _clip_gate():
                                 render_video_clip_beat(
-                                    beat, lesson, lang=audio_lang, dest=raw_clip, audio=audio,
+                                    beat, lesson, lang=audio_lang, slide_lang=code, dest=raw_clip, audio=audio,
                                     duration=dur, pages=pages, holds=holds, yaml_path=yaml_hint,
                                     captions=False, progress_bar=progress_bar, theme=theme,
                                     frame=frame, second_lang=second, index=i, n=n_beats,
@@ -2307,7 +2477,7 @@ def _assemble_logged(
                     print(f"clip: reuse {clip.name}")
                 else:
                     pending.append((clip, stamped, holds, audio, clip_key, f"{name}/{beat['id']}", progress_bar, frame))
-                if experiment_pack and pack_nocap:
+                if make_nocap:
                     raw_clip = clip_dir / f"{i:02d}_{beat['id']}_nocap.mp4"
                     raw_key = _clip_key(
                         stills[: len(holds)], holds, audio, progress_bar, cap="off", cap_time=cap_time, size=frame,
@@ -2335,28 +2505,40 @@ def _assemble_logged(
             print(f"concat: {name} ({len(clips)} beats)")
             print(f"progress: concat {cell_i}/{n_cells} {name}")
             cell_join_key = join_key(clips)
-            reused = _reuse_video(dest, cell_join_key)
-            if reused:
+            reused_dur = _reuse_video_duration(dest, cell_join_key)
+            if reused_dur is not None:
+                reused = True
                 print(f"concat: reuse {dest.name}")
+                duration = reused_dur
             else:
-                concat_clips(clips, dest)
-                write_mark(dest, cell_join_key)
+                reused = False
+                if concat_clips is _default_concat_clips:
+                    concat_clips(clips, dest, key=cell_join_key)
+                else:
+                    concat_clips(clips, dest)
+                    write_mark(dest, cell_join_key)
+                duration = probe_duration(dest)
             write_srt(cues(audio_lang, sub_lang), srt_dir / f"{name}.srt")
-            duration = probe_duration(dest)
             print("cell:", dest, f"({duration:.1f}s)")
             _report_video(name, dest, duration, reused)
             cell_videos.append(dest)
-            if experiment_pack and pack_nocap and nocap_clips:
+            if make_nocap and nocap_clips:
                 off = out_dir / "cells" / f"{lesson['id']}_{name}_nocap.mp4"
                 print(f"concat: {name}_nocap ({len(nocap_clips)} beats)")
                 off_key = join_key(nocap_clips)
-                reused = _reuse_video(off, off_key)
-                if reused:
+                off_reused_dur = _reuse_video_duration(off, off_key)
+                if off_reused_dur is not None:
+                    reused = True
                     print(f"concat: reuse {off.name}")
+                    duration = off_reused_dur
                 else:
-                    concat_clips(nocap_clips, off)
-                    write_mark(off, off_key)
-                duration = probe_duration(off)
+                    reused = False
+                    if concat_clips is _default_concat_clips:
+                        concat_clips(nocap_clips, off, key=off_key)
+                    else:
+                        concat_clips(nocap_clips, off)
+                        write_mark(off, off_key)
+                    duration = probe_duration(off)
                 print("cell:", off, f"({duration:.1f}s)")
                 _report_video(f"{name}_nocap", off, duration, reused)
                 cell_videos.append(off)
@@ -2368,26 +2550,82 @@ def _assemble_logged(
         for cell_i, (name, (audio_lang, sub_lang, slide_lang)) in enumerate(cells.items(), start=1)
     ]
 
+    if any(str(b.get("visual") or "") == "animated" for b in lesson["beats"]):
+        import anim
+        import anim.runner as anim_runner
+
+        if anim.render_animated_clip is anim_runner.render_animated_clip:
+            from anim import anim_cache_dir, animated_clip_key, render_silent_movies_batch
+            from anim.cache import _silent_path, cache_key, step_durations
+            from anim.fonts import _manim_version, require_manim
+            from scene_registry import scene_spec, schedule_marks, step_count
+
+            cache = anim_cache_dir(out_dir, lesson)
+            fps = int(clip_fps())
+            silent_jobs: list[dict[str, Any]] = []
+            manim_ver: str | None = None
+            for _cell_i, name, audio_lang, sub_lang, slide_lang in cell_specs:
+                code, _second = cell_slides.get(name, (slide_lang, None))
+                clip_dir = out_dir / "clips" / name
+                parts = tracks[audio_lang]
+                cell_durs = lang_durations.get(audio_lang, durations)
+                for i, (beat, dur, audio) in enumerate(
+                    _zip_eq(lesson["beats"], cell_durs, parts, what=f"anim batch {name}"), start=1
+                ):
+                    if str(beat.get("visual") or "") != "animated":
+                        continue
+                    pages, holds, _plan, still_idx, _cap_time = beat_pages_and_holds(
+                        beat, dur, sub_lang, audio_lang, quiet=True
+                    )
+                    spoken_words = _cached_word_times(audio_lang, str(beat["id"]))
+                    clip = clip_dir / f"{i:02d}_{beat['id']}.mp4"
+                    clip_key = animated_clip_key(
+                        beat, lesson, code, holds, still_idx, pages, audio,
+                        captions=True, progress_bar=progress_bar, words=spoken_words,
+                    )
+                    needs_render = not _reuse_video(clip, clip_key)
+                    if not needs_render and make_nocap:
+                        raw_clip = clip_dir / f"{i:02d}_{beat['id']}_nocap.mp4"
+                        raw_key = animated_clip_key(
+                            beat, lesson, code, holds, still_idx, pages, audio,
+                            captions=False, progress_bar=progress_bar, words=spoken_words,
+                        )
+                        needs_render = not _reuse_video(raw_clip, raw_key)
+                    if not needs_render:
+                        continue
+                    if manim_ver is None:
+                        require_manim()
+                        manim_ver = _manim_version()
+                    n = step_count(beat)
+                    durs = step_durations(holds, still_idx, n)
+                    marks = schedule_marks(beat, durs, spoken_words)
+                    spec = scene_spec(beat, code)
+                    key = cache_key(spec, durs, code, frame, manim_ver, marks)
+                    silent = _silent_path(cache, code, str(beat.get("id") or "beat"), key)
+                    silent_jobs.append(
+                        {
+                            "beat": beat,
+                            "spec": spec,
+                            "durs": durs,
+                            "marks": marks,
+                            "frame": frame,
+                            "fps": fps,
+                            "dest": silent,
+                            "key": key,
+                        }
+                    )
+            if silent_jobs:
+                render_silent_movies_batch(silent_jobs)
+
     def _run_cell_spec(spec: tuple) -> list[Path]:
         cell_i, name, audio_lang, sub_lang, slide_lang = spec
-        ctx = contextvars.copy_context()
-        caption_count = getattr(_CAPTION_TLS, "count", None)
+        return _encode_one_cell(cell_i, name, audio_lang, sub_lang, slide_lang)
 
-        def _inner() -> list[Path]:
-            previous = getattr(_CAPTION_TLS, "count", None)
-            _CAPTION_TLS.count = caption_count
-            try:
-                return _encode_one_cell(cell_i, name, audio_lang, sub_lang, slide_lang)
-            finally:
-                _CAPTION_TLS.count = previous
-
-        return ctx.run(_inner)
-
-    if cell_jobs <= 1 or len(cell_specs) <= 1:
-        for spec in cell_specs:
-            videos.extend(_encode_one_cell(*spec))
+    if effective_cell_jobs <= 1 or len(cell_specs) <= 1:
+        for cell_spec in cell_specs:
+            videos.extend(_encode_one_cell(*cell_spec))
     else:
-        for cell_videos in _run_bounded(cell_specs, cell_jobs, _run_cell_spec):
+        for cell_videos in _run_bounded(cell_specs, effective_cell_jobs, _run_cell_spec):
             videos.extend(cell_videos)
     if experiment_pack:
         csv_path = write_experiment_pack(out_dir, lesson["id"], cells, pack_speeds, sources=videos)
@@ -2405,6 +2643,7 @@ def _assemble_logged(
         out_dir,
         yaml_path=lesson_path,
         lesson_id=str(lesson.get("id") or lesson_path.stem),
+        engine=engine,
     )
     clock.total()
     return videos
@@ -2449,11 +2688,20 @@ def expected_lesson_sidecars(
         ("quiz", out_dir / "quiz" / f"{lid}_quiz.html"),
         ("quiz", out_dir / "quiz" / f"{lid}_quiz_key.html"),
     ]
-    for name in cells:
-        expected.append(("cover", out_dir / "covers" / f"{lid}_{name}.png"))
-        if not slides_only and not caption_preview:
-            expected.append(("srt", out_dir / "srt" / f"{name}.srt"))
-    if write_pdfs and (slides_only or caption_preview):
+    animated_only = bool(lesson.get("beats")) and all(
+        isinstance(beat, dict) and str(beat.get("visual") or "") == "animated"
+        for beat in lesson["beats"]
+    )
+    if not (animated_only and slides_only):
+        for name in cells:
+            expected.append(("cover", out_dir / "covers" / f"{lid}_{name}.png"))
+            if not slides_only and not caption_preview:
+                expected.append(("srt", out_dir / "srt" / f"{name}.srt"))
+    else:
+        for name in cells:
+            if not slides_only and not caption_preview:
+                expected.append(("srt", out_dir / "srt" / f"{name}.srt"))
+    if write_pdfs and (slides_only or caption_preview) and not (animated_only and slides_only):
         kind = "captions" if caption_preview else "slides"
         slides_root = out_dir / "slides"
         folders: list[str] = []
@@ -2476,7 +2724,9 @@ def expected_lesson_sidecars(
     if not slides_only and not caption_preview:
         expected.append(("manifest", out_dir / BUILD_MANIFEST_NAME))
         if lesson_has_animated(lesson):
-            expected.append(("silent_movie", out_dir / "anim"))
+            from anim.spec import anim_cache_dir
+
+            expected.append(("silent_movie", anim_cache_dir(out_dir, lesson)))
     return expected
 
 
@@ -2582,6 +2832,15 @@ def _tts_outcome_for(lang: str, beat_id: str, audio: Path) -> Any:
     return None
 
 
+def _tts_outcome_key(lang: str, beat_id: str, audio: Path) -> tuple[str, str, str]:
+    target = Path(audio)
+    try:
+        resolved = str(target.resolve())
+    except OSError:
+        resolved = str(target)
+    return (lang, str(beat_id), resolved)
+
+
 def record_lesson_build_diagnostics(
     report: BuildReport | None,
     *,
@@ -2591,6 +2850,7 @@ def record_lesson_build_diagnostics(
     slides_only: bool = False,
     caption_preview: bool = False,
     tts: bool = True,
+    tts_outcomes: list[Any] | None = None,
 ) -> None:
     """Fill schema v2 sidecar, beat, and loudness slots without extra TTS."""
     if report is None or not report.active:
@@ -2621,6 +2881,11 @@ def record_lesson_build_diagnostics(
     narration = report.item.get("narration")
     if isinstance(narration, dict) and narration.get("backend"):
         backend = str(narration["backend"])
+    outcomes = last_tts_outcomes() if tts_outcomes is None else tts_outcomes
+    outcomes_by_key: dict[tuple[str, str, str], Any] = {}
+    for item in outcomes:
+        key = _tts_outcome_key(item.language, item.beat_id, Path(item.path))
+        outcomes_by_key.setdefault(key, item)
     for lang in langs:
         for beat in beats:
             if not isinstance(beat, dict) or not beat.get("id"):
@@ -2633,7 +2898,7 @@ def record_lesson_build_diagnostics(
             loudness = None
             error = None
             status = "ok"
-            outcome = _tts_outcome_for(lang, beat_id, mp3)
+            outcome = outcomes_by_key.get(_tts_outcome_key(lang, beat_id, mp3))
             if outcome is not None:
                 sidecar_status = outcome.sidecar_status
                 backend = outcome.backend or backend
@@ -2757,7 +3022,7 @@ def main() -> None:
         action="store_true",
         help="Move verified legacy output folders into lessons/ or modules/ and exit.",
     )
-    p.add_argument("--labels", choices=("en", "zh"), default="en")
+    p.add_argument("--labels", choices=("en", "zh", "zh_hk"), default="en")
     p.add_argument("--no-tts", action="store_true", help="Do not call TTS; require existing MP3s.")
     p.add_argument("--force-tts", action="store_true", help="Regenerate all beat audio.")
     p.add_argument(
@@ -2877,221 +3142,240 @@ def main() -> None:
     args = p.parse_args()
     if args.fit_check and not args.preflight:
         p.error("--fit-check requires --preflight")
+    env_updates: dict[str, str] = {}
     if args.strict_hold:
-        os.environ["VF_STRICT_HOLD"] = "1"
+        env_updates["VF_STRICT_HOLD"] = "1"
     if args.strict_captions:
-        os.environ["VF_STRICT_CAPTIONS"] = "1"
+        env_updates["VF_STRICT_CAPTIONS"] = "1"
     if args.strict_sidecars:
-        os.environ["VF_STRICT_SIDECARS"] = "1"
+        env_updates["VF_STRICT_SIDECARS"] = "1"
     if args.pad_cap:
-        os.environ["VF_PAD_CAP"] = args.pad_cap
-    args.out = resolve_out_root(args.out)
-    print("output root:", args.out)
-    if args.migrate_output:
-        if args.lesson or args.all or args.bundle:
-            p.error("--migrate-output is a standalone operation")
-        for row in migrate_out_layout(args.out):
-            print("out-migrate:", row)
-        return
-    off = {"0", "false", "no", "off"}
-    progress_bar = not args.no_progress_bar and os.environ.get("VF_PROGRESS_BAR", "1").lower() not in off
-    stage_cards = not args.no_stage_cards and os.environ.get("VF_STAGE_CARDS", "1").lower() not in off
-    experiment_pack = args.experiment_pack or os.environ.get("VF_EXPERIMENT_PACK", "").lower() not in {"", "0", "false", "no", "off"}
-    pack_nocap = args.pack_nocap or os.environ.get("VF_PACK_NOCAP", "").lower() not in {"", "0", "false", "no", "off"}
-    pack_speeds = parse_speeds(args.pack_speeds or os.environ.get("VF_PACK_SPEEDS", ""))
-    if args.bundle:
-        from bundle import write_course_zip
-        path = write_course_zip(args.bundle.strip().upper(), args.out)
-        print("bundle:", path)
-        return
-    opts = dict(
-        label_lang=args.labels,
-        tts=not args.no_tts,
-        force_tts=args.force_tts,
-        slides_only=args.slides_only,
-        caption_preview=args.caption_preview,
-        contact_sheet=args.contact_sheet,
-        wanted_cells=parse_wanted(args.cells),
-        match_titles=args.match_titles,
-        theme_name=args.theme,
-        progress_bar=progress_bar,
-        stage_cards=stage_cards,
-        experiment_pack=experiment_pack,
-        pack_speeds=pack_speeds,
-        pack_nocap=pack_nocap,
-        strict_captions=bool(args.strict_captions),
-        strict_sidecars=bool(args.strict_sidecars),
-        force=bool(args.force),
-    )
-    if args.only_failed and args.resume is None:
-        p.error("--only-failed requires --resume")
-    if args.include_modules and not (args.all or args.all_modules or args.resume is not None):
-        p.error("--include-modules requires --all, --all-modules, or --resume")
-    prior_report: dict | None = None
-    resume_search: list[Path] = []
-    if args.all_modules:
-        paths = discover_batch_paths(lessons=False, collections=True)
-        if not paths:
-            raise SystemExit(f"No YAML files in {MODULES} or {MINICOURSES}")
-        resume_search = list(paths)
-    elif args.all:
-        paths = discover_batch_paths(lessons=True, collections=bool(args.include_modules))
-        if not paths:
-            raise SystemExit(f"No YAML files in {LESSONS}")
-        resume_search = list(paths)
-    elif args.lesson is not None:
-        paths = [args.lesson]
-        resume_search = [args.lesson]
-    elif args.resume is not None:
-        paths = []
-        resume_search = discover_batch_paths(lessons=True, collections=True)
-    else:
-        p.error("Pass a lesson YAML or use --all")
-
-    if args.resume is not None:
-        resume_path = Path(args.resume)
-        if not resume_path.is_file():
-            rooted = Path(args.out) / resume_path
-            if rooted.is_file():
-                resume_path = rooted
-        if not resume_path.is_file():
-            raise SystemExit(f"Resume report not found: {args.resume}")
-        prior_report = load_report(resume_path)
-        failed_names = failed_lesson_paths(prior_report)
-        if not failed_names:
-            print("resume: no failed lessons remain")
+        env_updates["VF_PAD_CAP"] = args.pad_cap
+    saved_env: dict[str, str | None] = {k: os.environ.get(k) for k in env_updates}
+    os.environ.update(env_updates)
+    try:
+        args.out = resolve_out_root(args.out)
+        print("output root:", args.out)
+        if args.migrate_output:
+            if args.lesson or args.all or args.bundle:
+                p.error("--migrate-output is a standalone operation")
+            for row in migrate_out_layout(args.out):
+                print("out-migrate:", row)
             return
-        resolved: list[Path] = []
-        missing: list[str] = []
-        allowed = {path.name for path in paths} if (args.all or args.all_modules) else None
-        for name in failed_names:
-            if allowed is not None and Path(name).name not in allowed and name not in allowed:
-                continue
-            found = resolve_resume_source(name, resume_search or paths)
-            if found is None:
-                missing.append(name)
-                continue
-            if found not in resolved:
-                resolved.append(found)
-        if missing:
-            raise SystemExit("resume: could not resolve failed lesson(s): " + ", ".join(missing))
-        if not resolved:
-            print("resume: no failed lessons remain")
+        off = {"0", "false", "no", "off"}
+        progress_bar = not args.no_progress_bar and os.environ.get("VF_PROGRESS_BAR", "1").lower() not in off
+        stage_cards = not args.no_stage_cards and os.environ.get("VF_STAGE_CARDS", "1").lower() not in off
+        experiment_pack = args.experiment_pack or os.environ.get("VF_EXPERIMENT_PACK", "").lower() not in {"", "0", "false", "no", "off"}
+        pack_nocap = args.pack_nocap or os.environ.get("VF_PACK_NOCAP", "").lower() not in {"", "0", "false", "no", "off"}
+        pack_speeds = parse_speeds(args.pack_speeds or os.environ.get("VF_PACK_SPEEDS", ""))
+        if args.bundle:
+            from bundle import write_course_zip
+            path = write_course_zip(args.bundle.strip().upper(), args.out)
+            print("bundle:", path)
             return
-        paths = resolved
-        print("resume:", ", ".join(path.name for path in paths))
+        opts = dict(
+            label_lang=args.labels,
+            tts=not args.no_tts,
+            force_tts=args.force_tts,
+            slides_only=args.slides_only,
+            caption_preview=args.caption_preview,
+            contact_sheet=args.contact_sheet,
+            wanted_cells=parse_wanted(args.cells),
+            match_titles=args.match_titles,
+            theme_name=args.theme,
+            progress_bar=progress_bar,
+            stage_cards=stage_cards,
+            experiment_pack=experiment_pack,
+            pack_speeds=pack_speeds,
+            pack_nocap=pack_nocap,
+            strict_captions=bool(args.strict_captions),
+            strict_sidecars=bool(args.strict_sidecars),
+            force=bool(args.force),
+        )
+        if args.only_failed and args.resume is None:
+            p.error("--only-failed requires --resume")
+        if args.include_modules and not (args.all or args.all_modules or args.resume is not None):
+            p.error("--include-modules requires --all, --all-modules, or --resume")
+        prior_report: dict | None = None
+        resume_search: list[Path] = []
+        if args.all_modules:
+            paths = discover_batch_paths(lessons=False, collections=True)
+            if not paths:
+                raise SystemExit(f"No YAML files in {MODULES} or {MINICOURSES}")
+            resume_search = list(paths)
+        elif args.all:
+            paths = discover_batch_paths(lessons=True, collections=bool(args.include_modules))
+            if not paths:
+                raise SystemExit(f"No YAML files in {LESSONS}")
+            resume_search = list(paths)
+        elif args.lesson is not None:
+            paths = [args.lesson]
+            resume_search = [args.lesson]
+        elif args.resume is not None:
+            paths = []
+            resume_search = discover_batch_paths(lessons=True, collections=True)
+        else:
+            p.error("Pass a lesson YAML or use --all")
 
-    mode = ("preflight" if args.preflight else "caption_preview" if args.caption_preview
-            else "slides" if args.slides_only else "video")
-    settings = {**opts, "pad_cap": pad_cap()}
-    report = BuildReport(args.out, mode, settings)
-    batch = bool(args.all or args.all_modules or (args.resume is not None and len(paths) > 1))
-    lesson_jobs = _lesson_workers() if batch else 1
-    if batch:
-        print("lesson-jobs", lesson_jobs)
+        if args.resume is not None:
+            resume_path = Path(args.resume)
+            if not resume_path.is_file():
+                rooted = Path(args.out) / resume_path
+                if rooted.is_file():
+                    resume_path = rooted
+            if not resume_path.is_file():
+                raise SystemExit(f"Resume report not found: {args.resume}")
+            prior_report = load_report(resume_path)
+            failed_names = failed_lesson_paths(prior_report)
+            if not failed_names:
+                print("resume: no failed lessons remain")
+                return
+            resolved: list[Path] = []
+            missing: list[str] = []
+            allowed = {path.name for path in paths} if (args.all or args.all_modules) else None
+            for name in failed_names:
+                if allowed is not None and Path(name).name not in allowed and name not in allowed:
+                    continue
+                found = resolve_resume_source(name, resume_search or paths)
+                if found is None:
+                    missing.append(name)
+                    continue
+                if found not in resolved:
+                    resolved.append(found)
+            if missing:
+                raise SystemExit("resume: could not resolve failed lesson(s): " + ", ".join(missing))
+            if not resolved:
+                print("resume: no failed lessons remain")
+                return
+            paths = resolved
+            print("resume:", ", ".join(path.name for path in paths))
 
-    def _runner_for(path: Path) -> tuple[Callable[..., Any], dict]:
-        if args.preflight:
-            return preflight, {**opts, "fit_check": bool(args.fit_check)}
-        if is_minicourse(path):
-            # modules.py does not take strict_captions; VF_STRICT_CAPTIONS covers nested builds.
-            module_opts = {
-                k: v for k, v in opts.items()
-                if k not in {"strict_captions", "strict_sidecars"}
-            }
-
-            def _run_minicourse(source: Path, root: Path, *, report: BuildReport, **kwargs: Any) -> Any:
-                result = build_minicourse(source, root, report=report, **kwargs)
-                record_collection_sidecars(report, source, root)
-                return result
-
-            return _run_minicourse, module_opts
-        if is_module(path):
-            module_opts = {
-                k: v for k, v in opts.items()
-                if k not in {"strict_captions", "strict_sidecars"}
-            }
-
-            def _run_module(source: Path, root: Path, *, report: BuildReport, **kwargs: Any) -> Any:
-                result = build_module(source, root, report=report, **kwargs)
-                record_collection_sidecars(report, source, root)
-                return result
-
-            return _run_module, module_opts
-        return build, opts
-
-    def _lesson_out_for(path: Path) -> Path:
-        try:
-            lesson = load_lesson(path)
-            lid = str(lesson.get("id") or path.stem)
-        except Exception:
-            lid = path.stem
-        return lesson_out_dir(lid, root=args.out)
-
-    def _write_lesson_report(path: Path, local: BuildReport, failed: bool) -> Path:
-        payload = dict(local.data)
-        item_failed = any(item.get("status") == "failed" for item in local.items)
-        payload["status"] = "failed" if failed or item_failed else "complete"
-        payload["failed_sources"] = [path.name] if failed or item_failed else []
-        text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
-        reports_dir = Path(args.out) / "reports" / "lessons"
-        dest = reports_dir / f"{path.stem}.json"
-        _atomic_write_text(dest, text)
-        out_dir = _lesson_out_for(path)
-        if out_dir.is_dir():
-            _atomic_write_text(out_dir / "build_report.json", text)
-        print("lesson-report:", dest)
-        return dest
-
-    def _run_one_lesson(path: Path) -> tuple[str, BuildReport, str | None]:
+        mode = ("preflight" if args.preflight else "caption_preview" if args.caption_preview
+                else "slides" if args.slides_only else "video")
+        settings = {**opts, "pad_cap": pad_cap()}
+        report = BuildReport(args.out, mode, settings)
+        batch = bool(args.all or args.all_modules or (args.resume is not None and len(paths) > 1))
+        lesson_jobs = _lesson_workers() if batch else 1
         if batch:
-            print(f"\n######## {path.name} ########")
-        local = BuildReport(args.out, mode, settings)
-        runner, run_opts = _runner_for(path)
-        error: str | None = None
-        try:
-            local.run(path, runner, args.out, **run_opts)
-        except Exception as exc:  # noqa: BLE001
-            print(f"FAILED {path.name}: {exc}", flush=True)
-            error = path.name
-        _write_lesson_report(path, local, failed=error is not None)
-        return path.name, local, error
+            print("lesson-jobs", lesson_jobs)
 
-    failures: list[str] = []
-    if lesson_jobs <= 1 or len(paths) <= 1:
-        for path in paths:
-            _name, local, error = _run_one_lesson(path)
-            report.items.extend(local.items)
-            if error:
-                failures.append(error)
-    else:
-        previous_stdout, previous_stderr = sys.stdout, sys.stderr
-        global _PARALLEL_LESSONS_ENABLED
-        _PARALLEL_LESSONS_ENABLED = True
-        sys.stdout = _ThreadLogTee(_LockedStream(previous_stdout))
-        sys.stderr = _ThreadLogTee(_LockedStream(previous_stderr), error=True)
-        try:
-            def _run_lesson_isolated(path: Path) -> tuple[str, BuildReport, str | None]:
-                ctx = contextvars.copy_context()
-                return ctx.run(_run_one_lesson, path)
+        shared_engine: dict[str, str] | None = None
+        if batch and not args.preflight and any(_yaml_kind(path) == "lesson" for path in paths):
+            from manifest import engine_record
 
-            for _name, local, error in _run_bounded(paths, lesson_jobs, _run_lesson_isolated):
+            shared_engine = engine_record()
+
+        def _runner_for(path: Path) -> tuple[Callable[..., Any], dict]:
+            if args.preflight:
+                return preflight, {**opts, "fit_check": bool(args.fit_check)}
+            kind = _yaml_kind(path)
+            if kind == "minicourse":
+                # modules.py does not take strict_captions; VF_STRICT_CAPTIONS covers nested builds.
+                module_opts = {
+                    k: v for k, v in opts.items()
+                    if k not in {"strict_captions", "strict_sidecars"}
+                }
+
+                def _run_minicourse(source: Path, root: Path, *, report: BuildReport, **kwargs: Any) -> Any:
+                    result = build_minicourse(source, root, report=report, **kwargs)
+                    record_collection_sidecars(report, source, root)
+                    return result
+
+                return _run_minicourse, module_opts
+            if kind == "module":
+                module_opts = {
+                    k: v for k, v in opts.items()
+                    if k not in {"strict_captions", "strict_sidecars"}
+                }
+
+                def _run_module(source: Path, root: Path, *, report: BuildReport, **kwargs: Any) -> Any:
+                    result = build_module(source, root, report=report, **kwargs)
+                    record_collection_sidecars(report, source, root)
+                    return result
+
+                return _run_module, module_opts
+            return build, ({**opts, "engine": shared_engine} if shared_engine is not None else opts)
+
+        def _lesson_out_for(path: Path, local: BuildReport | None = None) -> Path:
+            lid = ""
+            if local is not None and local.items:
+                item_lid = local.items[0].get("lesson_id")
+                if item_lid:
+                    lid = str(item_lid)
+            if not lid:
+                try:
+                    lesson = load_lesson(path)
+                    lid = str(lesson.get("id") or path.stem)
+                except Exception:
+                    lid = path.stem
+            return lesson_out_dir(lid, root=args.out)
+
+        def _write_lesson_report(path: Path, local: BuildReport, failed: bool) -> Path:
+            payload = dict(local.data)
+            item_failed = any(item.get("status") == "failed" for item in local.items)
+            payload["status"] = "failed" if failed or item_failed else "complete"
+            payload["failed_sources"] = [path.name] if failed or item_failed else []
+            text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+            reports_dir = Path(args.out) / "reports" / "lessons"
+            dest = reports_dir / f"{path.stem}.json"
+            _atomic_write_text(dest, text)
+            out_dir = _lesson_out_for(path, local)
+            if out_dir.is_dir():
+                _atomic_write_text(out_dir / "build_report.json", text)
+            print("lesson-report:", dest)
+            return dest
+
+        def _run_one_lesson(path: Path) -> tuple[str, BuildReport, str | None]:
+            if batch:
+                print(f"\n######## {path.name} ########")
+            local = BuildReport(args.out, mode, settings)
+            runner, run_opts = _runner_for(path)
+            error: str | None = None
+            try:
+                local.run(path, runner, args.out, **run_opts)
+            except Exception as exc:  # noqa: BLE001
+                print(f"FAILED {path.name}: {exc}", flush=True)
+                error = path.name
+            _write_lesson_report(path, local, failed=error is not None)
+            return path.name, local, error
+
+        failures: list[str] = []
+        if lesson_jobs <= 1 or len(paths) <= 1:
+            for path in paths:
+                _name, local, error = _run_one_lesson(path)
                 report.items.extend(local.items)
                 if error:
                     failures.append(error)
-        finally:
-            sys.stdout, sys.stderr = previous_stdout, previous_stderr
-            _PARALLEL_LESSONS_ENABLED = False
-    report_path = report.write(failures)
-    if prior_report is not None:
-        merged = write_merged_resume_report(report_path, prior_report, load_report(report_path))
-        failures = list(merged.get("failed_sources") or [])
-        print("resume-report:", json.dumps(report_path.relative_to(args.out).as_posix()), flush=True)
-    print("build-report:", json.dumps(report_path.relative_to(args.out).as_posix()), flush=True)
-    if failures:
-        raise SystemExit(f"{len(failures)} lesson build(s) failed: {', '.join(failures)}")
-    if args.all or args.all_modules:
-        print(f"batch: finished {len(paths)} lessons")
+        else:
+            previous_stdout, previous_stderr = sys.stdout, sys.stderr
+            global _PARALLEL_LESSONS_ENABLED
+            _PARALLEL_LESSONS_ENABLED = True
+            sys.stdout = _ThreadLogTee(_LockedStream(previous_stdout))
+            sys.stderr = _ThreadLogTee(_LockedStream(previous_stderr), error=True)
+            try:
+                for _name, local, error in _run_bounded(paths, lesson_jobs, _run_one_lesson):
+                    report.items.extend(local.items)
+                    if error:
+                        failures.append(error)
+            finally:
+                sys.stdout, sys.stderr = previous_stdout, previous_stderr
+                _PARALLEL_LESSONS_ENABLED = False
+        report_path = report.write(failures)
+        if prior_report is not None:
+            merged = write_merged_resume_report(report_path, prior_report, report.data)
+            failures = list(merged.get("failed_sources") or [])
+            print("resume-report:", json.dumps(report_path.relative_to(args.out).as_posix()), flush=True)
+        print("build-report:", json.dumps(report_path.relative_to(args.out).as_posix()), flush=True)
+        if failures:
+            raise SystemExit(f"{len(failures)} lesson build(s) failed: {', '.join(failures)}")
+        if args.all or args.all_modules:
+            print(f"batch: finished {len(paths)} lessons")
+    finally:
+        for k, prev in saved_env.items():
+            if prev is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = prev
 
 
 if __name__ == "__main__":

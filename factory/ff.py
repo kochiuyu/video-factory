@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import wave
 from pathlib import Path
 from typing import Any
 
@@ -16,11 +17,12 @@ from paths import ffmpeg_candidates, replace_file
 
 _FFMPEG: str | None = None
 _FFPROBE: str | None = None
+_FFPROBE_CACHE: dict[tuple[str | None, str | None, str | None, str | None], str] = {}
 
 DEFAULT_FFMPEG_TIMEOUT = 180
 _STDERR_TAIL_CHARS = 2000
 _COMMAND_SUMMARY_ARGS = 10
-_NULL_SINKS = {"-", "nul", "pipe:", "/dev/null", "NUL"}
+_NULL_SINKS = frozenset({"-", "nul", "pipe:", "/dev/null"})
 
 
 def _usable(path: str | Path | None) -> str | None:
@@ -119,16 +121,28 @@ def ffprobe_exe() -> str:
     global _FFPROBE
     if _FFPROBE:
         return _FFPROBE
+    key = (os.environ.get("FFPROBE"), os.environ.get("VF_FFPROBE"), os.environ.get("PATH"), _FFMPEG)
+    cached = _FFPROBE_CACHE.get(key)
+    if cached is not None:
+        if cached:
+            return cached
+        raise FileNotFoundError(
+            "ffprobe was not found. Install a full FFmpeg build that includes ffprobe, "
+            "or set FFPROBE / VF_FFPROBE to the binary path."
+        )
     env = (os.environ.get("FFPROBE") or os.environ.get("VF_FFPROBE") or "").strip()
     hit = _usable(env)
     if hit:
         _FFPROBE = hit
-        return _FFPROBE
+        _FFPROBE_CACHE[key] = hit
+        return hit
     for cand in _ffprobe_candidates():
         hit = _usable(cand)
         if hit:
             _FFPROBE = hit
-            return _FFPROBE
+            _FFPROBE_CACHE[key] = hit
+            return hit
+    _FFPROBE_CACHE[key] = ""
     raise FileNotFoundError(
         "ffprobe was not found. Install a full FFmpeg build that includes ffprobe, "
         "or set FFPROBE / VF_FFPROBE to the binary path."
@@ -194,9 +208,6 @@ def _is_temp_output(path: Path) -> bool:
         ".tmp." in name
         or name.endswith(".tmp")
         or name.endswith(".partial")
-        or name.endswith(".tmp.mp4")
-        or name.endswith(".tmp.wav")
-        or name.endswith(".tmp.mp3")
     )
 
 
@@ -219,7 +230,7 @@ def candidate_output_paths(args: list[str]) -> list[Path]:
     seen: set[str] = set()
 
     def _add(raw: str) -> None:
-        if not raw or raw.lower() in {item.lower() for item in _NULL_SINKS}:
+        if not raw or raw.lower() in _NULL_SINKS:
             return
         if raw in inputs:
             return
@@ -233,6 +244,8 @@ def candidate_output_paths(args: list[str]) -> list[Path]:
     last: str | None = None
     for item in reversed(args):
         text = str(item)
+        if text == "-":
+            break
         if text.startswith("-"):
             continue
         last = text
@@ -376,7 +389,7 @@ def video_ok(path: Path) -> bool:
 def _ffmpeg_info(path: Path, timeout: int | None = None) -> str:
     """Return ffmpeg -i stderr/stdout for ``path``. Raises on timeout."""
     limit = ffmpeg_timeout() if timeout is None else timeout
-    args = ["-hide_banner", "-i", str(path)]
+    args = ["-i", str(path)]
     try:
         proc = run(
             args,
@@ -390,10 +403,20 @@ def _ffmpeg_info(path: Path, timeout: int | None = None) -> str:
 
 
 def probe_duration(path: Path, timeout: int | None = None) -> float:
-    text = _ffmpeg_info(path, timeout=timeout)
-    match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", text)
+    p = Path(path)
+    if p.suffix.lower() == ".wav" and p.is_file():
+        try:
+            with wave.open(str(p), "rb") as handle:
+                nframes = handle.getnframes()
+                rate = handle.getframerate()
+                if nframes > 0 and rate > 0:
+                    return nframes / float(rate)
+        except (wave.Error, OSError, EOFError):
+            pass
+    text = _ffmpeg_info(p, timeout=timeout)
+    match = _DURATION_RE.search(text)
     if not match:
-        raise RuntimeError(f"Could not read duration of {path}\n{bounded_stderr_tail(text, 800)}")
+        raise RuntimeError(f"Could not read duration of {p}\n{bounded_stderr_tail(text, 800)}")
     h, m, s = match.groups()
     return int(h) * 3600 + int(m) * 60 + float(s)
 
@@ -401,7 +424,7 @@ def probe_duration(path: Path, timeout: int | None = None) -> float:
 def probe_audio(path: Path, timeout: int | None = None) -> dict[str, int | str | float]:
     """Codec, sample rate, channels, and duration of the first audio stream."""
     text = _ffmpeg_info(path, timeout=timeout)
-    duration_match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", text)
+    duration_match = _DURATION_RE.search(text)
     if not duration_match:
         raise RuntimeError(f"Could not read duration of {path}\n{bounded_stderr_tail(text, 800)}")
     h, m, s = duration_match.groups()
@@ -409,19 +432,11 @@ def probe_audio(path: Path, timeout: int | None = None) -> dict[str, int | str |
     for line in text.splitlines():
         if "Audio:" not in line:
             continue
-        codec_match = re.search(r"Audio:\s*([A-Za-z0-9_]+)", line)
-        rate_match = re.search(r"(\d+)\s*Hz", line)
+        codec_match = _AUDIO_CODEC_RE.search(line)
+        rate_match = _SAMPLE_RATE_RE.search(line)
         if not codec_match or not rate_match:
             continue
-        channels: int | None = None
-        if re.search(r"\bmono\b", line, re.IGNORECASE):
-            channels = 1
-        elif re.search(r"\bstereo\b", line, re.IGNORECASE):
-            channels = 2
-        else:
-            channel_match = re.search(r"(\d+)\s*channels", line, re.IGNORECASE)
-            if channel_match:
-                channels = int(channel_match.group(1))
+        channels = _channels_from_audio_line(line)
         if channels is None:
             continue
         return {
@@ -500,6 +515,51 @@ def _channels_from_audio_line(line: str) -> int | None:
     return None
 
 
+_SAR_RE = re.compile(r"\bSAR\s+(\d+):(\d+)\b")
+_DISPLAYMATRIX_ROT_RE = re.compile(r"displaymatrix:\s*rotation\s+of\s+(-?\d+(?:\.\d+)?)\s*degrees", re.IGNORECASE)
+_ROTATE_TAG_RE = re.compile(r"\brotate\s*:\s*(-?\d+(?:\.\d+)?)", re.IGNORECASE)
+
+
+def _parse_rotation(stream: dict[str, Any]) -> float | None:
+    tags = stream.get("tags")
+    if isinstance(tags, dict):
+        raw = _as_float(tags.get("rotate"))
+        if raw is not None:
+            return raw
+    side_data = stream.get("side_data_list")
+    if isinstance(side_data, list):
+        for item in side_data:
+            if not isinstance(item, dict):
+                continue
+            raw = _as_float(item.get("rotation"))
+            if raw is not None:
+                return raw
+    return None
+
+
+def _apply_display_geometry(
+    width: int | None,
+    height: int | None,
+    rotation: float | None,
+    sar: str | None,
+) -> tuple[int | None, int | None]:
+    if width is None or height is None or width <= 0 or height <= 0:
+        return width, height
+    eff_w = width
+    eff_h = height
+    if sar and isinstance(sar, str):
+        raw_sar = sar.strip().upper()
+        if raw_sar not in {"", "0:1", "N/A", "1:1"} and ":" in raw_sar:
+            num_txt, _, den_txt = raw_sar.partition(":")
+            num = _as_int(num_txt)
+            den = _as_int(den_txt)
+            if num is not None and den is not None and num > 0 and den > 0 and num != den:
+                eff_w = max(1, int(round(eff_w * num / den)))
+    if rotation is not None and abs(int(round(rotation))) % 180 == 90:
+        eff_w, eff_h = eff_h, eff_w
+    return eff_w, eff_h
+
+
 def _probe_media_ffmpeg(path: Path, timeout: int | None = None) -> dict[str, Any]:
     """Structured probe from ``ffmpeg -i`` when ffprobe is unavailable.
 
@@ -523,29 +583,53 @@ def _probe_media_ffmpeg(path: Path, timeout: int | None = None) -> dict[str, Any
 
     video_info: dict[str, Any] | None = None
     audio_info: dict[str, Any] | None = None
+    video_sar: str | None = None
+    video_rot: float | None = None
+    in_video_stream = False
     for line in text.splitlines():
-        if "Stream #" not in line:
+        if "Stream #" in line:
+            in_video_stream = False
+            if video_info is None and "Video:" in line:
+                if "(attached pic)" in line.lower():
+                    continue
+                codec_match = _VIDEO_CODEC_RE.search(line)
+                size_match = _FRAME_SIZE_RE.search(line)
+                if codec_match:
+                    sar_match = _SAR_RE.search(line)
+                    if sar_match:
+                        video_sar = f"{sar_match.group(1)}:{sar_match.group(2)}"
+                    video_info = {
+                        "codec": codec_match.group(1),
+                        "width": int(size_match.group(1)) if size_match else None,
+                        "height": int(size_match.group(2)) if size_match else None,
+                        "duration_s": duration,
+                    }
+                    in_video_stream = True
+            elif audio_info is None and "Audio:" in line:
+                codec_match = _AUDIO_CODEC_RE.search(line)
+                rate_match = _SAMPLE_RATE_RE.search(line)
+                if codec_match:
+                    audio_info = {
+                        "codec": codec_match.group(1),
+                        "sample_rate": int(rate_match.group(1)) if rate_match else None,
+                        "channels": _channels_from_audio_line(line),
+                        "duration_s": duration,
+                    }
             continue
-        if video_info is None and "Video:" in line:
-            codec_match = _VIDEO_CODEC_RE.search(line)
-            size_match = _FRAME_SIZE_RE.search(line)
-            if codec_match:
-                video_info = {
-                    "codec": codec_match.group(1),
-                    "width": int(size_match.group(1)) if size_match else None,
-                    "height": int(size_match.group(2)) if size_match else None,
-                    "duration_s": duration,
-                }
-        elif audio_info is None and "Audio:" in line:
-            codec_match = _AUDIO_CODEC_RE.search(line)
-            rate_match = _SAMPLE_RATE_RE.search(line)
-            if codec_match:
-                audio_info = {
-                    "codec": codec_match.group(1),
-                    "sample_rate": int(rate_match.group(1)) if rate_match else None,
-                    "channels": _channels_from_audio_line(line),
-                    "duration_s": duration,
-                }
+        if in_video_stream and video_rot is None:
+            rot_match = _DISPLAYMATRIX_ROT_RE.search(line) or _ROTATE_TAG_RE.search(line)
+            if rot_match:
+                video_rot = _as_float(rot_match.group(1))
+
+    if video_info is not None:
+        eff_w, eff_h = _apply_display_geometry(
+            video_info["width"],
+            video_info["height"],
+            video_rot,
+            video_sar,
+        )
+        video_info["width"] = eff_w
+        video_info["height"] = eff_h
 
     if duration is None or (video_info is None and audio_info is None):
         detail = bounded_stderr_tail(text, 800) or f"Could not read media of {path}"
@@ -641,10 +725,16 @@ def probe_media(path: Path | str, timeout: int | None = None) -> dict[str, Any]:
     video_info = None
     audio_info = None
     if video_stream is not None:
+        eff_w, eff_h = _apply_display_geometry(
+            _as_int(video_stream.get("width")),
+            _as_int(video_stream.get("height")),
+            _parse_rotation(video_stream),
+            video_stream.get("sample_aspect_ratio") if isinstance(video_stream.get("sample_aspect_ratio"), str) else None,
+        )
         video_info = {
             "codec": video_stream.get("codec_name"),
-            "width": _as_int(video_stream.get("width")),
-            "height": _as_int(video_stream.get("height")),
+            "width": eff_w,
+            "height": eff_h,
             "duration_s": _stream_duration(video_stream, fmt),
         }
     if audio_stream is not None:

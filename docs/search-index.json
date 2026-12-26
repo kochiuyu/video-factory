@@ -1032,7 +1032,7 @@
     "title": "Animation cache, pool, and layout QA",
     "kind": "section",
     "snippet": "factory/anim/cache.py builds content-addressed drawing/code digests across factory/anim/ and the scene registry. Opt-in fields stay out of…",
-    "text": "animation cache, pool, and layout qa factory/anim/cache.py builds content-addressed drawing/code digests across factory/anim/ and the scene registry. opt-in fields stay out of the cache key until a lesson sets them, as documented per scene"
+    "text": "animation cache, pool, and layout qa factory/anim/cache.py builds content-addressed drawing/code digests across factory/anim/ and the scene registry. opt-in fields stay out of the cache key until a lesson sets them, as documented per scene vf_cell_jobs vf_clip_jobs svg_reveal serial render"
   },
   {
     "page": "manim.html",
@@ -1050,7 +1050,7 @@
     "title": "How animated beats join a lesson",
     "kind": "section",
     "snippet": "Install only when a lesson asks: python -m pip install -r requirements-manim.txt. Debian/Ubuntu also need Cairo/Pango packages and…",
-    "text": "how animated beats join a lesson install only when a lesson asks: python -m pip install -r requirements-manim.txt. debian/ubuntu also need cairo/pango packages and fonts-noto-cjk. a lesson with no animated beat builds on a machine without"
+    "text": "how animated beats join a lesson install only when a lesson asks: python -m pip install -r requirements-manim.txt. debian/ubuntu also need cairo/pango packages and fonts-noto-cjk. a lesson with no animated beat builds on a machine without svg_reveal vf_cell_jobs vf_clip_jobs cards"
   },
   {
     "page": "manim.html",
@@ -1175,8 +1175,8 @@
     "id": "scene-svg_reveal",
     "title": "svg_reveal",
     "kind": "scene",
-    "snippet": "Parameters. Required svg repo-relative path. Optional stages, title / title_zh / title_hk, and reveal write|fade. One spoken line per stage.",
-    "text": "svg_reveal view source · svgreveal in factory/scene_registry/scenes_svg.py registry factory/scene_registry/scenes_svg.py · drawing factory/anim/scenes_svg.py live manim render · examples/demo-svg-reveal.yaml beat tools"
+    "snippet": "Parameters. Required svg repo-relative path. Optional stages, title / title_zh / title_hk, cards, and reveal write|fade. 9:16 cards use a three-band layout.",
+    "text": "svg_reveal view source · svgreveal in factory/scene_registry/scenes_svg.py registry factory/scene_registry/scenes_svg.py · drawing factory/anim/scenes_svg.py live manim render · examples/demo-svg-reveal.yaml beat tools examples/demo-svg-reveal-h02-cards.yaml cards three-band 9:16 portrait headline body caption safe area cjk wrap quotes vf_cell_jobs vf_clip_jobs"
   },
   {
     "page": "manim.html",

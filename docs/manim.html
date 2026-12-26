@@ -63,12 +63,14 @@
         <ul>
           <li>Install only when a lesson asks: <code>python -m pip install -r requirements-manim.txt</code>. Debian/Ubuntu also need Cairo/Pango packages and <code>fonts-noto-cjk</code>.</li>
           <li>A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim raises: “This lesson has an animated scene (visual: animated), and Manim is not installed.”</li>
-          <li>174 lessons on <code>main</code> contain at least one animated beat. 37 of 39 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo file <code>examples/demo-svg-reveal.yaml</code> uses it.</li>
+          <li>174 lessons on <code>main</code> contain at least one animated beat. 37 of 39 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code> and <code>examples/demo-svg-reveal-h02-cards.yaml</code> use it.</li>
+          <li>When rendering Manim <code>svg_reveal</code> scenes, set <code>VF_CELL_JOBS=1 VF_CLIP_JOBS=1</code> so cell and clip pools stay serial and parallel renders do not collide.</li>
           <li>Speech is one line per motion. If any <code>zh_hk</code> field is set, every Cantonese line for that scene is required.</li>
           <li>On-screen labels come from the per-language table in <code>factory/scene_registry/</code>.</li>
         </ul>
         <pre>python -m pip install -r requirements-manim.txt
-python factory/build.py examples/demo-ten-and-ones.yaml --cells en</pre>
+python factory/build.py examples/demo-ten-and-ones.yaml --cells en
+VF_CELL_JOBS=1 VF_CLIP_JOBS=1 python factory/build.py examples/demo-svg-reveal-h02-cards.yaml --cells zh</pre>
       </section>
 
 
@@ -1677,14 +1679,23 @@ s3_zh_hk: 由細到大係52170、52701、52710。</pre>
             <h3><code>svg_reveal</code></h3>
             <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_svg.py#L745" target="_blank" rel="noopener noreferrer">View source</a> · <code>SvgReveal</code> in <code>factory/scene_registry/scenes_svg.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_svg.py</code> · drawing <code>factory/anim/scenes_svg.py</code></p>
-            <figure class="preview">
-              <button type="button" class="zoom" data-full="assets/manim/svg_reveal.webp" data-caption="Manim render · examples/demo-svg-reveal.yaml beat tools">
-                <img src="assets/manim/svg_reveal.webp" alt="Rendered Manim scene svg_reveal from examples/demo-svg-reveal.yaml beat tools" width="800" height="450" loading="lazy">
-              </button>
-              <figcaption>Live Manim render · examples/demo-svg-reveal.yaml beat tools</figcaption>
-            </figure>
-            <p><strong>Parameters.</strong> Required <code>svg</code> repo-relative path. Optional <code>stages</code>, <code>title</code> / <code>title_zh</code> / <code>title_hk</code>, <code>cards</code>, and <code>reveal</code> write|fade. One spoken line per stage. Optional <code>cards</code> is one still-image title mapping per stage; the first line is the headline and the rest is the body.</p>
-            <p><strong>16:9 / 9:16.</strong> The SVG contain-fits the caption-safe box. A title lowers the picture so it clears the heading and the caption band. Card text stays in that caption-safe box and changes with the spoken stage.</p>
+            <div class="strip pair">
+              <figure>
+                <button type="button" class="zoom" data-full="assets/manim/svg_reveal.webp" data-caption="Manim render · examples/demo-svg-reveal.yaml beat tools · 16:9">
+                  <img src="assets/manim/svg_reveal.webp" alt="Rendered Manim scene svg_reveal from examples/demo-svg-reveal.yaml beat tools" width="800" height="450" loading="lazy">
+                </button>
+                <figcaption>16:9 · examples/demo-svg-reveal.yaml beat tools</figcaption>
+              </figure>
+              <figure>
+                <button type="button" class="zoom" data-full="assets/manim/svg_reveal_portrait.webp" data-caption="Manim render · examples/demo-svg-reveal-h02-cards.yaml · 9:16 three-band cards">
+                  <img class="portrait" src="assets/manim/svg_reveal_portrait.webp" alt="Rendered 9:16 svg_reveal three-band card layout from examples/demo-svg-reveal-h02-cards.yaml" width="540" height="960" loading="lazy">
+                </button>
+                <figcaption>9:16 three-band cards · examples/demo-svg-reveal-h02-cards.yaml</figcaption>
+              </figure>
+            </div>
+            <p><strong>Parameters.</strong> Required <code>svg</code> repo-relative path. Optional <code>stages</code>, <code>title</code> / <code>title_zh</code> / <code>title_hk</code>, <code>cards</code>, and <code>reveal</code> write|fade. One spoken line per stage. Optional <code>cards</code> is one still-image title mapping per stage, using <code>title_en</code>, <code>title_zh</code>, and <code>title_zh_hk</code> (<code>title</code> / <code>title_hk</code> also work). Write an explicit line break: the first line is the headline and the remaining lines are the body. When <code>cards</code> is set, that stage’s headline and body replace the single scene title as its spoken line starts. Burned-in captions stay the spoken line. <code>cards</code> stays out of the cache key unless it is present.</p>
+            <p><strong>16:9 / 9:16.</strong> Without <code>cards</code>, the SVG contain-fits the caption-safe box. A title lowers the picture so it clears the heading and the caption band. With <code>cards</code> on 16:9, the bold headline and muted body stack above the contain-fit plate. With <code>cards</code> on 9:16, the frame uses a three-band layout: a top localized headline band, a center progressive SVG reveal stage, and a muted body band above the reserved bottom caption safe area. Card text changes with the spoken stage in a short swap window; the stage hold stays locked to the caption durations.</p>
+            <p><strong>CJK wrap.</strong> Card lines keep closing punctuation off the start of the next line and keep opening marks off the end of a line. Known compounds such as <code>作息</code> stay together. A short quoted span stays one token. A quoted span wider than the line, including <code>《禅苑清规》</code> or a long <code>“…”</code> / <code>「…」</code> sentence, wraps inside the quotes. Render Manim <code>svg_reveal</code> scenes with <code>VF_CELL_JOBS=1 VF_CLIP_JOBS=1</code>.</p>
             <details class="snippet">
               <summary>Live YAML example</summary>
               <pre># from examples/demo-svg-reveal.yaml
@@ -1710,6 +1721,58 @@ s3_en: Last the cup. The tea is ready.
 s3_zh: 最后是杯子。茶准备好了。
 s3_zh_hk: 最後係杯。茶準備好喇。</pre>
             </details>
+            <details class="snippet">
+              <summary>Per-stage cards YAML example</summary>
+              <pre># from examples/demo-svg-reveal-h02-cards.yaml
+# cards length must match the narration stage count.
+# First line = headline; remaining lines = body.
+format: "9:16"
+scene: svg_reveal
+svg: examples/assets/monastery-day-reveal.svg
+stages:
+- hook
+- practice
+- timetable
+- takeaway
+reveal: write
+cards:
+- title_en: |
+    Why did monasteries drink tea?
+    It was not a café tasting note.
+  title_zh: |
+    寺院里为什么要喝茶？
+    那不是咖啡馆里的品鉴笔记。
+  title_zh_hk: |
+    寺院裏為什麼要喝茶？
+    那不是咖啡室裏的品茶筆記。
+- title_en: |
+    To stay awake for long practice
+    In Tang and Song monasteries, tea was a way to stay awake through long, shared sits.
+  title_zh: |
+    为了在长坐里保持清醒
+    在唐宋禅寺里，茶是给大家一起长时间修行用的。
+  title_zh_hk: |
+    為了在長坐裏保持清醒
+    在唐宋禪寺裏，茶是給大家一起長時間修行用的。
+- title_en: |
+    Tea entered the timetable
+    By 1103, the Chanyuan Qinggui had written communal tea into a shared schedule.
+  title_zh: |
+    茶被写进了作息表
+    到了 1103 年，《禅苑清规》把大众茶礼排进了共同的日程。
+  title_zh_hk: |
+    茶被寫進了作息表
+    到了 1103 年，《禪苑清規》把大眾茶禮排進了共同的日程。
+- title_en: |
+    A timetable problem, not a tasting note
+    The job was long, shared practice, not café flavor.
+  title_zh: |
+    作息上的事，不是品鉴笔记
+    要解决的，是长时间一起修行，不是咖啡馆的风味。
+  title_zh_hk: |
+    作息上的事，不是品茶筆記
+    要解決的，是長時間一起修行，不是咖啡室的風味。</pre>
+            </details>
           </article>
         </div>
       </section>
@@ -1720,6 +1783,7 @@ s3_zh_hk: 最後係杯。茶準備好喇。</pre>
           <li><code>factory/anim/cache.py</code> builds content-addressed drawing/code digests across <code>factory/anim/</code> and the scene registry. Opt-in fields stay out of the cache key until a lesson sets them, as documented per scene in <code>docs/ANIMATED_SCENES.md</code>.</li>
           <li>Silent movies render in a process pool (<code>anim.pool</code>). Manim is imported only inside a worker that actually renders. Default workers: Windows 1, else 2, cap <code>MANIM_JOBS_CAP = 4</code> and CPU count. Override with <code>VF_MANIM_JOBS</code>.</li>
           <li>Each worker writes into its own media directory and places the finished movie with an atomic replace.</li>
+          <li>When rendering Manim <code>svg_reveal</code> scenes, set <code>VF_CELL_JOBS=1 VF_CLIP_JOBS=1</code> to keep cell and clip work serial and avoid parallel render collisions.</li>
           <li>Offline animated layout QA: <code>python -m factory.anim.layout_qa --all</code> probes 16:9 and 9:16 caption-safe bounds. CI runs <code>factory.test_anim_corpus_qa</code> without importing Manim for the layout sweep.</li>
         </ul>
         <pre>python -m factory.anim.layout_qa --all

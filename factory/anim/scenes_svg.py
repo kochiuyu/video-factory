@@ -5,13 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 
 from manim import (
+    BOLD,
     DOWN,
+    NORMAL,
     CapStyleType,
     DrawBorderThenFill,
     FadeIn,
     FadeOut,
     LineJointType,
     SVGMobject,
+    Text,
     VGroup,
     config,
 )
@@ -23,7 +26,7 @@ from scene_registry.scenes_svg import (
     wrap_svg_card_lines,
 )
 
-from .primitives import _Board, _ordinal_label_height, _safe_limits, _shape_title, styled
+from .primitives import _Board, _ordinal_label_height, _safe_limits, _shape_title, font_for
 from .spec import NAVY
 
 
@@ -129,22 +132,63 @@ def _fit_picture_in_room(picture, room_top: float):
 
 
 _CARD_SWAP_S = 0.30
+_CARD_SLATE = "#3E4C59"
+_CARD_HEAD_SIZE = 54
+_CARD_BODY_DELTA = 6
+_CARD_BAND_GAP = 0.16
+_CARD_EDGE_PAD = 0.04
 
 
-def _wrap_card_lines(text: str, latin: str, cjk: str, size: int, cap: float) -> list[str]:
+def _is_portrait_frame() -> bool:
+    pw = int(getattr(config, "pixel_width", 0) or 0)
+    ph = int(getattr(config, "pixel_height", 0) or 0)
+    return ph > pw > 0
+
+
+def _card_glyph(text: str, latin: str, cjk: str, size: int, *, bold: bool, color: str):
+    shown = text or " "
+    return Text(
+        shown,
+        font=font_for(shown, latin, cjk),
+        font_size=size,
+        color=color,
+        weight=BOLD if bold else NORMAL,
+    )
+
+
+def _wrap_card_lines(
+    text: str,
+    latin: str,
+    cjk: str,
+    size: int,
+    cap: float,
+    *,
+    bold: bool = False,
+    color: str = NAVY,
+) -> list[str]:
     cache: dict[str, float] = {}
 
     def width_of(sample: str) -> float:
         if sample not in cache:
-            cache[sample] = float(styled(sample, latin, cjk, size).width)
+            cache[sample] = float(_card_glyph(sample, latin, cjk, size, bold=bold, color=color).width)
         return cache[sample]
 
     return wrap_svg_card_lines(text, cap, width_of, cjk_heavy=card_text_is_cjk_heavy(text))
 
 
-def _line_block(lines: list[str], latin: str, cjk: str, size: int, floor: float, cap: float | None = None):
-    glyphs = [styled(line, latin, cjk, size) for line in lines]
-    block = VGroup(*glyphs) if glyphs else VGroup(styled(" ", latin, cjk, size))
+def _line_block(
+    lines: list[str],
+    latin: str,
+    cjk: str,
+    size: int,
+    floor: float,
+    cap: float | None = None,
+    *,
+    bold: bool = False,
+    color: str = NAVY,
+):
+    glyphs = [_card_glyph(line, latin, cjk, size, bold=bold, color=color) for line in lines]
+    block = VGroup(*glyphs) if glyphs else VGroup(_card_glyph(" ", latin, cjk, size, bold=bold, color=color))
     if len(glyphs) > 1:
         block.arrange(DOWN, buff=0.08, center=True)
     elif glyphs:
@@ -155,28 +199,61 @@ def _line_block(lines: list[str], latin: str, cjk: str, size: int, floor: float,
             scale = floor / line_h
             if cap is None or float(block.width) * scale <= cap + 0.02:
                 block.scale(scale)
+    block.vf_card_size = size
+    block.vf_card_bold = bold
+    block.vf_card_color = color
+    block.vf_line_count = max(1, len(lines))
+    return block
+
+
+def _fit_block_width(block, cap: float, floor: float) -> float:
+    line_count = max(1, int(getattr(block, "vf_line_count", 1) or 1))
+    line_h = float(block.height) / float(line_count)
+    if float(block.width) > cap > 0 and line_h > 0:
+        scale = cap / float(block.width)
+        if line_h * scale + 1e-3 >= floor:
+            block.scale(scale)
+            line_h *= scale
+    return line_h
+
+
+def _headline_block(text: str, latin: str, cjk: str, size: int, cap: float, floor: float):
+    lines = _wrap_card_lines(text, latin, cjk, size, cap, bold=True, color=NAVY) or [" "]
+    block = _line_block(lines, latin, cjk, size, floor, cap, bold=True, color=NAVY)
+    _fit_block_width(block, cap, floor)
+    return block
+
+
+def _body_block(text: str, latin: str, cjk: str, size: int, cap: float, floor: float):
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    lines = _wrap_card_lines(raw, latin, cjk, size, cap, bold=False, color=_CARD_SLATE)
+    if not lines:
+        return None
+    block = _line_block(lines, latin, cjk, size, floor * 0.92, cap, bold=False, color=_CARD_SLATE)
+    _fit_block_width(block, cap, floor * 0.92)
     return block
 
 
 def _card_mobject(card: dict, latin: str, cjk: str, cap: float, max_h: float):
-    """Headline and body wrapped and shrunk, never below the title floor."""
+    """Stacked landscape card: bold headline over muted body, never below the title floor."""
     headline = str((card or {}).get("headline") or "").strip() or " "
     body = str((card or {}).get("body") or "").strip()
     floor = _ordinal_label_height()
-    size = 54
+    size = _CARD_HEAD_SIZE
     chosen = None
     while size >= 16:
-        head_lines = _wrap_card_lines(headline, latin, cjk, size, cap)
-        body_size = max(16, size - 6) if body else size
-        body_lines = _wrap_card_lines(body, latin, cjk, body_size, cap) if body else []
-        head = _line_block(head_lines, latin, cjk, size, floor, cap)
+        body_size = max(16, size - _CARD_BODY_DELTA) if body else size
+        head = _headline_block(headline, latin, cjk, size, cap, floor)
         parts = [head]
-        if body_lines:
-            parts.append(_line_block(body_lines, latin, cjk, body_size, floor * 0.92, cap))
+        body_mob = _body_block(body, latin, cjk, body_size, cap, floor) if body else None
+        if body_mob is not None:
+            parts.append(body_mob)
         block = VGroup(*parts)
         if len(parts) > 1:
             block.arrange(DOWN, buff=0.12, center=True)
-        line_h = float(head.height) / max(1, len(head_lines))
+        line_h = float(head.height) / max(1, int(getattr(head, "vf_line_count", 1) or 1))
         if float(block.width) > cap > 0 and line_h > 0:
             scale = cap / float(block.width)
             if line_h * scale + 1e-3 >= floor:
@@ -184,6 +261,8 @@ def _card_mobject(card: dict, latin: str, cjk: str, cap: float, max_h: float):
                 line_h *= scale
         fits = float(block.width) <= cap + 0.02 and float(block.height) <= max_h + 0.02
         above_floor = line_h + 1e-3 >= floor
+        block.vf_headline = head
+        block.vf_body = body_mob
         if above_floor:
             chosen = block
             if fits:
@@ -192,13 +271,93 @@ def _card_mobject(card: dict, latin: str, cjk: str, cap: float, max_h: float):
             break
         size -= 2
     if chosen is None:
-        chosen = _line_block([headline], latin, cjk, 54, floor, cap)
+        head = _headline_block(headline, latin, cjk, _CARD_HEAD_SIZE, cap, floor)
+        chosen = VGroup(head)
+        chosen.vf_headline = head
+        chosen.vf_body = None
     return chosen
 
 
+def _choose_portrait_card_size(cards: list, latin: str, cjk: str, cap: float) -> tuple[int, int]:
+    """Largest headline/body sizes that stay above the title floor and leave a middle plate."""
+    floor = _ordinal_label_height()
+    _left, _right, bot, top = _safe_limits()
+    safe_h = max(0.8, top - bot)
+    min_plate = 1.0
+    size = _CARD_HEAD_SIZE
+    chosen = (size, max(16, size - _CARD_BODY_DELTA))
+    floor_ok = None
+    while size >= 16:
+        body_size = max(16, size - _CARD_BODY_DELTA)
+        worst_head = 0.0
+        worst_body = 0.0
+        heads_ok = True
+        for card in cards:
+            if not isinstance(card, dict):
+                continue
+            headline = str(card.get("headline") or "").strip() or " "
+            body = str(card.get("body") or "").strip()
+            head = _headline_block(headline, latin, cjk, size, cap, floor)
+            line_h = float(head.height) / max(1, int(getattr(head, "vf_line_count", 1) or 1))
+            if line_h + 1e-3 < floor or float(head.width) > cap + 0.02:
+                heads_ok = False
+                break
+            worst_head = max(worst_head, float(head.height))
+            if body:
+                body_mob = _body_block(body, latin, cjk, body_size, cap, floor)
+                if body_mob is None:
+                    continue
+                body_line = float(body_mob.height) / max(1, int(getattr(body_mob, "vf_line_count", 1) or 1))
+                if body_line + 1e-3 < floor * 0.92 or float(body_mob.width) > cap + 0.02:
+                    heads_ok = False
+                    break
+                worst_body = max(worst_body, float(body_mob.height))
+        chosen = (size, body_size)
+        if heads_ok and floor_ok is None:
+            floor_ok = chosen
+        budget = worst_head + worst_body + (2.0 * _CARD_BAND_GAP) + min_plate + (2.0 * _CARD_EDGE_PAD)
+        if heads_ok and budget <= safe_h + 0.02:
+            return size, body_size
+        if not heads_ok and floor_ok is not None:
+            break
+        size -= 2
+    return floor_ok or chosen
+
+
 def _place_card(block, top: float, left: float, right: float):
-    block.move_to([(left + right) / 2.0, top - float(block.height) / 2.0 - 0.04, 0])
+    block.move_to([(left + right) / 2.0, top - float(block.height) / 2.0 - _CARD_EDGE_PAD, 0])
     return block
+
+
+def _place_body(block, bot: float, left: float, right: float):
+    if block is None:
+        return None
+    block.move_to([(left + right) / 2.0, bot + float(block.height) / 2.0 + _CARD_EDGE_PAD, 0])
+    return block
+
+
+def _fit_picture_in_band(picture, band_top: float, band_bot: float):
+    """Contain-fit the SVG into a vertical band. Does not crop or stretch."""
+    left, right, _bot, _top = _safe_limits()
+    room_w = (right - left) * 0.92
+    room_h = max(0.4, band_top - band_bot)
+    imported_h = float(picture.height) if float(picture.height) > 0 else 1.0
+    factor = 1.0
+    if float(picture.width) > room_w > 0:
+        factor = min(factor, room_w / float(picture.width))
+    if float(picture.height) > room_h > 0:
+        factor = min(factor, room_h / float(picture.height))
+    grow = min(
+        room_w / float(picture.width) if float(picture.width) > 0 else 1.0,
+        room_h / float(picture.height) if float(picture.height) > 0 else 1.0,
+    )
+    if grow > 1.01:
+        factor = grow * 0.92
+    if abs(factor - 1.0) > 0.001:
+        picture.scale(factor)
+    picture.move_to([(left + right) / 2.0, (band_bot + band_top) / 2.0, 0])
+    display_scale = float(picture.height) / imported_h if imported_h else 1.0
+    return display_scale
 
 
 def _boxes_overlap(a, b, gap: float = 0.06) -> bool:
@@ -301,58 +460,104 @@ class SvgReveal(_Board):
             should_center=True,
             use_svg_cache=False,
         )
-        # Keep the contain-fit plate a titled beat would use, then place cards
-        # in leftover caption-safe space. Refit only when a card would collide.
-        display_scale = _fit_picture(picture, title, True)
-        restore_svg_display_style(picture, resolved, display_scale)
         left, right, bot, top = _safe_limits()
         cap = (right - left) * 0.92
-        plate_top = float(picture.get_top()[1])
-        room_above = max(0.4, top - plate_top - 0.10)
-        built = [_card_mobject(card, latin, cjk, cap, room_above) for card in cards]
-        tallest = max(built, key=lambda mob: float(mob.height))
-        _place_card(tallest, top, left, right)
-        collide = _boxes_overlap(tallest, picture) or float(tallest.get_bottom()[1]) < bot
-        if collide:
-            picture = SVGMobject(
-                str(resolved),
-                should_center=True,
-                use_svg_cache=False,
-            )
-            card_h = max(float(mob.height) for mob in built)
-            room_top = top - card_h - 0.28
-            display_scale = _fit_picture_in_room(picture, room_top)
-            restore_svg_display_style(picture, resolved, display_scale)
-            room_above = max(0.4, top - float(picture.get_top()[1]) - 0.10)
-            built = [_card_mobject(card, latin, cjk, cap, max(room_above, card_h)) for card in cards]
+        portrait = _is_portrait_frame()
+        headlines: list = []
+        bodies: list = []
         placed = []
-        for mob in built:
-            placed.append(_place_card(mob, top, left, right))
+        if portrait:
+            head_size, body_size = _choose_portrait_card_size(cards, latin, cjk, cap)
+            floor = _ordinal_label_height()
+            for card in cards:
+                headline = str((card or {}).get("headline") or "").strip() or " "
+                body = str((card or {}).get("body") or "").strip()
+                head = _headline_block(headline, latin, cjk, head_size, cap, floor)
+                body_mob = _body_block(body, latin, cjk, body_size, cap, floor)
+                headlines.append(_place_card(head, top, left, right))
+                bodies.append(_place_body(body_mob, bot, left, right) if body_mob is not None else None)
+            tallest_head_bottom = min(float(mob.get_bottom()[1]) for mob in headlines)
+            body_tops = [float(mob.get_top()[1]) for mob in bodies if mob is not None]
+            band_top = tallest_head_bottom - _CARD_BAND_GAP
+            band_bot = (max(body_tops) + _CARD_BAND_GAP) if body_tops else (bot + _CARD_BAND_GAP)
+            if band_top - band_bot < 0.4:
+                band_top = tallest_head_bottom - 0.08
+                band_bot = (max(body_tops) + 0.08) if body_tops else (bot + 0.08)
+            display_scale = _fit_picture_in_band(picture, band_top, band_bot)
+            restore_svg_display_style(picture, resolved, display_scale)
+            for head, body_mob in zip(headlines, bodies):
+                card = VGroup(head, body_mob) if body_mob is not None else VGroup(head)
+                card.vf_headline = head
+                card.vf_body = body_mob
+                placed.append(card)
+        else:
+            # Keep the contain-fit plate a titled beat would use, then place cards
+            # in leftover caption-safe space. Refit only when a card would collide.
+            display_scale = _fit_picture(picture, title, True)
+            restore_svg_display_style(picture, resolved, display_scale)
+            plate_top = float(picture.get_top()[1])
+            room_above = max(0.4, top - plate_top - 0.10)
+            built = [_card_mobject(card, latin, cjk, cap, room_above) for card in cards]
+            tallest = max(built, key=lambda mob: float(mob.height))
+            _place_card(tallest, top, left, right)
+            collide = _boxes_overlap(tallest, picture) or float(tallest.get_bottom()[1]) < bot
+            if collide:
+                picture = SVGMobject(
+                    str(resolved),
+                    should_center=True,
+                    use_svg_cache=False,
+                )
+                card_h = max(float(mob.height) for mob in built)
+                room_top = top - card_h - 0.28
+                display_scale = _fit_picture_in_room(picture, room_top)
+                restore_svg_display_style(picture, resolved, display_scale)
+                room_above = max(0.4, top - float(picture.get_top()[1]) - 0.10)
+                built = [_card_mobject(card, latin, cjk, cap, max(room_above, card_h)) for card in cards]
+            for mob in built:
+                placed.append(_place_card(mob, top, left, right))
+                headlines.append(getattr(mob, "vf_headline", mob))
+                bodies.append(getattr(mob, "vf_body", None))
         stages = _stage_groups(picture, labels)
         mode = str(labels.get("reveal") or "write")
         self.vf_title = placed[0]
         self.vf_picture = picture
         self.vf_stages = stages
         self.vf_cards = placed
+        self.vf_headlines = headlines
+        self.vf_bodies = bodies
         self.vf_card_events = []
         steps = max(1, int(labels.get("steps") or len(self.vf_durations) or 1))
         if len(stages) < steps:
             stages = stages + [VGroup() for _ in range(steps - len(stages))]
+        current_head = None
+        current_body = None
         current = None
         self.vf_card_timing = []
         for index in range(steps):
             card = placed[index] if index < len(placed) else placed[-1]
+            head = headlines[index] if index < len(headlines) else headlines[-1]
+            body_mob = bodies[index] if index < len(bodies) else bodies[-1]
             card_anims = []
-            if current is None:
-                card_anims.append(FadeIn(card))
-            elif card is not current:
-                card_anims.append(FadeOut(current))
-                card_anims.append(FadeIn(card))
+            if current_head is None:
+                card_anims.append(FadeIn(head))
+                if body_mob is not None:
+                    card_anims.append(FadeIn(body_mob))
+            elif head is not current_head or body_mob is not current_body:
+                card_anims.append(FadeOut(current_head))
+                card_anims.append(FadeIn(head))
+                if current_body is not None:
+                    card_anims.append(FadeOut(current_body))
+                if body_mob is not None:
+                    card_anims.append(FadeIn(body_mob))
+            current_head = head
+            current_body = body_mob
             current = card
             headline = ""
+            body_text = ""
             if index < len(cards) and isinstance(cards[index], dict):
                 headline = str(cards[index].get("headline") or "")
-            self.vf_card_events.append({"stage": index, "headline": headline})
+                body_text = str(cards[index].get("body") or "")
+            self.vf_card_events.append({"stage": index, "headline": headline, "body": body_text})
             bucket = stages[index] if index < len(stages) else VGroup()
             reveal_anims = _reveal_anims(bucket, mode)
             self.vf_card_timing.append(

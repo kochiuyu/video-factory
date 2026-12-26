@@ -306,6 +306,34 @@ def _wrap_card_lines_offline(text: str, size: int, cap_px: float, latin: str, cj
     )
 
 
+def _offline_block_height(line_count: int, size: int, px_per_unit: float, portrait: bool = False) -> float:
+    lines = max(1, int(line_count))
+    # Manim Text is taller than the nominal point size; portrait cards need the
+    # conservative measure so QA follows the rendered floor and band heights.
+    factor = 3.20 if portrait else 1.15
+    line_h = (size * factor) / px_per_unit
+    if lines <= 1:
+        return line_h
+    return line_h * lines + 0.08 * (lines - 1)
+
+
+def _contain_fit_plate(plate_w: float, plate_h: float, room_w: float, room_h: float) -> tuple[float, float]:
+    width = max(float(plate_w), 0.01)
+    height = max(float(plate_h), 0.01)
+    factor = 1.0
+    if width > room_w > 0:
+        factor = min(factor, room_w / width)
+    if height > room_h > 0:
+        factor = min(factor, room_h / height)
+    grow = min(
+        room_w / width if width > 0 else 1.0,
+        room_h / height if height > 0 else 1.0,
+    )
+    if grow > 1.01:
+        factor = grow * 0.92
+    return width * factor, height * factor
+
+
 def estimate_svg_card_layout(
     labels: dict[str, Any],
     frame: tuple[int, int] | list[int],
@@ -323,6 +351,11 @@ def estimate_svg_card_layout(
     cap = float(box["safe_width"]) * 0.92
     cap_px = cap * px_per_unit
     title_top = float(box["top"])
+    floor = floor_px / px_per_unit
+    if portrait:
+        return _estimate_portrait_card_bands(
+            cards, box, latin, cjk, cap_px, px_per_unit, floor, plate_w, plate_h
+        )
     plate_top_today = title_top - 0.85 - 0.10
     # Today's titled plate is centred in the remaining box.
     room_top_today = title_top - 0.85
@@ -331,26 +364,29 @@ def estimate_svg_card_layout(
     chosen_h = 0.0
     chosen_size = 54
     line_h_units = 0.0
+    body_size = 48
     for size in range(54, 15, -2):
         worst = 0.0
         min_line = 99.0
+        body_size = max(16, size - 6)
         for card in cards:
             if not isinstance(card, dict):
                 continue
             head_lines = _wrap_card_lines_offline(str(card.get("headline") or ""), size, cap_px, latin, cjk)
-            body_size = max(16, size - 6)
-            body_lines = _wrap_card_lines_offline(str(card.get("body") or ""), body_size, cap_px, latin, cjk)
+            body_text = str(card.get("body") or "").strip()
+            body_lines = _wrap_card_lines_offline(body_text, body_size, cap_px, latin, cjk) if body_text else []
             line_h = (size * 1.15) / px_per_unit
-            body_h = (body_size * 1.15) / px_per_unit
             min_line = min(min_line, line_h)
-            height = line_h * max(1, len(head_lines)) + (0.12 if body_lines else 0.0) + body_h * len(body_lines)
+            height = _offline_block_height(len(head_lines) or 1, size, px_per_unit)
+            if body_lines:
+                height += 0.12 + _offline_block_height(len(body_lines), body_size, px_per_unit)
             worst = max(worst, height)
         chosen_h = worst
         chosen_size = size
         line_h_units = (size * 1.15) / px_per_unit
-        if worst <= room_above + 0.02 and line_h_units + 1e-3 >= floor_px / px_per_unit:
+        if worst <= room_above + 0.02 and line_h_units + 1e-3 >= floor:
             break
-        if line_h_units < floor_px / px_per_unit:
+        if line_h_units < floor:
             break
     collide = chosen_h > room_above + 0.02
     if collide:
@@ -372,8 +408,18 @@ def estimate_svg_card_layout(
     card_bottom = card_top - chosen_h
     return {
         "size": chosen_size,
+        "body_size": body_size,
         "line_height": line_h_units,
-        "floor": floor_px / px_per_unit,
+        "floor": floor,
+        "portrait_bands": False,
+        "headline": {
+            "top": card_top,
+            "bottom": card_top - _offline_block_height(1, chosen_size, px_per_unit),
+        },
+        "body": {
+            "top": card_bottom + 0.2,
+            "bottom": card_bottom,
+        },
         "card": {
             "left": float(box["left"]),
             "right": float(box["right"]),
@@ -389,6 +435,112 @@ def estimate_svg_card_layout(
         },
         "safe": box,
         "collide_kept_plate": collide,
+    }
+
+
+def _estimate_portrait_card_bands(
+    cards: list[Any],
+    box: dict[str, Any],
+    latin: str,
+    cjk: str,
+    cap_px: float,
+    px_per_unit: float,
+    floor: float,
+    plate_w: float,
+    plate_h: float,
+) -> dict[str, Any]:
+    title_top = float(box["top"])
+    bot = float(box["bottom"])
+    safe_h = max(0.8, title_top - bot)
+    min_plate = 1.0
+    chosen_size = 54
+    body_size = 48
+    head_h = 0.0
+    body_h = 0.0
+    line_h_units = 0.0
+    floor_ok_size = None
+    for size in range(54, 15, -2):
+        body_size = max(16, size - 6)
+        worst_head = 0.0
+        worst_body = 0.0
+        line_h_units = (size * 3.20) / px_per_unit
+        body_line = (body_size * 3.20) / px_per_unit
+        fits = line_h_units + 1e-3 >= floor and body_line + 1e-3 >= floor * 0.92
+        for card in cards:
+            if not isinstance(card, dict):
+                continue
+            # Bold headlines measure a little wider than the offline regular face.
+            head_lines = _wrap_card_lines_offline(str(card.get("headline") or ""), size, cap_px * 0.94, latin, cjk)
+            body_text = str(card.get("body") or "").strip()
+            body_lines = _wrap_card_lines_offline(body_text, body_size, cap_px, latin, cjk) if body_text else []
+            worst_head = max(worst_head, _offline_block_height(len(head_lines) or 1, size, px_per_unit, portrait=True))
+            if body_lines:
+                worst_body = max(worst_body, _offline_block_height(len(body_lines), body_size, px_per_unit, portrait=True))
+        chosen_size = size
+        head_h = worst_head
+        body_h = worst_body
+        if fits and floor_ok_size is None:
+            floor_ok_size = size
+        budget = worst_head + worst_body + 0.32 + min_plate + 0.08
+        if fits and budget <= safe_h + 0.02:
+            break
+        if not fits:
+            if floor_ok_size is not None:
+                chosen_size = floor_ok_size
+                body_size = max(16, chosen_size - 6)
+                line_h_units = (chosen_size * 3.20) / px_per_unit
+            break
+    headline_top = title_top - 0.04
+    headline_bottom = headline_top - head_h
+    body_bottom = bot + 0.04
+    body_top = body_bottom + body_h
+    gap = 0.16
+    band_top = headline_bottom - gap
+    band_bot = (body_top + gap) if body_h > 0 else (bot + gap)
+    if band_top - band_bot < 0.4:
+        band_top = headline_bottom - 0.08
+        band_bot = (body_top + 0.08) if body_h > 0 else (bot + 0.08)
+    room_w = float(box["safe_width"]) * 0.92
+    room_h = max(0.4, band_top - band_bot)
+    plate_w_fit, plate_h_fit = _contain_fit_plate(plate_w, plate_h, room_w, room_h)
+    plate_mid = (band_bot + band_top) / 2.0
+    plate_top = plate_mid + plate_h_fit / 2.0
+    plate_bottom = plate_mid - plate_h_fit / 2.0
+    card_top = headline_top
+    card_bottom = body_bottom if body_h > 0 else headline_bottom
+    return {
+        "size": chosen_size,
+        "body_size": body_size,
+        "line_height": line_h_units,
+        "floor": floor,
+        "portrait_bands": True,
+        "headline": {
+            "top": headline_top,
+            "bottom": headline_bottom,
+            "height": head_h,
+        },
+        "body": {
+            "top": body_top,
+            "bottom": body_bottom,
+            "height": body_h,
+        },
+        "card": {
+            "left": float(box["left"]),
+            "right": float(box["right"]),
+            "top": card_top,
+            "bottom": card_bottom,
+            "height": card_top - card_bottom,
+        },
+        "plate": {
+            "width": plate_w_fit,
+            "height": plate_h_fit,
+            "top": plate_top,
+            "bottom": plate_bottom,
+        },
+        "safe": box,
+        "collide_kept_plate": False,
+        "band_top": band_top,
+        "band_bot": band_bot,
     }
 
 
@@ -408,16 +560,31 @@ def _svg_reveal_card_clearance(
     layout = estimate_svg_card_layout(labels, (int(box["width"]), int(box["height"])), plate_w, plate_h)
     card = layout["card"]
     plate = layout["plate"]
+    headline = layout.get("headline") or {}
+    body = layout.get("body") or {}
     if card["top"] > float(box["top"]) + 0.02:
         problems.append(f"{where}: svg_reveal card text sits above the caption-safe top.")
     if card["bottom"] < float(box["bottom"]) - 0.02:
         problems.append(f"{where}: svg_reveal card text enters the caption band.")
     if card["left"] < float(box["left"]) - 0.02 or card["right"] > float(box["right"]) + 0.02:
         problems.append(f"{where}: svg_reveal card text exceeds the caption-safe width.")
-    if card["bottom"] < plate["top"] + 0.04 and card["top"] > plate["bottom"]:
+    if float(layout.get("line_height") or 0.0) + 1e-3 < float(layout.get("floor") or 0.0):
+        problems.append(f"{where}: svg_reveal card headline is below the readable title floor.")
+    if layout.get("portrait_bands"):
+        if float(headline.get("bottom") or 0.0) <= float(plate["top"]) + 0.02:
+            problems.append(f"{where}: svg_reveal headline overlaps the SVG plate.")
+        if float(body.get("height") or 0.0) > 0 and float(plate["bottom"]) <= float(body.get("top") or 0.0) + 0.02:
+            problems.append(f"{where}: svg_reveal body overlaps the SVG plate.")
+        if float(body.get("height") or 0.0) > 0 and float(body.get("bottom") or 0.0) < float(box["bottom"]) - 0.02:
+            problems.append(f"{where}: svg_reveal body enters the caption band.")
+        if float(headline.get("top") or 0.0) > float(box["top"]) + 0.02:
+            problems.append(f"{where}: svg_reveal headline sits above the caption-safe top.")
+    elif card["bottom"] < plate["top"] + 0.04 and card["top"] > plate["bottom"]:
         problems.append(f"{where}: svg_reveal card text overlaps the SVG plate.")
     if plate["bottom"] < float(box["bottom"]) - 0.02:
         problems.append(f"{where}: svg_reveal plate enters the caption band.")
+    if plate["top"] > float(box["top"]) + 0.02:
+        problems.append(f"{where}: svg_reveal plate sits above the caption-safe top.")
     return problems
 
 

@@ -203,8 +203,18 @@ def _card_latin_or_digit(ch: str) -> bool:
     return bool(ch) and ch.isascii() and (ch.isalnum() or ch in ".,%'-")
 
 
-def card_cjk_tokens(text: str) -> list[str]:
-    """Wrap tokens that keep closing punctuation off the start of a line."""
+def card_cjk_tokens(
+    text: str,
+    max_width: float | None = None,
+    width_of: Any = None,
+) -> list[str]:
+    """Wrap tokens that keep closing punctuation off the start of a line.
+
+    Short quoted spans stay one token. When ``max_width`` and ``width_of`` are
+    set, a quoted span wider than the line cap is tokenized inside the quotes
+    so a long sentence can wrap. Opening marks still cannot end a line, and
+    closing marks still cannot start one.
+    """
     raw: list[str] = []
     i = 0
     n = len(text)
@@ -221,9 +231,14 @@ def card_cjk_tokens(text: str) -> list[str]:
         if closer:
             j = text.find(closer, i + 1)
             if j != -1:
-                raw.append(text[i : j + 1])
-                i = j + 1
-                continue
+                span = text[i : j + 1]
+                too_wide = False
+                if max_width is not None and width_of is not None:
+                    too_wide = float(width_of(span)) > float(max_width) + 1e-6
+                if not too_wide:
+                    raw.append(span)
+                    i = j + 1
+                    continue
         if _card_latin_or_digit(ch):
             j = i + 1
             while j < n and _card_latin_or_digit(text[j]):
@@ -372,7 +387,7 @@ def wrap_svg_card_lines(text: str, cap: float, width_of: Any, cjk_heavy: bool | 
         if current:
             lines.append(current)
         return lines or [raw]
-    tokens = card_cjk_tokens(raw)
+    tokens = card_cjk_tokens(raw, max_width=cap, width_of=measure)
     if not tokens:
         return [raw]
     if float(measure(raw)) <= cap:

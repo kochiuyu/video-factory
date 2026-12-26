@@ -432,6 +432,44 @@ class SvgRevealRegistryTest(unittest.TestCase):
                         for line in lines:
                             self.assertLessEqual(_text_width_px(line, size, latin, cjk), cap_px + 1.0)
 
+    def test_h04_quoted_sentence_wraps_without_tiny_type(self):
+        from anim.layout_qa import PORTRAIT_FRAME, _card_font_paths, _text_width_px, _wrap_card_lines_offline, frame_geometry
+
+        samples = {
+            "zh": "要纠正的，正是“福琼在 1848 年第一次把茶带到印度”。",
+            "zh_hk": "要更正的，正是「福鈞在 1848 年第一次把茶帶到印度」。",
+        }
+        latin, cjk = _card_font_paths()
+        box = frame_geometry(PORTRAIT_FRAME)
+        cap_px = float(box["safe_width"]) * 0.92 * (float(box["height"]) / 8.0)
+        close = set("。，、！？；：」』））》】”’…—")
+        openers = ("「", "『", "（", "《", "【", "“", "‘")
+        for lang, text in samples.items():
+            with self.subTest(lang=lang):
+                tokens = card_cjk_tokens(
+                    text,
+                    max_width=cap_px,
+                    width_of=lambda sample, size=54: _text_width_px(sample, size, latin, cjk),
+                )
+                self.assertGreater(len(tokens), 4, tokens)
+                self.assertFalse(
+                    any(("“" in tok and "”" in tok) or ("「" in tok and "」" in tok) for tok in tokens),
+                    tokens,
+                )
+                lines = _wrap_card_lines_offline(text, 54, cap_px, latin, cjk)
+                self.assertGreater(len(lines), 1, lines)
+                self.assertEqual("".join(lines), text)
+                for line in lines:
+                    self.assertTrue(line)
+                    self.assertNotIn(line[0], close, lines)
+                    self.assertFalse(line.endswith(openers), lines)
+                    self.assertLessEqual(_text_width_px(line, 54, latin, cjk), cap_px + 1.0, lines)
+                self.assertNotEqual(lines[-1], "。")
+                # The unwrapped sentence is wider than the 9:16 card, so a
+                # one-line fit would have to shrink well below the title floor.
+                self.assertGreater(_text_width_px(text, 54, latin, cjk), cap_px)
+                self.assertGreaterEqual(54, 48)
+
 
 @unittest.skipUnless(importlib.util.find_spec("manim") is not None, "Manim is optional")
 class SvgRevealRenderSmokeTest(unittest.TestCase):
@@ -526,27 +564,62 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                         left, right, bot, top = _safe_limits()
                         floor = _ordinal_label_height()
                         picture = scene.vf_picture
+                        portrait = frame[1] > frame[0]
                         self.assertEqual(
                             [row["headline"] for row in scene.vf_card_events],
                             H02_HEADLINES[lang],
                         )
                         self.assertEqual(len(scene.vf_cards), 4)
+                        self.assertEqual(len(scene.vf_headlines), 4)
+                        self.assertEqual(len(scene.vf_bodies), 4)
                         self.assertGreaterEqual(float(picture.get_bottom()[1]), bot - 0.02)
-                        for card in scene.vf_cards:
-                            self.assertGreaterEqual(float(card.get_left()[0]), left - 0.03)
-                            self.assertLessEqual(float(card.get_right()[0]), right + 0.03)
-                            self.assertLessEqual(float(card.get_top()[1]), top + 0.03)
-                            self.assertGreaterEqual(float(card.get_bottom()[1]), bot - 0.02)
-                            self.assertGreaterEqual(
-                                float(card.get_bottom()[1]),
-                                float(picture.get_top()[1]) + 0.02,
-                            )
-                            head = card.submobjects[0] if card.submobjects else card
+                        self.assertLessEqual(float(picture.get_top()[1]), top + 0.03)
+                        for index, card in enumerate(scene.vf_cards):
+                            headline = scene.vf_headlines[index]
+                            body = scene.vf_bodies[index]
+                            self.assertGreaterEqual(float(headline.get_left()[0]), left - 0.03)
+                            self.assertLessEqual(float(headline.get_right()[0]), right + 0.03)
+                            self.assertLessEqual(float(headline.get_top()[1]), top + 0.03)
+                            self.assertGreaterEqual(float(headline.get_bottom()[1]), bot - 0.02)
+                            if body is not None:
+                                self.assertGreaterEqual(float(body.get_left()[0]), left - 0.03)
+                                self.assertLessEqual(float(body.get_right()[0]), right + 0.03)
+                                self.assertGreaterEqual(float(body.get_bottom()[1]), bot - 0.02)
+                            if portrait:
+                                self.assertGreater(
+                                    float(headline.get_bottom()[1]),
+                                    float(picture.get_top()[1]),
+                                )
+                                if body is not None:
+                                    self.assertGreater(
+                                        float(picture.get_bottom()[1]),
+                                        float(body.get_top()[1]),
+                                    )
+                                    self.assertGreaterEqual(float(body.get_bottom()[1]), bot)
+                            else:
+                                self.assertGreaterEqual(
+                                    float(card.get_bottom()[1]),
+                                    float(picture.get_top()[1]) + 0.02,
+                                )
+                            head = headline
                             if head.submobjects and all(mob.submobjects for mob in head.submobjects):
                                 line_h = min(float(mob.height) for mob in head.submobjects)
                             else:
                                 line_h = float(head.height)
                             self.assertGreaterEqual(line_h, floor - 0.02)
+                            if portrait:
+                                self.assertGreaterEqual(int(getattr(headline, "vf_card_size", 0) or 0), 32)
+                            self.assertTrue(getattr(headline, "vf_card_bold", False))
+                            if body is not None:
+                                self.assertFalse(getattr(body, "vf_card_bold", True))
+                                self.assertLess(
+                                    int(getattr(body, "vf_card_size", 0) or 0),
+                                    int(getattr(headline, "vf_card_size", 0) or 0),
+                                )
+                                self.assertNotEqual(
+                                    str(getattr(headline, "vf_card_color", "")),
+                                    str(getattr(body, "vf_card_color", "")),
+                                )
 
     def test_card_transition_finishes_at_stage_start(self):
         from manim import tempconfig
@@ -590,6 +663,90 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                     self.assertAlmostEqual(float(row["total_s"]), durations[index], places=2)
                 elapsed = float(getattr(scene.renderer, "time", 0.0) or 0.0)
                 self.assertAlmostEqual(elapsed, sum(durations), places=2)
+                self.assertEqual(len(scene.vf_headlines), 4)
+                self.assertEqual(len(scene.vf_bodies), 4)
+                self.assertTrue(all(body is not None for body in scene.vf_bodies))
+
+    def test_portrait_three_band_order_and_empty_body(self):
+        from manim import tempconfig
+        from anim.fonts import prepare_fonts
+        from anim.primitives import _safe_limits
+        from anim.scenes_svg import SvgReveal
+
+        beat = load_lesson(H02_YAML)["beats"][0]
+        spec = scene_spec(beat, "zh")
+        fonts = prepare_fonts()
+        with tempfile.TemporaryDirectory(prefix="vf-svg-bands-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 1080,
+                    "pixel_height": 1920,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 1080 / 1920,
+                    "frame_rate": 6,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": False,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = [0.4, 0.4, 0.4, 0.4]
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = spec["labels"]
+                scene.vf_fonts = fonts
+                scene.vf_lang = "zh"
+                scene.render()
+                _left, _right, bot, top = _safe_limits()
+                picture = scene.vf_picture
+                self.assertLessEqual(float(scene.vf_headlines[0].get_top()[1]), top + 0.03)
+                for headline, body in zip(scene.vf_headlines, scene.vf_bodies):
+                    self.assertIsNotNone(body)
+                    self.assertGreater(float(headline.get_bottom()[1]), float(picture.get_top()[1]))
+                    self.assertGreater(float(picture.get_bottom()[1]), float(body.get_top()[1]))
+                    self.assertGreaterEqual(float(body.get_bottom()[1]), bot)
+                    self.assertGreater(float(headline.height), float(body.height) * 0.35)
+
+        empty = dict(spec["labels"])
+        empty_cards = [dict(card) for card in spec["labels"]["cards"]]
+        empty_cards[1] = dict(empty_cards[1], body="")
+        empty["cards"] = empty_cards
+        with tempfile.TemporaryDirectory(prefix="vf-svg-empty-body-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 540,
+                    "pixel_height": 960,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 540 / 960,
+                    "frame_rate": 6,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": False,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = [0.35, 0.35, 0.35, 0.35]
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = empty
+                scene.vf_fonts = fonts
+                scene.vf_lang = "zh"
+                scene.render()
+                self.assertIsNone(scene.vf_bodies[1])
+                self.assertIsNotNone(scene.vf_headlines[1])
+                _left, _right, bot, _top = _safe_limits()
+                picture = scene.vf_picture
+                self.assertGreater(
+                    float(scene.vf_headlines[1].get_bottom()[1]),
+                    float(picture.get_top()[1]),
+                )
+                self.assertGreaterEqual(float(picture.get_bottom()[1]), bot - 0.02)
 
 
 if __name__ == "__main__":

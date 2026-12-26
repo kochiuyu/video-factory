@@ -1,0 +1,492 @@
+"""File-driven SVG reveal: Manim-free path, XML, and YAML checks."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+from xml.etree import ElementTree as ET
+
+from cache import file_fingerprint
+
+from .core import SceneKind, label_lang
+
+_SVG_SUFFIX = ".svg"
+_MAX_STEPS = 12
+_REVEAL_MODES = frozenset({"write", "fade"})
+_UNSAFE_MARKERS = ("<!DOCTYPE", "<!ENTITY")
+_UNSUPPORTED_TAGS = frozenset({
+    "script",
+    "foreignobject",
+    "image",
+    "filter",
+    "mask",
+    "clippath",
+    "text",
+})
+_SKIP_CONTAINERS = frozenset({
+    "defs",
+    "symbol",
+    "clippath",
+    "mask",
+    "filter",
+    "marker",
+    "pattern",
+    "lineargradient",
+    "radialgradient",
+    "style",
+    "title",
+    "desc",
+    "metadata",
+})
+_DRAWABLE_TAGS = frozenset({
+    "path",
+    "line",
+    "rect",
+    "circle",
+    "ellipse",
+    "polygon",
+    "polyline",
+})
+_HREF_KEYS = frozenset({"href", "xlink:href"})
+
+
+def repo_root() -> Path:
+    """Repository root that holds ``factory/`` and ``examples/``."""
+    return Path(__file__).resolve().parents[2]
+
+
+def _local_name(tag: str) -> str:
+    text = str(tag or "")
+    if "}" in text:
+        return text.rsplit("}", 1)[-1].lower()
+    if ":" in text:
+        return text.rsplit(":", 1)[-1].lower()
+    return text.lower()
+
+
+def _attr_map(element: ET.Element) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for key, value in element.attrib.items():
+        found[_local_name(key) if "}" not in str(key) else str(key).split("}", 1)[-1].lower()] = str(value)
+        raw = str(key)
+        if raw.startswith("{http://www.w3.org/1999/xlink}"):
+            found["xlink:href"] = str(value)
+        found[raw.lower()] = str(value)
+    style = str(element.attrib.get("style") or "")
+    if style:
+        for part in style.split(";"):
+            if ":" not in part:
+                continue
+            name, val = part.split(":", 1)
+            found[name.strip().lower()] = val.strip()
+    return found
+
+
+def narration_steps(beat: dict) -> int:
+    """Consecutive ``sN_en`` lines, at least 1 so missing speech still reports."""
+    highest = 0
+    index = 1
+    while index <= _MAX_STEPS and str((beat or {}).get(f"s{index}_en") or "").strip():
+        highest = index
+        index += 1
+    return max(1, highest)
+
+
+def svg_title(beat: dict, lang: str) -> str:
+    """Localized title. ``title`` is the English fallback; ``title_hk`` aliases ``title_zh_hk``."""
+    code = label_lang(lang)
+    beat = beat or {}
+    if code == "zh_hk":
+        return str(
+            beat.get("title_hk")
+            or beat.get("title_zh_hk")
+            or beat.get("title_zh")
+            or beat.get("title")
+            or beat.get("title_en")
+            or ""
+        ).strip()
+    if code == "zh":
+        return str(beat.get("title_zh") or beat.get("title") or beat.get("title_en") or "").strip()
+    return str(beat.get("title") or beat.get("title_en") or "").strip()
+
+
+def normalize_svg_relpath(raw: Any) -> tuple[str, list[str]]:
+    """Return a POSIX repo-relative path, or validation problems."""
+    problems: list[str] = []
+    if raw is None or str(raw).strip() == "":
+        return "", ["svg_reveal needs svg, a repo-relative POSIX path to a .svg file."]
+    text = str(raw).strip()
+    if "\\" in text:
+        problems.append("svg must be a repo-relative POSIX path using '/' separators.")
+    if text.startswith("/") or text.startswith("~") or re.match(r"^[A-Za-z]:", text):
+        problems.append("svg must be a repo-relative POSIX path, not an absolute path.")
+    parts = [part for part in text.split("/") if part not in {"", "."}]
+    if any(part == ".." for part in parts) or text.startswith(".."):
+        problems.append("svg path must not contain '..' segments.")
+    if not text.lower().endswith(_SVG_SUFFIX):
+        problems.append("svg must use a .svg extension.")
+    normalized = "/".join(parts)
+    return normalized, problems
+
+
+def resolve_svg_path(raw: Any, root: Path | None = None) -> tuple[Path | None, str, list[str]]:
+    """Resolve ``svg`` under the repository root. Rejects escapes and missing files."""
+    normalized, problems = normalize_svg_relpath(raw)
+    if problems:
+        return None, normalized, problems
+    base = (root or repo_root()).resolve()
+    candidate = base / normalized
+    try:
+        resolved = candidate.resolve()
+        resolved.relative_to(base)
+    except (OSError, RuntimeError, ValueError):
+        return None, normalized, ["svg path escapes the repository root."]
+    if not resolved.is_file():
+        return None, normalized, [f"svg file is missing: {normalized}."]
+    if resolved.suffix.lower() != _SVG_SUFFIX:
+        return None, normalized, ["svg must use a .svg extension."]
+    return resolved, normalized, []
+
+
+def _href_problem(value: str) -> str | None:
+    text = str(value or "").strip()
+    if not text or text.startswith("#"):
+        return None
+    lowered = text.lower()
+    if lowered.startswith(("http://", "https://", "file:", "data:", "javascript:")):
+        return f"svg rejects external href {text!r}."
+    if "://" in text or text.startswith("/") or text.startswith("\\"):
+        return f"svg rejects external href {text!r}."
+    return f"svg rejects external href {text!r}."
+
+
+def _walk_svg(element: ET.Element, problems: list[str], group_ids: set[str], drawables: list[dict[str, Any]], inherited: dict[str, str], inside_skip: bool) -> None:
+    name = _local_name(element.tag)
+    attrs = _attr_map(element)
+    style = dict(inherited)
+    for key in ("stroke-linecap", "stroke-linejoin", "stroke-width", "stroke", "fill"):
+        if key in attrs and attrs[key]:
+            style[key] = attrs[key]
+    if name in _UNSUPPORTED_TAGS:
+        if name == "text":
+            problems.append("svg rejects unoutlined <text>; convert lettering to paths.")
+        else:
+            problems.append(f"svg rejects unsupported <{name}> elements.")
+    for key, value in list(element.attrib.items()):
+        local = str(key)
+        if local.startswith("{http://www.w3.org/1999/xlink}"):
+            local_name = "xlink:href"
+        else:
+            local_name = local.split("}", 1)[-1].lower() if "}" in local else local.lower()
+        if local_name in _HREF_KEYS or local_name.endswith("href"):
+            issue = _href_problem(str(value))
+            if issue:
+                problems.append(issue)
+    skip_here = inside_skip or name in _SKIP_CONTAINERS
+    if name == "g":
+        gid = str(element.attrib.get("id") or "").strip()
+        if gid:
+            group_ids.add(gid)
+    if not skip_here and name in _DRAWABLE_TAGS:
+        drawables.append({
+            "tag": name,
+            "stroke_width": style.get("stroke-width") or "1",
+            "linecap": (style.get("stroke-linecap") or "butt").lower(),
+            "linejoin": (style.get("stroke-linejoin") or "miter").lower(),
+            "ancestors": [],
+        })
+    child_skip = skip_here
+    for child in list(element):
+        before = len(drawables)
+        _walk_svg(child, problems, group_ids, drawables, style, child_skip)
+        if name == "g":
+            gid = str(element.attrib.get("id") or "").strip()
+            if gid:
+                for item in drawables[before:]:
+                    item["ancestors"].append(gid)
+
+
+def parse_svg_document(path: Path) -> tuple[ET.Element | None, list[str], set[str], list[dict[str, Any]]]:
+    """Parse SVG XML with XXE and unsupported-element guards. Does not import Manim."""
+    problems: list[str] = []
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        return None, [f"svg file could not be read: {exc}."], set(), []
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return None, ["svg file must be UTF-8 XML."], set(), []
+    upper = text.upper()
+    for marker in _UNSAFE_MARKERS:
+        if marker.upper() in upper:
+            problems.append("svg rejects <!DOCTYPE> and <!ENTITY> declarations (XXE protection).")
+            break
+    if problems:
+        return None, problems, set(), []
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as exc:
+        return None, [f"svg XML is not well-formed: {exc}."], set(), []
+    if _local_name(root.tag) != "svg":
+        return None, ["svg root element must be <svg>."], set(), []
+    group_ids: set[str] = set()
+    drawables: list[dict[str, Any]] = []
+    _walk_svg(root, problems, group_ids, drawables, {}, False)
+    # Deduplicate while keeping order.
+    unique: list[str] = []
+    seen: set[str] = set()
+    for row in problems:
+        if row not in seen:
+            unique.append(row)
+            seen.add(row)
+    return root, unique, group_ids, drawables
+
+
+def svg_viewbox_size(root: ET.Element | None) -> tuple[float, float]:
+    """Width and height from viewBox, else width/height attributes."""
+    if root is None:
+        return 1.0, 1.0
+    view = str(root.attrib.get("viewBox") or root.attrib.get("viewbox") or "").replace(",", " ").split()
+    if len(view) == 4:
+        try:
+            width = float(view[2])
+            height = float(view[3])
+            if width > 0 and height > 0:
+                return width, height
+        except ValueError:
+            pass
+    def _length(raw: str) -> float | None:
+        text = str(raw or "").strip().lower().replace("px", "")
+        try:
+            value = float(text)
+        except ValueError:
+            return None
+        return value if value > 0 else None
+    attr_w = _length(str(root.attrib.get("width") or ""))
+    attr_h = _length(str(root.attrib.get("height") or ""))
+    return float(attr_w or 1.0), float(attr_h or 1.0)
+
+
+def top_level_reveal_units(root: ET.Element | None) -> list[str]:
+    """Top-level group ids, or synthetic ids for ungrouped shapes."""
+    if root is None:
+        return []
+    units: list[str] = []
+    unnamed = 0
+    for child in list(root):
+        name = _local_name(child.tag)
+        if name in _SKIP_CONTAINERS:
+            continue
+        if name == "g":
+            gid = str(child.attrib.get("id") or "").strip()
+            if not gid:
+                unnamed += 1
+                gid = f"__auto_g{unnamed}"
+            units.append(gid)
+        elif name in _DRAWABLE_TAGS:
+            unnamed += 1
+            units.append(f"__auto_s{unnamed}")
+    return units
+
+
+def stage_ids_for_beat(beat: dict, root: ET.Element | None) -> list[str]:
+    raw = (beat or {}).get("stages")
+    if isinstance(raw, list) and raw:
+        return [str(item).strip() for item in raw]
+    return top_level_reveal_units(root)
+
+
+def drawable_stage_indexes(
+    drawables: list[dict[str, Any]],
+    stage_ids: list[str],
+    root: ET.Element | None,
+    *,
+    explicit: bool | None = None,
+) -> list[list[int]]:
+    """Map each stage id to drawable indexes in document order."""
+    buckets: list[list[int]] = [[] for _ in stage_ids]
+    if explicit is None:
+        explicit = bool(stage_ids) and not all(str(item).startswith("__auto_") for item in stage_ids)
+    if explicit:
+        index_of = {name: i for i, name in enumerate(stage_ids)}
+        for i, item in enumerate(drawables):
+            owners = [name for name in item.get("ancestors") or [] if name in index_of]
+            if owners:
+                buckets[index_of[owners[-1]]].append(i)
+        return buckets
+    units = top_level_reveal_units(root)
+    if not units:
+        if drawables and stage_ids:
+            buckets[0] = list(range(len(drawables)))
+        return buckets
+    # Spread top-level units across the requested stage count.
+    n = max(1, len(stage_ids))
+    assignment: dict[str, int] = {}
+    for i, unit in enumerate(units):
+        assignment[unit] = min(n - 1, (i * n) // max(len(units), 1))
+    # Rebuild ancestor names for unnamed top-level groups using the same synthetic ids.
+    unnamed_g = 0
+    unnamed_s = 0
+    child_units: list[tuple[ET.Element, str]] = []
+    if root is not None:
+        for child in list(root):
+            name = _local_name(child.tag)
+            if name in _SKIP_CONTAINERS:
+                continue
+            if name == "g":
+                gid = str(child.attrib.get("id") or "").strip()
+                if not gid:
+                    unnamed_g += 1
+                    gid = f"__auto_g{unnamed_g}"
+                child_units.append((child, gid))
+            elif name in _DRAWABLE_TAGS:
+                unnamed_s += 1
+                child_units.append((child, f"__auto_s{unnamed_s}"))
+    # Walk drawables in order and assign by nearest top-level unit.
+    drawable_i = 0
+    for child, unit in child_units:
+        count = _count_drawables(child)
+        stage = assignment.get(unit, 0)
+        for _ in range(count):
+            if drawable_i < len(drawables):
+                buckets[stage].append(drawable_i)
+                drawable_i += 1
+    while drawable_i < len(drawables):
+        buckets[-1].append(drawable_i)
+        drawable_i += 1
+    return buckets
+
+
+def _count_drawables(element: ET.Element) -> int:
+    name = _local_name(element.tag)
+    if name in _SKIP_CONTAINERS:
+        return 0
+    total = 1 if name in _DRAWABLE_TAGS else 0
+    for child in list(element):
+        total += _count_drawables(child)
+    return total
+
+
+def stage_indexes_for_beat(beat: dict, root: ET.Element | None, drawables: list[dict[str, Any]]) -> list[list[int]]:
+    """Drawable indexes for each narration step."""
+    steps = narration_steps(beat)
+    explicit = stage_list(beat)
+    if explicit:
+        buckets = drawable_stage_indexes(drawables, explicit, root, explicit=True)
+        if len(buckets) < steps:
+            buckets.extend([[] for _ in range(steps - len(buckets))])
+        return buckets[:steps]
+    auto_ids = [f"__auto_step{i}" for i in range(steps)]
+    return drawable_stage_indexes(drawables, auto_ids, root, explicit=False)
+
+
+def reveal_mode(beat: dict) -> str:
+    raw = str((beat or {}).get("reveal") or "write").strip().lower() or "write"
+    return raw
+
+
+def stage_list(beat: dict) -> list[str] | None:
+    raw = (beat or {}).get("stages")
+    if raw is None:
+        return None
+    if not isinstance(raw, list):
+        return []
+    return [str(item).strip() for item in raw]
+
+
+class SvgReveal(SceneKind):
+    """Progressive reveal of a repo-relative SVG, one narration stage at a time."""
+
+    name = "svg_reveal"
+    steps = 1
+
+    def step_count(self, beat: dict) -> int:
+        return narration_steps(beat)
+
+    def problems(self, beat: dict) -> list[str]:
+        beat = beat or {}
+        problems: list[str] = []
+        steps = self.step_count(beat)
+        if steps > _MAX_STEPS or str(beat.get(f"s{_MAX_STEPS + 1}_en") or "").strip():
+            problems.append(f"svg_reveal supports at most {_MAX_STEPS} narration stages.")
+        mode = reveal_mode(beat)
+        if mode not in _REVEAL_MODES:
+            problems.append('svg_reveal reveal must be "write" or "fade".')
+        resolved, _normalized, path_problems = resolve_svg_path(beat.get("svg"))
+        problems.extend(path_problems)
+        root = None
+        group_ids: set[str] = set()
+        if resolved is not None:
+            root, xml_problems, group_ids, drawables = parse_svg_document(resolved)
+            problems.extend(xml_problems)
+            if root is not None and not drawables and not xml_problems:
+                problems.append("svg has no drawable shapes to reveal.")
+        stages = stage_list(beat)
+        if stages is not None:
+            if not stages or any(not item for item in stages):
+                problems.append("svg_reveal stages must be a list of <g id> names.")
+            elif len(stages) != steps:
+                problems.append(
+                    f"svg_reveal stages must match the narration stage count ({steps}), not {len(stages)}."
+                )
+            missing = [item for item in stages if item not in group_ids]
+            if missing and resolved is not None and root is not None:
+                problems.append(
+                    "svg_reveal stages must exist as <g id=\"...\"> in the SVG: "
+                    + ", ".join(missing)
+                    + "."
+                )
+        return problems
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        beat = beat or {}
+        resolved, normalized, _problems = resolve_svg_path(beat.get("svg"))
+        root = None
+        drawables: list[dict[str, Any]] = []
+        if resolved is not None:
+            root, _xml, _ids, drawables = parse_svg_document(resolved)
+        stages = stage_ids_for_beat(beat, root)
+        width, height = svg_viewbox_size(root)
+        title = svg_title(beat, lang)
+        indexes = stage_indexes_for_beat(beat, root, drawables)
+        return {
+            "title": title,
+            "svg": normalized,
+            "svg_path": str(resolved) if resolved is not None else "",
+            "stages": stages,
+            "stage_indexes": indexes,
+            "reveal": reveal_mode(beat) if reveal_mode(beat) in _REVEAL_MODES else "write",
+            "view_width": width,
+            "view_height": height,
+            "drawables": len(drawables),
+            "steps": self.step_count(beat),
+        }
+
+    def parameters(self, beat: dict) -> dict:
+        beat = beat or {}
+        resolved, normalized, _problems = resolve_svg_path(beat.get("svg"))
+        fingerprint = file_fingerprint(resolved) if resolved is not None else {"path": Path(normalized or "missing.svg").name, "missing": True}
+        stages = stage_list(beat)
+        params: dict[str, Any] = {
+            "svg": normalized,
+            "svg_fingerprint": fingerprint,
+            "reveal": reveal_mode(beat) if reveal_mode(beat) in _REVEAL_MODES else "write",
+            "steps": self.step_count(beat),
+        }
+        if stages is not None:
+            params["stages"] = stages
+        title = str(beat.get("title") or beat.get("title_en") or "").strip()
+        title_zh = str(beat.get("title_zh") or "").strip()
+        title_hk = str(beat.get("title_hk") or beat.get("title_zh_hk") or "").strip()
+        if title:
+            params["title"] = title
+        if title_zh:
+            params["title_zh"] = title_zh
+        if title_hk:
+            params["title_hk"] = title_hk
+        return params

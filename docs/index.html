@@ -740,7 +740,7 @@
         <div class="hero-stats" role="group" aria-label="Video Factory at a glance">
           <div class="stat"><b>658</b><span>lessons</span></div>
           <div class="stat"><b>39</b><span>visual layouts</span></div>
-          <div class="stat"><b>38</b><span>Manim scenes</span></div>
+          <div class="stat"><b>39</b><span>Manim scenes</span></div>
           <div class="stat"><b>4</b><span>themes</span></div>
           <div class="stat"><b>3</b><span>languages</span></div>
         </div>
@@ -771,8 +771,8 @@
         <div class="stats">
           <div class="stat"><b>658</b><span>lesson YAML files under lessons/</span></div>
           <div class="stat"><b>39</b><span>visual names in validate.ALLOWED_VISUALS</span></div>
-          <div class="stat"><b>38</b><span>Manim SCENE_NAMES</span></div>
-          <div class="stat"><b>87 / 87</b><span>production factory modules in mypy files</span></div>
+          <div class="stat"><b>39</b><span>Manim SCENE_NAMES</span></div>
+          <div class="stat"><b>91 / 91</b><span>production factory modules in mypy files</span></div>
           <div class="stat"><b>6</b><span>CI checks across three workflows</span></div>
           <div class="stat"><b>4</b><span>shipped theme YAML files</span></div>
         </div>
@@ -805,8 +805,8 @@
           <li>174 lessons contain at least one <code>visual: animated</code> beat. 200 lessons contain <code>still_image</code>. 34 lessons (including all 24 LAE-W lessons) use <code>whatis_*</code> cards.</li>
           <li>50 lessons set <code>caption_lines: 2</code>. Eight LAE-W lessons set <code>caption_keep</code>.</li>
           <li>29 of the 39 accepted visuals appear in the current corpus. Unused on <code>main</code>: <code>pair</code>, <code>pair_chart</code>, <code>pair_box</code>, <code>pair_slope</code>, <code>redraw</code>, <code>turns</code>, <code>shrink</code>, <code>mix</code>, <code>coin</code>, <code>schematic_chart</code>.</li>
-          <li>37 of 38 registered Manim scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus; the demo file <code>examples/demo-ten-and-ones.yaml</code> uses it.</li>
-          <li><code>mypy</code> in <code>pyproject.toml</code> lists all 87 production <code>factory/</code> modules. Test files stay outside that list.</li>
+          <li>37 of 39 registered Manim scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus; the demo file <code>examples/demo-ten-and-ones.yaml</code> uses it. <code>svg_reveal</code> is registered and unused by the current corpus; the demo file <code>examples/demo-svg-reveal.yaml</code> uses it.</li>
+          <li><code>mypy</code> in <code>pyproject.toml</code> lists all 91 production <code>factory/</code> modules. Test files stay outside that list.</li>
         </ul>
       </section>
 
@@ -935,7 +935,7 @@ python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --out "$V
 
       <section id="modules">
         <h2>factory/ production module map</h2>
-        <p>87 production modules. Tests sit beside them as <code>factory/test_*.py</code> and are not listed here.</p>
+        <p>91 production modules. Tests sit beside them as <code>factory/test_*.py</code> and are not listed here.</p>
         <div class="mod-map">
           <div class="mod-card"><strong>Entrypoints</strong><span><code>build.py</code>, <code>validate.py</code>, <code>app.py</code>, <code>diagnose.py</code>, <code>contact_sheet.py</code>, <code>cover.py</code>, <code>xlsx_lesson.py</code>, <code>series_links.py</code>, <code>glyphs.py</code>, <code>manifest.py</code>, <code>focus_preview.py</code>, <code>import_deck.py</code></span></div>
           <div class="mod-card"><strong>Slide package</strong><span><code>slides/__init__.py</code>, <code>spec.py</code>, <code>canvas.py</code>, <code>typography.py</code>, <code>fit.py</code>, <code>staging.py</code>, <code>stamps.py</code>, <code>pipeline.py</code>, <code>chart_geom.py</code>, <code>renderers_core.py</code>, <code>renderers_charts.py</code>, <code>renderers_charts_portrait.py</code>, <code>renderers_special.py</code></span></div>
@@ -956,7 +956,7 @@ python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --out "$V
           <a class="chapter-card" href="schema.html"><strong>2. Lesson YAML schema</strong><span>Lesson and beat fields, multilingual cells, clocks, glossary, quiz, and copyable YAML examples.</span></a>
           <a class="chapter-card" href="visuals.html"><strong>3. Slide layouts and themes</strong><span>All 39 visuals with engine-rendered stills, themes, type floors, focus chrome, 16:9 / 9:16, and covers.</span></a>
           <a class="chapter-card" href="audio-captions.html"><strong>4. Audio, TTS, captions</strong><span>Provider architecture, clock math, PCM loudness, caption alignment, muxing, and troubleshooting.</span></a>
-          <a class="chapter-card" href="manim.html"><strong>5. Animated scenes</strong><span>All 38 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, and layout QA.</span></a>
+          <a class="chapter-card" href="manim.html"><strong>5. Animated scenes</strong><span>All 39 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, and layout QA.</span></a>
           <a class="chapter-card" href="cli-ops.html"><strong>6. CLI, env, cache, exports</strong><span>Operator recipes, SHA-256 stamps, invalidation matrix, BuildReport v2, Excel, covers, and YouTube sidecars.</span></a>
           <a class="chapter-card" href="qa-ci.html"><strong>7. QA, CI, decision guide</strong><span>Painted-fit loop, six CI jobs, Windows constraints, honest limits, and a deeper change guide.</span></a>
           <a class="chapter-card" href="deck-import.html"><strong>Deck import: Beamer and PowerPoint</strong><span>Turn a Beamer <code>.tex</code> or <code>.pdf</code>, or a PowerPoint <code>.pptx</code>, into a <code>deck_slide</code> lesson from the web console or <code>import_deck.py</code>.</span></a>

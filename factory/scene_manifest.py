@@ -47,6 +47,7 @@ SCENE_NAMES: tuple[str, ...] = (
     "pictogram",
     "lesson_hook",
     "lesson_takeaway",
+    "svg_reveal",
 )
 
 # Drawing class for each name: (scene name, anim module, class name).
@@ -89,6 +90,7 @@ DRAWING_SCENES: tuple[tuple[str, str, str], ...] = (
     ("pictogram", "scenes_everyday", "Pictogram"),
     ("lesson_hook", "scenes_lesson", "LessonHook"),
     ("lesson_takeaway", "scenes_lesson", "LessonTakeaway"),
+    ("svg_reveal", "scenes_svg", "SvgReveal"),
 )
 
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Animated scenes · Video Factory</title>
-  <meta name="description" content="All 38 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
+  <meta name="description" content="All 39 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
   <link rel="stylesheet" href="manual.css">
   <link rel="icon" href="favicon.ico">
 </head>
@@ -46,7 +46,7 @@
       <a href="#integration">Integration</a>
       <a href="#anatomy">Anatomy of a scene</a>
       <a href="#showcase">Motion Showcase</a>
-      <a href="#catalog">38 scenes</a>
+      <a href="#catalog">39 scenes</a>
       <a href="#cache">Cache and QA</a>
     </nav>
 
@@ -55,7 +55,7 @@
       <div class="hero" id="overview">
         <p class="kicker">Chapter 5 · Manim</p>
         <h1>Animated scenes and the scene registry</h1>
-        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 38 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim. Each catalog card shows a settled keyframe from a live Manim render. Click a still to open it full size.</p>
+        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 39 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim. Each catalog card shows a settled keyframe from a live Manim render. Click a still to open it full size.</p>
       </div>
 
       <section id="integration">
@@ -63,7 +63,7 @@
         <ul>
           <li>Install only when a lesson asks: <code>python -m pip install -r requirements-manim.txt</code>. Debian/Ubuntu also need Cairo/Pango packages and <code>fonts-noto-cjk</code>.</li>
           <li>A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim raises: “This lesson has an animated scene (visual: animated), and Manim is not installed.”</li>
-          <li>174 lessons on <code>main</code> contain at least one animated beat. 37 of 38 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus.</li>
+          <li>174 lessons on <code>main</code> contain at least one animated beat. 37 of 39 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo file <code>examples/demo-svg-reveal.yaml</code> uses it.</li>
           <li>Speech is one line per motion. If any <code>zh_hk</code> field is set, every Cantonese line for that scene is required.</li>
           <li>On-screen labels come from the per-language table in <code>factory/scene_registry/</code>.</li>
         </ul>
@@ -274,7 +274,7 @@ python factory/build.py path/to/lesson.yaml --cells en</pre>
       </section>
 
       <section id="catalog">
-        <h2>All 38 registered scenes</h2>
+        <h2>All 39 registered scenes</h2>
         <p>Search this chapter or filter by category. Each card shows a settled keyframe from a live Manim render of a real lesson or demo beat, then the registry notes and YAML. Click a still to open it full size. View source opens the <code>SceneKind</code> class in <code>factory/scene_registry/</code> on GitHub.</p>
         <div class="filters" id="scene-filters">
           <button class="chip active" type="button" data-cat="all">All</button>
@@ -1670,6 +1670,45 @@ s2_zh_hk: 42617同46217。千位唔同，所以42617 &lt; 46217。
 s3_en: &#x27;From least to greatest: 52170, 52701, 52710.&#x27;
 s3_zh: 由小到大是52170，52701，52710。
 s3_zh_hk: 由細到大係52170、52701、52710。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-svg_reveal" data-cat="lesson">
+            <h3><code>svg_reveal</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_svg.py#L402" target="_blank" rel="noopener noreferrer">View source</a> · <code>SvgReveal</code> in <code>factory/scene_registry/scenes_svg.py</code></p>
+            <p class="meta">registry <code>factory/scene_registry/scenes_svg.py</code> · drawing <code>factory/anim/scenes_svg.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/svg_reveal.webp" data-caption="Manim render · examples/demo-svg-reveal.yaml beat tools">
+                <img src="assets/manim/svg_reveal.webp" alt="Rendered Manim scene svg_reveal from examples/demo-svg-reveal.yaml beat tools" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · examples/demo-svg-reveal.yaml beat tools</figcaption>
+            </figure>
+            <p><strong>Parameters.</strong> Required <code>svg</code> repo-relative path. Optional <code>stages</code>, <code>title</code> / <code>title_zh</code> / <code>title_hk</code>, and <code>reveal</code> write|fade. One spoken line per stage.</p>
+            <p><strong>16:9 / 9:16.</strong> The SVG contain-fits the caption-safe box. A title lowers the picture so it clears the heading and the caption band.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from examples/demo-svg-reveal.yaml
+id: tools
+visual: animated
+scene: svg_reveal
+svg: examples/assets/brewing-portrait.svg
+stages:
+- thermometer
+- timer
+- cup
+reveal: write
+title: Brewing tools
+title_zh: 冲泡工具
+title_hk: 沖泡工具
+s1_en: First the thermometer. Check the water.
+s1_zh: 先看温度计。检查水温。
+s1_zh_hk: 先睇溫度計。檢查水溫。
+s2_en: Then the timer. Give the leaves time.
+s2_zh: 再看计时器。给茶叶时间。
+s2_zh_hk: 再睇計時器。俾茶葉時間。
+s3_en: Last the cup. The tea is ready.
+s3_zh: 最后是杯子。茶准备好了。
+s3_zh_hk: 最後係杯。茶準備好喇。</pre>
             </details>
           </article>
         </div>

@@ -222,7 +222,7 @@ python -m unittest factory.test_corpus_ci -q</pre>
             <tr><td>Cover title fit</td><td><code>test_cover_fit.py</code></td><td>658 lessons × 3 slide languages × 2 aspects. Overflow list must be empty. Assertion: <code>checked == 658 * 3 * 2</code>.</td></tr>
             <tr><td>Lossless xlsx roundtrip</td><td><code>test_xlsx_roundtrip.py</code></td><td><code>zh_zh_hk</code> extras survive; trailing spaces survive; blank cells still clear a field.</td></tr>
             <tr><td>Offline anim QA</td><td><code>test_anim_corpus_qa.py</code></td><td>Every registered scene is probed; all animated lessons pass 16:9 and 9:16 caption-safe layout QA; CLI <code>--all</code> works without Manim.</td></tr>
-            <tr><td><code>ruff</code> + <code>mypy</code></td><td>lint-and-validate</td><td>Ruff on <code>factory/</code>. mypy lists all 87 production factory modules. Test files stay outside that list.</td></tr>
+            <tr><td><code>ruff</code> + <code>mypy</code></td><td>lint-and-validate</td><td>Ruff on <code>factory/</code>. mypy lists all 91 production factory modules. Test files stay outside that list.</td></tr>
             <tr><td>Caption / SRT parity</td><td><code>test_corpus_ci.CaptionBurnSrtParity</code> and <code>test_caption_parity.py</code></td><td>Burn-in cards and SRT cues share wrap.</td></tr>
           </tbody>
         </table>

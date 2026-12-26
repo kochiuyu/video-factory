@@ -1172,6 +1172,15 @@
   {
     "page": "manim.html",
     "chapter": "5. Manim",
+    "id": "scene-svg_reveal",
+    "title": "svg_reveal",
+    "kind": "scene",
+    "snippet": "Parameters. Required svg repo-relative path. Optional stages, title / title_zh / title_hk, and reveal write|fade. One spoken line per stage.",
+    "text": "svg_reveal view source · svgreveal in factory/scene_registry/scenes_svg.py registry factory/scene_registry/scenes_svg.py · drawing factory/anim/scenes_svg.py live manim render · examples/demo-svg-reveal.yaml beat tools"
+  },
+  {
+    "page": "manim.html",
+    "chapter": "5. Manim",
     "id": "scene-make_ten",
     "title": "make_ten",
     "kind": "scene",

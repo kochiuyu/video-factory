@@ -1675,7 +1675,7 @@ s3_zh_hk: 由細到大係52170、52701、52710。</pre>
 
           <article class="scene" id="scene-svg_reveal" data-cat="lesson">
             <h3><code>svg_reveal</code></h3>
-            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_svg.py#L402" target="_blank" rel="noopener noreferrer">View source</a> · <code>SvgReveal</code> in <code>factory/scene_registry/scenes_svg.py</code></p>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_svg.py#L730" target="_blank" rel="noopener noreferrer">View source</a> · <code>SvgReveal</code> in <code>factory/scene_registry/scenes_svg.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_svg.py</code> · drawing <code>factory/anim/scenes_svg.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/svg_reveal.webp" data-caption="Manim render · examples/demo-svg-reveal.yaml beat tools">
@@ -1683,8 +1683,8 @@ s3_zh_hk: 由細到大係52170、52701、52710。</pre>
               </button>
               <figcaption>Live Manim render · examples/demo-svg-reveal.yaml beat tools</figcaption>
             </figure>
-            <p><strong>Parameters.</strong> Required <code>svg</code> repo-relative path. Optional <code>stages</code>, <code>title</code> / <code>title_zh</code> / <code>title_hk</code>, and <code>reveal</code> write|fade. One spoken line per stage.</p>
-            <p><strong>16:9 / 9:16.</strong> The SVG contain-fits the caption-safe box. A title lowers the picture so it clears the heading and the caption band.</p>
+            <p><strong>Parameters.</strong> Required <code>svg</code> repo-relative path. Optional <code>stages</code>, <code>title</code> / <code>title_zh</code> / <code>title_hk</code>, <code>cards</code>, and <code>reveal</code> write|fade. One spoken line per stage. Optional <code>cards</code> is one still-image title mapping per stage; the first line is the headline and the rest is the body.</p>
+            <p><strong>16:9 / 9:16.</strong> The SVG contain-fits the caption-safe box. A title lowers the picture so it clears the heading and the caption band. Card text stays in that caption-safe box and changes with the spoken stage.</p>
             <details class="snippet">
               <summary>Live YAML example</summary>
               <pre># from examples/demo-svg-reveal.yaml

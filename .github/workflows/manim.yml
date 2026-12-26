@@ -33,6 +33,7 @@ on:
       - requirements-manim.txt
       - examples/demo-ten-and-ones.yaml
       - examples/demo-svg-reveal.yaml
+      - examples/demo-svg-reveal-h02-cards.yaml
       - examples/assets/**
       - .github/workflows/manim.yml
   push:
@@ -68,6 +69,7 @@ on:
       - requirements-manim.txt
       - examples/demo-ten-and-ones.yaml
       - examples/demo-svg-reveal.yaml
+      - examples/demo-svg-reveal-h02-cards.yaml
       - examples/assets/**
       - .github/workflows/manim.yml
 

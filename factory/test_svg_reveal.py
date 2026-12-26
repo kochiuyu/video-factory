@@ -31,14 +31,40 @@ from cache import digest_obj, file_fingerprint  # noqa: E402
 from scene_manifest import SCENE_NAMES, drawing_scene_names  # noqa: E402
 from scene_registry import SCENES, scene_problems, scene_spec, step_count  # noqa: E402
 from scene_registry.scenes_svg import (  # noqa: E402
+    card_cjk_tokens,
     parse_svg_document,
+    resolved_cards,
     resolve_svg_path,
+    split_card_text,
     stage_indexes_for_beat,
+    wrap_svg_card_lines,
 )
 from validate import load_lesson  # noqa: E402
 
 DEMO_SVG = ROOT / "examples" / "assets" / "brewing-portrait.svg"
 DEMO_YAML = ROOT / "examples" / "demo-svg-reveal.yaml"
+H02_SVG = ROOT / "examples" / "assets" / "monastery-day-reveal.svg"
+H02_YAML = ROOT / "examples" / "demo-svg-reveal-h02-cards.yaml"
+H02_HEADLINES = {
+    "en": [
+        "Why did monasteries drink tea?",
+        "To stay awake for long practice",
+        "Tea entered the\u00a0timetable",
+        "A timetable problem, not a tasting note",
+    ],
+    "zh": [
+        "寺院里为什么要喝茶？",
+        "为了在长坐里保持清醒",
+        "茶被写进了作息表",
+        "作息上的事，不是品鉴笔记",
+    ],
+    "zh_hk": [
+        "寺院裏為什麼要喝茶？",
+        "為了在長坐裏保持清醒",
+        "茶被寫進了作息表",
+        "作息上的事，不是品茶筆記",
+    ],
+}
 
 SAFE_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
 <g id="left"><rect x="2" y="2" width="16" height="16" fill="#faf5e8" stroke="#466356" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
@@ -235,6 +261,177 @@ class SvgRevealRegistryTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(probe_beat(_beat(), "zh", PORTRAIT_FRAME), [])
 
+    def test_beat_without_cards_is_unchanged(self):
+        lesson = load_lesson(DEMO_YAML)
+        beat = lesson["beats"][0]
+        self.assertNotIn("cards", beat)
+        self.assertEqual(scene_problems(beat), [])
+        spec = scene_spec(beat, "en")
+        self.assertNotIn("cards", spec)
+        self.assertNotIn("cards", spec["labels"])
+        self.assertEqual(
+            sorted(spec["labels"]),
+            [
+                "drawables",
+                "reveal",
+                "stage_indexes",
+                "stages",
+                "steps",
+                "svg",
+                "svg_path",
+                "title",
+                "view_height",
+                "view_width",
+            ],
+        )
+        self.assertEqual(spec["labels"]["title"], "Brewing tools")
+        for frame in (LANDSCAPE_FRAME, PORTRAIT_FRAME):
+            self.assertEqual(probe_beat(beat, "en", frame), [])
+
+    def test_h02_fixture_cards_match_still_titles(self):
+        self.assertTrue(H02_SVG.is_file())
+        lesson = load_lesson(H02_YAML)
+        beat = lesson["beats"][0]
+        self.assertEqual(scene_problems(beat), [])
+        self.assertEqual(len(beat["cards"]), 4)
+        self.assertIn("\u00a0", beat["cards"][0]["title_en"])
+        self.assertIn("\u00a0", beat["cards"][2]["title_en"])
+        for lang, headlines in H02_HEADLINES.items():
+            cards = resolved_cards(beat, lang)
+            self.assertEqual([card["headline"] for card in cards], headlines)
+            self.assertTrue(all(card["body"] for card in cards))
+            labels = scene_spec(beat, lang)["labels"]
+            self.assertEqual(labels["cards"], cards)
+
+    def test_card_count_and_malformed_entries_are_rejected(self):
+        cards = [
+            {"title_en": "One\nBody one.", "title_zh": "一\n正文一。", "title_zh_hk": "一\n正文一。"},
+            {"title_en": "Two\nBody two.", "title_zh": "二\n正文二。", "title_zh_hk": "二\n正文二。"},
+            {"title_en": "Three\nBody three.", "title_zh": "三\n正文三。", "title_zh_hk": "三\n正文三。"},
+        ]
+        self.assertEqual(scene_problems(_beat(cards=cards)), [])
+        short = scene_problems(_beat(cards=cards[:2]))
+        self.assertTrue(any("match the narration stage count" in row for row in short), short)
+        long = scene_problems(_beat(cards=cards + [{"title_en": "Four"}]))
+        self.assertTrue(any("match the narration stage count" in row for row in long), long)
+        not_list = scene_problems(_beat(cards={"title_en": "Nope"}))
+        self.assertTrue(any("must be a list" in row for row in not_list), not_list)
+        malformed = scene_problems(_beat(cards=["bad", cards[1], cards[2]]))
+        self.assertTrue(any("must be a mapping" in row for row in malformed), malformed)
+        empty = scene_problems(_beat(cards=[{}, cards[1], cards[2]]))
+        self.assertTrue(any("needs title_en" in row for row in empty), empty)
+        numeric = scene_problems(_beat(cards=[{"title_en": 12}, cards[1], cards[2]]))
+        self.assertTrue(any("must be a string" in row for row in numeric), numeric)
+
+    def test_localized_card_text_and_fallbacks(self):
+        headline, body = split_card_text("Why did monasteries drink tea?\nIt was not a café tasting\u00a0note.")
+        self.assertEqual(headline, "Why did monasteries drink tea?")
+        self.assertEqual(body, "It was not a café tasting\u00a0note.")
+        cards = [
+            {"title_en": "English one\nBody en.", "title_zh": "简体一\n正文一。"},
+            {"title": "English two\nBody two.", "title_zh": "简体二\n正文二。", "title_hk": "繁體二\n正文二。"},
+            {"title_en": "English three\nBody three.", "title_zh": "简体三\n正文三。", "title_zh_hk": "繁體三\n正文三。"},
+        ]
+        beat = _beat(cards=cards)
+        self.assertEqual(scene_problems(beat), [])
+        self.assertEqual(resolved_cards(beat, "en")[0]["headline"], "English one")
+        self.assertEqual(resolved_cards(beat, "zh")[0]["headline"], "简体一")
+        self.assertEqual(resolved_cards(beat, "zh_hk")[0]["headline"], "简体一")
+        self.assertEqual(resolved_cards(beat, "en")[1]["headline"], "English two")
+        self.assertEqual(resolved_cards(beat, "zh_hk")[1]["headline"], "繁體二")
+        self.assertEqual(resolved_cards(beat, "zh_hk")[2]["headline"], "繁體三")
+        self.assertEqual(resolved_cards(beat, "zh")[2]["body"], "正文三。")
+
+    def test_card_text_stays_in_safe_areas(self):
+        beat = load_lesson(H02_YAML)["beats"][0]
+        self.assertEqual(scene_problems(beat), [])
+        for lang in ("en", "zh", "zh_hk"):
+            for frame in (LANDSCAPE_FRAME, PORTRAIT_FRAME):
+                with self.subTest(lang=lang, frame=frame):
+                    self.assertEqual(probe_beat(beat, lang, frame), [])
+
+    def test_cache_includes_cards_only_when_present(self):
+        plain = scene_spec(_beat(), "en")
+        self.assertNotIn("cards", plain)
+        key_plain = cache_key(plain, [1.0, 1.0, 1.0], "en", (1920, 1080), "0.19.2")
+        cards = [
+            {"title_en": "One\nBody one.", "title_zh": "一\n正文一。", "title_zh_hk": "一\n正文一。"},
+            {"title_en": "Two\nBody two.", "title_zh": "二\n正文二。", "title_zh_hk": "二\n正文二。"},
+            {"title_en": "Three\nBody three.", "title_zh": "三\n正文三。", "title_zh_hk": "三\n正文三。"},
+        ]
+        with_cards = scene_spec(_beat(cards=cards), "en")
+        self.assertIn("cards", with_cards)
+        key_cards = cache_key(with_cards, [1.0, 1.0, 1.0], "en", (1920, 1080), "0.19.2")
+        self.assertNotEqual(key_plain, key_cards)
+        edited = [dict(cards[0], title_en="One changed\nBody one."), cards[1], cards[2]]
+        key_edited = cache_key(scene_spec(_beat(cards=edited), "en"), [1.0, 1.0, 1.0], "en", (1920, 1080), "0.19.2")
+        self.assertNotEqual(key_cards, key_edited)
+        self.assertEqual(
+            cache_key(scene_spec(_beat(), "en"), [1.0, 1.0, 1.0], "en", (1920, 1080), "0.19.2"),
+            key_plain,
+        )
+        demo = scene_spec(load_lesson(DEMO_YAML)["beats"][0], "en")
+        self.assertNotIn("cards", demo)
+
+    def test_cjk_card_wrap_avoids_orphan_punctuation(self):
+        close = set("。，、！？；：」』））》】”’…—")
+        samples = [
+            "那不是咖啡馆里的品鉴笔记。",
+            "在唐宋禅寺里，茶是给大家一起长时间修行用的。",
+            "那不是咖啡室裏的品茶筆記。",
+            "在唐宋禪寺裏，茶是給大家一起長時間修行用的。",
+        ]
+
+        def width_of(sample: str) -> float:
+            return float(len(sample))
+
+        for text in samples:
+            with self.subTest(text=text):
+                tokens = card_cjk_tokens(text)
+                self.assertTrue(all(not token or token[0] not in close for token in tokens), tokens)
+                lines = wrap_svg_card_lines(text, 8.0, width_of, cjk_heavy=True)
+                self.assertGreater(len(lines), 1, lines)
+                self.assertEqual("".join(lines), text)
+                for line in lines:
+                    self.assertTrue(line)
+                    self.assertNotIn(line[0], close, lines)
+                    self.assertFalse(line.endswith(("「", "『", "（", "《", "【", "“", "‘")), lines)
+                self.assertNotEqual(lines[-1], "。")
+
+    def test_h02_zh_hk_card_line_breaks(self):
+        from anim.layout_qa import PORTRAIT_FRAME, _card_font_paths, _text_width_px, _wrap_card_lines_offline, frame_geometry
+
+        beat = load_lesson(H02_YAML)["beats"][0]
+        latin, cjk = _card_font_paths()
+        box = frame_geometry(PORTRAIT_FRAME)
+        cap_px = float(box["safe_width"]) * 0.92 * (float(box["height"]) / 8.0)
+        close = set("。，、！？；：」』））》】”’…—")
+        headlines = {
+            "zh": "茶被写进了作息表",
+            "zh_hk": "茶被寫進了作息表",
+        }
+        for lang, stage3 in headlines.items():
+            cards = resolved_cards(beat, lang)
+            self.assertEqual(cards[2]["headline"], stage3)
+            for size in (54, 48, 42):
+                lines = _wrap_card_lines_offline(stage3, size, cap_px, latin, cjk)
+                joined = "".join(lines)
+                self.assertEqual(joined, stage3)
+                self.assertFalse(any("作" == line[-1] and index + 1 < len(lines) and lines[index + 1].startswith("息") for index, line in enumerate(lines)), lines)
+                self.assertTrue(any("作息" in line for line in lines) or len(lines) == 1, lines)
+            for card in cards:
+                for field in ("headline", "body"):
+                    text = card[field]
+                    for size in (54, 48):
+                        lines = _wrap_card_lines_offline(text, size, cap_px, latin, cjk)
+                        self.assertEqual("".join(lines), text)
+                        for line in lines:
+                            self.assertNotIn(line[0], close, (lang, field, lines))
+                            self.assertNotEqual(line, "。")
+                        # Width check uses the same offline measure as layout QA.
+                        for line in lines:
+                            self.assertLessEqual(_text_width_px(line, size, latin, cjk), cap_px + 1.0)
+
 
 @unittest.skipUnless(importlib.util.find_spec("manim") is not None, "Manim is optional")
 class SvgRevealRenderSmokeTest(unittest.TestCase):
@@ -290,6 +487,109 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                     movies = list(media.rglob("*.mp4"))
                     stills = list(media.rglob("*.png"))
                     self.assertTrue(movies or stills, list(media.rglob("*")))
+
+    def test_cards_change_on_stage_and_stay_clear_of_captions(self):
+        from manim import tempconfig
+        from anim.fonts import prepare_fonts
+        from anim.primitives import _ordinal_label_height, _safe_limits
+        from anim.scenes_svg import SvgReveal
+
+        beat = load_lesson(H02_YAML)["beats"][0]
+        fonts = prepare_fonts()
+        for frame, lang in (((1080, 1920), "en"), ((1920, 1080), "en"), ((1080, 1920), "zh")):
+            spec = scene_spec(beat, lang)
+            with self.subTest(frame=frame, lang=lang):
+                with tempfile.TemporaryDirectory(prefix="vf-svg-cards-") as tmp:
+                    media = Path(tmp)
+                    with tempconfig(
+                        {
+                            "pixel_width": frame[0],
+                            "pixel_height": frame[1],
+                            "frame_height": 8.0,
+                            "frame_width": 8.0 * frame[0] / frame[1],
+                            "frame_rate": 6,
+                            "media_dir": str(media),
+                            "disable_caching": True,
+                            "write_to_movie": False,
+                            "save_last_frame": True,
+                            "verbosity": "ERROR",
+                            "progress_bar": "none",
+                        }
+                    ):
+                        scene = SvgReveal()
+                        scene.vf_durations = [0.35, 0.35, 0.35, 0.35]
+                        scene.vf_marks = [[], [], [], []]
+                        scene.vf_labels = spec["labels"]
+                        scene.vf_fonts = fonts
+                        scene.vf_lang = lang
+                        scene.render()
+                        left, right, bot, top = _safe_limits()
+                        floor = _ordinal_label_height()
+                        picture = scene.vf_picture
+                        self.assertEqual(
+                            [row["headline"] for row in scene.vf_card_events],
+                            H02_HEADLINES[lang],
+                        )
+                        self.assertEqual(len(scene.vf_cards), 4)
+                        self.assertGreaterEqual(float(picture.get_bottom()[1]), bot - 0.02)
+                        for card in scene.vf_cards:
+                            self.assertGreaterEqual(float(card.get_left()[0]), left - 0.03)
+                            self.assertLessEqual(float(card.get_right()[0]), right + 0.03)
+                            self.assertLessEqual(float(card.get_top()[1]), top + 0.03)
+                            self.assertGreaterEqual(float(card.get_bottom()[1]), bot - 0.02)
+                            self.assertGreaterEqual(
+                                float(card.get_bottom()[1]),
+                                float(picture.get_top()[1]) + 0.02,
+                            )
+                            head = card.submobjects[0] if card.submobjects else card
+                            if head.submobjects and all(mob.submobjects for mob in head.submobjects):
+                                line_h = min(float(mob.height) for mob in head.submobjects)
+                            else:
+                                line_h = float(head.height)
+                            self.assertGreaterEqual(line_h, floor - 0.02)
+
+    def test_card_transition_finishes_at_stage_start(self):
+        from manim import tempconfig
+        from anim.fonts import prepare_fonts
+        from anim.scenes_svg import SvgReveal
+
+        beat = load_lesson(H02_YAML)["beats"][0]
+        spec = scene_spec(beat, "zh")
+        fonts = prepare_fonts()
+        durations = [2.0, 2.0, 2.0, 2.0]
+        with tempfile.TemporaryDirectory(prefix="vf-svg-card-swap-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 540,
+                    "pixel_height": 960,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 540 / 960,
+                    "frame_rate": 8,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": False,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = list(durations)
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = spec["labels"]
+                scene.vf_fonts = fonts
+                scene.vf_lang = "zh"
+                scene.render()
+                self.assertEqual(len(scene.vf_card_timing), 4)
+                for index, row in enumerate(scene.vf_card_timing):
+                    self.assertLessEqual(float(row["swap_s"]), 0.35, row)
+                    self.assertGreaterEqual(float(row["swap_s"]), 0.25, row)
+                    self.assertLess(float(row["swap_s"]), durations[index] * 0.5, row)
+                    self.assertAlmostEqual(float(row["budget_s"]), durations[index], places=3)
+                    self.assertAlmostEqual(float(row["total_s"]), durations[index], places=2)
+                elapsed = float(getattr(scene.renderer, "time", 0.0) or 0.0)
+                self.assertAlmostEqual(elapsed, sum(durations), places=2)
 
 
 if __name__ == "__main__":

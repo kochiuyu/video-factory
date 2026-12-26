@@ -5,21 +5,25 @@ from __future__ import annotations
 from pathlib import Path
 
 from manim import (
+    DOWN,
     CapStyleType,
     DrawBorderThenFill,
     FadeIn,
+    FadeOut,
     LineJointType,
     SVGMobject,
     VGroup,
     config,
 )
 from scene_registry.scenes_svg import (
+    card_text_is_cjk_heavy,
     parse_svg_document,
     resolve_svg_path,
     stage_indexes_for_beat,
+    wrap_svg_card_lines,
 )
 
-from .primitives import _Board, _safe_limits, _shape_title
+from .primitives import _Board, _ordinal_label_height, _safe_limits, _shape_title, styled
 from .spec import NAVY
 
 
@@ -100,6 +104,112 @@ def _fit_picture(picture, title, has_title: bool):
     return display_scale
 
 
+def _fit_picture_in_room(picture, room_top: float):
+    """Contain-fit the SVG into the caption-safe box under ``room_top``."""
+    left, right, bot, _top = _safe_limits()
+    room_w = (right - left) * 0.92
+    room_h = max(0.4, room_top - bot)
+    imported_h = float(picture.height) if float(picture.height) > 0 else 1.0
+    factor = 1.0
+    if float(picture.width) > room_w > 0:
+        factor = min(factor, room_w / float(picture.width))
+    if float(picture.height) > room_h > 0:
+        factor = min(factor, room_h / float(picture.height))
+    grow = min(
+        room_w / float(picture.width) if float(picture.width) > 0 else 1.0,
+        room_h / float(picture.height) if float(picture.height) > 0 else 1.0,
+    )
+    if grow > 1.01:
+        factor = grow * 0.92
+    if abs(factor - 1.0) > 0.001:
+        picture.scale(factor)
+    picture.move_to([(left + right) / 2.0, (bot + room_top) / 2.0, 0])
+    display_scale = float(picture.height) / imported_h if imported_h else 1.0
+    return display_scale
+
+
+_CARD_SWAP_S = 0.30
+
+
+def _wrap_card_lines(text: str, latin: str, cjk: str, size: int, cap: float) -> list[str]:
+    cache: dict[str, float] = {}
+
+    def width_of(sample: str) -> float:
+        if sample not in cache:
+            cache[sample] = float(styled(sample, latin, cjk, size).width)
+        return cache[sample]
+
+    return wrap_svg_card_lines(text, cap, width_of, cjk_heavy=card_text_is_cjk_heavy(text))
+
+
+def _line_block(lines: list[str], latin: str, cjk: str, size: int, floor: float, cap: float | None = None):
+    glyphs = [styled(line, latin, cjk, size) for line in lines]
+    block = VGroup(*glyphs) if glyphs else VGroup(styled(" ", latin, cjk, size))
+    if len(glyphs) > 1:
+        block.arrange(DOWN, buff=0.08, center=True)
+    elif glyphs:
+        block = glyphs[0]
+    if float(block.height) > 0 and glyphs:
+        line_h = min(float(glyph.height) for glyph in glyphs if float(glyph.height) > 0)
+        if line_h < floor:
+            scale = floor / line_h
+            if cap is None or float(block.width) * scale <= cap + 0.02:
+                block.scale(scale)
+    return block
+
+
+def _card_mobject(card: dict, latin: str, cjk: str, cap: float, max_h: float):
+    """Headline and body wrapped and shrunk, never below the title floor."""
+    headline = str((card or {}).get("headline") or "").strip() or " "
+    body = str((card or {}).get("body") or "").strip()
+    floor = _ordinal_label_height()
+    size = 54
+    chosen = None
+    while size >= 16:
+        head_lines = _wrap_card_lines(headline, latin, cjk, size, cap)
+        body_size = max(16, size - 6) if body else size
+        body_lines = _wrap_card_lines(body, latin, cjk, body_size, cap) if body else []
+        head = _line_block(head_lines, latin, cjk, size, floor, cap)
+        parts = [head]
+        if body_lines:
+            parts.append(_line_block(body_lines, latin, cjk, body_size, floor * 0.92, cap))
+        block = VGroup(*parts)
+        if len(parts) > 1:
+            block.arrange(DOWN, buff=0.12, center=True)
+        line_h = float(head.height) / max(1, len(head_lines))
+        if float(block.width) > cap > 0 and line_h > 0:
+            scale = cap / float(block.width)
+            if line_h * scale + 1e-3 >= floor:
+                block.scale(scale)
+                line_h *= scale
+        fits = float(block.width) <= cap + 0.02 and float(block.height) <= max_h + 0.02
+        above_floor = line_h + 1e-3 >= floor
+        if above_floor:
+            chosen = block
+            if fits:
+                return block
+        else:
+            break
+        size -= 2
+    if chosen is None:
+        chosen = _line_block([headline], latin, cjk, 54, floor, cap)
+    return chosen
+
+
+def _place_card(block, top: float, left: float, right: float):
+    block.move_to([(left + right) / 2.0, top - float(block.height) / 2.0 - 0.04, 0])
+    return block
+
+
+def _boxes_overlap(a, b, gap: float = 0.06) -> bool:
+    return not (
+        float(a.get_right()[0]) + gap <= float(b.get_left()[0])
+        or float(b.get_right()[0]) + gap <= float(a.get_left()[0])
+        or float(a.get_top()[1]) + gap <= float(b.get_bottom()[1])
+        or float(b.get_top()[1]) + gap <= float(a.get_bottom()[1])
+    )
+
+
 def _stage_groups(picture, labels: dict) -> list:
     svg_path = Path(str(labels.get("svg_path") or ""))
     root, _problems, _ids, drawables = parse_svg_document(svg_path)
@@ -145,6 +255,10 @@ class SvgReveal(_Board):
 
     def construct(self):
         labels = self.vf_labels or {}
+        cards = labels.get("cards")
+        if isinstance(cards, list) and cards:
+            self._construct_cards(labels, cards)
+            return
         latin, cjk = self.vf_fonts
         title_text = str(labels.get("title") or "").strip()
         title = _shape_title(title_text or " ", latin, cjk)
@@ -174,3 +288,124 @@ class SvgReveal(_Board):
             anims.extend(_reveal_anims(bucket, mode))
             self.spend(index, *anims)
         _ = (NAVY, config)
+
+    def _construct_cards(self, labels: dict, cards: list):
+        latin, cjk = self.vf_fonts
+        title_text = str(labels.get("title") or "").strip()
+        title = _shape_title(title_text or " ", latin, cjk)
+        resolved, _normalized, problems = resolve_svg_path(labels.get("svg") or labels.get("svg_path"))
+        if resolved is None:
+            raise FileNotFoundError(problems[0] if problems else "svg_reveal svg is missing.")
+        picture = SVGMobject(
+            str(resolved),
+            should_center=True,
+            use_svg_cache=False,
+        )
+        # Keep the contain-fit plate a titled beat would use, then place cards
+        # in leftover caption-safe space. Refit only when a card would collide.
+        display_scale = _fit_picture(picture, title, True)
+        restore_svg_display_style(picture, resolved, display_scale)
+        left, right, bot, top = _safe_limits()
+        cap = (right - left) * 0.92
+        plate_top = float(picture.get_top()[1])
+        room_above = max(0.4, top - plate_top - 0.10)
+        built = [_card_mobject(card, latin, cjk, cap, room_above) for card in cards]
+        tallest = max(built, key=lambda mob: float(mob.height))
+        _place_card(tallest, top, left, right)
+        collide = _boxes_overlap(tallest, picture) or float(tallest.get_bottom()[1]) < bot
+        if collide:
+            picture = SVGMobject(
+                str(resolved),
+                should_center=True,
+                use_svg_cache=False,
+            )
+            card_h = max(float(mob.height) for mob in built)
+            room_top = top - card_h - 0.28
+            display_scale = _fit_picture_in_room(picture, room_top)
+            restore_svg_display_style(picture, resolved, display_scale)
+            room_above = max(0.4, top - float(picture.get_top()[1]) - 0.10)
+            built = [_card_mobject(card, latin, cjk, cap, max(room_above, card_h)) for card in cards]
+        placed = []
+        for mob in built:
+            placed.append(_place_card(mob, top, left, right))
+        stages = _stage_groups(picture, labels)
+        mode = str(labels.get("reveal") or "write")
+        self.vf_title = placed[0]
+        self.vf_picture = picture
+        self.vf_stages = stages
+        self.vf_cards = placed
+        self.vf_card_events = []
+        steps = max(1, int(labels.get("steps") or len(self.vf_durations) or 1))
+        if len(stages) < steps:
+            stages = stages + [VGroup() for _ in range(steps - len(stages))]
+        current = None
+        self.vf_card_timing = []
+        for index in range(steps):
+            card = placed[index] if index < len(placed) else placed[-1]
+            card_anims = []
+            if current is None:
+                card_anims.append(FadeIn(card))
+            elif card is not current:
+                card_anims.append(FadeOut(current))
+                card_anims.append(FadeIn(card))
+            current = card
+            headline = ""
+            if index < len(cards) and isinstance(cards[index], dict):
+                headline = str(cards[index].get("headline") or "")
+            self.vf_card_events.append({"stage": index, "headline": headline})
+            bucket = stages[index] if index < len(stages) else VGroup()
+            reveal_anims = _reveal_anims(bucket, mode)
+            self.vf_card_timing.append(
+                self._spend_card_stage(index, card_anims, reveal_anims)
+            )
+        self.vf_card = current
+        _ = (NAVY, config)
+
+    def _stage_seconds(self, index: int) -> float:
+        durs = getattr(self, "vf_durations", []) or []
+        if 0 <= index < len(durs):
+            return float(durs[index])
+        return 0.0
+
+    def _spend_card_stage(self, index: int, card_anims: list, reveal_anims: list) -> dict:
+        """Swap cards in a short window, then keep the stage locked to vf_durations."""
+        total = self._stage_seconds(index)
+        fps = max(float(config.frame_rate or 15), 1.0)
+        frame = 1.0 / fps
+        started = float(getattr(getattr(self, "renderer", None), "time", 0.0) or 0.0)
+        if total <= frame / 2:
+            return {"stage": index, "swap_s": 0.0, "total_s": 0.0, "budget_s": total}
+        swap = 0.0
+        if card_anims:
+            swap = min(_CARD_SWAP_S, total)
+            if swap < frame:
+                swap = min(total, frame)
+        # Match _Board.spend pacing for the SVG reveal, using the full stage hold.
+        move = min(total * 0.72, total)
+        if total - move < frame:
+            move = total
+        move = max(move, frame)
+        if move > total:
+            move = total
+        plays = []
+        for anim in card_anims:
+            anim.set_run_time(swap)
+            plays.append(anim)
+        for anim in reveal_anims:
+            anim.set_run_time(move)
+            plays.append(anim)
+        if not plays:
+            self.wait(total)
+        else:
+            self.play(*plays)
+            played = max(swap if card_anims else 0.0, move if reveal_anims else 0.0)
+            rest = total - played
+            if rest > 1e-3:
+                self.wait(rest)
+        ended = float(getattr(getattr(self, "renderer", None), "time", 0.0) or 0.0)
+        return {
+            "stage": index,
+            "swap_s": swap,
+            "total_s": max(0.0, ended - started),
+            "budget_s": total,
+        }

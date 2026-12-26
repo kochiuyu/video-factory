@@ -111,6 +111,334 @@ def svg_title(beat: dict, lang: str) -> str:
     return str(beat.get("title") or beat.get("title_en") or "").strip()
 
 
+_CARD_TEXT_KEYS = ("title_en", "title_zh", "title_zh_hk", "title", "title_hk")
+_CARD_NO_LINE_START = frozenset(
+    "。，、．·！？；：」』）)》】〉”’…—～％‰°℃"
+    ",.;:!?)]}%\"'"
+)
+_CARD_NO_LINE_END = frozenset("「『（(《〈【〔“‘[{")
+_CARD_BRACKET_CLOSE = {
+    "「": "」",
+    "『": "』",
+    "（": "）",
+    "(": ")",
+    "《": "》",
+    "〈": "〉",
+    "【": "】",
+    "〔": "〕",
+    "“": "”",
+    "‘": "’",
+    "[": "]",
+    "{": "}",
+}
+_CARD_BREAK_AFTER = frozenset("，、；：。！？,.!?;:")
+_CARD_COMPOUNDS = frozenset({
+    "作息", "寺院", "喝茶", "笔记", "筆記", "长坐", "長坐", "保持", "清醒",
+    "禅寺", "禪寺", "修行", "日程", "茶礼", "茶禮", "清规", "清規",
+    "咖啡", "品鉴", "品鑒", "品茶", "风味", "風味", "一起", "时间", "時間",
+    "大众", "大眾", "共同", "为了", "為了", "为什么", "為什麼",
+    "进入", "進入", "走入", "写进", "寫進", "咖啡馆", "咖啡館", "咖啡室",
+    "长时间", "長時間", "大家", "不是", "要解决", "要解決",
+})
+
+
+def split_card_text(text: str) -> tuple[str, str]:
+    """First non-empty line is the headline; remaining lines are the body."""
+    lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
+    if not lines:
+        return "", ""
+    return lines[0], "\n".join(lines[1:])
+
+
+def card_list(beat: dict) -> list | None:
+    """Return the raw ``cards`` value, or None when the beat omits cards."""
+    if "cards" not in (beat or {}):
+        return None
+    return (beat or {}).get("cards")
+
+
+def resolved_cards(beat: dict, lang: str) -> list[dict[str, str]]:
+    """Localized headline and body for each card, using svg_reveal title fallback."""
+    raw = card_list(beat)
+    if not isinstance(raw, list):
+        return []
+    found: list[dict[str, str]] = []
+    for item in raw:
+        text = svg_title(item, lang) if isinstance(item, dict) else ""
+        headline, body = split_card_text(text)
+        found.append({"text": text, "headline": headline, "body": body})
+    return found
+
+
+def card_cache_payload(beat: dict) -> list[dict[str, str]] | None:
+    """Stable card fields for the cache key. None when ``cards`` is omitted."""
+    raw = card_list(beat)
+    if raw is None:
+        return None
+    if not isinstance(raw, list):
+        return []
+    payload: list[dict[str, str]] = []
+    for item in raw:
+        row: dict[str, str] = {}
+        if isinstance(item, dict):
+            for key in _CARD_TEXT_KEYS:
+                value = item.get(key)
+                if value is None:
+                    continue
+                text = str(value).strip()
+                if text:
+                    row[key] = text
+        payload.append(row)
+    return payload
+
+
+def card_text_is_cjk_heavy(text: str) -> bool:
+    chars = [ch for ch in str(text or "") if not ch.isspace()]
+    if not chars:
+        return False
+    return sum(1 for ch in chars if "\u4e00" <= ch <= "\u9fff") * 3 >= len(chars)
+
+
+def _card_latin_or_digit(ch: str) -> bool:
+    return bool(ch) and ch.isascii() and (ch.isalnum() or ch in ".,%'-")
+
+
+def card_cjk_tokens(text: str) -> list[str]:
+    """Wrap tokens that keep closing punctuation off the start of a line."""
+    raw: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch.isspace():
+            j = i + 1
+            while j < n and text[j].isspace():
+                j += 1
+            raw.append(text[i:j])
+            i = j
+            continue
+        closer = _CARD_BRACKET_CLOSE.get(ch)
+        if closer:
+            j = text.find(closer, i + 1)
+            if j != -1:
+                raw.append(text[i : j + 1])
+                i = j + 1
+                continue
+        if _card_latin_or_digit(ch):
+            j = i + 1
+            while j < n and _card_latin_or_digit(text[j]):
+                j += 1
+            raw.append(text[i:j])
+            i = j
+            continue
+        matched = ""
+        for length in (3, 2):
+            piece = text[i : i + length]
+            if piece in _CARD_COMPOUNDS:
+                matched = piece
+                break
+        if matched:
+            raw.append(matched)
+            i += len(matched)
+            continue
+        raw.append(ch)
+        i += 1
+    tokens: list[str] = []
+    pending_open = ""
+    for tok in raw:
+        if tok.isspace():
+            if tokens:
+                tokens[-1] += tok
+            continue
+        if tok and all(mark in _CARD_NO_LINE_START for mark in tok):
+            if tokens:
+                tokens[-1] += tok
+            elif pending_open:
+                pending_open += tok
+            else:
+                tokens.append(tok)
+            continue
+        if tok in _CARD_NO_LINE_END:
+            pending_open += tok
+            continue
+        tokens.append(pending_open + tok)
+        pending_open = ""
+    if pending_open:
+        if tokens:
+            tokens[-1] += pending_open
+        else:
+            tokens.append(pending_open)
+    return tokens
+
+
+def _cached_width(width_of: Any) -> Any:
+    cache: dict[str, float] = {}
+
+    def measure(sample: str) -> float:
+        if sample not in cache:
+            cache[sample] = float(width_of(sample))
+        return cache[sample]
+
+    return measure
+
+
+def _greedy_card_tokens(tokens: list[str], cap: float, width_of: Any) -> list[str]:
+    lines: list[str] = []
+    current = ""
+    for tok in tokens:
+        trial = tok if not current else current + tok
+        if not current or float(width_of(trial)) <= cap:
+            current = trial
+        else:
+            lines.append(current)
+            current = tok
+    if current:
+        lines.append(current)
+    return lines
+
+
+def _balance_card_tokens(tokens: list[str], line_count: int, cap: float, width_of: Any) -> list[str]:
+    n = len(tokens)
+    if n == 0 or line_count <= 1:
+        joined = "".join(tokens).strip()
+        return [joined] if joined else []
+    prefix = [""]
+    prefix_w = [0.0]
+    for tok in tokens:
+        prefix.append(prefix[-1] + tok)
+        prefix_w.append(prefix_w[-1] + float(width_of(tok)))
+    target = prefix_w[-1] / float(line_count)
+    inf = 1e18
+    best = [[inf] * (n + 1) for _ in range(line_count + 1)]
+    prev = [[-1] * (n + 1) for _ in range(line_count + 1)]
+    best[0][0] = 0.0
+    for used in range(1, line_count + 1):
+        for end in range(1, n + 1):
+            for start in range(used - 1, end):
+                if best[used - 1][start] >= inf:
+                    continue
+                width = prefix_w[end] - prefix_w[start]
+                if width > cap + 1e-6 and end - start > 1:
+                    continue
+                cost = (width - target) ** 2
+                stripped = prefix[end][len(prefix[start]) :].rstrip()
+                if stripped and stripped[-1] in _CARD_BREAK_AFTER:
+                    cost -= 1.50 * (target ** 2)
+                if used == line_count and end == n:
+                    content = [tok for tok in tokens[start:end] if tok.strip()]
+                    visible = "".join(content)
+                    cjk_chars = [ch for ch in visible if "\u4e00" <= ch <= "\u9fff"]
+                    if n >= 2 and (len(content) < 2 or len(cjk_chars) < 2):
+                        cost += 8.0 * (target ** 2)
+                total = best[used - 1][start] + cost
+                if total < best[used][end]:
+                    best[used][end] = total
+                    prev[used][end] = start
+    if best[line_count][n] >= inf:
+        return []
+    lines: list[str] = []
+    end = n
+    for used in range(line_count, 0, -1):
+        start = prev[used][end]
+        if start < 0:
+            return []
+        piece = prefix[end][len(prefix[start]) :].strip()
+        if piece:
+            lines.append(piece)
+        end = start
+    lines.reverse()
+    return lines
+
+
+def wrap_svg_card_lines(text: str, cap: float, width_of: Any, cjk_heavy: bool | None = None) -> list[str]:
+    """Wrap a card headline or body. CJK uses kinsoku and balanced breaks."""
+    raw = str(text or "").strip()
+    if not raw:
+        return []
+    measure = _cached_width(width_of)
+    if cjk_heavy is None:
+        cjk_heavy = card_text_is_cjk_heavy(raw)
+    if not cjk_heavy:
+        tokens = raw.split(" ")
+        lines: list[str] = []
+        current = ""
+        for token in tokens:
+            trial = token if not current else current + " " + token
+            if not current or float(measure(trial)) <= cap:
+                current = trial
+            else:
+                lines.append(current)
+                current = token
+        if current:
+            lines.append(current)
+        return lines or [raw]
+    tokens = card_cjk_tokens(raw)
+    if not tokens:
+        return [raw]
+    if float(measure(raw)) <= cap:
+        return [raw]
+    greedy = _greedy_card_tokens(tokens, cap, measure)
+    balanced = _balance_card_tokens(tokens, max(1, len(greedy)), cap, measure)
+    chosen = balanced or greedy
+    if chosen and any(float(measure(line)) > cap + 0.02 and len(line) > 1 for line in chosen):
+        chosen = greedy
+    return [line for line in chosen if line] or [raw]
+
+
+def card_problems(beat: dict) -> list[str]:
+    """Validate optional per-stage cards. Empty when ``cards`` is omitted."""
+    raw = card_list(beat)
+    if raw is None:
+        return []
+    problems: list[str] = []
+    steps = narration_steps(beat)
+    if not isinstance(raw, list):
+        return ["svg_reveal cards must be a list, one entry per narration stage."]
+    if len(raw) != steps:
+        problems.append(
+            f"svg_reveal cards must match the narration stage count ({steps}), not {len(raw)}."
+        )
+    for index, item in enumerate(raw, start=1):
+        where = f"svg_reveal cards[{index}]"
+        if not isinstance(item, dict):
+            problems.append(f"{where} must be a mapping with title_en, title_zh, or title_zh_hk.")
+            continue
+        unknown = [
+            str(key)
+            for key in item
+            if str(key) not in _CARD_TEXT_KEYS
+        ]
+        if unknown:
+            problems.append(
+                f"{where} uses still-image title fields only; unexpected {', '.join(unknown)}."
+            )
+        texts = []
+        malformed = False
+        for key in _CARD_TEXT_KEYS:
+            if key not in item or item.get(key) is None:
+                continue
+            value = item.get(key)
+            if not isinstance(value, str):
+                problems.append(f"{where} {key} must be a string.")
+                malformed = True
+                continue
+            if value.strip():
+                texts.append(value)
+        if malformed:
+            continue
+        if not texts:
+            problems.append(
+                f"{where} needs title_en, title_zh, or title_zh_hk (title / title_hk also work)."
+            )
+            continue
+        for lang, label in (("en", "English"), ("zh", "简体"), ("zh_hk", "Cantonese")):
+            headline, _body = split_card_text(svg_title(item, lang))
+            if not headline:
+                problems.append(f"{where} needs a {label} headline on the first line.")
+                break
+    return problems
+
+
 def normalize_svg_relpath(raw: Any) -> tuple[str, list[str]]:
     """Return a POSIX repo-relative path, or validation problems."""
     problems: list[str] = []
@@ -441,6 +769,7 @@ class SvgReveal(SceneKind):
                     + ", ".join(missing)
                     + "."
                 )
+        problems.extend(card_problems(beat))
         return problems
 
     def labels(self, beat: dict, lang: str) -> dict:
@@ -454,7 +783,7 @@ class SvgReveal(SceneKind):
         width, height = svg_viewbox_size(root)
         title = svg_title(beat, lang)
         indexes = stage_indexes_for_beat(beat, root, drawables)
-        return {
+        labels = {
             "title": title,
             "svg": normalized,
             "svg_path": str(resolved) if resolved is not None else "",
@@ -466,6 +795,10 @@ class SvgReveal(SceneKind):
             "drawables": len(drawables),
             "steps": self.step_count(beat),
         }
+        cards = resolved_cards(beat, lang)
+        if card_list(beat) is not None and cards:
+            labels["cards"] = cards
+        return labels
 
     def parameters(self, beat: dict) -> dict:
         beat = beat or {}
@@ -489,4 +822,7 @@ class SvgReveal(SceneKind):
             params["title_zh"] = title_zh
         if title_hk:
             params["title_hk"] = title_hk
+        cards = card_cache_payload(beat)
+        if cards is not None:
+            params["cards"] = cards
         return params

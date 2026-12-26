@@ -231,6 +231,74 @@ def _board_extent(portrait: bool, land: tuple[float, float], port: tuple[float, 
     return port if portrait else land
 
 
+def _svg_reveal_clearance(
+    spec: dict[str, Any],
+    labels: dict[str, Any],
+    box: dict[str, Any],
+    where: str,
+    est_w: float,
+    est_h: float,
+) -> list[str]:
+    """Title and caption clearance for a contain-fitted SVG."""
+    problems: list[str] = []
+    title = str(_pick(spec, labels, "title", "") or "").strip()
+    room_h = float(box["safe_height"])
+    if title:
+        room_h = max(0.6, room_h - 0.85)
+        if est_h > room_h + 0.02:
+            problems.append(
+                f"{where}: svg_reveal picture height {est_h:.2f} does not clear the title band."
+            )
+    if est_w > float(box["safe_width"]) + 0.02:
+        problems.append(
+            f"{where}: svg_reveal picture width {est_w:.2f} exceeds the caption-safe width."
+        )
+    if est_h > float(box["safe_height"]) + 0.02:
+        problems.append(
+            f"{where}: svg_reveal picture height {est_h:.2f} exceeds the caption-safe box."
+        )
+    if float(box["caption_band"]) < 48:
+        problems.append(f"{where}: svg_reveal caption band is only {box['caption_band']} px.")
+    return problems
+
+
+def _svg_reveal_extent(params: dict[str, Any], labels: dict[str, Any], frame: tuple[int, int] | list[int]) -> tuple[float, float]:
+    """Contain-fit the SVG viewBox into the caption-safe box, with title clearance."""
+    _prepare_sys_path()
+    box = frame_geometry(frame)
+    view_w = float(_pick(params, labels, "view_width", 220) or 220)
+    view_h = float(_pick(params, labels, "view_height", 250) or 250)
+    svg_rel = str(_pick(params, labels, "svg", "") or "")
+    if svg_rel:
+        try:
+            from scene_registry.scenes_svg import parse_svg_document, resolve_svg_path, svg_viewbox_size
+
+            resolved, _normalized, problems = resolve_svg_path(svg_rel)
+            if resolved is not None and not problems:
+                root, xml_problems, _ids, _draw = parse_svg_document(resolved)
+                if root is not None and not xml_problems:
+                    view_w, view_h = svg_viewbox_size(root)
+        except Exception:
+            pass
+    if view_w <= 0:
+        view_w = 1.0
+    if view_h <= 0:
+        view_h = 1.0
+    safe_w = float(box["safe_width"]) * 0.92
+    safe_h = float(box["safe_height"])
+    title = str(_pick(params, labels, "title", "") or "").strip()
+    if title:
+        # Title sits in the top band, matching _shape_title clearance.
+        safe_h = max(0.6, safe_h - 0.85)
+    aspect = view_w / view_h
+    height = safe_h * 0.92
+    width = height * aspect
+    if width > safe_w > 0:
+        width = safe_w
+        height = width / aspect if aspect else height
+    return (max(width, 0.4), max(height, 0.4))
+
+
 def estimate_scene_extent(spec: dict[str, Any], frame: tuple[int, int] | list[int]) -> tuple[float, float]:
     """Conservative picture size in Manim units for one scene spec and frame."""
     _prepare_sys_path()
@@ -387,6 +455,8 @@ def estimate_scene_extent(spec: dict[str, Any], frame: tuple[int, int] | list[in
         return _board_extent(portrait, (8.0, 4.0), (3.5, 4.8))
     if scene == "pictogram":
         return _board_extent(portrait, (8.0, 3.6), (3.5, 4.6))
+    if scene == "svg_reveal":
+        return _svg_reveal_extent(params, labels, frame)
     # Unknown scenes are not assumed to fit.
     return (12.0, 8.0) if portrait else (16.0, 8.0)
 
@@ -474,6 +544,8 @@ def _probe_beat_impl(
             f"{where}: estimated picture {est_w:.2f}x{est_h:.2f} fits at scale "
             f"{scale:.2f}, below {_MIN_FIT_SCALE:.2f}."
         )
+    if scene == "svg_reveal":
+        problems.extend(_svg_reveal_clearance(spec, labels, box, where, est_w, est_h))
 
     if max_lines is None:
         max_lines = caption_line_count()

@@ -541,7 +541,7 @@ class SceneRegistryTest(unittest.TestCase):
                 "shape_perp", "parallel_quad", "shape_distance", "shape_compass", "object_place",
                 "measure_line", "coin_row", "money_change", "note_value", "day_time",
                 "pictogram",
-                "lesson_hook", "lesson_takeaway",
+                "lesson_hook", "lesson_takeaway", "svg_reveal",
             ],
         )
         self.assertEqual(REGISTRY["one_ten"].steps, 4)
@@ -6477,7 +6477,7 @@ class PackageFacadeTest(unittest.TestCase):
                 "shape_perp", "parallel_quad", "shape_distance", "shape_compass", "object_place",
                 "measure_line", "coin_row", "money_change", "note_value", "day_time",
                 "pictogram",
-                "lesson_hook", "lesson_takeaway",
+                "lesson_hook", "lesson_takeaway", "svg_reveal",
             ],
         )
         self.assertEqual(list(scene_registry.REGISTRY), list(scene_registry.SCENES))
@@ -6500,7 +6500,7 @@ class PackageFacadeTest(unittest.TestCase):
             "shape_perp", "parallel_quad", "shape_distance", "shape_compass", "object_place",
             "measure_line", "coin_row", "money_change", "note_value", "day_time",
             "pictogram",
-            "lesson_hook", "lesson_takeaway",
+            "lesson_hook", "lesson_takeaway", "svg_reveal",
         )
         self.assertEqual(SCENES, expected)
         self.assertEqual(tuple(REGISTRY), expected)

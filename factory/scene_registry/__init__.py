@@ -36,6 +36,7 @@ from . import scenes_notes
 from . import scenes_place
 from . import scenes_shapes
 from . import scenes_share
+from . import scenes_svg
 
 _MODULES = (
     core,
@@ -49,6 +50,7 @@ _MODULES = (
     scenes_measure,
     scenes_direction,
     scenes_notes,
+    scenes_svg,
     api,
 )
 
@@ -105,6 +107,7 @@ _REGISTER = {name: _NS[name] for name in (
     "Pictogram",
     "LessonHook",
     "LessonTakeaway",
+    "SvgReveal",
 )}
 
 for _name in (
@@ -146,6 +149,7 @@ for _name in (
     "Pictogram",
     "LessonHook",
     "LessonTakeaway",
+    "SvgReveal",
 ):
     core.register(_REGISTER[_name]())
 
@@ -217,6 +221,7 @@ ParallelQuad = scenes_direction.ParallelQuad
 ShareGroups = scenes_share.ShareGroups
 SolidFaces = scenes_shapes.SolidFaces
 SolidShape = scenes_shapes.SolidShape
+SvgReveal = scenes_svg.SvgReveal
 TenAndOnes = scenes_count.TenAndOnes
 _ARRAY_ACTIONS = scenes_groups._ARRAY_ACTIONS
 _CHAIN_SIGNS = scenes_place._CHAIN_SIGNS
@@ -488,6 +493,7 @@ __all__ = [
     "ShareGroups",
     "SolidFaces",
     "SolidShape",
+    "SvgReveal",
     "TenAndOnes",
     "_ARRAY_ACTIONS",
     "_CHAIN_SIGNS",
@@ -742,6 +748,7 @@ for _name in (
     "scenes_place",
     "scenes_shapes",
     "scenes_share",
+    "scenes_svg",
     "SCENE_NAMES",
 ):
     globals().pop(_name, None)

@@ -1,0 +1,32 @@
+# Demo only. Not a production lesson.
+# Lives outside lessons/ so `build --all` does not pick it up.
+# Reveals the official portrait Tea Companion SVG one group per spoken line.
+id: DEMO-SVG-REVEAL
+title_en: Brewing tools
+title_zh: 冲泡工具
+title_zh_hk: 沖泡工具
+duration_target_s: 18
+clock: own
+beats:
+- id: tools
+  visual: animated
+  scene: svg_reveal
+  svg: examples/assets/brewing-portrait.svg
+  stages:
+  - thermometer
+  - timer
+  - cup
+  reveal: write
+  title: Brewing tools
+  title_zh: 冲泡工具
+  title_hk: 沖泡工具
+  seconds: 16
+  s1_en: First the thermometer. Check the water.
+  s1_zh: 先看温度计。检查水温。
+  s1_zh_hk: 先睇溫度計。檢查水溫。
+  s2_en: Then the timer. Give the leaves time.
+  s2_zh: 再看计时器。给茶叶时间。
+  s2_zh_hk: 再睇計時器。俾茶葉時間。
+  s3_en: Last the cup. The tea is ready.
+  s3_zh: 最后是杯子。茶准备好了。
+  s3_zh_hk: 最後係杯。茶準備好喇。

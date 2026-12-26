@@ -156,7 +156,7 @@
         <h2>Animated beats</h2>
         <p>Set <code>visual: animated</code> and <code>scene: &lt;name&gt;</code> on a beat to use a Manim scene. This is a per-beat choice: the beats before and after it can remain static slides.</p>
         <h3>The <code>scene</code> field</h3>
-        <p>Use one of the 38 canonical scene names in <a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_manifest.py" target="_blank" rel="noopener noreferrer"><code>factory/scene_manifest.py</code></a> (<code>SCENE_NAMES</code>). The validator in <a href="https://github.com/kochiuyu/video-factory/blob/main/factory/validate.py" target="_blank" rel="noopener noreferrer"><code>factory/validate.py</code></a> checks animated beats through <code>scene_registry.scene_problems</code> without importing Manim.</p>
+        <p>Use one of the 39 canonical scene names in <a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_manifest.py" target="_blank" rel="noopener noreferrer"><code>factory/scene_manifest.py</code></a> (<code>SCENE_NAMES</code>). The validator in <a href="https://github.com/kochiuyu/video-factory/blob/main/factory/validate.py" target="_blank" rel="noopener noreferrer"><code>factory/validate.py</code></a> checks animated beats through <code>scene_registry.scene_problems</code> without importing Manim.</p>
         <h3>Step-synced speech</h3>
         <p>Each scene defines <code>step_count(beat)</code>. If it returns <var>N</var>, write one spoken line for each step, numbered from 1 through <var>N</var>. The step count can depend on the fields of the beat.</p>
         <table>
@@ -176,7 +176,7 @@
         <p>For example, a three-step <code>fraction_model</code> beat needs <code>s1_en</code>, <code>s2_en</code>, <code>s3_en</code>, <code>s1_zh</code>, <code>s2_zh</code>, and <code>s3_zh</code>. If it includes Hong Kong Chinese, it also needs <code>s1_zh_hk</code>, <code>s2_zh_hk</code>, and <code>s3_zh_hk</code>.</p>
         <h3>Scene-specific parameters</h3>
         <p>Put scene parameters directly on the beat, at the same indentation as <code>scene</code>. Do not nest them under a separate <code>params</code> mapping. Depending on the scene, these fields can include <code>mode</code>, <code>widths</code>, <code>count</code>, <code>motif</code>, <code>grade</code>, or <code>a</code> and <code>b</code>. Each scene's <code>SceneKind.problems(beat)</code> checks its own parameter contract in <a href="https://github.com/kochiuyu/video-factory/tree/main/factory/scene_registry" target="_blank" rel="noopener noreferrer"><code>factory/scene_registry/</code></a>. The shared registry API is in <a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/api.py" target="_blank" rel="noopener noreferrer"><code>factory/scene_registry/api.py</code></a>.</p>
-        <p>See <a href="manim.html#catalog">Chapter 5 (Manim scenes)</a> for all 38 scenes and their parameter contracts, or jump to the <a href="#examples">worked YAML examples</a>.</p>
+        <p>See <a href="manim.html#catalog">Chapter 5 (Manim scenes)</a> for all 39 scenes and their parameter contracts, or jump to the <a href="#examples">worked YAML examples</a>.</p>
       </section>
       <section id="speech">
         <h2>Speech: unstaged vs staged</h2>

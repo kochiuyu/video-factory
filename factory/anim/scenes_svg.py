@@ -16,9 +16,11 @@ from manim import (
     config,
 )
 from scene_registry.scenes_svg import (
+    card_text_is_cjk_heavy,
     parse_svg_document,
     resolve_svg_path,
     stage_indexes_for_beat,
+    wrap_svg_card_lines,
 )
 
 from .primitives import _Board, _ordinal_label_height, _safe_limits, _shape_title, styled
@@ -126,23 +128,10 @@ def _fit_picture_in_room(picture, room_top: float):
     return display_scale
 
 
-def _is_cjk_heavy(text: str) -> bool:
-    chars = [ch for ch in text or "" if not ch.isspace()]
-    if not chars:
-        return False
-    return sum(1 for ch in chars if "\u4e00" <= ch <= "\u9fff") * 3 >= len(chars)
+_CARD_SWAP_S = 0.30
 
 
 def _wrap_card_lines(text: str, latin: str, cjk: str, size: int, cap: float) -> list[str]:
-    raw = str(text or "").strip()
-    if not raw:
-        return []
-    if _is_cjk_heavy(raw):
-        tokens = list(raw)
-        joiner = ""
-    else:
-        tokens = raw.split(" ")
-        joiner = " "
     cache: dict[str, float] = {}
 
     def width_of(sample: str) -> float:
@@ -150,18 +139,7 @@ def _wrap_card_lines(text: str, latin: str, cjk: str, size: int, cap: float) -> 
             cache[sample] = float(styled(sample, latin, cjk, size).width)
         return cache[sample]
 
-    lines: list[str] = []
-    current = ""
-    for token in tokens:
-        trial = token if not current else current + joiner + token
-        if width_of(trial) <= cap or not current:
-            current = trial
-        else:
-            lines.append(current)
-            current = token
-    if current:
-        lines.append(current)
-    return lines or [raw]
+    return wrap_svg_card_lines(text, cap, width_of, cjk_heavy=card_text_is_cjk_heavy(text))
 
 
 def _line_block(lines: list[str], latin: str, cjk: str, size: int, floor: float, cap: float | None = None):
@@ -361,21 +339,73 @@ class SvgReveal(_Board):
         if len(stages) < steps:
             stages = stages + [VGroup() for _ in range(steps - len(stages))]
         current = None
+        self.vf_card_timing = []
         for index in range(steps):
-            anims = []
             card = placed[index] if index < len(placed) else placed[-1]
+            card_anims = []
             if current is None:
-                anims.append(FadeIn(card))
+                card_anims.append(FadeIn(card))
             elif card is not current:
-                anims.append(FadeOut(current))
-                anims.append(FadeIn(card))
+                card_anims.append(FadeOut(current))
+                card_anims.append(FadeIn(card))
             current = card
             headline = ""
             if index < len(cards) and isinstance(cards[index], dict):
                 headline = str(cards[index].get("headline") or "")
             self.vf_card_events.append({"stage": index, "headline": headline})
             bucket = stages[index] if index < len(stages) else VGroup()
-            anims.extend(_reveal_anims(bucket, mode))
-            self.spend(index, *anims)
+            reveal_anims = _reveal_anims(bucket, mode)
+            self.vf_card_timing.append(
+                self._spend_card_stage(index, card_anims, reveal_anims)
+            )
         self.vf_card = current
         _ = (NAVY, config)
+
+    def _stage_seconds(self, index: int) -> float:
+        durs = getattr(self, "vf_durations", []) or []
+        if 0 <= index < len(durs):
+            return float(durs[index])
+        return 0.0
+
+    def _spend_card_stage(self, index: int, card_anims: list, reveal_anims: list) -> dict:
+        """Swap cards in a short window, then keep the stage locked to vf_durations."""
+        total = self._stage_seconds(index)
+        fps = max(float(config.frame_rate or 15), 1.0)
+        frame = 1.0 / fps
+        started = float(getattr(getattr(self, "renderer", None), "time", 0.0) or 0.0)
+        if total <= frame / 2:
+            return {"stage": index, "swap_s": 0.0, "total_s": 0.0, "budget_s": total}
+        swap = 0.0
+        if card_anims:
+            swap = min(_CARD_SWAP_S, total)
+            if swap < frame:
+                swap = min(total, frame)
+        # Match _Board.spend pacing for the SVG reveal, using the full stage hold.
+        move = min(total * 0.72, total)
+        if total - move < frame:
+            move = total
+        move = max(move, frame)
+        if move > total:
+            move = total
+        plays = []
+        for anim in card_anims:
+            anim.set_run_time(swap)
+            plays.append(anim)
+        for anim in reveal_anims:
+            anim.set_run_time(move)
+            plays.append(anim)
+        if not plays:
+            self.wait(total)
+        else:
+            self.play(*plays)
+            played = max(swap if card_anims else 0.0, move if reveal_anims else 0.0)
+            rest = total - played
+            if rest > 1e-3:
+                self.wait(rest)
+        ended = float(getattr(getattr(self, "renderer", None), "time", 0.0) or 0.0)
+        return {
+            "stage": index,
+            "swap_s": swap,
+            "total_s": max(0.0, ended - started),
+            "budget_s": total,
+        }

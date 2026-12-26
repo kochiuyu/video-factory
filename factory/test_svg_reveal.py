@@ -31,11 +31,13 @@ from cache import digest_obj, file_fingerprint  # noqa: E402
 from scene_manifest import SCENE_NAMES, drawing_scene_names  # noqa: E402
 from scene_registry import SCENES, scene_problems, scene_spec, step_count  # noqa: E402
 from scene_registry.scenes_svg import (  # noqa: E402
+    card_cjk_tokens,
     parse_svg_document,
     resolved_cards,
     resolve_svg_path,
     split_card_text,
     stage_indexes_for_beat,
+    wrap_svg_card_lines,
 )
 from validate import load_lesson  # noqa: E402
 
@@ -371,6 +373,65 @@ class SvgRevealRegistryTest(unittest.TestCase):
         demo = scene_spec(load_lesson(DEMO_YAML)["beats"][0], "en")
         self.assertNotIn("cards", demo)
 
+    def test_cjk_card_wrap_avoids_orphan_punctuation(self):
+        close = set("。，、！？；：」』））》】”’…—")
+        samples = [
+            "那不是咖啡馆里的品鉴笔记。",
+            "在唐宋禅寺里，茶是给大家一起长时间修行用的。",
+            "那不是咖啡室裏的品茶筆記。",
+            "在唐宋禪寺裏，茶是給大家一起長時間修行用的。",
+        ]
+
+        def width_of(sample: str) -> float:
+            return float(len(sample))
+
+        for text in samples:
+            with self.subTest(text=text):
+                tokens = card_cjk_tokens(text)
+                self.assertTrue(all(not token or token[0] not in close for token in tokens), tokens)
+                lines = wrap_svg_card_lines(text, 8.0, width_of, cjk_heavy=True)
+                self.assertGreater(len(lines), 1, lines)
+                self.assertEqual("".join(lines), text)
+                for line in lines:
+                    self.assertTrue(line)
+                    self.assertNotIn(line[0], close, lines)
+                    self.assertFalse(line.endswith(("「", "『", "（", "《", "【", "“", "‘")), lines)
+                self.assertNotEqual(lines[-1], "。")
+
+    def test_h02_zh_hk_card_line_breaks(self):
+        from anim.layout_qa import PORTRAIT_FRAME, _card_font_paths, _text_width_px, _wrap_card_lines_offline, frame_geometry
+
+        beat = load_lesson(H02_YAML)["beats"][0]
+        latin, cjk = _card_font_paths()
+        box = frame_geometry(PORTRAIT_FRAME)
+        cap_px = float(box["safe_width"]) * 0.92 * (float(box["height"]) / 8.0)
+        close = set("。，、！？；：」』））》】”’…—")
+        headlines = {
+            "zh": "茶被写进了作息表",
+            "zh_hk": "茶被寫進了作息表",
+        }
+        for lang, stage3 in headlines.items():
+            cards = resolved_cards(beat, lang)
+            self.assertEqual(cards[2]["headline"], stage3)
+            for size in (54, 48, 42):
+                lines = _wrap_card_lines_offline(stage3, size, cap_px, latin, cjk)
+                joined = "".join(lines)
+                self.assertEqual(joined, stage3)
+                self.assertFalse(any("作" == line[-1] and index + 1 < len(lines) and lines[index + 1].startswith("息") for index, line in enumerate(lines)), lines)
+                self.assertTrue(any("作息" in line for line in lines) or len(lines) == 1, lines)
+            for card in cards:
+                for field in ("headline", "body"):
+                    text = card[field]
+                    for size in (54, 48):
+                        lines = _wrap_card_lines_offline(text, size, cap_px, latin, cjk)
+                        self.assertEqual("".join(lines), text)
+                        for line in lines:
+                            self.assertNotIn(line[0], close, (lang, field, lines))
+                            self.assertNotEqual(line, "。")
+                        # Width check uses the same offline measure as layout QA.
+                        for line in lines:
+                            self.assertLessEqual(_text_width_px(line, size, latin, cjk), cap_px + 1.0)
+
 
 @unittest.skipUnless(importlib.util.find_spec("manim") is not None, "Manim is optional")
 class SvgRevealRenderSmokeTest(unittest.TestCase):
@@ -486,6 +547,49 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                             else:
                                 line_h = float(head.height)
                             self.assertGreaterEqual(line_h, floor - 0.02)
+
+    def test_card_transition_finishes_at_stage_start(self):
+        from manim import tempconfig
+        from anim.fonts import prepare_fonts
+        from anim.scenes_svg import SvgReveal
+
+        beat = load_lesson(H02_YAML)["beats"][0]
+        spec = scene_spec(beat, "zh")
+        fonts = prepare_fonts()
+        durations = [2.0, 2.0, 2.0, 2.0]
+        with tempfile.TemporaryDirectory(prefix="vf-svg-card-swap-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 540,
+                    "pixel_height": 960,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 540 / 960,
+                    "frame_rate": 8,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": False,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = list(durations)
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = spec["labels"]
+                scene.vf_fonts = fonts
+                scene.vf_lang = "zh"
+                scene.render()
+                self.assertEqual(len(scene.vf_card_timing), 4)
+                for index, row in enumerate(scene.vf_card_timing):
+                    self.assertLessEqual(float(row["swap_s"]), 0.35, row)
+                    self.assertGreaterEqual(float(row["swap_s"]), 0.25, row)
+                    self.assertLess(float(row["swap_s"]), durations[index] * 0.5, row)
+                    self.assertAlmostEqual(float(row["budget_s"]), durations[index], places=3)
+                    self.assertAlmostEqual(float(row["total_s"]), durations[index], places=2)
+                elapsed = float(getattr(scene.renderer, "time", 0.0) or 0.0)
+                self.assertAlmostEqual(elapsed, sum(durations), places=2)
 
 
 if __name__ == "__main__":

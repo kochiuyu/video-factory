@@ -292,25 +292,18 @@ def _text_width_px(text: str, size: int, latin: str, cjk: str) -> float:
 
 
 def _wrap_card_lines_offline(text: str, size: int, cap_px: float, latin: str, cjk: str) -> list[str]:
-    raw = str(text or "").strip()
-    if not raw:
-        return []
-    chars = [ch for ch in raw if not ch.isspace()]
-    cjk_heavy = bool(chars) and sum(1 for ch in chars if "\u4e00" <= ch <= "\u9fff") * 3 >= len(chars)
-    tokens = list(raw) if cjk_heavy else raw.split(" ")
-    joiner = "" if cjk_heavy else " "
-    lines: list[str] = []
-    current = ""
-    for token in tokens:
-        trial = token if not current else current + joiner + token
-        if _text_width_px(trial, size, latin, cjk) <= cap_px or not current:
-            current = trial
-        else:
-            lines.append(current)
-            current = token
-    if current:
-        lines.append(current)
-    return lines or [raw]
+    _prepare_sys_path()
+    from scene_registry.scenes_svg import card_text_is_cjk_heavy, wrap_svg_card_lines
+
+    def width_of(sample: str) -> float:
+        return _text_width_px(sample, size, latin, cjk)
+
+    return wrap_svg_card_lines(
+        text,
+        cap_px,
+        width_of,
+        cjk_heavy=card_text_is_cjk_heavy(text),
+    )
 
 
 def estimate_svg_card_layout(

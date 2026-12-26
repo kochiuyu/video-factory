@@ -470,10 +470,9 @@ def corpus_document(lessons: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def write_json(path: Path, payload: Mapping[str, Any]) -> Path:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(canonical_dumps(payload), encoding="utf-8")
-    return path
+    from cache import atomic_write_text
+
+    return atomic_write_text(Path(path), canonical_dumps(payload))
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -723,9 +722,9 @@ def diff_manifest_maps(
         else:
             changed.append(lesson_id)
             reasons.extend(lesson_diff["reasons"])
-        for bucket in artifacts:
+        for bucket, bucket_paths in artifacts.items():
             for path in lesson_diff["artifacts"][bucket]:
-                artifacts[bucket].append(f"{lesson_id}/{path}")
+                bucket_paths.append(f"{lesson_id}/{path}")
 
     unique_reasons = sorted(set(reasons))
     identical = not added and not removed and not changed

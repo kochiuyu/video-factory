@@ -209,17 +209,6 @@ def _square_mark(origin, ax, ay, bx, by, size: float):
     return group
 
 
-def _gap_mark(start, end, along: float, length: float):
-    ux, uy = _dir(start, end)
-    px, py = -uy, ux
-    mid = (start[0] + (end[0] - start[0]) * along, start[1] + (end[1] - start[1]) * along)
-    a = (mid[0] - px * length / 2.0, mid[1] - py * length / 2.0)
-    b = (mid[0] + px * length / 2.0, mid[1] + py * length / 2.0)
-    mark = _line(a, b, GREEN, 7)
-    mark.set_z_index(4)
-    return mark
-
-
 def _arrow_marks(
     start,
     end,

@@ -884,11 +884,9 @@ def video_clip_key(
 
 
 def _unlink_quiet(*paths: Path) -> None:
-    for path in paths:
-        try:
-            path.unlink(missing_ok=True)
-        except OSError:
-            pass
+    from cache import unlink_quiet
+
+    unlink_quiet(*paths)
 
 
 def render_video_clip_beat(

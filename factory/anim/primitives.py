@@ -583,26 +583,6 @@ def settle(group):
         group.shift(UP * (bot_lim - float(group.get_bottom()[1])))
 
 
-@_needs_manim
-def _wrapped(text: str, latin: str, cjk: str, size: int):
-    raw = (text or "").strip() or " "
-    parts: list[str] = []
-    buf = ""
-    limit = 18 if any("\u4e00" <= ch <= "\u9fff" for ch in raw) else 32
-    for ch in raw:
-        buf += ch
-        if ch in ".!?。！？" and len(buf.strip()) > 6:
-            parts.append(buf.strip())
-            buf = ""
-        elif ch == " " and len(buf) >= limit:
-            parts.append(buf.strip())
-            buf = ""
-    if buf.strip():
-        parts.append(buf.strip())
-    lines = VGroup(*[styled(part, latin, cjk, size) for part in (parts or [raw])])
-    lines.arrange(DOWN, buff=0.06, aligned_edge=LEFT)
-    return lines
-
 
 @_needs_manim
 def _mini_track(values, marked, latin: str):

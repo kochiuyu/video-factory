@@ -327,23 +327,6 @@ def _note(text: str, write: Any, floor: float) -> Any:
     return _tag(_label(text, write, floor), "note")
 
 
-def _empty_slot(radius: float) -> Any:
-    from manim import RoundedRectangle
-
-    slot = RoundedRectangle(
-        width=radius * 2,
-        height=radius * 2,
-        corner_radius=radius * 0.35,
-        color=NAVY,
-        stroke_width=2,
-        fill_opacity=0,
-    )
-    slot.set_stroke(opacity=0.45)
-    slot.vf_radius = radius
-    slot.vf_empty = True
-    return _tag(slot, "empty")
-
-
 def _key_box(write: Any, words: dict[str, Any], floor: float, radius: float) -> Any:
     """The example circle lives in the key. It is not a data symbol."""
     from manim import RoundedRectangle, VGroup

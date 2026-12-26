@@ -6,6 +6,7 @@ import json
 import os
 import threading
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -711,7 +712,7 @@ def record_table_paint_collision(image, geom: object, theme: dict | None = None)
 
 
 @contextmanager
-def capture_landscape_fit_warnings():
+def capture_landscape_fit_warnings() -> Iterator[list[str]]:
     """Collect landscape fit warnings from renders on this thread and its workers."""
     sink: list[str] = []
     with _FIT_LOCK:

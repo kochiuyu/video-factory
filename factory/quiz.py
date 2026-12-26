@@ -9,7 +9,6 @@ import io
 import json
 import os
 import re
-import tempfile
 from pathlib import Path
 
 from catalog import lesson_path
@@ -275,55 +274,29 @@ def _atomic_replace(tmp: Path, dest: Path) -> Path:
 
 def atomic_write_bytes(dest: Path, data: bytes) -> Path:
     """Write bytes to a sibling temp file, then replace dest."""
+    from cache import atomic_write_bytes as _cache_atomic_write_bytes
+
     dest = Path(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=_temp_prefix(dest.name), suffix=".tmp", dir=str(dest.parent))
-    tmp = Path(tmp_name)
-    owned = True
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            owned = False
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        return _atomic_replace(tmp, dest)
-    except Exception:
-        if owned:
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
-        raise
+    return _cache_atomic_write_bytes(
+        dest,
+        data,
+        prefix=_temp_prefix(dest.name),
+        replace_fn=_atomic_replace,
+    )
 
 
 def atomic_write_text(dest: Path, text: str, encoding: str = "utf-8", newline: str | None = None) -> Path:
+    from cache import atomic_write_text as _cache_atomic_write_text
+
     dest = Path(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=_temp_prefix(dest.name), suffix=".tmp", dir=str(dest.parent))
-    tmp = Path(tmp_name)
-    owned = True
-    try:
-        with os.fdopen(fd, "w", encoding=encoding, newline=newline) as handle:
-            owned = False
-            handle.write(text)
-            handle.flush()
-            os.fsync(handle.fileno())
-        return _atomic_replace(tmp, dest)
-    except Exception:
-        if owned:
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
-        raise
+    return _cache_atomic_write_text(
+        dest,
+        text,
+        encoding=encoding,
+        newline=newline,
+        prefix=_temp_prefix(dest.name),
+        replace_fn=_atomic_replace,
+    )
 
 
 def _csv_cell(value: object) -> str:

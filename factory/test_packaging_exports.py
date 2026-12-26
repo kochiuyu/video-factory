@@ -552,5 +552,45 @@ class Batch3PackagingExportTests(unittest.TestCase):
         self.assertTrue(any("unknown lesson id MISS" in msg for msg in bad_entries), bad_entries)
 
 
+class Batch4SharedHelpersTests(unittest.TestCase):
+    def test_cache_atomic_helpers_and_unlink_quiet(self) -> None:
+        import cache
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            b_dest = root / "blob.bin"
+            cache.atomic_write_bytes(b_dest, b"v1")
+            self.assertEqual(b_dest.read_bytes(), b"v1")
+
+            def fail_replace(_src: Path, _dst: Path) -> None:
+                raise OSError("boom")
+
+            with self.assertRaises(OSError):
+                cache.atomic_write_bytes(b_dest, b"v2", replace_fn=fail_replace)
+            self.assertEqual(b_dest.read_bytes(), b"v1")
+            self.assertEqual(_tmp_leftovers(root), [])
+
+            t_dest = root / "note.txt"
+            cache.atomic_write_text(t_dest, "alpha\n")
+            self.assertEqual(t_dest.read_text(encoding="utf-8"), "alpha\n")
+            with self.assertRaises(OSError):
+                cache.atomic_write_text(t_dest, "beta\n", replace_fn=fail_replace)
+            self.assertEqual(t_dest.read_text(encoding="utf-8"), "alpha\n")
+            self.assertEqual(_tmp_leftovers(root), [])
+
+            cache.unlink_quiet(t_dest, root / "missing.txt")
+            self.assertFalse(t_dest.exists())
+
+    def test_utf8io_yaml_helpers_handle_utf8_and_bom(self) -> None:
+        import utf8io
+
+        parsed = utf8io.load_yaml_text("title: 均值\n")
+        self.assertEqual(parsed, {"title": "均值"})
+        with tempfile.TemporaryDirectory() as tmp:
+            bom_yaml = Path(tmp) / "bom.yaml"
+            bom_yaml.write_bytes("\ufeffid: BOM-1\ntitle: 測試\n".encode("utf-8"))
+            self.assertEqual(utf8io.load_yaml_file(bom_yaml), {"id": "BOM-1", "title": "測試"})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,18 +11,10 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from cache import unlink_quiet as _unlink_quiet
 from ff import atomic_replace, check_call, concat_escape, probe_duration, video_ok  # noqa: F401
 
 _CAPTION_LINES_OVERRIDE: ContextVar[int | None] = ContextVar("vf_caption_lines_override", default=None)
-
-
-def _unlink_quiet(*paths: Path) -> None:
-    """Remove ffmpeg scratch files. A missing path is already cleaned up."""
-    for path in paths:
-        try:
-            path.unlink(missing_ok=True)
-        except OSError:
-            pass
 
 
 def _require_same_len(left, right, left_name: str, right_name: str) -> None:
@@ -1186,10 +1178,6 @@ def _align_letter(ch: str) -> str:
     return folded[:1] if folded else ch
 
 
-def _letters_match(left: str, right: str) -> bool:
-    return left == right or _align_letter(left) == _align_letter(right)
-
-
 CAP_TIME_WORDS = "tts-words"
 CAP_TIME_WEIGHT = "speech-weight"
 
@@ -1675,29 +1663,6 @@ def _env_seconds(name: str, default: float, cap: float) -> float:
     except ValueError:
         return default
     return max(0.0, min(cap, val))
-
-
-def _still_chain(n: int, durations: list[float], fade: float) -> tuple[str, str]:
-    """Join caption cards inside a beat.
-
-    xfade drops later inputs once a beat has more than a couple of pages.
-    Concat keeps every card and lasts exactly sum(durations).
-    A short fade is only used when there are two stills.
-    """
-    prepared = []
-    for i in range(n):
-        prepared.append(f"[{i}:v]fps={clip_fps()},scale=1920:1080,format=yuv420p,setsar=1[s{i}]")
-    if n == 1:
-        return ";".join(prepared), "s0"
-    if fade > 0 and n == 2:
-        hold = max(float(durations[0]), 0.05)
-        span = min(fade, max(0.06, hold - 0.08))
-        offset = max(hold - span, 0.0)
-        prepared.append(f"[s0][s1]xfade=transition=fade:duration={span:.3f}:offset={offset:.3f}[scat]")
-        return ";".join(prepared), "scat"
-    labels = "".join(f"[s{i}]" for i in range(n))
-    prepared.append(f"{labels}concat=n={n}:v=1:a=0[scat]")
-    return ";".join(prepared), "scat"
 
 
 def slide_frame_filter(width: int = 1920, height: int = 1080) -> str:

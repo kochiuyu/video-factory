@@ -98,11 +98,6 @@ def _word(write, text: str, floor: float, color: str = NAVY):
     return mob
 
 
-def _unit(deg: float) -> tuple[float, float]:
-    rad = math.radians(deg)
-    return math.cos(rad), math.sin(rad)
-
-
 def _line(start, end, color=NAVY, width=8):
     from manim import Line
 

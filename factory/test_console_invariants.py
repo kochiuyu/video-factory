@@ -1068,5 +1068,25 @@ if (cellKey('/media/baz/cells/baz_hk.mp4') !== 'hk') throw new Error('legacy cel
         self.assertEqual(ran.returncode, 0, ran.stderr or ran.stdout)
 
 
+class Batch4ConsoleUiTests(unittest.TestCase):
+    def test_console_ui_html_matches_app_html_and_js_parses(self) -> None:
+        import re
+
+        ui_path = Path(app.__file__).resolve().parent / "console_ui.html"
+        self.assertTrue(ui_path.is_file(), ui_path)
+        self.assertEqual(ui_path.read_text(encoding="utf-8"), app.HTML)
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is required to syntax-check console UI JS")
+        scripts = re.findall(r"<script[^>]*>(.*?)</script>", app.HTML, re.S)
+        self.assertTrue(scripts)
+        with tempfile.TemporaryDirectory() as tmp:
+            for idx, body in enumerate(scripts):
+                js = Path(tmp) / f"console-{idx}.js"
+                js.write_text(body, encoding="utf-8")
+                ran = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, check=False)
+                self.assertEqual(ran.returncode, 0, ran.stderr or ran.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

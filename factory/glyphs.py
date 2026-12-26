@@ -730,9 +730,9 @@ def check_lesson_glyphs(lesson: dict) -> list[str]:
 
 
 def _load_lesson_yaml(path: Path) -> dict:
-    import yaml
+    from utf8io import load_yaml_file
 
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = load_yaml_file(path, encoding="utf-8")
     if not isinstance(data, dict):
         raise ValueError("Lesson file must be a mapping.")
     return data

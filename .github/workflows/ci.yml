@@ -8,9 +8,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   painted-layout:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       PYTHONUTF8: "1"
     steps:
@@ -77,6 +82,7 @@ jobs:
 
   corpus-fit:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       PYTHONUTF8: "1"
       VF_FULL_CORPUS_FIT: "1"

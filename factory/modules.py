@@ -6,18 +6,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-
-from build_report import BuildReport  # noqa: E402
-from cache import stamp_ok, write_mark  # noqa: E402
-from ff import probe_duration, video_ok  # noqa: E402
-from mux import concat_clips as _default_concat_clips, concat_clips_key  # noqa: E402
-from pack import parse_speeds, write_experiment_pack  # noqa: E402
-from quiz import export_module_quiz  # noqa: E402
-from catalog import MODULES, lesson_path, out_dir as lesson_out_dir  # noqa: E402
-from validate import load_lesson, validate  # noqa: E402
+from build_report import BuildReport
+from cache import stamp_ok, write_mark
+from ff import probe_duration, video_ok
+from mux import concat_clips as _default_concat_clips, concat_clips_key
+from pack import parse_speeds, write_experiment_pack
+from quiz import export_module_quiz
+from catalog import MODULES, lesson_path, out_dir as lesson_out_dir
+from utf8io import load_yaml_file
+from validate import load_lesson, validate
 
 concat_clips = _default_concat_clips
 
@@ -25,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _load_yaml_fast(path: Path) -> Any:
-    return yaml.load(path.read_text(encoding="utf-8-sig"), Loader=_YAML_LOADER)
+    return load_yaml_file(path)
 
 
 def is_minicourse(data: object) -> bool:

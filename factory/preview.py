@@ -110,18 +110,6 @@ def _stage_num(path: Path) -> int:
     return int(match.group(1)) if match else 0
 
 
-def _beat_for_slide(path: Path, beats: list[dict]) -> dict | None:
-    stem = path.stem
-    core = re.sub(r"_s\d+$", "", stem)
-    core = re.sub(r"_c\d+$", "", core)
-    bid = core.split("_", 1)[1] if "_" in core else core
-    for beat in beats:
-        if beat.get("id") == bid:
-            return beat
-    print(f"preview warn: no beat id {bid!r} for {path.name}")
-    return None
-
-
 def _plan_caption_preview_jobs(
     pack: list[Path],
     beats: list[dict],

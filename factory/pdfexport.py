@@ -323,15 +323,14 @@ def _png_size(path: Path) -> tuple[int, int] | None:
         return None
 
 
-_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-
-
 def _load_lesson_dict(lid: str) -> dict | None:
+    from utf8io import load_yaml_file
+
     path = lesson_path(lid)
     if path is None or not path.is_file():
         return None
     try:
-        data = yaml.load(path.read_text(encoding="utf-8"), Loader=_YAML_LOADER)
+        data = load_yaml_file(path, encoding="utf-8")
     except (OSError, yaml.YAMLError):
         return None
     return data if isinstance(data, dict) else None

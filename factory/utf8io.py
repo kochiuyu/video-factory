@@ -6,8 +6,11 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
+
+YAML_LOADER: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 def force_utf8() -> None:
@@ -23,8 +26,16 @@ def force_utf8() -> None:
             pass
 
 
+def load_yaml_text(text: str) -> Any:
+    return yaml.load(text, Loader=YAML_LOADER)
+
+
+def load_yaml_file(path: str | Path, *, encoding: str = "utf-8-sig") -> Any:
+    return load_yaml_text(Path(path).read_text(encoding=encoding))
+
+
 def read_yaml(path: str | Path) -> dict:
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    data = load_yaml_file(path, encoding="utf-8")
     if not isinstance(data, dict):
         raise ValueError(f"{path} must be a YAML mapping.")
     return data

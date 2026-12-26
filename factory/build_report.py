@@ -11,6 +11,8 @@ from time import perf_counter
 from typing import Any
 from uuid import uuid4
 
+from cache import atomic_write_text
+
 SCHEMA_VERSION = 2
 LEGACY_SCHEMA_VERSION = 1
 BEAT_STATUSES = frozenset({"ok", "failed", "skipped"})
@@ -411,8 +413,8 @@ class BuildReport:
             elapsed_s=round(perf_counter() - self.started, 3),
         )
         destination = self.root / "reports" / f"{self.run_id}.json"
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        temp = destination.with_suffix(".tmp")
-        temp.write_text(json.dumps(self.data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        temp.replace(destination)
+        atomic_write_text(
+            destination,
+            json.dumps(self.data, ensure_ascii=False, indent=2) + "\n",
+        )
         return destination

@@ -8,7 +8,6 @@ import io
 import json
 import os
 import re
-import tempfile
 import threading
 from functools import lru_cache
 from pathlib import Path
@@ -482,26 +481,23 @@ def _cache_png_path(key: str, root: Path | None = None) -> Path | None:
 
 
 def _atomic_write_bytes(dest: Path, data: bytes) -> None:
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.stem}.", suffix=".tmp.png", dir=str(dest.parent))
-    tmp = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
+    from cache import atomic_write_bytes
+
+    def _replace(src: Path, dst: Path) -> None:
         try:
             from paths import replace_file
 
-            replace_file(tmp, dest)
+            replace_file(src, dst)
         except Exception:
-            os.replace(tmp, dest)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
+            os.replace(src, dst)
+
+    atomic_write_bytes(
+        dest,
+        data,
+        prefix=f".{dest.stem}.",
+        suffix=".tmp.png",
+        replace_fn=_replace,
+    )
 
 
 def _render_png_bytes(

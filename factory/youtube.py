@@ -138,10 +138,9 @@ def module_titles(lesson_id: str, lesson_path: str | Path | None = None) -> dict
             continue
         if cache_key not in _MODULE_CACHE:
             try:
-                import yaml
+                from utf8io import load_yaml_file
 
-                loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-                data = yaml.load(path.read_text(encoding="utf-8"), Loader=loader) or {}
+                data = load_yaml_file(path, encoding="utf-8") or {}
             except Exception:
                 data = {}
             titles: dict[str, str] = {}
@@ -328,10 +327,9 @@ def _read_series_links(lesson_path: str | Path | None = None) -> dict[str, Any]:
             if path.suffix == ".json":
                 data = json.loads(text)
             else:
-                import yaml
+                from utf8io import load_yaml_text
 
-                loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-                data = yaml.load(text, Loader=loader)
+                data = load_yaml_text(text)
         except Exception:
             return {}
         parsed = data if isinstance(data, dict) else {}

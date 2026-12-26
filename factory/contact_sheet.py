@@ -52,6 +52,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from cache import (
+    atomic_write_text,
     file_fingerprint,
     folder_stamp_ok,
     png_readable,
@@ -1160,8 +1161,7 @@ def lesson_summary_payload(manifest: dict, layout: SheetLayout | None = None) ->
 
 def write_summary_json(path: Path, payload: dict[str, Any]) -> Path:
     dest = Path(path)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    atomic_write_text(dest, json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
     print(f"contact-sheet: {dest}")
     return dest
 
@@ -1204,23 +1204,6 @@ def _caption_option_record() -> dict[str, str]:
         "lines": caption_lines_env_value(),
         "opacity": os.environ.get("VF_CAPTION_OPACITY", ""),
     }
-
-
-def _fingerprint_named(folder: Path, name: str) -> list[dict[str, Any]]:
-    root = Path(folder)
-    if not root.is_dir():
-        return []
-    found: list[dict[str, Any]] = []
-    for path in sorted(root.rglob(name), key=lambda item: item.as_posix().replace("\\", "/")):
-        if not path.is_file():
-            continue
-        fingerprint = file_fingerprint(path)
-        try:
-            fingerprint["rel"] = path.relative_to(root).as_posix()
-        except ValueError:
-            fingerprint["rel"] = path.name
-        found.append(fingerprint)
-    return found
 
 
 def _fingerprint_tree(folder: Path, suffixes: tuple[str, ...]) -> list[dict[str, Any]]:
@@ -1496,7 +1479,7 @@ def write_series_index(out_root: Path, entries: list[dict[str, Any]]) -> Path:
         "lessons": entries,
     }
     path = root / INDEX_NAME
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    atomic_write_text(path, json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
     print(f"contact-sheet: {path}")
     return path
 
@@ -1802,7 +1785,7 @@ def _write_lesson_sheet_cells(
         print(f"contact-sheet: {sheet_path}")
     manifest["landscape_fit_warnings"] = parsed_all
     manifest_path = dest / MANIFEST_NAME
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    atomic_write_text(manifest_path, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     written.append(manifest_path)
     print(f"contact-sheet: {manifest_path}")
     manifest["written"] = [str(path) for path in written]

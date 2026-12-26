@@ -186,7 +186,7 @@ def _ffmpeg_listing(exe: str, flag: str, timeout: int) -> str:
 
 
 def _listed_names(listing: str, names: tuple[str, ...]) -> dict[str, bool]:
-    found = {name: False for name in names}
+    found = dict.fromkeys(names, False)
     for line in listing.splitlines():
         tokens = line.split()
         for name in names:
@@ -326,8 +326,8 @@ def collect_diagnostics(
         "path": None,
         "version": None,
         "error": None,
-        "encoders": {name: False for name in REQUIRED_ENCODERS},
-        "filters": {name: False for name in REQUIRED_FILTERS},
+        "encoders": dict.fromkeys(REQUIRED_ENCODERS, False),
+        "filters": dict.fromkeys(REQUIRED_FILTERS, False),
     }
     ffprobe_info: dict[str, Any] = {
         "found": False,

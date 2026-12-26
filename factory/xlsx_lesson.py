@@ -138,7 +138,7 @@ def _add_unique(cols: list[str], name: str) -> None:
 def _beat_columns(beats: list[dict]) -> list[str]:
     present: set[str] = set()
     for beat in beats:
-        present.update(str(key) for key in beat.keys())
+        present.update(str(key) for key in beat)
     cols = ["beat_id", "visual", "seconds"]
     for stem in ("kicker", "title"):
         for lang in LANGS:

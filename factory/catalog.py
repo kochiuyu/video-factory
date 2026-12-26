@@ -9,9 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-import yaml
-
-_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+from utf8io import load_yaml_file
 
 ROOT = Path(__file__).resolve().parents[1]
 LESSONS = ROOT / "lessons"
@@ -222,7 +220,7 @@ def _report_root(
 
 def _read_yaml_mapping(path: Path) -> dict | None:
     try:
-        data = yaml.load(path.read_text(encoding="utf-8"), Loader=_YAML_LOADER)
+        data = load_yaml_file(path, encoding="utf-8")
     except Exception:
         return None
     return data if isinstance(data, dict) else None

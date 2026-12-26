@@ -6,8 +6,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[1]
 THEMES = ROOT / "themes"
 
@@ -76,11 +74,13 @@ def themes_dir() -> Path:
 
 
 def list_themes() -> list[dict]:
+    from utf8io import load_yaml_file
+
     rows = []
     if THEMES.is_dir():
         for path in sorted(THEMES.glob("*.yaml")):
             try:
-                data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+                data = load_yaml_file(path, encoding="utf-8") or {}
             except Exception:
                 data = {}
             theme = resolve(data)
@@ -92,19 +92,24 @@ def list_themes() -> list[dict]:
 
 
 def load_theme(name: str | None, verbose: bool = False) -> dict:
+    from utf8io import load_yaml_file
+
     wanted = (name or "").strip() or DEFAULTS["id"]
     if wanted in {"default", "cuhk", "navy"}:
         wanted = DEFAULTS["id"]
     path = THEMES / f"{wanted}.yaml"
+    data: dict | None = None
     if not path.exists():
         # allow passing a stem that matches id: inside the file
         for candidate in THEMES.glob("*.yaml"):
-            data = yaml.safe_load(candidate.read_text(encoding="utf-8")) or {}
-            if str(data.get("id") or candidate.stem) == wanted:
+            candidate_data = load_yaml_file(candidate, encoding="utf-8") or {}
+            if str(candidate_data.get("id") or candidate.stem) == wanted:
                 path = candidate
+                data = candidate_data
                 break
     if path.exists():
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        if data is None:
+            data = load_yaml_file(path, encoding="utf-8") or {}
         theme = resolve(data)
         if verbose:
             print("theme:", theme["id"], path)

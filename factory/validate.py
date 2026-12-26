@@ -7,17 +7,12 @@ import os
 import re
 from pathlib import Path
 
-import yaml
-
 from fit_check_pool import map_lesson_checks, resolve_validate_jobs
 from glyphs import scan_lesson
 from langs import beat_text, declared_languages, has_hk_speech
 from youtube import load_series_links, youtube_errors, youtube_warnings
 
-try:
-    from yaml import CSafeLoader as _YamlLoader
-except ImportError:  # pragma: no cover — PyYAML builds without LibYAML
-    from yaml import SafeLoader as _YamlLoader
+from utf8io import load_yaml_file
 
 _THEME_CACHE: dict[str, dict] = {}
 
@@ -384,7 +379,7 @@ def qa_warnings(lesson: dict) -> list[str]:
 
 
 def load_lesson(path: Path) -> dict:
-    data = yaml.load(Path(path).read_text(encoding="utf-8"), Loader=_YamlLoader)
+    data = load_yaml_file(path, encoding="utf-8")
     if not isinstance(data, dict):
         raise ValueError("Lesson file must be a mapping.")
     return data

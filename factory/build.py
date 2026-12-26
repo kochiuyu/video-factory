@@ -225,7 +225,6 @@ _PAD_GATE_SIZE = 0
 _CLIP_GATE_LOCK = threading.Lock()
 _CLIP_GATE: threading.BoundedSemaphore | None = None
 _CLIP_GATE_SIZE = 0
-_ANIM_LOCK = threading.Lock()
 _PREVIEW_LOCK = threading.Lock()
 _TTS_LESSON_LOCK = threading.Lock()
 _PRINT_LOCK = threading.Lock()
@@ -292,17 +291,9 @@ def _run_bounded(items: list, workers: int, fn: Callable) -> list:
 
 
 def _atomic_write_text(path: Path, text: str) -> None:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
-    try:
-        tmp.write_text(text, encoding="utf-8")
-        atomic_replace(tmp, path)
-    finally:
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
+    from cache import atomic_write_text
+
+    atomic_write_text(path, text, replace_fn=atomic_replace)
 
 
 def _clip_key(
@@ -763,11 +754,9 @@ def _pad_wav_ok_and_matches_duration(dest: Path, seconds: float) -> bool:
 
 def _unlink_quiet(*paths: Path) -> None:
     """Remove ffmpeg scratch files. A missing path is already cleaned up."""
-    for path in paths:
-        try:
-            path.unlink(missing_ok=True)
-        except OSError:
-            pass
+    from cache import unlink_quiet
+
+    unlink_quiet(*paths)
 
 
 def drop_legacy_mp3_cache(wav_path: Path, *, keep: Path | None = None) -> None:
@@ -896,13 +885,6 @@ def concat_audio(parts: list[Path], out_path: Path) -> Path:
         return written
     finally:
         _unlink_quiet(lst, tmp)
-
-
-def _pad_duration_matches(dest: Path, seconds: float) -> bool:
-    try:
-        return dest.is_file() and abs(probe_duration(dest) - float(seconds)) < PAD_REUSE_SLACK_S
-    except (OSError, RuntimeError, ValueError):
-        return False
 
 
 def language_master_ready(
@@ -1710,22 +1692,16 @@ def prepare_short(
     return lesson, out_dir, cells, theme, tracks
 
 
-_YAML_LOADER: Any = None
-
-
 def _yaml_kind(path: Path) -> str:
     """Classify ``path`` as 'minicourse', 'module', or 'lesson' in one read."""
-    global _YAML_LOADER
     if path.parent.name == "minicourses":
         return "minicourse"
     if path.parent.name == "modules":
         return "module"
     try:
-        import yaml
+        from utf8io import load_yaml_file
 
-        if _YAML_LOADER is None:
-            _YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-        data = yaml.load(path.read_text(encoding="utf-8-sig"), Loader=_YAML_LOADER)
+        data = load_yaml_file(path)
     except Exception:
         return "lesson"
     if not isinstance(data, dict):
@@ -2664,13 +2640,6 @@ def _finite_float(value: float) -> bool:
     return value == value and value not in (float("inf"), float("-inf"))
 
 
-def _nonempty_file(path: Path) -> bool:
-    try:
-        return path.is_file() and path.stat().st_size > 0
-    except OSError:
-        return False
-
-
 def expected_lesson_sidecars(
     lesson: dict,
     out_dir: Path,
@@ -2816,20 +2785,6 @@ def _loudness_from_pad(wav: Path) -> dict[str, Any] | None:
         if key in saved:
             payload[key] = saved[key]
     return payload or None
-
-
-def _tts_outcome_for(lang: str, beat_id: str, audio: Path) -> Any:
-    target = Path(audio)
-    for outcome in last_tts_outcomes():
-        if outcome.language != lang or outcome.beat_id != str(beat_id):
-            continue
-        try:
-            if Path(outcome.path).resolve() == target.resolve():
-                return outcome
-        except OSError:
-            if Path(outcome.path) == target:
-                return outcome
-    return None
 
 
 def _tts_outcome_key(lang: str, beat_id: str, audio: Path) -> tuple[str, str, str]:

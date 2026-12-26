@@ -13,10 +13,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-import yaml
 from PIL import Image, ImageDraw, ImageFont
 
-_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+from utf8io import load_yaml_file
 
 ROOT = Path(__file__).resolve().parents[1]
 W, H = 1920, 1080
@@ -839,7 +838,7 @@ def write_cover(
     lesson: dict | None = None,
 ) -> Path:
     if lesson is None:
-        lesson = yaml.load(lesson_path.read_text(encoding="utf-8"), Loader=_YAML_LOADER)
+        lesson = load_yaml_file(lesson_path, encoding="utf-8")
     dest.parent.mkdir(parents=True, exist_ok=True)
     img = paint(lesson, slide, speech, size=size, frame_spec=frame_spec)
     try:
@@ -861,7 +860,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     lesson_path = Path(args.lesson)
-    lesson = yaml.load(lesson_path.read_text(encoding="utf-8"), Loader=_YAML_LOADER)
+    lesson = load_yaml_file(lesson_path, encoding="utf-8")
     name = f"{lesson['id']}_slides-{args.slide}_speech-{args.speech}.png"
     if args.out:
         dest = Path(args.out)

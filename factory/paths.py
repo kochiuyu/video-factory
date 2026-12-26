@@ -54,15 +54,6 @@ def _dir(path: Path | str) -> str | None:
     return str(p) if p.is_dir() else None
 
 
-def _home_fonts() -> list[Path]:
-    home = Path.home()
-    return [
-        home / "Library" / "Fonts",
-        home / ".fonts",
-        home / ".local" / "share" / "fonts",
-    ]
-
-
 def font_search_dirs(*, use_env: bool = True) -> list[Path]:
     dirs: list[Path] = []
     extra = _font_env("VF_FONTSDIR", use_env=use_env)

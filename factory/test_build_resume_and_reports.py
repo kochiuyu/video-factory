@@ -504,6 +504,25 @@ class HelperUnitTests(unittest.TestCase):
             )
             self.assertEqual(report.items, [])
 
+    def test_build_report_write_is_atomic_and_leaves_no_tmp_files(self) -> None:
+        import cache
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_root = Path(tmp)
+            report = BuildReport(out_root, "video", {})
+            dest = report.write([])
+            self.assertTrue(dest.is_file())
+            first = dest.read_bytes()
+            self.assertEqual(json.loads(first.decode("utf-8"))["status"], "complete")
+            leftovers = [p for p in (out_root / "reports").iterdir() if p.name.endswith(".tmp")]
+            self.assertEqual(leftovers, [])
+            with patch.object(cache.os, "replace", side_effect=OSError("disk full")):
+                with self.assertRaises(OSError):
+                    report.write(["broken.yaml"])
+            self.assertEqual(dest.read_bytes(), first)
+            leftovers = [p for p in (out_root / "reports").iterdir() if p.name.endswith(".tmp")]
+            self.assertEqual(leftovers, [])
+
 
 if __name__ == "__main__":
     unittest.main()

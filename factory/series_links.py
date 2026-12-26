@@ -21,7 +21,6 @@ import csv
 import json
 import os
 import re
-import tempfile
 import threading
 import time
 import weakref
@@ -84,6 +83,11 @@ def _replace_with_retry(src: Path, dest: Path, attempts: int = 8) -> None:
     raise last
 
 
+def _locked_replace(src: Path, dst: Path) -> None:
+    with _dest_lock(dst):
+        _replace_with_retry(src, dst)
+
+
 def atomic_write_text(path: Path, text: str) -> Path:
     """Write ``text`` via a sibling temp file and ``os.replace``.
 
@@ -92,35 +96,9 @@ def atomic_write_text(path: Path, text: str) -> Path:
     filesystem, including Windows. Same-process writers serialize on the
     destination, and ``os.replace`` retries WinError 5 / 32.
     """
-    dest = Path(path)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(
-        prefix=f".{dest.name}.",
-        suffix=".tmp",
-        dir=str(dest.parent),
-    )
-    tmp = Path(tmp_name)
-    owned = True
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            owned = False
-            handle.write(text)
-            handle.flush()
-            os.fsync(handle.fileno())
-        with _dest_lock(dest):
-            _replace_with_retry(tmp, dest)
-    except Exception:
-        if owned:
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
-        raise
-    return dest
+    from cache import atomic_write_text as _cache_atomic_write_text
+
+    return _cache_atomic_write_text(path, text, replace_fn=_locked_replace)
 
 
 def is_video_id(value: str) -> bool:

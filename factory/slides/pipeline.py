@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from theme import load_theme
 
-from cache import png_readable, stamp_ok, write_mark
+from cache import atomic_write_text, png_readable, stamp_ok, write_mark
 from paths import default_worker_jobs
 from slides.staging import (
     slice_durations,
@@ -117,7 +117,7 @@ def _load_stage_plans(dest: Path) -> dict:
 
 
 def _write_stage_plans(dest: Path, plans: dict) -> None:
-    _stage_plan_path(dest).write_text(json.dumps(plans, sort_keys=True) + "\n", encoding="utf-8")
+    atomic_write_text(_stage_plan_path(dest), json.dumps(plans, sort_keys=True) + "\n")
 
 
 def _lesson_for_style(lesson, style: str):

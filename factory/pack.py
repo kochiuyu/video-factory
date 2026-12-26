@@ -8,7 +8,6 @@ import io
 import os
 import re
 import shutil
-import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextvars import ContextVar
 from pathlib import Path
@@ -140,30 +139,9 @@ def lesson_format(lesson_id: str, explicit: str | None = None) -> str:
 
 
 def _atomic_write_bytes(dest: Path, data: bytes) -> Path:
-    dest = Path(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=str(dest.parent))
-    tmp = Path(tmp_name)
-    owned = True
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            owned = False
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, dest)
-        return dest
-    except Exception:
-        if owned:
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
-        raise
+    from cache import atomic_write_bytes
+
+    return atomic_write_bytes(dest, data, replace_fn=os.replace)
 
 
 def _atomic_write_text(dest: Path, text: str, encoding: str = "utf-8") -> Path:

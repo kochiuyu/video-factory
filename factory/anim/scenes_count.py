@@ -544,7 +544,7 @@ class NumberTrack(_Board):
 class OrdinalRow(_Board):
     """Tokens in a row. Place labels, or a how-many count, land on the spoken words."""
 
-    def construct(self):
+    def construct(self) -> None:
         labels = self.vf_labels
         latin, cjk = self.vf_fonts
         n = int(self.vf_n if self.vf_n is not None else labels.get("n") or 6)

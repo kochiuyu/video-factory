@@ -10,7 +10,7 @@ import os
 import re
 import stat
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import fields, is_dataclass
 from datetime import date, datetime, time
 from pathlib import Path
@@ -205,7 +205,57 @@ def png_readable(path: Path) -> bool:
         return False
 
 
-def atomic_write_text(path: Path, text: str) -> None:
+def atomic_write_bytes(
+    path: Path,
+    data: bytes,
+    *,
+    prefix: str | None = None,
+    suffix: str = ".tmp",
+    replace_fn: Callable[[Path, Path], Any] | None = None,
+) -> Path:
+    """Write ``data`` to ``path`` via a same-directory temp file and replace."""
+    dest = Path(path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd: int | None = None
+    tmp_path: Path | None = None
+    try:
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=prefix if prefix is not None else f".{dest.name}.",
+            suffix=suffix,
+            dir=str(dest.parent),
+        )
+        tmp_path = Path(tmp_name)
+        with os.fdopen(fd, "wb") as handle:
+            fd = None
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        (replace_fn or os.replace)(tmp_path, dest)
+        tmp_path = None
+        return dest
+    finally:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def atomic_write_text(
+    path: Path,
+    text: str,
+    *,
+    encoding: str = "utf-8",
+    newline: str | None = "\n",
+    prefix: str | None = None,
+    suffix: str = ".tmp",
+    replace_fn: Callable[[Path, Path], Any] | None = None,
+) -> Path:
     """Write ``text`` to ``path`` via a same-directory temp file and replace.
 
     ``os.replace`` is atomic on POSIX and Windows when source and destination
@@ -218,18 +268,19 @@ def atomic_write_text(path: Path, text: str) -> None:
     tmp_path: Path | None = None
     try:
         fd, tmp_name = tempfile.mkstemp(
-            prefix=f".{dest.name}.",
-            suffix=".tmp",
+            prefix=prefix if prefix is not None else f".{dest.name}.",
+            suffix=suffix,
             dir=str(dest.parent),
         )
         tmp_path = Path(tmp_name)
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+        with os.fdopen(fd, "w", encoding=encoding, newline=newline) as handle:
             fd = None
             handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp_path, dest)
+        (replace_fn or os.replace)(tmp_path, dest)
         tmp_path = None
+        return dest
     finally:
         if fd is not None:
             try:
@@ -241,6 +292,15 @@ def atomic_write_text(path: Path, text: str) -> None:
                 tmp_path.unlink(missing_ok=True)
             except OSError:
                 pass
+
+
+def unlink_quiet(*paths: Path) -> None:
+    """Remove scratch files on a best-effort basis; missing paths are ignored."""
+    for path in paths:
+        try:
+            Path(path).unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def write_mark(target: Path, digest: str) -> None:

@@ -242,8 +242,9 @@ def _svg_reveal_clearance(
     """Title and caption clearance for a contain-fitted SVG."""
     problems: list[str] = []
     title = str(_pick(spec, labels, "title", "") or "").strip()
+    cards = labels.get("cards") if isinstance(labels.get("cards"), list) else spec.get("cards")
     room_h = float(box["safe_height"])
-    if title:
+    if title and not cards:
         room_h = max(0.6, room_h - 0.85)
         if est_h > room_h + 0.02:
             problems.append(
@@ -259,6 +260,171 @@ def _svg_reveal_clearance(
         )
     if float(box["caption_band"]) < 48:
         problems.append(f"{where}: svg_reveal caption band is only {box['caption_band']} px.")
+    if cards:
+        problems.extend(_svg_reveal_card_clearance(spec, labels, box, where))
+    return problems
+
+
+def _card_font_paths() -> tuple[str, str]:
+    _prepare_sys_path()
+    from paths import bundled_cjk, bundled_latin
+
+    latin = bundled_latin() or "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    cjk = bundled_cjk() or latin
+    return latin, cjk
+
+
+def _text_width_px(text: str, size: int, latin: str, cjk: str) -> float:
+    from PIL import ImageFont
+
+    raw = str(text or "")
+    if not raw:
+        return 0.0
+    cjk_heavy = sum(1 for ch in raw if "\u4e00" <= ch <= "\u9fff") * 3 >= max(1, len([ch for ch in raw if not ch.isspace()]))
+    path = cjk if cjk_heavy else latin
+    font: Any
+    try:
+        font = ImageFont.truetype(path, max(8, int(size)))
+    except OSError:
+        font = ImageFont.load_default()
+    box = font.getbbox(raw)
+    return float(box[2] - box[0]) if box is not None else 0.0
+
+
+def _wrap_card_lines_offline(text: str, size: int, cap_px: float, latin: str, cjk: str) -> list[str]:
+    raw = str(text or "").strip()
+    if not raw:
+        return []
+    chars = [ch for ch in raw if not ch.isspace()]
+    cjk_heavy = bool(chars) and sum(1 for ch in chars if "\u4e00" <= ch <= "\u9fff") * 3 >= len(chars)
+    tokens = list(raw) if cjk_heavy else raw.split(" ")
+    joiner = "" if cjk_heavy else " "
+    lines: list[str] = []
+    current = ""
+    for token in tokens:
+        trial = token if not current else current + joiner + token
+        if _text_width_px(trial, size, latin, cjk) <= cap_px or not current:
+            current = trial
+        else:
+            lines.append(current)
+            current = token
+    if current:
+        lines.append(current)
+    return lines or [raw]
+
+
+def estimate_svg_card_layout(
+    labels: dict[str, Any],
+    frame: tuple[int, int] | list[int],
+    plate_w: float,
+    plate_h: float,
+) -> dict[str, Any]:
+    """Manim-free card and plate boxes for svg_reveal cards, in Manim units."""
+    box = frame_geometry(frame)
+    raw_cards = labels.get("cards")
+    cards: list[Any] = raw_cards if isinstance(raw_cards, list) else []
+    latin, cjk = _card_font_paths()
+    portrait = bool(box["portrait"])
+    floor_px = 56.0 if portrait else 48.0
+    px_per_unit = float(box["height"]) / _FRAME_HEIGHT
+    cap = float(box["safe_width"]) * 0.92
+    cap_px = cap * px_per_unit
+    title_top = float(box["top"])
+    plate_top_today = title_top - 0.85 - 0.10
+    # Today's titled plate is centred in the remaining box.
+    room_top_today = title_top - 0.85
+    plate_top = (float(box["bottom"]) + room_top_today) / 2.0 + plate_h / 2.0
+    room_above = max(0.4, title_top - plate_top - 0.10)
+    chosen_h = 0.0
+    chosen_size = 54
+    line_h_units = 0.0
+    for size in range(54, 15, -2):
+        worst = 0.0
+        min_line = 99.0
+        for card in cards:
+            if not isinstance(card, dict):
+                continue
+            head_lines = _wrap_card_lines_offline(str(card.get("headline") or ""), size, cap_px, latin, cjk)
+            body_size = max(16, size - 6)
+            body_lines = _wrap_card_lines_offline(str(card.get("body") or ""), body_size, cap_px, latin, cjk)
+            line_h = (size * 1.15) / px_per_unit
+            body_h = (body_size * 1.15) / px_per_unit
+            min_line = min(min_line, line_h)
+            height = line_h * max(1, len(head_lines)) + (0.12 if body_lines else 0.0) + body_h * len(body_lines)
+            worst = max(worst, height)
+        chosen_h = worst
+        chosen_size = size
+        line_h_units = (size * 1.15) / px_per_unit
+        if worst <= room_above + 0.02 and line_h_units + 1e-3 >= floor_px / px_per_unit:
+            break
+        if line_h_units < floor_px / px_per_unit:
+            break
+    collide = chosen_h > room_above + 0.02
+    if collide:
+        room_top = title_top - chosen_h - 0.28
+        plate_h_fit = plate_h
+        plate_w_fit = plate_w
+        room_h = max(0.4, room_top - float(box["bottom"]))
+        if plate_h_fit > room_h > 0:
+            scale = room_h / plate_h_fit
+            plate_h_fit *= scale
+            plate_w_fit *= scale
+        plate_top = (float(box["bottom"]) + room_top) / 2.0 + plate_h_fit / 2.0
+        plate_bottom = plate_top - plate_h_fit
+        plate_w = plate_w_fit
+        plate_h = plate_h_fit
+    else:
+        plate_bottom = plate_top - plate_h
+    card_top = title_top - 0.04
+    card_bottom = card_top - chosen_h
+    return {
+        "size": chosen_size,
+        "line_height": line_h_units,
+        "floor": floor_px / px_per_unit,
+        "card": {
+            "left": float(box["left"]),
+            "right": float(box["right"]),
+            "top": card_top,
+            "bottom": card_bottom,
+            "height": chosen_h,
+        },
+        "plate": {
+            "width": plate_w,
+            "height": plate_h,
+            "top": plate_top,
+            "bottom": plate_bottom,
+        },
+        "safe": box,
+        "collide_kept_plate": collide,
+    }
+
+
+def _svg_reveal_card_clearance(
+    spec: dict[str, Any],
+    labels: dict[str, Any],
+    box: dict[str, Any],
+    where: str,
+) -> list[str]:
+    problems: list[str] = []
+    raw_cards = labels.get("cards")
+    cards: list[Any] = raw_cards if isinstance(raw_cards, list) else []
+    if not cards:
+        problems.append(f"{where}: svg_reveal cards are missing from the scene labels.")
+        return problems
+    plate_w, plate_h = _svg_reveal_extent(spec, labels, (int(box["width"]), int(box["height"])))
+    layout = estimate_svg_card_layout(labels, (int(box["width"]), int(box["height"])), plate_w, plate_h)
+    card = layout["card"]
+    plate = layout["plate"]
+    if card["top"] > float(box["top"]) + 0.02:
+        problems.append(f"{where}: svg_reveal card text sits above the caption-safe top.")
+    if card["bottom"] < float(box["bottom"]) - 0.02:
+        problems.append(f"{where}: svg_reveal card text enters the caption band.")
+    if card["left"] < float(box["left"]) - 0.02 or card["right"] > float(box["right"]) + 0.02:
+        problems.append(f"{where}: svg_reveal card text exceeds the caption-safe width.")
+    if card["bottom"] < plate["top"] + 0.04 and card["top"] > plate["bottom"]:
+        problems.append(f"{where}: svg_reveal card text overlaps the SVG plate.")
+    if plate["bottom"] < float(box["bottom"]) - 0.02:
+        problems.append(f"{where}: svg_reveal plate enters the caption band.")
     return problems
 
 
@@ -287,7 +453,8 @@ def _svg_reveal_extent(params: dict[str, Any], labels: dict[str, Any], frame: tu
     safe_w = float(box["safe_width"]) * 0.92
     safe_h = float(box["safe_height"])
     title = str(_pick(params, labels, "title", "") or "").strip()
-    if title:
+    cards = labels.get("cards") if isinstance(labels.get("cards"), list) else params.get("cards")
+    if title or cards:
         # Title sits in the top band, matching _shape_title clearance.
         safe_h = max(0.6, safe_h - 0.85)
     aspect = view_w / view_h

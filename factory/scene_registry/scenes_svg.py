@@ -111,6 +111,113 @@ def svg_title(beat: dict, lang: str) -> str:
     return str(beat.get("title") or beat.get("title_en") or "").strip()
 
 
+_CARD_TEXT_KEYS = ("title_en", "title_zh", "title_zh_hk", "title", "title_hk")
+
+
+def split_card_text(text: str) -> tuple[str, str]:
+    """First non-empty line is the headline; remaining lines are the body."""
+    lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
+    if not lines:
+        return "", ""
+    return lines[0], "\n".join(lines[1:])
+
+
+def card_list(beat: dict) -> list | None:
+    """Return the raw ``cards`` value, or None when the beat omits cards."""
+    if "cards" not in (beat or {}):
+        return None
+    return (beat or {}).get("cards")
+
+
+def resolved_cards(beat: dict, lang: str) -> list[dict[str, str]]:
+    """Localized headline and body for each card, using svg_reveal title fallback."""
+    raw = card_list(beat)
+    if not isinstance(raw, list):
+        return []
+    found: list[dict[str, str]] = []
+    for item in raw:
+        text = svg_title(item, lang) if isinstance(item, dict) else ""
+        headline, body = split_card_text(text)
+        found.append({"text": text, "headline": headline, "body": body})
+    return found
+
+
+def card_cache_payload(beat: dict) -> list[dict[str, str]] | None:
+    """Stable card fields for the cache key. None when ``cards`` is omitted."""
+    raw = card_list(beat)
+    if raw is None:
+        return None
+    if not isinstance(raw, list):
+        return []
+    payload: list[dict[str, str]] = []
+    for item in raw:
+        row: dict[str, str] = {}
+        if isinstance(item, dict):
+            for key in _CARD_TEXT_KEYS:
+                value = item.get(key)
+                if value is None:
+                    continue
+                text = str(value).strip()
+                if text:
+                    row[key] = text
+        payload.append(row)
+    return payload
+
+
+def card_problems(beat: dict) -> list[str]:
+    """Validate optional per-stage cards. Empty when ``cards`` is omitted."""
+    raw = card_list(beat)
+    if raw is None:
+        return []
+    problems: list[str] = []
+    steps = narration_steps(beat)
+    if not isinstance(raw, list):
+        return ["svg_reveal cards must be a list, one entry per narration stage."]
+    if len(raw) != steps:
+        problems.append(
+            f"svg_reveal cards must match the narration stage count ({steps}), not {len(raw)}."
+        )
+    for index, item in enumerate(raw, start=1):
+        where = f"svg_reveal cards[{index}]"
+        if not isinstance(item, dict):
+            problems.append(f"{where} must be a mapping with title_en, title_zh, or title_zh_hk.")
+            continue
+        unknown = [
+            str(key)
+            for key in item
+            if str(key) not in _CARD_TEXT_KEYS
+        ]
+        if unknown:
+            problems.append(
+                f"{where} uses still-image title fields only; unexpected {', '.join(unknown)}."
+            )
+        texts = []
+        malformed = False
+        for key in _CARD_TEXT_KEYS:
+            if key not in item or item.get(key) is None:
+                continue
+            value = item.get(key)
+            if not isinstance(value, str):
+                problems.append(f"{where} {key} must be a string.")
+                malformed = True
+                continue
+            if value.strip():
+                texts.append(value)
+        if malformed:
+            continue
+        if not texts:
+            problems.append(
+                f"{where} needs title_en, title_zh, or title_zh_hk (title / title_hk also work)."
+            )
+            continue
+        for lang, label in (("en", "English"), ("zh", "简体"), ("zh_hk", "Cantonese")):
+            headline, _body = split_card_text(svg_title(item, lang))
+            if not headline:
+                problems.append(f"{where} needs a {label} headline on the first line.")
+                break
+    return problems
+
+
 def normalize_svg_relpath(raw: Any) -> tuple[str, list[str]]:
     """Return a POSIX repo-relative path, or validation problems."""
     problems: list[str] = []
@@ -441,6 +548,7 @@ class SvgReveal(SceneKind):
                     + ", ".join(missing)
                     + "."
                 )
+        problems.extend(card_problems(beat))
         return problems
 
     def labels(self, beat: dict, lang: str) -> dict:
@@ -454,7 +562,7 @@ class SvgReveal(SceneKind):
         width, height = svg_viewbox_size(root)
         title = svg_title(beat, lang)
         indexes = stage_indexes_for_beat(beat, root, drawables)
-        return {
+        labels = {
             "title": title,
             "svg": normalized,
             "svg_path": str(resolved) if resolved is not None else "",
@@ -466,6 +574,10 @@ class SvgReveal(SceneKind):
             "drawables": len(drawables),
             "steps": self.step_count(beat),
         }
+        cards = resolved_cards(beat, lang)
+        if card_list(beat) is not None and cards:
+            labels["cards"] = cards
+        return labels
 
     def parameters(self, beat: dict) -> dict:
         beat = beat or {}
@@ -489,4 +601,7 @@ class SvgReveal(SceneKind):
             params["title_zh"] = title_zh
         if title_hk:
             params["title_hk"] = title_hk
+        cards = card_cache_payload(beat)
+        if cards is not None:
+            params["cards"] = cards
         return params

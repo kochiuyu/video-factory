@@ -1050,7 +1050,7 @@
     "title": "How animated beats join a lesson",
     "kind": "section",
     "snippet": "Install only when a lesson asks: python -m pip install -r requirements-manim.txt. Debian/Ubuntu also need Cairo/Pango packages and…",
-    "text": "how animated beats join a lesson install only when a lesson asks: python -m pip install -r requirements-manim.txt. debian/ubuntu also need cairo/pango packages and fonts-noto-cjk. a lesson with no animated beat builds on a machine without svg_reveal vf_cell_jobs vf_clip_jobs cards"
+    "text": "how animated beats join a lesson install only when a lesson asks: python -m pip install -r requirements-manim.txt. debian/ubuntu also need cairo/pango packages and fonts-noto-cjk. a lesson with no animated beat builds on a machine without svg_reveal vf_cell_jobs vf_clip_jobs cards choreography stage_moves"
   },
   {
     "page": "manim.html",
@@ -1175,8 +1175,8 @@
     "id": "scene-svg_reveal",
     "title": "svg_reveal",
     "kind": "scene",
-    "snippet": "Parameters. Required svg repo-relative path. Optional stages, title / title_zh / title_hk, cards, and reveal write|fade. 9:16 cards use a three-band layout.",
-    "text": "svg_reveal view source · svgreveal in factory/scene_registry/scenes_svg.py registry factory/scene_registry/scenes_svg.py · drawing factory/anim/scenes_svg.py live manim render · examples/demo-svg-reveal.yaml beat tools examples/demo-svg-reveal-h02-cards.yaml cards three-band 9:16 portrait headline body caption safe area cjk wrap quotes vf_cell_jobs vf_clip_jobs"
+    "snippet": "Parameters. Required svg repo-relative path. Optional stages, cards, reveal, and opt-in choreography v2: stage_moves, focus dim_previous, zoom, morph_from.",
+    "text": "svg_reveal view source · svgreveal in factory/scene_registry/scenes_svg.py registry factory/scene_registry/scenes_svg.py · drawing factory/anim/scenes_svg.py live manim render · examples/demo-svg-reveal.yaml beat tools examples/demo-svg-reveal-h02-cards.yaml cards three-band 9:16 portrait headline body caption safe area cjk wrap quotes vf_cell_jobs vf_clip_jobs choreography v2 stage_moves write fade grow slide_up slide_left slide_right trace morph_from focus dim_previous restore_all_on_last zoom focus reset hold pulse float indicate vf_durations layout_version cache keys examples/demo-svg-reveal-choreography.yaml examples/assets/leaf-to-cup-reveal.svg keyword bullet sequential fade"
   },
   {
     "page": "manim.html",

@@ -31,12 +31,21 @@ from cache import digest_obj, file_fingerprint  # noqa: E402
 from scene_manifest import SCENE_NAMES, drawing_scene_names  # noqa: E402
 from scene_registry import SCENES, scene_problems, scene_spec, step_count  # noqa: E402
 from scene_registry.scenes_svg import (  # noqa: E402
+    SvgReveal,
+    apply_focus_zoom_box,
+    box_inside,
+    boxes_overlap_area,
     card_cjk_tokens,
+    float_shift_limit,
+    focus_zoom_plan,
     parse_svg_document,
+    pulse_scale_cap,
     resolved_cards,
     resolve_svg_path,
     split_card_text,
     stage_indexes_for_beat,
+    wrap_svg_card_body_lines,
+    wrap_svg_card_keyword_lines,
     wrap_svg_card_lines,
 )
 from validate import load_lesson  # noqa: E402
@@ -45,6 +54,7 @@ DEMO_SVG = ROOT / "examples" / "assets" / "brewing-portrait.svg"
 DEMO_YAML = ROOT / "examples" / "demo-svg-reveal.yaml"
 H02_SVG = ROOT / "examples" / "assets" / "monastery-day-reveal.svg"
 H02_YAML = ROOT / "examples" / "demo-svg-reveal-h02-cards.yaml"
+CHOREO_YAML = ROOT / "examples" / "demo-svg-reveal-choreography.yaml"
 H02_HEADLINES = {
     "en": [
         "Why did monasteries drink tea?",
@@ -269,6 +279,11 @@ class SvgRevealRegistryTest(unittest.TestCase):
         spec = scene_spec(beat, "en")
         self.assertNotIn("cards", spec)
         self.assertNotIn("cards", spec["labels"])
+        self.assertNotIn("focus", spec)
+        self.assertNotIn("stage_moves", spec)
+        self.assertNotIn("restore_all_on_last", spec)
+        self.assertNotIn("focus", spec["labels"])
+        self.assertNotIn("stage_moves", spec["labels"])
         self.assertEqual(
             sorted(spec["labels"]),
             [
@@ -327,6 +342,11 @@ class SvgRevealRegistryTest(unittest.TestCase):
         headline, body = split_card_text("Why did monasteries drink tea?\nIt was not a café tasting\u00a0note.")
         self.assertEqual(headline, "Why did monasteries drink tea?")
         self.assertEqual(body, "It was not a café tasting\u00a0note.")
+        point_head, point_body = split_card_text(
+            "Dry leaves on the tray\n• whole leaves\n• leaf veins\n• tasting dish"
+        )
+        self.assertEqual(point_head, "Dry leaves on the tray")
+        self.assertEqual(point_body, "• whole leaves\n• leaf veins\n• tasting dish")
         cards = [
             {"title_en": "English one\nBody en.", "title_zh": "简体一\n正文一。"},
             {"title": "English two\nBody two.", "title_zh": "简体二\n正文二。", "title_hk": "繁體二\n正文二。"},
@@ -470,6 +490,187 @@ class SvgRevealRegistryTest(unittest.TestCase):
                 self.assertGreater(_text_width_px(text, 54, latin, cjk), cap_px)
                 self.assertGreaterEqual(54, 48)
 
+    def test_point_form_body_keeps_bullets_and_hanging_wrap(self):
+        def width_of(sample: str) -> float:
+            return float(len(sample))
+
+        rows = wrap_svg_card_body_lines(
+            "• whole leaves and a long phrase that should wrap\n• leaf veins",
+            18,
+            width_of,
+        )
+        self.assertGreaterEqual(len(rows), 3)
+        self.assertEqual(rows[0][0], "• ")
+        self.assertFalse(rows[0][2])
+        self.assertTrue(any(marker == "• " and continuation for marker, _text, continuation in rows))
+        self.assertEqual(rows[-1], ("• ", "leaf veins", False))
+        plain = wrap_svg_card_body_lines("gaiwan · steam · color", 40, width_of)
+        self.assertEqual(plain, [("", "gaiwan · steam · color", False)])
+
+    def test_keyword_wrap_never_leaves_dangling_middle_dot(self):
+        def width_of(sample: str) -> float:
+            return float(len(sample))
+
+        wrapped = wrap_svg_card_keyword_lines("stream · arrows · waiting cup", 18, width_of)
+        self.assertGreater(len(wrapped), 1, wrapped)
+        for line in wrapped:
+            self.assertFalse(line.endswith("·"), wrapped)
+            self.assertFalse(line.startswith("·"), wrapped)
+            self.assertNotIn(" · · ", f" {line} ")
+        body = wrap_svg_card_body_lines("stream · arrows · waiting cup", 18, width_of)
+        self.assertGreater(len(body), 1, body)
+        for _marker, piece, _cont in body:
+            self.assertFalse(piece.endswith("·"), body)
+            self.assertFalse(piece.startswith("·"), body)
+        joined = " · ".join(piece for _marker, piece, _cont in body)
+        self.assertIn("stream", joined)
+        self.assertIn("arrows", joined)
+        self.assertIn("waiting cup", joined)
+
+    def test_choreography_svg_has_borderless_stages(self):
+        from xml.etree import ElementTree as ET
+
+        svg = ROOT / "examples" / "assets" / "leaf-to-cup-reveal.svg"
+        text = svg.read_text(encoding="utf-8")
+        self.assertNotIn("<rect", text)
+        self.assertNotIn("M96 292", text)
+        root = ET.parse(svg).getroot()
+        self.assertEqual(root.get("viewBox"), "0 0 900 1100")
+        _parsed, problems, ids, drawables = parse_svg_document(svg)
+        self.assertEqual(problems, [])
+        self.assertEqual(ids, {"leaves", "steep", "pour", "cup"})
+        beat = load_lesson(CHOREO_YAML)["beats"][0]
+        indexes = stage_indexes_for_beat(beat, _parsed, drawables)
+        self.assertEqual([len(row) for row in indexes], [17, 20, 13, 13])
+
+    def test_choreography_fixture_validates(self):
+        self.assertTrue(CHOREO_YAML.is_file())
+        lesson = load_lesson(CHOREO_YAML)
+        beat = lesson["beats"][0]
+        self.assertEqual(scene_problems(beat), [])
+        self.assertEqual(beat["focus"], "dim_previous")
+        self.assertTrue(beat["restore_all_on_last"])
+        self.assertEqual(len(beat["stage_moves"]), 4)
+        spec = scene_spec(beat, "en")
+        self.assertEqual(spec["focus"], "dim_previous")
+        self.assertTrue(spec["restore_all_on_last"])
+        self.assertEqual(beat["svg"], "examples/assets/leaf-to-cup-reveal.svg")
+        self.assertEqual(beat["stages"], ["leaves", "steep", "pour", "cup"])
+        self.assertEqual(spec["labels"]["stage_moves"][0]["move"], "slide_up")
+        self.assertEqual(spec["labels"]["stage_moves"][1]["zoom"], "focus")
+        self.assertEqual(spec["labels"]["stage_moves"][1]["hold"], "float")
+        self.assertEqual(spec["labels"]["stage_moves"][2]["move"], "trace")
+        self.assertEqual(spec["labels"]["stage_moves"][3]["zoom"], "reset")
+        self.assertEqual(spec["labels"]["stage_moves"][3]["morph_from"], "pour")
+        self.assertEqual(spec["labels"]["stage_moves"][3]["hold"], "pulse")
+        bodies = [card["body"] for card in spec["labels"]["cards"]]
+        self.assertTrue(any(line.startswith("• ") for body in bodies for line in body.splitlines()))
+        self.assertTrue(any("·" in body for body in bodies))
+        for frame in (LANDSCAPE_FRAME, PORTRAIT_FRAME):
+            self.assertEqual(probe_beat(beat, "en", frame), [])
+
+    def test_parameters_omit_unset_choreography_fields(self):
+        kind = SvgReveal()
+        plain = kind.parameters(_beat())
+        self.assertEqual(
+            sorted(plain),
+            ["reveal", "stages", "steps", "svg", "svg_fingerprint"],
+        )
+        demo = kind.parameters(load_lesson(DEMO_YAML)["beats"][0])
+        self.assertNotIn("focus", demo)
+        self.assertNotIn("stage_moves", demo)
+        self.assertNotIn("restore_all_on_last", demo)
+        cards = kind.parameters(load_lesson(H02_YAML)["beats"][0])
+        self.assertIn("cards", cards)
+        self.assertNotIn("focus", cards)
+        self.assertNotIn("stage_moves", cards)
+        authored = kind.parameters(
+            _beat(
+                focus="dim_previous",
+                restore_all_on_last=True,
+                stage_moves=[{"move": "grow"}, {}, {"hold": "pulse"}],
+            )
+        )
+        self.assertEqual(authored["focus"], "dim_previous")
+        self.assertTrue(authored["restore_all_on_last"])
+        self.assertEqual(authored["stage_moves"][0]["move"], "grow")
+        key_plain = cache_key(scene_spec(_beat(), "en"), [1.0, 1.0, 1.0], "en", (1920, 1080), "0.19.2")
+        key_again = cache_key(scene_spec(_beat(), "en"), [1.0, 1.0, 1.0], "en", (1920, 1080), "0.19.2")
+        self.assertEqual(key_plain, key_again)
+        key_choreo = cache_key(
+            scene_spec(_beat(stage_moves=[{}, {}, {}]), "en"),
+            [1.0, 1.0, 1.0],
+            "en",
+            (1920, 1080),
+            "0.19.2",
+        )
+        self.assertNotEqual(key_plain, key_choreo)
+
+    def test_choreography_schema_errors(self):
+        bad_focus = scene_problems(_beat(focus="spotlight"))
+        self.assertTrue(any("focus must be" in row for row in bad_focus), bad_focus)
+        bad_restore = scene_problems(_beat(restore_all_on_last="yes"))
+        self.assertTrue(any("must be a boolean" in row for row in bad_restore), bad_restore)
+        restore_without_focus = scene_problems(_beat(restore_all_on_last=True))
+        self.assertTrue(any("dim_previous" in row for row in restore_without_focus), restore_without_focus)
+        short = scene_problems(_beat(stage_moves=[{}, {}]))
+        self.assertTrue(any("match the narration stage count" in row for row in short), short)
+        unknown_move = scene_problems(_beat(stage_moves=[{"move": "spin"}, {}, {}]))
+        self.assertTrue(any("move must be" in row for row in unknown_move), unknown_move)
+        unknown_zoom = scene_problems(_beat(stage_moves=[{"zoom": "in"}, {}, {}]))
+        self.assertTrue(any("zoom must be" in row for row in unknown_zoom), unknown_zoom)
+        unknown_hold = scene_problems(_beat(stage_moves=[{"hold": "spin"}, {}, {}]))
+        self.assertTrue(any("hold must be" in row for row in unknown_hold), unknown_hold)
+        forward = scene_problems(
+            _beat(stage_moves=[{}, {"morph_from": "cup"}, {}])
+        )
+        self.assertTrue(any("strictly before" in row for row in forward), forward)
+        missing = scene_problems(
+            _beat(stage_moves=[{}, {"morph_from": "missing"}, {}])
+        )
+        self.assertTrue(any("must exist in stages" in row for row in missing), missing)
+        duplicate = scene_problems(
+            _beat(stage_moves=[{}, {"morph_from": "thermometer"}, {"morph_from": "thermometer"}])
+        )
+        self.assertTrue(any("already consumed" in row for row in duplicate), duplicate)
+        morph_trace = scene_problems(
+            _beat(stage_moves=[{}, {"move": "trace", "morph_from": "thermometer"}, {}])
+        )
+        self.assertTrue(any("morph_from with move: trace" in row for row in morph_trace), morph_trace)
+        self.assertEqual(
+            scene_problems(
+                _beat(
+                    focus="dim_previous",
+                    restore_all_on_last=True,
+                    stage_moves=[
+                        {"move": "slide_up", "hold": "pulse"},
+                        {"move": "grow", "zoom": "focus", "hold": "float"},
+                        {"morph_from": "timer", "zoom": "reset"},
+                    ],
+                )
+            ),
+            [],
+        )
+
+    def test_focus_zoom_and_float_boxes_stay_inside_band(self):
+        band = (-1.6, 1.6, -1.1, 1.3)
+        stage = (-0.45, 0.35, -0.25, 0.40)
+        picture_center = (0.0, 0.1)
+        plan = focus_zoom_plan(stage, picture_center, band)
+        zoomed = apply_focus_zoom_box(stage, picture_center, plan)
+        self.assertTrue(box_inside(zoomed, band, pad=0.08), (plan, zoomed, band))
+        self.assertGreaterEqual(plan["scale"], 1.0)
+        headline = (-1.5, 1.5, 1.35, 1.85)
+        body = (-1.5, 1.5, -1.85, -1.20)
+        self.assertFalse(boxes_overlap_area(zoomed, headline, gap=0.02))
+        self.assertFalse(boxes_overlap_area(zoomed, body, gap=0.02))
+        amp = float_shift_limit(zoomed, band)
+        peak = (zoomed[0], zoomed[1], zoomed[2] + amp, zoomed[3] + amp)
+        self.assertTrue(box_inside(peak, band, pad=0.04), (amp, peak, band))
+        pulse = pulse_scale_cap(zoomed, band)
+        self.assertGreaterEqual(pulse, 1.0)
+        self.assertLessEqual(pulse, 1.04 + 1e-9)
+
 
 @unittest.skipUnless(importlib.util.find_spec("manim") is not None, "Manim is optional")
 class SvgRevealRenderSmokeTest(unittest.TestCase):
@@ -609,6 +810,11 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                             self.assertGreaterEqual(line_h, floor - 0.02)
                             if portrait:
                                 self.assertGreaterEqual(int(getattr(headline, "vf_card_size", 0) or 0), 32)
+                                band = scene.vf_band
+                                self.assertGreater(float(band[3]) - float(band[2]), 1.45)
+                                if frame == (1080, 1920):
+                                    self.assertGreater(float(band[3]) - float(band[2]), 2.60)
+                                    self.assertGreaterEqual(float(picture.height), 1.40)
                             self.assertTrue(getattr(headline, "vf_card_bold", False))
                             if body is not None:
                                 self.assertFalse(getattr(body, "vf_card_bold", True))
@@ -616,6 +822,15 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                                     int(getattr(body, "vf_card_size", 0) or 0),
                                     int(getattr(headline, "vf_card_size", 0) or 0),
                                 )
+                                if portrait:
+                                    self.assertLessEqual(
+                                        int(getattr(body, "vf_card_size", 0) or 0),
+                                        int(getattr(headline, "vf_card_size", 0) or 0) - 12,
+                                    )
+                                    body_line = float(body.height) / max(
+                                        1, int(getattr(body, "vf_line_count", 1) or 1)
+                                    )
+                                    self.assertGreaterEqual(body_line, floor * 0.92 - 0.02)
                                 self.assertNotEqual(
                                     str(getattr(headline, "vf_card_color", "")),
                                     str(getattr(body, "vf_card_color", "")),
@@ -666,6 +881,85 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                 self.assertEqual(len(scene.vf_headlines), 4)
                 self.assertEqual(len(scene.vf_bodies), 4)
                 self.assertTrue(all(body is not None for body in scene.vf_bodies))
+
+    def test_card_switch_fades_out_before_fade_in(self):
+        from manim import AnimationGroup, FadeIn, FadeOut, Succession, tempconfig
+        from anim.fonts import prepare_fonts
+        from anim.scenes_svg import SvgReveal
+
+        beat = load_lesson(CHOREO_YAML)["beats"][0]
+        spec = scene_spec(beat, "en")
+        fonts = prepare_fonts()
+        durations = [1.2, 1.2, 1.2, 1.2]
+        with tempfile.TemporaryDirectory(prefix="vf-svg-card-seq-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 540,
+                    "pixel_height": 960,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 540 / 960,
+                    "frame_rate": 10,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": False,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = list(durations)
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = spec["labels"]
+                scene.vf_fonts = fonts
+                scene.vf_lang = "en"
+                plays: list[tuple] = []
+                original_play = scene.play
+
+                def _record_play(*anims, **kwargs):
+                    plays.append(anims)
+                    return original_play(*anims, **kwargs)
+
+                scene.play = _record_play  # type: ignore[method-assign]
+                scene.render()
+                sequential = []
+                for anims in plays:
+                    for anim in anims:
+                        if isinstance(anim, Succession):
+                            sequential.append(anim)
+                self.assertGreaterEqual(len(sequential), 3, sequential)
+                for anim in sequential:
+                    self.assertEqual(len(anim.animations), 2, anim.animations)
+                    fade_out, fade_in = anim.animations
+                    self.assertIsInstance(fade_out, AnimationGroup)
+                    self.assertIsInstance(fade_in, AnimationGroup)
+                    self.assertTrue(fade_out.animations)
+                    self.assertTrue(fade_in.animations)
+                    self.assertTrue(all(isinstance(item, FadeOut) for item in fade_out.animations))
+                    self.assertTrue(all(isinstance(item, FadeIn) for item in fade_in.animations))
+                    self.assertGreater(float(fade_out.run_time), 0.0)
+                    self.assertGreater(float(fade_in.run_time), 0.0)
+                    self.assertAlmostEqual(
+                        float(fade_out.run_time) + float(fade_in.run_time),
+                        float(anim.run_time),
+                        places=3,
+                    )
+                    # The incoming group must not start until the outgoing group ends.
+                    self.assertLessEqual(
+                        float(fade_out.run_time),
+                        float(anim.run_time) - float(fade_in.run_time) + 1e-6,
+                    )
+                for index, row in enumerate(scene.vf_card_timing):
+                    self.assertAlmostEqual(float(row["budget_s"]), durations[index], places=3)
+                    self.assertAlmostEqual(float(row["total_s"]), durations[index], places=2)
+                    if index == 0:
+                        self.assertGreaterEqual(float(row["swap_s"]), 0.25, row)
+                    else:
+                        self.assertGreaterEqual(float(row["swap_s"]), 0.25, row)
+                        self.assertLessEqual(float(row["swap_s"]), 0.35, row)
+                elapsed = float(getattr(scene.renderer, "time", 0.0) or 0.0)
+                self.assertAlmostEqual(elapsed, sum(durations), places=2)
 
     def test_portrait_three_band_order_and_empty_body(self):
         from manim import tempconfig
@@ -747,6 +1041,221 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                     float(picture.get_top()[1]),
                 )
                 self.assertGreaterEqual(float(picture.get_bottom()[1]), bot - 0.02)
+
+    def test_choreography_timing_and_portrait_zoom_bounds(self):
+        from manim import tempconfig
+        from anim.fonts import prepare_fonts
+        from anim.scenes_svg import SvgReveal
+
+        beat = load_lesson(CHOREO_YAML)["beats"][0]
+        spec = scene_spec(beat, "en")
+        fonts = prepare_fonts()
+        durations = [1.6, 1.8, 1.6, 1.8]
+        with tempfile.TemporaryDirectory(prefix="vf-svg-choreo-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 540,
+                    "pixel_height": 960,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 540 / 960,
+                    "frame_rate": 8,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": True,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = list(durations)
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = spec["labels"]
+                scene.vf_fonts = fonts
+                scene.vf_lang = "en"
+                scene.render()
+                self.assertEqual(len(scene.vf_card_timing), 4)
+                for index, row in enumerate(scene.vf_card_timing):
+                    self.assertAlmostEqual(float(row["budget_s"]), durations[index], places=3)
+                    self.assertAlmostEqual(float(row["total_s"]), durations[index], places=2)
+                elapsed = float(getattr(scene.renderer, "time", 0.0) or 0.0)
+                self.assertAlmostEqual(elapsed, sum(durations), places=2)
+                home = scene.vf_picture_home
+                self.assertAlmostEqual(float(scene.vf_picture.height), float(home["height"]), places=2)
+                self.assertAlmostEqual(float(scene.vf_picture.width), float(home["width"]), places=2)
+                band = scene.vf_band
+                logs = [row for row in scene.vf_layout_log if row.get("phase") in {"after_entrance", "float_peak", "after_hold"}]
+                self.assertTrue(logs)
+                headline_boxes = []
+                body_boxes = []
+                for row in logs:
+                    active = tuple(row["active"])
+                    if row.get("phase") != "float_peak":
+                        self.assertTrue(box_inside(active, tuple(band), pad=-0.04), row)
+                    elif row["stage"] == 1:
+                        self.assertTrue(box_inside(active, tuple(band), pad=-0.04), row)
+                    if "headline" in row:
+                        headline_boxes.append(tuple(row["headline"]))
+                        self.assertFalse(row.get("active_overlaps_headline"), row)
+                    if "body" in row:
+                        body_boxes.append(tuple(row["body"]))
+                        self.assertFalse(row.get("active_overlaps_body"), row)
+                if headline_boxes:
+                    first = headline_boxes[0]
+                    for box in headline_boxes[1:]:
+                        self.assertAlmostEqual(box[3], first[3], places=2)
+                movies = list(media.rglob("*.mp4"))
+                stills = list(media.rglob("*.png"))
+                self.assertTrue(movies or stills, list(media.rglob("*")))
+
+    def test_portrait_bullet_body_layout(self):
+        from manim import tempconfig
+        from anim.fonts import prepare_fonts
+        from anim.primitives import _ordinal_label_height, _safe_limits
+        from anim.scenes_svg import SvgReveal
+
+        beat = load_lesson(CHOREO_YAML)["beats"][0]
+        spec = scene_spec(beat, "en")
+        fonts = prepare_fonts()
+        with tempfile.TemporaryDirectory(prefix="vf-svg-bullets-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 1080,
+                    "pixel_height": 1920,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 1080 / 1920,
+                    "frame_rate": 4,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": False,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = [0.3, 0.3, 0.3, 0.3]
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = spec["labels"]
+                scene.vf_fonts = fonts
+                scene.vf_lang = "en"
+                scene.render()
+                _left, _right, bot, _top = _safe_limits()
+                floor = _ordinal_label_height()
+                band = scene.vf_band
+                picture = scene.vf_picture
+                self.assertGreater(float(band[3]) - float(band[2]), 3.20)
+                self.assertGreaterEqual(float(picture.height), 3.00)
+                bullet_bodies = [
+                    body
+                    for body in scene.vf_bodies
+                    if body is not None and getattr(body, "vf_point_form", False)
+                ]
+                self.assertGreaterEqual(len(bullet_bodies), 1)
+                body = bullet_bodies[0]
+                self.assertGreaterEqual(int(getattr(body, "vf_line_count", 1) or 1), 2)
+                self.assertLessEqual(int(getattr(body, "vf_card_size", 0) or 0), 20)
+                self.assertLessEqual(
+                    int(getattr(body, "vf_card_size", 0) or 0),
+                    int(getattr(scene.vf_headlines[0], "vf_card_size", 0) or 0) - 12,
+                )
+                body_line = float(body.height) / max(1, int(getattr(body, "vf_line_count", 1) or 1))
+                self.assertGreaterEqual(body_line, floor * 0.92 - 0.02)
+                self.assertLess(body_line, 0.42)
+                rows = list(body.submobjects) if body.submobjects else [body]
+                text_lefts = []
+                for row in rows:
+                    text = getattr(row, "vf_bullet_text", row)
+                    mark = getattr(row, "vf_bullet_mark", None)
+                    text_lefts.append(float(text.get_left()[0]))
+                    self.assertIsNotNone(mark)
+                    gap = float(text.get_left()[0]) - float(mark.get_right()[0])
+                    self.assertGreaterEqual(gap, 0.07, gap)
+                    self.assertAlmostEqual(
+                        float(mark.get_center()[1]),
+                        float(text.get_center()[1]),
+                        places=2,
+                    )
+                    self.assertGreater(float(mark.height), float(text.height) * 0.30)
+                self.assertTrue(text_lefts)
+                for left in text_lefts[1:]:
+                    self.assertAlmostEqual(left, text_lefts[0], places=2)
+                for headline in scene.vf_headlines:
+                    self.assertEqual(int(getattr(headline, "vf_line_count", 1) or 1), 1)
+                    self.assertGreaterEqual(int(getattr(headline, "vf_card_size", 0) or 0), 32)
+                    self.assertGreater(
+                        int(getattr(headline, "vf_card_size", 0) or 0),
+                        int(getattr(body, "vf_card_size", 0) or 0),
+                    )
+                for body_mob in scene.vf_bodies:
+                    if body_mob is None:
+                        continue
+                    for row in list(body_mob.submobjects) or [body_mob]:
+                        piece = getattr(row, "vf_bullet_text", row)
+                        label = str(getattr(piece, "original_text", "") or getattr(piece, "text", "") or "")
+                        self.assertFalse(label.rstrip().endswith("·"), label)
+                self.assertGreater(float(scene.vf_headlines[0].get_bottom()[1]), float(picture.get_top()[1]))
+                self.assertGreater(float(picture.get_bottom()[1]), float(body.get_top()[1]))
+                self.assertGreaterEqual(float(body.get_bottom()[1]), bot)
+                self.assertGreater(float(band[2]), float(body.get_top()[1]))
+                self.assertLess(float(band[3]), float(scene.vf_headlines[0].get_bottom()[1]))
+
+        zh = scene_spec(beat, "zh")
+        with tempfile.TemporaryDirectory(prefix="vf-svg-bullets-zh-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 1080,
+                    "pixel_height": 1920,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 1080 / 1920,
+                    "frame_rate": 4,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": False,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = [0.3, 0.3, 0.3, 0.3]
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = zh["labels"]
+                scene.vf_fonts = fonts
+                scene.vf_lang = "zh"
+                scene.render()
+                floor = _ordinal_label_height()
+                body = next(
+                    item
+                    for item in scene.vf_bodies
+                    if item is not None and getattr(item, "vf_point_form", False)
+                )
+                self.assertLessEqual(int(getattr(body, "vf_card_size", 0) or 0), 20)
+                rows = list(body.submobjects) if body.submobjects else [body]
+                self.assertGreaterEqual(len(rows), 2)
+                for row in rows:
+                    text = getattr(row, "vf_bullet_text", row)
+                    mark = getattr(row, "vf_bullet_mark", None)
+                    self.assertLess(float(text.height), 0.42)
+                    self.assertGreaterEqual(float(text.height), floor * 0.92 - 0.02)
+                    self.assertIsNotNone(mark)
+                    self.assertGreaterEqual(
+                        float(text.get_left()[0]) - float(mark.get_right()[0]),
+                        0.07,
+                    )
+                    self.assertAlmostEqual(
+                        float(mark.get_center()[1]),
+                        float(text.get_center()[1]),
+                        places=2,
+                    )
+                for headline in scene.vf_headlines:
+                    self.assertEqual(int(getattr(headline, "vf_line_count", 1) or 1), 1)
+                band = scene.vf_band
+                self.assertGreater(float(band[3]) - float(band[2]), 3.20)
+                self.assertGreater(float(scene.vf_picture.get_bottom()[1]), float(body.get_top()[1]))
 
 
 if __name__ == "__main__":

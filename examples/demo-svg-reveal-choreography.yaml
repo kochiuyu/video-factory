@@ -1,0 +1,97 @@
+# Fixture only. Not a production lesson.
+# Lives outside lessons/ so `build --all` does not pick it up.
+# 9:16 svg_reveal cards plus opt-in choreography v2: stage moves, dimming,
+# center-band zoom, and living holds. The plate is a leaf-to-cup steeping diagram.
+id: DEMO-SVG-REVEAL-CHOREOGRAPHY
+format: "9:16"
+clock: own
+title_en: "From leaf to cup"
+title_zh: "从叶到杯"
+title_zh_hk: "從葉到杯"
+duration_target_s: 24
+beats:
+- id: leaf-to-cup
+  visual: animated
+  scene: svg_reveal
+  svg: examples/assets/leaf-to-cup-reveal.svg
+  stages:
+  - leaves
+  - steep
+  - pour
+  - cup
+  reveal: write
+  seconds: 24
+  title: "From leaf to cup"
+  title_zh: "从叶到杯"
+  title_hk: "從葉到杯"
+  focus: dim_previous
+  restore_all_on_last: true
+  stage_moves:
+  - move: slide_up
+  - move: grow
+    zoom: focus
+    hold: float
+  - move: trace
+    hold: indicate
+  - move: fade
+    morph_from: pour
+    zoom: reset
+    hold: pulse
+  cards:
+  - title_en: |
+      Dry leaves
+      • whole leaves
+      • leaf veins
+      • tasting dish
+    title_zh: |
+      干叶
+      • 整叶
+      • 叶脉
+      • 小茶碟
+    title_zh_hk: |
+      乾葉
+      • 整葉
+      • 葉脈
+      • 小茶碟
+  - title_en: |
+      Gaiwan steep
+      gaiwan · steam · color
+    title_zh: |
+      盖碗闷泡
+      盖碗 · 蒸汽 · 上色
+    title_zh_hk: |
+      蓋碗焗泡
+      蓋碗 · 蒸汽 · 上色
+  - title_en: |
+      Curved pour
+      stream · arrows
+    title_zh: |
+      弧线出汤
+      水流 · 箭头
+    title_zh_hk: |
+      弧線出湯
+      水流 · 箭頭
+  - title_en: |
+      Finished cup
+      • stream settles
+      • liquor rests
+    title_zh: |
+      成杯
+      • 水流安定
+      • 茶汤落定
+    title_zh_hk: |
+      成杯
+      • 水流安定
+      • 茶湯落定
+  s1_en: Dry leaves wait on the tray. The first stage is still closed.
+  s1_zh: 干叶还在茶则上。第一段还是合着的。
+  s1_zh_hk: 乾葉還在茶則上。第一段還是合着的。
+  s2_en: Hot water opens the leaf. In the gaiwan, the leaves unfurl and steam lifts.
+  s2_zh: 热水把叶子打开。盖碗里，叶子舒展开，蒸汽升起。
+  s2_zh_hk: 熱水把葉子打開。蓋碗裏，葉子舒展開，蒸汽升起。
+  s3_en: The pour follows a curved path from the gaiwan into the waiting cup.
+  s3_zh: 出汤沿着弧线，从盖碗走进等候的杯子。
+  s3_zh_hk: 出湯沿着弧線，從蓋碗走進等候的杯子。
+  s4_en: The pour becomes the cup, and the finished liquor settles.
+  s4_zh: 出汤变成茶杯，泡好的茶汤安定下来。
+  s4_zh_hk: 出湯變成茶杯，泡好的茶湯安定下來。

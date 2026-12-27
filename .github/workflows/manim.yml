@@ -34,6 +34,7 @@ on:
       - examples/demo-ten-and-ones.yaml
       - examples/demo-svg-reveal.yaml
       - examples/demo-svg-reveal-h02-cards.yaml
+      - examples/demo-svg-reveal-choreography.yaml
       - examples/assets/**
       - .github/workflows/manim.yml
   push:
@@ -70,6 +71,7 @@ on:
       - examples/demo-ten-and-ones.yaml
       - examples/demo-svg-reveal.yaml
       - examples/demo-svg-reveal-h02-cards.yaml
+      - examples/demo-svg-reveal-choreography.yaml
       - examples/assets/**
       - .github/workflows/manim.yml
 

@@ -47,6 +47,16 @@ NAME_WORDS = {
     "iso_right": {"en": "isosceles right-angled", "zh": "等腰直角", "zh_hk": "等腰直角"},
 }
 
+
+def badge_name_words(names: list[str], lang: str) -> list[str]:
+    """Write applicable names as a list, with a comma between chips."""
+    code = lang if lang in NAME_WORDS["isosceles"] else "en"
+    words = [NAME_WORDS[name][code] for name in names if name in NAME_WORDS]
+    if len(words) <= 1:
+        return words
+    mark = ", " if code == "en" else "、"
+    return [word + mark for word in words[:-1]] + [words[-1]]
+
 ASK_ALIASES = {
     "iso": "isosceles",
     "isosceles": "isosceles",
@@ -524,7 +534,7 @@ def check_picture(labels: dict, write, floor: float):
     show_names = bool(labels.get("badges"))
     show_verdict = bool(labels.get("verdict")) and resolved["holds"] is not None
     if show_names:
-        words = list(labels.get("name_words") or [NAME_WORDS[name][lang] for name in resolved["names"]])
+        words = list(labels.get("name_words") or badge_name_words(list(resolved["names"]), lang))
         chips = [_word(write, word, floor, GREEN) for word in words]
         badges.extend(chips)
         if chips:

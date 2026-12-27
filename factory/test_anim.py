@@ -7538,6 +7538,12 @@ class TriangleCheckLayoutTest(unittest.TestCase):
                 title_en="Right and equal", title_zh="直角及等边", title_zh_hk="直角及等邊",
             ),
             self._spoken(
+                scene="triangle_check", mode="check", kind="iso_right",
+                turn=1, reflect=True, ticks=True, right_angle=True,
+                reveal=True, badges=True,
+                title_en="Every name", title_zh="所有名称", title_zh_hk="所有名稱",
+            ),
+            self._spoken(
                 scene="triangle_check", mode="check", kind="scalene",
                 ticks=True, ask="equilateral", verdict=True,
                 title_en="Not equilateral", title_zh="不是等边", title_zh_hk="唔係等邊",
@@ -7605,6 +7611,20 @@ class TriangleCheckLayoutTest(unittest.TestCase):
                             )
                     if beat["mode"] == "check" and beat.get("kind") == "iso_right":
                         self.assertIsNotNone(scene.vf_square)
+                    if beat["mode"] == "check" and beat.get("badges"):
+                        badge_text = " ".join(label_text(mob) for mob in scene.vf_badges)
+                        compact = badge_text.replace(" ", "")
+                        if beat.get("kind") == "equilateral":
+                            self.assertIn("isosceles" if lang == "en" else "等腰", compact)
+                            self.assertIn("equilateral" if lang == "en" else ("等边" if lang == "zh" else "等邊"), compact)
+                        if beat.get("kind") == "iso_right":
+                            self.assertIn("isosceles" if lang == "en" else "等腰", compact)
+                            self.assertIn("right-angled" if lang == "en" else "直角", compact)
+                            self.assertIn(
+                                "isoscelesright-angled" if lang == "en" else "等腰直角",
+                                compact,
+                            )
+                            self.assertIn("," if lang == "en" else "、", compact)
                     if beat["mode"] == "strips":
                         self.assertEqual(len(scene.vf_strips), 2)
                         self.assertIsNotNone(scene.vf_check)

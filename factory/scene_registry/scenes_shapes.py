@@ -759,9 +759,9 @@ class TriangleCheck(SceneKind):
 
     def labels(self, beat: dict, lang: str) -> dict:
         from triangle_draw import (
-            NAME_WORDS,
             YES_WORDS,
             NO_WORDS,
+            badge_name_words,
             parse_lengths,
             resolve_check,
             strip_check_text,
@@ -796,7 +796,7 @@ class TriangleCheck(SceneKind):
             out["verdict"] = bool(beat.get("verdict") or beat.get("ask"))
             out["ask"] = str(beat.get("ask") or "").strip()
             out["names"] = list(resolved.get("names") or [])
-            out["name_words"] = [NAME_WORDS[name][code] for name in out["names"]]
+            out["name_words"] = badge_name_words(out["names"], code)
             out["holds"] = resolved.get("holds")
         elif mode == "strips":
             lengths = parse_lengths(beat.get("lengths")) or (0.0, 0.0, 0.0)

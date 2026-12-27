@@ -5229,7 +5229,20 @@ class TriangleCheckLessonTest(unittest.TestCase):
         self.assertEqual(kept["ask"], "iso")
         self.assertEqual(labels_for(check, "zh")["yes"], "是")
         self.assertEqual(labels_for(check, "zh_hk")["yes"], "係")
-        self.assertEqual(labels_for(check, "zh")["name_words"], ["等腰", "等边"])
+        self.assertEqual(labels_for(check, "zh")["name_words"], ["等腰、", "等边"])
+        self.assertEqual(labels_for(check, "en")["name_words"], ["isosceles, ", "equilateral"])
+        iso_right_names = self._spoken(
+            scene="triangle_check", mode="check", kind="iso_right",
+            turn=1, reflect=True, ticks=True, right_angle=True, badges=True,
+        )
+        self.assertEqual(
+            labels_for(iso_right_names, "en")["name_words"],
+            ["isosceles, ", "right-angled, ", "isosceles right-angled"],
+        )
+        self.assertEqual(
+            labels_for(iso_right_names, "zh_hk")["name_words"],
+            ["等腰、", "直角、", "等腰直角"],
+        )
         strips = self._spoken(scene="triangle_check", mode="strips", lengths=[2, 3, 4])
         self.assertEqual(scene_problems(strips), [])
         self.assertEqual(REGISTRY["triangle_check"].parameters(strips), {"mode": "strips", "lengths": [2.0, 3.0, 4.0]})

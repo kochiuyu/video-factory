@@ -7,27 +7,41 @@ from pathlib import Path
 from manim import (
     BOLD,
     DOWN,
+    LEFT,
     NORMAL,
+    RIGHT,
+    UP,
     CapStyleType,
+    Create,
     DrawBorderThenFill,
     FadeIn,
     FadeOut,
+    GrowFromCenter,
+    Indicate,
     LineJointType,
+    ReplacementTransform,
     SVGMobject,
     Text,
+    UpdateFromAlphaFunc,
     VGroup,
     config,
 )
 from scene_registry.scenes_svg import (
+    apply_focus_zoom_box,
+    box_inside,
+    boxes_overlap_area,
     card_text_is_cjk_heavy,
+    float_shift_limit,
+    focus_zoom_plan,
     parse_svg_document,
+    pulse_scale_cap,
     resolve_svg_path,
     stage_indexes_for_beat,
     wrap_svg_card_lines,
 )
 
 from .primitives import _Board, _ordinal_label_height, _safe_limits, _shape_title, font_for
-from .spec import NAVY
+from .spec import GOLD, NAVY
 
 
 _CAP = {
@@ -409,6 +423,198 @@ def _reveal_anims(group, mode: str):
     return [DrawBorderThenFill(group, stroke_width=_group_stroke_width(group))]
 
 
+_DIM_OPACITY = 0.25
+_SLIDE_SHIFT = 0.28
+_HOLD_MIN_S = 0.42
+_INDICATE_SCALE = 1.08
+
+
+def _choreography_active(labels: dict) -> bool:
+    labels = labels or {}
+    return any(key in labels for key in ("focus", "restore_all_on_last", "stage_moves"))
+
+
+def _stage_move_entry(labels: dict, index: int) -> dict:
+    default_move = str((labels or {}).get("reveal") or "write")
+    rows = (labels or {}).get("stage_moves")
+    entry = rows[index] if isinstance(rows, list) and index < len(rows) and isinstance(rows[index], dict) else {}
+    move = str(entry.get("move") or default_move)
+    zoom = str(entry.get("zoom") or "none")
+    hold = str(entry.get("hold") or "none")
+    found = {"move": move, "zoom": zoom, "hold": hold}
+    morph = str(entry.get("morph_from") or "").strip()
+    if morph:
+        found["morph_from"] = morph
+    return found
+
+
+def _mob_box(mob) -> tuple[float, float, float, float]:
+    if mob is None or not len(mob):
+        return (0.0, 0.0, 0.0, 0.0)
+    return (
+        float(mob.get_left()[0]),
+        float(mob.get_right()[0]),
+        float(mob.get_bottom()[1]),
+        float(mob.get_top()[1]),
+    )
+
+
+def _band_box(scene) -> tuple[float, float, float, float]:
+    band = getattr(scene, "vf_band", None)
+    if isinstance(band, (list, tuple)) and len(band) == 4:
+        return (float(band[0]), float(band[1]), float(band[2]), float(band[3]))
+    left, right, bot, top = _safe_limits()
+    return (left, right, bot, top)
+
+
+def _entrance_anims(group, mode: str, band: tuple[float, float, float, float]):
+    if not len(group):
+        return []
+    if mode == "fade":
+        return [FadeIn(group)]
+    if mode == "grow":
+        try:
+            group.set_opacity(1.0)
+        except Exception:
+            pass
+        return [GrowFromCenter(group)]
+    if mode in {"slide_up", "slide_left", "slide_right"}:
+        left, right, bot, top = band
+        room = min(max(right - left, 0.2), max(top - bot, 0.2))
+        shift = min(_SLIDE_SHIFT, room * 0.12)
+        direction = UP if mode == "slide_up" else (LEFT if mode == "slide_left" else RIGHT)
+        return [FadeIn(group, shift=direction * shift)]
+    if mode == "trace":
+        for mob in group.get_family():
+            if mob.submobjects:
+                continue
+            try:
+                mob.set_fill(opacity=0.0)
+            except Exception:
+                pass
+            try:
+                mob.set_stroke(opacity=1.0)
+            except Exception:
+                pass
+        return [Create(group)]
+    for mob in group.get_family():
+        if mob.submobjects:
+            continue
+        try:
+            mob.set_stroke(opacity=1.0)
+        except Exception:
+            pass
+    return [DrawBorderThenFill(group, stroke_width=_group_stroke_width(group))]
+
+
+def _picture_home(picture) -> dict:
+    return {
+        "center": picture.get_center().copy(),
+        "height": float(picture.height) if float(picture.height) > 0 else 1.0,
+        "width": float(picture.width) if float(picture.width) > 0 else 1.0,
+    }
+
+
+def _leaf_opacity_rows(group) -> list[tuple]:
+    rows = []
+    for mob in group.get_family():
+        if mob.submobjects:
+            continue
+        try:
+            fill = float(mob.get_fill_opacity())
+        except Exception:
+            fill = 1.0
+        try:
+            stroke = float(mob.get_stroke_opacity())
+        except Exception:
+            stroke = 1.0
+        rows.append((mob, fill, stroke))
+    return rows
+
+
+def _apply_opacity_factor(rows: list[tuple], factor: float) -> None:
+    scale = max(0.0, min(1.0, float(factor)))
+    for mob, fill, stroke in rows:
+        try:
+            mob.set_fill(opacity=float(fill) * scale)
+        except Exception:
+            pass
+        try:
+            mob.set_stroke(opacity=float(stroke) * scale)
+        except Exception:
+            pass
+
+
+def _with_run_time(anim, seconds: float):
+    """Apply a run time to both Animation objects and ``.animate`` builders."""
+    from manim.animation.animation import prepare_animation
+
+    built = prepare_animation(anim)
+    built.set_run_time(float(seconds))
+    return built
+
+
+def _opacity_factor_anim(group, rows: list[tuple], start: float, target: float):
+    """Fade a stage by scaling its current fill and stroke, without moving points."""
+    start_f = max(0.0, min(1.0, float(start)))
+    target_f = max(0.0, min(1.0, float(target)))
+
+    def update(mob, alpha):
+        _apply_opacity_factor(rows, start_f + (target_f - start_f) * float(alpha))
+        _ = mob
+
+    return UpdateFromAlphaFunc(group, update)
+
+
+def _snapshot_stage_opacity(stages) -> list[list[tuple]]:
+    saved: list[list[tuple]] = []
+    for group in stages:
+        rows = []
+        for mob in group.get_family():
+            if mob.submobjects:
+                continue
+            try:
+                fill = float(mob.get_fill_opacity())
+            except Exception:
+                fill = 1.0
+            try:
+                stroke = float(mob.get_stroke_opacity())
+            except Exception:
+                stroke = 1.0
+            rows.append((mob, fill, stroke))
+        saved.append(rows)
+    return saved
+
+
+def _restore_stage_opacity(saved: list[tuple]) -> None:
+    for mob, fill, stroke in saved:
+        try:
+            mob.set_fill(opacity=fill)
+        except Exception:
+            pass
+        try:
+            mob.set_stroke(opacity=stroke)
+        except Exception:
+            pass
+
+
+def _hide_stage_groups(stages) -> None:
+    """Keep unrevealed SVG leaves invisible so a picture zoom cannot leak them."""
+    for group in stages:
+        if not len(group):
+            continue
+        try:
+            group.set_opacity(0.0)
+        except Exception:
+            for mob in group.get_family():
+                if mob.submobjects:
+                    continue
+                try:
+                    mob.set_opacity(0.0)
+                except Exception:
+                    pass
+
+
 class SvgReveal(_Board):
     """Reveal an SVG one narration stage at a time, then hold."""
 
@@ -433,12 +639,32 @@ class SvgReveal(_Board):
         restore_svg_display_style(picture, resolved, display_scale)
         stages = _stage_groups(picture, labels)
         mode = str(labels.get("reveal") or "write")
+        left, right, bot, top = _safe_limits()
+        room_top = top
+        if title_text:
+            room_top = float(title.get_bottom()[1]) - 0.28
         self.vf_title = title
         self.vf_picture = picture
         self.vf_stages = stages
+        self.vf_band = (left, right, bot, room_top)
+        self.vf_picture_home = _picture_home(picture)
         steps = max(1, int(labels.get("steps") or len(self.vf_durations) or 1))
         if len(stages) < steps:
             stages = stages + [VGroup() for _ in range(steps - len(stages))]
+        if _choreography_active(labels):
+            self.vf_stage_timing = []
+            self.vf_layout_log = []
+            self.add(picture)
+            self.vf_stage_opacity = _snapshot_stage_opacity(stages)
+            _hide_stage_groups(stages)
+            self._play_choreographed_stages(
+                labels,
+                stages,
+                steps,
+                extra_first=[FadeIn(title)] if title_text else [],
+            )
+            _ = (NAVY, config)
+            return
         for index in range(steps):
             anims = []
             if index == 0 and title_text:
@@ -485,6 +711,7 @@ class SvgReveal(_Board):
                 band_bot = (max(body_tops) + 0.08) if body_tops else (bot + 0.08)
             display_scale = _fit_picture_in_band(picture, band_top, band_bot)
             restore_svg_display_style(picture, resolved, display_scale)
+            self.vf_band = (left, right, band_bot, band_top)
             for head, body_mob in zip(headlines, bodies):
                 card = VGroup(head, body_mob) if body_mob is not None else VGroup(head)
                 card.vf_headline = head
@@ -517,6 +744,8 @@ class SvgReveal(_Board):
                 placed.append(_place_card(mob, top, left, right))
                 headlines.append(getattr(mob, "vf_headline", mob))
                 bodies.append(getattr(mob, "vf_body", None))
+            plate_top = float(picture.get_top()[1])
+            self.vf_band = (left, right, bot, min(top, plate_top + 0.02))
         stages = _stage_groups(picture, labels)
         mode = str(labels.get("reveal") or "write")
         self.vf_title = placed[0]
@@ -526,6 +755,9 @@ class SvgReveal(_Board):
         self.vf_headlines = headlines
         self.vf_bodies = bodies
         self.vf_card_events = []
+        self.vf_picture_home = _picture_home(picture)
+        if not hasattr(self, "vf_band"):
+            self.vf_band = (left, right, bot, top)
         steps = max(1, int(labels.get("steps") or len(self.vf_durations) or 1))
         if len(stages) < steps:
             stages = stages + [VGroup() for _ in range(steps - len(stages))]
@@ -533,6 +765,17 @@ class SvgReveal(_Board):
         current_body = None
         current = None
         self.vf_card_timing = []
+        choreographed = _choreography_active(labels)
+        if choreographed:
+            self.vf_stage_timing = []
+            self.vf_layout_log = []
+            self.add(picture)
+            self.vf_stage_opacity = _snapshot_stage_opacity(stages)
+            self.vf_opacity_base = dict[int, list[tuple]]()
+            self.vf_opacity_factor = dict[int, float]()
+            self.vf_consumed = set[int]()
+            self.vf_revealed = list[int]()
+            _hide_stage_groups(stages)
         for index in range(steps):
             card = placed[index] if index < len(placed) else placed[-1]
             head = headlines[index] if index < len(headlines) else headlines[-1]
@@ -559,12 +802,446 @@ class SvgReveal(_Board):
                 body_text = str(cards[index].get("body") or "")
             self.vf_card_events.append({"stage": index, "headline": headline, "body": body_text})
             bucket = stages[index] if index < len(stages) else VGroup()
-            reveal_anims = _reveal_anims(bucket, mode)
-            self.vf_card_timing.append(
-                self._spend_card_stage(index, card_anims, reveal_anims)
-            )
+            if choreographed:
+                timing = self._spend_choreographed_card_stage(
+                    labels, stages, index, steps, card_anims
+                )
+                self.vf_card_timing.append(timing)
+                self.vf_stage_timing.append(timing)
+            else:
+                reveal_anims = _reveal_anims(bucket, mode)
+                self.vf_card_timing.append(
+                    self._spend_card_stage(index, card_anims, reveal_anims)
+                )
         self.vf_card = current
         _ = (NAVY, config)
+
+    def _play_choreographed_stages(self, labels, stages, steps, extra_first=None):
+        extra_first = list(extra_first or [])
+        self.vf_consumed = set[int]()
+        self.vf_revealed = list[int]()
+        self.vf_opacity_base = dict[int, list[tuple]]()
+        self.vf_opacity_factor = dict[int, float]()
+        ids = [str(item) for item in (labels.get("stages") or [])]
+        for index in range(steps):
+            extra = extra_first if index == 0 else []
+            timing = self._spend_choreographed_stage(labels, stages, ids, index, steps, extra, card_anims=None)
+            self.vf_stage_timing.append(timing)
+
+    def _stage_id_map(self, labels, stages) -> dict:
+        ids = [str(item) for item in (labels.get("stages") or [])]
+        found = {}
+        for index, group in enumerate(stages):
+            if index < len(ids) and ids[index]:
+                found[ids[index]] = group
+        return found
+
+    def _visible_stage_indexes(self, index: int) -> list[int]:
+        consumed: set[int] = set(getattr(self, "vf_consumed", set()) or set())
+        revealed: list[int] = list(getattr(self, "vf_revealed", []) or [])
+        return [item for item in revealed if item not in consumed and item != index]
+
+    def _picture_at_home(self) -> bool:
+        picture = self.vf_picture
+        home = getattr(self, "vf_picture_home", None) or _picture_home(picture)
+        return (
+            abs(float(picture.width) - float(home.get("width") or picture.width)) < 0.02
+            and abs(float(picture.height) - float(home.get("height") or picture.height)) < 0.02
+            and abs(float(picture.get_center()[0]) - float(home["center"][0])) < 0.02
+            and abs(float(picture.get_center()[1]) - float(home["center"][1])) < 0.02
+        )
+
+    def _picture_reset_anims(self) -> list:
+        if self._picture_at_home():
+            return []
+        picture = self.vf_picture
+        home = getattr(self, "vf_picture_home", None) or _picture_home(picture)
+        target_h = float(home.get("height") or picture.height or 1.0)
+        current_h = float(picture.height) if float(picture.height) > 0 else 1.0
+        factor = target_h / current_h if current_h else 1.0
+        home_center = home["center"]
+        return [
+            picture.animate.scale(
+                factor,
+                about_point=picture.get_center(),
+            ).move_to(home_center)
+        ]
+
+    def _snap_picture_home(self) -> None:
+        if self._picture_at_home():
+            return
+        picture = self.vf_picture
+        home = getattr(self, "vf_picture_home", None) or _picture_home(picture)
+        saved = _snapshot_stage_opacity(getattr(self, "vf_stages", []) or [])
+        current_h = float(picture.height) if float(picture.height) > 0 else 1.0
+        target_h = float(home.get("height") or current_h)
+        if current_h > 0 and abs(target_h / current_h - 1.0) > 0.001:
+            picture.scale(target_h / current_h)
+        picture.move_to(home["center"])
+        for rows in saved:
+            _restore_stage_opacity(rows)
+
+    def _stage_base_rows(self, stages, index) -> list[tuple]:
+        base = getattr(self, "vf_opacity_base", None)
+        if not isinstance(base, dict):
+            fresh: dict[int, list[tuple]] = {}
+            self.vf_opacity_base = fresh
+            base = fresh
+        if index not in base and 0 <= index < len(stages) and len(stages[index]):
+            base[index] = _leaf_opacity_rows(stages[index])
+        return list(base.get(index) or [])
+
+    def _opacity_factor(self, index: int) -> float:
+        factors = getattr(self, "vf_opacity_factor", None)
+        if not isinstance(factors, dict):
+            fresh: dict[int, float] = {}
+            self.vf_opacity_factor = fresh
+            factors = fresh
+        return float(factors.get(index, 1.0))
+
+    def _set_opacity_factor(self, index: int, factor: float) -> None:
+        factors = getattr(self, "vf_opacity_factor", None)
+        if not isinstance(factors, dict):
+            fresh: dict[int, float] = {}
+            self.vf_opacity_factor = fresh
+            factors = fresh
+        factors[index] = max(0.0, min(1.0, float(factor)))
+
+    def _opacity_to_anims(self, stages, indexes, target: float) -> list:
+        anims = []
+        for item in indexes:
+            if not (0 <= item < len(stages) and len(stages[item])):
+                continue
+            start = self._opacity_factor(item)
+            if abs(start - float(target)) < 1e-3:
+                continue
+            rows = self._stage_base_rows(stages, item)
+            if not rows:
+                continue
+            anims.append(_opacity_factor_anim(stages[item], rows, start, target))
+            self._set_opacity_factor(item, target)
+        return anims
+
+    def _text_boxes(self, index: int) -> list[tuple[float, float, float, float]]:
+        boxes = []
+        headlines = getattr(self, "vf_headlines", None) or []
+        bodies = getattr(self, "vf_bodies", None) or []
+        if headlines:
+            head = headlines[index] if index < len(headlines) else headlines[-1]
+            if head is not None:
+                boxes.append(_mob_box(head))
+        if bodies:
+            body = bodies[index] if index < len(bodies) else bodies[-1]
+            if body is not None:
+                boxes.append(_mob_box(body))
+        title = getattr(self, "vf_title", None)
+        if title is not None and not headlines:
+            boxes.append(_mob_box(title))
+        return boxes
+
+    def _needs_picture_reset(self, stages, index, entry) -> bool:
+        zoom = str(entry.get("zoom") or "none")
+        if zoom == "reset":
+            return not self._picture_at_home()
+        if zoom == "focus":
+            return False
+        bucket = stages[index] if index < len(stages) else VGroup()
+        if not len(bucket) or self._picture_at_home():
+            return False
+        return not box_inside(_mob_box(bucket), _band_box(self), pad=-0.02)
+
+    def _focus_zoom_anims(self, stages, index) -> list:
+        picture = self.vf_picture
+        bucket = stages[index] if index < len(stages) else VGroup()
+        if not len(bucket):
+            return []
+        plan = focus_zoom_plan(
+            _mob_box(bucket),
+            (float(picture.get_center()[0]), float(picture.get_center()[1])),
+            _band_box(self),
+        )
+        self.vf_zoom_plan = plan
+        return [
+            picture.animate.scale(
+                plan["scale"],
+                about_point=picture.get_center(),
+            ).shift([plan["dx"], plan["dy"], 0.0])
+        ]
+
+    def _zoom_overflow_indexes(self, stages, index) -> list[int]:
+        plan = getattr(self, "vf_zoom_plan", None)
+        if not isinstance(plan, dict):
+            return []
+        picture = self.vf_picture
+        center = (float(picture.get_center()[0]), float(picture.get_center()[1]))
+        band = _band_box(self)
+        text_boxes = self._text_boxes(index)
+        overflow = []
+        for item in self._visible_stage_indexes(index):
+            if not (0 <= item < len(stages) and len(stages[item])):
+                continue
+            projected = apply_focus_zoom_box(_mob_box(stages[item]), center, plan)
+            bleeds = (not box_inside(projected, band, pad=-0.02)) or any(
+                boxes_overlap_area(projected, text, gap=0.02) for text in text_boxes
+            )
+            if bleeds:
+                overflow.append(item)
+        return overflow
+
+    def _focus_anims(self, labels, stages, index, steps, skip=None) -> list:
+        focus = str((labels or {}).get("focus") or "none")
+        restore = bool((labels or {}).get("restore_all_on_last"))
+        skipped = set(skip or [])
+        previous = [item for item in self._visible_stage_indexes(index) if item not in skipped]
+        anims = []
+        if restore and index == steps - 1:
+            remaining = [
+                item
+                for item in (getattr(self, "vf_revealed", []) or [])
+                if item not in (getattr(self, "vf_consumed", set()) or set())
+            ]
+            anims.extend(self._opacity_to_anims(stages, remaining, 1.0))
+        elif focus == "dim_previous" and previous:
+            anims.extend(self._opacity_to_anims(stages, previous, _DIM_OPACITY))
+        return anims
+
+    def _entrance_for_stage(self, labels, stages, ids, index) -> list:
+        entry = _stage_move_entry(labels, index)
+        bucket = stages[index] if index < len(stages) else VGroup()
+        saved = getattr(self, "vf_stage_opacity", None) or []
+        if index < len(saved):
+            _restore_stage_opacity(saved[index])
+        morph = str(entry.get("morph_from") or "").strip()
+        id_map = self._stage_id_map(labels, stages)
+        if morph and morph in id_map and len(id_map[morph]) and len(bucket):
+            prev = id_map[morph]
+            try:
+                consumed_index = ids.index(morph)
+            except ValueError:
+                consumed_index = None
+            if consumed_index is not None:
+                self.vf_consumed.add(consumed_index)
+            return [ReplacementTransform(prev, bucket)]
+        return _entrance_anims(bucket, str(entry.get("move") or "write"), _band_box(self))
+
+    def _record_layout(self, labels, stages, index, phase: str) -> None:
+        picture = getattr(self, "vf_picture", None)
+        bucket = stages[index] if index < len(stages) else VGroup()
+        band = _band_box(self)
+        active = _mob_box(bucket) if len(bucket) else (0.0, 0.0, 0.0, 0.0)
+        headlines = getattr(self, "vf_headlines", None) or []
+        bodies = getattr(self, "vf_bodies", None) or []
+        head = headlines[index] if index < len(headlines) else (headlines[-1] if headlines else None)
+        body = bodies[index] if index < len(bodies) else (bodies[-1] if bodies else None)
+        title = getattr(self, "vf_title", None)
+        row = {
+            "stage": index,
+            "phase": phase,
+            "band": band,
+            "active": active,
+            "active_inside_band": box_inside(active, band, pad=0.0) if len(bucket) else True,
+            "picture_center": (
+                float(picture.get_center()[0]),
+                float(picture.get_center()[1]),
+            ) if picture is not None else (0.0, 0.0),
+            "picture_height": float(picture.height) if picture is not None else 0.0,
+        }
+        if head is not None:
+            head_box = _mob_box(head)
+            row["headline"] = head_box
+            row["active_overlaps_headline"] = boxes_overlap_area(active, head_box, gap=0.02) if len(bucket) else False
+        if body is not None:
+            body_box = _mob_box(body)
+            row["body"] = body_box
+            row["active_overlaps_body"] = boxes_overlap_area(active, body_box, gap=0.02) if len(bucket) else False
+        if title is not None and not headlines:
+            title_box = _mob_box(title)
+            row["title"] = title_box
+            row["active_overlaps_title"] = boxes_overlap_area(active, title_box, gap=0.02) if len(bucket) else False
+        log = getattr(self, "vf_layout_log", None)
+        if isinstance(log, list):
+            log.append(row)
+        _ = labels
+
+    def _play_hold(self, stages, index, hold: str, rest: float) -> None:
+        fps = max(float(config.frame_rate or 15), 1.0)
+        frame = 1.0 / fps
+        if rest <= 1e-3:
+            return
+        bucket = stages[index] if index < len(stages) else VGroup()
+        if hold in {"", "none"} or not len(bucket) or rest < _HOLD_MIN_S:
+            self.wait(rest)
+            return
+        band = _band_box(self)
+        started = float(getattr(getattr(self, "renderer", None), "time", 0.0) or 0.0)
+        if hold == "pulse":
+            factor = pulse_scale_cap(_mob_box(bucket), band)
+            half = min(0.36, rest / 2.0)
+            if factor <= 1.001 or half < frame:
+                self.wait(rest)
+                return
+            self.play(bucket.animate.scale(factor), run_time=half)
+            self.play(bucket.animate.scale(1.0 / factor), run_time=half)
+        elif hold == "float":
+            amp = float_shift_limit(_mob_box(bucket), band)
+            half = min(0.40, rest / 2.0)
+            if amp <= 1e-3 or half < frame:
+                self.wait(rest)
+                return
+            self.play(bucket.animate.shift(UP * amp), run_time=half)
+            self._record_layout({}, stages, index, "float_peak")
+            self.play(bucket.animate.shift(DOWN * amp), run_time=half)
+        elif hold == "indicate":
+            run = min(0.55, rest)
+            if run < frame:
+                self.wait(rest)
+                return
+            self.play(Indicate(bucket, scale_factor=_INDICATE_SCALE, color=GOLD), run_time=run)
+        else:
+            self.wait(rest)
+            return
+        elapsed = float(getattr(getattr(self, "renderer", None), "time", 0.0) or 0.0) - started
+        leftover = rest - elapsed
+        if leftover > 1e-3:
+            self.wait(leftover)
+
+    def _spend_choreographed_stage(
+        self,
+        labels,
+        stages,
+        ids,
+        index: int,
+        steps: int,
+        extra_anims: list,
+        card_anims: list | None,
+    ) -> dict:
+        total = self._stage_seconds(index)
+        fps = max(float(config.frame_rate or 15), 1.0)
+        frame = 1.0 / fps
+        started = float(getattr(getattr(self, "renderer", None), "time", 0.0) or 0.0)
+        entry = _stage_move_entry(labels, index)
+        if total <= frame / 2:
+            return {"stage": index, "swap_s": 0.0, "total_s": 0.0, "budget_s": total, "hold": entry.get("hold")}
+        swap = 0.0
+        card_anims = list(card_anims or [])
+        if card_anims:
+            swap = min(_CARD_SWAP_S, total)
+            if swap < frame:
+                swap = min(total, frame)
+        move = min(total * 0.72, total)
+        if total - move < frame:
+            move = total
+        move = max(move, frame)
+        if move > total:
+            move = total
+        reset_first = self._needs_picture_reset(stages, index, entry)
+        focus_zoom = str(entry.get("zoom") or "none") == "focus"
+        split = reset_first or focus_zoom
+        first_motion = (move * 0.5) if split else move
+        second_motion = (move - first_motion) if split else 0.0
+        if split and first_motion < frame:
+            first_motion = min(move, frame)
+            second_motion = max(0.0, move - first_motion)
+        overflow: list[int] = []
+        if focus_zoom:
+            bucket = stages[index] if index < len(stages) else VGroup()
+            if len(bucket):
+                picture = self.vf_picture
+                self.vf_zoom_plan = focus_zoom_plan(
+                    _mob_box(bucket),
+                    (float(picture.get_center()[0]), float(picture.get_center()[1])),
+                    _band_box(self),
+                )
+                overflow = self._zoom_overflow_indexes(stages, index)
+        entrance_anims = []
+        entrance_anims.extend(extra_anims or [])
+        entrance_anims.extend(self._focus_anims(labels, stages, index, steps, skip=overflow))
+        # Fade stages that would leave the band before the picture scales, so a
+        # growing plate cannot cross the headline or body during the zoom.
+        entrance_anims.extend(self._opacity_to_anims(stages, overflow, 0.0))
+        picture_anims = self._picture_reset_anims() if reset_first else []
+        # Reset before the new stage draws, so a later entrance is not traced
+        # off-screen. Focus zoom waits until the entrance has settled.
+        first_anims = list(picture_anims) if reset_first else []
+        if not reset_first:
+            first_anims.extend(entrance_anims)
+            first_anims.extend(self._entrance_for_stage(labels, stages, ids, index))
+        plays = []
+        for anim in card_anims:
+            plays.append(_with_run_time(anim, swap))
+        for anim in first_anims:
+            plays.append(_with_run_time(anim, first_motion if first_anims else move))
+        if not plays:
+            self.wait(total)
+            played = total
+        else:
+            self.play(*plays)
+            played = max(swap if card_anims else 0.0, first_motion if first_anims else 0.0)
+            if reset_first:
+                self._snap_picture_home()
+                second_anims = list(entrance_anims)
+                second_anims.extend(self._entrance_for_stage(labels, stages, ids, index))
+                if second_anims and second_motion >= frame and played + second_motion <= total + 1e-6:
+                    self.play(*[_with_run_time(anim, second_motion) for anim in second_anims])
+                    played += second_motion
+                elif second_anims:
+                    brief = min(frame, max(0.0, total - played))
+                    if brief > 0:
+                        self.play(*[_with_run_time(anim, brief) for anim in second_anims])
+                        played = min(total, played + brief)
+            elif focus_zoom:
+                zoom_anims = self._focus_zoom_anims(stages, index)
+                if zoom_anims and second_motion >= frame and played + second_motion <= total + 1e-6:
+                    self.play(*[_with_run_time(anim, second_motion) for anim in zoom_anims])
+                    played += second_motion
+                elif zoom_anims:
+                    remain = max(0.0, total - played)
+                    if remain >= frame:
+                        self.play(*[_with_run_time(anim, remain) for anim in zoom_anims])
+                        played += remain
+                    else:
+                        picture = self.vf_picture
+                        plan = getattr(self, "vf_zoom_plan", None) or {"scale": 1.0, "dx": 0.0, "dy": 0.0}
+                        picture.scale(float(plan.get("scale") or 1.0))
+                        picture.shift([float(plan.get("dx") or 0.0), float(plan.get("dy") or 0.0), 0.0])
+                        for item in overflow:
+                            rows = self._stage_base_rows(stages, item)
+                            _apply_opacity_factor(rows, 0.0)
+                            self._set_opacity_factor(item, 0.0)
+            if index not in self.vf_revealed:
+                self.vf_revealed.append(index)
+            if 0 <= index < len(stages) and len(stages[index]):
+                self.vf_opacity_base[index] = _leaf_opacity_rows(stages[index])
+                self._set_opacity_factor(index, 1.0)
+            self._record_layout(labels, stages, index, "after_entrance")
+            rest = total - played
+            if rest > 1e-3:
+                self._play_hold(stages, index, str(entry.get("hold") or "none"), rest)
+            self._record_layout(labels, stages, index, "after_hold")
+        ended = float(getattr(getattr(self, "renderer", None), "time", 0.0) or 0.0)
+        # Keep the renderer clock locked to the authored stage budget.
+        drift = total - max(0.0, ended - started)
+        if drift > 1e-3:
+            self.wait(drift)
+            ended = float(getattr(getattr(self, "renderer", None), "time", 0.0) or 0.0)
+        return {
+            "stage": index,
+            "swap_s": swap,
+            "total_s": max(0.0, ended - started),
+            "budget_s": total,
+            "hold": entry.get("hold"),
+            "zoom": entry.get("zoom"),
+            "move": entry.get("move"),
+        }
+
+    def _spend_choreographed_card_stage(self, labels, stages, index, steps, card_anims) -> dict:
+        ids = [str(item) for item in (labels.get("stages") or [])]
+        if not hasattr(self, "vf_consumed"):
+            self.vf_consumed = set[int]()
+            self.vf_revealed = list[int]()
+        return self._spend_choreographed_stage(
+            labels, stages, ids, index, steps, extra_anims=[], card_anims=card_anims
+        )
 
     def _stage_seconds(self, index: int) -> float:
         durs = getattr(self, "vf_durations", []) or []

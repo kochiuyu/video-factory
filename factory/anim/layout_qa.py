@@ -548,6 +548,27 @@ def _estimate_portrait_card_bands(
             break
         chosen_size -= 2
         line_h_units = (chosen_size * 3.20) / px_per_unit
+
+    def _short_headlines_fit_one_line(size: int) -> bool:
+        # Offline faces run narrow. Scale the portrait headline cap so a short
+        # title wraps on the same sizes the Manim card uses.
+        head_cap = (cap_px * 0.94) / 3.70
+        for card in cards:
+            if not isinstance(card, dict):
+                continue
+            headline = str(card.get("headline") or "").strip() or " "
+            floor_lines = _wrap_card_lines_offline(headline, 32, head_cap, latin, cjk)
+            if len(floor_lines) > 1:
+                continue
+            if len(_wrap_card_lines_offline(headline, size, head_cap, latin, cjk)) > 1:
+                return False
+        return True
+
+    while chosen_size > 32:
+        if _short_headlines_fit_one_line(chosen_size):
+            break
+        chosen_size -= 2
+        line_h_units = (chosen_size * 3.20) / px_per_unit
     body_size = _portrait_body_size(chosen_size)
     _fits, head_h, body_h = _portrait_heights(chosen_size, body_size)
     headline_top = title_top - 0.01

@@ -45,6 +45,7 @@ from scene_registry.scenes_svg import (  # noqa: E402
     split_card_text,
     stage_indexes_for_beat,
     wrap_svg_card_body_lines,
+    wrap_svg_card_keyword_lines,
     wrap_svg_card_lines,
 )
 from validate import load_lesson  # noqa: E402
@@ -505,6 +506,42 @@ class SvgRevealRegistryTest(unittest.TestCase):
         self.assertEqual(rows[-1], ("• ", "leaf veins", False))
         plain = wrap_svg_card_body_lines("gaiwan · steam · color", 40, width_of)
         self.assertEqual(plain, [("", "gaiwan · steam · color", False)])
+
+    def test_keyword_wrap_never_leaves_dangling_middle_dot(self):
+        def width_of(sample: str) -> float:
+            return float(len(sample))
+
+        wrapped = wrap_svg_card_keyword_lines("stream · arrows · waiting cup", 18, width_of)
+        self.assertGreater(len(wrapped), 1, wrapped)
+        for line in wrapped:
+            self.assertFalse(line.endswith("·"), wrapped)
+            self.assertFalse(line.startswith("·"), wrapped)
+            self.assertNotIn(" · · ", f" {line} ")
+        body = wrap_svg_card_body_lines("stream · arrows · waiting cup", 18, width_of)
+        self.assertGreater(len(body), 1, body)
+        for _marker, piece, _cont in body:
+            self.assertFalse(piece.endswith("·"), body)
+            self.assertFalse(piece.startswith("·"), body)
+        joined = " · ".join(piece for _marker, piece, _cont in body)
+        self.assertIn("stream", joined)
+        self.assertIn("arrows", joined)
+        self.assertIn("waiting cup", joined)
+
+    def test_choreography_svg_has_borderless_stages(self):
+        from xml.etree import ElementTree as ET
+
+        svg = ROOT / "examples" / "assets" / "leaf-to-cup-reveal.svg"
+        text = svg.read_text(encoding="utf-8")
+        self.assertNotIn("<rect", text)
+        self.assertNotIn("M96 292", text)
+        root = ET.parse(svg).getroot()
+        self.assertEqual(root.get("viewBox"), "0 0 900 1100")
+        _parsed, problems, ids, drawables = parse_svg_document(svg)
+        self.assertEqual(problems, [])
+        self.assertEqual(ids, {"leaves", "steep", "pour", "cup"})
+        beat = load_lesson(CHOREO_YAML)["beats"][0]
+        indexes = stage_indexes_for_beat(beat, _parsed, drawables)
+        self.assertEqual([len(row) for row in indexes], [17, 20, 13, 13])
 
     def test_choreography_fixture_validates(self):
         self.assertTrue(CHOREO_YAML.is_file())
@@ -1052,10 +1089,34 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                 text_lefts = []
                 for row in rows:
                     text = getattr(row, "vf_bullet_text", row)
+                    mark = getattr(row, "vf_bullet_mark", None)
                     text_lefts.append(float(text.get_left()[0]))
+                    self.assertIsNotNone(mark)
+                    gap = float(text.get_left()[0]) - float(mark.get_right()[0])
+                    self.assertGreaterEqual(gap, 0.07, gap)
+                    self.assertAlmostEqual(
+                        float(mark.get_center()[1]),
+                        float(text.get_center()[1]),
+                        places=2,
+                    )
+                    self.assertGreater(float(mark.height), float(text.height) * 0.30)
                 self.assertTrue(text_lefts)
                 for left in text_lefts[1:]:
                     self.assertAlmostEqual(left, text_lefts[0], places=2)
+                for headline in scene.vf_headlines:
+                    self.assertEqual(int(getattr(headline, "vf_line_count", 1) or 1), 1)
+                    self.assertGreaterEqual(int(getattr(headline, "vf_card_size", 0) or 0), 32)
+                    self.assertGreater(
+                        int(getattr(headline, "vf_card_size", 0) or 0),
+                        int(getattr(body, "vf_card_size", 0) or 0),
+                    )
+                for body_mob in scene.vf_bodies:
+                    if body_mob is None:
+                        continue
+                    for row in list(body_mob.submobjects) or [body_mob]:
+                        piece = getattr(row, "vf_bullet_text", row)
+                        label = str(getattr(piece, "original_text", "") or getattr(piece, "text", "") or "")
+                        self.assertFalse(label.rstrip().endswith("·"), label)
                 self.assertGreater(float(scene.vf_headlines[0].get_bottom()[1]), float(picture.get_top()[1]))
                 self.assertGreater(float(picture.get_bottom()[1]), float(body.get_top()[1]))
                 self.assertGreaterEqual(float(body.get_bottom()[1]), bot)
@@ -1098,8 +1159,21 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                 self.assertGreaterEqual(len(rows), 2)
                 for row in rows:
                     text = getattr(row, "vf_bullet_text", row)
+                    mark = getattr(row, "vf_bullet_mark", None)
                     self.assertLess(float(text.height), 0.42)
                     self.assertGreaterEqual(float(text.height), floor * 0.92 - 0.02)
+                    self.assertIsNotNone(mark)
+                    self.assertGreaterEqual(
+                        float(text.get_left()[0]) - float(mark.get_right()[0]),
+                        0.07,
+                    )
+                    self.assertAlmostEqual(
+                        float(mark.get_center()[1]),
+                        float(text.get_center()[1]),
+                        places=2,
+                    )
+                for headline in scene.vf_headlines:
+                    self.assertEqual(int(getattr(headline, "vf_line_count", 1) or 1), 1)
                 band = scene.vf_band
                 self.assertGreater(float(band[3]) - float(band[2]), 3.20)
                 self.assertGreater(float(scene.vf_picture.get_bottom()[1]), float(body.get_top()[1]))

@@ -227,6 +227,61 @@ def card_bullet_marker(line: str) -> str:
     return ""
 
 
+def card_bullet_glyph(marker: str) -> str:
+    """Visible bullet character without the authored trailing space."""
+    raw = str(marker or "").strip()
+    return raw[:1] if raw else ""
+
+
+def card_bullet_hang_width(width_of: Any) -> float:
+    """Width reserved for a bullet plus a visible gap before the words."""
+    bullet = float(width_of("•"))
+    gap = max(bullet * 0.95, float(width_of("n")) * 0.55)
+    return bullet + gap
+
+
+def strip_dangling_middle_dot(line: str) -> str:
+    """Drop a leftover middle-dot separator at either end of a wrapped line."""
+    text = str(line or "").strip()
+    while text.endswith("·"):
+        text = text[:-1].rstrip()
+    while text.startswith("·"):
+        text = text[1:].lstrip()
+    return text
+
+
+def wrap_svg_card_keyword_lines(text: str, cap: float, width_of: Any) -> list[str]:
+    """Wrap a keyword line on `` · `` boundaries and never leave a dangling dot."""
+    raw = str(text or "").strip()
+    if not raw:
+        return []
+    if "·" not in raw:
+        return wrap_svg_card_lines(raw, cap, width_of)
+    parts = [part.strip() for part in raw.split("·") if part.strip()]
+    if not parts:
+        return [strip_dangling_middle_dot(raw) or raw]
+    measure = _cached_width(width_of)
+    lines: list[str] = []
+    current = ""
+    for part in parts:
+        trial = part if not current else f"{current} · {part}"
+        if not current or float(measure(trial)) <= float(cap) + 1e-6:
+            current = trial
+            continue
+        if current:
+            lines.append(current)
+        if float(measure(part)) > float(cap) + 1e-6:
+            wrapped = wrap_svg_card_lines(part, cap, width_of) or [part]
+            lines.extend(wrapped[:-1])
+            current = wrapped[-1]
+        else:
+            current = part
+    if current:
+        lines.append(current)
+    cleaned = [strip_dangling_middle_dot(line) for line in lines]
+    return [line for line in cleaned if line] or [strip_dangling_middle_dot(raw) or raw]
+
+
 def card_text_is_cjk_heavy(text: str) -> bool:
     chars = [ch for ch in str(text or "") if not ch.isspace()]
     if not chars:
@@ -452,8 +507,11 @@ def wrap_svg_card_body_lines(
         return []
     plain = len(source) == 1 and not card_bullet_marker(source[0])
     if plain:
-        wrapped = wrap_svg_card_lines(source[0], cap, width_of, cjk_heavy=cjk_heavy)
-        return [("", line, False) for line in wrapped]
+        if "·" in source[0]:
+            wrapped = wrap_svg_card_keyword_lines(source[0], cap, width_of)
+        else:
+            wrapped = wrap_svg_card_lines(source[0], cap, width_of, cjk_heavy=cjk_heavy)
+        return [("", strip_dangling_middle_dot(line) or line, False) for line in wrapped]
     rows: list[tuple[str, str, bool]] = []
     measure = _cached_width(width_of)
     for item in source:
@@ -461,12 +519,15 @@ def wrap_svg_card_body_lines(
         content = item[len(marker):].strip() if marker else item
         if marker and item.startswith("•") and not item.startswith("• "):
             content = item[1:].strip()
-        hang = float(measure(marker)) if marker else 0.0
+        hang = card_bullet_hang_width(measure) if marker else 0.0
         inner = max(0.2, float(cap) - hang)
         heavy = card_text_is_cjk_heavy(content) if cjk_heavy is None else cjk_heavy
-        wrapped = wrap_svg_card_lines(content, inner, width_of, cjk_heavy=heavy) or [content or " "]
+        if "·" in content:
+            wrapped = wrap_svg_card_keyword_lines(content, inner, width_of) or [content or " "]
+        else:
+            wrapped = wrap_svg_card_lines(content, inner, width_of, cjk_heavy=heavy) or [content or " "]
         for index, piece in enumerate(wrapped):
-            rows.append((marker, piece, index > 0))
+            rows.append((marker, strip_dangling_middle_dot(piece) or piece, index > 0))
     return rows
 
 

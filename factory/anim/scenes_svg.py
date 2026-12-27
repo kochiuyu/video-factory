@@ -31,6 +31,7 @@ from scene_registry.scenes_svg import (
     box_inside,
     boxes_overlap_area,
     card_body_source_lines,
+    card_bullet_glyph,
     card_text_is_cjk_heavy,
     float_shift_limit,
     focus_zoom_plan,
@@ -159,6 +160,9 @@ _PORTRAIT_BODY_MIN = 20
 _PORTRAIT_BAND_GAP = 0.06
 _PORTRAIT_EDGE_PAD = 0.01
 _PORTRAIT_BODY_BUFF = 0.04
+_PORTRAIT_HEAD_FLOOR = 32
+_PORTRAIT_BULLET_SCALE = 0.46
+_PORTRAIT_BULLET_GAP = 0.42
 _PORTRAIT_LEGACY_BODY_DELTA = 6
 _PORTRAIT_LEGACY_BAND_GAP = 0.16
 _PORTRAIT_LEGACY_EDGE_PAD = 0.04
@@ -261,16 +265,28 @@ def _body_row(
     latin: str,
     cjk: str,
     size: int,
+    line_h: float | None = None,
 ):
     glyph = _card_glyph(text, latin, cjk, size, bold=False, color=_CARD_SLATE)
     if not marker:
         return glyph
-    lead = _card_glyph(marker, latin, cjk, size, bold=False, color=_CARD_SLATE)
+    lead = _card_glyph(card_bullet_glyph(marker) or "•", latin, cjk, size, bold=False, color=_CARD_SLATE)
+    # Use one shared line height so a descender cannot widen the bullet gap
+    # on only one row and break the hanging indent.
+    ref_h = float(line_h) if line_h and line_h > 0 else float(glyph.height)
+    target_h = max(0.05, ref_h * _PORTRAIT_BULLET_SCALE)
+    if float(lead.height) > 0:
+        lead.scale(target_h / float(lead.height))
+    gap = max(0.08, ref_h * _PORTRAIT_BULLET_GAP)
     if continuation:
         lead.set_opacity(0.0)
     row = VGroup(lead, glyph)
-    row.arrange(RIGHT, buff=0.04, aligned_edge=DOWN)
+    # Center the dot on the word midline and keep a visible gap after it.
+    row.arrange(RIGHT, buff=gap)
+    lead.set_y(float(glyph.get_center()[1]))
     row.vf_bullet_text = glyph
+    row.vf_bullet_mark = lead
+    row.vf_bullet_gap = gap
     return row
 
 
@@ -294,8 +310,9 @@ def _body_block(text: str, latin: str, cjk: str, size: int, cap: float, floor: f
         card_body_source_lines(raw)
     ) > 1
     if structured:
+        ref_h = float(_card_glyph("Mg", latin, cjk, size, bold=False, color=_CARD_SLATE).height)
         glyphs = [
-            _body_row(marker, piece, continuation, latin, cjk, size)
+            _body_row(marker, piece, continuation, latin, cjk, size, line_h=ref_h)
             for marker, piece, continuation in rows
         ]
         block = VGroup(*glyphs)
@@ -456,8 +473,37 @@ def _choose_portrait_card_size(cards: list, latin: str, cjk: str, cap: float) ->
         if body_ok and band + 1e-3 >= target_band:
             break
         chosen -= 2
+    # Short 9:16 headlines should stay on one line when a modest step-down
+    # lets them fit. Long headlines that still wrap at the floor keep wrapping.
+    while chosen > _PORTRAIT_HEAD_FLOOR:
+        if _portrait_short_headlines_fit_one_line(cards, latin, cjk, cap, chosen):
+            break
+        chosen -= 2
     body_size = _portrait_body_size(cards, latin, cjk, cap, chosen, floor)
     return chosen, body_size
+
+
+def _portrait_short_headlines_fit_one_line(
+    cards: list,
+    latin: str,
+    cjk: str,
+    cap: float,
+    size: int,
+) -> bool:
+    """True when every headline that can be one line at the floor is one line now."""
+    for card in cards:
+        if not isinstance(card, dict):
+            continue
+        headline = str(card.get("headline") or "").strip() or " "
+        floor_lines = _wrap_card_lines(
+            headline, latin, cjk, _PORTRAIT_HEAD_FLOOR, cap, bold=True, color=NAVY
+        ) or [" "]
+        if len(floor_lines) > 1:
+            continue
+        lines = _wrap_card_lines(headline, latin, cjk, size, cap, bold=True, color=NAVY) or [" "]
+        if len(lines) > 1:
+            return False
+    return True
 
 
 def _portrait_body_size(cards: list, latin: str, cjk: str, cap: float, head_size: int, floor: float) -> int:

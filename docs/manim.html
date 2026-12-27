@@ -63,14 +63,15 @@
         <ul>
           <li>Install only when a lesson asks: <code>python -m pip install -r requirements-manim.txt</code>. Debian/Ubuntu also need Cairo/Pango packages and <code>fonts-noto-cjk</code>.</li>
           <li>A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim raises: “This lesson has an animated scene (visual: animated), and Manim is not installed.”</li>
-          <li>174 lessons on <code>main</code> contain at least one animated beat. 37 of 39 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code> and <code>examples/demo-svg-reveal-h02-cards.yaml</code> use it.</li>
+          <li>174 lessons on <code>main</code> contain at least one animated beat. 37 of 39 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code>, <code>examples/demo-svg-reveal-h02-cards.yaml</code>, and <code>examples/demo-svg-reveal-choreography.yaml</code> use it.</li>
           <li>When rendering Manim <code>svg_reveal</code> scenes, set <code>VF_CELL_JOBS=1 VF_CLIP_JOBS=1</code> so cell and clip pools stay serial and parallel renders do not collide.</li>
           <li>Speech is one line per motion. If any <code>zh_hk</code> field is set, every Cantonese line for that scene is required.</li>
           <li>On-screen labels come from the per-language table in <code>factory/scene_registry/</code>.</li>
         </ul>
         <pre>python -m pip install -r requirements-manim.txt
 python factory/build.py examples/demo-ten-and-ones.yaml --cells en
-VF_CELL_JOBS=1 VF_CLIP_JOBS=1 python factory/build.py examples/demo-svg-reveal-h02-cards.yaml --cells zh</pre>
+VF_CELL_JOBS=1 VF_CLIP_JOBS=1 python factory/build.py examples/demo-svg-reveal-h02-cards.yaml --cells zh
+VF_CELL_JOBS=1 VF_CLIP_JOBS=1 python factory/build.py examples/demo-svg-reveal-choreography.yaml --cells en</pre>
       </section>
 
 
@@ -1692,9 +1693,22 @@ s3_zh_hk: 由細到大係52170、52701、52710。</pre>
                 </button>
                 <figcaption>9:16 three-band cards · examples/demo-svg-reveal-h02-cards.yaml</figcaption>
               </figure>
+              <figure>
+                <button type="button" class="zoom" data-full="assets/manim/svg_reveal_choreography.webp" data-caption="Manim render · examples/demo-svg-reveal-choreography.yaml · 9:16 choreography v2">
+                  <img class="portrait" src="assets/manim/svg_reveal_choreography.webp" alt="Rendered 9:16 svg_reveal choreography preview from examples/demo-svg-reveal-choreography.yaml" width="540" height="960" loading="lazy">
+                </button>
+                <figcaption>9:16 choreography v2 · examples/demo-svg-reveal-choreography.yaml</figcaption>
+              </figure>
             </div>
-            <p><strong>Parameters.</strong> Required <code>svg</code> repo-relative path. Optional <code>stages</code>, <code>title</code> / <code>title_zh</code> / <code>title_hk</code>, <code>cards</code>, and <code>reveal</code> write|fade. One spoken line per stage. Optional <code>cards</code> is one still-image title mapping per stage, using <code>title_en</code>, <code>title_zh</code>, and <code>title_zh_hk</code> (<code>title</code> / <code>title_hk</code> also work). Write an explicit line break: the first line is the headline and the remaining lines are the body. When <code>cards</code> is set, that stage’s headline and body replace the single scene title as its spoken line starts. Burned-in captions stay the spoken line. <code>cards</code> stays out of the cache key unless it is present. Optional choreography is also opt-in: <code>stage_moves</code> (one mapping per stage with <code>move</code> write|fade|grow|slide_up|slide_left|slide_right|trace, optional <code>morph_from</code>, <code>zoom</code> none|focus|reset, and <code>hold</code> none|pulse|float|indicate), beat-level <code>focus</code> none|dim_previous, and <code>restore_all_on_last</code>. Those fields stay out of the cache key unless they are present. Zoom scales only the SVG plate inside the center band; headlines, body, and captions stay still. Holds spend the leftover stage budget and never change <code>vf_durations</code>.</p>
-            <p><strong>16:9 / 9:16.</strong> Without <code>cards</code>, the SVG contain-fits the caption-safe box. A title lowers the picture so it clears the heading and the caption band. With <code>cards</code> on 16:9, the bold headline and muted body stack above the contain-fit plate. With <code>cards</code> on 9:16, the frame uses a three-band layout: a top localized headline band, a center progressive SVG reveal stage, and a muted body band above the reserved bottom caption safe area. The 9:16 body stays smaller than the headline and can be a short keyword line or two or three <code>• </code> / <code>- </code> points, because the burned-in caption already carries the spoken sentence. Short 9:16 headlines stay on one line when a modest size step lets them fit. Point-form rows keep a visible gap after the bullet, and the dot sits on the line midline. Keyword lines that use <code> · </code> wrap on those separators and never leave a dangling <code>·</code> at the end of a line. Card text changes with the spoken stage in a short swap window: the outgoing headline and body fade out before the next headline and body fade in, and the stage hold stays locked to the caption durations.</p>
+            <figure class="preview">
+              <video class="portrait" muted loop playsinline controls preload="metadata" poster="assets/manim/svg_reveal_choreography.webp" width="540" height="960">
+                <source src="assets/manim/clips/svg_reveal_choreography.mp4" type="video/mp4">
+              </video>
+              <figcaption>Silent 9:16 choreography clip · examples/demo-svg-reveal-choreography.yaml · examples/assets/leaf-to-cup-reveal.svg</figcaption>
+            </figure>
+            <p><strong>Parameters.</strong> Required <code>svg</code> repo-relative path. Optional <code>stages</code>, <code>title</code> / <code>title_zh</code> / <code>title_hk</code>, <code>cards</code>, and <code>reveal</code> write|fade. One spoken line per stage. Optional <code>cards</code> is one still-image title mapping per stage, using <code>title_en</code>, <code>title_zh</code>, and <code>title_zh_hk</code> (<code>title</code> / <code>title_hk</code> also work). Write an explicit line break: the first line is the headline and the remaining lines are the body. When <code>cards</code> is set, that stage’s headline and body replace the single scene title as its spoken line starts. Burned-in captions stay the spoken line. <code>cards</code> stays out of the cache key unless it is present.</p>
+            <p><strong>Choreography v2.</strong> Optional per-stage choreography is opt-in. Author any of <code>stage_moves</code>, <code>focus</code>, or <code>restore_all_on_last</code> to turn it on. <code>stage_moves</code> is one mapping per narration stage. Each mapping may set <code>move</code> (<code>write</code>, <code>fade</code>, <code>grow</code>, <code>slide_up</code>, <code>slide_left</code>, <code>slide_right</code>, or <code>trace</code>; an omitted <code>move</code> falls back to the beat <code>reveal</code>), <code>morph_from</code> (an earlier stage id; the factory morphs detached copies with <code>ReplacementTransform</code>, needs an explicit <code>stages</code> list, cannot reuse a consumed stage, and cannot combine with <code>move: trace</code>), <code>zoom</code> (<code>none</code>, <code>focus</code>, or <code>reset</code>), and <code>hold</code> (<code>none</code>, <code>pulse</code>, <code>float</code>, or <code>indicate</code>). Beat-level <code>focus</code> is <code>none</code> or <code>dim_previous</code>. <code>restore_all_on_last: true</code> needs <code>focus: dim_previous</code> and restores remaining non-consumed stages on the last line. <code>zoom: focus</code> scales only the SVG plate inside the center band; headlines, body, and captions stay still. Living holds spend the leftover stage budget and never change <code>vf_durations</code>. Scenes that omit these keys keep their existing <code>LAYOUT_VERSION</code> and cache keys untouched. Fixture: <code>examples/demo-svg-reveal-choreography.yaml</code> reveals <code>examples/assets/leaf-to-cup-reveal.svg</code>.</p>
+            <p><strong>16:9 / 9:16.</strong> Without <code>cards</code>, the SVG contain-fits the caption-safe box. A title lowers the picture so it clears the heading and the caption band. With <code>cards</code> on 16:9, the bold headline and muted body stack above the contain-fit plate. With <code>cards</code> on 9:16, the frame uses a three-band layout: a top localized headline band, a larger center progressive SVG reveal stage, and a muted body band above the reserved bottom caption safe area. Short 9:16 headlines stay on one line when a modest size step lets them fit. The 9:16 body stays smaller than the headline and can be a compact <code> · </code>-separated keyword line or two or three <code>• </code> / <code>- </code> points, because the burned-in caption already carries the spoken sentence. Point-form rows keep a visible gap after the bullet, and the dot sits on the line midline. Keyword lines wrap on those separators and never leave a dangling <code>·</code> at the end of a line. Card text changes with the spoken stage in a short swap window: the outgoing headline and body fade out before the next headline and body fade in, so the two cards do not ghost over each other, and the stage hold stays locked to the caption durations.</p>
             <p><strong>CJK wrap.</strong> Card lines keep closing punctuation off the start of the next line and keep opening marks off the end of a line. Known compounds such as <code>作息</code> stay together. A short quoted span stays one token. A quoted span wider than the line, including <code>《禅苑清规》</code> or a long <code>“…”</code> / <code>「…」</code> sentence, wraps inside the quotes. Render Manim <code>svg_reveal</code> scenes with <code>VF_CELL_JOBS=1 VF_CLIP_JOBS=1</code>.</p>
             <details class="snippet">
               <summary>Live YAML example</summary>
@@ -1772,6 +1786,50 @@ cards:
   title_zh_hk: |
     作息上的事，不是品茶筆記
     要解決的，是長時間一起修行，不是咖啡室的風味。</pre>
+            </details>
+            <details class="snippet">
+              <summary>Choreography YAML example</summary>
+              <pre># from examples/demo-svg-reveal-choreography.yaml
+# stage_moves length must match the narration stage count.
+# Plate: examples/assets/leaf-to-cup-reveal.svg
+format: "9:16"
+scene: svg_reveal
+svg: examples/assets/leaf-to-cup-reveal.svg
+stages:
+- leaves
+- steep
+- pour
+- cup
+reveal: write
+focus: dim_previous
+restore_all_on_last: true
+stage_moves:
+- move: slide_up
+- move: grow
+  zoom: focus
+  hold: float
+- move: trace
+  hold: indicate
+- move: fade
+  morph_from: pour
+  zoom: reset
+  hold: pulse
+cards:
+- title_en: |
+    Dry leaves
+    • whole leaves
+    • leaf veins
+    • tasting dish
+- title_en: |
+    Gaiwan steep
+    gaiwan · steam · color
+- title_en: |
+    Curved pour
+    stream · arrows
+- title_en: |
+    Finished cup
+    • stream settles
+    • liquor rests</pre>
             </details>
           </article>
         </div>

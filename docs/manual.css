@@ -1880,7 +1880,9 @@ article.scene figure.preview img,
 /* Portrait and tall sidebar previews stay compact inline; the lightbox still opens the full-size image. */
 .strip img.portrait,
 .preview img.portrait,
-.guide-drawer .strip img.portrait {
+.guide-drawer .strip img.portrait,
+.strip video.portrait,
+.preview video.portrait {
   width: auto;
   max-width: 100%;
   height: auto;
@@ -1897,8 +1899,13 @@ article.scene figure.preview img,
 }
 
 .strip figure:has(img.portrait) figcaption,
-.preview:has(img.portrait) figcaption {
+.preview:has(img.portrait) figcaption,
+.preview:has(video.portrait) figcaption {
   text-align: center;
+}
+
+.preview:has(video.portrait) video.portrait {
+  display: block;
 }
 
 /* Motion gallery */

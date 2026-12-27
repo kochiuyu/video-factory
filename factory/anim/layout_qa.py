@@ -306,7 +306,24 @@ def _wrap_card_lines_offline(text: str, size: int, cap_px: float, latin: str, cj
     )
 
 
-def _offline_block_height(line_count: int, size: int, px_per_unit: float, portrait: bool = False) -> float:
+def _wrap_card_body_lines_offline(text: str, size: int, cap_px: float, latin: str, cjk: str) -> list[str]:
+    _prepare_sys_path()
+    from scene_registry.scenes_svg import wrap_svg_card_body_lines
+
+    def width_of(sample: str) -> float:
+        return _text_width_px(sample, size, latin, cjk)
+
+    rows = wrap_svg_card_body_lines(text, cap_px, width_of)
+    return [f"{marker}{piece}" for marker, piece, _continuation in rows]
+
+
+def _offline_block_height(
+    line_count: int,
+    size: int,
+    px_per_unit: float,
+    portrait: bool = False,
+    buff: float = 0.08,
+) -> float:
     lines = max(1, int(line_count))
     # Manim Text is taller than the nominal point size; portrait cards need the
     # conservative measure so QA follows the rendered floor and band heights.
@@ -314,7 +331,7 @@ def _offline_block_height(line_count: int, size: int, px_per_unit: float, portra
     line_h = (size * factor) / px_per_unit
     if lines <= 1:
         return line_h
-    return line_h * lines + 0.08 * (lines - 1)
+    return line_h * lines + float(buff) * (lines - 1)
 
 
 def _contain_fit_plate(plate_w: float, plate_h: float, room_w: float, room_h: float) -> tuple[float, float]:
@@ -374,20 +391,23 @@ def estimate_svg_card_layout(
                 continue
             head_lines = _wrap_card_lines_offline(str(card.get("headline") or ""), size, cap_px, latin, cjk)
             body_text = str(card.get("body") or "").strip()
-            body_lines = _wrap_card_lines_offline(body_text, body_size, cap_px, latin, cjk) if body_text else []
+            body_lines = _wrap_card_body_lines_offline(body_text, body_size, cap_px, latin, cjk) if body_text else []
             line_h = (size * 1.15) / px_per_unit
             min_line = min(min_line, line_h)
             height = _offline_block_height(len(head_lines) or 1, size, px_per_unit)
             if body_lines:
                 height += 0.12 + _offline_block_height(len(body_lines), body_size, px_per_unit)
             worst = max(worst, height)
+        line_h_units = (size * 1.15) / px_per_unit
+        # Keep the headline on the readable floor. A tall card refits the plate
+        # instead of shrinking the type past that floor.
+        if line_h_units + 1e-3 < floor:
+            break
         chosen_h = worst
         chosen_size = size
-        line_h_units = (size * 1.15) / px_per_unit
-        if worst <= room_above + 0.02 and line_h_units + 1e-3 >= floor:
+        if worst <= room_above + 0.02:
             break
-        if line_h_units < floor:
-            break
+    line_h_units = (chosen_size * 1.15) / px_per_unit
     collide = chosen_h > room_above + 0.02
     if collide:
         room_top = title_top - chosen_h - 0.28
@@ -472,10 +492,18 @@ def _estimate_portrait_card_bands(
             # Bold headlines measure a little wider than the offline regular face.
             head_lines = _wrap_card_lines_offline(str(card.get("headline") or ""), size, cap_px * 0.94, latin, cjk)
             body_text = str(card.get("body") or "").strip()
-            body_lines = _wrap_card_lines_offline(body_text, body_size, cap_px, latin, cjk) if body_text else []
+            body_lines = _wrap_card_body_lines_offline(body_text, body_size, cap_px, latin, cjk) if body_text else []
             worst_head = max(worst_head, _offline_block_height(len(head_lines) or 1, size, px_per_unit, portrait=True))
             if body_lines:
-                worst_body = max(worst_body, _offline_block_height(len(body_lines), body_size, px_per_unit, portrait=True))
+                body_buff = 0.04 if len(body_lines) > 1 and (
+                    "\n" in body_text or body_text.lstrip().startswith(("•", "-", "–", "*"))
+                ) else 0.08
+                worst_body = max(
+                    worst_body,
+                    _offline_block_height(
+                        len(body_lines), body_size, px_per_unit, portrait=True, buff=body_buff
+                    ),
+                )
         return fits, worst_head, worst_body
 
     # Headline size follows the previous body and padding budget. The smaller
@@ -483,6 +511,11 @@ def _estimate_portrait_card_bands(
     for size in range(54, 15, -2):
         legacy_body = max(16, size - 6)
         fits, worst_head, worst_body = _portrait_heights(size, legacy_body)
+        # Short keyword bodies must not buy a larger headline.
+        worst_body = max(
+            worst_body,
+            _offline_block_height(2, legacy_body, px_per_unit, portrait=True),
+        )
         chosen_size = size
         head_h = worst_head
         line_h_units = (size * 3.20) / px_per_unit
@@ -496,33 +529,32 @@ def _estimate_portrait_card_bands(
                 chosen_size = floor_ok_size
                 line_h_units = (chosen_size * 3.20) / px_per_unit
             break
-    body_size = max(16, chosen_size - 12)
-    while body_size + 2 < chosen_size:
-        body_fits, _head_h, body_h = _portrait_heights(chosen_size, body_size)
-        if body_fits:
-            break
-        body_size += 2
-    else:
-        _body_fits, _head_h, body_h = _portrait_heights(chosen_size, body_size)
-    if body_size >= chosen_size:
-        body_size = max(16, chosen_size - 2)
-        _body_fits, _head_h, body_h = _portrait_heights(chosen_size, body_size)
-    target_band = max(1.0, safe_h * 0.30)
+    def _portrait_body_size(head_size: int) -> int:
+        body_size = 20
+        while body_size + 2 < head_size:
+            body_fits, _head_h, _body_h = _portrait_heights(head_size, body_size)
+            if body_fits:
+                return body_size
+            body_size += 2
+        return max(16, head_size - 2)
+
+    body_size = _portrait_body_size(chosen_size)
+    target_band = max(1.0, safe_h * 0.52)
     while chosen_size > 32:
-        body_size = max(16, chosen_size - 12)
+        body_size = _portrait_body_size(chosen_size)
         body_fits, head_h, body_h = _portrait_heights(chosen_size, body_size)
-        band = safe_h - head_h - body_h - 0.20 - 0.04
+        band = safe_h - head_h - body_h - 0.12 - 0.02
         if body_fits and band + 1e-3 >= target_band:
             break
         chosen_size -= 2
         line_h_units = (chosen_size * 3.20) / px_per_unit
-    body_size = max(16, chosen_size - 12)
+    body_size = _portrait_body_size(chosen_size)
     _fits, head_h, body_h = _portrait_heights(chosen_size, body_size)
-    headline_top = title_top - 0.02
+    headline_top = title_top - 0.01
     headline_bottom = headline_top - head_h
-    body_bottom = bot + 0.02
+    body_bottom = bot + 0.01
     body_top = body_bottom + body_h
-    gap = 0.10
+    gap = 0.06
     band_top = headline_bottom - gap
     band_bot = (body_top + gap) if body_h > 0 else (bot + gap)
     if band_top - band_bot < 0.4:

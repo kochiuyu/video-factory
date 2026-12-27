@@ -30,6 +30,7 @@ from scene_registry.scenes_svg import (
     apply_focus_zoom_box,
     box_inside,
     boxes_overlap_area,
+    card_body_source_lines,
     card_text_is_cjk_heavy,
     float_shift_limit,
     focus_zoom_plan,
@@ -37,6 +38,7 @@ from scene_registry.scenes_svg import (
     pulse_scale_cap,
     resolve_svg_path,
     stage_indexes_for_beat,
+    wrap_svg_card_body_lines,
     wrap_svg_card_lines,
 )
 
@@ -153,9 +155,10 @@ _CARD_BAND_GAP = 0.16
 _CARD_EDGE_PAD = 0.04
 # 9:16 cards keep the headline the previous budget allowed, then use a smaller
 # body and tighter band padding so the saved height goes to the SVG stage.
-_PORTRAIT_BODY_DELTA = 12
-_PORTRAIT_BAND_GAP = 0.10
-_PORTRAIT_EDGE_PAD = 0.02
+_PORTRAIT_BODY_MIN = 20
+_PORTRAIT_BAND_GAP = 0.06
+_PORTRAIT_EDGE_PAD = 0.01
+_PORTRAIT_BODY_BUFF = 0.04
 _PORTRAIT_LEGACY_BODY_DELTA = 6
 _PORTRAIT_LEGACY_BAND_GAP = 0.16
 _PORTRAIT_LEGACY_EDGE_PAD = 0.04
@@ -208,11 +211,16 @@ def _line_block(
     *,
     bold: bool = False,
     color: str = NAVY,
+    buff: float = 0.08,
+    align_left: bool = False,
 ):
     glyphs = [_card_glyph(line, latin, cjk, size, bold=bold, color=color) for line in lines]
     block = VGroup(*glyphs) if glyphs else VGroup(_card_glyph(" ", latin, cjk, size, bold=bold, color=color))
     if len(glyphs) > 1:
-        block.arrange(DOWN, buff=0.08, center=True)
+        if align_left:
+            block.arrange(DOWN, buff=buff, aligned_edge=LEFT)
+        else:
+            block.arrange(DOWN, buff=buff, center=True)
     elif glyphs:
         block = glyphs[0]
     if float(block.height) > 0 and glyphs:
@@ -246,14 +254,76 @@ def _headline_block(text: str, latin: str, cjk: str, size: int, cap: float, floo
     return block
 
 
+def _body_row(
+    marker: str,
+    text: str,
+    continuation: bool,
+    latin: str,
+    cjk: str,
+    size: int,
+):
+    glyph = _card_glyph(text, latin, cjk, size, bold=False, color=_CARD_SLATE)
+    if not marker:
+        return glyph
+    lead = _card_glyph(marker, latin, cjk, size, bold=False, color=_CARD_SLATE)
+    if continuation:
+        lead.set_opacity(0.0)
+    row = VGroup(lead, glyph)
+    row.arrange(RIGHT, buff=0.04, aligned_edge=DOWN)
+    row.vf_bullet_text = glyph
+    return row
+
+
 def _body_block(text: str, latin: str, cjk: str, size: int, cap: float, floor: float):
     raw = str(text or "").strip()
     if not raw:
         return None
-    lines = _wrap_card_lines(raw, latin, cjk, size, cap, bold=False, color=_CARD_SLATE)
-    if not lines:
+    cache: dict[str, float] = {}
+
+    def width_of(sample: str) -> float:
+        if sample not in cache:
+            cache[sample] = float(
+                _card_glyph(sample, latin, cjk, size, bold=False, color=_CARD_SLATE).width
+            )
+        return cache[sample]
+
+    rows = wrap_svg_card_body_lines(raw, cap, width_of)
+    if not rows:
         return None
-    block = _line_block(lines, latin, cjk, size, floor * 0.92, cap, bold=False, color=_CARD_SLATE)
+    structured = any(marker or continuation for marker, _piece, continuation in rows) or len(
+        card_body_source_lines(raw)
+    ) > 1
+    if structured:
+        glyphs = [
+            _body_row(marker, piece, continuation, latin, cjk, size)
+            for marker, piece, continuation in rows
+        ]
+        block = VGroup(*glyphs)
+        if len(glyphs) > 1:
+            block.arrange(DOWN, buff=_PORTRAIT_BODY_BUFF, aligned_edge=LEFT)
+        else:
+            block = glyphs[0]
+        block.vf_card_size = size
+        block.vf_card_bold = False
+        block.vf_card_color = _CARD_SLATE
+        block.vf_line_count = max(1, len(rows))
+        block.vf_point_form = True
+        # Measure the words, not the bullet or a short mark. A tiny marker
+        # would otherwise scale the whole point-form block far past the floor.
+        text_heights = [
+            float(getattr(row, "vf_bullet_text", row).height)
+            for row in glyphs
+            if float(getattr(row, "vf_bullet_text", row).height) > 0
+        ]
+        line_h = min(text_heights) if text_heights else float(block.height)
+        if line_h < floor * 0.92:
+            scale = (floor * 0.92) / line_h
+            if float(block.width) * scale <= cap + 0.02:
+                block.scale(scale)
+    else:
+        lines = [piece for _marker, piece, _cont in rows]
+        block = _line_block(lines, latin, cjk, size, floor * 0.92, cap, bold=False, color=_CARD_SLATE)
+        block.vf_point_form = False
     _fit_block_width(block, cap, floor * 0.92)
     return block
 
@@ -348,6 +418,11 @@ def _choose_portrait_card_size(cards: list, latin: str, cjk: str, cap: float) ->
         heads_ok, worst_head, worst_body = _portrait_card_metrics(
             cards, latin, cjk, cap, size, legacy_body, floor
         )
+        # Short keyword bodies must not buy a larger headline. Keep the
+        # previous two-line body allowance so the saved height stays in the stage.
+        reserved = _body_block("Mg\nMg", latin, cjk, legacy_body, cap, floor)
+        if reserved is not None:
+            worst_body = max(worst_body, float(reserved.height))
         chosen = size
         if heads_ok and floor_ok is None:
             floor_ok = size
@@ -368,21 +443,12 @@ def _choose_portrait_card_size(cards: list, latin: str, cjk: str, cap: float) ->
         chosen = floor_ok or chosen
     if floor_ok is not None and chosen < 16:
         chosen = floor_ok
-    body_size = max(16, chosen - _PORTRAIT_BODY_DELTA)
-    while body_size + 2 < chosen:
-        body_ok, _head_h, _body_h = _portrait_card_metrics(
-            cards, latin, cjk, cap, chosen, body_size, floor
-        )
-        if body_ok:
-            break
-        body_size += 2
-    if body_size >= chosen:
-        body_size = max(16, chosen - 2)
+    body_size = _portrait_body_size(cards, latin, cjk, cap, chosen, floor)
     # Short cards can still pick a huge headline. Step down, but not below the
     # portrait headline floor, until the smaller body leaves a taller SVG band.
-    target_band = max(1.0, safe_h * 0.30)
+    target_band = max(1.0, safe_h * 0.52)
     while chosen > 32:
-        body_size = max(16, chosen - _PORTRAIT_BODY_DELTA)
+        body_size = _portrait_body_size(cards, latin, cjk, cap, chosen, floor)
         body_ok, worst_head, worst_body = _portrait_card_metrics(
             cards, latin, cjk, cap, chosen, body_size, floor
         )
@@ -390,17 +456,21 @@ def _choose_portrait_card_size(cards: list, latin: str, cjk: str, cap: float) ->
         if body_ok and band + 1e-3 >= target_band:
             break
         chosen -= 2
-    body_size = max(16, chosen - _PORTRAIT_BODY_DELTA)
-    while body_size + 2 < chosen:
+    body_size = _portrait_body_size(cards, latin, cjk, cap, chosen, floor)
+    return chosen, body_size
+
+
+def _portrait_body_size(cards: list, latin: str, cjk: str, cap: float, head_size: int, floor: float) -> int:
+    """Smallest portrait body that stays above the phone floor."""
+    body_size = _PORTRAIT_BODY_MIN
+    while body_size + 2 < head_size:
         body_ok, _head_h, _body_h = _portrait_card_metrics(
-            cards, latin, cjk, cap, chosen, body_size, floor
+            cards, latin, cjk, cap, head_size, body_size, floor
         )
         if body_ok:
-            break
+            return body_size
         body_size += 2
-    if body_size >= chosen:
-        body_size = max(16, chosen - 2)
-    return chosen, body_size
+    return max(16, head_size - 2)
 
 
 def _place_card(block, top: float, left: float, right: float, pad: float = _CARD_EDGE_PAD):
@@ -1119,11 +1189,19 @@ class SvgReveal(_Board):
             return
         for key in ("source", "target"):
             mob = live.get(key)
-            if mob is not None:
+            if mob is None:
+                continue
+            # ReplacementTransform can leave the copy's leaves on the scene.
+            # Those leaves paint under the plate, so the finished stage vanishes.
+            for leaf in list(mob.get_family()):
                 try:
-                    self.remove(mob)
+                    self.remove(leaf)
                 except Exception:
                     pass
+            try:
+                self.remove(mob)
+            except Exception:
+                pass
         prev = live.get("prev")
         if prev is not None:
             try:
@@ -1134,6 +1212,11 @@ class SvgReveal(_Board):
         saved = getattr(self, "vf_stage_opacity", None) or []
         if 0 <= index < len(saved):
             _restore_stage_opacity(saved[index])
+        bucket = live.get("bucket")
+        if bucket is not None and len(bucket):
+            # Put the finished stage back above the plate. Morph can leave its
+            # leaves under the opaque SVG background, which hides the cup.
+            self.add(bucket)
         self.vf_morph_live = {}
 
     def _record_layout(self, labels, stages, index, phase: str) -> None:

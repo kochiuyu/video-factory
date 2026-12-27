@@ -44,6 +44,7 @@ from scene_registry.scenes_svg import (  # noqa: E402
     resolve_svg_path,
     split_card_text,
     stage_indexes_for_beat,
+    wrap_svg_card_body_lines,
     wrap_svg_card_lines,
 )
 from validate import load_lesson  # noqa: E402
@@ -340,6 +341,11 @@ class SvgRevealRegistryTest(unittest.TestCase):
         headline, body = split_card_text("Why did monasteries drink tea?\nIt was not a café tasting\u00a0note.")
         self.assertEqual(headline, "Why did monasteries drink tea?")
         self.assertEqual(body, "It was not a café tasting\u00a0note.")
+        point_head, point_body = split_card_text(
+            "Dry leaves on the tray\n• whole leaves\n• leaf veins\n• tasting dish"
+        )
+        self.assertEqual(point_head, "Dry leaves on the tray")
+        self.assertEqual(point_body, "• whole leaves\n• leaf veins\n• tasting dish")
         cards = [
             {"title_en": "English one\nBody en.", "title_zh": "简体一\n正文一。"},
             {"title": "English two\nBody two.", "title_zh": "简体二\n正文二。", "title_hk": "繁體二\n正文二。"},
@@ -483,6 +489,23 @@ class SvgRevealRegistryTest(unittest.TestCase):
                 self.assertGreater(_text_width_px(text, 54, latin, cjk), cap_px)
                 self.assertGreaterEqual(54, 48)
 
+    def test_point_form_body_keeps_bullets_and_hanging_wrap(self):
+        def width_of(sample: str) -> float:
+            return float(len(sample))
+
+        rows = wrap_svg_card_body_lines(
+            "• whole leaves and a long phrase that should wrap\n• leaf veins",
+            18,
+            width_of,
+        )
+        self.assertGreaterEqual(len(rows), 3)
+        self.assertEqual(rows[0][0], "• ")
+        self.assertFalse(rows[0][2])
+        self.assertTrue(any(marker == "• " and continuation for marker, _text, continuation in rows))
+        self.assertEqual(rows[-1], ("• ", "leaf veins", False))
+        plain = wrap_svg_card_body_lines("gaiwan · steam · color", 40, width_of)
+        self.assertEqual(plain, [("", "gaiwan · steam · color", False)])
+
     def test_choreography_fixture_validates(self):
         self.assertTrue(CHOREO_YAML.is_file())
         lesson = load_lesson(CHOREO_YAML)
@@ -503,6 +526,9 @@ class SvgRevealRegistryTest(unittest.TestCase):
         self.assertEqual(spec["labels"]["stage_moves"][3]["zoom"], "reset")
         self.assertEqual(spec["labels"]["stage_moves"][3]["morph_from"], "pour")
         self.assertEqual(spec["labels"]["stage_moves"][3]["hold"], "pulse")
+        bodies = [card["body"] for card in spec["labels"]["cards"]]
+        self.assertTrue(any(line.startswith("• ") for body in bodies for line in body.splitlines()))
+        self.assertTrue(any("·" in body for body in bodies))
         for frame in (LANDSCAPE_FRAME, PORTRAIT_FRAME):
             self.assertEqual(probe_beat(beat, "en", frame), [])
 
@@ -750,7 +776,7 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                                 band = scene.vf_band
                                 self.assertGreater(float(band[3]) - float(band[2]), 1.45)
                                 if frame == (1080, 1920):
-                                    self.assertGreater(float(band[3]) - float(band[2]), 2.20)
+                                    self.assertGreater(float(band[3]) - float(band[2]), 2.60)
                                     self.assertGreaterEqual(float(picture.height), 1.40)
                             self.assertTrue(getattr(headline, "vf_card_bold", False))
                             if body is not None:
@@ -762,7 +788,7 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                                 if portrait:
                                     self.assertLessEqual(
                                         int(getattr(body, "vf_card_size", 0) or 0),
-                                        int(getattr(headline, "vf_card_size", 0) or 0) - 8,
+                                        int(getattr(headline, "vf_card_size", 0) or 0) - 12,
                                     )
                                     body_line = float(body.height) / max(
                                         1, int(getattr(body, "vf_line_count", 1) or 1)
@@ -966,6 +992,117 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                 movies = list(media.rglob("*.mp4"))
                 stills = list(media.rglob("*.png"))
                 self.assertTrue(movies or stills, list(media.rglob("*")))
+
+    def test_portrait_bullet_body_layout(self):
+        from manim import tempconfig
+        from anim.fonts import prepare_fonts
+        from anim.primitives import _ordinal_label_height, _safe_limits
+        from anim.scenes_svg import SvgReveal
+
+        beat = load_lesson(CHOREO_YAML)["beats"][0]
+        spec = scene_spec(beat, "en")
+        fonts = prepare_fonts()
+        with tempfile.TemporaryDirectory(prefix="vf-svg-bullets-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 1080,
+                    "pixel_height": 1920,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 1080 / 1920,
+                    "frame_rate": 4,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": False,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = [0.3, 0.3, 0.3, 0.3]
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = spec["labels"]
+                scene.vf_fonts = fonts
+                scene.vf_lang = "en"
+                scene.render()
+                _left, _right, bot, _top = _safe_limits()
+                floor = _ordinal_label_height()
+                band = scene.vf_band
+                picture = scene.vf_picture
+                self.assertGreater(float(band[3]) - float(band[2]), 3.20)
+                self.assertGreaterEqual(float(picture.height), 3.00)
+                bullet_bodies = [
+                    body
+                    for body in scene.vf_bodies
+                    if body is not None and getattr(body, "vf_point_form", False)
+                ]
+                self.assertGreaterEqual(len(bullet_bodies), 1)
+                body = bullet_bodies[0]
+                self.assertGreaterEqual(int(getattr(body, "vf_line_count", 1) or 1), 2)
+                self.assertLessEqual(int(getattr(body, "vf_card_size", 0) or 0), 20)
+                self.assertLessEqual(
+                    int(getattr(body, "vf_card_size", 0) or 0),
+                    int(getattr(scene.vf_headlines[0], "vf_card_size", 0) or 0) - 12,
+                )
+                body_line = float(body.height) / max(1, int(getattr(body, "vf_line_count", 1) or 1))
+                self.assertGreaterEqual(body_line, floor * 0.92 - 0.02)
+                self.assertLess(body_line, 0.42)
+                rows = list(body.submobjects) if body.submobjects else [body]
+                text_lefts = []
+                for row in rows:
+                    text = getattr(row, "vf_bullet_text", row)
+                    text_lefts.append(float(text.get_left()[0]))
+                self.assertTrue(text_lefts)
+                for left in text_lefts[1:]:
+                    self.assertAlmostEqual(left, text_lefts[0], places=2)
+                self.assertGreater(float(scene.vf_headlines[0].get_bottom()[1]), float(picture.get_top()[1]))
+                self.assertGreater(float(picture.get_bottom()[1]), float(body.get_top()[1]))
+                self.assertGreaterEqual(float(body.get_bottom()[1]), bot)
+                self.assertGreater(float(band[2]), float(body.get_top()[1]))
+                self.assertLess(float(band[3]), float(scene.vf_headlines[0].get_bottom()[1]))
+
+        zh = scene_spec(beat, "zh")
+        with tempfile.TemporaryDirectory(prefix="vf-svg-bullets-zh-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 1080,
+                    "pixel_height": 1920,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 1080 / 1920,
+                    "frame_rate": 4,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": False,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = [0.3, 0.3, 0.3, 0.3]
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = zh["labels"]
+                scene.vf_fonts = fonts
+                scene.vf_lang = "zh"
+                scene.render()
+                floor = _ordinal_label_height()
+                body = next(
+                    item
+                    for item in scene.vf_bodies
+                    if item is not None and getattr(item, "vf_point_form", False)
+                )
+                self.assertLessEqual(int(getattr(body, "vf_card_size", 0) or 0), 20)
+                rows = list(body.submobjects) if body.submobjects else [body]
+                self.assertGreaterEqual(len(rows), 2)
+                for row in rows:
+                    text = getattr(row, "vf_bullet_text", row)
+                    self.assertLess(float(text.height), 0.42)
+                    self.assertGreaterEqual(float(text.height), floor * 0.92 - 0.02)
+                band = scene.vf_band
+                self.assertGreater(float(band[3]) - float(band[2]), 3.20)
+                self.assertGreater(float(scene.vf_picture.get_bottom()[1]), float(body.get_top()[1]))
 
 
 if __name__ == "__main__":

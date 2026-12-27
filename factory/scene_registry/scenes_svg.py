@@ -211,6 +211,22 @@ def card_cache_payload(beat: dict) -> list[dict[str, str]] | None:
     return payload
 
 
+def card_body_source_lines(text: str) -> list[str]:
+    """Authored body lines. Blank lines are dropped; order is kept."""
+    return [line.strip() for line in str(text or "").splitlines() if line.strip()]
+
+
+def card_bullet_marker(line: str) -> str:
+    """Return the bullet prefix, including its trailing space, or empty."""
+    raw = str(line or "").lstrip()
+    for prefix in ("• ", "- ", "– ", "* "):
+        if raw.startswith(prefix):
+            return prefix
+    if raw.startswith("•"):
+        return "• "
+    return ""
+
+
 def card_text_is_cjk_heavy(text: str) -> bool:
     chars = [ch for ch in str(text or "") if not ch.isspace()]
     if not chars:
@@ -417,6 +433,41 @@ def wrap_svg_card_lines(text: str, cap: float, width_of: Any, cjk_heavy: bool | 
     if chosen and any(float(measure(line)) > cap + 0.02 and len(line) > 1 for line in chosen):
         chosen = greedy
     return [line for line in chosen if line] or [raw]
+
+
+def wrap_svg_card_body_lines(
+    text: str,
+    cap: float,
+    width_of: Any,
+    cjk_heavy: bool | None = None,
+) -> list[tuple[str, str, bool]]:
+    """Wrap a card body, keeping authored lines and bullet hanging indents.
+
+    Each item is ``(marker, text, continuation)``. A single plain paragraph
+    keeps the ordinary card wrap. Multi-line keywords and lines starting with
+    ``• `` or ``- `` stay on their own rows.
+    """
+    source = card_body_source_lines(text)
+    if not source:
+        return []
+    plain = len(source) == 1 and not card_bullet_marker(source[0])
+    if plain:
+        wrapped = wrap_svg_card_lines(source[0], cap, width_of, cjk_heavy=cjk_heavy)
+        return [("", line, False) for line in wrapped]
+    rows: list[tuple[str, str, bool]] = []
+    measure = _cached_width(width_of)
+    for item in source:
+        marker = card_bullet_marker(item)
+        content = item[len(marker):].strip() if marker else item
+        if marker and item.startswith("•") and not item.startswith("• "):
+            content = item[1:].strip()
+        hang = float(measure(marker)) if marker else 0.0
+        inner = max(0.2, float(cap) - hang)
+        heavy = card_text_is_cjk_heavy(content) if cjk_heavy is None else cjk_heavy
+        wrapped = wrap_svg_card_lines(content, inner, width_of, cjk_heavy=heavy) or [content or " "]
+        for index, piece in enumerate(wrapped):
+            rows.append((marker, piece, index > 0))
+    return rows
 
 
 def card_problems(beat: dict) -> list[str]:

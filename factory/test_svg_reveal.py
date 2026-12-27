@@ -882,6 +882,85 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                 self.assertEqual(len(scene.vf_bodies), 4)
                 self.assertTrue(all(body is not None for body in scene.vf_bodies))
 
+    def test_card_switch_fades_out_before_fade_in(self):
+        from manim import AnimationGroup, FadeIn, FadeOut, Succession, tempconfig
+        from anim.fonts import prepare_fonts
+        from anim.scenes_svg import SvgReveal
+
+        beat = load_lesson(CHOREO_YAML)["beats"][0]
+        spec = scene_spec(beat, "en")
+        fonts = prepare_fonts()
+        durations = [1.2, 1.2, 1.2, 1.2]
+        with tempfile.TemporaryDirectory(prefix="vf-svg-card-seq-") as tmp:
+            media = Path(tmp)
+            with tempconfig(
+                {
+                    "pixel_width": 540,
+                    "pixel_height": 960,
+                    "frame_height": 8.0,
+                    "frame_width": 8.0 * 540 / 960,
+                    "frame_rate": 10,
+                    "media_dir": str(media),
+                    "disable_caching": True,
+                    "write_to_movie": False,
+                    "save_last_frame": True,
+                    "verbosity": "ERROR",
+                    "progress_bar": "none",
+                }
+            ):
+                scene = SvgReveal()
+                scene.vf_durations = list(durations)
+                scene.vf_marks = [[], [], [], []]
+                scene.vf_labels = spec["labels"]
+                scene.vf_fonts = fonts
+                scene.vf_lang = "en"
+                plays: list[tuple] = []
+                original_play = scene.play
+
+                def _record_play(*anims, **kwargs):
+                    plays.append(anims)
+                    return original_play(*anims, **kwargs)
+
+                scene.play = _record_play  # type: ignore[method-assign]
+                scene.render()
+                sequential = []
+                for anims in plays:
+                    for anim in anims:
+                        if isinstance(anim, Succession):
+                            sequential.append(anim)
+                self.assertGreaterEqual(len(sequential), 3, sequential)
+                for anim in sequential:
+                    self.assertEqual(len(anim.animations), 2, anim.animations)
+                    fade_out, fade_in = anim.animations
+                    self.assertIsInstance(fade_out, AnimationGroup)
+                    self.assertIsInstance(fade_in, AnimationGroup)
+                    self.assertTrue(fade_out.animations)
+                    self.assertTrue(fade_in.animations)
+                    self.assertTrue(all(isinstance(item, FadeOut) for item in fade_out.animations))
+                    self.assertTrue(all(isinstance(item, FadeIn) for item in fade_in.animations))
+                    self.assertGreater(float(fade_out.run_time), 0.0)
+                    self.assertGreater(float(fade_in.run_time), 0.0)
+                    self.assertAlmostEqual(
+                        float(fade_out.run_time) + float(fade_in.run_time),
+                        float(anim.run_time),
+                        places=3,
+                    )
+                    # The incoming group must not start until the outgoing group ends.
+                    self.assertLessEqual(
+                        float(fade_out.run_time),
+                        float(anim.run_time) - float(fade_in.run_time) + 1e-6,
+                    )
+                for index, row in enumerate(scene.vf_card_timing):
+                    self.assertAlmostEqual(float(row["budget_s"]), durations[index], places=3)
+                    self.assertAlmostEqual(float(row["total_s"]), durations[index], places=2)
+                    if index == 0:
+                        self.assertGreaterEqual(float(row["swap_s"]), 0.25, row)
+                    else:
+                        self.assertGreaterEqual(float(row["swap_s"]), 0.25, row)
+                        self.assertLessEqual(float(row["swap_s"]), 0.35, row)
+                elapsed = float(getattr(scene.renderer, "time", 0.0) or 0.0)
+                self.assertAlmostEqual(elapsed, sum(durations), places=2)
+
     def test_portrait_three_band_order_and_empty_body(self):
         from manim import tempconfig
         from anim.fonts import prepare_fonts

@@ -11,6 +11,7 @@ from manim import (
     NORMAL,
     RIGHT,
     UP,
+    AnimationGroup,
     CapStyleType,
     Create,
     DrawBorderThenFill,
@@ -20,6 +21,7 @@ from manim import (
     Indicate,
     LineJointType,
     ReplacementTransform,
+    Succession,
     SVGMobject,
     Text,
     UpdateFromAlphaFunc,
@@ -735,6 +737,29 @@ def _with_run_time(anim, seconds: float):
     return built
 
 
+def _card_swap_animation(card_anims: list, swap: float):
+    """Fade outgoing card text out before the incoming card text fades in.
+
+    A beat switch used to play FadeOut and FadeIn together, so both headlines
+    occupied the same band. Keep the whole swap inside ``swap`` seconds.
+    """
+    anims = list(card_anims or [])
+    if not anims:
+        return None
+    outs = [anim for anim in anims if isinstance(anim, FadeOut)]
+    ins = [anim for anim in anims if isinstance(anim, FadeIn)]
+    other = [anim for anim in anims if not isinstance(anim, (FadeOut, FadeIn))]
+    if outs and ins and not other:
+        half = max(float(swap) / 2.0, 1e-3)
+        return Succession(
+            AnimationGroup(*[_with_run_time(anim, half) for anim in outs]),
+            AnimationGroup(*[_with_run_time(anim, half) for anim in ins]),
+        )
+    if len(anims) == 1:
+        return _with_run_time(anims[0], swap)
+    return AnimationGroup(*[_with_run_time(anim, swap) for anim in anims])
+
+
 def _opacity_factor_anim(group, rows: list[tuple], start: float, target: float):
     """Fade a stage by scaling its current fill and stroke, without moving points."""
     start_f = max(0.0, min(1.0, float(start)))
@@ -969,10 +994,12 @@ class SvgReveal(_Board):
                 if body_mob is not None:
                     card_anims.append(FadeIn(body_mob))
             elif head is not current_head or body_mob is not current_body:
+                # Outgoing text is listed first so the swap helper can fade it
+                # out completely before the next headline and body fade in.
                 card_anims.append(FadeOut(current_head))
-                card_anims.append(FadeIn(head))
                 if current_body is not None:
                     card_anims.append(FadeOut(current_body))
+                card_anims.append(FadeIn(head))
                 if body_mob is not None:
                     card_anims.append(FadeIn(body_mob))
             current_head = head
@@ -1408,8 +1435,9 @@ class SvgReveal(_Board):
             first_anims.extend(entrance_anims)
             first_anims.extend(self._entrance_for_stage(labels, stages, ids, index))
         plays = []
-        for anim in card_anims:
-            plays.append(_with_run_time(anim, swap))
+        swap_anim = _card_swap_animation(card_anims, swap)
+        if swap_anim is not None:
+            plays.append(swap_anim)
         for anim in first_anims:
             plays.append(_with_run_time(anim, first_motion if first_anims else move))
         if not plays:
@@ -1513,9 +1541,9 @@ class SvgReveal(_Board):
         if move > total:
             move = total
         plays = []
-        for anim in card_anims:
-            anim.set_run_time(swap)
-            plays.append(anim)
+        swap_anim = _card_swap_animation(card_anims, swap)
+        if swap_anim is not None:
+            plays.append(swap_anim)
         for anim in reveal_anims:
             anim.set_run_time(move)
             plays.append(anim)

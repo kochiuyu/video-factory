@@ -1,0 +1,178 @@
+# P3-SHP-07. Mirrors MathQuiz path triangles / lesson p3-trianglesides.
+# Official titles: "Equal sides and different sides" / "相等与不同的边" / "相等與不同的邊".
+# Matching tick marks mean equal lengths. Do not decide from colour or orientation.
+# Isosceles has at least two equal sides. Equilateral has three equal sides, so it is also isosceles.
+# Scalene has three different side lengths.
+# Together: equilateral (scale 1, turn 0, reflect false) is isosceles → yes;
+# isoRight (scale 2, turn 1, reflect true) is equilateral → no.
+# https://github.com/kochiuyu/mathquiz p3-triangles-data.js (id p3-trianglesides, commit ac844ec9).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-07
+title_en: Equal sides and different sides
+title_zh: 相等与不同的边
+title_zh_hk: 相等與不同的邊
+duration_target_s: 92
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: triangle
+  grade: P3
+  seconds: 8
+  title_en: Equal sides and different sides
+  title_zh: 相等与不同的边
+  title_zh_hk: 相等與不同的邊
+  s1_en: This triangle has three sides. Which sides are equal?
+  s1_zh: 这个三角形有三条边。哪些边一样长？
+  s1_zh_hk: 呢個三角形有三條邊。邊啲邊一樣長呀？
+
+- id: three-sides
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: isosceles
+  ticks: true
+  vertices: true
+  seconds: 14
+  title_en: Three straight sides
+  title_zh: 三条直边
+  title_zh_hk: 三條直邊
+  s1_en: A triangle has three straight sides and three corners.
+  s1_zh: 三角形有三条直边和三个角。
+  s1_zh_hk: 三角形有三條直邊同三個角。
+  s2_en: Matching tick marks mean equal lengths. Do not decide from colour or orientation.
+  s2_zh: 相同的记号表示一样长。不要凭颜色或摆放方向判断。
+  s2_zh_hk: 相同嘅記號表示一樣長。唔好憑顏色或擺放方向判斷。
+  s3_en: Compare the side lengths. The marks stay the same when you turn the card.
+  s3_zh: 比较边长。转动卡片，记号也不会变。
+  s3_zh_hk: 比較邊長。轉動卡片，記號都唔會變。
+
+- id: three-names
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: equilateral
+  ticks: true
+  reveal: true
+  badges: true
+  seconds: 14
+  title_en: Isosceles, equilateral, scalene
+  title_zh: 等腰、等边、不等边
+  title_zh_hk: 等腰、等邊、不等邊
+  s1_en: An isosceles triangle has at least two equal sides.
+  s1_zh: 等腰三角形最少有两条边一样长。
+  s1_zh_hk: 等腰三角形最少有兩條邊一樣長。
+  s2_en: An equilateral triangle has three equal sides, so it is also isosceles.
+  s2_zh: 等边三角形三条边都一样长，所以也是等腰三角形。
+  s2_zh_hk: 等邊三角形三條邊都一樣長，所以都係等腰三角形。
+  s3_en: A scalene triangle has three different side lengths.
+  s3_zh: 不等边三角形的三条边长各不相同。
+  s3_zh_hk: 不等邊三角形嘅三條邊長各不相同。
+
+- id: together-iso
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: equilateral
+  turn: 0
+  reflect: false
+  ticks: true
+  ask: iso
+  verdict: true
+  seconds: 14
+  title_en: Is this isosceles
+  title_zh: 这是等腰三角形吗
+  title_zh_hk: 呢個係咪等腰三角形
+  s1_en: Together. Look at the tick marks. Is this an isosceles triangle?
+  s1_zh: 一起看。看看记号。这是等腰三角形吗？
+  s1_zh_hk: 一齊睇。睇下記號。呢個係咪等腰三角形呀？
+  s2_en: All three sides have matching ticks. That is at least two equal sides.
+  s2_zh: 三条边都有相同的记号。这最少是两条边一样长。
+  s2_zh_hk: 三條邊都有相同嘅記號。呢個最少係兩條邊一樣長。
+  s3_en: Yes. An equilateral triangle counts as isosceles too.
+  s3_zh: 是。等边三角形也算等腰三角形。
+  s3_zh_hk: 係。等邊三角形都算等腰三角形。
+
+- id: together-equilateral
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: iso_right
+  turn: 1
+  reflect: true
+  ticks: true
+  right_angle: true
+  ask: equilateral
+  verdict: true
+  seconds: 14
+  title_en: Is this equilateral
+  title_zh: 这是等边三角形吗
+  title_zh_hk: 呢個係咪等邊三角形
+  s1_en: Together. Look at the tick marks. Is this an equilateral triangle?
+  s1_zh: 一起看。看看记号。这是等边三角形吗？
+  s1_zh_hk: 一齊睇。睇下記號。呢個係咪等邊三角形呀？
+  s2_en: Only two sides have matching ticks. The third side is different.
+  s2_zh: 只有两条边有相同的记号。第三条边不一样。
+  s2_zh_hk: 只有兩條邊有相同嘅記號。第三條邊唔一樣。
+  s3_en: No. Equilateral needs all three sides equal.
+  s3_zh: 不是。等边三角形必须三条边都一样长。
+  s3_zh_hk: 唔係。等邊三角形必須三條邊都一樣長。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Measure, sort, turn the cards
+  title_zh: 量度、分类、转动卡片
+  title_zh_hk: 量度、分類、轉動卡片
+  step1_en: Measure or overlay real triangle cards
+  step1_zh: 量度或重叠真正的三角形卡
+  step1_zh_hk: 量度或重疊真正嘅三角形卡
+  step2_en: Sort by equal sides; include equilateral
+  step2_zh: 按等边分类，等边卡也放入等腰组
+  step2_zh_hk: 按等邊分類，等邊卡都放入等腰組
+  step3_en: Turn the cards and check again
+  step3_zh: 转动卡片再检查
+  step3_zh_hk: 轉動卡片再檢查
+  s1_en: Measure or overlay the sides of real triangle cards.
+  s1_zh: 量度或重叠真正三角形卡的边。
+  s1_zh_hk: 量度或重疊真正三角形卡嘅邊。
+  s2_en: Sort by equal-side properties. Put equilateral cards in the isosceles group too.
+  s2_zh: 按等边性质分类。把等边卡也放入等腰组。
+  s2_zh_hk: 按等邊性質分類。將等邊卡都放入等腰組。
+  s3_en: Turn the cards. The equal-side property does not change.
+  s3_zh: 转动卡片。等边性质不会改变。
+  s3_zh_hk: 轉動卡片。等邊性質唔會改變。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: triangle
+  seconds: 16
+  title_en: Equal sides and different sides
+  title_zh: 相等与不同的边
+  title_zh_hk: 相等與不同的邊
+  cues:
+  - kind: flat
+    shape: triangle
+  - kind: flat
+    shape: triangle
+    turn: 25
+  - kind: flat
+    shape: triangle
+    turn: 50
+  s1_en: Matching tick marks mean equal lengths. Do not decide from colour or orientation.
+  s1_zh: 相同的记号表示一样长。不要凭颜色或摆放方向判断。
+  s1_zh_hk: 相同嘅記號表示一樣長。唔好憑顏色或擺放方向判斷。
+  s2_en: Isosceles has at least two equal sides. Equilateral has three, so it is also isosceles.
+  s2_zh: 等腰最少有两条边一样长。等边三条都一样长，所以也是等腰。
+  s2_zh_hk: 等腰最少有兩條邊一樣長。等邊三條都一樣長，所以都係等腰。
+  s3_en: The first together card is equilateral, so it is isosceles. The second card is not equilateral.
+  s3_zh: 第一张一起看的卡是等边，所以是等腰。第二张不是等边。
+  s3_zh_hk: 第一張一齊睇嘅卡係等邊，所以係等腰。第二張唔係等邊。

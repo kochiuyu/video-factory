@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Animated scenes · Video Factory</title>
-  <meta name="description" content="All 39 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
+  <meta name="description" content="All 40 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
   <link rel="stylesheet" href="manual.css">
   <link rel="icon" href="favicon.ico">
 </head>
@@ -46,7 +46,7 @@
       <a href="#integration">Integration</a>
       <a href="#anatomy">Anatomy of a scene</a>
       <a href="#showcase">Motion Showcase</a>
-      <a href="#catalog">39 scenes</a>
+      <a href="#catalog">40 scenes</a>
       <a href="#cache">Cache and QA</a>
     </nav>
 
@@ -63,7 +63,7 @@
         <ul>
           <li>Install only when a lesson asks: <code>python -m pip install -r requirements-manim.txt</code>. Debian/Ubuntu also need Cairo/Pango packages and <code>fonts-noto-cjk</code>.</li>
           <li>A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim raises: “This lesson has an animated scene (visual: animated), and Manim is not installed.”</li>
-          <li>174 lessons on <code>main</code> contain at least one animated beat. 37 of 39 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code>, <code>examples/demo-svg-reveal-h02-cards.yaml</code>, and <code>examples/demo-svg-reveal-choreography.yaml</code> use it.</li>
+          <li>179 lessons on <code>main</code> contain at least one animated beat. 38 of 40 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code>, <code>examples/demo-svg-reveal-h02-cards.yaml</code>, and <code>examples/demo-svg-reveal-choreography.yaml</code> use it.</li>
           <li>When rendering Manim <code>svg_reveal</code> scenes, set <code>VF_CELL_JOBS=1 VF_CLIP_JOBS=1</code> so cell and clip pools stay serial and parallel renders do not collide.</li>
           <li>Speech is one line per motion. If any <code>zh_hk</code> field is set, every Cantonese line for that scene is required.</li>
           <li>On-screen labels come from the per-language table in <code>factory/scene_registry/</code>.</li>
@@ -277,7 +277,7 @@ python factory/build.py path/to/lesson.yaml --cells en</pre>
       </section>
 
       <section id="catalog">
-        <h2>All 39 registered scenes</h2>
+        <h2>All 40 registered scenes</h2>
         <p>Search this chapter or filter by category. Each card shows a settled keyframe from a live Manim render of a real lesson or demo beat, then the registry notes and YAML. Click a still to open it full size. View source opens the <code>SceneKind</code> class in <code>factory/scene_registry/</code> on GitHub.</p>
         <div class="filters" id="scene-filters">
           <button class="chip active" type="button" data-cat="all">All</button>
@@ -1333,6 +1333,45 @@ s2_zh_hk: 將線畫長。虛線就係直線畫長之後嘅部分。
 s3_en: The gap stays the same. Check the perpendicular gap at several places.
 s3_zh: 两条线之间的距离一直一样。在几处检查垂直间距。
 s3_zh_hk: 兩條線之間嘅距離一直一樣。喺幾處檢查垂直間距。</pre>
+            </details>
+          </article>
+
+          <article class="scene" id="scene-triangle_check" data-cat="shapes">
+            <h3><code>triangle_check</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_shapes.py#L714" target="_blank" rel="noopener noreferrer">View source</a> · <code>TriangleCheck</code> in <code>factory/scene_registry/scenes_shapes.py</code></p>
+            <p class="meta">registry <code>factory/scene_registry/scenes_shapes.py</code> · drawing <code>factory/anim/scenes_shapes.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/triangle_check.webp" data-caption="Manim render · lessons/P3/P3-SHP-07.yaml beat three-names">
+                <img src="assets/manim/triangle_check.webp" alt="Rendered Manim scene triangle_check from lessons/P3/P3-SHP-07.yaml beat three-names" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P3/P3-SHP-07.yaml beat three-names</figcaption>
+            </figure>
+            <p><strong>Parameters.</strong> mode check|strips|collinear. check takes a named kind or three feasible lengths, plus optional turn, reflect, ticks, right_angle, vertices, reveal, badges, verdict, and ask. strips takes lengths. collinear lifts one of three points off a straight line.</p>
+            <p><strong>16:9 / 9:16.</strong> Labels stay at least 48px at 1080p and 56px on a 1920-tall 9:16 frame. Tick marks, the right-angle square, vertex letters, badges, and the caption pill stay apart.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-SHP-07.yaml
+id: three-names
+visual: animated
+scene: triangle_check
+mode: check
+kind: equilateral
+ticks: true
+reveal: true
+badges: true
+seconds: 14
+title_en: Isosceles, equilateral, scalene
+title_zh: 等腰、等边、不等边
+title_zh_hk: 等腰、等邊、不等邊
+s1_en: An isosceles triangle has at least two equal sides.
+s1_zh: 等腰三角形最少有两条边一样长。
+s1_zh_hk: 等腰三角形最少有兩條邊一樣長。
+s2_en: An equilateral triangle has three equal sides, so it is also isosceles.
+s2_zh: 等边三角形三条边都一样长，所以也是等腰三角形。
+s2_zh_hk: 等邊三角形三條邊都一樣長，所以都係等腰三角形。
+s3_en: A scalene triangle has three different side lengths.
+s3_zh: 不等边三角形的三条边长各不相同。
+s3_zh_hk: 不等邊三角形嘅三條邊長各不相同。</pre>
             </details>
           </article>
 

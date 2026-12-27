@@ -7472,6 +7472,157 @@ class ParallelQuadLayoutTest(unittest.TestCase):
                                 )
 
 
+class TriangleCheckLayoutTest(unittest.TestCase):
+    """triangle_check stays caption-safe in 16:9 and 9:16 for en, zh, and zh_hk."""
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_triangle_check_layout_both_frames_and_languages(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from mux import caption_safe_top
+
+        prepare_fonts()
+
+        def boxes_overlap(left, right, pad=0.02):
+            return not (
+                float(left.get_right()[0]) < float(right.get_left()[0]) - pad
+                or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
+                or float(left.get_top()[1]) < float(right.get_bottom()[1]) - pad
+                or float(right.get_top()[1]) < float(left.get_bottom()[1]) - pad
+            )
+
+        def label_text(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text)
+            return "".join(found)
+
+        def render(beat, w, h, lang):
+            spec = {"scene": "triangle_check", "lang": lang, "labels": labels_for(beat, lang)}
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.35, 0.4, 0.4])
+                scene.render(preview=False)
+                return scene
+
+        beats = (
+            self._spoken(
+                scene="triangle_check", mode="check", kind="equilateral",
+                ticks=True, vertices=True, reveal=True, badges=True,
+                title_en="Equal sides", title_zh="等边", title_zh_hk="等邊",
+            ),
+            self._spoken(
+                scene="triangle_check", mode="check", kind="iso_right",
+                turn=1, reflect=True, ticks=True, right_angle=True,
+                ask="iso_right", verdict=True,
+                title_en="Right and equal", title_zh="直角及等边", title_zh_hk="直角及等邊",
+            ),
+            self._spoken(
+                scene="triangle_check", mode="check", kind="scalene",
+                ticks=True, ask="equilateral", verdict=True,
+                title_en="Not equilateral", title_zh="不是等边", title_zh_hk="唔係等邊",
+            ),
+            self._spoken(
+                scene="triangle_check", mode="strips", lengths=[3, 4, 5],
+                title_en="Close", title_zh="围合", title_zh_hk="圍合",
+            ),
+            self._spoken(
+                scene="triangle_check", mode="strips", lengths=[2, 3, 5],
+                title_en="Flat", title_zh="平躺", title_zh_hk="平躺",
+            ),
+            self._spoken(
+                scene="triangle_check", mode="strips", lengths=[2, 3, 6],
+                title_en="Gap", title_zh="空隙", title_zh_hk="空隙",
+            ),
+            self._spoken(
+                scene="triangle_check", mode="collinear",
+                title_en="Three corners", title_zh="三个顶点", title_zh_hk="三個頂點",
+            ),
+        )
+        frames = ((1280, 720), (720, 1280), (1920, 1080), (1080, 1920))
+        for beat in beats:
+            for lang in ("en", "zh", "zh_hk"):
+                for w, h in frames:
+                    scene = render(beat, w, h, lang)
+                    portrait = h > w
+                    floor = 56.0 * (h / 1920.0) if portrait else 48.0 * (h / 1080.0)
+                    unit = h / 8.0
+                    fh = 8.0
+                    fw = 8.0 * w / h
+                    safe_px = caption_safe_top(h)
+                    bottom = fh / 2 - (safe_px / float(h)) * fh + 0.08
+                    top = fh / 2 - 0.12
+                    left, right = -fw / 2 + 0.12, fw / 2 - 0.12
+                    title = scene.vf_title
+                    self.assertGreaterEqual(float(title.get_left()[0]), left - 0.08, (lang, w, h))
+                    self.assertLessEqual(float(title.get_right()[0]), right + 0.08, (lang, w, h))
+                    self.assertLessEqual(float(title.get_top()[1]), top + 0.12, (lang, w, h))
+                    labels = [mob for mob in scene.vf_labels if float(getattr(mob, "fill_opacity", 1) or 0) > 0.2]
+                    for label in labels:
+                        pixels = float(label.height) * unit
+                        self.assertGreaterEqual(pixels, floor * 0.90, (label_text(label), pixels, floor, lang, w, h))
+                        self.assertGreaterEqual(float(label.get_bottom()[1]), bottom - 0.06, (label_text(label), lang, w, h))
+                        self.assertGreaterEqual(float(label.get_left()[0]), left - 0.08, (label_text(label), lang, w, h))
+                        self.assertLessEqual(float(label.get_right()[0]), right + 0.08, (label_text(label), lang, w, h))
+                        self.assertFalse(
+                            boxes_overlap(title, label, pad=0.04),
+                            (label_text(label), lang, w, h, "title"),
+                        )
+                    for index, first in enumerate(labels):
+                        for second in labels[index + 1:]:
+                            self.assertFalse(
+                                boxes_overlap(first, second, pad=0.03),
+                                (label_text(first), label_text(second), lang, w, h),
+                            )
+                    marks = list(getattr(scene, "vf_ticks", []) or [])
+                    if getattr(scene, "vf_square", None) is not None:
+                        marks.append(scene.vf_square)
+                    for mark in marks:
+                        for label in labels:
+                            self.assertFalse(
+                                boxes_overlap(mark, label, pad=0.02),
+                                (label_text(label), lang, w, h, "mark-label"),
+                            )
+                    if beat["mode"] == "check" and beat.get("kind") == "iso_right":
+                        self.assertIsNotNone(scene.vf_square)
+                    if beat["mode"] == "strips":
+                        self.assertEqual(len(scene.vf_strips), 2)
+                        self.assertIsNotNone(scene.vf_check)
+                        left_tip = scene.vf_strips[0].get_end()
+                        right_tip = scene.vf_strips[1].get_end()
+                        gap = ((left_tip[0] - right_tip[0]) ** 2 + (left_tip[1] - right_tip[1]) ** 2) ** 0.5
+                        if beat["lengths"] == [3, 4, 5]:
+                            self.assertLess(gap, 0.18, (lang, w, h, "close"))
+                        elif beat["lengths"] == [2, 3, 5]:
+                            self.assertLess(abs(float(left_tip[1]) - float(scene.vf_lines[0].get_start()[1])), 0.12)
+                            self.assertLess(gap, 0.18, (lang, w, h, "flat"))
+                        else:
+                            self.assertGreater(gap, 0.16, (lang, w, h, "gap"))
+                    if beat["mode"] == "check" and beat.get("verdict"):
+                        self.assertIsNotNone(scene.vf_verdict)
+                        self.assertGreater(float(scene.vf_verdict.get_fill_opacity()), 0.8)
+
+
 class ShapeQuadTest(unittest.TestCase):
     """Line segments, adjacent and opposite sides, squares, and rectangles.
 

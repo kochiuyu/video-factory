@@ -1,0 +1,168 @@
+# P3-SHP-11. Mirrors MathQuiz path triangles / lesson p3-maketriangles.
+# Official titles: "Draw, make and check triangles" / "绘画、制作及检查三角形" / "繪畫、製作及檢查三角形".
+# Join three straight sides to make a closed shape. The three corners cannot all be on one straight line.
+# Choose feasible lengths first, join the pieces, check closure, and check the requested kind.
+# Together: equilateral meets ANY triangle → yes;
+# isoRight (turn 1, reflect true) meets an isosceles request → yes.
+# https://github.com/kochiuyu/mathquiz p3-triangles-data.js (id p3-maketriangles, commit ac844ec9).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-11
+title_en: Draw, make and check triangles
+title_zh: 绘画、制作及检查三角形
+title_zh_hk: 繪畫、製作及檢查三角形
+duration_target_s: 92
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: triangle
+  grade: P3
+  seconds: 8
+  title_en: Draw, make and check triangles
+  title_zh: 绘画、制作及检查三角形
+  title_zh_hk: 繪畫、製作及檢查三角形
+  s1_en: The card asks for any triangle. Does this marked example count?
+  s1_zh: 卡片要求画任何三角形。这个已标记的例子算不算？
+  s1_zh_hk: 卡片要求畫任何三角形。呢個已標記嘅例子算唔算呀？
+
+- id: close-shape
+  visual: animated
+  scene: triangle_check
+  mode: collinear
+  seconds: 14
+  title_en: Three corners, not one line
+  title_zh: 三个顶点，不能成一直线
+  title_zh_hk: 三個頂點，唔能夠成一直線
+  s1_en: Join three straight sides to make a closed shape.
+  s1_zh: 把三条直边接起来，围成一个封闭图形。
+  s1_zh_hk: 將三條直邊接埋，圍成一個封閉圖形。
+  s2_en: The three corners cannot all be on one straight line.
+  s2_zh: 三个顶点不能全部在同一条直线上。
+  s2_zh_hk: 三個頂點唔能夠全部喺同一條直線上。
+  s3_en: Lift one corner off the line. The three sides close into a triangle.
+  s3_zh: 把一个顶点提离直线。三条边就能围成三角形。
+  s3_zh_hk: 將一個頂點提離直線。三條邊就能圍成三角形。
+
+- id: choose-lengths
+  visual: animated
+  scene: triangle_check
+  mode: strips
+  lengths: [3, 4, 5]
+  seconds: 14
+  title_en: Choose lengths that close
+  title_zh: 先选能围合的长度
+  title_zh_hk: 先揀能圍合嘅長度
+  s1_en: Choose feasible lengths first, using the side-sum rule.
+  s1_zh: 先用两边和的规则，选出可行的长度。
+  s1_zh_hk: 先用兩邊和嘅規則，揀出可行嘅長度。
+  s2_en: Join the pieces and check that they close.
+  s2_zh: 把各段接起来，检查它们能否围合。
+  s2_zh_hk: 將各段接埋，檢查佢哋能唔能夠圍合。
+  s3_en: If three lengths do not join up, change one length and try again.
+  s3_zh: 如果三个长度接不起来，就改一条长度再试。
+  s3_zh_hk: 如果三個長度接唔起，就改一條長度再試。
+
+- id: together-any
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: equilateral
+  ticks: true
+  ask: any
+  verdict: true
+  seconds: 14
+  title_en: ANY triangle
+  title_zh: 任何三角形
+  title_zh_hk: 任何三角形
+  s1_en: Together. The drawing request is ANY triangle. Does this marked example meet it?
+  s1_zh: 一起看。作图要求是任何三角形。这个已标记的例子符合吗？
+  s1_zh_hk: 一齊睇。作圖要求係任何三角形。呢個已標記嘅例子符唔符合呀？
+  s2_en: It has three straight sides that close. That is a triangle.
+  s2_zh: 它有三条直边，并且围合起来。这就是三角形。
+  s2_zh_hk: 佢有三條直邊，並且圍合埋。呢個就係三角形。
+  s3_en: Yes. ANY triangle includes this equilateral example.
+  s3_zh: 是。任何三角形包括这个等边例子。
+  s3_zh_hk: 係。任何三角形包括呢個等邊例子。
+
+- id: together-iso
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: iso_right
+  turn: 1
+  reflect: true
+  ticks: true
+  right_angle: true
+  ask: iso
+  verdict: true
+  seconds: 14
+  title_en: An isosceles triangle
+  title_zh: 等腰三角形
+  title_zh_hk: 等腰三角形
+  s1_en: Together. The drawing request is an isosceles triangle. Does this marked example meet it?
+  s1_zh: 一起看。作图要求是等腰三角形。这个已标记的例子符合吗？
+  s1_zh_hk: 一齊睇。作圖要求係等腰三角形。呢個已標記嘅例子符唔符合呀？
+  s2_en: Two sides have matching ticks. A right angle does not cancel that.
+  s2_zh: 两条边有相同的记号。有直角也不会取消这一点。
+  s2_zh_hk: 兩條邊有相同嘅記號。有直角都唔會取消呢一點。
+  s3_en: Yes. It has two equal sides, so it meets the isosceles request.
+  s3_zh: 是。它有两条一样长的边，所以符合等腰的要求。
+  s3_zh_hk: 係。佢有兩條一樣長嘅邊，所以符合等腰嘅要求。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw, make, check
+  title_zh: 绘画、制作、检查
+  title_zh_hk: 繪畫、製作、檢查
+  step1_en: Draw two triangles, size or turn
+  step1_zh: 画两个大小或方向不同的三角形
+  step1_zh_hk: 畫兩個大小或方向唔同嘅三角形
+  step2_en: Pick a feasible strip set and close it
+  step2_zh: 另选一组可行纸条并围合
+  step2_zh_hk: 另揀一組可行紙條並圍合
+  step3_en: Check the requested category
+  step3_zh: 检查指定的类别
+  step3_zh_hk: 檢查指定嘅類別
+  s1_en: Draw two triangles in different sizes or orientations.
+  s1_zh: 画两个大小或方向不同的三角形。
+  s1_zh_hk: 畫兩個大小或方向唔同嘅三角形。
+  s2_en: Separately pick a feasible strip set and make a closed triangle.
+  s2_zh: 另外选出一组可行的纸条，围成一个三角形。
+  s2_zh_hk: 另外揀出一組可行嘅紙條，圍成一個三角形。
+  s3_en: Check the requested category.
+  s3_zh: 检查指定的类别。
+  s3_zh_hk: 檢查指定嘅類別。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: triangle
+  seconds: 16
+  title_en: Draw, make and check triangles
+  title_zh: 绘画、制作及检查三角形
+  title_zh_hk: 繪畫、製作及檢查三角形
+  cues:
+  - kind: flat
+    shape: triangle
+  - kind: flat
+    shape: triangle
+    turn: 35
+  - kind: join
+    result: triangle
+  s1_en: Join three straight sides. The three corners cannot all be on one straight line.
+  s1_zh: 把三条直边接起来。三个顶点不能全部在同一条直线上。
+  s1_zh_hk: 將三條直邊接埋。三個頂點唔能夠全部喺同一條直線上。
+  s2_en: Choose feasible lengths, join the pieces, then check the requested kind.
+  s2_zh: 先选可行长度，接起来，再检查指定的种类。
+  s2_zh_hk: 先揀可行長度，接埋，再檢查指定嘅種類。
+  s3_en: Both together examples meet the request. A right angle does not stop an isosceles triangle.
+  s3_zh: 两张一起看的例子都符合要求。有直角也不会让等腰三角形失去这个名称。
+  s3_zh_hk: 兩張一齊睇嘅例子都符合要求。有直角都唔會令等腰三角形冇咗呢個名稱。

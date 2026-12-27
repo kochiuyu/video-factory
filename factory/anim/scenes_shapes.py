@@ -43,6 +43,18 @@ def _pull(mod):
 _pull(_primitives)
 
 
+def _strip_hit(left, right, len_left, len_right):
+    import math
+
+    dx, dy = right[0] - left[0], right[1] - left[1]
+    dist = math.hypot(dx, dy) or 1.0
+    a = (len_left * len_left - len_right * len_right + dist * dist) / (2.0 * dist)
+    h = math.sqrt(max(0.0, len_left * len_left - a * a))
+    mx = left[0] + a * dx / dist
+    my = left[1] + a * dy / dist
+    return (mx - h * dy / dist, my + h * dx / dist)
+
+
 def _tall_frame() -> bool:
     ph = int(getattr(config, "pixel_height", 0) or 0) or 1080
     pw = int(getattr(config, "pixel_width", 0) or 0) or 1920
@@ -812,3 +824,175 @@ class ShapeCompass(_Board):
             picture = rose_picture(labels, write, floor)
             _play_geometry(self, title, picture)
         _keep_geometry(self, picture)
+
+
+class TriangleCheck(_Board):
+    """Triangle marks, three-strip closing, or a collinear lift. Three spoken lines."""
+
+    def construct(self):
+        from triangle_draw import triangle_picture
+
+        labels = self.vf_labels
+        latin, cjk = self.vf_fonts
+        title = _shape_title(labels.get("title") or "", latin, cjk)
+
+        def write(text, size=48, latin=latin, cjk=cjk):
+            return styled(str(text), latin, cjk, size)
+
+        picture = triangle_picture(labels, write, _ordinal_label_height())
+        picture.vf_scale_lock = True
+        _place_shape(self, title, picture, grow=False)
+        mode = str(labels.get("mode") or "check")
+        for mob in list(picture.vf_mid) + list(picture.vf_later):
+            mob.set_opacity(0)
+        self.spend(0)
+        if mode == "strips":
+            self.spend(1, *self._strip_swings(picture), *self._strip_label_moves(picture))
+            later = [mob.animate.set_opacity(1) for mob in picture.vf_later]
+            if later:
+                self.spend(2, *later)
+            else:
+                self.spend(2)
+        elif mode == "collinear":
+            lift = picture.vf_lift
+            mark = getattr(picture, "vf_lift_mark", None)
+            letter = getattr(picture, "vf_lift_letter", None)
+            letter_mark = getattr(picture, "vf_lift_letter_mark", None)
+            step1 = []
+            if lift is not None and mark is not None:
+                step1.append(lift.animate.move_to(mark.get_center()))
+            if letter is not None and letter_mark is not None:
+                step1.append(letter.animate.move_to(letter_mark.get_center()))
+            if picture.vf_lines:
+                step1.append(picture.vf_lines[0].animate.set_opacity(0.25))
+            if step1:
+                self.spend(1, *step1)
+            else:
+                self.spend(1)
+            later = [mob.animate.set_opacity(1) for mob in picture.vf_later]
+            if later:
+                self.spend(2, *later)
+            else:
+                self.spend(2)
+        else:
+            step1 = [mob.animate.set_opacity(1) for mob in picture.vf_mid]
+            if picture.vf_later:
+                self._show_then_reveal(step1, picture)
+                self.spend(2)
+            elif step1:
+                self.spend(1, *step1)
+                self.spend(2)
+            else:
+                self.spend(1)
+                self.spend(2)
+        self.vf_mode = mode
+        self.vf_lines = picture.vf_lines
+        self.vf_labels = picture.vf_labels
+        self.vf_letters = picture.vf_letters
+        self.vf_ticks = picture.vf_ticks
+        self.vf_marks = picture.vf_marks
+        self.vf_square = picture.vf_square
+        self.vf_badges = picture.vf_badges
+        self.vf_verdict = picture.vf_verdict
+        self.vf_strips = picture.vf_strips
+        self.vf_check = picture.vf_check
+        self.vf_outcome = picture.vf_outcome
+        self.vf_title = title
+
+    def _strip_swings(self, picture):
+        from manim import Line
+
+        anims = []
+        base = picture.vf_lines[0]
+        left_h = (float(base.get_start()[0]), float(base.get_start()[1]))
+        right_h = (float(base.get_end()[0]), float(base.get_end()[1]))
+        left_strip, right_strip = picture.vf_strips
+        left_len = float(left_strip.get_length())
+        right_len = float(right_strip.get_length())
+        outcome = str(picture.vf_outcome or "")
+        if outcome == "close":
+            hit = _strip_hit(left_h, right_h, left_len, right_len)
+            left_end = right_end = hit
+        elif outcome == "flat":
+            left_end = (left_h[0] + left_len, left_h[1])
+            right_end = (right_h[0] - right_len, right_h[1])
+        else:
+            gap = max(0.22, (right_h[0] - left_h[0]) - left_len - right_len)
+            left_end = (left_h[0] + left_len, left_h[1])
+            right_end = (right_h[0] - right_len, right_h[1])
+            if right_end[0] - left_end[0] < 0.18:
+                mid = (left_end[0] + right_end[0]) / 2.0
+                left_end = (mid - gap / 2.0, left_h[1])
+                right_end = (mid + gap / 2.0, right_h[1])
+        for strip, hinge, end in (
+            (left_strip, left_h, left_end),
+            (right_strip, right_h, right_end),
+        ):
+            target = Line(
+                (hinge[0], hinge[1], 0),
+                (float(end[0]), float(end[1]), 0),
+                color=strip.get_color(),
+                stroke_width=strip.get_stroke_width(),
+            )
+            anims.append(strip.animate.become(target))
+        picture.vf_swing_ends = (left_end, right_end)
+        return anims
+
+    def _strip_label_moves(self, picture):
+        labels = list(getattr(picture, "vf_strip_labels", []) or [])
+        ends = getattr(picture, "vf_swing_ends", None)
+        if len(labels) < 3 or not ends or not picture.vf_lines:
+            return []
+        base = picture.vf_lines[0]
+        left_h = (float(base.get_start()[0]), float(base.get_start()[1]))
+        right_h = (float(base.get_end()[0]), float(base.get_end()[1]))
+        left_end, right_end = ends
+        left_mid = ((left_h[0] + float(left_end[0])) / 2.0, (left_h[1] + float(left_end[1])) / 2.0)
+        right_mid = ((right_h[0] + float(right_end[0])) / 2.0, (right_h[1] + float(right_end[1])) / 2.0)
+        outcome = str(picture.vf_outcome or "")
+        if outcome == "close":
+            left_pos = (left_mid[0] - 0.42, left_mid[1] + 0.08)
+            right_pos = (right_mid[0] + 0.42, right_mid[1] + 0.08)
+        else:
+            left_pos = (left_mid[0], left_mid[1] + 0.38)
+            right_pos = (right_mid[0], right_mid[1] + 0.38)
+        moves = []
+        for mob, pos in ((labels[1], left_pos), (labels[2], right_pos)):
+            moves.append(mob.animate.move_to((pos[0], pos[1], 0)))
+        return moves
+
+    def _show_then_reveal(self, step1, picture) -> None:
+        """Show the second-line marks, then the names or verdict before line three."""
+        from manim import config
+
+        durs = getattr(self, "vf_durations", []) or []
+        total = float(durs[1]) if len(durs) > 1 else 0.0
+        fps = max(float(config.frame_rate or 15), 1.0)
+        frame = 1.0 / fps
+        if total <= frame / 2:
+            return
+        reveal = [mob.animate.set_opacity(1) for mob in picture.vf_later]
+        reveal += [mob.animate.set_opacity(0) for mob in picture.vf_fade]
+        run = min(0.28, max(frame, total * 0.18))
+        used = 0.0
+        if step1:
+            mid_run = min(max(frame, total * 0.40), max(frame, total - run))
+            self.play(*step1, run_time=mid_run)
+            used = mid_run
+        remain = max(0.0, total - used)
+        run = min(run, remain) if remain > 0 else 0.0
+        hold = remain - run
+        if hold > frame / 2:
+            self.wait(hold)
+            used += hold
+        if reveal and run > frame / 2:
+            self.play(*reveal, run_time=run)
+            used += run
+        elif reveal:
+            for mob in picture.vf_later:
+                mob.set_opacity(1)
+            for mob in picture.vf_fade:
+                mob.set_opacity(0)
+        leftover = total - used
+        if leftover > frame / 2:
+            self.wait(leftover)

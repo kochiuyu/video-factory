@@ -1,29 +1,29 @@
 # Fixture only. Not a production lesson.
 # Lives outside lessons/ so `build --all` does not pick it up.
 # 9:16 svg_reveal cards plus opt-in choreography v2: stage moves, dimming,
-# center-band zoom, and living holds.
+# center-band zoom, and living holds. The plate is a leaf-to-cup steeping diagram.
 id: DEMO-SVG-REVEAL-CHOREOGRAPHY
 format: "9:16"
 clock: own
-title_en: "Tea and the timetable"
-title_zh: "茶与作息"
-title_zh_hk: "茶與作息"
+title_en: "From leaf to cup"
+title_zh: "从叶到杯"
+title_zh_hk: "從葉到杯"
 duration_target_s: 24
 beats:
-- id: monastery-day
+- id: leaf-to-cup
   visual: animated
   scene: svg_reveal
-  svg: examples/assets/monastery-day-reveal.svg
+  svg: examples/assets/leaf-to-cup-reveal.svg
   stages:
-  - hook
-  - practice
-  - timetable
-  - takeaway
+  - leaves
+  - steep
+  - pour
+  - cup
   reveal: write
   seconds: 24
-  title: "Tea and the timetable"
-  title_zh: "茶与作息"
-  title_hk: "茶與作息"
+  title: "From leaf to cup"
+  title_zh: "从叶到杯"
+  title_hk: "從葉到杯"
   focus: dim_previous
   restore_all_on_last: true
   stage_moves:
@@ -34,54 +34,55 @@ beats:
   - move: trace
     hold: indicate
   - move: fade
+    morph_from: pour
     zoom: reset
     hold: pulse
   cards:
   - title_en: |
-      Why did monasteries drink tea?
-      It was not a café tasting note.
+      Dry leaves wait on the tray
+      The first stage is still closed: whole leaves, veins, and a small tasting dish.
     title_zh: |
-      寺院里为什么要喝茶？
-      那不是咖啡馆里的品鉴笔记。
+      干叶还在茶则上
+      第一段还是合着的：整叶、叶脉，旁边一只小茶碟。
     title_zh_hk: |
-      寺院裏為什麼要喝茶？
-      那不是咖啡室裏的品茶筆記。
+      乾葉還在茶則上
+      第一段還是合着的：整葉、葉脈，旁邊一隻小茶碟。
   - title_en: |
-      To stay awake for long practice
-      In Tang and Song monasteries, tea was a way to stay awake through long, shared sits.
+      Hot water opens the leaf
+      In the gaiwan, the leaves unfurl and steam lifts while the liquor starts to color.
     title_zh: |
-      为了在长坐里保持清醒
-      在唐宋禅寺里，茶是给大家一起长时间修行用的。
+      热水把叶子打开
+      盖碗里，叶子舒展开，蒸汽升起，茶汤开始上色。
     title_zh_hk: |
-      為了在長坐裏保持清醒
-      在唐宋禪寺裏，茶是給大家一起長時間修行用的。
+      熱水把葉子打開
+      蓋碗裏，葉子舒展開，蒸汽升起，茶湯開始上色。
   - title_en: |
-      Tea entered the timetable
-      By 1103, the Chanyuan Qinggui had written communal tea into a shared schedule.
+      The pour follows a curved path
+      Liquor leaves the gaiwan along a traced stream and the process arrows carry it onward.
     title_zh: |
-      茶被写进了作息表
-      到了 1103 年，《禅苑清规》把大众茶礼排进了共同的日程。
+      出汤沿着弧线走
+      茶汤离开盖碗，顺着描出的水流，再沿工序箭头往下走。
     title_zh_hk: |
-      茶被寫進了作息表
-      到了 1103 年，《禪苑清規》把大眾茶禮排進了共同的日程。
+      出湯沿着弧線走
+      茶湯離開蓋碗，順着描出的水流，再沿工序箭頭往下走。
   - title_en: |
-      A timetable problem, not a tasting note
-      The job was long, shared practice, not café flavor.
+      The pour becomes the cup
+      The traced stream morphs into the drinking cup, and the finished liquor settles.
     title_zh: |
-      作息上的事，不是品鉴笔记
-      要解决的，是长时间一起修行，不是咖啡馆的风味。
+      出汤变成茶杯
+      描出的水流变成饮用的杯子，泡好的茶汤安定下来。
     title_zh_hk: |
-      作息上的事，不是品茶筆記
-      要解決的，是長時間一起修行，不是咖啡室的風味。
-  s1_en: Why did monasteries drink tea? It was not a café tasting note.
-  s1_zh: 寺院里为什么要喝茶？那可不是咖啡馆里的品鉴笔记。
-  s1_zh_hk: 寺院裏點解要飲茶？呢個唔係咖啡室裏嘅品茶筆記。
-  s2_en: In Tang and Song monasteries, tea was a way to stay awake for long, shared practice.
-  s2_zh: 在唐宋的禅寺里，茶是为了让大家在长时间的共修里保持清醒。
-  s2_zh_hk: 喺唐宋嘅禪寺裏面，茶係為咗等大家喺長時間一齊修行嘅時候，保持清醒。
-  s3_en: Tea entered the timetable. By 1103, the Chanyuan Qinggui had written communal tea into a shared schedule.
-  s3_zh: 茶被排进了作息表。到了 1103 年，《禅苑清规》已经把大众茶礼，写进了大家共同的日程。
-  s3_zh_hk: 茶被排進咗作息表。到了 1103 年，《禪苑清規》已經把大眾茶禮，寫進咗大家共同嘅日程。
-  s4_en: In Tang and Song monasteries, tea was a timetable problem, not a café tasting note.
-  s4_zh: 在唐宋禅寺里，茶是作息表上的事，不是咖啡馆里的品鉴笔记。
-  s4_zh_hk: 喺唐宋禪寺裏面，茶係作息表上嘅事，唔係咖啡室裏嘅品茶筆記。
+      出湯變成茶杯
+      描出的水流變成飲用的杯子，泡好的茶湯安定下來。
+  s1_en: Dry leaves wait on the tray. The first stage is still closed.
+  s1_zh: 干叶还在茶则上。第一段还是合着的。
+  s1_zh_hk: 乾葉還在茶則上。第一段還是合着的。
+  s2_en: Hot water opens the leaf. In the gaiwan, the leaves unfurl and steam lifts.
+  s2_zh: 热水把叶子打开。盖碗里，叶子舒展开，蒸汽升起。
+  s2_zh_hk: 熱水把葉子打開。蓋碗裏，葉子舒展開，蒸汽升起。
+  s3_en: The pour follows a curved path from the gaiwan into the waiting cup.
+  s3_zh: 出汤沿着弧线，从盖碗走进等候的杯子。
+  s3_zh_hk: 出湯沿着弧線，從蓋碗走進等候的杯子。
+  s4_en: The pour becomes the cup, and the finished liquor settles.
+  s4_zh: 出汤变成茶杯，泡好的茶汤安定下来。
+  s4_zh_hk: 出湯變成茶杯，泡好的茶湯安定下來。

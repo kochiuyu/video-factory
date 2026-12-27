@@ -494,10 +494,15 @@ class SvgRevealRegistryTest(unittest.TestCase):
         spec = scene_spec(beat, "en")
         self.assertEqual(spec["focus"], "dim_previous")
         self.assertTrue(spec["restore_all_on_last"])
+        self.assertEqual(beat["svg"], "examples/assets/leaf-to-cup-reveal.svg")
+        self.assertEqual(beat["stages"], ["leaves", "steep", "pour", "cup"])
         self.assertEqual(spec["labels"]["stage_moves"][0]["move"], "slide_up")
         self.assertEqual(spec["labels"]["stage_moves"][1]["zoom"], "focus")
+        self.assertEqual(spec["labels"]["stage_moves"][1]["hold"], "float")
         self.assertEqual(spec["labels"]["stage_moves"][2]["move"], "trace")
         self.assertEqual(spec["labels"]["stage_moves"][3]["zoom"], "reset")
+        self.assertEqual(spec["labels"]["stage_moves"][3]["morph_from"], "pour")
+        self.assertEqual(spec["labels"]["stage_moves"][3]["hold"], "pulse")
         for frame in (LANDSCAPE_FRAME, PORTRAIT_FRAME):
             self.assertEqual(probe_beat(beat, "en", frame), [])
 
@@ -742,6 +747,11 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                             self.assertGreaterEqual(line_h, floor - 0.02)
                             if portrait:
                                 self.assertGreaterEqual(int(getattr(headline, "vf_card_size", 0) or 0), 32)
+                                band = scene.vf_band
+                                self.assertGreater(float(band[3]) - float(band[2]), 1.45)
+                                if frame == (1080, 1920):
+                                    self.assertGreater(float(band[3]) - float(band[2]), 2.20)
+                                    self.assertGreaterEqual(float(picture.height), 1.40)
                             self.assertTrue(getattr(headline, "vf_card_bold", False))
                             if body is not None:
                                 self.assertFalse(getattr(body, "vf_card_bold", True))
@@ -749,6 +759,15 @@ class SvgRevealRenderSmokeTest(unittest.TestCase):
                                     int(getattr(body, "vf_card_size", 0) or 0),
                                     int(getattr(headline, "vf_card_size", 0) or 0),
                                 )
+                                if portrait:
+                                    self.assertLessEqual(
+                                        int(getattr(body, "vf_card_size", 0) or 0),
+                                        int(getattr(headline, "vf_card_size", 0) or 0) - 8,
+                                    )
+                                    body_line = float(body.height) / max(
+                                        1, int(getattr(body, "vf_line_count", 1) or 1)
+                                    )
+                                    self.assertGreaterEqual(body_line, floor * 0.92 - 0.02)
                                 self.assertNotEqual(
                                     str(getattr(headline, "vf_card_color", "")),
                                     str(getattr(body, "vf_card_color", "")),

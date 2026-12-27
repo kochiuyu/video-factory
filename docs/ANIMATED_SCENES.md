@@ -216,7 +216,7 @@ When rendering Manim `svg_reveal` scenes, set `VF_CELL_JOBS=1 VF_CLIP_JOBS=1` so
 
 ## Demo
 
-`examples/demo-ten-and-ones.yaml` is the P1 demo. `examples/demo-svg-reveal.yaml` reveals `examples/assets/brewing-portrait.svg`. `examples/demo-svg-reveal-h02-cards.yaml` is the optional per-stage card fixture. `examples/demo-svg-reveal-choreography.yaml` is the opt-in 9:16 choreography fixture. These files sit outside `lessons/`, so `build --all` does not render them. The hook is a `title_card` and the takeaway is a `takeaway` card. The definition is `one_ten`, then `ten_and_ones` shows `13 = 10 + 3` and `make_ten` shows `9 + 8`. That mix is one example of choosing a slide or an animated scene per beat. It is not a required order.
+`examples/demo-ten-and-ones.yaml` is the P1 demo. `examples/demo-svg-reveal.yaml` reveals `examples/assets/brewing-portrait.svg`. `examples/demo-svg-reveal-h02-cards.yaml` is the optional per-stage card fixture. `examples/demo-svg-reveal-choreography.yaml` is the opt-in 9:16 choreography fixture and reveals `examples/assets/leaf-to-cup-reveal.svg`. These files sit outside `lessons/`, so `build --all` does not render them. The hook is a `title_card` and the takeaway is a `takeaway` card. The definition is `one_ten`, then `ten_and_ones` shows `13 = 10 + 3` and `make_ten` shows `9 + 8`. That mix is one example of choosing a slide or an animated scene per beat. It is not a required order.
 
 ```bash
 python factory/build.py examples/demo-ten-and-ones.yaml --cells en,zh,hk --match-titles --out /path/to/out

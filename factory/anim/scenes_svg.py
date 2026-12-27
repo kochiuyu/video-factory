@@ -151,6 +151,14 @@ _CARD_HEAD_SIZE = 54
 _CARD_BODY_DELTA = 6
 _CARD_BAND_GAP = 0.16
 _CARD_EDGE_PAD = 0.04
+# 9:16 cards keep the headline the previous budget allowed, then use a smaller
+# body and tighter band padding so the saved height goes to the SVG stage.
+_PORTRAIT_BODY_DELTA = 12
+_PORTRAIT_BAND_GAP = 0.10
+_PORTRAIT_EDGE_PAD = 0.02
+_PORTRAIT_LEGACY_BODY_DELTA = 6
+_PORTRAIT_LEGACY_BAND_GAP = 0.16
+_PORTRAIT_LEGACY_EDGE_PAD = 0.04
 
 
 def _is_portrait_frame() -> bool:
@@ -292,61 +300,118 @@ def _card_mobject(card: dict, latin: str, cjk: str, cap: float, max_h: float):
     return chosen
 
 
+def _portrait_card_metrics(
+    cards: list,
+    latin: str,
+    cjk: str,
+    cap: float,
+    size: int,
+    body_size: int,
+    floor: float,
+) -> tuple[bool, float, float]:
+    worst_head = 0.0
+    worst_body = 0.0
+    for card in cards:
+        if not isinstance(card, dict):
+            continue
+        headline = str(card.get("headline") or "").strip() or " "
+        body = str(card.get("body") or "").strip()
+        head = _headline_block(headline, latin, cjk, size, cap, floor)
+        line_h = float(head.height) / max(1, int(getattr(head, "vf_line_count", 1) or 1))
+        if line_h + 1e-3 < floor or float(head.width) > cap + 0.02:
+            return False, worst_head, worst_body
+        worst_head = max(worst_head, float(head.height))
+        if body:
+            body_mob = _body_block(body, latin, cjk, body_size, cap, floor)
+            if body_mob is None:
+                continue
+            body_line = float(body_mob.height) / max(1, int(getattr(body_mob, "vf_line_count", 1) or 1))
+            if body_line + 1e-3 < floor * 0.92 or float(body_mob.width) > cap + 0.02:
+                return False, worst_head, worst_body
+            worst_body = max(worst_body, float(body_mob.height))
+    return True, worst_head, worst_body
+
+
 def _choose_portrait_card_size(cards: list, latin: str, cjk: str, cap: float) -> tuple[int, int]:
-    """Largest headline/body sizes that stay above the title floor and leave a middle plate."""
+    """Largest headline that leaves a middle plate, then a smaller portrait body."""
     floor = _ordinal_label_height()
     _left, _right, bot, top = _safe_limits()
     safe_h = max(0.8, top - bot)
     min_plate = 1.0
     size = _CARD_HEAD_SIZE
-    chosen = (size, max(16, size - _CARD_BODY_DELTA))
+    chosen = size
     floor_ok = None
+    # Choose the headline with the previous body and padding budget. A smaller
+    # body must not buy a larger headline, or the SVG stage would shrink.
     while size >= 16:
-        body_size = max(16, size - _CARD_BODY_DELTA)
-        worst_head = 0.0
-        worst_body = 0.0
-        heads_ok = True
-        for card in cards:
-            if not isinstance(card, dict):
-                continue
-            headline = str(card.get("headline") or "").strip() or " "
-            body = str(card.get("body") or "").strip()
-            head = _headline_block(headline, latin, cjk, size, cap, floor)
-            line_h = float(head.height) / max(1, int(getattr(head, "vf_line_count", 1) or 1))
-            if line_h + 1e-3 < floor or float(head.width) > cap + 0.02:
-                heads_ok = False
-                break
-            worst_head = max(worst_head, float(head.height))
-            if body:
-                body_mob = _body_block(body, latin, cjk, body_size, cap, floor)
-                if body_mob is None:
-                    continue
-                body_line = float(body_mob.height) / max(1, int(getattr(body_mob, "vf_line_count", 1) or 1))
-                if body_line + 1e-3 < floor * 0.92 or float(body_mob.width) > cap + 0.02:
-                    heads_ok = False
-                    break
-                worst_body = max(worst_body, float(body_mob.height))
-        chosen = (size, body_size)
+        legacy_body = max(16, size - _PORTRAIT_LEGACY_BODY_DELTA)
+        heads_ok, worst_head, worst_body = _portrait_card_metrics(
+            cards, latin, cjk, cap, size, legacy_body, floor
+        )
+        chosen = size
         if heads_ok and floor_ok is None:
-            floor_ok = chosen
-        budget = worst_head + worst_body + (2.0 * _CARD_BAND_GAP) + min_plate + (2.0 * _CARD_EDGE_PAD)
+            floor_ok = size
+        budget = (
+            worst_head
+            + worst_body
+            + (2.0 * _PORTRAIT_LEGACY_BAND_GAP)
+            + min_plate
+            + (2.0 * _PORTRAIT_LEGACY_EDGE_PAD)
+        )
         if heads_ok and budget <= safe_h + 0.02:
-            return size, body_size
+            break
         if not heads_ok and floor_ok is not None:
+            chosen = floor_ok
             break
         size -= 2
-    return floor_ok or chosen
+    else:
+        chosen = floor_ok or chosen
+    if floor_ok is not None and chosen < 16:
+        chosen = floor_ok
+    body_size = max(16, chosen - _PORTRAIT_BODY_DELTA)
+    while body_size + 2 < chosen:
+        body_ok, _head_h, _body_h = _portrait_card_metrics(
+            cards, latin, cjk, cap, chosen, body_size, floor
+        )
+        if body_ok:
+            break
+        body_size += 2
+    if body_size >= chosen:
+        body_size = max(16, chosen - 2)
+    # Short cards can still pick a huge headline. Step down, but not below the
+    # portrait headline floor, until the smaller body leaves a taller SVG band.
+    target_band = max(1.0, safe_h * 0.30)
+    while chosen > 32:
+        body_size = max(16, chosen - _PORTRAIT_BODY_DELTA)
+        body_ok, worst_head, worst_body = _portrait_card_metrics(
+            cards, latin, cjk, cap, chosen, body_size, floor
+        )
+        band = safe_h - worst_head - worst_body - (2.0 * _PORTRAIT_BAND_GAP) - (2.0 * _PORTRAIT_EDGE_PAD)
+        if body_ok and band + 1e-3 >= target_band:
+            break
+        chosen -= 2
+    body_size = max(16, chosen - _PORTRAIT_BODY_DELTA)
+    while body_size + 2 < chosen:
+        body_ok, _head_h, _body_h = _portrait_card_metrics(
+            cards, latin, cjk, cap, chosen, body_size, floor
+        )
+        if body_ok:
+            break
+        body_size += 2
+    if body_size >= chosen:
+        body_size = max(16, chosen - 2)
+    return chosen, body_size
 
 
-def _place_card(block, top: float, left: float, right: float):
-    block.move_to([(left + right) / 2.0, top - float(block.height) / 2.0 - _CARD_EDGE_PAD, 0])
+def _place_card(block, top: float, left: float, right: float, pad: float = _CARD_EDGE_PAD):
+    block.move_to([(left + right) / 2.0, top - float(block.height) / 2.0 - pad, 0])
     return block
 
 
-def _place_body(block, bot: float, left: float, right: float):
+def _place_body(block, bot: float, left: float, right: float, pad: float = _CARD_EDGE_PAD):
     if block is None:
         return None
-    block.move_to([(left + right) / 2.0, bot + float(block.height) / 2.0 + _CARD_EDGE_PAD, 0])
+    block.move_to([(left + right) / 2.0, bot + float(block.height) / 2.0 + pad, 0])
     return block
 
 
@@ -700,12 +765,14 @@ class SvgReveal(_Board):
                 body = str((card or {}).get("body") or "").strip()
                 head = _headline_block(headline, latin, cjk, head_size, cap, floor)
                 body_mob = _body_block(body, latin, cjk, body_size, cap, floor)
-                headlines.append(_place_card(head, top, left, right))
-                bodies.append(_place_body(body_mob, bot, left, right) if body_mob is not None else None)
+                headlines.append(_place_card(head, top, left, right, _PORTRAIT_EDGE_PAD))
+                bodies.append(
+                    _place_body(body_mob, bot, left, right, _PORTRAIT_EDGE_PAD) if body_mob is not None else None
+                )
             tallest_head_bottom = min(float(mob.get_bottom()[1]) for mob in headlines)
             body_tops = [float(mob.get_top()[1]) for mob in bodies if mob is not None]
-            band_top = tallest_head_bottom - _CARD_BAND_GAP
-            band_bot = (max(body_tops) + _CARD_BAND_GAP) if body_tops else (bot + _CARD_BAND_GAP)
+            band_top = tallest_head_bottom - _PORTRAIT_BAND_GAP
+            band_bot = (max(body_tops) + _PORTRAIT_BAND_GAP) if body_tops else (bot + _PORTRAIT_BAND_GAP)
             if band_top - band_bot < 0.4:
                 band_top = tallest_head_bottom - 0.08
                 band_bot = (max(body_tops) + 0.08) if body_tops else (bot + 0.08)
@@ -1021,8 +1088,53 @@ class SvgReveal(_Board):
                 consumed_index = None
             if consumed_index is not None:
                 self.vf_consumed.add(consumed_index)
-            return [ReplacementTransform(prev, bucket)]
+            return self._begin_morph(prev, bucket, index)
         return _entrance_anims(bucket, str(entry.get("move") or "write"), _band_box(self))
+
+    def _begin_morph(self, prev, bucket, index: int) -> list:
+        """Morph detached copies so shared SVG leaves in other stages stay still."""
+        source = prev.copy()
+        target = bucket.copy()
+        try:
+            prev.set_opacity(0.0)
+        except Exception:
+            pass
+        try:
+            bucket.set_opacity(0.0)
+        except Exception:
+            pass
+        self.add(source)
+        self.vf_morph_live = {
+            "source": source,
+            "target": target,
+            "prev": prev,
+            "bucket": bucket,
+            "index": index,
+        }
+        return [ReplacementTransform(source, target)]
+
+    def _finish_morph(self) -> None:
+        live = getattr(self, "vf_morph_live", None)
+        if not isinstance(live, dict):
+            return
+        for key in ("source", "target"):
+            mob = live.get(key)
+            if mob is not None:
+                try:
+                    self.remove(mob)
+                except Exception:
+                    pass
+        prev = live.get("prev")
+        if prev is not None:
+            try:
+                prev.set_opacity(0.0)
+            except Exception:
+                pass
+        index = int(live.get("index") or 0)
+        saved = getattr(self, "vf_stage_opacity", None) or []
+        if 0 <= index < len(saved):
+            _restore_stage_opacity(saved[index])
+        self.vf_morph_live = {}
 
     def _record_layout(self, labels, stages, index, phase: str) -> None:
         picture = getattr(self, "vf_picture", None)
@@ -1176,6 +1288,7 @@ class SvgReveal(_Board):
             played = total
         else:
             self.play(*plays)
+            self._finish_morph()
             played = max(swap if card_anims else 0.0, first_motion if first_anims else 0.0)
             if reset_first:
                 self._snap_picture_home()
@@ -1189,6 +1302,7 @@ class SvgReveal(_Board):
                     if brief > 0:
                         self.play(*[_with_run_time(anim, brief) for anim in second_anims])
                         played = min(total, played + brief)
+                self._finish_morph()
             elif focus_zoom:
                 zoom_anims = self._focus_zoom_anims(stages, index)
                 if zoom_anims and second_motion >= frame and played + second_motion <= total + 1e-6:

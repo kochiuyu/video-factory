@@ -459,8 +459,8 @@ def _estimate_portrait_card_bands(
     body_h = 0.0
     line_h_units = 0.0
     floor_ok_size = None
-    for size in range(54, 15, -2):
-        body_size = max(16, size - 6)
+
+    def _portrait_heights(size: int, body_size: int) -> tuple[bool, float, float]:
         worst_head = 0.0
         worst_body = 0.0
         line_h_units = (size * 3.20) / px_per_unit
@@ -476,9 +476,16 @@ def _estimate_portrait_card_bands(
             worst_head = max(worst_head, _offline_block_height(len(head_lines) or 1, size, px_per_unit, portrait=True))
             if body_lines:
                 worst_body = max(worst_body, _offline_block_height(len(body_lines), body_size, px_per_unit, portrait=True))
+        return fits, worst_head, worst_body
+
+    # Headline size follows the previous body and padding budget. The smaller
+    # portrait body is applied afterward so the saved height stays in the band.
+    for size in range(54, 15, -2):
+        legacy_body = max(16, size - 6)
+        fits, worst_head, worst_body = _portrait_heights(size, legacy_body)
         chosen_size = size
         head_h = worst_head
-        body_h = worst_body
+        line_h_units = (size * 3.20) / px_per_unit
         if fits and floor_ok_size is None:
             floor_ok_size = size
         budget = worst_head + worst_body + 0.32 + min_plate + 0.08
@@ -487,14 +494,35 @@ def _estimate_portrait_card_bands(
         if not fits:
             if floor_ok_size is not None:
                 chosen_size = floor_ok_size
-                body_size = max(16, chosen_size - 6)
                 line_h_units = (chosen_size * 3.20) / px_per_unit
             break
-    headline_top = title_top - 0.04
+    body_size = max(16, chosen_size - 12)
+    while body_size + 2 < chosen_size:
+        body_fits, _head_h, body_h = _portrait_heights(chosen_size, body_size)
+        if body_fits:
+            break
+        body_size += 2
+    else:
+        _body_fits, _head_h, body_h = _portrait_heights(chosen_size, body_size)
+    if body_size >= chosen_size:
+        body_size = max(16, chosen_size - 2)
+        _body_fits, _head_h, body_h = _portrait_heights(chosen_size, body_size)
+    target_band = max(1.0, safe_h * 0.30)
+    while chosen_size > 32:
+        body_size = max(16, chosen_size - 12)
+        body_fits, head_h, body_h = _portrait_heights(chosen_size, body_size)
+        band = safe_h - head_h - body_h - 0.20 - 0.04
+        if body_fits and band + 1e-3 >= target_band:
+            break
+        chosen_size -= 2
+        line_h_units = (chosen_size * 3.20) / px_per_unit
+    body_size = max(16, chosen_size - 12)
+    _fits, head_h, body_h = _portrait_heights(chosen_size, body_size)
+    headline_top = title_top - 0.02
     headline_bottom = headline_top - head_h
-    body_bottom = bot + 0.04
+    body_bottom = bot + 0.02
     body_top = body_bottom + body_h
-    gap = 0.16
+    gap = 0.10
     band_top = headline_bottom - gap
     band_bot = (body_top + gap) if body_h > 0 else (bot + gap)
     if band_top - band_bot < 0.4:

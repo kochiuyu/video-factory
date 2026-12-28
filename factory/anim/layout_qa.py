@@ -865,6 +865,11 @@ def estimate_scene_extent(spec: dict[str, Any], frame: tuple[int, int] | list[in
             return (3.5, 5.0) if portrait else (9.0, 4.8)
         return _board_extent(portrait, (8.0, 3.6), (3.5, 4.6))
     if scene == "day_time":
+        mode = str(_pick(params, labels, "mode", "") or "")
+        if mode in {"seconds", "timing"} or (
+            mode == "forward" and _pick(params, labels, "meridiem", "")
+        ):
+            return _board_extent(portrait, (8.0, 4.4), (3.5, 5.2))
         return _board_extent(portrait, (8.0, 4.0), (3.5, 4.8))
     if scene == "pictogram":
         return _board_extent(portrait, (8.0, 3.6), (3.5, 4.6))

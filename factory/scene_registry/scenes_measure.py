@@ -18,6 +18,8 @@ from .scenes_lesson import (
     _event_opted,
     _forward_time_problems,
     _halves_time_problems,
+    _seconds_time_problems,
+    _timing_time_problems,
     _length_months,
     _length_time_problems,
     _opt_in_time_parameters,
@@ -435,6 +437,11 @@ class DayTime(SceneKind):
     ``halves``, ``period``, ``boundary``, and ``length`` are further opt-in.
     They stay out of the cache key until a lesson sets them. The minute-hand
     angle is the same formula as every earlier clock.
+
+    ``seconds`` and ``timing`` are further opt-in modes. ``meridiem`` and
+    ``bridge`` on ``forward`` stay out of the cache key unless a lesson sets
+    them. Existing clock, hop, week, month, calendar, digital, order, records,
+    and forward pictures stay unchanged.
     """
 
     name = "day_time"
@@ -451,6 +458,10 @@ class DayTime(SceneKind):
             return ["day_time event marks are only for a length grid."]
         if beat.get("fives") and not beat.get("ticks"):
             return ["day_time fives is only for a ticks clock."]
+        if beat.get("meridiem") not in (None, "") and mode != "forward":
+            return ["day_time meridiem is only for mode forward."]
+        if beat.get("bridge") and mode != "forward":
+            return ["day_time bridge is only for mode forward."]
         if mode == "digital":
             return _digital_time_problems(beat)
         if mode == "order":
@@ -467,6 +478,10 @@ class DayTime(SceneKind):
             return _boundary_time_problems(beat)
         if mode == "length":
             return _length_time_problems(beat)
+        if mode == "seconds":
+            return _seconds_time_problems(beat)
+        if mode == "timing":
+            return _timing_time_problems(beat)
         if beat.get("period") or beat.get("face"):
             return ["day_time period labels are only for mode period."]
         if beat.get("months") not in (None, ""):
@@ -501,7 +516,7 @@ class DayTime(SceneKind):
             if not 1 <= day <= last:
                 return [f"day_time calendar day must be a real day of that month (1 to {last})."]
             return []
-        return ["day_time mode must be clock, hops, week, months, calendar, halves, period, boundary, or length."]
+        return ["day_time mode must be clock, hops, week, months, calendar, halves, period, boundary, length, seconds, or timing."]
 
     def labels(self, beat: dict, lang: str) -> dict:
         import calendar as calendar_mod
@@ -547,6 +562,15 @@ class DayTime(SceneKind):
             if mode == "forward":
                 out["ask"] = str(beat.get("ask") or "").strip()
                 _copy_ints(beat, out, ("duration",))
+                meridiem = str(beat.get("meridiem") or "").strip()
+                if meridiem:
+                    out["meridiem"] = meridiem
+                    if beat.get("bridge"):
+                        out["bridge"] = True
+        if mode in {"seconds", "timing"}:
+            out["part"] = str(beat.get("part") or "").strip()
+            if mode == "timing" and out["part"] == "compare":
+                _copy_ints(beat, out, ("a", "b"))
         if mode in {"halves", "period", "boundary", "length"}:
             out.update(day_part_words(code))
             if mode == "period":
@@ -574,7 +598,7 @@ class DayTime(SceneKind):
 
     def parameters(self, beat: dict) -> dict:
         mode = str(beat.get("mode") or "").strip()
-        if mode in {"digital", "order", "records", "forward", "halves", "period", "boundary", "length"}:
+        if mode in {"digital", "order", "records", "forward", "halves", "period", "boundary", "length", "seconds", "timing"}:
             return _opt_in_time_parameters(beat, mode)
         params: dict[str, Any] = {"mode": mode}
         _copy_ints(beat, params, ("hour", "minute", "start", "steps", "year", "month", "day"))

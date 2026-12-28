@@ -3080,7 +3080,19 @@ def day_board(labels: dict[str, Any], write: Any) -> Any:
     if mode == "records":
         return _records_board(labels, write)
     if mode == "forward":
+        if labels.get("meridiem"):
+            from seconds_draw import forward_meridiem_board
+
+            return forward_meridiem_board(labels, write)
         return _forward_board(labels, write)
+    if mode == "seconds":
+        from seconds_draw import seconds_board
+
+        return seconds_board(labels, write)
+    if mode == "timing":
+        from seconds_draw import timing_board
+
+        return timing_board(labels, write)
     if mode == "clock":
         clock = _clock(
             int(labels["hour"]),
@@ -4137,7 +4149,36 @@ def everyday_icon(picture: Any, write: Any, lang: str = "en") -> Any:
     if picture[1] == "records":
         return _records_cue(picture, write, lang)
     if picture[1] == "forward":
+        if len(picture) > 6:
+            from seconds_draw import forward_meridiem_board
+            from scene_registry import minute_face_words
+
+            words = minute_face_words(lang)
+            labels = {
+                "hour": int(picture[2]),
+                "minute": int(picture[3]),
+                "duration": int(picture[4]),
+                "ask": picture[5],
+                "meridiem": picture[6],
+                "lang": lang,
+                **words,
+            }
+            if len(picture) > 7 and picture[7] is True:
+                labels["bridge"] = True
+            return forward_meridiem_board(labels, write, cue=True)
         return _forward_cue(picture, write, lang)
+    if picture[1] == "seconds":
+        from seconds_draw import seconds_board
+
+        return seconds_board({"part": picture[2], "lang": lang}, write, cue=True)
+    if picture[1] == "timing":
+        from seconds_draw import timing_board
+
+        labels = {"part": picture[2], "lang": lang}
+        if picture[2] == "compare" and len(picture) > 4:
+            labels["a"] = int(picture[3])
+            labels["b"] = int(picture[4])
+        return timing_board(labels, write, cue=True)
     if picture[1] == "clock":
         # True is the only ticks flag. A later "clear" token must not turn ticks on.
         every = len(picture) > 4 and picture[4] is True

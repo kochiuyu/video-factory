@@ -1,0 +1,191 @@
+# P3-EVY-07. Mirrors MathQuiz path time / lesson p3-realtiming (3M2.2).
+# Official titles: "Estimate and time real activities" / "估计及量度真实活动" / "估計及量度真實活動".
+# Agree exact start and finish for a safe activity. Estimate before timing and keep the original estimate.
+# Record the actual reading with s and the tool's displayed precision.
+# Tenths on a screen stopwatch do not guarantee that accuracy.
+# Together: late start is not a complete interval → No / 否 / 唔係; A 27 s vs B 26 s → B is shorter.
+# https://github.com/kochiuyu/mathquiz p3-time-data.js (id p3-realtiming).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-07
+title_en: Estimate and time real activities
+title_zh: 估计及量度真实活动
+title_zh_hk: 估計及量度真實活動
+duration_target_s: 98
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P3
+  seconds: 8
+  title_en: Time a real activity
+  title_zh: 估计及量度真实活动
+  title_zh_hk: 估計及量度真實活動
+  s1_en: How can we time a real activity fairly?
+  s1_zh: 怎样公平地为真实活动计时？
+  s1_zh_hk: 點樣公平噉為真實活動計時呀？
+
+- id: fair-start
+  visual: animated
+  scene: day_time
+  mode: timing
+  part: fair
+  seconds: 14
+  title_en: Agree start and finish
+  title_zh: 约定开始和结束
+  title_zh_hk: 約定開始同結束
+  s1_en: Agree the exact start and finish of a safe activity.
+  s1_zh: 先约定安全活动的准确开始和结束。
+  s1_zh_hk: 先約定安全活動嘅準確開始同結束。
+  s2_en: Start the tool at the agreed start. Stop it at the agreed finish.
+  s2_zh: 在约定的开始开动工具。在约定的结束停止。
+  s2_zh_hk: 喺約定嘅開始開動工具。喺約定嘅結束停止。
+  s3_en: A late start after the activity has begun is not a complete interval.
+  s3_zh: 活动开始后才开始计时，不是完整的时段。
+  s3_zh_hk: 活動開始後先開始計時，唔係完整嘅時段。
+
+- id: estimate
+  visual: animated
+  scene: day_time
+  mode: timing
+  part: estimate
+  seconds: 12
+  title_en: Estimate, then time
+  title_zh: 先估计，再计时
+  title_zh_hk: 先估計，再計時
+  s1_en: Estimate before timing. Keep the original estimate.
+  s1_zh: 计时前先估计。保留原来的估计。
+  s1_zh_hk: 計時前先估計。保留原來嘅估計。
+  s2_en: Then time with a real stopwatch, clock, or metronome.
+  s2_zh: 再用真正的秒表、时钟或节拍器计时。
+  s2_zh_hk: 再用真正嘅秒錶、時鐘或者節拍器計時。
+  s3_en: Record the reading with s and the tool's displayed precision.
+  s3_zh: 用s和工具显示的精度记下读数。
+  s3_zh_hk: 用s同工具顯示嘅精度記低讀數。
+
+- id: tenths
+  visual: animated
+  scene: day_time
+  mode: timing
+  part: estimate
+  seconds: 12
+  title_en: Displayed precision
+  title_zh: 显示的精度
+  title_zh_hk: 顯示嘅精度
+  s1_en: Write the reading the tool actually shows.
+  s1_zh: 写下工具实际显示的读数。
+  s1_zh_hk: 寫低工具實際顯示嘅讀數。
+  s2_en: A screen stopwatch may show tenths of a second.
+  s2_zh: 屏幕秒表可能显示到十分之一秒。
+  s2_zh_hk: 畫面秒錶可能顯示到十分之一秒。
+  s3_en: Those tenths do not guarantee that accuracy.
+  s3_zh: 这些十分之一秒并不保证这个精度。
+  s3_zh_hk: 呢啲十分之一秒並唔保證呢個精度。
+
+- id: together-fair
+  visual: animated
+  scene: day_time
+  mode: timing
+  part: fair
+  seconds: 12
+  title_en: A late start
+  title_zh: 迟了才开始计时
+  title_zh_hk: 遲咗先開始計時
+  s1_en: Together. A partner started timing after the activity had already begun.
+  s1_zh: 一起看。同伴在活动开始后才开始计时。
+  s1_zh_hk: 一齊睇。同伴喺活動開始後先開始計時。
+  s2_en: The first part of the activity was not timed.
+  s2_zh: 活动开头的一段没有被计时。
+  s2_zh_hk: 活動開頭嗰段冇被計時。
+  s3_en: Is that a complete interval from the agreed start? No.
+  s3_zh: 这是由约定开始起的完整时段吗？否。
+  s3_zh_hk: 呢段係由約定開始起嘅完整時段咩？唔係。
+
+- id: together-compare
+  visual: animated
+  scene: day_time
+  mode: timing
+  part: compare
+  a: 27
+  b: 26
+  seconds: 12
+  title_en: Which interval is shorter?
+  title_zh: 哪段时间较短？
+  title_zh_hk: 邊段時間較短呀？
+  s1_en: Together. Action A took 27 s. Action B took 26 s.
+  s1_zh: 一起看。活动A用了27秒。活动B用了26秒。
+  s1_zh_hk: 一齊睇。活動A用咗27秒。活動B用咗26秒。
+  s2_en: Compare the recorded seconds. 26 s is less than 27 s.
+  s2_zh: 比较记下的秒数。26秒小于27秒。
+  s2_zh_hk: 比較記低嘅秒數。26秒細過27秒。
+  s3_en: Action B is shorter.
+  s3_zh: 活动B较短。
+  s3_zh_hk: 活動B較短。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Time a safe seated action
+  title_zh: 为安全的坐姿活动计时
+  title_zh_hk: 為安全嘅坐姿活動計時
+  step1_en: Agree start and finish
+  step1_zh: 约定开始和结束
+  step1_zh_hk: 約定開始同結束
+  step2_en: Save an estimate
+  step2_zh: 先记下估计
+  step2_zh_hk: 先記低估計
+  step3_en: Time, record, then compare
+  step3_zh: 计时、记录，再比较
+  step3_zh_hk: 計時、紀錄，再比較
+  s1_en: Time a safe seated action, such as arranging cards.
+  s1_zh: 为安全的坐姿活动计时，例如整理卡片。
+  s1_zh_hk: 為安全嘅坐姿活動計時，例如整理卡片。
+  s2_en: Agree the start and finish. Save your estimate first.
+  s2_zh: 约定开始和结束。先记下你的估计。
+  s2_zh_hk: 約定開始同結束。先記低你嘅估計。
+  s3_en: Record the reading, then repeat or time another action and compare.
+  s3_zh: 记下读数，再重做或为另一项活动计时并比较。
+  s3_zh_hk: 記低讀數，再重做或者為另一項活動計時並比較。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 16
+  title_en: Time a real activity
+  title_zh: 估计及量度真实活动
+  title_zh_hk: 估計及量度真實活動
+  s1_en: Agree the start and finish. A late start is not a complete interval.
+  s1_zh: 约定开始和结束。迟了才开始计时，不是完整时段。
+  s1_zh_hk: 約定開始同結束。遲咗先開始計時，唔係完整時段。
+  s2_en: Estimate first and keep that estimate. Record the reading with s.
+  s2_zh: 先估计并保留估计。用s记下读数。
+  s2_zh_hk: 先估計並保留估計。用s記低讀數。
+  s3_en: Tenths on a screen do not guarantee that accuracy.
+  s3_zh: 屏幕上的十分之一秒并不保证这个精度。
+  s3_zh_hk: 畫面顯示嘅十分之一秒並唔保證呢個精度。
+  s4_en: Action A took 27 s and Action B took 26 s, so B is shorter.
+  s4_zh: 活动A用了27秒，活动B用了26秒，所以B较短。
+  s4_zh_hk: 活動A用咗27秒，活動B用咗26秒，所以B較短。
+  cues:
+  - kind: time
+    mode: timing
+    part: fair
+  - kind: time
+    mode: timing
+    part: estimate
+  - kind: time
+    mode: timing
+    part: estimate
+  - kind: time
+    mode: timing
+    part: compare
+    a: 27
+    b: 26

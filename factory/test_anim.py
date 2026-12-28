@@ -5442,6 +5442,101 @@ class SceneRegistryTest(unittest.TestCase):
                 drawn = render(self._spoken(**beat), w, h)
                 self.assertEqual(low_labels(drawn, floor), [], (beat["action"], w, h))
 
+    def test_seconds_timing_and_meridiem_forward_stay_opt_in(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render(beat, w, h):
+            spec = scene_spec(beat, "en")
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False,
+                "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4, 0.45, 0.5])
+                scene.render(preview=False)
+                return scene
+
+        def texts(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text.replace(" ", "").replace("\n", ""))
+            return "".join(found)
+
+        def low_labels(scene, floor):
+            unit = scene.camera.pixel_height / 8
+            lows = []
+            for piece in scene.vf_picture.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    px = float(piece.height) * unit
+                    if px < floor - 1:
+                        lows.append((round(px), text))
+            return lows
+
+        plain = render(self._spoken(
+            scene="day_time", mode="forward", hour=3, minute=50, duration=20, ask="finish",
+            title_en="Finish",
+        ), 1280, 720)
+        self.assertNotIn("a.m.", texts(plain.vf_picture))
+        zero = render(self._spoken(
+            scene="day_time", mode="seconds", part="zero", title_en="Start at zero",
+        ), 1280, 720)
+        self.assertEqual(zero.vf_picture.vf_start, 0)
+        self.assertIn("0", texts(zero.vf_picture))
+        symbol = render(self._spoken(
+            scene="day_time", mode="seconds", part="symbol", title_en="Symbol",
+        ), 1280, 720)
+        self.assertIn("Second", texts(symbol.vf_picture.vf_answer))
+        minute = render(self._spoken(
+            scene="day_time", mode="seconds", part="minute", title_en="Sixty",
+        ), 1280, 720)
+        self.assertEqual(len(minute.vf_picture.vf_ticks), 60)
+        self.assertIn("60seconds=1minute", texts(minute.vf_picture.vf_equation))
+        fair = render(self._spoken(
+            scene="day_time", mode="timing", part="fair", title_en="Fair",
+        ), 1280, 720)
+        self.assertIn("No", texts(fair.vf_picture.vf_verdict))
+        compare = render(self._spoken(
+            scene="day_time", mode="timing", part="compare", a=27, b=26, title_en="Compare",
+        ), 1280, 720)
+        self.assertIn("B", texts(compare.vf_picture.vf_verdict))
+        bridge = render(self._spoken(
+            scene="day_time", mode="forward", hour=8, minute=45, duration=30, ask="finish",
+            meridiem="am", bridge=True, title_en="Bridge",
+        ), 1280, 720)
+        drawn = texts(bridge.vf_picture)
+        self.assertIn("8:45a.m.", drawn)
+        self.assertIn("9:00a.m.", drawn)
+        self.assertIn("9:15a.m.", drawn)
+        self.assertIn("8:75", drawn)
+        for w, h, floor in ((1920, 1080, 48), (1080, 1920, 56)):
+            for beat in (
+                dict(scene="day_time", mode="seconds", part="zero", title_en="Zero"),
+                dict(scene="day_time", mode="seconds", part="symbol", title_en="Symbol"),
+                dict(scene="day_time", mode="seconds", part="minute", title_en="Minute"),
+                dict(scene="day_time", mode="timing", part="fair", title_en="Fair"),
+                dict(scene="day_time", mode="timing", part="estimate", title_en="Estimate"),
+                dict(scene="day_time", mode="timing", part="compare", a=27, b=26, title_en="Compare"),
+                dict(
+                    scene="day_time", mode="forward", hour=8, minute=45, duration=30,
+                    ask="finish", meridiem="am", bridge=True, title_en="Bridge",
+                ),
+            ):
+                shown = render(self._spoken(**beat), w, h)
+                self.assertEqual(low_labels(shown, floor), [], (beat.get("part") or beat.get("mode"), w, h))
+
 
 class PairCountersTest(unittest.TestCase):
     def _beat(self, n: int) -> dict:

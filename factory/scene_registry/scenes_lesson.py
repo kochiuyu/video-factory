@@ -641,6 +641,41 @@ def _forward_time_problems(beat: dict) -> list[str]:
         return ["day_time forward needs an hour from 1 to 12, a minute from 0 to 59, and a duration from 1 to 60."]
     if ask not in {"finish", "elapsed"}:
         return ["day_time forward ask must be finish or elapsed."]
+    # Opt-in a.m./p.m. Omitting meridiem keeps every earlier forward lesson.
+    if beat.get("meridiem") not in (None, ""):
+        meridiem = str(beat.get("meridiem") or "").strip()
+        if meridiem not in {"am", "pm"}:
+            return ["day_time forward meridiem must be am or pm."]
+    if beat.get("bridge") not in (None, "", False, True):
+        return ["day_time forward bridge must be true or omitted."]
+    if beat.get("bridge") and beat.get("meridiem") in (None, ""):
+        return ["day_time forward bridge needs meridiem am or pm."]
+    return []
+
+
+def _seconds_time_problems(beat: dict) -> list[str]:
+    """Opt-in second pictures. Other day_time modes never reach this."""
+    part = str(beat.get("part") or "").strip()
+    if part not in {"zero", "symbol", "minute"}:
+        return ["day_time seconds part must be zero, symbol, or minute."]
+    if beat.get("ticks") or beat.get("hour") not in (None, "") or beat.get("minute") not in (None, ""):
+        return ["day_time seconds does not take a clock time."]
+    return []
+
+
+def _timing_time_problems(beat: dict) -> list[str]:
+    """Opt-in real-timing pictures. Other day_time modes never reach this."""
+    part = str(beat.get("part") or "").strip()
+    if part not in {"fair", "estimate", "compare"}:
+        return ["day_time timing part must be fair, estimate, or compare."]
+    if part == "compare":
+        if _span(beat.get("a"), 1, 999) is None or _span(beat.get("b"), 1, 999) is None:
+            return ["day_time timing compare needs two recorded seconds from 1 to 999."]
+        if int(beat["a"]) == int(beat["b"]):
+            return ["day_time timing compare needs two different recorded seconds."]
+        return []
+    if beat.get("a") not in (None, "") or beat.get("b") not in (None, ""):
+        return ["day_time timing a and b are only for compare."]
     return []
 
 
@@ -832,6 +867,17 @@ def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
     elif mode == "forward":
         params["ask"] = str(beat.get("ask") or "").strip()
         _bound(_copy_ints)(beat, params, ("hour", "minute", "duration"))
+        meridiem = str(beat.get("meridiem") or "").strip()
+        if meridiem:
+            params["meridiem"] = meridiem
+        if beat.get("bridge"):
+            params["bridge"] = True
+    elif mode == "seconds":
+        params["part"] = str(beat.get("part") or "").strip()
+    elif mode == "timing":
+        params["part"] = str(beat.get("part") or "").strip()
+        if params["part"] == "compare":
+            _bound(_copy_ints)(beat, params, ("a", "b"))
     elif mode == "period":
         params["period"] = str(beat.get("period") or "").strip()
         params["face"] = str(beat.get("face") or "").strip()
@@ -900,11 +946,28 @@ def _time_cue(spec: dict) -> tuple | None:
     if mode == "forward":
         if _forward_time_problems(spec):
             return None
-        return (
+        picture: tuple[Any, ...] = (
             "time", "forward",
             int(spec["hour"]), int(spec["minute"]), int(spec["duration"]),
             str(spec.get("ask") or "").strip(),
         )
+        meridiem = str(spec.get("meridiem") or "").strip()
+        if meridiem:
+            picture = picture + (meridiem,)
+            if spec.get("bridge"):
+                picture = picture + (True,)
+        return picture
+    if mode == "seconds":
+        if _seconds_time_problems(spec):
+            return None
+        return ("time", "seconds", str(spec.get("part") or "").strip())
+    if mode == "timing":
+        if _timing_time_problems(spec):
+            return None
+        part = str(spec.get("part") or "").strip()
+        if part == "compare":
+            return ("time", "timing", "compare", int(spec["a"]), int(spec["b"]))
+        return ("time", "timing", part)
     if mode == "halves":
         if _halves_time_problems(spec):
             return None

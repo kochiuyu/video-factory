@@ -1,0 +1,179 @@
+# P3-EVY-04. Mirrors MathQuiz path length / lesson p3-measuremm (3M1.4).
+# Official titles: "Measure from the starting mark" / "从起点刻度量度" / "從起點刻度量度".
+# Align the object with the zero mark, not the edge of the ruler. Look directly above the endpoint.
+# From 6 mm to 23 mm the length is 17 mm, not 23 mm. Measure the straight distance between two dots.
+# Together: strip from 0 mm to 18 mm → 18 mm; dots from 5 mm to 22 mm → 17 mm.
+# https://github.com/kochiuyu/mathquiz p3-length-data.js (id p3-measuremm, commit ac844ec9).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-04
+title_en: Measure from the starting mark
+title_zh: 从起点刻度量度
+title_zh_hk: 從起點刻度量度
+duration_target_s: 86
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ruler
+  grade: P3
+  seconds: 8
+  title_en: Measure from the starting mark
+  title_zh: 从起点刻度量度
+  title_zh_hk: 從起點刻度量度
+  s1_en: Where should a strip start on the ruler?
+  s1_zh: 纸条应该从尺上哪里开始？
+  s1_zh_hk: 紙帶應該由尺上面邊度開始呀？
+
+- id: from-zero
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: strip
+  a: 0
+  b: 18
+  seconds: 14
+  title_en: Start at the zero mark
+  title_zh: 从零刻度开始
+  title_zh_hk: 由零刻度開始
+  s1_en: Align the object with the zero mark, not the edge of the ruler.
+  s1_zh: 把物体对准零刻度，不要对准尺的边缘。
+  s1_zh_hk: 將物件對準零刻度，唔好對準尺嘅邊緣。
+  s2_en: Look directly above the endpoint.
+  s2_zh: 从终点的正上方看刻度。
+  s2_zh_hk: 由終點嘅正上方睇刻度。
+  s3_en: This strip runs from 0 mm to 18 mm. The length is 18 mm.
+  s3_zh: 这条纸带从0毫米到18毫米。长度是18毫米。
+  s3_zh_hk: 呢條紙帶由0毫米到18毫米。長度係18毫米。
+
+- id: not-zero
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: strip
+  a: 6
+  b: 23
+  seconds: 12
+  title_en: Start is not zero
+  title_zh: 起点不是零
+  title_zh_hk: 起點唔係零
+  s1_en: Sometimes the start is not on zero.
+  s1_zh: 有时起点不在零刻度上。
+  s1_zh_hk: 有時起點唔喺零刻度。
+  s2_en: This strip runs from 6 mm to 23 mm. Count the spaces between the marks.
+  s2_zh: 这条纸带从6毫米到23毫米。数两个刻度之间的间隔。
+  s2_zh_hk: 呢條紙帶由6毫米到23毫米。數兩個刻度之間嘅間隔。
+  s3_en: 23 − 6 = 17. The length is 17 mm, not 23 mm.
+  s3_zh: 23减6等于17。长度是17毫米，不是23毫米。
+  s3_zh_hk: 23減6等於17。長度係17毫米，唔係23毫米。
+
+- id: together-strip
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: strip
+  a: 0
+  b: 18
+  seconds: 12
+  title_en: Strip from 0 to 18
+  title_zh: 纸带从0到18
+  title_zh_hk: 紙帶由0到18
+  s1_en: Together. The strip runs from 0 mm to 18 mm. How long is it?
+  s1_zh: 一起看。纸带从0毫米到18毫米。它有多长？
+  s1_zh_hk: 一齊睇。紙帶由0毫米到18毫米。佢有幾長呀？
+  s2_en: The start is on the zero mark. Read the end mark.
+  s2_zh: 起点在零刻度上。读出终点刻度。
+  s2_zh_hk: 起點喺零刻度。讀出終點刻度。
+  s3_en: The strip is 18 mm.
+  s3_zh: 纸带长18毫米。
+  s3_zh_hk: 紙帶長18毫米。
+
+- id: together-dots
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: dots
+  a: 5
+  b: 22
+  seconds: 12
+  title_en: Two dots, 5 mm to 22 mm
+  title_zh: 两点，从5毫米到22毫米
+  title_zh_hk: 兩點，由5毫米到22毫米
+  s1_en: Together. Two dots sit at 5 mm and 22 mm. How far apart are they?
+  s1_zh: 一起看。两点分别在5毫米和22毫米。它们相距多远？
+  s1_zh_hk: 一齊睇。兩點分別喺5毫米同22毫米。佢哋相距幾遠呀？
+  s2_en: Measure the straight line joining the two dots. 22 − 5 = 17.
+  s2_zh: 量连接两点的直线。22减5等于17。
+  s2_zh_hk: 量連接兩點嘅直線。22減5等於17。
+  s3_en: The distance is 17 mm.
+  s3_zh: 距离是17毫米。
+  s3_zh_hk: 距離係17毫米。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Measure real strips and dots
+  title_zh: 量真正的纸带和点
+  title_zh_hk: 量真正嘅紙帶同點
+  step1_en: Check zero alignment
+  step1_zh: 检查是否对准零刻度
+  step1_zh_hk: 檢查係咪對準零刻度
+  step2_en: Measure two real strips
+  step2_zh: 量两条真正的纸带
+  step2_zh_hk: 量兩條真正嘅紙帶
+  step3_en: Measure two dot-pair distances
+  step3_zh: 量两组点之间的距离
+  step3_zh_hk: 量兩組點之間嘅距離
+  s1_en: Measure two real strips in mm. Check that each start sits on zero.
+  s1_zh: 用毫米量两条真正的纸带。检查每条的起点是否对准零。
+  s1_zh_hk: 用毫米量兩條真正嘅紙帶。檢查每條嘅起點係咪對準零。
+  s2_en: Read each endpoint from directly above.
+  s2_zh: 从正上方读出每个终点。
+  s2_zh_hk: 由正上方讀出每個終點。
+  s3_en: Measure two real dot-pair distances along the line joining the dots.
+  s3_zh: 沿着连接两点的直线，量两组真实点的距离。
+  s3_zh_hk: 沿住連接兩點嘅直線，量兩組真實點嘅距離。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Measure from the starting mark
+  title_zh: 从起点刻度量度
+  title_zh_hk: 從起點刻度量度
+  s1_en: Align the object with the zero mark, not the edge of the ruler.
+  s1_zh: 把物体对准零刻度，不要对准尺的边缘。
+  s1_zh_hk: 將物件對準零刻度，唔好對準尺嘅邊緣。
+  s2_en: From 0 mm to 18 mm, the length is 18 mm.
+  s2_zh: 从0毫米到18毫米，长度是18毫米。
+  s2_zh_hk: 由0毫米到18毫米，長度係18毫米。
+  s3_en: From 6 mm to 23 mm, the length is 17 mm, not 23 mm.
+  s3_zh: 从6毫米到23毫米，长度是17毫米，不是23毫米。
+  s3_zh_hk: 由6毫米到23毫米，長度係17毫米，唔係23毫米。
+  s4_en: Two dots from 5 mm to 22 mm are 17 mm apart.
+  s4_zh: 两点从5毫米到22毫米，相距17毫米。
+  s4_zh_hk: 兩點由5毫米到22毫米，相距17毫米。
+  cues:
+  - kind: measure
+    mode: mmstrip
+    a: 0
+    b: 18
+  - kind: measure
+    mode: mmstrip
+    a: 6
+    b: 23
+  - kind: measure
+    mode: mmdots
+    a: 5
+    b: 22
+  - kind: measure
+    mode: mmstrip
+    a: 0
+    b: 18

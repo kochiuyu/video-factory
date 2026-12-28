@@ -1,0 +1,171 @@
+# P3-EVY-01. Mirrors MathQuiz path length / lesson p3-kilometre (3M1.1).
+# Official titles: "Kilometres: a longer unit" / "公里：较大的单位" / "公里：較大的單位".
+# A metre helps with a room. A long route needs a larger unit: 1000 m = 1 km.
+# Ten sections of 100 m make 1 km. Diagrams represent distances, not a walk or a scale map.
+# Together: 1 km = 1000 m; 2 km = 2000 m.
+# https://github.com/kochiuyu/mathquiz p3-length-data.js (id p3-kilometre, commit ac844ec9).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-01
+title_en: "Kilometres: a longer unit"
+title_zh: 公里：较大的单位
+title_zh_hk: 公里：較大的單位
+duration_target_s: 86
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: "Kilometres: a longer unit"
+  title_zh: 公里：较大的单位
+  title_zh_hk: 公里：較大的單位
+  s1_en: A room can use metres. What unit helps with a long route?
+  s1_zh: 房间可以用米。长路程要用什么单位？
+  s1_zh_hk: 房間可以用米。長路程要用咩單位呀？
+
+- id: ten-sections
+  visual: animated
+  scene: measure_line
+  mode: kilometre
+  action: sections
+  n: 10
+  seconds: 14
+  title_en: Ten sections of 100 m
+  title_zh: 十段100米
+  title_zh_hk: 十段100米
+  s1_en: A metre helps with a room. A long route needs a larger unit.
+  s1_zh: 米适合量房间。长路程需要更大的单位。
+  s1_zh_hk: 米適合量房間。長路程需要更大嘅單位。
+  s2_en: Ten sections of 100 m make 1000 m. That is 1 km.
+  s2_zh: 十段100米就是1000米。这就是1公里。
+  s2_zh_hk: 十段100米就係1000米。呢個就係1公里。
+  s3_en: 1000 m = 1 km. The picture stands for a distance. It is not a walk or a scale map.
+  s3_zh: 1000米等于1公里。图表示距离，不是走路，也不是比例地图。
+  s3_zh_hk: 1000米等於1公里。幅圖表示距離，唔係行路，亦唔係比例地圖。
+
+- id: two-km
+  visual: animated
+  scene: measure_line
+  mode: kilometre
+  action: convert
+  k: 2
+  seconds: 12
+  title_en: 2 km in metres
+  title_zh: 2公里是多少米
+  title_zh_hk: 2公里係幾多米
+  s1_en: One kilometre is 1000 metres.
+  s1_zh: 1公里是1000米。
+  s1_zh_hk: 1公里係1000米。
+  s2_en: Two kilometres are two groups of 1000 m.
+  s2_zh: 2公里就是两组1000米。
+  s2_zh_hk: 2公里就係兩組1000米。
+  s3_en: 2 km = 2000 m.
+  s3_zh: 2公里等于2000米。
+  s3_zh_hk: 2公里等於2000米。
+
+- id: together-one
+  visual: animated
+  scene: measure_line
+  mode: kilometre
+  action: convert
+  k: 1
+  seconds: 12
+  title_en: 1 km in metres
+  title_zh: 1公里是多少米
+  title_zh_hk: 1公里係幾多米
+  s1_en: Together. 1 km is how many metres?
+  s1_zh: 一起看。1公里是多少米？
+  s1_zh_hk: 一齊睇。1公里係幾多米呀？
+  s2_en: One kilometre is ten sections of 100 m.
+  s2_zh: 1公里是十段100米。
+  s2_zh_hk: 1公里係十段100米。
+  s3_en: 1 km = 1000 m.
+  s3_zh: 1公里等于1000米。
+  s3_zh_hk: 1公里等於1000米。
+
+- id: together-two
+  visual: animated
+  scene: measure_line
+  mode: kilometre
+  action: convert
+  k: 2
+  seconds: 12
+  title_en: 2 km in metres
+  title_zh: 2公里是多少米
+  title_zh_hk: 2公里係幾多米
+  s1_en: Together. 2 km is how many metres?
+  s1_zh: 一起看。2公里是多少米？
+  s1_zh_hk: 一齊睇。2公里係幾多米呀？
+  s2_en: Two kilometres are 1000 m and 1000 m.
+  s2_zh: 2公里是1000米加1000米。
+  s2_zh_hk: 2公里係1000米加1000米。
+  s3_en: 2 km = 2000 m.
+  s3_zh: 2公里等于2000米。
+  s3_zh_hk: 2公里等於2000米。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: A familiar route
+  title_zh: 一条熟悉的路
+  title_zh_hk: 一條熟悉嘅路
+  step1_en: Name a familiar route
+  step1_zh: 说出一条熟悉的路
+  step1_zh_hk: 講出一條熟悉嘅路
+  step2_en: Check the distance and the source
+  step2_zh: 核对距离和来源
+  step2_zh_hk: 核對距離同來源
+  step3_en: Compare with a metre stick
+  step3_zh: 和米尺比一比
+  step3_zh_hk: 同米尺比一比
+  s1_en: Describe a familiar route. Give its checked distance and how it was measured.
+  s1_zh: 说说一条熟悉的路。讲出核对过的距离，以及怎样量出来。
+  s1_zh_hk: 講吓一條熟悉嘅路。講出核對過嘅距離，同埋點樣量出嚟。
+  s2_en: Compare that route with a metre stick. A metre stick is slow for a long route.
+  s2_zh: 把这条路和米尺比一比。长路程用米尺会很慢。
+  s2_zh_hk: 將呢條路同米尺比一比。長路程用米尺會好慢。
+  s3_en: Kilometres are convenient because 1000 m make 1 km.
+  s3_zh: 公里更方便，因为1000米就是1公里。
+  s3_zh_hk: 公里方便啲，因為1000米就係1公里。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: "Kilometres: a longer unit"
+  title_zh: 公里：较大的单位
+  title_zh_hk: 公里：較大的單位
+  s1_en: A metre helps with a room. A long route needs kilometres.
+  s1_zh: 米适合量房间。长路程要用公里。
+  s1_zh_hk: 米適合量房間。長路程要用公里。
+  s2_en: Ten sections of 100 m make 1 km.
+  s2_zh: 十段100米就是1公里。
+  s2_zh_hk: 十段100米就係1公里。
+  s3_en: 1 km = 1000 m. 2 km = 2000 m.
+  s3_zh: 1公里等于1000米。2公里等于2000米。
+  s3_zh_hk: 1公里等於1000米。2公里等於2000米。
+  s4_en: A diagram stands for a distance. It is not a walk or a scale map.
+  s4_zh: 图表示距离。它不是走路，也不是比例地图。
+  s4_zh_hk: 幅圖表示距離。佢唔係行路，亦唔係比例地圖。
+  cues:
+  - kind: measure
+    mode: kmsections
+    n: 10
+  - kind: measure
+    mode: kmconvert
+    k: 1
+  - kind: measure
+    mode: kmconvert
+    k: 2
+  - kind: measure
+    mode: kmsections
+    n: 10

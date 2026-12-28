@@ -1,0 +1,191 @@
+# P3-EVY-02. Mirrors MathQuiz path length / lesson p3-comparekm (3M1.2).
+# Official titles: "Compare lengths and distances" / "比较长度及距离" / "比較長度及距離".
+# Check that units match before comparing. A 4 km tunnel is longer than a 3 km tunnel.
+# A 4 km route is farther than a 3 km route. Do not judge distances from drawing lengths.
+# Together: tunnels 2 km and 5 km → <; routes 7 km and 4 km → >.
+# https://github.com/kochiuyu/mathquiz p3-length-data.js (id p3-comparekm, commit ac844ec9).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-02
+title_en: Compare lengths and distances
+title_zh: 比较长度及距离
+title_zh_hk: 比較長度及距離
+duration_target_s: 86
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: distance
+  grade: P3
+  seconds: 8
+  title_en: Compare lengths and distances
+  title_zh: 比较长度及距离
+  title_zh_hk: 比較長度及距離
+  s1_en: Two tunnels are 4 km and 3 km. Which one is longer?
+  s1_zh: 两条隧道分别是4公里和3公里。哪一条更长？
+  s1_zh_hk: 兩條隧道分別係4公里同3公里。邊一條長啲呀？
+
+- id: same-unit
+  visual: animated
+  scene: measure_line
+  mode: kilometre
+  action: compare
+  a: 4
+  b: 3
+  context: length
+  kind: tunnel
+  seconds: 14
+  title_en: Same unit, then compare
+  title_zh: 单位相同再比较
+  title_zh_hk: 單位相同再比較
+  s1_en: Check that the units match before you compare.
+  s1_zh: 比较之前，先检查单位是否相同。
+  s1_zh_hk: 比較之前，先檢查單位係咪相同。
+  s2_en: Both tunnels are in km. Compare 4 and 3.
+  s2_zh: 两条隧道都用公里。比较4和3。
+  s2_zh_hk: 兩條隧道都用公里。比較4同3。
+  s3_en: A 4 km tunnel is longer than a 3 km tunnel. That is object length.
+  s3_zh: 4公里的隧道比3公里的隧道长。这是物体的长度。
+  s3_zh_hk: 4公里嘅隧道長過3公里嘅隧道。呢個係物件嘅長度。
+
+- id: route-distance
+  visual: animated
+  scene: measure_line
+  mode: kilometre
+  action: compare
+  a: 4
+  b: 3
+  context: distance
+  kind: route
+  seconds: 12
+  title_en: Route distance
+  title_zh: 路线距离
+  title_zh_hk: 路線距離
+  s1_en: A route record is a distance, not the length of one object.
+  s1_zh: 路线记录是距离，不是一件物体的长度。
+  s1_zh_hk: 路線紀錄係距離，唔係一件物件嘅長度。
+  s2_en: Both routes are in km. Compare 4 and 3.
+  s2_zh: 两条路线都用公里。比较4和3。
+  s2_zh_hk: 兩條路線都用公里。比較4同3。
+  s3_en: A 4 km route is farther than a 3 km route. Do not judge from the drawing.
+  s3_zh: 4公里的路线比3公里的路线远。不要按图的长短判断。
+  s3_zh_hk: 4公里嘅路線遠過3公里嘅路線。唔好按圖嘅長短判斷。
+
+- id: together-tunnels
+  visual: animated
+  scene: measure_line
+  mode: kilometre
+  action: compare
+  a: 2
+  b: 5
+  context: length
+  kind: tunnel
+  seconds: 12
+  title_en: Tunnel A and tunnel B
+  title_zh: 隧道A和隧道B
+  title_zh_hk: 隧道A同隧道B
+  s1_en: Together. Tunnel A is 2 km. Tunnel B is 5 km. Compare A with B.
+  s1_zh: 一起看。隧道A是2公里。隧道B是5公里。比较A和B。
+  s1_zh_hk: 一齊睇。隧道A係2公里。隧道B係5公里。比較A同B。
+  s2_en: Both records use km. Compare the numbers 2 and 5.
+  s2_zh: 两个记录都用公里。比较数字2和5。
+  s2_zh_hk: 兩個紀錄都用公里。比較數字2同5。
+  s3_en: 2 < 5. Tunnel A is shorter than tunnel B.
+  s3_zh: 2小于5。隧道A比隧道B短。
+  s3_zh_hk: 2細過5。隧道A短過隧道B。
+
+- id: together-routes
+  visual: animated
+  scene: measure_line
+  mode: kilometre
+  action: compare
+  a: 7
+  b: 4
+  context: distance
+  kind: route
+  seconds: 12
+  title_en: Route A and route B
+  title_zh: 路线A和路线B
+  title_zh_hk: 路線A同路線B
+  s1_en: Together. Route A is 7 km. Route B is 4 km. Compare A with B.
+  s1_zh: 一起看。路线A是7公里。路线B是4公里。比较A和B。
+  s1_zh_hk: 一齊睇。路線A係7公里。路線B係4公里。比較A同B。
+  s2_en: Both records use km. Compare the numbers 7 and 4.
+  s2_zh: 两个记录都用公里。比较数字7和4。
+  s2_zh_hk: 兩個紀錄都用公里。比較數字7同4。
+  s3_en: 7 > 4. Route A is farther than route B.
+  s3_zh: 7大于4。路线A比路线B远。
+  s3_zh_hk: 7大過4。路線A遠過路線B。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Compare the records
+  title_zh: 比较这些记录
+  title_zh_hk: 比較呢啲紀錄
+  step1_en: Bridge 6 km and tunnel 6 km
+  step1_zh: 桥梁6公里，隧道6公里
+  step1_zh_hk: 橋樑6公里，隧道6公里
+  step2_en: Route 3 km and route 8 km
+  step2_zh: 路线3公里，路线8公里
+  step2_zh_hk: 路線3公里，路線8公里
+  step3_en: Say equal, longer, or farther
+  step3_zh: 说出相等、更长或更远
+  step3_zh_hk: 講出相等、長啲或遠啲
+  s1_en: Compare the bridge and the tunnel. Both are 6 km, so the lengths are equal.
+  s1_zh: 比较桥梁和隧道。两者都是6公里，所以长度相等。
+  s1_zh_hk: 比較橋樑同隧道。兩者都係6公里，所以長度相等。
+  s2_en: Compare the two routes. 8 km is farther than 3 km.
+  s2_zh: 比较两条路线。8公里比3公里远。
+  s2_zh_hk: 比較兩條路線。8公里遠過3公里。
+  s3_en: The units match, so compare the recorded numbers, not the drawing.
+  s3_zh: 单位相同，就比较记录上的数字，不要看图的长短。
+  s3_zh_hk: 單位相同，就比較紀錄上嘅數字，唔好睇圖嘅長短。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Compare lengths and distances
+  title_zh: 比较长度及距离
+  title_zh_hk: 比較長度及距離
+  s1_en: Check that the units match before you compare.
+  s1_zh: 比较之前，先检查单位是否相同。
+  s1_zh_hk: 比較之前，先檢查單位係咪相同。
+  s2_en: A 4 km tunnel is longer than a 3 km tunnel.
+  s2_zh: 4公里的隧道比3公里的隧道长。
+  s2_zh_hk: 4公里嘅隧道長過3公里嘅隧道。
+  s3_en: A 4 km route is farther than a 3 km route.
+  s3_zh: 4公里的路线比3公里的路线远。
+  s3_zh_hk: 4公里嘅路線遠過3公里嘅路線。
+  s4_en: Two different routes can have the same recorded distance.
+  s4_zh: 两条不同的路线，记录的距离可以相同。
+  s4_zh_hk: 兩條唔同嘅路線，紀錄嘅距離可以相同。
+  cues:
+  - kind: measure
+    mode: kmcompare
+    a: 4
+    b: 3
+    context: length
+  - kind: measure
+    mode: kmcompare
+    a: 2
+    b: 5
+    context: length
+  - kind: measure
+    mode: kmcompare
+    a: 7
+    b: 4
+    context: distance
+  - kind: measure
+    mode: kmcompare
+    a: 6
+    b: 6
+    context: length

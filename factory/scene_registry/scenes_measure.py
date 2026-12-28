@@ -77,6 +77,61 @@ def _copy_ints(beat: dict, params: dict[str, Any], keys: tuple[str, ...]) -> Non
             params[key] = value
 
 
+_KM_ACTIONS = {"sections", "convert", "compare"}
+_MM_ACTIONS = {"zoom", "strip", "dots", "compound", "units"}
+_KM_KINDS = {"tunnel", "bridge", "route"}
+_MM_ITEMS = {"screw", "book", "room", "route"}
+_MM_UNITS = {"mm", "cm", "m", "km"}
+
+
+def _kilometre_problems(beat: dict, action: str) -> list[str]:
+    """Opt-in kilometre pictures. Other measure modes never reach this."""
+    if action not in _KM_ACTIONS:
+        return ["measure_line kilometre action must be sections, convert, or compare."]
+    if action == "sections" and beat.get("n") not in (None, "") and _span(beat.get("n"), 10, 10) is None:
+        return ["measure_line kilometre sections n must be 10."]
+    if action == "convert" and _span(beat.get("k"), 1, 9) is None:
+        return ["measure_line kilometre convert k must be an integer from 1 to 9."]
+    if action == "compare":
+        left, right = _span(beat.get("a"), 1, 40), _span(beat.get("b"), 1, 40)
+        if left is None or right is None:
+            return ["measure_line kilometre compare a and b must be integers from 1 to 40."]
+        context = str(beat.get("context") or "length").strip()
+        if context not in {"length", "distance"}:
+            return ["measure_line kilometre compare context must be length or distance."]
+        kind = str(beat.get("kind") or "").strip()
+        if kind and kind not in _KM_KINDS:
+            return ["measure_line kilometre compare kind must be tunnel, bridge, or route."]
+    return []
+
+
+def _millimetre_problems(beat: dict, action: str) -> list[str]:
+    """Opt-in millimetre pictures. Other measure modes never reach this."""
+    if action not in _MM_ACTIONS:
+        return ["measure_line millimetre action must be zoom, strip, dots, compound, or units."]
+    if action == "zoom" and _span(beat.get("cm"), 1, 2) is None:
+        return ["measure_line millimetre zoom cm must be 1 or 2."]
+    if action in {"strip", "dots"}:
+        start, end = _as_int(beat.get("a")), _span(beat.get("b"), 1, 40)
+        if start is None or end is None or start < 0 or start >= end:
+            return ["measure_line millimetre marks need a from 0 and b up to 40, with a before b."]
+    if action == "compound":
+        if _span(beat.get("cm"), 0, 9) is None or _span(beat.get("mm"), 0, 9) is None:
+            return ["measure_line compound needs cm and mm from 0 to 9."]
+        if int(beat.get("cm") or 0) == 0 and int(beat.get("mm") or 0) == 0:
+            return ["measure_line compound needs a length greater than 0."]
+    if action == "units":
+        if _span(beat.get("n"), 1, 99) is None:
+            return ["measure_line units n must be an integer from 1 to 99."]
+        item = str(beat.get("item") or "").strip()
+        unit = str(beat.get("unit") or "").strip()
+        if item not in _MM_ITEMS:
+            return ["measure_line units item must be screw, book, room, or route."]
+        if unit not in _MM_UNITS:
+            return ["measure_line units unit must be mm, cm, m, or km."]
+    return []
+
+
 def _metre_problems(beat: dict, action: str) -> list[str]:
     """Opt-in metre pictures. Other measure modes never reach this."""
     if action not in {"strips", "joins", "scale", "parts", "records", "tools", "choices", "readings", "copies", "targets"}:
@@ -118,6 +173,8 @@ class MeasureLine(SceneKind):
     omitted from the cache key unless a lesson sets it. Further metre actions
     ``choices``, ``readings``, ``copies``, and ``targets`` are opt-in body
     references. Omitting them leaves the other metre pictures unchanged.
+    ``kilometre`` and ``millimetre`` are further opt-in modes. They stay out
+    of the cache key until a lesson sets them.
     """
 
     name = "measure_line"
@@ -180,7 +237,11 @@ class MeasureLine(SceneKind):
             return []
         if mode == "metre":
             return _metre_problems(beat, action)
-        return ["measure_line mode must be length, distance, units, scale, reference, tools, or metre."]
+        if mode == "kilometre":
+            return _kilometre_problems(beat, action)
+        if mode == "millimetre":
+            return _millimetre_problems(beat, action)
+        return ["measure_line mode must be length, distance, units, scale, reference, tools, metre, kilometre, or millimetre."]
 
     def labels(self, beat: dict, lang: str) -> dict:
         out: dict[str, Any] = {
@@ -212,6 +273,24 @@ class MeasureLine(SceneKind):
                 out["example"] = True
             if out["action"] == "copies" and beat.get("about"):
                 out["about"] = True
+        if out["mode"] == "kilometre":
+            _copy_ints(beat, out, ("n", "k", "a", "b"))
+            context = str(beat.get("context") or "").strip()
+            if out["action"] == "compare":
+                out["context"] = context or "length"
+            elif context:
+                out["context"] = context
+            kind = str(beat.get("kind") or "").strip()
+            if kind:
+                out["kind"] = kind
+        if out["mode"] == "millimetre":
+            _copy_ints(beat, out, ("a", "b", "cm", "mm", "n"))
+            item = str(beat.get("item") or "").strip()
+            unit = str(beat.get("unit") or "").strip()
+            if item:
+                out["item"] = item
+            if unit:
+                out["unit"] = unit
         return out
 
     def parameters(self, beat: dict) -> dict:
@@ -238,6 +317,24 @@ class MeasureLine(SceneKind):
                 params["example"] = True
             if params["action"] == "copies" and beat.get("about"):
                 params["about"] = True
+        if params["mode"] == "kilometre":
+            _copy_ints(beat, params, ("n", "k", "a", "b"))
+            context = str(beat.get("context") or "").strip()
+            if params["action"] == "compare":
+                params["context"] = context or "length"
+            elif context:
+                params["context"] = context
+            kind = str(beat.get("kind") or "").strip()
+            if kind:
+                params["kind"] = kind
+        if params["mode"] == "millimetre":
+            _copy_ints(beat, params, ("a", "b", "cm", "mm", "n"))
+            item = str(beat.get("item") or "").strip()
+            unit = str(beat.get("unit") or "").strip()
+            if item:
+                params["item"] = item
+            if unit:
+                params["unit"] = unit
         return params
 
 

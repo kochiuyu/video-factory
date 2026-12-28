@@ -1167,6 +1167,14 @@ def measure_board(labels: dict[str, Any], write: Any) -> Any:
         return _reference_board(labels, write)
     if mode == "metre":
         return _metre_board(labels, write)
+    if mode == "kilometre":
+        from km_mm_draw import kilometre_board
+
+        return kilometre_board(labels, write)
+    if mode == "millimetre":
+        from km_mm_draw import millimetre_board
+
+        return millimetre_board(labels, write)
     return _tools_board(labels, write)
 
 
@@ -4044,6 +4052,59 @@ def everyday_icon(picture: Any, write: Any, lang: str = "en") -> Any:
             if _portrait():
                 board.vf_title_clearance = True
             return board
+        if mode == "kmsections":
+            from km_mm_draw import kilometre_board
+
+            return kilometre_board({"action": "sections", "n": int(picture[2]), "lang": lang}, write)
+        if mode == "kmconvert":
+            from km_mm_draw import kilometre_board
+
+            return kilometre_board({"action": "convert", "k": int(picture[2]), "lang": lang}, write)
+        if mode == "kmcompare":
+            from km_mm_draw import kilometre_board
+
+            compare_labels = {
+                "action": "compare",
+                "a": int(picture[2]),
+                "b": int(picture[3]),
+                "context": picture[4],
+                "lang": lang,
+            }
+            if len(picture) > 5:
+                compare_labels["kind"] = picture[5]
+            return kilometre_board(compare_labels, write)
+        if mode == "mmzoom":
+            from km_mm_draw import millimetre_board
+
+            return millimetre_board({"action": "zoom", "cm": int(picture[2]), "lang": lang}, write)
+        if mode == "mmstrip":
+            from km_mm_draw import millimetre_board
+
+            return millimetre_board({
+                "action": "strip", "a": int(picture[2]), "b": int(picture[3]), "lang": lang,
+            }, write)
+        if mode == "mmdots":
+            from km_mm_draw import millimetre_board
+
+            return millimetre_board({
+                "action": "dots", "a": int(picture[2]), "b": int(picture[3]), "lang": lang,
+            }, write)
+        if mode == "mmcompound":
+            from km_mm_draw import millimetre_board
+
+            return millimetre_board({
+                "action": "compound", "cm": int(picture[2]), "mm": int(picture[3]), "lang": lang,
+            }, write)
+        if mode == "mmunits":
+            from km_mm_draw import millimetre_board
+
+            return millimetre_board({
+                "action": "units",
+                "n": int(picture[2]),
+                "item": picture[3],
+                "unit": picture[4],
+                "lang": lang,
+            }, write)
         ruler = _ruler(int(picture[2]), write, numbered=True)
         if len(picture) > 3 and picture[3]:
             unit = write("cm" if lang == "en" else "厘米", 32)

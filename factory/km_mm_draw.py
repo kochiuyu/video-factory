@@ -405,14 +405,14 @@ def _mm_ruler(
     # Helper marks stay only when they keep a 16px gap from the next label.
     px_per = float(config.pixel_width) / float(config.frame_width)
     min_gap = 16.0 / px_per
-    kept_numbers = []
-    kept_marks = []
+    kept_numbers: list[Any] = []
+    kept_marks: list[int] = []
     for number, mark in zip(numbers, number_marks):
         if kept_numbers:
-            gap = float(number.get_left()[0]) - float(kept_numbers[-1].get_right()[0])
-            if gap < min_gap and mark not in required:
+            label_gap = float(number.get_left()[0]) - float(kept_numbers[-1].get_right()[0])
+            if label_gap < min_gap and mark not in required:
                 continue
-            if gap < min_gap and kept_marks[-1] not in required:
+            if label_gap < min_gap and kept_marks[-1] not in required:
                 kept_numbers.pop()
                 kept_marks.pop()
         kept_numbers.append(number)

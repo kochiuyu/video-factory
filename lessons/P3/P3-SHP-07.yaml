@@ -26,7 +26,7 @@ beats:
   title_zh_hk: 相等與不同的邊
   s1_en: This triangle has three sides. Which sides are equal?
   s1_zh: 这个三角形有三条边。哪些边一样长？
-  s1_zh_hk: 呢個三角形有三條邊。邊啲邊一樣長呀？
+  s1_zh_hk: 呢個三角形有三條邊。邊幾條邊一樣長呀？
 
 - id: three-sides
   visual: animated
@@ -89,8 +89,8 @@ beats:
   s1_zh: 一起看。看看记号。这是等腰三角形吗？
   s1_zh_hk: 一齊睇。睇下記號。呢個係咪等腰三角形呀？
   s2_en: All three sides have matching ticks. That is at least two equal sides.
-  s2_zh: 三条边都有相同的记号。这最少是两条边一样长。
-  s2_zh_hk: 三條邊都有相同嘅記號。呢個最少係兩條邊一樣長。
+  s2_zh: 三条边都有相同的记号。这就符合最少两条边一样长。
+  s2_zh_hk: 三條邊都有相同嘅記號。咁就符合最少兩條邊一樣長。
   s3_en: Yes. An equilateral triangle counts as isosceles too.
   s3_zh: 是。等边三角形也算等腰三角形。
   s3_zh_hk: 係。等邊三角形都算等腰三角形。
@@ -134,8 +134,8 @@ beats:
   step1_zh: 量度或重叠真正的三角形卡
   step1_zh_hk: 量度或重疊真正嘅三角形卡
   step2_en: Sort by equal sides; include equilateral
-  step2_zh: 按等边分类，等边卡也放入等腰组
-  step2_zh_hk: 按等邊分類，等邊卡都放入等腰組
+  step2_zh: 按等边性质分类，等边卡也放入等腰组
+  step2_zh_hk: 按等邊性質分類，等邊卡都放入等腰組
   step3_en: Turn the cards and check again
   step3_zh: 转动卡片再检查
   step3_zh_hk: 轉動卡片再檢查

@@ -830,7 +830,7 @@ class TriangleCheck(_Board):
     """Triangle marks, three-strip closing, or a collinear lift. Three spoken lines."""
 
     def construct(self):
-        from triangle_draw import triangle_picture
+        from triangle_draw import attach_collinear_sides, triangle_picture
 
         labels = self.vf_labels
         latin, cjk = self.vf_fonts
@@ -845,6 +845,8 @@ class TriangleCheck(_Board):
         mode = str(labels.get("mode") or "check")
         for mob in list(picture.vf_mid) + list(picture.vf_later):
             mob.set_opacity(0)
+        if mode == "collinear":
+            attach_collinear_sides(picture)
         self.spend(0)
         if mode == "strips":
             self.spend(1, *self._strip_swings(picture), *self._strip_label_moves(picture))
@@ -897,6 +899,9 @@ class TriangleCheck(_Board):
         self.vf_strips = picture.vf_strips
         self.vf_check = picture.vf_check
         self.vf_outcome = picture.vf_outcome
+        self.vf_lift = picture.vf_lift
+        self.vf_sides = list(getattr(picture, "vf_sides", []) or [])
+        self.vf_dots = list(getattr(picture, "vf_dots", []) or [])
         self.vf_title = title
 
     def _strip_swings(self, picture):

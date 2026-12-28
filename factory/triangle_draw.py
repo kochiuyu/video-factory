@@ -419,6 +419,8 @@ def _blank_picture():
     picture.vf_lift = None
     picture.vf_lift_from = None
     picture.vf_lift_to = None
+    picture.vf_sides = []
+    picture.vf_dots = []
     return picture
 
 
@@ -720,6 +722,12 @@ def collinear_picture(labels: dict, write, floor: float):
         dot.set_z_index(6)
         dots.add(dot)
     picture.add(dots)
+    picture.vf_dots = list(dots)
+    # AB and BC start on AC. They stay joined to B while that corner lifts.
+    sides = VGroup(_line(a, b, NAVY, 8), _line(b, c, NAVY, 8))
+    sides.set_z_index(2)
+    picture.add(sides)
+    picture.vf_sides = list(sides)
     letters = []
     for name, point, dy in (("A", a, -0.52), ("B", b, 0.48), ("C", c, -0.52)):
         label = _word(write, name, floor, NAVY)
@@ -739,15 +747,36 @@ def collinear_picture(labels: dict, write, floor: float):
     picture.vf_lift_letter_mark = letter_target
     picture.vf_lift_from = b
     picture.vf_lift_to = lifted
-    closed = VGroup(
-        _line(a, lifted, NAVY, 8),
-        _line(lifted, c, NAVY, 8),
-        Polygon(_pt(*a), _pt(*lifted), _pt(*c), color=NAVY, stroke_width=8, fill_color=FILL, fill_opacity=0.45),
+    fill = Polygon(
+        _pt(*a), _pt(*lifted), _pt(*c),
+        color=NAVY, stroke_width=0, fill_color=FILL, fill_opacity=0.45,
     )
-    picture.add(closed)
-    picture.vf_later = [closed]
+    fill.set_z_index(1)
+    picture.add(fill)
+    picture.vf_later = [fill]
     picture.vf_mid = []
     return picture
+
+
+def attach_collinear_sides(picture) -> None:
+    """Keep sides AB and BC joined to corner B while it lifts off AC."""
+    sides = list(getattr(picture, "vf_sides", []) or [])
+    dots = list(getattr(picture, "vf_dots", []) or [])
+    if len(sides) < 2 or len(dots) < 3:
+        return
+    left, right = sides[0], sides[1]
+    start, corner, end = dots[0], dots[1], dots[2]
+
+    def follow_left(mob):
+        mob.put_start_and_end_on(start.get_center(), corner.get_center())
+
+    def follow_right(mob):
+        mob.put_start_and_end_on(corner.get_center(), end.get_center())
+
+    left.add_updater(follow_left)
+    right.add_updater(follow_right)
+    follow_left(left)
+    follow_right(right)
 
 
 def _fit_picture(picture, floor: float):

@@ -5286,6 +5286,7 @@ class TriangleCheckLessonTest(unittest.TestCase):
                 "繪畫、製作及檢查三角形",
             ),
         }
+        quoted_claim = "「每個等腰三角形都是等邊三角形」"
         scenes = {
             "P3-SHP-07": [
                 "lesson_hook", "triangle_check", "triangle_check", "triangle_check",
@@ -5331,6 +5332,8 @@ class TriangleCheckLessonTest(unittest.TestCase):
                 for key in item
                 if str(key).startswith("s") and str(key).endswith("zh_hk")
             )
+            # The quoted claim may keep written 是; the surrounding Cantonese stays spoken.
+            speech = speech.replace(quoted_claim, "")
             self.assertNotIn("是", speech, name)
             self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
             for item in lesson["beats"]:

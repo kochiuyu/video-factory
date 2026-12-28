@@ -86,8 +86,8 @@ beats:
   title_zh: 完整名单
   title_zh_hk: 完整名單
   s1_en: Together. Which is the complete list of applicable names?
-  s1_zh: 一起看。哪些是所有适用名称的完整名单？
-  s1_zh_hk: 一齊睇。邊啲係所有適用名稱嘅完整名單呀？
+  s1_zh: 一起看。哪个是所有适用名称的完整名单？
+  s1_zh_hk: 一齊睇。邊個係所有適用名稱嘅完整名單呀？
   s2_en: All three sides match, so it is equilateral and also isosceles.
   s2_zh: 三条边都一样长，所以是等边，也是等腰。
   s2_zh_hk: 三條邊都一樣長，所以係等邊，都係等腰。
@@ -111,11 +111,11 @@ beats:
   title_zh: 完整名单
   title_zh_hk: 完整名單
   s1_en: Together. Which is the complete list of applicable names?
-  s1_zh: 一起看。哪些是所有适用名称的完整名单？
-  s1_zh_hk: 一齊睇。邊啲係所有適用名稱嘅完整名單呀？
+  s1_zh: 一起看。哪个是所有适用名称的完整名单？
+  s1_zh_hk: 一齊睇。邊個係所有適用名稱嘅完整名單呀？
   s2_en: It has a right-angle square and two equal sides.
   s2_zh: 它有直角方框，也有两条一样长的边。
-  s2_zh_hk: 佢有直角方框，也有兩條一樣長嘅邊。
+  s2_zh_hk: 佢有直角方框，都有兩條一樣長嘅邊。
   s3_en: The complete list is isosceles, right-angled, isosceles right-angled.
   s3_zh: 完整名单是等腰、直角、等腰直角。
   s3_zh_hk: 完整名單係等腰、直角、等腰直角。
@@ -133,21 +133,21 @@ beats:
   step1_en: Place each card beside every valid name
   step1_zh: 把每张卡放在每个适用名称旁边
   step1_zh_hk: 將每張卡放喺每個適用名稱旁邊
-  step2_en: Include equilateral and iso-right
-  step2_zh: 包括等边卡和等腰直角卡
-  step2_zh_hk: 包括等邊卡同等腰直角卡
+  step2_en: Equilateral, iso-right, scalene-right
+  step2_zh: 包括等边、等腰直角和不等边直角卡
+  step2_zh_hk: 包括等邊、等腰直角同不等邊直角卡
   step3_en: Give a counterexample
   step3_zh: 提出一个反例
   step3_zh_hk: 提出一個反例
   s1_en: Place each card beside every valid name.
   s1_zh: 把每张卡放在每个适用名称旁边。
   s1_zh_hk: 將每張卡放喺每個適用名稱旁邊。
-  s2_en: Include an equilateral card and an isosceles-right card.
-  s2_zh: 包括一张等边卡和一张等腰直角卡。
-  s2_zh_hk: 包括一張等邊卡同一張等腰直角卡。
-  s3_en: Give a counterexample to every isosceles triangle is equilateral.
-  s3_zh: 为每个等腰三角形都是等边三角形提出反例。
-  s3_zh_hk: 為每個等腰三角形都係等邊三角形提出反例。
+  s2_en: Include an equilateral card, an isosceles-right card, and a scalene-right card.
+  s2_zh: 包括一张等边卡、一张等腰直角卡和一张不等边直角卡。
+  s2_zh_hk: 包括一張等邊卡、一張等腰直角卡同一張不等邊直角卡。
+  s3_en: 'Give a counterexample to "every isosceles triangle is equilateral".'
+  s3_zh: 为“每个等腰三角形都是等边三角形”提出反例。
+  s3_zh_hk: 為「每個等腰三角形都是等邊三角形」提出反例。
 
 - id: takeaway
   visual: animated

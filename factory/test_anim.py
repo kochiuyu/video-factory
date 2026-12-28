@@ -7641,6 +7641,61 @@ class TriangleCheckLayoutTest(unittest.TestCase):
                     if beat["mode"] == "check" and beat.get("verdict"):
                         self.assertIsNotNone(scene.vf_verdict)
                         self.assertGreater(float(scene.vf_verdict.get_fill_opacity()), 0.8)
+                    if beat["mode"] == "collinear":
+                        self.assertEqual(len(scene.vf_sides), 2)
+                        self.assertIsNotNone(scene.vf_lift)
+                        corner = scene.vf_lift.get_center()
+                        left, right = scene.vf_sides
+                        self.assertLess(_point_gap(left.get_end(), corner), 0.06, (lang, w, h, "AB-B"))
+                        self.assertLess(_point_gap(right.get_start(), corner), 0.06, (lang, w, h, "BC-B"))
+                        self.assertGreater(float(left.get_stroke_opacity()), 0.8)
+                        self.assertGreater(float(right.get_stroke_opacity()), 0.8)
+                        base_y = float(scene.vf_lines[0].get_center()[1])
+                        self.assertGreater(float(corner[1]), base_y + 0.35, (lang, w, h, "lifted"))
+
+    def test_collinear_sides_stay_attached_while_corner_lifts(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import prepare_fonts
+        from triangle_draw import attach_collinear_sides, triangle_picture
+
+        prepare_fonts()
+
+        def write(text, size=48):
+            from manim import Text
+
+            return Text(str(text), font_size=size)
+
+        with tempconfig({
+            "pixel_width": 1280, "pixel_height": 720,
+            "frame_width": 8.0 * 1280 / 720, "frame_height": 8.0,
+            "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+        }):
+            picture = triangle_picture({"mode": "collinear"}, write, 0.35)
+            attach_collinear_sides(picture)
+            start, corner, end = picture.vf_dots
+            left, right = picture.vf_sides
+            home = corner.get_center().copy()
+            lifted = picture.vf_lift_mark.get_center()
+            mid = (home + lifted) / 2.0
+            corner.move_to(mid)
+            left.update()
+            right.update()
+            self.assertLess(_point_gap(left.get_start(), start.get_center()), 0.04)
+            self.assertLess(_point_gap(left.get_end(), corner.get_center()), 0.04)
+            self.assertLess(_point_gap(right.get_start(), corner.get_center()), 0.04)
+            self.assertLess(_point_gap(right.get_end(), end.get_center()), 0.04)
+            self.assertGreater(float(corner.get_center()[1]), float(home[1]) + 0.2)
+            self.assertGreater(float(left.get_length()), 0.4)
+            self.assertGreater(float(right.get_length()), 0.4)
+
+
+def _point_gap(left, right) -> float:
+    return float(((left[0] - right[0]) ** 2 + (left[1] - right[1]) ** 2) ** 0.5)
 
 
 class ShapeQuadTest(unittest.TestCase):

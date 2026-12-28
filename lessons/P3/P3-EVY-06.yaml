@@ -1,0 +1,187 @@
+# P3-EVY-06. Mirrors MathQuiz path time / lesson p3-secondsense (3M2.1).
+# Official titles: "Feel a second" / "感受一秒" / "感受一秒".
+# A second is a short unit of time. Start counting at zero. The next tick marks 1 second.
+# 60 seconds = 1 minute. Count intervals, not the starting signal.
+# An illustrated model is not a real calibrated one-second clock.
+# Together: which unit uses s? → s (Second / 秒); 60 seconds = how many minutes? → 1.
+# https://github.com/kochiuyu/mathquiz p3-time-data.js (id p3-secondsense).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-06
+title_en: Feel a second
+title_zh: 感受一秒
+title_zh_hk: 感受一秒
+duration_target_s: 98
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P3
+  seconds: 8
+  title_en: Feel a second
+  title_zh: 感受一秒
+  title_zh_hk: 感受一秒
+  s1_en: How short is one second?
+  s1_zh: 一秒有多短？
+  s1_zh_hk: 一秒有幾短呀？
+
+- id: start-zero
+  visual: animated
+  scene: day_time
+  mode: seconds
+  part: zero
+  seconds: 14
+  title_en: Start at zero
+  title_zh: 从零开始
+  title_zh_hk: 由零開始
+  s1_en: A second is a short unit of time. Start counting at zero.
+  s1_zh: 秒是很短的时间单位。从零开始数。
+  s1_zh_hk: 秒係好短嘅時間單位。由零開始數。
+  s2_en: The first signal is the start. Elapsed time is still 0.
+  s2_zh: 第一个信号是开始。那时经过的时间还是0。
+  s2_zh_hk: 第一個訊號係開始。嗰陣經過嘅時間仲係0。
+  s3_en: The next tick marks 1 second. Count intervals, not the starting signal.
+  s3_zh: 下一声滴答才是1秒。数间隔，不是开始信号。
+  s3_zh_hk: 下一聲滴答先係1秒。數間隔，唔係開始訊號。
+
+- id: symbol
+  visual: animated
+  scene: day_time
+  mode: seconds
+  part: symbol
+  seconds: 12
+  title_en: The symbol s
+  title_zh: 符号s
+  title_zh_hk: 符號s
+  s1_en: Time units have short symbols.
+  s1_zh: 时间单位有简短的符号。
+  s1_zh_hk: 時間單位有簡短嘅符號。
+  s2_en: s means second. min means minute. hour means hour.
+  s2_zh: s表示秒。min表示分钟。hour表示小时。
+  s2_zh_hk: s表示秒。min表示分鐘。hour表示小時。
+  s3_en: The illustrated model is not a real one-second clock.
+  s3_zh: 画面上的模型不是真正的一秒时钟。
+  s3_zh_hk: 畫面上面嘅模型唔係真正嘅一秒時鐘。
+
+- id: sixty
+  visual: animated
+  scene: day_time
+  mode: seconds
+  part: minute
+  seconds: 12
+  title_en: 60 seconds = 1 minute
+  title_zh: 60秒 = 1分钟
+  title_zh_hk: 60秒 = 1分鐘
+  s1_en: A dial can show 60 equal intervals.
+  s1_zh: 圆盘可以画出60个相等的间隔。
+  s1_zh_hk: 圓盤可以畫出60個相等嘅間隔。
+  s2_en: One full turn of those 60 intervals is 1 minute.
+  s2_zh: 这60个间隔转满一圈，就是1分钟。
+  s2_zh_hk: 呢60個間隔轉滿一圈，就係1分鐘。
+  s3_en: 60 seconds = 1 minute. This picture is not a real clock.
+  s3_zh: 60秒等于1分钟。这幅图不是真正的时钟。
+  s3_zh_hk: 60秒等於1分鐘。呢幅圖唔係真正嘅時鐘。
+
+- id: together-symbol
+  visual: animated
+  scene: day_time
+  mode: seconds
+  part: symbol
+  seconds: 12
+  title_en: Which unit uses s?
+  title_zh: 哪个单位用s？
+  title_zh_hk: 邊個單位用s呀？
+  s1_en: Together. Which time unit uses the symbol s?
+  s1_zh: 一起看。哪个时间单位用符号s？
+  s1_zh_hk: 一齊睇。邊個時間單位用符號s呀？
+  s2_en: s is not min, and s is not hour.
+  s2_zh: s不是min，也不是hour。
+  s2_zh_hk: s唔係min，亦唔係hour。
+  s3_en: s means Second.
+  s3_zh: s表示秒。
+  s3_zh_hk: s表示秒。
+
+- id: together-minute
+  visual: animated
+  scene: day_time
+  mode: seconds
+  part: minute
+  seconds: 12
+  title_en: 60 seconds in minutes
+  title_zh: 60秒是多少分钟
+  title_zh_hk: 60秒係幾多分鐘
+  s1_en: Together. 60 seconds equal how many minutes?
+  s1_zh: 一起看。60秒等于多少分钟？
+  s1_zh_hk: 一齊睇。60秒等於幾多分鐘呀？
+  s2_en: Count the 60 intervals around one full turn.
+  s2_zh: 数满一圈的60个间隔。
+  s2_zh_hk: 數滿一圈嘅60個間隔。
+  s3_en: 60 seconds = 1 minute.
+  s3_zh: 60秒等于1分钟。
+  s3_zh_hk: 60秒等於1分鐘。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Feel 1, 2, 3 seconds
+  title_zh: 感受1、2、3秒
+  title_zh_hk: 感受1、2、3秒
+  step1_en: Mark the start as zero
+  step1_zh: 把开始记作零
+  step1_zh_hk: 將開始記做零
+  step2_en: Feel 1, 2 and 3 seconds
+  step2_zh: 感受1、2、3秒
+  step2_zh_hk: 感受1、2、3秒
+  step3_en: Then feel a full minute
+  step3_zh: 再感受完整的一分钟
+  step3_zh_hk: 再感受完整嘅一分鐘
+  s1_en: Use a real second hand, a stopwatch, or a one-second signal.
+  s1_zh: 用真正的秒针、秒表，或一秒一次的信号。
+  s1_zh_hk: 用真正嘅秒針、秒錶，或者一秒一次嘅訊號。
+  s2_en: Mark the start as zero. Then feel 1, 2 and 3 seconds.
+  s2_zh: 把开始记作零。再感受1、2、3秒。
+  s2_zh_hk: 將開始記做零。再感受1、2、3秒。
+  s3_en: Then feel a full 60 seconds. Say how that differs from a minute.
+  s3_zh: 再感受完整的60秒。说说这和一分钟有什么不同。
+  s3_zh_hk: 再感受完整嘅60秒。講吓呢個同一分鐘有咩分別。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 16
+  title_en: Feel a second
+  title_zh: 感受一秒
+  title_zh_hk: 感受一秒
+  s1_en: A second is a short unit of time. Start counting at zero.
+  s1_zh: 秒是很短的时间单位。从零开始数。
+  s1_zh_hk: 秒係好短嘅時間單位。由零開始數。
+  s2_en: The next tick marks 1 second. Count intervals, not the starting signal.
+  s2_zh: 下一声滴答才是1秒。数间隔，不是开始信号。
+  s2_zh_hk: 下一聲滴答先係1秒。數間隔，唔係開始訊號。
+  s3_en: s means Second. 60 seconds = 1 minute.
+  s3_zh: s表示秒。60秒等于1分钟。
+  s3_zh_hk: s表示秒。60秒等於1分鐘。
+  s4_en: An illustrated model is not a real one-second clock.
+  s4_zh: 画面上的模型不是真正的一秒时钟。
+  s4_zh_hk: 畫面上面嘅模型唔係真正嘅一秒時鐘。
+  cues:
+  - kind: time
+    mode: seconds
+    part: zero
+  - kind: time
+    mode: seconds
+    part: zero
+  - kind: time
+    mode: seconds
+    part: symbol
+  - kind: time
+    mode: seconds
+    part: minute

@@ -538,7 +538,7 @@ class SceneRegistryTest(unittest.TestCase):
                 "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "fraction_model", "equal_groups",
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
-                "shape_perp", "parallel_quad", "shape_distance", "shape_compass", "object_place",
+                "shape_perp", "parallel_quad", "triangle_check", "shape_distance", "shape_compass", "object_place",
                 "measure_line", "coin_row", "money_change", "note_value", "day_time",
                 "pictogram",
                 "lesson_hook", "lesson_takeaway", "svg_reveal",
@@ -5173,6 +5173,201 @@ class ParallelQuadLessonTest(unittest.TestCase):
         self.assertTrue(quads[3].get("right_angles"))
 
 
+class TriangleCheckLessonTest(unittest.TestCase):
+    """triangle_check is opt-in. Earlier shape scenes keep their own parameters."""
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_triangle_helpers_classify_and_close(self):
+        from triangle_draw import (
+            applicable_names,
+            classify_lengths,
+            lengths_feasible,
+            parse_kind,
+            resolve_check,
+            strip_check_text,
+            strip_plan,
+            triangle_from_lengths,
+        )
+
+        self.assertEqual(parse_kind("isoRight"), "iso_right")
+        self.assertEqual(parse_kind("iso"), "isosceles")
+        equilateral = resolve_check({"kind": "equilateral", "turn": 0, "reflect": False})
+        self.assertIsNotNone(equilateral)
+        self.assertEqual(equilateral["names"], ["isosceles", "equilateral"])
+        iso_right = resolve_check({"kind": "iso_right", "turn": 1, "reflect": True})
+        self.assertEqual(iso_right["names"], ["isosceles", "right", "iso_right"])
+        self.assertTrue(lengths_feasible((3, 4, 5)))
+        self.assertFalse(lengths_feasible((2, 3, 5)))
+        self.assertEqual(strip_plan((3, 4, 5))["outcome"], "close")
+        self.assertEqual(strip_plan((2, 3, 5))["outcome"], "flat")
+        self.assertEqual(strip_plan((2, 3, 6))["outcome"], "gap")
+        self.assertEqual(strip_check_text(strip_plan((3, 4, 5))), "3 + 4 = 7 > 5")
+        self.assertEqual(strip_check_text(strip_plan((2, 3, 5))), "2 + 3 = 5")
+        self.assertEqual(strip_check_text(strip_plan((2, 3, 6))), "2 + 3 = 5 < 6")
+        points = triangle_from_lengths(3, 5, 4)
+        flags = classify_lengths((3, 5, 4), points)
+        self.assertTrue(flags["right"])
+        self.assertTrue(flags["scalene"])
+        self.assertEqual(applicable_names(flags), ["scalene", "right"])
+
+    def test_triangle_check_modes_and_opt_in_cache(self):
+        check = self._spoken(scene="triangle_check", mode="check", kind="equilateral", ask="iso", verdict=True)
+        self.assertEqual(scene_problems(check), [])
+        self.assertEqual(step_count(check), 3)
+        kept = REGISTRY["triangle_check"].parameters(check)
+        self.assertEqual(kept["mode"], "check")
+        self.assertEqual(kept["kind"], "equilateral")
+        self.assertEqual(kept["ask"], "iso")
+        self.assertEqual(labels_for(check, "zh")["yes"], "是")
+        self.assertEqual(labels_for(check, "zh_hk")["yes"], "係")
+        self.assertEqual(labels_for(check, "zh")["name_words"], ["等腰、", "等边"])
+        self.assertEqual(labels_for(check, "en")["name_words"], ["isosceles, ", "equilateral"])
+        iso_right_names = self._spoken(
+            scene="triangle_check", mode="check", kind="iso_right",
+            turn=1, reflect=True, ticks=True, right_angle=True, badges=True,
+        )
+        self.assertEqual(
+            labels_for(iso_right_names, "en")["name_words"],
+            ["isosceles, ", "right-angled, ", "isosceles right-angled"],
+        )
+        self.assertEqual(
+            labels_for(iso_right_names, "zh_hk")["name_words"],
+            ["等腰、", "直角、", "等腰直角"],
+        )
+        strips = self._spoken(scene="triangle_check", mode="strips", lengths=[2, 3, 4])
+        self.assertEqual(scene_problems(strips), [])
+        self.assertEqual(REGISTRY["triangle_check"].parameters(strips), {"mode": "strips", "lengths": [2.0, 3.0, 4.0]})
+        self.assertEqual(labels_for(strips, "en")["outcome"], "close")
+        collinear = self._spoken(scene="triangle_check", mode="collinear")
+        self.assertEqual(scene_problems(collinear), [])
+        self.assertEqual(REGISTRY["triangle_check"].parameters(collinear), {"mode": "collinear"})
+        self.assertTrue(scene_problems(self._spoken(scene="triangle_check")))
+        self.assertTrue(scene_problems(self._spoken(scene="triangle_check", mode="check")))
+        self.assertTrue(scene_problems(self._spoken(scene="triangle_check", mode="strips", lengths=[2, 3])))
+        self.assertTrue(scene_problems(self._spoken(scene="triangle_check", mode="check", lengths=[2, 3, 6])))
+        quad = self._spoken(scene="parallel_quad", mode="slide", slope=0)
+        self.assertEqual(REGISTRY["parallel_quad"].parameters(quad), {"mode": "slide", "slope": 0})
+        self.assertNotIn("triangle_check", REGISTRY["parallel_quad"].parameters(quad))
+
+    def test_p3_shp_07_to_11_follow_the_official_batch(self):
+        titles = {
+            "P3-SHP-07": (
+                "Equal sides and different sides",
+                "相等与不同的边",
+                "相等與不同的邊",
+            ),
+            "P3-SHP-08": (
+                "Right angles and equal sides together",
+                "同时检查直角及等边",
+                "同時檢查直角及等邊",
+            ),
+            "P3-SHP-09": (
+                "Keep every applicable name",
+                "保留所有合适名称",
+                "保留所有合適名稱",
+            ),
+            "P3-SHP-10": (
+                "Can three lengths close?",
+                "三个长度能否围合？",
+                "三個長度能否圍合？",
+            ),
+            "P3-SHP-11": (
+                "Draw, make and check triangles",
+                "绘画、制作及检查三角形",
+                "繪畫、製作及檢查三角形",
+            ),
+        }
+        quoted_claim = "「每個等腰三角形都是等邊三角形」"
+        scenes = {
+            "P3-SHP-07": [
+                "lesson_hook", "triangle_check", "triangle_check", "triangle_check",
+                "triangle_check", "steps", "lesson_takeaway",
+            ],
+            "P3-SHP-08": [
+                "lesson_hook", "triangle_check", "triangle_check", "triangle_check",
+                "triangle_check", "steps", "lesson_takeaway",
+            ],
+            "P3-SHP-09": [
+                "lesson_hook", "triangle_check", "triangle_check", "triangle_check",
+                "triangle_check", "steps", "lesson_takeaway",
+            ],
+            "P3-SHP-10": [
+                "lesson_hook", "triangle_check", "triangle_check", "triangle_check",
+                "triangle_check", "triangle_check", "steps", "lesson_takeaway",
+            ],
+            "P3-SHP-11": [
+                "lesson_hook", "triangle_check", "triangle_check", "triangle_check",
+                "triangle_check", "steps", "lesson_takeaway",
+            ],
+        }
+        for name, title in titles.items():
+            path = P3 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertNotIn("format", lesson, name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            kinds = [
+                item["scene"] if item.get("visual") == "animated" else item.get("visual")
+                for item in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes[name], name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            # The quoted claim may keep written 是; the surrounding Cantonese stays spoken.
+            speech = speech.replace(quoted_claim, "")
+            self.assertNotIn("是", speech, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        seventh = load_lesson(P3 / "P3-SHP-07.yaml")
+        checks = [item for item in seventh["beats"] if item.get("scene") == "triangle_check"]
+        self.assertEqual(checks[2]["kind"], "equilateral")
+        self.assertEqual(checks[2].get("ask"), "iso")
+        self.assertEqual(checks[3]["kind"], "iso_right")
+        self.assertEqual(checks[3].get("turn"), 1)
+        self.assertTrue(checks[3].get("reflect"))
+        eighth = load_lesson(P3 / "P3-SHP-08.yaml")
+        checks = [item for item in eighth["beats"] if item.get("scene") == "triangle_check"]
+        self.assertEqual(checks[2].get("ask"), "right")
+        self.assertEqual(checks[3].get("ask"), "iso_right")
+        ninth = load_lesson(P3 / "P3-SHP-09.yaml")
+        checks = [item for item in ninth["beats"] if item.get("scene") == "triangle_check"]
+        self.assertTrue(checks[2].get("badges"))
+        self.assertEqual(checks[3]["kind"], "iso_right")
+        tenth = load_lesson(P3 / "P3-SHP-10.yaml")
+        strips = [item for item in tenth["beats"] if item.get("mode") == "strips"]
+        self.assertEqual([item["lengths"] for item in strips], [[3, 4, 5], [2, 3, 5], [2, 3, 6], [2, 3, 4], [3, 4, 7]])
+        eleventh = load_lesson(P3 / "P3-SHP-11.yaml")
+        modes = [item.get("mode") for item in eleventh["beats"] if item.get("scene") == "triangle_check"]
+        self.assertEqual(modes, ["collinear", "strips", "check", "check"])
+        checks = [item for item in eleventh["beats"] if item.get("mode") == "check"]
+        self.assertEqual(checks[0].get("ask"), "any")
+        self.assertEqual(checks[1].get("ask"), "iso")
+
+
 class ShapeQuadTest(unittest.TestCase):
     """Line segments, adjacent and opposite sides, squares, and rectangles.
 
@@ -6474,7 +6669,7 @@ class PackageFacadeTest(unittest.TestCase):
                 "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "fraction_model", "equal_groups",
                 "share_groups",
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
-                "shape_perp", "parallel_quad", "shape_distance", "shape_compass", "object_place",
+                "shape_perp", "parallel_quad", "triangle_check", "shape_distance", "shape_compass", "object_place",
                 "measure_line", "coin_row", "money_change", "note_value", "day_time",
                 "pictogram",
                 "lesson_hook", "lesson_takeaway", "svg_reveal",
@@ -6497,7 +6692,7 @@ class PackageFacadeTest(unittest.TestCase):
             "estimate_group", "row_match", "place_sum", "column_calc", "column_mul", "column_div", "mixed_calc", "fraction_model", "equal_groups",
             "share_groups",
             "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
-            "shape_perp", "parallel_quad", "shape_distance", "shape_compass", "object_place",
+            "shape_perp", "parallel_quad", "triangle_check", "shape_distance", "shape_compass", "object_place",
             "measure_line", "coin_row", "money_change", "note_value", "day_time",
             "pictogram",
             "lesson_hook", "lesson_takeaway", "svg_reveal",

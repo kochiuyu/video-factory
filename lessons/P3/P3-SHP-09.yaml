@@ -1,0 +1,178 @@
+# P3-SHP-09. Mirrors MathQuiz path triangles / lesson p3-trianglenames.
+# Official titles: "Keep every applicable name" / "保留所有合适名称" / "保留所有合適名稱".
+# One triangle can have several correct names among the five categories.
+# Equilateral is also isosceles. Isosceles right-angled is right-angled, isosceles, and isosceles right-angled.
+# The reverse does not always follow. Use a counterexample when a claim says every.
+# Together: equilateral → isosceles, equilateral;
+# isoRight (turn 1, reflect true) → isosceles, right-angled, isosceles right-angled.
+# https://github.com/kochiuyu/mathquiz p3-triangles-data.js (id p3-trianglenames, commit ac844ec9).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-09
+title_en: Keep every applicable name
+title_zh: 保留所有合适名称
+title_zh_hk: 保留所有合適名稱
+duration_target_s: 92
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: triangle
+  grade: P3
+  seconds: 8
+  title_en: Keep every applicable name
+  title_zh: 保留所有合适名称
+  title_zh_hk: 保留所有合適名稱
+  s1_en: Can one triangle have more than one correct name?
+  s1_zh: 一个三角形可以有不止一个正确名称吗？
+  s1_zh_hk: 一個三角形可唔可以有多過一個正確名稱呀？
+
+- id: several-names
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: equilateral
+  ticks: true
+  reveal: true
+  badges: true
+  seconds: 14
+  title_en: Several correct names
+  title_zh: 几个正确名称
+  title_zh_hk: 幾個正確名稱
+  s1_en: One triangle can have several correct names among the five categories.
+  s1_zh: 一个三角形可以在五种名称里有几个正确名称。
+  s1_zh_hk: 一個三角形可以喺五種名稱入面有幾個正確名稱。
+  s2_en: An equilateral triangle is also isosceles.
+  s2_zh: 等边三角形也是等腰三角形。
+  s2_zh_hk: 等邊三角形都係等腰三角形。
+  s3_en: An isosceles right-angled triangle is right-angled, isosceles, and isosceles right-angled.
+  s3_zh: 等腰直角三角形同时是直角、等腰和等腰直角三角形。
+  s3_zh_hk: 等腰直角三角形同時係直角、等腰同等腰直角三角形。
+
+- id: reverse
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: iso_right
+  ticks: true
+  right_angle: true
+  reveal: true
+  badges: true
+  seconds: 14
+  title_en: The reverse does not always follow
+  title_zh: 反过来未必成立
+  title_zh_hk: 反過嚟未必成立
+  s1_en: The reverse does not always follow.
+  s1_zh: 反过来未必成立。
+  s1_zh_hk: 反過嚟未必成立。
+  s2_en: Two equal sides do not require all three equal. A right angle does not require two equal sides.
+  s2_zh: 两边相等，不代表三边都相等。有直角，也不代表有两边相等。
+  s2_zh_hk: 兩邊相等，唔代表三邊都相等。有直角，都唔代表有兩邊相等。
+  s3_en: When a claim says every, use a counterexample.
+  s3_zh: 如果说法用了每个，就用反例来检查。
+  s3_zh_hk: 如果說法用咗每個，就用反例嚟檢查。
+
+- id: together-equilateral
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: equilateral
+  ticks: true
+  reveal: true
+  badges: true
+  seconds: 14
+  title_en: Complete list
+  title_zh: 完整名单
+  title_zh_hk: 完整名單
+  s1_en: Together. Which is the complete list of applicable names?
+  s1_zh: 一起看。哪个是所有适用名称的完整名单？
+  s1_zh_hk: 一齊睇。邊個係所有適用名稱嘅完整名單呀？
+  s2_en: All three sides match, so it is equilateral and also isosceles.
+  s2_zh: 三条边都一样长，所以是等边，也是等腰。
+  s2_zh_hk: 三條邊都一樣長，所以係等邊，都係等腰。
+  s3_en: The complete list is isosceles, equilateral.
+  s3_zh: 完整名单是等腰、等边。
+  s3_zh_hk: 完整名單係等腰、等邊。
+
+- id: together-isoright
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: iso_right
+  turn: 1
+  reflect: true
+  ticks: true
+  right_angle: true
+  reveal: true
+  badges: true
+  seconds: 14
+  title_en: Complete list
+  title_zh: 完整名单
+  title_zh_hk: 完整名單
+  s1_en: Together. Which is the complete list of applicable names?
+  s1_zh: 一起看。哪个是所有适用名称的完整名单？
+  s1_zh_hk: 一齊睇。邊個係所有適用名稱嘅完整名單呀？
+  s2_en: It has a right-angle square and two equal sides.
+  s2_zh: 它有直角方框，也有两条一样长的边。
+  s2_zh_hk: 佢有直角方框，都有兩條一樣長嘅邊。
+  s3_en: The complete list is isosceles, right-angled, isosceles right-angled.
+  s3_zh: 完整名单是等腰、直角、等腰直角。
+  s3_zh_hk: 完整名單係等腰、直角、等腰直角。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Every valid name
+  title_zh: 每个适用名称
+  title_zh_hk: 每個適用名稱
+  step1_en: Place each card beside every valid name
+  step1_zh: 把每张卡放在每个适用名称旁边
+  step1_zh_hk: 將每張卡放喺每個適用名稱旁邊
+  step2_en: Equilateral, iso-right, scalene-right
+  step2_zh: 包括等边、等腰直角和不等边直角卡
+  step2_zh_hk: 包括等邊、等腰直角同不等邊直角卡
+  step3_en: Give a counterexample
+  step3_zh: 提出一个反例
+  step3_zh_hk: 提出一個反例
+  s1_en: Place each card beside every valid name.
+  s1_zh: 把每张卡放在每个适用名称旁边。
+  s1_zh_hk: 將每張卡放喺每個適用名稱旁邊。
+  s2_en: Include an equilateral card, an isosceles-right card, and a scalene-right card.
+  s2_zh: 包括一张等边卡、一张等腰直角卡和一张不等边直角卡。
+  s2_zh_hk: 包括一張等邊卡、一張等腰直角卡同一張不等邊直角卡。
+  s3_en: 'Give a counterexample to "every isosceles triangle is equilateral".'
+  s3_zh: 为“每个等腰三角形都是等边三角形”提出反例。
+  s3_zh_hk: 為「每個等腰三角形都是等邊三角形」提出反例。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: triangle
+  seconds: 16
+  title_en: Keep every applicable name
+  title_zh: 保留所有合适名称
+  title_zh_hk: 保留所有合適名稱
+  cues:
+  - kind: flat
+    shape: triangle
+  - kind: flat
+    shape: triangle
+    turn: 30
+  - kind: flat
+    shape: triangle
+    turn: 60
+  s1_en: Keep every applicable name. Equilateral is also isosceles.
+  s1_zh: 保留所有合适名称。等边也是等腰。
+  s1_zh_hk: 保留所有合適名稱。等邊都係等腰。
+  s2_en: Two equal sides do not require all three equal. A right angle does not require two equal sides.
+  s2_zh: 两边相等，不代表三边都相等。有直角，也不代表有两边相等。
+  s2_zh_hk: 兩邊相等，唔代表三邊都相等。有直角，都唔代表有兩邊相等。
+  s3_en: The first together list is isosceles, equilateral. The second is isosceles, right-angled, isosceles right-angled.
+  s3_zh: 第一张一起看的完整名单是等腰、等边。第二张是等腰、直角、等腰直角。
+  s3_zh_hk: 第一張一齊睇嘅完整名單係等腰、等邊。第二張係等腰、直角、等腰直角。

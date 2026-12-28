@@ -1,0 +1,181 @@
+# P3-SHP-08. Mirrors MathQuiz path triangles / lesson p3-triangleright.
+# Official titles: "Right angles and equal sides together" / "同时检查直角及等边" / "同時檢查直角及等邊".
+# A right-angled triangle has one right angle. Check with a set-square corner.
+# The little square marks a checked right angle. Turning does not change the angles.
+# Isosceles right-angled has a right angle AND at least two equal sides.
+# Together: equilateral is right-angled → no;
+# isoRight (scale 2, turn 1, reflect true) is isosceles right-angled → yes.
+# https://github.com/kochiuyu/mathquiz p3-triangles-data.js (id p3-triangleright, commit ac844ec9).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-08
+title_en: Right angles and equal sides together
+title_zh: 同时检查直角及等边
+title_zh_hk: 同時檢查直角及等邊
+duration_target_s: 92
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: triangle
+  grade: P3
+  seconds: 8
+  title_en: Right angles and equal sides together
+  title_zh: 同时检查直角及等边
+  title_zh_hk: 同時檢查直角及等邊
+  s1_en: This triangle has a square mark. Is that the only thing to check?
+  s1_zh: 这个三角形有一个方框记号。只要检查这个吗？
+  s1_zh_hk: 呢個三角形有一個方框記號。係咪淨係檢查呢樣呀？
+
+- id: right-angle
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: right
+  ticks: true
+  right_angle: true
+  vertices: true
+  seconds: 14
+  title_en: One right angle
+  title_zh: 一个直角
+  title_zh_hk: 一個直角
+  s1_en: A right-angled triangle has one right angle.
+  s1_zh: 直角三角形有一个直角。
+  s1_zh_hk: 直角三角形有一個直角。
+  s2_en: Check with a set-square corner. The little square marks a checked right angle.
+  s2_zh: 用三角尺的直角来核对。小方框表示已经核对的直角。
+  s2_zh_hk: 用三角尺嘅直角嚟核對。小方框表示已經核對嘅直角。
+  s3_en: Turning the triangle does not change its angles.
+  s3_zh: 转动三角形，角不会改变。
+  s3_zh_hk: 轉動三角形，角唔會改變。
+
+- id: both-groups
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: iso_right
+  ticks: true
+  right_angle: true
+  reveal: true
+  badges: true
+  seconds: 14
+  title_en: Both groups
+  title_zh: 两组都要看
+  title_zh_hk: 兩組都要睇
+  s1_en: An isosceles right-angled triangle has a right angle and at least two equal sides.
+  s1_zh: 等腰直角三角形有一个直角，并且最少有两条边一样长。
+  s1_zh_hk: 等腰直角三角形有一個直角，並且最少有兩條邊一樣長。
+  s2_en: It belongs to both groups. Check the square and the ticks separately.
+  s2_zh: 它属于两组。分别检查方框和记号。
+  s2_zh_hk: 佢屬於兩組。分別檢查方框同記號。
+  s3_en: Some right-angled triangles have three different sides, so not every right-angled triangle is isosceles.
+  s3_zh: 有些直角三角形三条边都不一样，所以不是每个直角三角形都是等腰的。
+  s3_zh_hk: 有啲直角三角形三條邊都唔一樣，所以唔係每個直角三角形都係等腰嘅。
+
+- id: together-right
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: equilateral
+  turn: 0
+  reflect: false
+  ticks: true
+  right_angle: true
+  ask: right
+  verdict: true
+  seconds: 14
+  title_en: Is this right-angled
+  title_zh: 这是直角三角形吗
+  title_zh_hk: 呢個係咪直角三角形
+  s1_en: Together. Look at the corners. Is this a right-angled triangle?
+  s1_zh: 一起看。看看各个角。这是直角三角形吗？
+  s1_zh_hk: 一齊睇。睇下各個角。呢個係咪直角三角形呀？
+  s2_en: There is no right-angle square on this card.
+  s2_zh: 这张卡上没有直角方框。
+  s2_zh_hk: 呢張卡上冇直角方框。
+  s3_en: No. A right-angled triangle needs one right angle.
+  s3_zh: 不是。直角三角形必须有一个直角。
+  s3_zh_hk: 唔係。直角三角形必須有一個直角。
+
+- id: together-isoright
+  visual: animated
+  scene: triangle_check
+  mode: check
+  kind: iso_right
+  turn: 1
+  reflect: true
+  ticks: true
+  right_angle: true
+  ask: iso_right
+  verdict: true
+  seconds: 14
+  title_en: Is this isosceles right-angled
+  title_zh: 这是等腰直角三角形吗
+  title_zh_hk: 呢個係咪等腰直角三角形
+  s1_en: Together. Look at the square and the ticks. Is this an isosceles right-angled triangle?
+  s1_zh: 一起看。看看方框和记号。这是等腰直角三角形吗？
+  s1_zh_hk: 一齊睇。睇下方框同記號。呢個係咪等腰直角三角形呀？
+  s2_en: It has a right-angle square and two equal sides.
+  s2_zh: 它有直角方框，也有两条一样长的边。
+  s2_zh_hk: 佢有直角方框，都有兩條一樣長嘅邊。
+  s3_en: Yes. It has both a right angle and two equal sides.
+  s3_zh: 是。它同时有直角和两条一样长的边。
+  s3_zh_hk: 係。佢同時有直角同兩條一樣長嘅邊。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Set square, ruler, turn
+  title_zh: 三角尺、直尺、转动
+  title_zh_hk: 三角尺、直尺、轉動
+  step1_en: Check right angles and sides apart
+  step1_zh: 分别检查直角和等边
+  step1_zh_hk: 分別檢查直角同等邊
+  step2_en: Find iso-right and scalene-right cards
+  step2_zh: 找出等腰直角卡和不等边直角卡
+  step2_zh_hk: 搵出等腰直角卡同不等邊直角卡
+  step3_en: Turn each card; explain both
+  step3_zh: 转动每张卡，解释两种性质
+  step3_zh_hk: 轉動每張卡，解釋兩種性質
+  s1_en: Use a set-square corner and a ruler to check right angles and equal sides separately.
+  s1_zh: 分别用三角尺的直角和直尺检查直角和等边。
+  s1_zh_hk: 分別用三角尺嘅直角同直尺檢查直角同等邊。
+  s2_en: Find an isosceles-right card and a scalene-right card.
+  s2_zh: 找出一张等腰直角卡和一张不等边直角卡。
+  s2_zh_hk: 搵出一張等腰直角卡同一張不等邊直角卡。
+  s3_en: Turn each card and explain both its side and angle properties.
+  s3_zh: 转动每张卡，解释边和角的性质。
+  s3_zh_hk: 轉動每張卡，解釋邊同角嘅性質。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: triangle
+  seconds: 16
+  title_en: Right angles and equal sides together
+  title_zh: 同时检查直角及等边
+  title_zh_hk: 同時檢查直角及等邊
+  cues:
+  - kind: flat
+    shape: triangle
+  - kind: flat
+    shape: triangle
+    turn: 20
+  - kind: flat
+    shape: triangle
+    turn: 40
+  s1_en: A right-angled triangle has one right angle. The little square marks a checked right angle.
+  s1_zh: 直角三角形有一个直角。小方框表示已经核对的直角。
+  s1_zh_hk: 直角三角形有一個直角。小方框表示已經核對嘅直角。
+  s2_en: Isosceles right-angled needs a right angle and at least two equal sides. Not every right-angled triangle is isosceles.
+  s2_zh: 等腰直角要有直角，并且最少两条边一样长。不是每个直角三角形都是等腰的。
+  s2_zh_hk: 等腰直角要有直角，並且最少兩條邊一樣長。唔係每個直角三角形都係等腰嘅。
+  s3_en: The first together card is not right-angled. The second card is isosceles right-angled.
+  s3_zh: 第一张一起看的卡不是直角三角形。第二张是等腰直角三角形。
+  s3_zh_hk: 第一張一齊睇嘅卡唔係直角三角形。第二張係等腰直角三角形。

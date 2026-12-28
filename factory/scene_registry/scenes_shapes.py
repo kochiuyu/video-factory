@@ -704,3 +704,136 @@ class ObjectPlace(SceneKind):
             "focus": focus,
         }
 
+
+def _triangle_flag(beat: dict, key: str, default: bool) -> bool:
+    if key not in (beat or {}) or beat.get(key) in (None, ""):
+        return default
+    return bool(beat.get(key))
+
+
+class TriangleCheck(SceneKind):
+    """Triangle inspection, three-strip closing, or a collinear lift.
+
+    ``mode`` is ``check``, ``strips``, or ``collinear``. Leaving this scene
+    off leaves ``parallel_quad``, ``flat_shape``, and every earlier scene
+    unchanged.
+    """
+
+    name = "triangle_check"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        from triangle_draw import parse_kind, parse_lengths, parse_turn, resolve_check, lengths_feasible
+
+        mode = str(beat.get("mode") or "").strip()
+        if mode not in {"check", "strips", "collinear"}:
+            return ["triangle_check mode must be check, strips, or collinear."]
+        if mode == "check":
+            kind = parse_kind(beat.get("kind"))
+            lengths = parse_lengths(beat.get("lengths"))
+            if kind is None and lengths is None:
+                return ["triangle_check check needs a named kind or three feasible lengths."]
+            if beat.get("kind") not in (None, "") and kind is None:
+                return ["triangle_check kind must be equilateral, iso_right, right, isosceles, or scalene."]
+            if beat.get("lengths") not in (None, "") and lengths is None:
+                return ["triangle_check lengths must be three positive numbers."]
+            if lengths is not None and not lengths_feasible(lengths):
+                return ["triangle_check lengths must close a triangle."]
+            if parse_turn(beat.get("turn")) is None:
+                return ["triangle_check turn must be a quarter-turn 0 to 3, or a drawing angle."]
+            if resolve_check(beat) is None:
+                return ["triangle_check check could not place that triangle."]
+            ask = str(beat.get("ask") or "").strip()
+            if ask and ask not in {
+                "iso", "isosceles", "equilateral", "scalene", "right",
+                "iso_right", "isoRight", "any",
+            }:
+                return ["triangle_check ask must be isosceles, equilateral, scalene, right, iso_right, or any."]
+            return []
+        if mode == "strips":
+            lengths = parse_lengths(beat.get("lengths"))
+            if lengths is None:
+                return ["triangle_check strips need three positive lengths."]
+            return []
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        from triangle_draw import (
+            YES_WORDS,
+            NO_WORDS,
+            badge_name_words,
+            parse_lengths,
+            resolve_check,
+            strip_check_text,
+            strip_plan,
+        )
+
+        code = label_lang(lang)
+        mode = str(beat.get("mode") or "").strip()
+        titles = {
+            "check": {"en": "Check the triangle", "zh": "检查三角形", "zh_hk": "檢查三角形"},
+            "strips": {"en": "Can the strips close?", "zh": "纸条能否围合？", "zh_hk": "紙條能否圍合？"},
+            "collinear": {"en": "Three corners", "zh": "三个顶点", "zh_hk": "三個頂點"},
+        }
+        out: dict[str, Any] = {
+            "title": _shape_heading(beat, lang, titles.get(mode) or titles["check"]),
+            "mode": mode,
+            "lang": code,
+            "yes": YES_WORDS[code],
+            "no": NO_WORDS[code],
+        }
+        if mode == "check":
+            resolved = resolve_check(beat) or {}
+            out["kind"] = resolved.get("kind") or str(beat.get("kind") or "")
+            out["lengths"] = list(resolved.get("lengths") or [])
+            out["turn"] = beat.get("turn") if beat.get("turn") not in (None, "") else 0
+            out["reflect"] = bool(beat.get("reflect"))
+            out["ticks"] = _triangle_flag(beat, "ticks", True)
+            out["right_angle"] = _triangle_flag(beat, "right_angle", True)
+            out["vertices"] = bool(beat.get("vertices"))
+            out["reveal"] = bool(beat.get("reveal") or beat.get("badges") or beat.get("verdict") or beat.get("ask"))
+            out["badges"] = bool(beat.get("badges") or beat.get("reveal"))
+            out["verdict"] = bool(beat.get("verdict") or beat.get("ask"))
+            out["ask"] = str(beat.get("ask") or "").strip()
+            out["names"] = list(resolved.get("names") or [])
+            out["name_words"] = badge_name_words(out["names"], code)
+            out["holds"] = resolved.get("holds")
+        elif mode == "strips":
+            lengths = parse_lengths(beat.get("lengths")) or (0.0, 0.0, 0.0)
+            plan = strip_plan(lengths)
+            out["lengths"] = list(lengths)
+            out["outcome"] = plan["outcome"]
+            out["check"] = strip_check_text(plan)
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        face = self.labels(beat, "en")
+        kept: dict[str, Any] = {"mode": face["mode"]}
+        if face["mode"] == "check":
+            if face.get("kind"):
+                kept["kind"] = face["kind"]
+            if face.get("lengths") and not face.get("kind"):
+                kept["lengths"] = face["lengths"]
+            turn = face.get("turn")
+            if turn not in (None, "", 0, 0.0):
+                kept["turn"] = turn
+            if face.get("reflect"):
+                kept["reflect"] = True
+            if not face.get("ticks"):
+                kept["ticks"] = False
+            if not face.get("right_angle"):
+                kept["right_angle"] = False
+            if face.get("vertices"):
+                kept["vertices"] = True
+            if face.get("reveal"):
+                kept["reveal"] = True
+            if face.get("badges"):
+                kept["badges"] = True
+            if face.get("verdict"):
+                kept["verdict"] = True
+            if face.get("ask"):
+                kept["ask"] = face["ask"]
+        elif face["mode"] == "strips":
+            kept["lengths"] = face.get("lengths")
+        return kept
+

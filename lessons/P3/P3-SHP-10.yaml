@@ -1,0 +1,179 @@
+# P3-SHP-10. Mirrors MathQuiz path triangles / lesson p3-trianglefeasibility.
+# Official titles: "Can three lengths close?" / "三个长度能否围合？" / "三個長度能否圍合？".
+# The sum of any two side lengths must be GREATER than the remaining length.
+# Equal is not enough: the pieces lie flat instead of closing a triangle.
+# Demonstrate [3, 4, 5] closing, [2, 3, 5] lying flat, and [2, 3, 6] leaving a gap.
+# Together: [2, 3, 4] → yes; [3, 4, 7] → no.
+# https://github.com/kochiuyu/mathquiz p3-triangles-data.js (id p3-trianglefeasibility, commit ac844ec9).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-SHP-10
+title_en: Can three lengths close?
+title_zh: 三个长度能否围合？
+title_zh_hk: 三個長度能否圍合？
+duration_target_s: 106
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: shapes
+  kind: triangle
+  grade: P3
+  seconds: 8
+  title_en: Can three lengths close?
+  title_zh: 三个长度能否围合？
+  title_zh_hk: 三個長度能否圍合？
+  s1_en: Three strips are ready. Can they close into a triangle?
+  s1_zh: 三条纸条准备好了。它们能围成三角形吗？
+  s1_zh_hk: 三條紙條準備好喇。佢哋能唔能夠圍成三角形呀？
+
+- id: close-345
+  visual: animated
+  scene: triangle_check
+  mode: strips
+  lengths: [3, 4, 5]
+  seconds: 14
+  title_en: Three, four, five
+  title_zh: 三、四、五
+  title_zh_hk: 三、四、五
+  s1_en: For any triangle, the sum of any two side lengths must be greater than the remaining length.
+  s1_zh: 任何三角形，任意两边长度的和必须大于第三边。
+  s1_zh_hk: 任何三角形，任意兩邊長度嘅和必須大過第三邊。
+  s2_en: Strips of 3, 4 and 5 swing up and meet.
+  s2_zh: 三、四、五的纸条向上摆，并且碰在一起。
+  s2_zh_hk: 三、四、五嘅紙條向上擺，並且碰埋一齊。
+  s3_en: 3 + 4 = 7, and 7 is greater than 5. They close a triangle.
+  s3_zh: 3 + 4 = 7，7 大于 5。它们能围成三角形。
+  s3_zh_hk: 3 + 4 = 7，7 大過 5。佢哋能圍成三角形。
+
+- id: flat-235
+  visual: animated
+  scene: triangle_check
+  mode: strips
+  lengths: [2, 3, 5]
+  seconds: 14
+  title_en: Equal is not enough
+  title_zh: 等于也不可以
+  title_zh_hk: 等於都唔可以
+  s1_en: Equal is not enough. The pieces lie flat instead of closing a triangle.
+  s1_zh: 等于也不可以。纸条只会平躺，不能围成三角形。
+  s1_zh_hk: 等於都唔可以。紙條只會平躺，唔能夠圍成三角形。
+  s2_en: Strips of 2, 3 and 5 swing down and lie along the long strip.
+  s2_zh: 二、三、五的纸条向下摆，沿着长边平躺。
+  s2_zh_hk: 二、三、五嘅紙條向下擺，沿住長邊平躺。
+  s3_en: 2 + 3 = 5. They touch end to end and make a flat line.
+  s3_zh: 2 + 3 = 5。它们头尾相接，变成一条直线。
+  s3_zh_hk: 2 + 3 = 5。佢哋頭尾相接，變成一條直線。
+
+- id: gap-236
+  visual: animated
+  scene: triangle_check
+  mode: strips
+  lengths: [2, 3, 6]
+  seconds: 14
+  title_en: A gap stays open
+  title_zh: 中间留下空隙
+  title_zh_hk: 中間留低空隙
+  s1_en: If the two shorter lengths add to less than the longest, a gap stays open.
+  s1_zh: 如果较短两边的和小于最长边，中间会留下空隙。
+  s1_zh_hk: 如果較短兩邊嘅和細過最長邊，中間會留低空隙。
+  s2_en: Strips of 2, 3 and 6 swing down, but the tips do not meet.
+  s2_zh: 二、三、六的纸条向下摆，但两端碰不到。
+  s2_zh_hk: 二、三、六嘅紙條向下擺，但兩端碰唔到。
+  s3_en: 2 + 3 = 5, and 5 is less than 6. They cannot close.
+  s3_zh: 2 + 3 = 5，5 小于 6。它们不能围合。
+  s3_zh_hk: 2 + 3 = 5，5 細過 6。佢哋唔能夠圍合。
+
+- id: together-234
+  visual: animated
+  scene: triangle_check
+  mode: strips
+  lengths: [2, 3, 4]
+  seconds: 14
+  title_en: Two, three, four
+  title_zh: 二、三、四
+  title_zh_hk: 二、三、四
+  s1_en: Together. Can three straight strips of 2, 3 and 4 units form a triangle?
+  s1_zh: 一起看。三条直纸条长 2、3 和 4 单位，能围成三角形吗？
+  s1_zh_hk: 一齊睇。三條直紙條長 2、3 同 4 單位，能唔能夠圍成三角形呀？
+  s2_en: Add the two shorter lengths. 2 + 3 = 5.
+  s2_zh: 把较短的两边加起来。2 + 3 = 5。
+  s2_zh_hk: 將較短嘅兩邊加埋。2 + 3 = 5。
+  s3_en: Yes. 5 is greater than 4, so the strips close.
+  s3_zh: 是。5 大于 4，所以纸条能围合。
+  s3_zh_hk: 係。5 大過 4，所以紙條能圍合。
+
+- id: together-347
+  visual: animated
+  scene: triangle_check
+  mode: strips
+  lengths: [3, 4, 7]
+  seconds: 14
+  title_en: Three, four, seven
+  title_zh: 三、四、七
+  title_zh_hk: 三、四、七
+  s1_en: Together. Can three straight strips of 3, 4 and 7 units form a triangle?
+  s1_zh: 一起看。三条直纸条长 3、4 和 7 单位，能围成三角形吗？
+  s1_zh_hk: 一齊睇。三條直紙條長 3、4 同 7 單位，能唔能夠圍成三角形呀？
+  s2_en: Add the two shorter lengths. 3 + 4 = 7.
+  s2_zh: 把较短的两边加起来。3 + 4 = 7。
+  s2_zh_hk: 將較短嘅兩邊加埋。3 + 4 = 7。
+  s3_en: No. The sum is equal to 7, so the strips lie flat.
+  s3_zh: 不是。和刚好等于 7，所以纸条平躺。
+  s3_zh_hk: 唔係。和剛好等於 7，所以紙條平躺。
+
+- id: hands-on
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Predict, test, keep the fails
+  title_zh: 先预测、再测试、留下失败
+  title_zh_hk: 先預測、再測試、留低失敗
+  step1_en: Predict before joining the strips
+  step1_zh: 连接前先预测
+  step1_zh_hk: 連接前先預測
+  step2_en: Test a close, a flat sum, and a gap
+  step2_zh: 测试能围合、刚好相等和留下空隙
+  step2_zh_hk: 測試能圍合、剛好相等同留低空隙
+  step3_en: Keep failed attempts and explain
+  step3_zh: 留下失败的尝试并解释
+  step3_zh_hk: 留低失敗嘅嘗試並解釋
+  s1_en: Predict before joining teacher-prepared strips.
+  s1_zh: 连接老师预备的纸条前，先作出预测。
+  s1_zh_hk: 連接老師預備嘅紙條前，先作出預測。
+  s2_en: Test one possible set, one equal-sum set, and one too-short set.
+  s2_zh: 测试一组能围合、一组刚好相等、一组太短。
+  s2_zh_hk: 測試一組能圍合、一組剛好相等、一組太短。
+  s3_en: Keep the failed attempts and explain the gap or the flat result.
+  s3_zh: 留下失败的尝试，解释空隙或平躺的结果。
+  s3_zh_hk: 留低失敗嘅嘗試，解釋空隙或平躺嘅結果。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: shapes
+  kind: triangle
+  seconds: 16
+  title_en: Can three lengths close?
+  title_zh: 三个长度能否围合？
+  title_zh_hk: 三個長度能否圍合？
+  cues:
+  - kind: flat
+    shape: triangle
+  - kind: line
+    mode: straight
+  - kind: flat
+    shape: triangle
+    turn: 20
+  s1_en: Any two sides must add to more than the remaining side. Equal is not enough.
+  s1_zh: 任意两边的和必须大于第三边。等于也不可以。
+  s1_zh_hk: 任意兩邊嘅和必須大過第三邊。等於都唔可以。
+  s2_en: Checking that the two shorter lengths add to more than the longest is enough.
+  s2_zh: 检查较短两边的和大于最长边，这样就够了。
+  s2_zh_hk: 檢查較短兩邊嘅和大過最長邊，咁就夠喇。
+  s3_en: The first together strips close. The second together strips lie flat.
+  s3_zh: 第一组一起看的纸条能围合。第二组一起看的纸条平躺。
+  s3_zh_hk: 第一組一齊睇嘅紙條能圍合。第二組一齊睇嘅紙條平躺。

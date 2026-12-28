@@ -124,7 +124,7 @@ def _copy(lang: str) -> dict[str, str]:
         "late": "Stopwatch started after the activity began",
         "no": "No",
         "estimate": "Estimate first",
-            "keep": "Keep that estimate",
+        "keep": "Keep that estimate",
         "record": "Record the reading",
         "tenths": "Screen tenths do not guarantee accuracy",
         "example": "Example",
@@ -187,12 +187,14 @@ def _chip(text: str, write: Any, fill: str = CARD, size: int = 40) -> Any:
     return cell
 
 
-def _pointer() -> Any:
+def _pointer(down: bool = False) -> Any:
     from manim import Triangle
 
     tri = Triangle(color=GREEN, stroke_width=0, fill_color=GREEN, fill_opacity=1)
     tri.scale(0.16)
     tri.rotate(-math.pi / 2)
+    if down:
+        tri.rotate(-math.pi / 2)
     return tri
 
 
@@ -286,13 +288,12 @@ def _seconds_zero(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     else:
         row.arrange(RIGHT, buff=0.1 if cue else 0.14)
     start = write(words["start"], 24 if cue else 44)
-    start.next_to(marks[0], DOWN, buff=0.1)
     note = write(words["intervals"], 24 if cue else 44)
     model_text = words["not_clock"]
     if _portrait() and not cue:
         model_text = _wrap(model_text, 12)
     model = write(model_text, 22 if cue else 44)
-    stack = VGroup(row, start, note, model).arrange(DOWN, buff=0.12)
+    stack = VGroup(row, start, note, model).arrange(DOWN, buff=0.22)
     board = _fresh(stack)
     board.vf_later.extend([gaps[0], marks[1], note])
     board.vf_last = [gaps[1], marks[2], gaps[2], marks[3], model]
@@ -307,9 +308,9 @@ def _seconds_symbol(labels: dict[str, Any], write: Any, cue: bool = False) -> An
     words = _words(labels)
     size = 28 if cue else 40
     cards = [
-        _chip(f"{words['s']}  {words['second']}", write, GOLD, size),
-        _chip(f"{words['min']}  {words['minute']}", write, CARD, size),
-        _chip(f"{words['hour']}  {words['hour_word']}", write, CARD, size),
+        _chip(f"{words['s']} = {words['second']}", write, GOLD, size),
+        _chip(f"{words['min']} = {words['minute']}", write, CARD, size),
+        _chip(f"{words['hour']} = {words['hour_word']}", write, CARD, size),
     ]
     row = VGroup(*cards)
     if _portrait() and not cue:
@@ -398,17 +399,27 @@ def _timing_fair(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     size = 26 if cue else 40
     agree = _chip(words["agree"], write, CARD, size)
     late_text = words["late"]
-    if _portrait() and not cue:
+    if cue:
+        late_text = _wrap(late_text, 14)
+    elif _portrait():
         late_text = _wrap(late_text, 16)
     late = _chip(late_text, write, SPAN, size)
     verdict = _chip(words["no"], write, GOLD, 36 if cue else 48)
+    if cue:
+        stack = VGroup(agree, late, verdict).arrange(DOWN, buff=0.12)
+        board = _fresh(stack)
+        board.vf_later.append(late)
+        board.vf_last = [verdict]
+        board.vf_verdict = verdict
+        return board
     bar = Line([-1.6, 0, 0], [1.6, 0, 0], color=NAVY, stroke_width=6)
-    start_dot = write(words["start"], 22 if cue else 40)
-    start_dot.next_to(bar, LEFT, buff=0.12)
+    start_dot = write(words["start"], 40)
+    start_dot.next_to(bar, UP, buff=0.1)
+    start_dot.align_to(bar, LEFT)
     late_mark = write("▶", 56)
     late_mark.move_to([0.55, 0.28, 0])
     track = VGroup(start_dot, bar, late_mark)
-    stack = VGroup(agree, track, late, verdict).arrange(DOWN, buff=0.14)
+    stack = VGroup(agree, track, late, verdict).arrange(DOWN, buff=0.18)
     board = _fresh(stack)
     board.vf_later.extend([late, late_mark])
     board.vf_last = [verdict]
@@ -429,7 +440,7 @@ def _timing_estimate(labels: dict[str, Any], write: Any, cue: bool = False) -> A
         tenths_text = _wrap(tenths_text, 16)
     tenths = write(tenths_text, 20 if cue else 40)
     if cue:
-        row = VGroup(estimate, keep, record).arrange(RIGHT, buff=0.1)
+        row = VGroup(estimate, keep, record).arrange(DOWN, buff=0.1)
     else:
         row = VGroup(estimate, keep, record).arrange(DOWN, buff=0.14)
     stack = VGroup(row, tenths).arrange(DOWN, buff=0.14)
@@ -460,13 +471,13 @@ def _timing_compare(labels: dict[str, Any], write: Any, cue: bool = False) -> An
         24 if cue else 40,
     )
     cards = VGroup(card_a, card_b)
-    if _portrait() and not cue:
+    if cue or (_portrait() and not cue):
         cards.arrange(DOWN, buff=0.14)
     else:
-        cards.arrange(RIGHT, buff=0.18)
+        cards.arrange(RIGHT, buff=0.32)
+    stack = VGroup(header, cards, verdict, inequality).arrange(DOWN, buff=0.12)
     ring = _outline(winner, 4 if cue else 6)
-    stack = VGroup(header, cards, verdict, inequality, ring).arrange(DOWN, buff=0.12)
-    board = _fresh(stack)
+    board = _fresh(VGroup(stack, ring))
     board.vf_later.extend([card_a, card_b])
     board.vf_last = [verdict, inequality, ring]
     board.vf_cards = [card_a, card_b]
@@ -488,6 +499,7 @@ def forward_meridiem_board(labels: dict[str, Any], write: Any, cue: bool = False
     """Count forward with a.m. or p.m. Existing forward pictures never call this."""
     from manim import VGroup
 
+    _bind()
     words = _words(labels)
     hour = int(labels["hour"])
     minute = int(labels["minute"])
@@ -527,27 +539,40 @@ def forward_meridiem_board(labels: dict[str, Any], write: Any, cue: bool = False
             CARD,
             size,
         )
-        arrow_1 = _pointer()
-        arrow_2 = _pointer()
+        portrait_stack = _portrait() and not cue
+        arrow_1 = _pointer(down=portrait_stack)
+        arrow_2 = _pointer(down=portrait_stack)
         to_hour = write(f"+{plan['to_hour']}", 20 if cue else 36)
         rest = write(f"+{plan['rest']}", 20 if cue else 36)
         bits.extend([arrow_1, bridge, arrow_2, end])
         later.extend([arrow_1, bridge, to_hour, arrow_2, rest])
         hop_labels.extend([to_hour, rest])
         row = VGroup(*bits)
-        if _portrait() and not cue:
-            row.arrange(DOWN, buff=0.12)
+        if portrait_stack:
+            row.arrange(DOWN, buff=0.18)
+            to_hour.next_to(arrow_1, RIGHT, buff=0.16)
+            rest.next_to(arrow_2, RIGHT, buff=0.16)
         else:
-            row.arrange(RIGHT, buff=0.1)
-        to_hour.next_to(arrow_1, UP, buff=0.08)
-        rest.next_to(arrow_2, UP, buff=0.08)
+            row.arrange(RIGHT, buff=0.12)
+            to_hour.next_to(arrow_1, UP, buff=0.06)
+            rest.next_to(arrow_2, UP, buff=0.06)
+            chip_top = max(
+                float(start.get_top()[1]),
+                float(bridge.get_top()[1]),
+                float(end.get_top()[1]),
+            )
+            for hop in (to_hour, rest):
+                lift = chip_top + 0.08 - float(hop.get_bottom()[1])
+                if lift > 0:
+                    hop.shift(UP * lift)
     else:
-        arrow = _pointer()
+        portrait_stack = _portrait() and not cue
+        arrow = _pointer(down=portrait_stack)
         bits.extend([arrow, end])
         later.append(arrow)
         row = VGroup(*bits)
-        if _portrait() and not cue:
-            row.arrange(DOWN, buff=0.12)
+        if portrait_stack:
+            row.arrange(DOWN, buff=0.16)
         else:
             row.arrange(RIGHT, buff=0.12)
     duration_chip.next_to(row, DOWN, buff=0.14)

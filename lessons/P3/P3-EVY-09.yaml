@@ -1,0 +1,230 @@
+# P3-EVY-09. Mirrors MathQuiz path time / lesson p3-elapsedtime (3M2.3).
+# Official titles: "Find the elapsed minutes" / "找经过分钟" / "找經過分鐘".
+# When start and finish are known, count the gap between them.
+# From 10:45 a.m. to 11:20 a.m.: 15 minutes to 11:00, then 20 more, so 35 minutes.
+# Do not count clock labels as elapsed intervals. Check by adding the duration to the start.
+# A clock's minute hand wraps from 59 to 00; subtracting written minute digits alone can fail.
+# Together: 8:00 a.m. to 8:05 a.m. → 5 minutes; 8:17 a.m. to 8:29 a.m. → 12 minutes.
+# https://github.com/kochiuyu/mathquiz p3-time-data.js (id p3-elapsedtime).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-09
+title_en: Find the elapsed minutes
+title_zh: 找经过分钟
+title_zh_hk: 找經過分鐘
+duration_target_s: 98
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P3
+  seconds: 8
+  title_en: Find the elapsed minutes
+  title_zh: 找经过分钟
+  title_zh_hk: 找經過分鐘
+  s1_en: How many minutes passed?
+  s1_zh: 经过了多少分钟？
+  s1_zh_hk: 經過咗幾多分鐘呀？
+
+- id: count-gap
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: elapsed
+  hour: 10
+  minute: 45
+  duration: 35
+  meridiem: am
+  bridge: true
+  seconds: 14
+  title_en: Count the gap
+  title_zh: 数中间的间隔
+  title_zh_hk: 數中間嘅間隔
+  s1_en: When start and finish are known, count the gap between them.
+  s1_zh: 知道开始和结束时，数两者之间的间隔。
+  s1_zh_hk: 知道開始同結束嗰陣，數兩者之間嘅間隔。
+  s2_en: From 10:45 a.m. to 11:00 a.m. is 15 minutes.
+  s2_zh: 从上午10:45到上午11:00，是15分钟。
+  s2_zh_hk: 由上午10:45到上午11:00，係15分鐘。
+  s3_en: Then 20 more minutes reach 11:20 a.m. 15 + 20 = 35 minutes.
+  s3_zh: 再过20分钟到上午11:20。15加20等于35分钟。
+  s3_zh_hk: 再過20分鐘到上午11:20。15加20等於35分鐘。
+
+- id: not-labels
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: elapsed
+  hour: 10
+  minute: 45
+  duration: 35
+  meridiem: am
+  bridge: true
+  seconds: 12
+  title_en: Count intervals, not labels
+  title_zh: 数间隔，不数时刻标签
+  title_zh_hk: 數間隔，唔數時刻標籤
+  s1_en: Do not count clock labels as elapsed intervals.
+  s1_zh: 不要把钟面时刻标签当作经过的间隔。
+  s1_zh_hk: 唔好將鐘面時刻標籤當作經過嘅間隔。
+  s2_en: 10:45, 11:00 and 11:20 are labels. The gaps are 15 and 20.
+  s2_zh: 10:45、11:00和11:20是标签。间隔是15和20。
+  s2_zh_hk: 10:45、11:00同11:20係標籤。間隔係15同20。
+  s3_en: Check by adding 35 minutes to 10:45 a.m. You reach 11:20 a.m.
+  s3_zh: 把35分钟加回上午10:45来核对。会到上午11:20。
+  s3_zh_hk: 將35分鐘加返上午10:45嚟核對。會到上午11:20。
+
+- id: wrap-minutes
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: elapsed
+  hour: 10
+  minute: 45
+  duration: 35
+  meridiem: am
+  bridge: true
+  seconds: 12
+  title_en: Minute digits can wrap
+  title_zh: 分钟数字会绕回
+  title_zh_hk: 分鐘數字會繞返
+  s1_en: A clock's minute hand wraps from 59 to 00.
+  s1_zh: 分针会从59绕回00。
+  s1_zh_hk: 分針會由59繞返00。
+  s2_en: Subtracting 20 minus 45 alone does not give the gap.
+  s2_zh: 只把20减去45，得不到这个间隔。
+  s2_zh_hk: 淨係將20減去45，得不到呢個間隔。
+  s3_en: Count across 11:00 a.m. The elapsed time is 35 minutes.
+  s3_zh: 跨过上午11:00来数。经过的时间是35分钟。
+  s3_zh_hk: 跨過上午11:00嚟數。經過嘅時間係35分鐘。
+
+- id: together-five
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: elapsed
+  hour: 8
+  minute: 0
+  duration: 5
+  meridiem: am
+  seconds: 12
+  title_en: 8:00 a.m. to 8:05 a.m.
+  title_zh: 上午8:00到上午8:05
+  title_zh_hk: 上午8:00到上午8:05
+  s1_en: Together. It runs from 8:00 a.m. to 8:05 a.m.
+  s1_zh: 一起看。从上午8:00到上午8:05。
+  s1_zh_hk: 一齊睇。由上午8:00到上午8:05。
+  s2_en: Count the gap in the same hour.
+  s2_zh: 在同一小时里数间隔。
+  s2_zh_hk: 喺同一小時入面數間隔。
+  s3_en: 5 minutes elapse.
+  s3_zh: 经过5分钟。
+  s3_zh_hk: 經過5分鐘。
+
+- id: together-twelve
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: elapsed
+  hour: 8
+  minute: 17
+  duration: 12
+  meridiem: am
+  seconds: 12
+  title_en: 8:17 a.m. to 8:29 a.m.
+  title_zh: 上午8:17到上午8:29
+  title_zh_hk: 上午8:17到上午8:29
+  s1_en: Together. It runs from 8:17 a.m. to 8:29 a.m.
+  s1_zh: 一起看。从上午8:17到上午8:29。
+  s1_zh_hk: 一齊睇。由上午8:17到上午8:29。
+  s2_en: The hour stays 8. Count from 17 to 29.
+  s2_zh: 时数仍是8。从17数到29。
+  s2_zh_hk: 時數仍然係8。由17數到29。
+  s3_en: 12 minutes elapse.
+  s3_zh: 经过12分钟。
+  s3_zh_hk: 經過12分鐘。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw a timeline for two times
+  title_zh: 为两个时刻画时间线
+  title_zh_hk: 為兩個時刻畫時間線
+  step1_en: Write the start and the finish
+  step1_zh: 写下开始和结束
+  step1_zh_hk: 寫低開始同結束
+  step2_en: Count forward across the hour
+  step2_zh: 向前数，需要时跨过整点
+  step2_zh_hk: 向前數，需要時跨過整點
+  step3_en: Add the duration back to check
+  step3_zh: 把时段加回开始来核对
+  step3_zh_hk: 將時段加返開始嚟核對
+  s1_en: Use a teaching clock and draw a timeline for two times on the same day.
+  s1_zh: 用教学时钟，为同一天的两个时刻画时间线。
+  s1_zh_hk: 用教學時鐘，為同一日嘅兩個時刻畫時間線。
+  s2_en: Count forward and record the elapsed whole minutes.
+  s2_zh: 向前数，记下经过的整分钟。
+  s2_zh_hk: 向前數，記低經過嘅整分鐘。
+  s3_en: Check by adding the duration to the start. Explain any split at the hour.
+  s3_zh: 把时段加回开始来核对。解释跨整点的分段。
+  s3_zh_hk: 將時段加返開始嚟核對。解釋跨整點嘅分段。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 16
+  title_en: Find the elapsed minutes
+  title_zh: 找经过分钟
+  title_zh_hk: 找經過分鐘
+  s1_en: Count the gap from the start to the finish.
+  s1_zh: 从开始数到结束，找出间隔。
+  s1_zh_hk: 由開始數到結束，找出間隔。
+  s2_en: 10:45 a.m. to 11:20 a.m. is 15 minutes, then 20 more, so 35 minutes.
+  s2_zh: 上午10:45到上午11:20，先15分钟，再20分钟，共35分钟。
+  s2_zh_hk: 上午10:45到上午11:20，先15分鐘，再20分鐘，共35分鐘。
+  s3_en: Minute digits wrap from 59 to 00. Do not subtract those digits alone.
+  s3_zh: 分钟会从59绕回00。不要只减这些数字。
+  s3_zh_hk: 分鐘會由59繞返00。唔好淨係減呢啲數字。
+  s4_en: 8:00 a.m. to 8:05 a.m. is 5 minutes. 8:17 a.m. to 8:29 a.m. is 12 minutes.
+  s4_zh: 上午8:00到上午8:05是5分钟。上午8:17到上午8:29是12分钟。
+  s4_zh_hk: 上午8:00到上午8:05係5分鐘。上午8:17到上午8:29係12分鐘。
+  cues:
+  - kind: time
+    mode: forward
+    ask: elapsed
+    hour: 10
+    minute: 45
+    duration: 35
+    meridiem: am
+    bridge: true
+  - kind: time
+    mode: forward
+    ask: elapsed
+    hour: 10
+    minute: 45
+    duration: 35
+    meridiem: am
+    bridge: true
+  - kind: time
+    mode: forward
+    ask: elapsed
+    hour: 10
+    minute: 45
+    duration: 35
+    meridiem: am
+    bridge: true
+  - kind: time
+    mode: forward
+    ask: elapsed
+    hour: 8
+    minute: 17
+    duration: 12
+    meridiem: am

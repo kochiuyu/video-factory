@@ -1,0 +1,803 @@
+[
+  {
+    "file": "P1-EVY-10.yaml",
+    "id": "three",
+    "params": {
+      "hand": "hour",
+      "hour": 3,
+      "minute": 0,
+      "mode": "clock"
+    }
+  },
+  {
+    "file": "P1-EVY-10.yaml",
+    "id": "half",
+    "params": {
+      "hand": "minute",
+      "hour": 7,
+      "minute": 30,
+      "mode": "clock"
+    }
+  },
+  {
+    "file": "P1-EVY-10.yaml",
+    "id": "twelve",
+    "params": {
+      "hand": "hour",
+      "hour": 12,
+      "minute": 30,
+      "mode": "clock"
+    }
+  },
+  {
+    "file": "P1-EVY-11.yaml",
+    "id": "one",
+    "params": {
+      "minute": 0,
+      "mode": "hops",
+      "start": 2,
+      "steps": 1
+    }
+  },
+  {
+    "file": "P1-EVY-11.yaml",
+    "id": "wrap",
+    "params": {
+      "minute": 0,
+      "mode": "hops",
+      "start": 11,
+      "steps": 2
+    }
+  },
+  {
+    "file": "P1-EVY-11.yaml",
+    "id": "three",
+    "params": {
+      "minute": 30,
+      "mode": "hops",
+      "start": 4,
+      "steps": 3
+    }
+  },
+  {
+    "file": "P1-EVY-12.yaml",
+    "id": "week",
+    "params": {
+      "mode": "week"
+    }
+  },
+  {
+    "file": "P1-EVY-12.yaml",
+    "id": "months",
+    "params": {
+      "mode": "months"
+    }
+  },
+  {
+    "file": "P1-EVY-12.yaml",
+    "id": "sample",
+    "params": {
+      "day": 18,
+      "mode": "calendar",
+      "month": 11,
+      "year": 2026
+    }
+  },
+  {
+    "file": "P2-EVY-07.yaml",
+    "id": "ticks",
+    "params": {
+      "fives": true,
+      "hand": "hour",
+      "hour": 3,
+      "minute": 0,
+      "mode": "clock",
+      "ticks": true
+    }
+  },
+  {
+    "file": "P2-EVY-08.yaml",
+    "id": "three",
+    "params": {
+      "hand": "minute",
+      "hour": 3,
+      "minute": 7,
+      "mode": "clock",
+      "ticks": true
+    }
+  },
+  {
+    "file": "P2-EVY-08.yaml",
+    "id": "eight",
+    "params": {
+      "hand": "hour",
+      "hour": 8,
+      "minute": 42,
+      "mode": "clock",
+      "ticks": true
+    }
+  },
+  {
+    "file": "P2-EVY-08.yaml",
+    "id": "eleven",
+    "params": {
+      "hand": "hour",
+      "hour": 11,
+      "minute": 58,
+      "mode": "clock",
+      "ticks": true
+    }
+  },
+  {
+    "file": "P2-EVY-09.yaml",
+    "id": "read",
+    "params": {
+      "hour": 9,
+      "minute": 6,
+      "mode": "digital",
+      "pad": true
+    }
+  },
+  {
+    "file": "P2-EVY-09.yaml",
+    "id": "minutes",
+    "params": {
+      "a_hour": 9,
+      "a_minute": 6,
+      "b_hour": 9,
+      "b_minute": 16,
+      "mid_hour": 9,
+      "mid_minute": 11,
+      "mode": "order",
+      "part": "minutes"
+    }
+  },
+  {
+    "file": "P2-EVY-09.yaml",
+    "id": "hours",
+    "params": {
+      "a_hour": 9,
+      "a_minute": 45,
+      "b_hour": 10,
+      "b_minute": 5,
+      "mode": "order",
+      "part": "hours"
+    }
+  },
+  {
+    "file": "P2-EVY-10.yaml",
+    "id": "example",
+    "params": {
+      "a": 2,
+      "b": 3,
+      "mode": "records"
+    }
+  },
+  {
+    "file": "P2-EVY-10.yaml",
+    "id": "equal",
+    "params": {
+      "a": 4,
+      "b": 4,
+      "mode": "records"
+    }
+  },
+  {
+    "file": "P2-EVY-11.yaml",
+    "id": "same",
+    "params": {
+      "ask": "finish",
+      "duration": 15,
+      "hour": 3,
+      "minute": 20,
+      "mode": "forward"
+    }
+  },
+  {
+    "file": "P2-EVY-11.yaml",
+    "id": "cross",
+    "params": {
+      "ask": "finish",
+      "duration": 20,
+      "hour": 3,
+      "minute": 50,
+      "mode": "forward"
+    }
+  },
+  {
+    "file": "P2-EVY-11.yaml",
+    "id": "hour",
+    "params": {
+      "ask": "finish",
+      "duration": 60,
+      "hour": 2,
+      "minute": 15,
+      "mode": "forward"
+    }
+  },
+  {
+    "file": "P2-EVY-12.yaml",
+    "id": "twenty",
+    "params": {
+      "ask": "elapsed",
+      "duration": 20,
+      "hour": 4,
+      "minute": 5,
+      "mode": "forward"
+    }
+  },
+  {
+    "file": "P2-EVY-12.yaml",
+    "id": "thirtyfive",
+    "params": {
+      "ask": "elapsed",
+      "duration": 35,
+      "hour": 4,
+      "minute": 35,
+      "mode": "forward"
+    }
+  },
+  {
+    "file": "P2-EVY-12.yaml",
+    "id": "sixty",
+    "params": {
+      "ask": "elapsed",
+      "duration": 60,
+      "hour": 2,
+      "minute": 15,
+      "mode": "forward"
+    }
+  },
+  {
+    "file": "P2-EVY-13.yaml",
+    "id": "wholeday",
+    "params": {
+      "mode": "halves"
+    }
+  },
+  {
+    "file": "P2-EVY-13.yaml",
+    "id": "morning",
+    "params": {
+      "face": "analogue",
+      "hour": 8,
+      "minute": 5,
+      "mode": "period",
+      "period": "am"
+    }
+  },
+  {
+    "file": "P2-EVY-13.yaml",
+    "id": "afternoon",
+    "params": {
+      "face": "digital",
+      "hour": 3,
+      "minute": 20,
+      "mode": "period",
+      "period": "pm"
+    }
+  },
+  {
+    "file": "P2-EVY-14.yaml",
+    "id": "noon",
+    "params": {
+      "mode": "boundary",
+      "part": "noon"
+    }
+  },
+  {
+    "file": "P2-EVY-14.yaml",
+    "id": "midnight",
+    "params": {
+      "mode": "boundary",
+      "part": "midnight"
+    }
+  },
+  {
+    "file": "P2-EVY-14.yaml",
+    "id": "cards",
+    "params": {
+      "mode": "boundary",
+      "part": "cards"
+    }
+  },
+  {
+    "file": "P2-EVY-15.yaml",
+    "id": "last",
+    "params": {
+      "blanks": true,
+      "mode": "length",
+      "months": [
+        [
+          2027,
+          1
+        ],
+        [
+          2027,
+          4
+        ]
+      ],
+      "part": "grid"
+    }
+  },
+  {
+    "file": "P2-EVY-15.yaml",
+    "id": "twelve",
+    "params": {
+      "mode": "length",
+      "part": "list",
+      "year": 2027
+    }
+  },
+  {
+    "file": "P2-EVY-15.yaml",
+    "id": "check",
+    "params": {
+      "mode": "length",
+      "months": [
+        [
+          2027,
+          2
+        ]
+      ],
+      "part": "grid"
+    }
+  },
+  {
+    "file": "P2-EVY-16.yaml",
+    "id": "compare",
+    "params": {
+      "mode": "length",
+      "months": [
+        [
+          2026,
+          2
+        ],
+        [
+          2027,
+          2
+        ],
+        [
+          2028,
+          2
+        ]
+      ],
+      "part": "grid"
+    }
+  },
+  {
+    "file": "P2-EVY-16.yaml",
+    "id": "common",
+    "params": {
+      "mode": "length",
+      "part": "total",
+      "year": 2027
+    }
+  },
+  {
+    "file": "P2-EVY-16.yaml",
+    "id": "leap",
+    "params": {
+      "mode": "length",
+      "part": "total",
+      "year": 2028
+    }
+  },
+  {
+    "file": "P2-EVY-17.yaml",
+    "id": "both",
+    "params": {
+      "answer": "count",
+      "marks": [
+        [
+          2027,
+          1,
+          10
+        ],
+        [
+          2027,
+          1,
+          11
+        ],
+        [
+          2027,
+          1,
+          12
+        ]
+      ],
+      "mode": "length",
+      "months": [
+        [
+          2027,
+          1
+        ]
+      ],
+      "one": true,
+      "part": "grid",
+      "step2": [
+        [
+          2027,
+          1,
+          10
+        ]
+      ]
+    }
+  },
+  {
+    "file": "P2-EVY-17.yaml",
+    "id": "across",
+    "params": {
+      "answer": "count",
+      "blanks": true,
+      "early": [
+        [
+          2027,
+          1,
+          30
+        ],
+        [
+          2027,
+          1,
+          31
+        ]
+      ],
+      "marks": [
+        [
+          2027,
+          1,
+          30
+        ],
+        [
+          2027,
+          1,
+          31
+        ],
+        [
+          2027,
+          2,
+          1
+        ],
+        [
+          2027,
+          2,
+          2
+        ]
+      ],
+      "mode": "length",
+      "months": [
+        [
+          2027,
+          1
+        ],
+        [
+          2027,
+          2
+        ]
+      ],
+      "part": "grid"
+    }
+  },
+  {
+    "file": "P2-EVY-17.yaml",
+    "id": "aid",
+    "params": {
+      "aid": true,
+      "answer": "count",
+      "early": [
+        [
+          2027,
+          1,
+          10
+        ],
+        [
+          2027,
+          1,
+          11
+        ],
+        [
+          2027,
+          1,
+          12
+        ]
+      ],
+      "marks": [
+        [
+          2027,
+          1,
+          10
+        ],
+        [
+          2027,
+          1,
+          11
+        ],
+        [
+          2027,
+          1,
+          12
+        ]
+      ],
+      "mode": "length",
+      "months": [
+        [
+          2027,
+          1
+        ]
+      ],
+      "part": "grid"
+    }
+  },
+  {
+    "file": "P2-EVY-18.yaml",
+    "id": "last",
+    "params": {
+      "answer": "last",
+      "day_one": true,
+      "early": [
+        [
+          2027,
+          4,
+          29
+        ]
+      ],
+      "marks": [
+        [
+          2027,
+          4,
+          29
+        ],
+        [
+          2027,
+          4,
+          30
+        ],
+        [
+          2027,
+          5,
+          1
+        ],
+        [
+          2027,
+          5,
+          2
+        ]
+      ],
+      "mode": "length",
+      "months": [
+        [
+          2027,
+          4
+        ],
+        [
+          2027,
+          5
+        ]
+      ],
+      "part": "grid"
+    }
+  },
+  {
+    "file": "P2-EVY-18.yaml",
+    "id": "back",
+    "params": {
+      "answer": "first",
+      "early": [
+        [
+          2027,
+          3,
+          2
+        ]
+      ],
+      "end": true,
+      "marks": [
+        [
+          2027,
+          2,
+          28
+        ],
+        [
+          2027,
+          3,
+          1
+        ],
+        [
+          2027,
+          3,
+          2
+        ]
+      ],
+      "mode": "length",
+      "months": [
+        [
+          2027,
+          2
+        ],
+        [
+          2027,
+          3
+        ]
+      ],
+      "part": "grid"
+    }
+  },
+  {
+    "file": "P2-EVY-18.yaml",
+    "id": "year",
+    "params": {
+      "answer": "first",
+      "marks": [
+        [
+          2028,
+          2,
+          29
+        ],
+        [
+          2028,
+          3,
+          1
+        ],
+        [
+          2028,
+          3,
+          2
+        ]
+      ],
+      "mode": "length",
+      "months": [
+        [
+          2028,
+          2
+        ],
+        [
+          2028,
+          3
+        ]
+      ],
+      "part": "grid"
+    }
+  },
+  {
+    "file": "P3-EVY-06.yaml",
+    "id": "start-zero",
+    "params": {
+      "mode": "seconds",
+      "part": "zero"
+    }
+  },
+  {
+    "file": "P3-EVY-06.yaml",
+    "id": "symbol",
+    "params": {
+      "mode": "seconds",
+      "part": "symbol"
+    }
+  },
+  {
+    "file": "P3-EVY-06.yaml",
+    "id": "sixty",
+    "params": {
+      "mode": "seconds",
+      "part": "minute"
+    }
+  },
+  {
+    "file": "P3-EVY-06.yaml",
+    "id": "together-symbol",
+    "params": {
+      "mode": "seconds",
+      "part": "symbol"
+    }
+  },
+  {
+    "file": "P3-EVY-06.yaml",
+    "id": "together-minute",
+    "params": {
+      "mode": "seconds",
+      "part": "minute"
+    }
+  },
+  {
+    "file": "P3-EVY-07.yaml",
+    "id": "fair-start",
+    "params": {
+      "mode": "timing",
+      "part": "fair"
+    }
+  },
+  {
+    "file": "P3-EVY-07.yaml",
+    "id": "estimate",
+    "params": {
+      "mode": "timing",
+      "part": "estimate"
+    }
+  },
+  {
+    "file": "P3-EVY-07.yaml",
+    "id": "tenths",
+    "params": {
+      "mode": "timing",
+      "part": "estimate"
+    }
+  },
+  {
+    "file": "P3-EVY-07.yaml",
+    "id": "together-fair",
+    "params": {
+      "mode": "timing",
+      "part": "fair"
+    }
+  },
+  {
+    "file": "P3-EVY-07.yaml",
+    "id": "together-compare",
+    "params": {
+      "a": 27,
+      "b": 26,
+      "mode": "timing",
+      "part": "compare"
+    }
+  },
+  {
+    "file": "P3-EVY-08.yaml",
+    "id": "start-plus",
+    "params": {
+      "ask": "finish",
+      "duration": 5,
+      "hour": 8,
+      "meridiem": "am",
+      "minute": 0,
+      "mode": "forward"
+    }
+  },
+  {
+    "file": "P3-EVY-08.yaml",
+    "id": "bridge",
+    "params": {
+      "ask": "finish",
+      "bridge": true,
+      "duration": 30,
+      "hour": 8,
+      "meridiem": "am",
+      "minute": 45,
+      "mode": "forward"
+    }
+  },
+  {
+    "file": "P3-EVY-08.yaml",
+    "id": "not-seventy-five",
+    "params": {
+      "ask": "finish",
+      "bridge": true,
+      "duration": 30,
+      "hour": 8,
+      "meridiem": "am",
+      "minute": 45,
+      "mode": "forward"
+    }
+  },
+  {
+    "file": "P3-EVY-08.yaml",
+    "id": "together-five",
+    "params": {
+      "ask": "finish",
+      "duration": 5,
+      "hour": 8,
+      "meridiem": "am",
+      "minute": 0,
+      "mode": "forward"
+    }
+  },
+  {
+    "file": "P3-EVY-08.yaml",
+    "id": "together-twelve",
+    "params": {
+      "ask": "finish",
+      "duration": 12,
+      "hour": 8,
+      "meridiem": "am",
+      "minute": 17,
+      "mode": "forward"
+    }
+  }
+]

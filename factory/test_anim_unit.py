@@ -1,5 +1,6 @@
 """Pure-Python animated-scene tests. These do not import Manim."""
 
+import json
 import os
 import subprocess
 import sys
@@ -5693,7 +5694,11 @@ class TriangleCheckLessonTest(unittest.TestCase):
         )
         kept = []
         for path in sorted((ROOT / "lessons").rglob("*.yaml")):
-            if path.name in {"P3-EVY-06.yaml", "P3-EVY-07.yaml", "P3-EVY-08.yaml", "youtube_titles.yaml"}:
+            if path.name in {
+                "P3-EVY-06.yaml", "P3-EVY-07.yaml", "P3-EVY-08.yaml",
+                "P3-EVY-09.yaml", "P3-EVY-10.yaml", "P3-EVY-11.yaml",
+                "youtube_titles.yaml",
+            }:
                 continue
             lesson = load_lesson(path)
             for beat in lesson.get("beats") or []:
@@ -5707,6 +5712,237 @@ class TriangleCheckLessonTest(unittest.TestCase):
         self.assertTrue(kept)
         plain_forward = next(item for item in kept if item.get("mode") == "forward")
         self.assertEqual(set(plain_forward), {"mode", "ask", "hour", "minute", "duration"})
+
+    def test_p3_evy_09_to_11_follow_the_official_batch(self):
+        titles = {
+            "P3-EVY-09": ("Find the elapsed minutes", "找经过分钟", "找經過分鐘"),
+            "P3-EVY-10": ("Work back to the starting time", "倒数找开始时间", "倒數找開始時間"),
+            "P3-EVY-11": (
+                "Choose the unknown: whole hours",
+                "选择未知量：整小时",
+                "選擇未知量：整小時",
+            ),
+        }
+        scenes = [
+            "lesson_hook", "day_time", "day_time", "day_time",
+            "day_time", "day_time", "steps", "lesson_takeaway",
+        ]
+        for name, title in titles.items():
+            path = P3 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertNotIn("format", lesson, name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            kinds = [
+                item["scene"] if item.get("visual") == "animated" else item.get("visual")
+                for item in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes, name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有", "也有", "是否", "甚麼", "哪個", "哪一"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            putonghua = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("_zh")
+            )
+            for particle in ("唔", "嘅", "啲", "係", "喺", "咗"):
+                self.assertNotIn(particle, putonghua, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        ninth = load_lesson(P3 / "P3-EVY-09.yaml")
+        elapsed = [
+            (item.get("hour"), item.get("minute"), item.get("duration"), item.get("ask"), item.get("bridge"))
+            for item in ninth["beats"] if item.get("mode") == "forward"
+        ]
+        self.assertEqual(
+            elapsed,
+            [
+                (10, 45, 35, "elapsed", True),
+                (10, 45, 35, "elapsed", True),
+                (10, 45, 35, "elapsed", True),
+                (8, 0, 5, "elapsed", None),
+                (8, 17, 12, "elapsed", None),
+            ],
+        )
+        tenth = load_lesson(P3 / "P3-EVY-10.yaml")
+        starts = [
+            (item.get("hour"), item.get("minute"), item.get("duration"), item.get("ask"), item.get("bridge"))
+            for item in tenth["beats"] if item.get("mode") == "forward"
+        ]
+        self.assertEqual(
+            starts,
+            [
+                (8, 5, 5, "start", None),
+                (9, 10, 35, "start", True),
+                (9, 10, 35, "start", True),
+                (8, 5, 5, "start", None),
+                (8, 29, 12, "start", None),
+            ],
+        )
+        eleventh = load_lesson(P3 / "P3-EVY-11.yaml")
+        hours = [
+            (
+                item.get("ask"), item.get("hour"), item.get("period"),
+                item.get("end_hour"), item.get("end_period"), item.get("duration"),
+            )
+            for item in eleventh["beats"] if item.get("mode") == "hours"
+        ]
+        self.assertEqual(
+            hours,
+            [
+                ("elapsed", 8, "am", 1, "pm", 5),
+                ("elapsed", 8, "am", 1, "pm", 5),
+                ("elapsed", 12, "midnight", 12, "noon", 12),
+                ("start", 12, "midnight", 1, "am", 1),
+                ("finish", 5, "am", 7, "am", 2),
+            ],
+        )
+        before = json.loads((ROOT / "factory" / "fixtures" / "day_time_parameters_batch15.json").read_text())
+        kept = []
+        for path in sorted((ROOT / "lessons").rglob("*.yaml")):
+            if path.name in {
+                "P3-EVY-09.yaml", "P3-EVY-10.yaml", "P3-EVY-11.yaml",
+                "youtube_titles.yaml",
+            }:
+                continue
+            lesson = load_lesson(path)
+            for beat in lesson.get("beats") or []:
+                if beat.get("scene") != "day_time":
+                    continue
+                params = DayTime().parameters(beat)
+                self.assertNotIn(params.get("mode"), {"hours"}, path.name)
+                self.assertNotEqual(params.get("ask"), "start", path.name)
+                kept.append({"file": path.name, "id": beat.get("id"), "params": params})
+        self.assertTrue(kept)
+        self.assertEqual(kept, before)
+        plain_forward = next(item["params"] for item in kept if item["params"].get("mode") == "forward")
+        self.assertEqual(set(plain_forward), {"mode", "ask", "hour", "minute", "duration"})
+        # New start and hours fields validate, and reject bad inputs.
+        self.assertEqual(scene_problems(self._spoken(
+            scene="day_time", mode="forward", hour=9, minute=10, duration=35,
+            ask="start", meridiem="am", bridge=True,
+        )), [])
+        self.assertEqual(
+            DayTime().parameters(self._spoken(
+                scene="day_time", mode="forward", hour=9, minute=10, duration=35,
+                ask="start", meridiem="am", bridge=True,
+            )),
+            {
+                "mode": "forward", "ask": "start", "hour": 9, "minute": 10,
+                "duration": 35, "meridiem": "am", "bridge": True,
+            },
+        )
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="forward", hour=9, minute=10, duration=35, ask="start",
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="forward", hour=12, minute=5, duration=12, ask="start", meridiem="am",
+        )))
+        self.assertEqual(scene_problems(self._spoken(
+            scene="day_time", mode="hours", ask="elapsed",
+            hour=8, minute=0, period="am", end_hour=1, end_minute=0, end_period="pm", duration=5,
+        )), [])
+        self.assertEqual(
+            DayTime().parameters(self._spoken(
+                scene="day_time", mode="hours", ask="start",
+                hour=12, minute=0, period="midnight",
+                end_hour=1, end_minute=0, end_period="am", duration=1,
+            )),
+            {
+                "mode": "hours", "ask": "start", "hour": 12, "minute": 0, "period": "midnight",
+                "end_hour": 1, "end_minute": 0, "end_period": "am", "duration": 1,
+            },
+        )
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="hours", ask="elapsed",
+            hour=8, minute=0, period="am", end_hour=1, end_minute=0, end_period="pm", duration=4,
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="hours", ask="elapsed",
+            hour=8, minute=15, period="am", end_hour=1, end_minute=0, end_period="pm", duration=5,
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="hours", ask="elapsed",
+            hour=12, minute=0, period="noon", end_hour=12, end_minute=0, end_period="midnight", duration=12,
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="day_time", mode="clock", hour=3, minute=0, period="noon",
+        )))
+        self.assertEqual(
+            takeaway_cue_picture({
+                "kind": "time", "mode": "forward", "hour": 9, "minute": 10,
+                "duration": 35, "ask": "start", "meridiem": "am", "bridge": True,
+            }),
+            ("time", "forward", 9, 10, 35, "start", "am", True),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({
+                "kind": "time", "mode": "hours", "ask": "elapsed",
+                "hour": 8, "minute": 0, "period": "am",
+                "end_hour": 1, "end_minute": 0, "end_period": "pm", "duration": 5,
+            }),
+            ("time", "hours", "elapsed", 8, 0, "am", 1, 0, "pm", 5),
+        )
+        from anim.layout_qa import probe_beat
+
+        for lang in ("en", "zh", "zh_hk"):
+            for frame in ((1920, 1080), (1080, 1920)):
+                for beat in (
+                    self._spoken(
+                        scene="day_time", mode="forward", hour=10, minute=45, duration=35,
+                        ask="elapsed", meridiem="am", bridge=True, title_en="Elapsed",
+                    ),
+                    self._spoken(
+                        scene="day_time", mode="forward", hour=8, minute=0, duration=5,
+                        ask="elapsed", meridiem="am", title_en="Same hour gap",
+                    ),
+                    self._spoken(
+                        scene="day_time", mode="forward", hour=9, minute=10, duration=35,
+                        ask="start", meridiem="am", bridge=True, title_en="Start",
+                    ),
+                    self._spoken(
+                        scene="day_time", mode="forward", hour=8, minute=5, duration=5,
+                        ask="start", meridiem="am", title_en="Same hour start",
+                    ),
+                    self._spoken(
+                        scene="day_time", mode="hours", ask="elapsed",
+                        hour=8, minute=0, period="am", end_hour=1, end_minute=0,
+                        end_period="pm", duration=5, title_en="Hours",
+                    ),
+                    self._spoken(
+                        scene="day_time", mode="hours", ask="elapsed",
+                        hour=12, minute=0, period="midnight", end_hour=12, end_minute=0,
+                        end_period="noon", duration=12, title_en="Midnight",
+                    ),
+                    self._spoken(
+                        scene="day_time", mode="hours", ask="start",
+                        hour=12, minute=0, period="midnight", end_hour=1, end_minute=0,
+                        end_period="am", duration=1, title_en="Back to midnight",
+                    ),
+                    self._spoken(
+                        scene="day_time", mode="hours", ask="finish",
+                        hour=5, minute=0, period="am", end_hour=7, end_minute=0,
+                        end_period="am", duration=2, title_en="Finish hours",
+                    ),
+                ):
+                    self.assertEqual(probe_beat(beat, lang, frame), [], (beat.get("mode"), beat.get("ask"), lang, frame))
 
 
 class ShapeQuadTest(unittest.TestCase):

@@ -368,6 +368,59 @@ def _measure_cue(spec: dict) -> tuple | None:
         return ("measure", "copies", unit, repeats)
     if mode == "targets":
         return ("measure", "targets")
+    if mode == "kmsections":
+        count = _span(spec.get("n"), 10, 10)
+        if spec.get("n") in (None, ""):
+            return ("measure", "kmsections", 10)
+        if count is None:
+            return None
+        return ("measure", "kmsections", count)
+    if mode == "kmconvert":
+        kilometres = _span(spec.get("k"), 1, 9)
+        if kilometres is None:
+            return None
+        return ("measure", "kmconvert", kilometres)
+    if mode == "kmcompare":
+        left, right = _span(spec.get("a"), 1, 40), _span(spec.get("b"), 1, 40)
+        context = str(spec.get("context") or "length").strip()
+        # The cue itself uses kind: measure. tunnel, bridge, or route is optional.
+        kind = str(spec.get("compare_kind") or "").strip()
+        if left is None or right is None or context not in {"length", "distance"}:
+            return None
+        if kind and kind not in {"tunnel", "bridge", "route"}:
+            return None
+        if kind:
+            return ("measure", "kmcompare", left, right, context, kind)
+        return ("measure", "kmcompare", left, right, context)
+    if mode == "mmzoom":
+        centimetres = _span(spec.get("cm"), 1, 2)
+        if centimetres is None:
+            return None
+        return ("measure", "mmzoom", centimetres)
+    if mode == "mmstrip":
+        start, end = spec.get("a"), _span(spec.get("b"), 1, 40)
+        start_n = _as_int(start)
+        if start_n is None or end is None or start_n < 0 or start_n >= end:
+            return None
+        return ("measure", "mmstrip", start_n, end)
+    if mode == "mmdots":
+        start, end = spec.get("a"), _span(spec.get("b"), 1, 40)
+        start_n = _as_int(start)
+        if start_n is None or end is None or start_n < 0 or start_n >= end:
+            return None
+        return ("measure", "mmdots", start_n, end)
+    if mode == "mmcompound":
+        centimetres, millimetres = _span(spec.get("cm"), 0, 9), _span(spec.get("mm"), 0, 9)
+        if centimetres is None or millimetres is None or (centimetres == 0 and millimetres == 0):
+            return None
+        return ("measure", "mmcompound", centimetres, millimetres)
+    if mode == "mmunits":
+        number = _span(spec.get("n"), 1, 99)
+        item = str(spec.get("item") or "").strip()
+        unit_name = str(spec.get("unit") or "").strip()
+        if number is None or item not in {"screw", "book", "room", "route"} or unit_name not in {"mm", "cm", "m", "km"}:
+            return None
+        return ("measure", "mmunits", number, item, unit_name)
     return None
 
 

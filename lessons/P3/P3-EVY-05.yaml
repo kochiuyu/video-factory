@@ -1,0 +1,184 @@
+# P3-EVY-05. Mirrors MathQuiz path length / lesson p3-lengthrecords (3M1.5).
+# Official titles: "Choose units, estimate, then check" / "选单位、估计、再检查" / "選單位、估計、再檢查".
+# Choose mm for tiny details, cm for small objects, m for rooms, and km for long routes. Always write the unit.
+# 2 cm 7 mm can be written as 27 mm. Measure a reference object first, then estimate and check.
+# Together: small screw thickness 3 mm; book length 24 cm.
+# https://github.com/kochiuyu/mathquiz p3-length-data.js (id p3-lengthrecords, commit ac844ec9).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-05
+title_en: "Choose units, estimate, then check"
+title_zh: 选单位、估计、再检查
+title_zh_hk: 選單位、估計、再檢查
+duration_target_s: 86
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ruler
+  grade: P3
+  seconds: 8
+  title_en: "Choose units, estimate, then check"
+  title_zh: 选单位、估计、再检查
+  title_zh_hk: 選單位、估計、再檢查
+  s1_en: A screw and a book need different units. Which unit fits each one?
+  s1_zh: 螺丝和书本要用不同的单位。哪一个单位合适？
+  s1_zh_hk: 螺絲同書本要用唔同嘅單位。邊個單位合適呀？
+
+- id: choose-unit
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: units
+  n: 3
+  item: screw
+  unit: mm
+  seconds: 14
+  title_en: Choose a unit
+  title_zh: 选单位
+  title_zh_hk: 選單位
+  s1_en: Choose the unit for the object and the purpose.
+  s1_zh: 按物体和用途来选单位。
+  s1_zh_hk: 按物件同用途嚟選單位。
+  s2_en: Use mm for tiny details, cm for small objects, m for rooms, and km for long routes.
+  s2_zh: 细小处用毫米，小物件用厘米，房间用米，长路程用公里。
+  s2_zh_hk: 細小處用毫米，細物件用厘米，房間用米，長路程用公里。
+  s3_en: Always write the unit. A small screw thickness can be 3 mm.
+  s3_zh: 一定要写单位。小螺丝的厚度可以是3毫米。
+  s3_zh_hk: 一定要寫單位。小螺絲嘅厚度可以係3毫米。
+
+- id: compound
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: compound
+  cm: 2
+  mm: 7
+  seconds: 12
+  title_en: 2 cm 7 mm as millimetres
+  title_zh: 2厘米7毫米写成毫米
+  title_zh_hk: 2厘米7毫米寫成毫米
+  s1_en: 2 cm 7 mm can be written in millimetres only.
+  s1_zh: 2厘米7毫米可以只写成毫米。
+  s1_zh_hk: 2厘米7毫米可以只寫成毫米。
+  s2_en: Two groups of 10 mm make 20 mm. Then add 7 mm.
+  s2_zh: 两组10毫米是20毫米。再加上7毫米。
+  s2_zh_hk: 兩組10毫米係20毫米。再加7毫米。
+  s3_en: 2 cm 7 mm = 27 mm.
+  s3_zh: 2厘米7毫米等于27毫米。
+  s3_zh_hk: 2厘米7毫米等於27毫米。
+
+- id: together-screw
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: units
+  n: 3
+  item: screw
+  unit: mm
+  seconds: 12
+  title_en: Screw thickness 3 __
+  title_zh: 螺丝厚度3 __
+  title_zh_hk: 螺絲厚度3 __
+  s1_en: Together. A plausible record for a small screw thickness is 3 __. Which unit?
+  s1_zh: 一起看。小螺丝厚度的合理记录是3 __。用哪个单位？
+  s1_zh_hk: 一齊睇。小螺絲厚度嘅合理紀錄係3 __。用邊個單位呀？
+  s2_en: A screw is tiny, so millimetres fit.
+  s2_zh: 螺丝很小，所以用毫米合适。
+  s2_zh_hk: 螺絲好細，所以用毫米合適。
+  s3_en: The record is 3 mm.
+  s3_zh: 记录是3毫米。
+  s3_zh_hk: 紀錄係3毫米。
+
+- id: together-book
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: units
+  n: 24
+  item: book
+  unit: cm
+  seconds: 12
+  title_en: Book length 24 __
+  title_zh: 书本长度24 __
+  title_zh_hk: 書本長度24 __
+  s1_en: Together. A plausible record for a book length is 24 __. Which unit?
+  s1_zh: 一起看。书本长度的合理记录是24 __。用哪个单位？
+  s1_zh_hk: 一齊睇。書本長度嘅合理紀錄係24 __。用邊個單位呀？
+  s2_en: A book is a small object, so centimetres fit.
+  s2_zh: 书本是小物件，所以用厘米合适。
+  s2_zh_hk: 書本係細物件，所以用厘米合適。
+  s3_en: The record is 24 cm.
+  s3_zh: 记录是24厘米。
+  s3_zh_hk: 紀錄係24厘米。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Estimate, then measure
+  title_zh: 先估计，再量度
+  title_zh_hk: 先估計，再量度
+  step1_en: Measure a reference object
+  step1_zh: 先量一件参照物
+  step1_zh_hk: 先量一件參照物
+  step2_en: Estimate a new strip and a dot pair
+  step2_zh: 估计新纸带和一组点
+  step2_zh_hk: 估計新紙帶同一組點
+  step3_en: Measure and compare
+  step3_zh: 量度后再比较
+  step3_zh_hk: 量度後再比較
+  s1_en: Measure a reference object first, and write the unit.
+  s1_zh: 先量一件参照物，并写上单位。
+  s1_zh_hk: 先量一件參照物，並寫上單位。
+  s2_en: Estimate a new strip and a new dot-pair separately. Keep each original estimate.
+  s2_zh: 分别估计一条新纸带和一组新的点。保留原来的估计。
+  s2_zh_hk: 分別估計一條新紙帶同一組新嘅點。保留原來嘅估計。
+  s3_en: Measure both, then explain any difference from your estimate.
+  s3_zh: 两样都量完，再说明和估计有什么不同。
+  s3_zh_hk: 兩樣都量完，再講同估計有咩唔同。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: "Choose units, estimate, then check"
+  title_zh: 选单位、估计、再检查
+  title_zh_hk: 選單位、估計、再檢查
+  s1_en: Use mm, cm, m, or km for the object and the purpose. Always write the unit.
+  s1_zh: 按物体和用途选用毫米、厘米、米或公里。一定要写单位。
+  s1_zh_hk: 按物件同用途選用毫米、厘米、米或公里。一定要寫單位。
+  s2_en: 2 cm 7 mm = 27 mm.
+  s2_zh: 2厘米7毫米等于27毫米。
+  s2_zh_hk: 2厘米7毫米等於27毫米。
+  s3_en: A small screw thickness can be 3 mm. A book length can be 24 cm.
+  s3_zh: 小螺丝的厚度可以是3毫米。书本的长度可以是24厘米。
+  s3_zh_hk: 小螺絲嘅厚度可以係3毫米。書本嘅長度可以係24厘米。
+  s4_en: Measure a reference first. Keep your estimate, then measure and compare.
+  s4_zh: 先量参照物。保留估计，再量度并比较。
+  s4_zh_hk: 先量參照物。保留估計，再量度並比較。
+  cues:
+  - kind: measure
+    mode: mmunits
+    n: 3
+    item: screw
+    unit: mm
+  - kind: measure
+    mode: mmcompound
+    cm: 2
+    mm: 7
+  - kind: measure
+    mode: mmunits
+    n: 24
+    item: book
+    unit: cm
+  - kind: measure
+    mode: mmstrip
+    a: 0
+    b: 18

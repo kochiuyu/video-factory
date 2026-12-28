@@ -851,6 +851,9 @@ def estimate_scene_extent(spec: dict[str, Any], frame: tuple[int, int] | list[in
         items = _as_list(_pick(params, labels, "items", []))
         return _object_place_extent(layout, items, portrait)
     if scene == "measure_line":
+        mode = str(_pick(params, labels, "mode", "") or "")
+        if mode in {"kilometre", "millimetre"}:
+            return _board_extent(portrait, (8.0, 3.8), (3.5, 5.0))
         return _board_extent(portrait, (8.0, 3.4), (3.5, 4.4))
     if scene == "coin_row":
         return _board_extent(portrait, (8.0, 3.2), (3.5, 4.2))

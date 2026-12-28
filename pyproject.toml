@@ -110,6 +110,7 @@ files = [
     "factory/anim/scenes_lesson.py",
     "factory/app.py",
     "factory/everyday_draw.py",
+    "factory/km_mm_draw.py",
     "factory/manifest.py",
     "factory/pictogram_draw.py",
     "factory/quad_draw.py",

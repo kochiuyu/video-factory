@@ -357,6 +357,8 @@ _length_months = scenes_measure._length_months
 _length_time_problems = scenes_measure._length_time_problems
 _measure_cue = scenes_lesson._measure_cue
 _metre_problems = scenes_measure._metre_problems
+_kilometre_problems = scenes_measure._kilometre_problems
+_millimetre_problems = scenes_measure._millimetre_problems
 _money_add = scenes_share._money_add
 _money_hop_tag = scenes_share._money_hop_tag
 _money_line = scenes_share._money_line
@@ -630,6 +632,8 @@ __all__ = [
     "_length_time_problems",
     "_measure_cue",
     "_metre_problems",
+    "_kilometre_problems",
+    "_millimetre_problems",
     "_money_add",
     "_money_hop_tag",
     "_money_line",

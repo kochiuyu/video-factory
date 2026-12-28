@@ -5345,6 +5345,102 @@ class SceneRegistryTest(unittest.TestCase):
         for left, right in zip(placed, placed[1:]):
             self.assertGreater(right[0] - left[1], 0.04, placed)
 
+    def test_kilometre_and_millimetre_pictures_stay_opt_in(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render(beat, w, h):
+            spec = scene_spec(beat, "en")
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False,
+                "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4, 0.45, 0.5])
+                scene.render(preview=False)
+                return scene
+
+        def texts(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text.replace(" ", "").replace("\n", ""))
+            return "".join(found)
+
+        def low_labels(scene, floor):
+            unit = scene.camera.pixel_height / 8
+            lows = []
+            for piece in scene.vf_picture.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    px = float(piece.height) * unit
+                    if px < floor - 1:
+                        lows.append((round(px), text))
+            return lows
+
+        aligned = render(self._spoken(
+            scene="measure_line", mode="length", action="align", a=4, b=8,
+            title_en="Line up the ends",
+        ), 1280, 720)
+        self.assertFalse(hasattr(aligned.vf_picture, "vf_spaces"))
+        sections = render(self._spoken(
+            scene="measure_line", mode="kilometre", action="sections", n=10,
+            title_en="Ten sections",
+        ), 1280, 720)
+        self.assertEqual(sections.vf_picture.vf_spaces, 10)
+        self.assertEqual(len(sections.vf_picture.vf_bars), 10)
+        self.assertIn("1000", texts(sections.vf_picture.vf_equation))
+        less = render(self._spoken(
+            scene="measure_line", mode="kilometre", action="compare", a=2, b=5,
+            context="length", kind="tunnel", title_en="Tunnels",
+        ), 1280, 720)
+        self.assertIn("2<5", texts(less.vf_picture.vf_verdict))
+        widths = [round(float(card.width), 3) for card in less.vf_picture.vf_cards]
+        self.assertEqual(len(set(widths)), 1, widths)
+        more = render(self._spoken(
+            scene="measure_line", mode="kilometre", action="compare", a=7, b=4,
+            context="distance", kind="route", title_en="Routes",
+        ), 1280, 720)
+        self.assertIn("7>4", texts(more.vf_picture.vf_verdict))
+        zoom = render(self._spoken(
+            scene="measure_line", mode="millimetre", action="zoom", cm=1,
+            title_en="Ten spaces",
+        ), 1280, 720)
+        self.assertEqual(len(zoom.vf_picture.vf_spaces), 10)
+        self.assertEqual(len(zoom.vf_picture.vf_ticks), 11)
+        away = render(self._spoken(
+            scene="measure_line", mode="millimetre", action="strip", a=6, b=23,
+            title_en="Not 23",
+        ), 1280, 720)
+        self.assertEqual(away.vf_picture.vf_length, 17)
+        self.assertIn("17mm", texts(away.vf_picture.vf_answer))
+        self.assertNotIn("23mm", texts(away.vf_picture.vf_answer))
+        dots = render(self._spoken(
+            scene="measure_line", mode="millimetre", action="dots", a=5, b=22,
+            title_en="Dots",
+        ), 1280, 720)
+        self.assertEqual(dots.vf_picture.vf_length, 17)
+        for w, h, floor in ((1920, 1080, 48), (1080, 1920, 56)):
+            for beat in (
+                dict(scene="measure_line", mode="kilometre", action="sections", n=10, title_en="Ten sections"),
+                dict(scene="measure_line", mode="kilometre", action="compare", a=4, b=3, context="length", kind="tunnel", title_en="Compare"),
+                dict(scene="measure_line", mode="millimetre", action="zoom", cm=1, title_en="Zoom"),
+                dict(scene="measure_line", mode="millimetre", action="strip", a=0, b=18, title_en="Zero"),
+                dict(scene="measure_line", mode="millimetre", action="compound", cm=2, mm=7, title_en="Compound"),
+                dict(scene="measure_line", mode="millimetre", action="units", n=3, item="screw", unit="mm", title_en="Units"),
+            ):
+                drawn = render(self._spoken(**beat), w, h)
+                self.assertEqual(low_labels(drawn, floor), [], (beat["action"], w, h))
 
 
 class PairCountersTest(unittest.TestCase):

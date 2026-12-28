@@ -1,0 +1,172 @@
+# P3-EVY-03. Mirrors MathQuiz path length / lesson p3-millimetre (3M1.3).
+# Official titles: "Meet the millimetre" / "认识毫米" / "認識毫米".
+# Some lengths need a smaller unit than a centimetre. Between 0 and 1 cm there are ten equal intervals.
+# 10 mm = 1 cm. Count the 10 spaces, not the 11 boundary lines.
+# Together: 1 cm 0 mm = 10 mm; 2 cm 0 mm = 20 mm.
+# https://github.com/kochiuyu/mathquiz p3-length-data.js (id p3-millimetre, commit ac844ec9).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-03
+title_en: Meet the millimetre
+title_zh: 认识毫米
+title_zh_hk: 認識毫米
+duration_target_s: 86
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ruler
+  grade: P3
+  seconds: 8
+  title_en: Meet the millimetre
+  title_zh: 认识毫米
+  title_zh_hk: 認識毫米
+  s1_en: A centimetre can be too big. What smaller unit can we use?
+  s1_zh: 厘米有时太大。我们可以用什么更小的单位？
+  s1_zh_hk: 厘米有時太大。我哋可以用咩更細嘅單位呀？
+
+- id: ten-spaces
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: zoom
+  cm: 1
+  seconds: 14
+  title_en: Ten spaces in 1 cm
+  title_zh: 1厘米里有十格
+  title_zh_hk: 1厘米入面有十格
+  s1_en: Some lengths need a smaller unit than a centimetre.
+  s1_zh: 有些长度需要比厘米更小的单位。
+  s1_zh_hk: 有啲長度需要比厘米更細嘅單位。
+  s2_en: Between 0 and 1 cm there are ten equal small spaces.
+  s2_zh: 从0到1厘米，中间有十个相等的小格。
+  s2_zh_hk: 由0到1厘米，中間有十個相等嘅細格。
+  s3_en: Count the 10 spaces, not the 11 boundary lines. 10 mm = 1 cm.
+  s3_zh: 数这10个间隔，不要数11条边界线。10毫米等于1厘米。
+  s3_zh_hk: 數呢10個間隔，唔好數11條邊界線。10毫米等於1厘米。
+
+- id: two-cm
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: zoom
+  cm: 2
+  seconds: 12
+  title_en: 2 cm in millimetres
+  title_zh: 2厘米是多少毫米
+  title_zh_hk: 2厘米係幾多毫米
+  s1_en: Each centimetre has 10 mm.
+  s1_zh: 每一厘米有10毫米。
+  s1_zh_hk: 每一厘米有10毫米。
+  s2_en: Two centimetres have 10 mm and 10 mm.
+  s2_zh: 两厘米有10毫米加10毫米。
+  s2_zh_hk: 兩厘米有10毫米加10毫米。
+  s3_en: A screen can resize. Never use a screen as a calibrated ruler.
+  s3_zh: 屏幕可以放大缩小。不要把屏幕当作校准过的尺。
+  s3_zh_hk: 畫面可以放大縮細。唔好將畫面當作校準過嘅尺。
+
+- id: together-one
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: zoom
+  cm: 1
+  seconds: 12
+  title_en: 1 cm 0 mm in mm
+  title_zh: 1厘米0毫米用毫米写
+  title_zh_hk: 1厘米0毫米用毫米寫
+  s1_en: Together. Record 1 cm 0 mm using mm only.
+  s1_zh: 一起看。把1厘米0毫米只用毫米写出来。
+  s1_zh_hk: 一齊睇。將1厘米0毫米只用毫米寫出嚟。
+  s2_en: 1 cm is 10 mm, and there are 0 extra mm.
+  s2_zh: 1厘米是10毫米，另外没有多出的毫米。
+  s2_zh_hk: 1厘米係10毫米，另外冇多出嘅毫米。
+  s3_en: 1 cm 0 mm = 10 mm.
+  s3_zh: 1厘米0毫米等于10毫米。
+  s3_zh_hk: 1厘米0毫米等於10毫米。
+
+- id: together-two
+  visual: animated
+  scene: measure_line
+  mode: millimetre
+  action: zoom
+  cm: 2
+  seconds: 12
+  title_en: 2 cm 0 mm in mm
+  title_zh: 2厘米0毫米用毫米写
+  title_zh_hk: 2厘米0毫米用毫米寫
+  s1_en: Together. Record 2 cm 0 mm using mm only.
+  s1_zh: 一起看。把2厘米0毫米只用毫米写出来。
+  s1_zh_hk: 一齊睇。將2厘米0毫米只用毫米寫出嚟。
+  s2_en: 2 cm is 20 mm, and there are 0 extra mm.
+  s2_zh: 2厘米是20毫米，另外没有多出的毫米。
+  s2_zh_hk: 2厘米係20毫米，另外冇多出嘅毫米。
+  s3_en: 2 cm 0 mm = 20 mm.
+  s3_zh: 2厘米0毫米等于20毫米。
+  s3_zh_hk: 2厘米0毫米等於20毫米。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Use a real ruler
+  title_zh: 用真正的尺
+  title_zh_hk: 用真正嘅尺
+  step1_en: Point to 1 mm and 1 cm
+  step1_zh: 指出1毫米和1厘米
+  step1_zh_hk: 指出1毫米同1厘米
+  step2_en: Count the ten spaces aloud
+  step2_zh: 大声数出十个间隔
+  step2_zh_hk: 大聲數出十個間隔
+  step3_en: Compare two small lengths
+  step3_zh: 比较两个小长度
+  step3_zh_hk: 比較兩個細長度
+  s1_en: On a real ruler, point to 1 mm and to 1 cm.
+  s1_zh: 在真正的尺上，指出1毫米和1厘米。
+  s1_zh_hk: 喺真正嘅尺上面，指出1毫米同1厘米。
+  s2_en: Count the ten spaces between 0 and 1 cm aloud.
+  s2_zh: 大声数出0到1厘米之间的十个间隔。
+  s2_zh_hk: 大聲數出0到1厘米之間嘅十個間隔。
+  s3_en: Compare two small real lengths. The screen is not a ruler.
+  s3_zh: 比较两个真实的小长度。屏幕不是尺。
+  s3_zh_hk: 比較兩個真實嘅細長度。畫面唔係尺。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Meet the millimetre
+  title_zh: 认识毫米
+  title_zh_hk: 認識毫米
+  s1_en: Some lengths need a smaller unit than a centimetre.
+  s1_zh: 有些长度需要比厘米更小的单位。
+  s1_zh_hk: 有啲長度需要比厘米更細嘅單位。
+  s2_en: Count the 10 spaces between 0 and 1 cm, not the 11 lines.
+  s2_zh: 数0到1厘米之间的10个间隔，不要数11条线。
+  s2_zh_hk: 數0到1厘米之間嘅10個間隔，唔好數11條線。
+  s3_en: 1 cm 0 mm = 10 mm. 2 cm 0 mm = 20 mm.
+  s3_zh: 1厘米0毫米等于10毫米。2厘米0毫米等于20毫米。
+  s3_zh_hk: 1厘米0毫米等於10毫米。2厘米0毫米等於20毫米。
+  s4_en: A screen can resize. Use a real ruler to measure.
+  s4_zh: 屏幕可以放大缩小。量度要用真正的尺。
+  s4_zh_hk: 畫面可以放大縮細。量度要用真正嘅尺。
+  cues:
+  - kind: measure
+    mode: mmzoom
+    cm: 1
+  - kind: measure
+    mode: mmzoom
+    cm: 2
+  - kind: measure
+    mode: mmzoom
+    cm: 1
+  - kind: measure
+    mode: ruler
+    cm: 1
+    unit: true

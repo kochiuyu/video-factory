@@ -890,6 +890,64 @@ class SceneRegistryTest(unittest.TestCase):
             MeasureLine().parameters(kept_beat),
             {"mode": "length", "action": "align", "a": 4, "b": 8},
         )
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="kilometre", action="sections", n=10,
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="kilometre", action="convert", k=2,
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="kilometre", action="compare", a=2, b=5,
+            context="length", kind="tunnel",
+        )), [])
+        self.assertTrue(scene_problems(self._spoken(
+            scene="measure_line", mode="kilometre", action="sections", n=9,
+        )))
+        self.assertEqual(
+            MeasureLine().parameters(self._spoken(
+                scene="measure_line", mode="kilometre", action="compare", a=7, b=4,
+                context="distance", kind="route",
+            )),
+            {"mode": "kilometre", "action": "compare", "a": 7, "b": 4, "context": "distance", "kind": "route"},
+        )
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="millimetre", action="zoom", cm=1,
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="millimetre", action="strip", a=6, b=23,
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="millimetre", action="dots", a=5, b=22,
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="millimetre", action="compound", cm=2, mm=7,
+        )), [])
+        self.assertEqual(scene_problems(self._spoken(
+            scene="measure_line", mode="millimetre", action="units", n=3, item="screw", unit="mm",
+        )), [])
+        self.assertTrue(scene_problems(self._spoken(
+            scene="measure_line", mode="millimetre", action="strip", a=18, b=0,
+        )))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "kmsections", "n": 10}),
+            ("measure", "kmsections", 10),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "kmcompare", "a": 2, "b": 5, "context": "length"}),
+            ("measure", "kmcompare", 2, 5, "length"),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "measure", "mode": "mmstrip", "a": 0, "b": 18}),
+            ("measure", "mmstrip", 0, 18),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({
+                "kind": "measure", "mode": "mmunits", "n": 24, "item": "book", "unit": "cm",
+            }),
+            ("measure", "mmunits", 24, "book", "cm"),
+        )
+        self.assertNotIn("kilometre", MeasureLine().parameters(plain))
+        self.assertNotIn("millimetre", MeasureLine().parameters(plain))
         self.assertEqual(takeaway_cue_picture({"kind": "coin", "coin": 100}), ("coin", 100))
         self.assertEqual(
             takeaway_cue_picture({"kind": "time", "mode": "hops", "start": 11, "steps": 2}),
@@ -5366,6 +5424,87 @@ class TriangleCheckLessonTest(unittest.TestCase):
         checks = [item for item in eleventh["beats"] if item.get("mode") == "check"]
         self.assertEqual(checks[0].get("ask"), "any")
         self.assertEqual(checks[1].get("ask"), "iso")
+
+    def test_p3_evy_01_to_05_follow_the_official_batch(self):
+        titles = {
+            "P3-EVY-01": (
+                "Kilometres: a longer unit",
+                "公里：较大的单位",
+                "公里：較大的單位",
+            ),
+            "P3-EVY-02": (
+                "Compare lengths and distances",
+                "比较长度及距离",
+                "比較長度及距離",
+            ),
+            "P3-EVY-03": (
+                "Meet the millimetre",
+                "认识毫米",
+                "認識毫米",
+            ),
+            "P3-EVY-04": (
+                "Measure from the starting mark",
+                "从起点刻度量度",
+                "從起點刻度量度",
+            ),
+            "P3-EVY-05": (
+                "Choose units, estimate, then check",
+                "选单位、估计、再检查",
+                "選單位、估計、再檢查",
+            ),
+        }
+        scenes = [
+            "lesson_hook", "measure_line", "measure_line", "measure_line",
+            "measure_line", "steps", "lesson_takeaway",
+        ]
+        for name, title in titles.items():
+            path = P3 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertNotIn("format", lesson, name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            kinds = [
+                item["scene"] if item.get("visual") == "animated" else item.get("visual")
+                for item in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes, name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            # 公里 is the official unit name in both scripts. 里 here is not the simplified 裏.
+            checked = cantonese.replace("公里", "")
+            self.assertEqual(sorted({ch for ch in checked if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk")).replace("公里", "")
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        first = load_lesson(P3 / "P3-EVY-01.yaml")
+        converts = [item for item in first["beats"] if item.get("action") == "convert"]
+        self.assertEqual([item["k"] for item in converts], [2, 1, 2])
+        second = load_lesson(P3 / "P3-EVY-02.yaml")
+        compares = [item for item in second["beats"] if item.get("action") == "compare"]
+        self.assertEqual([(item["a"], item["b"]) for item in compares], [(4, 3), (4, 3), (2, 5), (7, 4)])
+        third = load_lesson(P3 / "P3-EVY-03.yaml")
+        zooms = [item for item in third["beats"] if item.get("action") == "zoom"]
+        self.assertEqual([item["cm"] for item in zooms], [1, 2, 1, 2])
+        fourth = load_lesson(P3 / "P3-EVY-04.yaml")
+        marks = [(item.get("action"), item.get("a"), item.get("b")) for item in fourth["beats"] if item.get("mode") == "millimetre"]
+        self.assertEqual(marks, [("strip", 0, 18), ("strip", 6, 23), ("strip", 0, 18), ("dots", 5, 22)])
+        fifth = load_lesson(P3 / "P3-EVY-05.yaml")
+        units = [item for item in fifth["beats"] if item.get("action") == "units"]
+        self.assertEqual([(item["n"], item["unit"]) for item in units], [(3, "mm"), (3, "mm"), (24, "cm")])
 
 
 class ShapeQuadTest(unittest.TestCase):

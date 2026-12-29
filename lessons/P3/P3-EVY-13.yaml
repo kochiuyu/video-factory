@@ -1,0 +1,187 @@
+# P3-EVY-13. Mirrors MathQuiz path capacity / lesson p3-capacitypour (3M3.3).
+# Official titles: "Compare by pouring" / "倒水直接比较" / "倒水直接比較".
+# Fill A completely and empty B. Pour all of A into B without spilling.
+# Space left → B greater; just full → equal; water left in A → A greater.
+# Partly full A, B not empty, or a spill: cannot compare. Start again.
+# Together: space left → B greater; exactly fills → Equal.
+# https://github.com/kochiuyu/mathquiz p3-capacity-data.js (id p3-capacitypour).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-13
+title_en: Compare by pouring
+title_zh: 倒水直接比较
+title_zh_hk: 倒水直接比較
+duration_target_s: 98
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Compare by pouring
+  title_zh: 倒水直接比较
+  title_zh_hk: 倒水直接比較
+  s1_en: How can pouring show which container holds more?
+  s1_zh: 怎样用倒水看出哪个容器盛得更多？
+  s1_zh_hk: 點樣用倒水睇出邊個容器盛得更多呀？
+
+- id: fair-start
+  visual: animated
+  scene: capacity_jug
+  mode: pour
+  outcome: space
+  seconds: 14
+  title_en: Full A into empty B
+  title_zh: 满A倒进空B
+  title_zh_hk: 滿A倒入空B
+  s1_en: Fill A completely and empty B. Pour all of A into B without spilling.
+  s1_zh: 把A盛满，把B倒空。不洒漏地把A的水全部倒入B。
+  s1_zh_hk: 將A盛滿，將B倒空。唔好瀉，將A啲水全部倒入B。
+  s2_en: Watch what happens in B, and whether any water stays in A.
+  s2_zh: 看B里发生什么，以及A里是否还有水。
+  s2_zh_hk: 睇B入面發生咩事，同埋A入面仲有冇水。
+  s3_en: Space left in B means B has greater capacity.
+  s3_zh: B仍有空位，表示B的容量较大。
+  s3_zh_hk: B仲有空位，即係B嘅容量較大。
+
+- id: space-left
+  visual: animated
+  scene: capacity_jug
+  mode: pour
+  outcome: space
+  seconds: 12
+  title_en: Space left means B holds more
+  title_zh: 仍有空位，B容量较大
+  title_zh_hk: 仲有空位，B容量較大
+  s1_en: Full A is poured into empty B. No water spills.
+  s1_zh: 把满的A倒进空的B。没有洒漏。
+  s1_zh_hk: 將滿嘅A倒入空嘅B。冇瀉水。
+  s2_en: All of A goes in, and B still has empty space at the top.
+  s2_zh: A的水全部倒入，B上方仍有空位。
+  s2_zh_hk: A啲水全部倒入，B上面仲有空位。
+  s3_en: B has greater capacity.
+  s3_zh: B的容量较大。
+  s3_zh_hk: B嘅容量較大。
+
+- id: just-full
+  visual: animated
+  scene: capacity_jug
+  mode: pour
+  outcome: equal
+  seconds: 12
+  title_en: Just full means equal
+  title_zh: 刚好盛满，容量相等
+  title_zh_hk: 剛好盛滿，容量一樣大
+  s1_en: Full A is poured into empty B with no water left and no spill.
+  s1_zh: 满A刚好倒进空B，没有余水，也没有洒漏。
+  s1_zh_hk: 滿A剛好倒入空B，冇餘水，亦冇瀉。
+  s2_en: B fills right to the brim. A is empty.
+  s2_zh: B刚好盛满到满口。A空了。
+  s2_zh_hk: B剛好盛滿到滿口。A空咗。
+  s3_en: The capacities are equal.
+  s3_zh: 两个容量相等。
+  s3_zh_hk: 兩個容量一樣大。
+
+- id: leftover
+  visual: animated
+  scene: capacity_jug
+  mode: pour
+  outcome: leftover
+  seconds: 12
+  title_en: Water left means A holds more
+  title_zh: A仍有水，A容量较大
+  title_zh_hk: A仲有水，A容量較大
+  s1_en: Pour from full A into empty B until B is full.
+  s1_zh: 从满A倒入空B，直到B盛满。
+  s1_zh_hk: 由滿A倒入空B，直到B盛滿。
+  s2_en: B is full, and water still remains in A. Nothing spills.
+  s2_zh: B已满，A里仍有水。没有洒漏。
+  s2_zh_hk: B已滿，A入面仲有水。冇瀉水。
+  s3_en: A has greater capacity.
+  s3_zh: A的容量较大。
+  s3_zh_hk: A嘅容量較大。
+
+- id: unfair
+  visual: animated
+  scene: capacity_jug
+  mode: pour
+  outcome: unfair
+  seconds: 12
+  title_en: A broken test cannot compare
+  title_zh: 做错的试验不能比较
+  title_zh_hk: 做錯嘅試驗比較唔到
+  s1_en: If A was only partly full, the test is not fair.
+  s1_zh: 如果A开始时没有盛满，这个试验就不公平。
+  s1_zh_hk: 如果A開始時未盛滿，呢個試驗就唔公平。
+  s2_en: The same is true if B was not empty, or if water spilled.
+  s2_zh: B没有倒空，或者途中洒了水，也一样。
+  s2_zh_hk: B未倒空，或者中途瀉咗水，都一樣。
+  s3_en: We cannot compare. Start again correctly, one pair at a time.
+  s3_zh: 这样不能比较。每次一对，重新正确测试。
+  s3_zh_hk: 咁樣比較唔到。每次一對，重新正確測試。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Pour one fair pair
+  title_zh: 公平倒水比较一对
+  title_zh_hk: 公平倒水比較一對
+  step1_en: Fill A and empty B
+  step1_zh: 盛满A，倒空B
+  step1_zh_hk: 盛滿A，倒空B
+  step2_en: Pour with no spill
+  step2_zh: 倒水时不要洒漏
+  step2_zh_hk: 倒水時唔好瀉
+  step3_en: Read space, equal, or leftover
+  step3_zh: 看空位、刚好满或余水
+  step3_zh_hk: 睇空位、剛好滿或者餘水
+  s1_en: Compare one pair at a time by pouring.
+  s1_zh: 每次用倒水比较一对容器。
+  s1_zh_hk: 每次用倒水比較一對容器。
+  s2_en: Start with full A and empty B. Do not spill.
+  s2_zh: 开始时A要盛满，B要倒空。不要洒漏。
+  s2_zh_hk: 開始時A要盛滿，B要倒空。唔好瀉。
+  s3_en: If the start was wrong, do not keep that result. Start again.
+  s3_zh: 如果开始做错了，不要保留那个结果。重新开始。
+  s3_zh_hk: 如果開始做錯咗，唔好保留嗰個結果。重新開始。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Compare by pouring
+  title_zh: 倒水直接比较
+  title_zh_hk: 倒水直接比較
+  s1_en: Fill A, empty B, and pour without spilling.
+  s1_zh: 盛满A，倒空B，倒水时不要洒漏。
+  s1_zh_hk: 盛滿A，倒空B，倒水時唔好瀉。
+  s2_en: Space left in B means B has greater capacity.
+  s2_zh: B仍有空位，表示B的容量较大。
+  s2_zh_hk: B仲有空位，即係B嘅容量較大。
+  s3_en: Just full, with no water left, means equal capacity.
+  s3_zh: 刚好盛满且没有余水，表示容量相等。
+  s3_zh_hk: 剛好盛滿而且冇餘水，即係容量一樣大。
+  s4_en: A partly full start, a wet B, or a spill means start again.
+  s4_zh: A未盛满、B未倒空或洒了水，就要重新开始。
+  s4_zh_hk: A未盛滿、B未倒空或者瀉咗水，就要重新開始。
+  cues:
+  - kind: capacity
+    mode: pour
+    outcome: space
+  - kind: capacity
+    mode: pour
+    outcome: space
+  - kind: capacity
+    mode: pour
+    outcome: equal
+  - kind: capacity
+    mode: pour
+    outcome: unfair

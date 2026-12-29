@@ -977,6 +977,37 @@ def _order_cue(spec: dict) -> tuple | None:
     return picture
 
 
+def _capacity_cue(spec: dict) -> tuple | None:
+    """Opt-in takeaway picture for capacity_jug. Existing cues stay unchanged."""
+    mode = str(spec.get("mode") or "").strip()
+    if mode == "meaning":
+        part = str(spec.get("part") or "").strip()
+        if part == "shape":
+            return ("capacity", "meaning", "shape")
+        if part != "full":
+            return None
+        full_ml = _as_int(spec.get("full_ml"))
+        now_ml = _as_int(spec.get("now_ml"))
+        if full_ml is None or now_ml is None or not 1 <= full_ml <= 2000 or not 0 <= now_ml < full_ml:
+            return None
+        return ("capacity", "meaning", "full", full_ml, now_ml)
+    if mode == "pour":
+        outcome = str(spec.get("outcome") or "").strip()
+        if outcome not in {"space", "equal", "leftover", "unfair"}:
+            return None
+        return ("capacity", "pour", outcome)
+    if mode == "cups":
+        a_cups = _as_int(spec.get("a_cups"))
+        b_cups = _as_int(spec.get("b_cups"))
+        same = spec.get("same")
+        if a_cups is None or b_cups is None or not 1 <= a_cups <= 8 or not 1 <= b_cups <= 8:
+            return None
+        if same is not True and same is not False:
+            return None
+        return ("capacity", "cups", a_cups, b_cups, bool(same))
+    return None
+
+
 def _time_cue(spec: dict) -> tuple | None:
     mode = str(spec.get("mode") or "").strip()
     if mode == "clock":
@@ -1303,6 +1334,8 @@ def takeaway_cue_picture(spec: Any) -> tuple | None:
         return _bound(_note_cue)(spec)
     if kind == "time":
         return _time_cue(spec)
+    if kind == "capacity":
+        return _capacity_cue(spec)
     if kind == "angle":
         opening = _as_int(spec.get("a"))
         if opening is None or not 15 <= opening <= 170:

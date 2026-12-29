@@ -1,0 +1,175 @@
+# P3-EVY-12. Mirrors MathQuiz path capacity / lesson p3-capacitymeaning (3M3.1–2).
+# Official titles: "Capacity: how much can it hold?" / "容量：最多可盛多少？" / "容量：最多可盛多少？".
+# Capacity is the most a container can hold when full. Current water can change.
+# Height alone is unreliable: width and shape also matter. Test close cases.
+# Together: 400 mL full, now 50 mL → capacity 400 mL; taller narrower A vs B → No.
+# https://github.com/kochiuyu/mathquiz p3-capacity-data.js (id p3-capacitymeaning).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-12
+title_en: "Capacity: how much can it hold?"
+title_zh: 容量：最多可盛多少？
+title_zh_hk: 容量：最多可盛多少？
+duration_target_s: 88
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: "Capacity: how much can it hold?"
+  title_zh: 容量：最多可盛多少？
+  title_zh_hk: 容量：最多可盛多少？
+  s1_en: How much can this container hold when it is full?
+  s1_zh: 这个容器盛满时，最多可以盛多少？
+  s1_zh_hk: 呢個容器盛滿時，最多可以盛幾多呀？
+
+- id: most-when-full
+  visual: animated
+  scene: capacity_jug
+  mode: meaning
+  part: full
+  full_ml: 400
+  now_ml: 50
+  seconds: 14
+  title_en: Capacity is the most it can hold
+  title_zh: 容量是最多可盛的量
+  title_zh_hk: 容量係最多可盛嘅量
+  s1_en: Capacity is the most a container can hold when it is full.
+  s1_zh: 容量是容器盛满时最多可盛的量。
+  s1_zh_hk: 容量係容器盛滿時最多可盛嘅量。
+  s2_en: This container holds 400 mL when full. Now it has only 50 mL of water.
+  s2_zh: 这个容器盛满时有400毫升。现在只有50毫升水。
+  s2_zh_hk: 呢個容器盛滿時有400毫升。而家只有50毫升水。
+  s3_en: The water inside can change. The capacity stays 400 mL.
+  s3_zh: 里面的水可以改变。容量仍然是400毫升。
+  s3_zh_hk: 入面啲水可以改變。容量仍然係400毫升。
+
+- id: water-can-change
+  visual: animated
+  scene: capacity_jug
+  mode: meaning
+  part: full
+  full_ml: 400
+  now_ml: 50
+  seconds: 12
+  title_en: Current water is not capacity
+  title_zh: 现有水量不是容量
+  title_zh_hk: 現有水量唔係容量
+  s1_en: Look at the full line at the brim. That line marks the capacity.
+  s1_zh: 看满口的那条线。那条线标出容量。
+  s1_zh_hk: 睇滿口嗰條線。嗰條線標出容量。
+  s2_en: Pour some water out. The water level falls to 50 mL.
+  s2_zh: 倒出一些水。水位降到50毫升。
+  s2_zh_hk: 倒出啲水。水位降到50毫升。
+  s3_en: The container can still hold 400 mL. Capacity is 400 mL.
+  s3_zh: 容器仍然可以盛400毫升。容量是400毫升。
+  s3_zh_hk: 容器仍然可以盛400毫升。容量係400毫升。
+
+- id: clear-difference
+  visual: animated
+  scene: capacity_jug
+  mode: meaning
+  part: shape
+  seconds: 12
+  title_en: First predict a clear difference
+  title_zh: 先预测明显不同的容器
+  title_zh_hk: 先預測明顯唔同嘅容器
+  s1_en: First predict with two containers that look clearly different.
+  s1_zh: 先用两个看起来明显不同的容器作出预测。
+  s1_zh_hk: 先用兩個睇落明顯唔同嘅容器作出預測。
+  s2_en: A small cup and a large bucket are easy to compare by eye.
+  s2_zh: 小杯和大水桶，用眼睛就容易比较。
+  s2_zh_hk: 小杯同大水桶，用眼就容易比較。
+  s3_en: A close pair still needs a fair test, not a guess from the drawing.
+  s3_zh: 相近的一对仍要公平测试，不可只凭图画猜。
+  s3_zh_hk: 相近嘅一對仍要公平測試，唔可以只憑圖畫估。
+
+- id: height-alone
+  visual: animated
+  scene: capacity_jug
+  mode: meaning
+  part: shape
+  seconds: 14
+  title_en: Height alone is not enough
+  title_zh: 不能只看高度
+  title_zh_hk: 唔可以只睇高度
+  s1_en: A is taller and narrower than B. Their capacities are not measured.
+  s1_zh: A比B高，也比B窄。它们的容量还没有量过。
+  s1_zh_hk: A比B高，亦比B窄。佢哋嘅容量仲未量過。
+  s2_en: Width and shape also matter. A taller jug is not always the larger one.
+  s2_zh: 宽度和形状也有影响。较高的容器不一定更大。
+  s2_zh_hk: 闊度同形狀都有影響。較高嘅容器唔一定更大。
+  s3_en: Must A hold more? No. Test close cases instead of guessing.
+  s3_zh: A一定盛得更多吗？否。相近的容器要实测，不要猜。
+  s3_zh_hk: A一定盛得更多咩？唔一定。相近嘅容器要實測，唔好估。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Name the capacity, not the water
+  title_zh: 说出容量，不只说现有水量
+  title_zh_hk: 講出容量，唔好只講現有水量
+  step1_en: Fill to the brim to find capacity
+  step1_zh: 盛满到满口才找出容量
+  step1_zh_hk: 盛滿到滿口先找出容量
+  step2_en: Current water can be less
+  step2_zh: 现有水量可以较少
+  step2_zh_hk: 現有水量可以較少
+  step3_en: Do not judge only by height
+  step3_zh: 不要只凭高度判断
+  step3_zh_hk: 唔好只憑高度判斷
+  s1_en: Choose two containers. Say which can hold more when full.
+  s1_zh: 选两个容器。说出盛满时哪个可以盛更多。
+  s1_zh_hk: 揀兩個容器。講出盛滿時邊個可以盛更多。
+  s2_en: If one has a little water now, that amount is not its capacity.
+  s2_zh: 如果其中一个现在只有一点水，那不是它的容量。
+  s2_zh_hk: 如果其中一個而家只有少少水，嗰啲唔係佢嘅容量。
+  s3_en: If they look close, plan a fair test instead of guessing.
+  s3_zh: 如果看起来相近，就计划公平测试，不要猜。
+  s3_zh_hk: 如果睇落相近，就計劃公平測試，唔好估。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: "Capacity: how much can it hold?"
+  title_zh: 容量：最多可盛多少？
+  title_zh_hk: 容量：最多可盛多少？
+  s1_en: Capacity is the most a container can hold when full.
+  s1_zh: 容量是容器盛满时最多可盛的量。
+  s1_zh_hk: 容量係容器盛滿時最多可盛嘅量。
+  s2_en: "400 mL full, now 50 mL inside: the capacity is still 400 mL."
+  s2_zh: 盛满400毫升，现在只有50毫升：容量仍然是400毫升。
+  s2_zh_hk: 盛滿400毫升，而家只有50毫升：容量仍然係400毫升。
+  s3_en: Height alone is unreliable. Width and shape also matter.
+  s3_zh: 不能只看高度。宽度和形状也有影响。
+  s3_zh_hk: 唔可以只睇高度。闊度同形狀都有影響。
+  s4_en: Must taller A hold more than B? No. Test close cases.
+  s4_zh: 较高的A一定比B盛更多吗？否。相近的要实测。
+  s4_zh_hk: 較高嘅A一定比B盛更多咩？唔一定。相近嘅要實測。
+  cues:
+  - kind: capacity
+    mode: meaning
+    part: full
+    full_ml: 400
+    now_ml: 50
+  - kind: capacity
+    mode: meaning
+    part: full
+    full_ml: 400
+    now_ml: 50
+  - kind: capacity
+    mode: meaning
+    part: shape
+  - kind: capacity
+    mode: meaning
+    part: shape

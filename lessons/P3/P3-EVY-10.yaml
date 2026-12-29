@@ -1,0 +1,229 @@
+# P3-EVY-10. Mirrors MathQuiz path time / lesson p3-starttime (3M2.3).
+# Official titles: "Work back to the starting time" / "倒数找开始时间" / "倒數找開始時間".
+# Finishing time minus duration gives starting time.
+# Ending at 9:10 a.m. after 35 minutes started at 8:35 a.m.:
+# go back 10 minutes to 9:00, then another 25.
+# Always check forward: 8:35 + 35 minutes = 9:10.
+# Adding the duration to the finish finds a later time, not the start.
+# Together: ends 8:05 a.m. after 5 minutes → 8:00 a.m.; ends 8:29 a.m. after 12 minutes → 8:17 a.m.
+# https://github.com/kochiuyu/mathquiz p3-time-data.js (id p3-starttime).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-10
+title_en: Work back to the starting time
+title_zh: 倒数找开始时间
+title_zh_hk: 倒數找開始時間
+duration_target_s: 98
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P3
+  seconds: 8
+  title_en: Work back to the start
+  title_zh: 倒数找开始时间
+  title_zh_hk: 倒數找開始時間
+  s1_en: When did the activity start?
+  s1_zh: 活动什么时候开始？
+  s1_zh_hk: 活動幾時開始呀？
+
+- id: finish-minus
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: start
+  hour: 8
+  minute: 5
+  duration: 5
+  meridiem: am
+  seconds: 14
+  title_en: Finish minus duration
+  title_zh: 结束时间减时段
+  title_zh_hk: 結束時間減時段
+  s1_en: Finishing time minus duration gives the starting time.
+  s1_zh: 结束时间减去时段，就是开始时间。
+  s1_zh_hk: 結束時間減去時段，就係開始時間。
+  s2_en: An activity ends at 8:05 a.m. after 5 minutes.
+  s2_zh: 活动在上午8:05结束，历时5分钟。
+  s2_zh_hk: 活動喺上午8:05結束，歷時5分鐘。
+  s3_en: Count 5 minutes back. It started at 8:00 a.m.
+  s3_zh: 倒数5分钟。开始时间是上午8:00。
+  s3_zh_hk: 倒數5分鐘。開始時間係上午8:00。
+
+- id: bridge-back
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: start
+  hour: 9
+  minute: 10
+  duration: 35
+  meridiem: am
+  bridge: true
+  seconds: 12
+  title_en: Count back across the hour
+  title_zh: 跨过整点倒数
+  title_zh_hk: 跨過整點倒數
+  s1_en: It ends at 9:10 a.m. after 35 minutes.
+  s1_zh: 活动在上午9:10结束，历时35分钟。
+  s1_zh_hk: 活動喺上午9:10結束，歷時35分鐘。
+  s2_en: Go back 10 minutes to 9:00 a.m. Then go back 25 more.
+  s2_zh: 先倒数10分钟到上午9:00。再倒数25分钟。
+  s2_zh_hk: 先倒數10分鐘到上午9:00。再倒數25分鐘。
+  s3_en: The start is 8:35 a.m.
+  s3_zh: 开始时间是上午8:35。
+  s3_zh_hk: 開始時間係上午8:35。
+
+- id: check-forward
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: start
+  hour: 9
+  minute: 10
+  duration: 35
+  meridiem: am
+  bridge: true
+  seconds: 12
+  title_en: Check forward
+  title_zh: 向前核对
+  title_zh_hk: 向前核對
+  s1_en: Always check forward. 8:35 a.m. + 35 minutes = 9:10 a.m.
+  s1_zh: 必须向前核对。上午8:35再过35分钟，是上午9:10。
+  s1_zh_hk: 一定要向前核對。上午8:35再過35分鐘，係上午9:10。
+  s2_en: Adding 35 minutes to 9:10 a.m. finds a later time.
+  s2_zh: 把35分钟加在上午9:10上，会得到更迟的时刻。
+  s2_zh_hk: 將35分鐘加喺上午9:10上面，會得到更遲嘅時刻。
+  s3_en: That later time is not the start.
+  s3_zh: 那个更迟的时刻不是开始时间。
+  s3_zh_hk: 嗰個更遲嘅時刻唔係開始時間。
+
+- id: together-five
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: start
+  hour: 8
+  minute: 5
+  duration: 5
+  meridiem: am
+  seconds: 12
+  title_en: 8:05 a.m. after 5 minutes
+  title_zh: 历时5分钟，上午8:05结束
+  title_zh_hk: 歷時5分鐘，上午8:05結束
+  s1_en: Together. It ends at 8:05 a.m. after 5 minutes.
+  s1_zh: 一起看。历时5分钟，上午8:05结束。
+  s1_zh_hk: 一齊睇。歷時5分鐘，上午8:05結束。
+  s2_en: Count 5 minutes back from 8:05 a.m.
+  s2_zh: 从上午8:05倒数5分钟。
+  s2_zh_hk: 由上午8:05倒數5分鐘。
+  s3_en: It started at 8:00 a.m.
+  s3_zh: 开始时间是上午8:00。
+  s3_zh_hk: 開始時間係上午8:00。
+
+- id: together-twelve
+  visual: animated
+  scene: day_time
+  mode: forward
+  ask: start
+  hour: 8
+  minute: 29
+  duration: 12
+  meridiem: am
+  seconds: 12
+  title_en: 8:29 a.m. after 12 minutes
+  title_zh: 历时12分钟，上午8:29结束
+  title_zh_hk: 歷時12分鐘，上午8:29結束
+  s1_en: Together. It ends at 8:29 a.m. after 12 minutes.
+  s1_zh: 一起看。历时12分钟，上午8:29结束。
+  s1_zh_hk: 一齊睇。歷時12分鐘，上午8:29結束。
+  s2_en: Count 12 minutes back. The hour stays 8.
+  s2_zh: 倒数12分钟。时数仍是8。
+  s2_zh_hk: 倒數12分鐘。時數仍然係8。
+  s3_en: It started at 8:17 a.m.
+  s3_zh: 开始时间是上午8:17。
+  s3_zh_hk: 開始時間係上午8:17。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Draw a backward timeline
+  title_zh: 画一条倒数时间线
+  title_zh_hk: 畫一條倒數時間線
+  step1_en: Write the finish and the duration
+  step1_zh: 写下结束时间和时段
+  step1_zh_hk: 寫低結束時間同時段
+  step2_en: Count back across the hour
+  step2_zh: 倒数，需要时跨过整点
+  step2_zh_hk: 倒數，需要時跨過整點
+  step3_en: Count forward to check
+  step3_zh: 再向前数来核对
+  step3_zh_hk: 再向前數嚟核對
+  s1_en: Solve a new missing-start problem with a backward timeline.
+  s1_zh: 用倒数时间线解一道新的开始时间题。
+  s1_zh_hk: 用倒數時間線解一道新嘅開始時間題。
+  s2_en: Show the backward jumps from the finish.
+  s2_zh: 画出从结束时间开始的倒跳。
+  s2_zh_hk: 畫出由結束時間開始嘅倒跳。
+  s3_en: Then check forward. Keep a.m. or p.m. clear.
+  s3_zh: 再向前核对。上午或下午要写清楚。
+  s3_zh_hk: 再向前核對。上午或者下午要寫清楚。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 16
+  title_en: Work back to the starting time
+  title_zh: 倒数找开始时间
+  title_zh_hk: 倒數找開始時間
+  s1_en: Finishing time minus duration gives the starting time.
+  s1_zh: 结束时间减去时段，就是开始时间。
+  s1_zh_hk: 結束時間減去時段，就係開始時間。
+  s2_en: 9:10 a.m. minus 35 minutes is 8:35 a.m. Go back through 9:00 a.m.
+  s2_zh: 上午9:10减去35分钟是上午8:35。先回到上午9:00。
+  s2_zh_hk: 上午9:10減去35分鐘係上午8:35。先回到上午9:00。
+  s3_en: Check forward. Adding the duration to the finish finds a later time, not the start.
+  s3_zh: 向前核对。把时段加在结束时间上，得到更迟时刻，不是开始。
+  s3_zh_hk: 向前核對。將時段加喺結束時間上面，得到更遲時刻，唔係開始。
+  s4_en: 8:05 a.m. after 5 minutes started at 8:00 a.m. 8:29 a.m. after 12 minutes started at 8:17 a.m.
+  s4_zh: 上午8:05结束、历时5分钟，开始是上午8:00。上午8:29结束、历时12分钟，开始是上午8:17。
+  s4_zh_hk: 上午8:05結束、歷時5分鐘，開始係上午8:00。上午8:29結束、歷時12分鐘，開始係上午8:17。
+  cues:
+  - kind: time
+    mode: forward
+    ask: start
+    hour: 8
+    minute: 5
+    duration: 5
+    meridiem: am
+  - kind: time
+    mode: forward
+    ask: start
+    hour: 9
+    minute: 10
+    duration: 35
+    meridiem: am
+    bridge: true
+  - kind: time
+    mode: forward
+    ask: start
+    hour: 9
+    minute: 10
+    duration: 35
+    meridiem: am
+    bridge: true
+  - kind: time
+    mode: forward
+    ask: start
+    hour: 8
+    minute: 29
+    duration: 12
+    meridiem: am

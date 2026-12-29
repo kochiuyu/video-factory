@@ -3080,11 +3080,19 @@ def day_board(labels: dict[str, Any], write: Any) -> Any:
     if mode == "records":
         return _records_board(labels, write)
     if mode == "forward":
+        if str(labels.get("ask") or "") == "start":
+            from seconds_draw import forward_start_board
+
+            return forward_start_board(labels, write)
         if labels.get("meridiem"):
             from seconds_draw import forward_meridiem_board
 
             return forward_meridiem_board(labels, write)
         return _forward_board(labels, write)
+    if mode == "hours":
+        from seconds_draw import hours_board
+
+        return hours_board(labels, write)
     if mode == "seconds":
         from seconds_draw import seconds_board
 
@@ -4150,7 +4158,6 @@ def everyday_icon(picture: Any, write: Any, lang: str = "en") -> Any:
         return _records_cue(picture, write, lang)
     if picture[1] == "forward":
         if len(picture) > 6:
-            from seconds_draw import forward_meridiem_board
             from scene_registry import minute_face_words
 
             words = minute_face_words(lang)
@@ -4165,8 +4172,31 @@ def everyday_icon(picture: Any, write: Any, lang: str = "en") -> Any:
             }
             if len(picture) > 7 and picture[7] is True:
                 labels["bridge"] = True
+            if str(picture[5]) == "start":
+                from seconds_draw import forward_start_board
+
+                return forward_start_board(labels, write, cue=True)
+            from seconds_draw import forward_meridiem_board
+
             return forward_meridiem_board(labels, write, cue=True)
         return _forward_cue(picture, write, lang)
+    if picture[1] == "hours":
+        from seconds_draw import hours_board
+        from scene_registry import minute_face_words
+
+        words = minute_face_words(lang)
+        return hours_board({
+            "ask": picture[2],
+            "hour": int(picture[3]),
+            "minute": int(picture[4]),
+            "period": picture[5],
+            "end_hour": int(picture[6]),
+            "end_minute": int(picture[7]),
+            "end_period": picture[8],
+            "duration": int(picture[9]),
+            "lang": lang,
+            **words,
+        }, write, cue=True)
     if picture[1] == "seconds":
         from seconds_draw import seconds_board
 

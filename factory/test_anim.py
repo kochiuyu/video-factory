@@ -5533,9 +5533,48 @@ class SceneRegistryTest(unittest.TestCase):
                     scene="day_time", mode="forward", hour=8, minute=45, duration=30,
                     ask="finish", meridiem="am", bridge=True, title_en="Bridge",
                 ),
+                dict(
+                    scene="day_time", mode="forward", hour=10, minute=45, duration=35,
+                    ask="elapsed", meridiem="am", bridge=True, title_en="Elapsed",
+                ),
+                dict(
+                    scene="day_time", mode="forward", hour=9, minute=10, duration=35,
+                    ask="start", meridiem="am", bridge=True, title_en="Start",
+                ),
+                dict(
+                    scene="day_time", mode="hours", ask="elapsed",
+                    hour=8, minute=0, period="am", end_hour=1, end_minute=0,
+                    end_period="pm", duration=5, title_en="Hours",
+                ),
             ):
                 shown = render(self._spoken(**beat), w, h)
                 self.assertEqual(low_labels(shown, floor), [], (beat.get("part") or beat.get("mode"), w, h))
+        elapsed = render(self._spoken(
+            scene="day_time", mode="forward", hour=10, minute=45, duration=35,
+            ask="elapsed", meridiem="am", bridge=True, title_en="Elapsed",
+        ), 1280, 720)
+        drawn = texts(elapsed.vf_picture)
+        self.assertIn("10:45a.m.", drawn)
+        self.assertIn("11:00a.m.", drawn)
+        self.assertIn("11:20a.m.", drawn)
+        self.assertIn("+15", drawn)
+        self.assertIn("+20", drawn)
+        start = render(self._spoken(
+            scene="day_time", mode="forward", hour=9, minute=10, duration=35,
+            ask="start", meridiem="am", bridge=True, title_en="Start",
+        ), 1280, 720)
+        drawn_start = texts(start.vf_picture)
+        self.assertIn("9:10a.m.", drawn_start)
+        self.assertIn("8:35a.m.", drawn_start)
+        hours = render(self._spoken(
+            scene="day_time", mode="hours", ask="elapsed",
+            hour=8, minute=0, period="am", end_hour=1, end_minute=0,
+            end_period="pm", duration=5, title_en="Hours",
+        ), 1280, 720)
+        drawn_hours = texts(hours.vf_picture)
+        self.assertIn("8:00a.m.", drawn_hours)
+        self.assertIn("12noon", drawn_hours)
+        self.assertIn("1:00p.m.", drawn_hours)
 
 
 class PairCountersTest(unittest.TestCase):

@@ -1,0 +1,252 @@
+# P3-EVY-11. Mirrors MathQuiz path time / lesson p3-hourproblems (3M2.3).
+# Official titles: "Choose the unknown: whole hours" / "选择未知量：整小时" / "選擇未知量：整小時".
+# Given any two of start, finish, and duration, find the missing one.
+# Whole-hour durations up to 12. Keep a.m., noon, and p.m. A clock face repeats after 12 hours.
+# On the same day, 8 a.m. to 1 p.m. is 5 hours. Twelve noon is not midnight.
+# From midnight at the start of the day to noon is 12 hours. 24-hour notation is not required.
+# Together: closes 1:00 a.m. after 1 hour → opened 12:00 midnight (12:00 a.m.);
+# opens 5:00 a.m. for 2 hours → closes 7:00 a.m.
+# https://github.com/kochiuyu/mathquiz p3-time-data.js (id p3-hourproblems).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-11
+title_en: "Choose the unknown: whole hours"
+title_zh: 选择未知量：整小时
+title_zh_hk: 選擇未知量：整小時
+duration_target_s: 98
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P3
+  seconds: 8
+  title_en: Choose the unknown
+  title_zh: 选择未知量：整小时
+  title_zh_hk: 選擇未知量：整小時
+  s1_en: Which whole-hour fact is missing?
+  s1_zh: 缺少的是哪一个整小时量？
+  s1_zh_hk: 欠咗邊個整小時量呀？
+
+- id: any-two
+  visual: animated
+  scene: day_time
+  mode: hours
+  ask: elapsed
+  hour: 8
+  minute: 0
+  period: am
+  end_hour: 1
+  end_minute: 0
+  end_period: pm
+  duration: 5
+  seconds: 14
+  title_en: Find the missing fact
+  title_zh: 找出缺少的量
+  title_zh_hk: 找出欠咗嘅量
+  s1_en: Given any two of start, finish, and duration, find the missing one.
+  s1_zh: 知道开始、结束和时段中的任何两个，就能找出缺少的一个。
+  s1_zh_hk: 知道開始、結束同時段入面任何兩個，就能找出欠咗嗰個。
+  s2_en: Use whole hours up to 12. Keep a.m., noon, and p.m. clear.
+  s2_zh: 时段用不大于12的整小时。上午、中午和下午要写清楚。
+  s2_zh_hk: 時段用唔大過12嘅整小時。上午、中午同下午要寫清楚。
+  s3_en: A clock face repeats after 12 hours. 8 a.m. to 1 p.m. is 5 hours.
+  s3_zh: 钟面每12小时重复一次。上午8时到下午1时是5小时。
+  s3_zh_hk: 鐘面每12小時重複一次。上午8時到下午1時係5小時。
+
+- id: cross-noon
+  visual: animated
+  scene: day_time
+  mode: hours
+  ask: elapsed
+  hour: 8
+  minute: 0
+  period: am
+  end_hour: 1
+  end_minute: 0
+  end_period: pm
+  duration: 5
+  seconds: 12
+  title_en: Cross noon
+  title_zh: 跨过中午
+  title_zh_hk: 跨過中午
+  s1_en: From 8:00 a.m. to 12 noon is 4 hours.
+  s1_zh: 从上午8:00到中午12时，是4小时。
+  s1_zh_hk: 由上午8:00到中午12時，係4小時。
+  s2_en: Then 1 more hour reaches 1:00 p.m.
+  s2_zh: 再过1小时到下午1:00。
+  s2_zh_hk: 再過1小時到下午1:00。
+  s3_en: 4 hours + 1 hour = 5 hours.
+  s3_zh: 4小时加1小时等于5小时。
+  s3_zh_hk: 4小時加1小時等於5小時。
+
+- id: noon-midnight
+  visual: animated
+  scene: day_time
+  mode: hours
+  ask: elapsed
+  hour: 12
+  minute: 0
+  period: midnight
+  end_hour: 12
+  end_minute: 0
+  end_period: noon
+  duration: 12
+  seconds: 12
+  title_en: Midnight is not noon
+  title_zh: 午夜不是中午
+  title_zh_hk: 午夜唔係中午
+  s1_en: 12 midnight is not 12 noon.
+  s1_zh: 午夜12时不是中午12时。
+  s1_zh_hk: 午夜12時唔係中午12時。
+  s2_en: Midnight starts the day. Noon is halfway through the day.
+  s2_zh: 午夜是一天的开始。中午是一天的中间。
+  s2_zh_hk: 午夜係一日嘅開始。中午係一日嘅中間。
+  s3_en: From midnight to noon is 12 hours. 24-hour clock times are not needed here.
+  s3_zh: 从午夜到中午是12小时。这里不需要24小时记时法。
+  s3_zh_hk: 由午夜到中午係12小時。呢度唔使24小時記時法。
+
+- id: together-midnight
+  visual: animated
+  scene: day_time
+  mode: hours
+  ask: start
+  hour: 12
+  minute: 0
+  period: midnight
+  end_hour: 1
+  end_minute: 0
+  end_period: am
+  duration: 1
+  seconds: 12
+  title_en: Closed at 1:00 a.m. after 1 hour
+  title_zh: 开放1小时后，凌晨1:00关闭
+  title_zh_hk: 開放1小時後，凌晨1:00關閉
+  s1_en: Together. A display closes at 1:00 a.m., 1 hour after opening.
+  s1_zh: 一起看。展览在凌晨1:00关闭，开放了1小时。
+  s1_zh_hk: 一齊睇。展覽喺凌晨1:00關閉，開放咗1小時。
+  s2_en: Count back 1 hour from 1:00 a.m.
+  s2_zh: 从凌晨1:00倒数1小时。
+  s2_zh_hk: 由凌晨1:00倒數1小時。
+  s3_en: It opened at 12:00 midnight, which is 12:00 a.m.
+  s3_zh: 开放时间是午夜12:00，也就是凌晨12:00。
+  s3_zh_hk: 開放時間係午夜12:00，亦即係凌晨12:00。
+
+- id: together-forward
+  visual: animated
+  scene: day_time
+  mode: hours
+  ask: finish
+  hour: 5
+  minute: 0
+  period: am
+  end_hour: 7
+  end_minute: 0
+  end_period: am
+  duration: 2
+  seconds: 12
+  title_en: Opens at 5:00 a.m. for 2 hours
+  title_zh: 上午5:00开放，历时2小时
+  title_zh_hk: 上午5:00開放，歷時2小時
+  s1_en: Together. A display opens at 5:00 a.m. for 2 hours.
+  s1_zh: 一起看。展览在上午5:00开放，历时2小时。
+  s1_zh_hk: 一齊睇。展覽喺上午5:00開放，歷時2小時。
+  s2_en: Count 2 hours forward from 5:00 a.m.
+  s2_zh: 从上午5:00向前数2小时。
+  s2_zh_hk: 由上午5:00向前數2小時。
+  s3_en: It closes at 7:00 a.m.
+  s3_zh: 关闭时间是上午7:00。
+  s3_zh_hk: 關閉時間係上午7:00。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Write three whole-hour stories
+  title_zh: 编写三个整小时情境
+  title_zh_hk: 編寫三個整小時情境
+  step1_en: Hide start, finish, or duration
+  step1_zh: 分别隐藏开始、结束或时段
+  step1_zh_hk: 分別收埋開始、結束或者時段
+  step2_en: Keep each story within 12 hours
+  step2_zh: 每个情境不超过12小时
+  step2_zh_hk: 每個情境唔超過12小時
+  step3_en: Include noon, then check the inverse
+  step3_zh: 其中一例跨过中午，再核对正反关系
+  step3_zh_hk: 其中一例跨過中午，再核對正反關係
+  s1_en: Make three related whole-hour stories on one named day.
+  s1_zh: 为同一指定日编写三个相关的整小时情境。
+  s1_zh_hk: 為同一指定日編寫三個相關嘅整小時情境。
+  s2_en: Use at most 12 hours, and include noon in one example.
+  s2_zh: 每个最多12小时，其中一例要跨过中午。
+  s2_zh_hk: 每個最多12小時，其中一例要跨過中午。
+  s3_en: Draw timelines and check each inverse relation.
+  s3_zh: 画时间线，并核对每一个正反关系。
+  s3_zh_hk: 畫時間線，並核對每一個正反關係。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 16
+  title_en: "Choose the unknown: whole hours"
+  title_zh: 选择未知量：整小时
+  title_zh_hk: 選擇未知量：整小時
+  s1_en: Given any two of start, finish, and duration, find the missing one.
+  s1_zh: 知道开始、结束和时段中的任何两个，就能找出缺少的一个。
+  s1_zh_hk: 知道開始、結束同時段入面任何兩個，就能找出欠咗嗰個。
+  s2_en: 8 a.m. to 1 p.m. is 4 hours to noon, then 1 more, so 5 hours.
+  s2_zh: 上午8时到下午1时，先4小时到中午，再1小时，共5小时。
+  s2_zh_hk: 上午8時到下午1時，先4小時到中午，再1小時，共5小時。
+  s3_en: 12 midnight is not 12 noon. Midnight to noon is 12 hours.
+  s3_zh: 午夜12时不是中午12时。从午夜到中午是12小时。
+  s3_zh_hk: 午夜12時唔係中午12時。由午夜到中午係12小時。
+  s4_en: 1:00 a.m. after 1 hour opened at 12 midnight. 5:00 a.m. for 2 hours closes at 7:00 a.m.
+  s4_zh: 凌晨1:00关闭、历时1小时，午夜12时开放。上午5:00开放2小时，上午7:00关闭。
+  s4_zh_hk: 凌晨1:00關閉、歷時1小時，午夜12時開放。上午5:00開放2小時，上午7:00關閉。
+  cues:
+  - kind: time
+    mode: hours
+    ask: elapsed
+    hour: 8
+    minute: 0
+    period: am
+    end_hour: 1
+    end_minute: 0
+    end_period: pm
+    duration: 5
+  - kind: time
+    mode: hours
+    ask: elapsed
+    hour: 8
+    minute: 0
+    period: am
+    end_hour: 1
+    end_minute: 0
+    end_period: pm
+    duration: 5
+  - kind: time
+    mode: hours
+    ask: elapsed
+    hour: 12
+    minute: 0
+    period: midnight
+    end_hour: 12
+    end_minute: 0
+    end_period: noon
+    duration: 12
+  - kind: time
+    mode: hours
+    ask: finish
+    hour: 5
+    minute: 0
+    period: am
+    end_hour: 7
+    end_minute: 0
+    end_period: am
+    duration: 2

@@ -20,6 +20,7 @@ from .scenes_lesson import (
     _halves_time_problems,
     _seconds_time_problems,
     _timing_time_problems,
+    _hours_time_problems,
     _length_months,
     _length_time_problems,
     _opt_in_time_parameters,
@@ -440,8 +441,9 @@ class DayTime(SceneKind):
 
     ``seconds`` and ``timing`` are further opt-in modes. ``meridiem`` and
     ``bridge`` on ``forward`` stay out of the cache key unless a lesson sets
-    them. Existing clock, hop, week, month, calendar, digital, order, records,
-    and forward pictures stay unchanged.
+    them. ``ask: start`` on ``forward`` and ``mode: hours`` are further
+    opt-ins. Existing clock, hop, week, month, calendar, digital, order,
+    records, and forward pictures stay unchanged.
     """
 
     name = "day_time"
@@ -482,6 +484,8 @@ class DayTime(SceneKind):
             return _seconds_time_problems(beat)
         if mode == "timing":
             return _timing_time_problems(beat)
+        if mode == "hours":
+            return _hours_time_problems(beat)
         if beat.get("period") or beat.get("face"):
             return ["day_time period labels are only for mode period."]
         if beat.get("months") not in (None, ""):
@@ -516,7 +520,7 @@ class DayTime(SceneKind):
             if not 1 <= day <= last:
                 return [f"day_time calendar day must be a real day of that month (1 to {last})."]
             return []
-        return ["day_time mode must be clock, hops, week, months, calendar, halves, period, boundary, length, seconds, or timing."]
+        return ["day_time mode must be clock, hops, week, months, calendar, halves, period, boundary, length, seconds, timing, or hours."]
 
     def labels(self, beat: dict, lang: str) -> dict:
         import calendar as calendar_mod
@@ -571,6 +575,12 @@ class DayTime(SceneKind):
             out["part"] = str(beat.get("part") or "").strip()
             if mode == "timing" and out["part"] == "compare":
                 _copy_ints(beat, out, ("a", "b"))
+        if mode == "hours":
+            out.update(minute_face_words(code))
+            out["ask"] = str(beat.get("ask") or "").strip()
+            out["period"] = str(beat.get("period") or "").strip()
+            out["end_period"] = str(beat.get("end_period") or "").strip()
+            _copy_ints(beat, out, ("hour", "minute", "end_hour", "end_minute", "duration"))
         if mode in {"halves", "period", "boundary", "length"}:
             out.update(day_part_words(code))
             if mode == "period":
@@ -598,7 +608,7 @@ class DayTime(SceneKind):
 
     def parameters(self, beat: dict) -> dict:
         mode = str(beat.get("mode") or "").strip()
-        if mode in {"digital", "order", "records", "forward", "halves", "period", "boundary", "length", "seconds", "timing"}:
+        if mode in {"digital", "order", "records", "forward", "halves", "period", "boundary", "length", "seconds", "timing", "hours"}:
             return _opt_in_time_parameters(beat, mode)
         params: dict[str, Any] = {"mode": mode}
         _copy_ints(beat, params, ("hour", "minute", "start", "steps", "year", "month", "day"))

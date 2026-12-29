@@ -639,8 +639,8 @@ def _forward_time_problems(beat: dict) -> list[str]:
     ask = str(beat.get("ask") or "").strip()
     if _span(beat.get("hour"), 1, 12) is None or minute is None or not 0 <= minute <= 59 or _span(beat.get("duration"), 1, 60) is None:
         return ["day_time forward needs an hour from 1 to 12, a minute from 0 to 59, and a duration from 1 to 60."]
-    if ask not in {"finish", "elapsed"}:
-        return ["day_time forward ask must be finish or elapsed."]
+    if ask not in {"finish", "elapsed", "start"}:
+        return ["day_time forward ask must be finish, elapsed, or start."]
     # Opt-in a.m./p.m. Omitting meridiem keeps every earlier forward lesson.
     if beat.get("meridiem") not in (None, ""):
         meridiem = str(beat.get("meridiem") or "").strip()
@@ -650,6 +650,64 @@ def _forward_time_problems(beat: dict) -> list[str]:
         return ["day_time forward bridge must be true or omitted."]
     if beat.get("bridge") and beat.get("meridiem") in (None, ""):
         return ["day_time forward bridge needs meridiem am or pm."]
+    # Opt-in missing start. hour/minute are the finish. Earlier asks stay unchanged.
+    if ask == "start":
+        if beat.get("meridiem") in (None, ""):
+            return ["day_time forward start needs meridiem am or pm."]
+        finish_total = ((int(beat["hour"]) % 12) * 60) + int(minute)
+        if int(beat["duration"]) > finish_total:
+            return ["day_time forward start must stay on the same 12-hour face."]
+    return []
+
+
+_HOUR_PERIODS = {"am", "pm", "noon", "midnight"}
+
+
+def _hour_period_ok(hour: Any, minute: Any, period: Any) -> bool:
+    shown_hour = _span(hour, 1, 12)
+    shown_minute = _as_int(minute)
+    tag = str(period or "").strip()
+    if shown_hour is None or shown_minute != 0 or tag not in _HOUR_PERIODS:
+        return False
+    if tag in {"noon", "midnight"}:
+        return shown_hour == 12
+    return True
+
+
+def _hours_stamp_minutes(hour: int, minute: int, period: str) -> int:
+    tag = str(period or "").strip()
+    if tag == "midnight":
+        return int(minute)
+    if tag == "noon":
+        return 12 * 60 + int(minute)
+    if tag == "am":
+        base = 0 if int(hour) == 12 else int(hour)
+        return base * 60 + int(minute)
+    base = 12 if int(hour) == 12 else int(hour) + 12
+    return base * 60 + int(minute)
+
+
+def _hours_time_problems(beat: dict) -> list[str]:
+    """Opt-in whole-hour stories. Other day_time modes never reach this."""
+    ask = str(beat.get("ask") or "").strip()
+    if ask not in {"elapsed", "start", "finish"}:
+        return ["day_time hours ask must be elapsed, start, or finish."]
+    if not _hour_period_ok(beat.get("hour"), beat.get("minute"), beat.get("period")):
+        return ["day_time hours needs a whole-hour start with period am, pm, noon, or midnight."]
+    if not _hour_period_ok(beat.get("end_hour"), beat.get("end_minute"), beat.get("end_period")):
+        return ["day_time hours needs a whole-hour finish with period am, pm, noon, or midnight."]
+    duration = _span(beat.get("duration"), 1, 12)
+    if duration is None:
+        return ["day_time hours duration must be a whole number of hours from 1 to 12."]
+    start_m = _hours_stamp_minutes(int(beat["hour"]), int(beat["minute"]), str(beat.get("period") or ""))
+    end_m = _hours_stamp_minutes(int(beat["end_hour"]), int(beat["end_minute"]), str(beat.get("end_period") or ""))
+    if end_m <= start_m:
+        return ["day_time hours finish must be later than the start on the same day."]
+    gap = end_m - start_m
+    if gap % 60 != 0 or gap // 60 != duration:
+        return ["day_time hours duration must match the whole hours from start to finish."]
+    if beat.get("meridiem") not in (None, ""):
+        return ["day_time hours uses period, not meridiem."]
     return []
 
 
@@ -872,6 +930,11 @@ def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
             params["meridiem"] = meridiem
         if beat.get("bridge"):
             params["bridge"] = True
+    elif mode == "hours":
+        params["ask"] = str(beat.get("ask") or "").strip()
+        params["period"] = str(beat.get("period") or "").strip()
+        params["end_period"] = str(beat.get("end_period") or "").strip()
+        _bound(_copy_ints)(beat, params, ("hour", "minute", "end_hour", "end_minute", "duration"))
     elif mode == "seconds":
         params["part"] = str(beat.get("part") or "").strip()
     elif mode == "timing":
@@ -957,6 +1020,16 @@ def _time_cue(spec: dict) -> tuple | None:
             if spec.get("bridge"):
                 picture = picture + (True,)
         return picture
+    if mode == "hours":
+        if _hours_time_problems(spec):
+            return None
+        return (
+            "time", "hours",
+            str(spec.get("ask") or "").strip(),
+            int(spec["hour"]), int(spec["minute"]), str(spec.get("period") or "").strip(),
+            int(spec["end_hour"]), int(spec["end_minute"]), str(spec.get("end_period") or "").strip(),
+            int(spec["duration"]),
+        )
     if mode == "seconds":
         if _seconds_time_problems(spec):
             return None

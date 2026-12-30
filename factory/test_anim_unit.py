@@ -6002,7 +6002,11 @@ class TriangleCheckLessonTest(unittest.TestCase):
         self.assertEqual(counts, [(4, 6, True), (3, 5, False), (4, 6, True), (4, 6, True)])
         kept = []
         for path in sorted((ROOT / "lessons").rglob("*.yaml")):
-            if path.name in {"P3-EVY-12.yaml", "P3-EVY-13.yaml", "P3-EVY-14.yaml", "youtube_titles.yaml"}:
+            if path.name in {
+                "P3-EVY-12.yaml", "P3-EVY-13.yaml", "P3-EVY-14.yaml",
+                "P3-EVY-15.yaml", "P3-EVY-16.yaml", "P3-EVY-17.yaml",
+                "youtube_titles.yaml",
+            }:
                 continue
             lesson = load_lesson(path)
             for beat in lesson.get("beats") or []:
@@ -6056,6 +6060,135 @@ class TriangleCheckLessonTest(unittest.TestCase):
             for frame in ((1920, 1080), (1080, 1920)):
                 for beat in (full, shape, pour, cups, same):
                     self.assertEqual(probe_beat(beat, lang, frame), [], (beat.get("mode"), lang, frame))
+
+    def test_capacity_jug_batch16_parameters_stay_byte_identical(self):
+        full = self._spoken(scene="capacity_jug", mode="meaning", part="full", full_ml=400, now_ml=50)
+        shape = self._spoken(scene="capacity_jug", mode="meaning", part="shape")
+        pour = self._spoken(scene="capacity_jug", mode="pour", outcome="space")
+        cups = self._spoken(scene="capacity_jug", mode="cups", a_cups=3, b_cups=5, same=False)
+        same = self._spoken(scene="capacity_jug", mode="cups", a_cups=4, b_cups=6, same=True)
+        expected = {
+            "full": '{"full_ml": 400, "mode": "meaning", "now_ml": 50, "part": "full"}',
+            "shape": '{"mode": "meaning", "part": "shape"}',
+            "pour": '{"mode": "pour", "outcome": "space"}',
+            "cups": '{"a_cups": 3, "b_cups": 5, "mode": "cups", "same": false}',
+            "same": '{"a_cups": 4, "b_cups": 6, "mode": "cups", "same": true}',
+        }
+        self.assertEqual(json.dumps(CapacityJug().parameters(full), sort_keys=True), expected["full"])
+        self.assertEqual(json.dumps(CapacityJug().parameters(shape), sort_keys=True), expected["shape"])
+        self.assertEqual(json.dumps(CapacityJug().parameters(pour), sort_keys=True), expected["pour"])
+        self.assertEqual(json.dumps(CapacityJug().parameters(cups), sort_keys=True), expected["cups"])
+        self.assertEqual(json.dumps(CapacityJug().parameters(same), sort_keys=True), expected["same"])
+        meaning = load_lesson(P3 / "P3-EVY-12.yaml")
+        live_full = next(beat for beat in meaning["beats"] if beat.get("part") == "full")
+        self.assertEqual(json.dumps(CapacityJug().parameters(live_full), sort_keys=True), expected["full"])
+
+    def test_p3_evy_15_to_17_follow_the_official_capacity_batch(self):
+        titles = {
+            "P3-EVY-15": ("Litres and millilitres", "升与毫升", "升與毫升"),
+            "P3-EVY-16": ("Read, measure and compare", "读刻度、量度及比较", "讀刻度、量度及比較"),
+            "P3-EVY-17": ("Estimate, measure and record", "估计、量度及记录", "估計、量度及記錄"),
+        }
+        for name, title in titles.items():
+            path = P3 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertNotIn("format", lesson, name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有", "也有", "是否", "甚麼", "哪個", "哪一"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            putonghua = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("_zh")
+            )
+            for particle in ("唔", "嘅", "啲", "係", "喺", "咗", "咩", "呀"):
+                self.assertNotIn(particle, putonghua, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        litres = load_lesson(P3 / "P3-EVY-15.yaml")
+        litre_parts = [beat.get("part") for beat in litres["beats"] if beat.get("scene") == "capacity_jug"]
+        self.assertEqual(litre_parts, ["symbol", "symbol", "portions", "portions", "symbol", "convert"])
+        convert = next(beat for beat in litres["beats"] if beat.get("part") == "convert")
+        self.assertEqual(CapacityJug().parameters(convert), {"mode": "litres", "part": "convert", "litres": 2})
+        scales = load_lesson(P3 / "P3-EVY-16.yaml")
+        reads = [
+            (beat.get("part"), beat.get("max_ml"), beat.get("step_ml"), beat.get("water_ml"))
+            for beat in scales["beats"] if beat.get("scene") == "capacity_jug"
+        ]
+        self.assertEqual(
+            reads,
+            [
+                ("eye", 200, 20, 20),
+                ("eye", 200, 20, 20),
+                ("eye", 200, 20, 20),
+                ("read", 200, 20, 20),
+                ("read", 500, 50, 100),
+                ("capacity", 200, 20, 20),
+            ],
+        )
+        records = load_lesson(P3 / "P3-EVY-17.yaml")
+        record_parts = [
+            (beat.get("part"), beat.get("litres"), beat.get("ml"))
+            for beat in records["beats"] if beat.get("scene") == "capacity_jug"
+        ]
+        self.assertEqual(
+            record_parts,
+            [("unit", None, None), ("unit", None, None), ("unit", None, None), ("unit", None, None), ("mixed", 1, 30), ("mixed", 2, 52)],
+        )
+        mixed = next(beat for beat in records["beats"] if beat.get("ml") == 52)
+        self.assertEqual(CapacityJug().parameters(mixed), {"mode": "records", "part": "mixed", "litres": 2, "ml": 52})
+        symbol = self._spoken(scene="capacity_jug", mode="litres", part="symbol")
+        portions = self._spoken(scene="capacity_jug", mode="litres", part="portions")
+        scale = self._spoken(scene="capacity_jug", mode="scale", part="read", max_ml=200, step_ml=20, water_ml=20)
+        unit = self._spoken(scene="capacity_jug", mode="records", part="unit")
+        for beat in (symbol, portions, convert, scale, unit, mixed):
+            self.assertEqual(scene_problems(beat), [], beat)
+        self.assertEqual(CapacityJug().parameters(symbol), {"mode": "litres", "part": "symbol"})
+        self.assertNotIn("litres", CapacityJug().parameters(symbol))
+        self.assertNotIn("max_ml", CapacityJug().parameters(symbol))
+        self.assertTrue(scene_problems(self._spoken(scene="capacity_jug", mode="litres", part="wide")))
+        self.assertTrue(scene_problems(self._spoken(scene="capacity_jug", mode="litres", part="convert", litres=0)))
+        self.assertTrue(scene_problems(self._spoken(scene="capacity_jug", mode="scale", max_ml=200, step_ml=30, water_ml=20)))
+        self.assertTrue(scene_problems(self._spoken(scene="capacity_jug", mode="records", part="mixed", litres=0, ml=0)))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "capacity", "mode": "litres", "part": "convert", "litres": 2}),
+            ("capacity", "litres", "convert", 2),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({
+                "kind": "capacity", "mode": "scale", "part": "read",
+                "max_ml": 200, "step_ml": 20, "water_ml": 20,
+            }),
+            ("capacity", "scale", "read", 200, 20, 20),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "capacity", "mode": "records", "part": "mixed", "litres": 2, "ml": 52}),
+            ("capacity", "records", "mixed", 2, 52),
+        )
+        from anim.layout_qa import probe_beat
+
+        for lang in ("en", "zh", "zh_hk"):
+            for frame in ((1920, 1080), (1080, 1920)):
+                for beat in (symbol, portions, convert, scale, unit, mixed):
+                    self.assertEqual(probe_beat(beat, lang, frame), [], (beat.get("mode"), beat.get("part"), lang, frame))
 
 
 class ShapeQuadTest(unittest.TestCase):

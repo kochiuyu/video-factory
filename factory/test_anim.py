@@ -9564,6 +9564,46 @@ class CapacityJugLayoutTest(unittest.TestCase):
                 scene="capacity_jug", mode="cups", a_cups=4, b_cups=6, same=True,
                 title_en="Same cup", title_zh="同杯", title_zh_hk="同杯",
             ),
+            self._spoken(
+                scene="capacity_jug", mode="litres", part="symbol",
+                title_en="Litres", title_zh="升", title_zh_hk="升",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="litres", part="portions",
+                title_en="Portions", title_zh="份量", title_zh_hk="份量",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="litres", part="convert", litres=2,
+                title_en="Convert", title_zh="换算", title_zh_hk="換算",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="scale", part="eye", max_ml=200, step_ml=20, water_ml=20,
+                title_en="Eye level", title_zh="平视", title_zh_hk="平視",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="scale", part="read", max_ml=200, step_ml=20, water_ml=20,
+                title_en="Read 20", title_zh="读20", title_zh_hk="讀20",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="scale", part="read", max_ml=500, step_ml=50, water_ml=100,
+                title_en="Read 100", title_zh="读100", title_zh_hk="讀100",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="scale", part="capacity", max_ml=200, step_ml=20, water_ml=20,
+                title_en="Capacity", title_zh="容量", title_zh_hk="容量",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="records", part="unit",
+                title_en="Units", title_zh="单位", title_zh_hk="單位",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="records", part="mixed", litres=1, ml=30,
+                title_en="1030", title_zh="1030", title_zh_hk="1030",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="records", part="mixed", litres=2, ml=52,
+                title_en="2052", title_zh="2052", title_zh_hk="2052",
+            ),
         )
         frames = ((1920, 1080), (1080, 1920))
         for beat in beats:
@@ -9615,6 +9655,24 @@ class CapacityJugLayoutTest(unittest.TestCase):
                     if beat.get("same") is True:
                         self.assertIn("6", drawn)
                         self.assertIn("4", drawn)
+                    if beat.get("part") == "symbol":
+                        self.assertIn("L", drawn)
+                        self.assertIn("mL", drawn)
+                    if beat.get("part") == "portions":
+                        self.assertIn("1000", drawn)
+                    if beat.get("part") == "convert":
+                        self.assertIn("2000", drawn)
+                    if beat.get("mode") == "scale" and beat.get("water_ml") == 20:
+                        self.assertIn("20", drawn)
+                    if beat.get("mode") == "scale" and beat.get("water_ml") == 100:
+                        self.assertIn("100", drawn)
+                    if beat.get("part") == "unit":
+                        self.assertIn("200", drawn)
+                        self.assertIn("8", drawn)
+                    if beat.get("part") == "mixed" and beat.get("ml") == 30:
+                        self.assertIn("1030", drawn)
+                    if beat.get("part") == "mixed" and beat.get("ml") == 52:
+                        self.assertIn("2052", drawn)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,209 @@
+# P3-EVY-15. Mirrors MathQuiz path capacity / lesson p3-capacitylitres (3M3.5).
+# Official titles: "Litres and millilitres" / "升与毫升" / "升與毫升".
+# A litre is written L and a millilitre mL. l and ml are also used.
+# Prefer L because l can look like 1. These are units, not container names.
+# 1000 mL = 1 L. Ten 100 mL portions fill a 1 L measure.
+# A screen drawing is not an actual-size measuring tool.
+# Together: a label uses "ml" → mL; a measure holds 2 L → 2000 mL.
+# https://github.com/kochiuyu/mathquiz p3-capacity-data.js (id p3-capacitylitres).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-15
+title_en: Litres and millilitres
+title_zh: 升与毫升
+title_zh_hk: 升與毫升
+duration_target_s: 112
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Litres and millilitres
+  title_zh: 升与毫升
+  title_zh_hk: 升與毫升
+  s1_en: How do we write a litre and a millilitre?
+  s1_zh: 升和毫升怎样写？
+  s1_zh_hk: 升同毫升點樣寫呀？
+
+- id: unit-symbols
+  visual: animated
+  scene: capacity_jug
+  mode: litres
+  part: symbol
+  seconds: 14
+  title_en: L and mL are the units
+  title_zh: L和mL是单位
+  title_zh_hk: L同mL係單位
+  s1_en: A litre is written L. A millilitre is written mL.
+  s1_zh: 升写作L。毫升写作mL。
+  s1_zh_hk: 升寫作L。毫升寫作mL。
+  s2_en: You may also see l and ml. We prefer L, because l can look like 1.
+  s2_zh: 也会见到l和ml。我们较常用L，因为l看起来像数字1。
+  s2_zh_hk: 亦會見到l同ml。我哋較常用L，因為l睇落似數字1。
+  s3_en: These letters name units. They are not names of containers.
+  s3_zh: 这些字母表示单位，不是容器的名称。
+  s3_zh_hk: 呢啲字母表示單位，唔係容器嘅名稱。
+
+- id: prefer-clear-l
+  visual: animated
+  scene: capacity_jug
+  mode: litres
+  part: symbol
+  seconds: 12
+  title_en: Prefer L, and read ml as mL
+  title_zh: 较常用L，ml也表示mL
+  title_zh_hk: 較常用L，ml都表示mL
+  s1_en: A small drink label may print ml in lower case.
+  s1_zh: 小盒饮品的标签可能印着小写ml。
+  s1_zh_hk: 小盒飲品嘅標籤可能印住細楷ml。
+  s2_en: ml and mL both name the millilitre.
+  s2_zh: ml和mL都表示毫升。
+  s2_zh_hk: ml同mL都表示毫升。
+  s3_en: l and L both name the litre. Write L when you can.
+  s3_zh: l和L都表示升。可以的时候写作L。
+  s3_zh_hk: l同L都表示升。可以嘅時候寫作L。
+
+- id: thousand-portions
+  visual: animated
+  scene: capacity_jug
+  mode: litres
+  part: portions
+  seconds: 14
+  title_en: Ten 100 mL portions fill 1 L
+  title_zh: 十份100毫升盛满1升
+  title_zh_hk: 十份100毫升盛滿1升
+  s1_en: One litre is the same amount as 1000 millilitres.
+  s1_zh: 一升和1000毫升是相同的量。
+  s1_zh_hk: 一升同1000毫升係相同嘅量。
+  s2_en: Ten portions of 100 mL fill a 1 L measure.
+  s2_zh: 十份100毫升可以盛满一个1升量器。
+  s2_zh_hk: 十份100毫升可以盛滿一個1升量器。
+  s3_en: So 1000 mL = 1 L. Count the ten equal portions.
+  s3_zh: 所以1000毫升＝1升。数一数这十份等量。
+  s3_zh_hk: 所以1000毫升＝1升。數下呢十份等量。
+
+- id: not-actual-size
+  visual: animated
+  scene: capacity_jug
+  mode: litres
+  part: portions
+  seconds: 12
+  title_en: A drawing is not a real measure
+  title_zh: 屏幕图不是实际量器
+  title_zh_hk: 屏幕圖唔係實際量器
+  s1_en: Handle real labelled measures and compare them.
+  s1_zh: 亲手使用有标记的量器，并作出比较。
+  s1_zh_hk: 親手使用有標記嘅量器，並作出比較。
+  s2_en: This picture is a diagram. It is not actual size.
+  s2_zh: 这幅图是示意图，并非实际大小。
+  s2_zh_hk: 呢幅圖係示意圖，並非實際大小。
+  s3_en: Do not use the screen as a measuring tool.
+  s3_zh: 不要把屏幕当作量具。
+  s3_zh_hk: 唔好把屏幕當作量具。
+
+- id: label-ml
+  visual: animated
+  scene: capacity_jug
+  mode: litres
+  part: symbol
+  seconds: 12
+  title_en: A label uses ml
+  title_zh: 标签写着ml
+  title_zh_hk: 標籤寫住ml
+  s1_en: A label uses "ml". Which unit does it name?
+  s1_zh: 标签写着“ml”。它表示哪个单位？
+  s1_zh_hk: 標籤寫住「ml」。佢表示邊個單位呀？
+  s2_en: The m stands for milli. ml and mL are the same unit.
+  s2_zh: m表示毫。ml和mL是同一个单位。
+  s2_zh_hk: m表示毫。ml同mL係同一個單位。
+  s3_en: The unit is mL, the millilitre.
+  s3_zh: 这个单位是mL，也就是毫升。
+  s3_zh_hk: 呢個單位係mL，即係毫升。
+
+- id: two-litres
+  visual: animated
+  scene: capacity_jug
+  mode: litres
+  part: convert
+  litres: 2
+  seconds: 12
+  title_en: 2 L in millilitres
+  title_zh: 2升是多少毫升
+  title_zh_hk: 2升係幾多毫升
+  s1_en: A measure holds 2 L. How many mL is that?
+  s1_zh: 量器可盛2升。那是多少毫升？
+  s1_zh_hk: 量器可盛2升。嗰個係幾多毫升呀？
+  s2_en: Each litre is 1000 mL, so 2 × 1000 mL = 2000 mL.
+  s2_zh: 每升是1000毫升，所以2 × 1000毫升＝2000毫升。
+  s2_zh_hk: 每升係1000毫升，所以2 × 1000毫升＝2000毫升。
+  s3_en: 2 L = 2000 mL. The drawing is not actual size.
+  s3_zh: 2升＝2000毫升。这幅图并非实际大小。
+  s3_zh_hk: 2升＝2000毫升。呢幅圖並非實際大小。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Read the unit, then convert
+  title_zh: 先认单位，再换算
+  title_zh_hk: 先認單位，再換算
+  step1_en: Read L or mL on a clean label
+  step1_zh: 在干净标签上读出L或mL
+  step1_zh_hk: 喺乾淨標籤上讀出L或mL
+  step2_en: Remember 1000 mL = 1 L
+  step2_zh: 记住1000毫升＝1升
+  step2_zh_hk: 記住1000毫升＝1升
+  step3_en: A drawing is not a real measure
+  step3_zh: 图画不是真的量器
+  step3_zh_hk: 圖畫唔係真嘅量器
+  s1_en: Find L or mL on a clean container label.
+  s1_zh: 在干净容器的标签上找出L或mL。
+  s1_zh_hk: 喺乾淨容器嘅標籤上找出L或mL。
+  s2_en: If you see 3 L, that is 3 × 1000 mL = 3000 mL.
+  s2_zh: 如果看到3升，就是3 × 1000毫升＝3000毫升。
+  s2_zh_hk: 如果見到3升，就係3 × 1000毫升＝3000毫升。
+  s3_en: Use a real measure. The screen is not actual size.
+  s3_zh: 要用真的量器。屏幕并非实际大小。
+  s3_zh_hk: 要用真嘅量器。屏幕並非實際大小。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Litres and millilitres
+  title_zh: 升与毫升
+  title_zh_hk: 升與毫升
+  s1_en: A litre is L. A millilitre is mL. Prefer L, because l looks like 1.
+  s1_zh: 升是L。毫升是mL。较常用L，因为l像数字1。
+  s1_zh_hk: 升係L。毫升係mL。較常用L，因為l似數字1。
+  s2_en: These are units, not container names. ml names mL.
+  s2_zh: 它们是单位，不是容器名称。ml表示mL。
+  s2_zh_hk: 佢哋係單位，唔係容器名稱。ml即係mL。
+  s3_en: Ten 100 mL portions fill 1 L, so 1000 mL = 1 L.
+  s3_zh: 十份100毫升盛满1升，所以1000毫升＝1升。
+  s3_zh_hk: 十份100毫升盛滿1升，所以1000毫升＝1升。
+  s4_en: 2 L = 2000 mL. A screen drawing is not actual size.
+  s4_zh: 2升＝2000毫升。屏幕图并非实际大小。
+  s4_zh_hk: 2升＝2000毫升。屏幕圖並非實際大小。
+  cues:
+  - kind: capacity
+    mode: litres
+    part: symbol
+  - kind: capacity
+    mode: litres
+    part: symbol
+  - kind: capacity
+    mode: litres
+    part: portions
+  - kind: capacity
+    mode: litres
+    part: convert
+    litres: 2

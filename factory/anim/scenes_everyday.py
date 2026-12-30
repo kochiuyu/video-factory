@@ -125,7 +125,7 @@ class DayTime(_Board):
 
 
 class CapacityJug(_Board):
-    """Capacity meaning, fair pouring, or equal cupfuls. Three spoken lines."""
+    """Capacity meaning, pouring, cupfuls, litres, scales, or records. Three spoken lines."""
 
     def construct(self):
         from capacity_draw import capacity_board, set_water_fill

@@ -865,6 +865,9 @@ def estimate_scene_extent(spec: dict[str, Any], frame: tuple[int, int] | list[in
             return (3.5, 5.0) if portrait else (9.0, 4.8)
         return _board_extent(portrait, (8.0, 3.6), (3.5, 4.6))
     if scene == "capacity_jug":
+        mode = str(_pick(params, labels, "mode", "") or "")
+        if mode in {"litres", "scale", "records"}:
+            return _board_extent(portrait, (8.0, 5.0), (3.5, 5.8))
         return _board_extent(portrait, (8.0, 4.6), (3.5, 5.4))
     if scene == "day_time":
         mode = str(_pick(params, labels, "mode", "") or "")

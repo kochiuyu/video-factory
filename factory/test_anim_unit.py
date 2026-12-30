@@ -5821,6 +5821,7 @@ class TriangleCheckLessonTest(unittest.TestCase):
         for path in sorted((ROOT / "lessons").rglob("*.yaml")):
             if path.name in {
                 "P3-EVY-09.yaml", "P3-EVY-10.yaml", "P3-EVY-11.yaml",
+                "P3-EVY-18.yaml", "P3-EVY-19.yaml", "P3-EVY-20.yaml",
                 "youtube_titles.yaml",
             }:
                 continue
@@ -6189,6 +6190,141 @@ class TriangleCheckLessonTest(unittest.TestCase):
             for frame in ((1920, 1080), (1080, 1920)):
                 for beat in (symbol, portions, convert, scale, unit, mixed):
                     self.assertEqual(probe_beat(beat, lang, frame), [], (beat.get("mode"), beat.get("part"), lang, frame))
+
+    def test_p3_evy_18_to_20_follow_the_official_clock24_batch(self):
+        titles = {
+            "P3-EVY-18": ("Why name the part of the day?", "为何说明一天的时段？", "為何說明一天的時段？"),
+            "P3-EVY-19": ("Read and write the digit pairs", "读写时数与分钟数", "讀寫時數與分鐘數"),
+            "P3-EVY-20": ("From day parts to 24-hour time", "由时段写24小时时刻", "由時段寫24小時時刻"),
+        }
+        scenes = [
+            "lesson_hook", "day_time", "day_time", "day_time",
+            "day_time", "day_time", "steps", "lesson_takeaway",
+        ]
+        for name, title in titles.items():
+            path = P3 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertNotIn("format", lesson, name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            kinds = [
+                item["scene"] if item.get("visual") == "animated" else item.get("visual")
+                for item in lesson["beats"]
+            ]
+            self.assertEqual(kinds, scenes, name)
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有", "也有", "是否", "甚麼", "哪個", "哪一"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            putonghua = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("_zh")
+            )
+            for particle in ("唔", "嘅", "啲", "係", "喺", "咗", "咩", "呀"):
+                self.assertNotIn(particle, putonghua, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        context = load_lesson(P3 / "P3-EVY-18.yaml")
+        context_parts = [beat.get("part") for beat in context["beats"] if beat.get("mode") == "clock24"]
+        self.assertEqual(context_parts, ["context", "context", "context", "context", "context"])
+        self.assertIn("Unclear", context["beats"][4]["s3_en"])
+        self.assertIn("无法确定", context["beats"][4]["s3_zh"])
+        self.assertIn("唔清楚", context["beats"][4]["s3_zh_hk"])
+        self.assertIn("Different", context["beats"][5]["s3_en"])
+        self.assertIn("不同", context["beats"][5]["s3_zh"])
+        self.assertIn("唔同", context["beats"][5]["s3_zh_hk"])
+        pairs = load_lesson(P3 / "P3-EVY-19.yaml")
+        pair_parts = [beat.get("part") for beat in pairs["beats"] if beat.get("mode") == "clock24"]
+        self.assertEqual(pair_parts, ["pairs", "pairs", "pairs", "pairs", "pairs"])
+        self.assertIn("07:05", pairs["beats"][4]["s3_en"])
+        self.assertIn("16:07", pairs["beats"][5]["s3_en"])
+        convert = load_lesson(P3 / "P3-EVY-20.yaml")
+        convert_parts = [beat.get("part") for beat in convert["beats"] if beat.get("mode") == "clock24"]
+        self.assertEqual(convert_parts, ["to24", "to24", "to24", "to24", "to24"])
+        self.assertIn("07:05", convert["beats"][4]["s3_en"])
+        self.assertIn("16:07", convert["beats"][5]["s3_en"])
+        live = next(beat for beat in context["beats"] if beat.get("part") == "context")
+        self.assertEqual(DayTime().parameters(live), {"mode": "clock24", "part": "context"})
+        self.assertEqual(
+            json.dumps(DayTime().parameters(live), sort_keys=True),
+            '{"mode": "clock24", "part": "context"}',
+        )
+
+    def test_day_time_clock24_stays_opt_in_and_keeps_existing_cache_keys(self):
+        before = json.loads((ROOT / "factory" / "fixtures" / "day_time_parameters_batch18.json").read_text())
+        kept = []
+        for path in sorted((ROOT / "lessons").rglob("*.yaml")):
+            if path.name in {"P3-EVY-18.yaml", "P3-EVY-19.yaml", "P3-EVY-20.yaml", "youtube_titles.yaml"}:
+                continue
+            lesson = load_lesson(path)
+            for beat in lesson.get("beats") or []:
+                if beat.get("scene") != "day_time":
+                    continue
+                params = DayTime().parameters(beat)
+                self.assertNotEqual(params.get("mode"), "clock24", path.name)
+                kept.append({"file": path.name, "id": beat.get("id"), "params": params})
+        self.assertTrue(kept)
+        self.assertEqual(kept, before)
+        for live, frozen in zip(kept, before):
+            self.assertEqual(
+                json.dumps(live["params"], sort_keys=True),
+                json.dumps(frozen["params"], sort_keys=True),
+            )
+        context = self._spoken(scene="day_time", mode="clock24", part="context")
+        pairs = self._spoken(scene="day_time", mode="clock24", part="pairs")
+        to24 = self._spoken(scene="day_time", mode="clock24", part="to24")
+        for beat, part in ((context, "context"), (pairs, "pairs"), (to24, "to24")):
+            self.assertEqual(scene_problems(beat), [], part)
+            self.assertEqual(DayTime().parameters(beat), {"mode": "clock24", "part": part})
+            self.assertEqual(
+                json.dumps(DayTime().parameters(beat), sort_keys=True),
+                json.dumps({"mode": "clock24", "part": part}, sort_keys=True),
+            )
+            self.assertEqual(labels_for(beat, "zh_hk")["part"], part)
+        self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="clock24", part="to12")))
+        self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="clock24", part="dayends")))
+        self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="clock24")))
+        self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="clock24", part="context", hour=7)))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "time", "mode": "clock24", "part": "context"}),
+            ("time", "clock24", "context"),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "time", "mode": "clock24", "part": "pairs"}),
+            ("time", "clock24", "pairs"),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "time", "mode": "clock24", "part": "to24"}),
+            ("time", "clock24", "to24"),
+        )
+        self.assertIsNone(takeaway_cue_picture({"kind": "time", "mode": "clock24", "part": "to12"}))
+        plain_clock = self._spoken(scene="day_time", mode="clock", hour=3, minute=0, hand="hour")
+        self.assertEqual(
+            json.dumps(DayTime().parameters(plain_clock), sort_keys=True),
+            '{"hand": "hour", "hour": 3, "minute": 0, "mode": "clock"}',
+        )
+        from anim.layout_qa import probe_beat
+
+        for lang in ("en", "zh", "zh_hk"):
+            for frame in ((1920, 1080), (1080, 1920)):
+                for beat in (context, pairs, to24):
+                    self.assertEqual(probe_beat(beat, lang, frame), [], (beat.get("part"), lang, frame))
 
 
 class ShapeQuadTest(unittest.TestCase):

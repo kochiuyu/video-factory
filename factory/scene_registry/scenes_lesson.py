@@ -721,6 +721,26 @@ def _seconds_time_problems(beat: dict) -> list[str]:
     return []
 
 
+def _clock24_time_problems(beat: dict) -> list[str]:
+    """Opt-in 24-hour pictures. Other day_time modes never reach this.
+
+    Batch 18 parts are context, pairs, and to24. Later parts such as to12
+    and dayends stay rejected until a later batch opts in, so these cache
+    keys stay ``{mode, part}``.
+    """
+    part = str(beat.get("part") or "").strip()
+    if part not in {"context", "pairs", "to24"}:
+        return ["day_time clock24 part must be context, pairs, or to24."]
+    extra = (
+        "ticks", "hour", "minute", "hand", "start", "steps", "year", "month", "day",
+        "period", "face", "ask", "duration", "meridiem", "bridge", "a", "b",
+    )
+    for key in extra:
+        if beat.get(key) not in (None, ""):
+            return ["day_time clock24 does not take a clock time or another mode field."]
+    return []
+
+
 def _timing_time_problems(beat: dict) -> list[str]:
     """Opt-in real-timing pictures. Other day_time modes never reach this."""
     part = str(beat.get("part") or "").strip()
@@ -937,6 +957,8 @@ def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
         _bound(_copy_ints)(beat, params, ("hour", "minute", "end_hour", "end_minute", "duration"))
     elif mode == "seconds":
         params["part"] = str(beat.get("part") or "").strip()
+    elif mode == "clock24":
+        params["part"] = str(beat.get("part") or "").strip()
     elif mode == "timing":
         params["part"] = str(beat.get("part") or "").strip()
         if params["part"] == "compare":
@@ -1103,6 +1125,10 @@ def _time_cue(spec: dict) -> tuple | None:
         if _seconds_time_problems(spec):
             return None
         return ("time", "seconds", str(spec.get("part") or "").strip())
+    if mode == "clock24":
+        if _clock24_time_problems(spec):
+            return None
+        return ("time", "clock24", str(spec.get("part") or "").strip())
     if mode == "timing":
         if _timing_time_problems(spec):
             return None

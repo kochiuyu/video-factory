@@ -3101,6 +3101,10 @@ def day_board(labels: dict[str, Any], write: Any) -> Any:
         from seconds_draw import timing_board
 
         return timing_board(labels, write)
+    if mode == "clock24":
+        from clock24_draw import clock24_board
+
+        return clock24_board(labels, write)
     if mode == "clock":
         clock = _clock(
             int(labels["hour"]),
@@ -4213,6 +4217,10 @@ def everyday_icon(picture: Any, write: Any, lang: str = "en") -> Any:
             labels["a"] = int(picture[3])
             labels["b"] = int(picture[4])
         return timing_board(labels, write, cue=True)
+    if picture[1] == "clock24":
+        from clock24_draw import clock24_board
+
+        return clock24_board({"part": picture[2], "lang": lang}, write, cue=True)
     if picture[1] == "clock":
         # True is the only ticks flag. A later "clear" token must not turn ticks on.
         every = len(picture) > 4 and picture[4] is True

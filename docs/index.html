@@ -738,7 +738,7 @@
         </div>
 
         <div class="hero-stats" role="group" aria-label="Video Factory at a glance">
-          <div class="stat"><b>680</b><span>lessons</span></div>
+          <div class="stat"><b>683</b><span>lessons</span></div>
           <div class="stat"><b>39</b><span>visual layouts</span></div>
           <div class="stat"><b>41</b><span>Manim scenes</span></div>
           <div class="stat"><b>4</b><span>themes</span></div>
@@ -769,14 +769,14 @@
       <section id="corpus">
         <h2>Live corpus on main</h2>
         <div class="stats">
-          <div class="stat"><b>680</b><span>lesson YAML files under lessons/</span></div>
+          <div class="stat"><b>683</b><span>lesson YAML files under lessons/</span></div>
           <div class="stat"><b>39</b><span>visual names in validate.ALLOWED_VISUALS</span></div>
           <div class="stat"><b>41</b><span>Manim SCENE_NAMES</span></div>
-          <div class="stat"><b>95 / 95</b><span>production factory modules in mypy files</span></div>
+          <div class="stat"><b>96 / 96</b><span>production factory modules in mypy files</span></div>
           <div class="stat"><b>6</b><span>CI checks across three workflows</span></div>
           <div class="stat"><b>4</b><span>shipped theme YAML files</span></div>
         </div>
-        <p>Current <code>LAYOUT_VERSION</code> in <code>factory/slides/stamps.py</code>: <code>2026-12-23-wave7-full-portrait-fit-v1</code>. The corpus snapshot covers 680 lesson YAML files across the series folders below.</p>
+        <p>Current <code>LAYOUT_VERSION</code> in <code>factory/slides/stamps.py</code>: <code>2026-12-23-wave7-full-portrait-fit-v1</code>. The corpus snapshot covers 683 lesson YAML files across the series folders below.</p>
         <table>
           <thead><tr><th>Series folder</th><th>Lesson YAML count</th></tr></thead>
           <tbody>
@@ -792,21 +792,21 @@
             <tr><td>OPS</td><td>50</td></tr>
             <tr><td>P1</td><td>45</td></tr>
             <tr><td>P2</td><td>90</td></tr>
-            <tr><td>P3</td><td>61</td></tr>
+            <tr><td>P3</td><td>64</td></tr>
             <tr><td>STAT</td><td>150</td></tr>
-            <tr><td><strong>Total</strong></td><td><strong>680</strong></td></tr>
+            <tr><td><strong>Total</strong></td><td><strong>683</strong></td></tr>
           </tbody>
         </table>
         <ul>
           <li>21 module YAML files live in <code>modules/</code>.</li>
           <li>10 STAT minicourse lists live in <code>minicourses/</code> (<code>STAT-M01</code> … <code>STAT-M10</code>).</li>
-          <li>No lesson YAML on <code>main</code> currently sets <code>format: 9:16</code> or <code>portrait</code>. Portrait coverage is the synthetic 9:16 paint of that same 680-lesson corpus.</li>
+          <li>No lesson YAML on <code>main</code> currently sets <code>format: 9:16</code> or <code>portrait</code>. Portrait coverage is the synthetic 9:16 paint of that same 683-lesson corpus.</li>
           <li>No lesson YAML currently sets <code>slide_style: focus</code> or <code>clock: shared</code>.</li>
-          <li>196 lessons contain at least one <code>visual: animated</code> beat. 200 lessons contain <code>still_image</code>. 34 lessons (including all 24 LAE-W lessons) use <code>whatis_*</code> cards.</li>
+          <li>199 lessons contain at least one <code>visual: animated</code> beat. 200 lessons contain <code>still_image</code>. 34 lessons (including all 24 LAE-W lessons) use <code>whatis_*</code> cards.</li>
           <li>50 lessons set <code>caption_lines: 2</code>. Eight LAE-W lessons set <code>caption_keep</code>.</li>
           <li>29 of the 39 accepted visuals appear in the current corpus. Unused on <code>main</code>: <code>pair</code>, <code>pair_chart</code>, <code>pair_box</code>, <code>pair_slope</code>, <code>redraw</code>, <code>turns</code>, <code>shrink</code>, <code>mix</code>, <code>coin</code>, <code>schematic_chart</code>.</li>
           <li>39 of 41 registered Manim scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus; the demo file <code>examples/demo-ten-and-ones.yaml</code> uses it. <code>svg_reveal</code> is registered and unused by the current corpus; the demo file <code>examples/demo-svg-reveal.yaml</code> uses it.</li>
-          <li><code>mypy</code> in <code>pyproject.toml</code> lists all 95 production <code>factory/</code> modules. Test files stay outside that list.</li>
+          <li><code>mypy</code> in <code>pyproject.toml</code> lists all 96 production <code>factory/</code> modules. Test files stay outside that list.</li>
         </ul>
       </section>
 
@@ -935,7 +935,7 @@ python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --out "$V
 
       <section id="modules">
         <h2>factory/ production module map</h2>
-        <p>95 production modules. Tests sit beside them as <code>factory/test_*.py</code> and are not listed here.</p>
+        <p>96 production modules. Tests sit beside them as <code>factory/test_*.py</code> and are not listed here.</p>
         <div class="mod-map">
           <div class="mod-card"><strong>Entrypoints</strong><span><code>build.py</code>, <code>validate.py</code>, <code>app.py</code>, <code>diagnose.py</code>, <code>contact_sheet.py</code>, <code>cover.py</code>, <code>xlsx_lesson.py</code>, <code>series_links.py</code>, <code>glyphs.py</code>, <code>manifest.py</code>, <code>focus_preview.py</code>, <code>import_deck.py</code></span></div>
           <div class="mod-card"><strong>Slide package</strong><span><code>slides/__init__.py</code>, <code>spec.py</code>, <code>canvas.py</code>, <code>typography.py</code>, <code>fit.py</code>, <code>staging.py</code>, <code>stamps.py</code>, <code>pipeline.py</code>, <code>chart_geom.py</code>, <code>renderers_core.py</code>, <code>renderers_charts.py</code>, <code>renderers_charts_portrait.py</code>, <code>renderers_special.py</code></span></div>
@@ -943,7 +943,7 @@ python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --cells en --out "$V
           <div class="mod-card"><strong>Audio and mux</strong><span><code>tts.py</code>, <code>loudness.py</code>, <code>mux.py</code>, <code>ff.py</code>, <code>preview.py</code></span></div>
           <div class="mod-card"><strong>Manim drawing</strong><span><code>anim/__init__.py</code>, <code>anim/runner.py</code>, <code>anim/pool.py</code>, <code>anim/cache.py</code>, <code>anim/spec.py</code>, <code>anim/layout_qa.py</code>, <code>anim/cues.py</code>, <code>anim/fonts.py</code>, <code>anim/primitives.py</code>, <code>anim/manim_bind.py</code>, <code>anim/scenes.py</code>, <code>anim/scenes_count.py</code>, <code>anim/scenes_place.py</code>, <code>anim/scenes_mixed.py</code>, <code>anim/scenes_shapes.py</code>, <code>anim/scenes_groups.py</code>, <code>anim/scenes_everyday.py</code>, <code>anim/scenes_lesson.py</code>, <code>anim/takeaway.py</code></span></div>
           <div class="mod-card"><strong>Scene registry</strong><span><code>scene_manifest.py</code>, <code>scene_registry/__init__.py</code>, <code>api.py</code>, <code>core.py</code>, <code>layout.py</code>, <code>scenes_count.py</code>, <code>scenes_place.py</code>, <code>scenes_share.py</code>, <code>scenes_shapes.py</code>, <code>scenes_direction.py</code>, <code>scenes_measure.py</code>, <code>scenes_notes.py</code>, <code>scenes_lesson.py</code>, <code>scenes_groups.py</code></span></div>
-          <div class="mod-card"><strong>Draw helpers</strong><span><code>angle_draw.py</code>, <code>compass_draw.py</code>, <code>everyday_draw.py</code>, <code>km_mm_draw.py</code>, <code>capacity_draw.py</code>, <code>seconds_draw.py</code>, <code>faces_draw.py</code>, <code>perp_draw.py</code>, <code>pictogram_draw.py</code>, <code>quad_draw.py</code>, <code>shape_draw.py</code>, <code>triangle_draw.py</code></span></div>
+          <div class="mod-card"><strong>Draw helpers</strong><span><code>angle_draw.py</code>, <code>compass_draw.py</code>, <code>everyday_draw.py</code>, <code>km_mm_draw.py</code>, <code>capacity_draw.py</code>, <code>seconds_draw.py</code>, <code>clock24_draw.py</code>, <code>faces_draw.py</code>, <code>perp_draw.py</code>, <code>pictogram_draw.py</code>, <code>quad_draw.py</code>, <code>shape_draw.py</code>, <code>triangle_draw.py</code></span></div>
           <div class="mod-card"><strong>Cache and reports</strong><span><code>cache.py</code>, <code>build_report.py</code>, <code>manifest.py</code>, <code>fit_check_pool.py</code></span></div>
           <div class="mod-card"><strong>Packaging</strong><span><code>quiz.py</code>, <code>pack.py</code>, <code>bundle.py</code>, <code>catalog.py</code>, <code>modules.py</code>, <code>youtube.py</code>, <code>pdfexport.py</code>, <code>utf8io.py</code></span></div>
         </div>

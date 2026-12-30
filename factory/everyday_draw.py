@@ -4013,6 +4013,10 @@ def everyday_icon(picture: Any, write: Any, lang: str = "en") -> Any:
     from manim import VGroup
 
     kind = picture[0]
+    if kind == "capacity":
+        from capacity_draw import capacity_cue
+
+        return capacity_cue(picture, write, lang)
     if kind == "note":
         return _note_icon(picture, write, lang)
     if kind == "measure":

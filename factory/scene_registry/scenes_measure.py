@@ -625,3 +625,105 @@ class DayTime(SceneKind):
             params["fives"] = True
         return params
 
+
+_CAPACITY_MODES = {"meaning", "pour", "cups"}
+_CAPACITY_PARTS = {"full", "shape"}
+_CAPACITY_OUTCOMES = {"space", "equal", "leftover", "unfair"}
+
+
+def _capacity_bool(value: Any) -> bool | None:
+    if value is True or value is False:
+        return bool(value)
+    if isinstance(value, str) and value.strip().lower() in {"true", "false"}:
+        return value.strip().lower() == "true"
+    return None
+
+
+class CapacityJug(SceneKind):
+    """Capacity meaning, fair pouring, or equal cupfuls.
+
+    ``mode`` is ``meaning``, ``pour``, or ``cups``. Leaving this scene off
+    leaves ``measure_line``, ``day_time``, and every earlier scene unchanged.
+    Later litres, scale, or records modes can opt in without changing these
+    Batch 16 cache keys.
+    """
+
+    name = "capacity_jug"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        if mode not in _CAPACITY_MODES:
+            return ["capacity_jug mode must be meaning, pour, or cups."]
+        if mode == "meaning":
+            part = str(beat.get("part") or "").strip()
+            if part not in _CAPACITY_PARTS:
+                return ["capacity_jug meaning part must be full or shape."]
+            if part == "full":
+                full_ml = _as_int(beat.get("full_ml"))
+                now_ml = _as_int(beat.get("now_ml"))
+                if full_ml is None or now_ml is None or not 1 <= full_ml <= 2000:
+                    return ["capacity_jug full needs full_ml from 1 to 2000 and now_ml below that."]
+                if not 0 <= now_ml < full_ml:
+                    return ["capacity_jug now_ml must be from 0 up to, but not including, full_ml."]
+            return []
+        if mode == "pour":
+            outcome = str(beat.get("outcome") or "").strip()
+            if outcome not in _CAPACITY_OUTCOMES:
+                return ["capacity_jug pour outcome must be space, equal, leftover, or unfair."]
+            return []
+        a_cups = _as_int(beat.get("a_cups"))
+        b_cups = _as_int(beat.get("b_cups"))
+        same = _capacity_bool(beat.get("same"))
+        if a_cups is None or b_cups is None or not 1 <= a_cups <= 8 or not 1 <= b_cups <= 8:
+            return ["capacity_jug cups need a_cups and b_cups from 1 to 8."]
+        if same is None:
+            return ["capacity_jug cups need same: true or false."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        mode = str(beat.get("mode") or "").strip()
+        titles = {
+            "meaning": {"en": "How much can it hold?", "zh": "最多可盛多少？", "zh_hk": "最多可盛幾多呀？"},
+            "pour": {"en": "Compare by pouring", "zh": "倒水直接比较", "zh_hk": "倒水直接比較"},
+            "cups": {"en": "Measure with equal cupfuls", "zh": "用相同杯量度", "zh_hk": "用相同杯量度"},
+        }
+        out: dict[str, Any] = {
+            "title": _shape_heading(beat, lang, titles.get(mode) or titles["meaning"]),
+            "mode": mode,
+            "lang": code,
+        }
+        if mode == "meaning":
+            part = str(beat.get("part") or "").strip()
+            out["part"] = part
+            if part == "full":
+                out["full_ml"] = _as_int(beat.get("full_ml")) or 400
+                out["now_ml"] = _as_int(beat.get("now_ml")) or 0
+        elif mode == "pour":
+            out["outcome"] = str(beat.get("outcome") or "").strip()
+        else:
+            out["a_cups"] = _as_int(beat.get("a_cups")) or 0
+            out["b_cups"] = _as_int(beat.get("b_cups")) or 0
+            out["same"] = bool(_capacity_bool(beat.get("same")))
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        kept: dict[str, Any] = {"mode": mode}
+        if mode == "meaning":
+            part = str(beat.get("part") or "").strip()
+            kept["part"] = part
+            if part == "full":
+                kept["full_ml"] = _as_int(beat.get("full_ml"))
+                kept["now_ml"] = _as_int(beat.get("now_ml"))
+            return kept
+        if mode == "pour":
+            kept["outcome"] = str(beat.get("outcome") or "").strip()
+            return kept
+        if mode == "cups":
+            kept["a_cups"] = _as_int(beat.get("a_cups"))
+            kept["b_cups"] = _as_int(beat.get("b_cups"))
+            kept["same"] = bool(_capacity_bool(beat.get("same")))
+        return kept
+

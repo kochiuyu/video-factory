@@ -122,3 +122,46 @@ class DayTime(_Board):
         self.vf_face = getattr(picture, "vf_face", None)
         self.vf_day = getattr(picture, "vf_day", None)
         self.vf_column = getattr(picture, "vf_column", None)
+
+
+class CapacityJug(_Board):
+    """Capacity meaning, fair pouring, or equal cupfuls. Three spoken lines."""
+
+    def construct(self):
+        from capacity_draw import capacity_board, set_water_fill
+
+        labels = self.vf_labels
+        latin, cjk = self.vf_fonts
+        title = _shape_title(labels.get("title") or "", latin, cjk)
+
+        def write(text, size=32, latin=latin, cjk=cjk):
+            return styled(str(text), latin, cjk, size)
+
+        picture = capacity_board(labels, write)
+        for jug, fill in list(getattr(picture, "vf_start_fills", []) or []):
+            set_water_fill(jug, fill)
+        for mob in list(picture.vf_later) + list(picture.vf_last):
+            mob.set_opacity(0)
+        _place_shape(self, title, picture, grow=False)
+        self.spend(0)
+        water_anims = []
+        for jug, fill in list(getattr(picture, "vf_fills", []) or []):
+            target = jug.copy()
+            set_water_fill(target, fill)
+            water_anims.append(jug.vf_water.animate.become(target.vf_water))
+        hidden = [mob.animate.set_opacity(0) for mob in list(getattr(picture, "vf_hide", []) or [])]
+        later = hidden + [mob.animate.set_opacity(1) for mob in picture.vf_later]
+        step1 = water_anims + later
+        if step1:
+            self.spend(1, *step1)
+        else:
+            self.spend(1)
+        last = [mob.animate.set_opacity(1) for mob in picture.vf_last]
+        if last:
+            self.spend(2, *last)
+        else:
+            self.spend(2)
+        self.vf_title = title
+        self.vf_picture = picture
+        self.vf_labels = list(getattr(picture, "vf_labels", []) or [])
+        self.vf_mode = str(labels.get("mode") or "")

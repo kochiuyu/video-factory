@@ -1,0 +1,183 @@
+# P3-EVY-14. Mirrors MathQuiz path capacity / lesson p3-capacityunits (3M3.4).
+# Official titles: "Measure with equal cupfuls" / "用相同杯量度" / "用相同杯量度".
+# Use the SAME cup and SAME fill level. Count equal cupfuls. Note a partial cup.
+# More equal cupfuls means greater capacity. Different cups cannot be compared by number.
+# Together: 3 vs 5 with different cups → Unknown; 4 vs 6 with the same cup → B.
+# https://github.com/kochiuyu/mathquiz p3-capacity-data.js (id p3-capacityunits).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-14
+title_en: Measure with equal cupfuls
+title_zh: 用相同杯量度
+title_zh_hk: 用相同杯量度
+duration_target_s: 90
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Measure with equal cupfuls
+  title_zh: 用相同杯量度
+  title_zh_hk: 用相同杯量度
+  s1_en: How can equal cupfuls help us compare capacity?
+  s1_zh: 相同的一杯一杯水，怎样帮助我们比较容量？
+  s1_zh_hk: 相同嘅一杯一杯水，點樣幫我哋比較容量呀？
+
+- id: choose-unit
+  visual: animated
+  scene: capacity_jug
+  mode: cups
+  a_cups: 4
+  b_cups: 6
+  same: true
+  seconds: 14
+  title_en: Choose one small cup
+  title_zh: 选一只小杯作单位
+  title_zh_hk: 揀一隻小杯做單位
+  s1_en: Choose a suitable small container as the unit.
+  s1_zh: 选一个合适的小容器作单位。
+  s1_zh_hk: 揀一個合適嘅小容器做單位。
+  s2_en: Use the same cup and the same fill level for both containers.
+  s2_zh: 两个容器都要用同一只杯，并且盛到同一水位。
+  s2_zh_hk: 兩個容器都要用同一隻杯，並且盛到同一水位。
+  s3_en: Count the equal cupfuls needed to fill each one.
+  s3_zh: 数一数盛满每个容器需要多少等量杯。
+  s3_zh_hk: 數下盛滿每個容器需要幾多等量杯。
+
+- id: different-cups
+  visual: animated
+  scene: capacity_jug
+  mode: cups
+  a_cups: 3
+  b_cups: 5
+  same: false
+  seconds: 14
+  title_en: Different cups cannot compare
+  title_zh: 杯不同，不能只比杯数
+  title_zh_hk: 杯唔同，唔可以只比杯數
+  s1_en: A takes 3 full cupfuls. B takes 5 full cupfuls.
+  s1_zh: A要3整杯水。B要5整杯水。
+  s1_zh_hk: A要3整杯水。B要5整杯水。
+  s2_en: The cups are different sizes, so the numbers are not the same unit.
+  s2_zh: 两只杯大小不同，所以这两个数字不是同一个单位。
+  s2_zh_hk: 兩隻杯大細唔同，所以呢兩個數字唔係同一個單位。
+  s3_en: We cannot compare by number alone. The result is unknown.
+  s3_zh: 不能只比较杯数。结果是无法比较。
+  s3_zh_hk: 唔可以只比較杯數。結果係比較唔到。
+
+- id: same-cup
+  visual: animated
+  scene: capacity_jug
+  mode: cups
+  a_cups: 4
+  b_cups: 6
+  same: true
+  seconds: 14
+  title_en: More equal cupfuls means more
+  title_zh: 等量杯较多，容量较大
+  title_zh_hk: 等量杯較多，容量較大
+  s1_en: A takes 4 full cupfuls. B takes 6. The same cup and fill were used.
+  s1_zh: A要4整杯，B要6整杯。用的是同一只杯和同一水位。
+  s1_zh_hk: A要4整杯，B要6整杯。用嘅係同一隻杯同同一水位。
+  s2_en: Each cupful is equal, so we can compare the counts.
+  s2_zh: 每一杯水量相同，所以可以比较杯数。
+  s2_zh_hk: 每一杯水量相同，所以可以比較杯數。
+  s3_en: 6 is greater than 4, so B has greater capacity.
+  s3_zh: 6大于4，所以B的容量较大。
+  s3_zh_hk: 6大過4，所以B嘅容量較大。
+
+- id: partial-cup
+  visual: animated
+  scene: capacity_jug
+  mode: cups
+  a_cups: 4
+  b_cups: 6
+  same: true
+  seconds: 12
+  title_en: Record a partial cup honestly
+  title_zh: 不足一杯要如实记下
+  title_zh_hk: 不足一杯要如實記下
+  s1_en: Fill with equal cupfuls until the container is full.
+  s1_zh: 用等量杯把容器盛满。
+  s1_zh_hk: 用等量杯將容器盛滿。
+  s2_en: If the last cup is only partly used, do not call it a full cup.
+  s2_zh: 如果最后一杯只用了一部分，不要把它算作整杯。
+  s2_zh_hk: 如果最後一杯只用咗一部分，唔好當佢係整杯。
+  s3_en: Shared standard units make records comparable later.
+  s3_zh: 共用标准单位，以后的记录才能比较。
+  s3_zh_hk: 共用標準單位，以後嘅記錄先可以比較。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Measure two containers fairly
+  title_zh: 公平量度两个容器
+  title_zh_hk: 公平量度兩個容器
+  step1_en: Pick one cup and one fill line
+  step1_zh: 选定一只杯和一条水位线
+  step1_zh_hk: 揀定一隻杯同一條水位線
+  step2_en: Count full cupfuls for A and B
+  step2_zh: 分别数出A和B的整杯数
+  step2_zh_hk: 分別數出A同B嘅整杯數
+  step3_en: Note any partial last cup
+  step3_zh: 最后不足一杯要记下
+  step3_zh_hk: 最後不足一杯要記下
+  s1_en: Measure two containers with the same cup.
+  s1_zh: 用同一只杯量度两个容器。
+  s1_zh_hk: 用同一隻杯量度兩個容器。
+  s2_en: Keep the fill level the same every time.
+  s2_zh: 每次都盛到同一水位。
+  s2_zh_hk: 每次都盛到同一水位。
+  s3_en: More equal cupfuls means greater capacity.
+  s3_zh: 等量杯较多，容量就较大。
+  s3_zh_hk: 等量杯較多，容量就較大。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Measure with equal cupfuls
+  title_zh: 用相同杯量度
+  title_zh_hk: 用相同杯量度
+  s1_en: Use the same cup and the same fill level for both containers.
+  s1_zh: 两个容器都要用同一只杯和同一水位。
+  s1_zh_hk: 兩個容器都要用同一隻杯同同一水位。
+  s2_en: 3 cupfuls against 5 with different cups cannot be compared. Unknown.
+  s2_zh: 不同的杯量出3杯和5杯，不能比较。无法比较。
+  s2_zh_hk: 唔同嘅杯量出3杯同5杯，比較唔到。
+  s3_en: "Same cup: A takes 4 and B takes 6, so B has greater capacity."
+  s3_zh: 同一只杯：A要4杯，B要6杯，所以B的容量较大。
+  s3_zh_hk: 同一隻杯：A要4杯，B要6杯，所以B嘅容量較大。
+  s4_en: Shared standard units make later records comparable.
+  s4_zh: 共用标准单位，记录才能互相比较。
+  s4_zh_hk: 共用標準單位，記錄先可以互相比較。
+  cues:
+  - kind: capacity
+    mode: cups
+    a_cups: 4
+    b_cups: 6
+    same: true
+  - kind: capacity
+    mode: cups
+    a_cups: 3
+    b_cups: 5
+    same: false
+  - kind: capacity
+    mode: cups
+    a_cups: 4
+    b_cups: 6
+    same: true
+  - kind: capacity
+    mode: cups
+    a_cups: 4
+    b_cups: 6
+    same: true

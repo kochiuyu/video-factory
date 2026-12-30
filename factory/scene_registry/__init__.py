@@ -105,6 +105,7 @@ _REGISTER = {name: _NS[name] for name in (
     "MoneyChange",
     "NoteValue",
     "DayTime",
+    "CapacityJug",
     "Pictogram",
     "LessonHook",
     "LessonTakeaway",
@@ -148,6 +149,7 @@ for _name in (
     "MoneyChange",
     "NoteValue",
     "DayTime",
+    "CapacityJug",
     "Pictogram",
     "LessonHook",
     "LessonTakeaway",
@@ -189,6 +191,7 @@ MixedCalc = scenes_place.MixedCalc
 FractionModel = scenes_count.FractionModel
 CountObjects = scenes_count.CountObjects
 DEFAULT_TRACK_CUES = scenes_lesson.DEFAULT_TRACK_CUES
+CapacityJug = scenes_measure.CapacityJug
 DayTime = scenes_measure.DayTime
 EqualGroups = scenes_share.EqualGroups
 EstimateGroup = scenes_place.EstimateGroup

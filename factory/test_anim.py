@@ -9478,5 +9478,144 @@ def _same_turn(before, after, degrees: float, tol: float = 0.05) -> bool:
             return False
     return True
 
+class CapacityJugLayoutTest(unittest.TestCase):
+    """capacity_jug stays caption-safe in 16:9 and 9:16 for en, zh, and zh_hk."""
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_capacity_jug_layout_both_frames_and_languages(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from mux import caption_safe_top
+
+        prepare_fonts()
+
+        def boxes_overlap(left, right, pad=0.02):
+            return not (
+                float(left.get_right()[0]) < float(right.get_left()[0]) - pad
+                or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
+                or float(left.get_top()[1]) < float(right.get_bottom()[1]) - pad
+                or float(right.get_top()[1]) < float(left.get_bottom()[1]) - pad
+            )
+
+        def label_text(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text)
+            return "".join(found)
+
+        def render(beat, w, h, lang):
+            spec = {"scene": "capacity_jug", "lang": lang, "labels": labels_for(beat, lang)}
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.35, 0.4, 0.4])
+                scene.render(preview=False)
+                return scene
+
+        beats = (
+            self._spoken(
+                scene="capacity_jug", mode="meaning", part="full", full_ml=400, now_ml=50,
+                title_en="Capacity", title_zh="容量", title_zh_hk="容量",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="meaning", part="shape",
+                title_en="Shape", title_zh="形状", title_zh_hk="形狀",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="pour", outcome="space",
+                title_en="Pour", title_zh="倒水", title_zh_hk="倒水",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="pour", outcome="equal",
+                title_en="Equal", title_zh="相等", title_zh_hk="一樣大",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="pour", outcome="leftover",
+                title_en="Left", title_zh="余水", title_zh_hk="餘水",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="pour", outcome="unfair",
+                title_en="Unfair", title_zh="重来", title_zh_hk="再試",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="cups", a_cups=3, b_cups=5, same=False,
+                title_en="Cups", title_zh="杯", title_zh_hk="杯",
+            ),
+            self._spoken(
+                scene="capacity_jug", mode="cups", a_cups=4, b_cups=6, same=True,
+                title_en="Same cup", title_zh="同杯", title_zh_hk="同杯",
+            ),
+        )
+        frames = ((1920, 1080), (1080, 1920))
+        for beat in beats:
+            for lang in ("en", "zh", "zh_hk"):
+                for w, h in frames:
+                    scene = render(beat, w, h, lang)
+                    portrait = h > w
+                    floor = 56.0 * (h / 1920.0) if portrait else 48.0 * (h / 1080.0)
+                    unit = h / 8.0
+                    fh = 8.0
+                    fw = 8.0 * w / h
+                    safe_px = caption_safe_top(h)
+                    bottom = fh / 2 - (safe_px / float(h)) * fh + 0.08
+                    top = fh / 2 - 0.12
+                    left, right = -fw / 2 + 0.12, fw / 2 - 0.12
+                    title = scene.vf_title
+                    self.assertGreaterEqual(float(title.get_left()[0]), left - 0.08, (lang, w, h))
+                    self.assertLessEqual(float(title.get_right()[0]), right + 0.08, (lang, w, h))
+                    self.assertLessEqual(float(title.get_top()[1]), top + 0.12, (lang, w, h))
+                    labels = [
+                        mob for mob in scene.vf_labels
+                        if float(getattr(mob, "fill_opacity", 1) or 0) > 0.2
+                    ]
+                    for label in labels:
+                        pixels = float(label.height) * unit
+                        self.assertGreaterEqual(
+                            pixels, floor * 0.90, (label_text(label), pixels, floor, lang, w, h),
+                        )
+                        self.assertGreaterEqual(float(label.get_bottom()[1]), bottom - 0.06, (label_text(label), lang, w, h))
+                        self.assertGreaterEqual(float(label.get_left()[0]), left - 0.08, (label_text(label), lang, w, h))
+                        self.assertLessEqual(float(label.get_right()[0]), right + 0.08, (label_text(label), lang, w, h))
+                        self.assertFalse(boxes_overlap(title, label, pad=0.04), (label_text(label), lang, w, h, "title"))
+                    for index, first in enumerate(labels):
+                        for second in labels[index + 1:]:
+                            self.assertFalse(
+                                boxes_overlap(first, second, pad=0.03),
+                                (label_text(first), label_text(second), lang, w, h),
+                            )
+                    drawn = "".join(label_text(mob) for mob in labels)
+                    if beat.get("part") == "full":
+                        self.assertIn("400", drawn)
+                        self.assertIn("50", drawn)
+                    if beat.get("part") == "shape":
+                        self.assertIn("No" if lang == "en" else ("否" if lang == "zh" else "唔一定"), drawn)
+                    if beat.get("outcome") == "equal":
+                        self.assertIn("Equal" if lang == "en" else ("相等" if lang == "zh" else "一樣大"), drawn)
+                    if beat.get("same") is False:
+                        self.assertIn("Unknown" if lang == "en" else ("无法比较" if lang == "zh" else "比較唔到"), drawn)
+                    if beat.get("same") is True:
+                        self.assertIn("6", drawn)
+                        self.assertIn("4", drawn)
+
+
 if __name__ == "__main__":
     unittest.main()

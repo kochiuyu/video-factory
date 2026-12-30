@@ -1064,6 +1064,15 @@
   {
     "page": "manim.html",
     "chapter": "5. Manim",
+    "id": "scene-capacity_jug",
+    "title": "capacity_jug",
+    "kind": "scene",
+    "snippet": "Parameters. mode meaning|pour|cups. meaning part full needs full_ml and now_ml; part shape compares a tall narrow jug with a short wide jug. pour outcome space|equal|leftover|unfair. cups takes a_cups, b_cups, and same.",
+    "text": "capacity_jug view source · capacityjug in factory/scene_registry/scenes_measure.py registry factory/scene_registry/scenes_measure.py · drawing factory/anim/scenes_everyday.py live manim render · lessons/p3/p3-evy-12.yaml beat most-when-full parameters."
+  },
+  {
+    "page": "manim.html",
+    "chapter": "5. Manim",
     "id": "scene-coin_row",
     "title": "coin_row",
     "kind": "scene",

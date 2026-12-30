@@ -28,6 +28,7 @@ from scene_registry import (
     LessonHook,
     NumberBlocks,
     CoinRow,
+    CapacityJug,
     DayTime,
     MeasureLine,
     NoteValue,
@@ -541,6 +542,7 @@ class SceneRegistryTest(unittest.TestCase):
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
                 "shape_perp", "parallel_quad", "triangle_check", "shape_distance", "shape_compass", "object_place",
                 "measure_line", "coin_row", "money_change", "note_value", "day_time",
+                "capacity_jug",
                 "pictogram",
                 "lesson_hook", "lesson_takeaway", "svg_reveal",
             ],
@@ -5944,6 +5946,117 @@ class TriangleCheckLessonTest(unittest.TestCase):
                 ):
                     self.assertEqual(probe_beat(beat, lang, frame), [], (beat.get("mode"), beat.get("ask"), lang, frame))
 
+    def test_p3_evy_12_to_14_follow_the_official_capacity_batch(self):
+        titles = {
+            "P3-EVY-12": ("Capacity: how much can it hold?", "容量：最多可盛多少？", "容量：最多可盛多少？"),
+            "P3-EVY-13": ("Compare by pouring", "倒水直接比较", "倒水直接比較"),
+            "P3-EVY-14": ("Measure with equal cupfuls", "用相同杯量度", "用相同杯量度"),
+        }
+        for name, title in titles.items():
+            path = P3 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertNotIn("format", lesson, name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有", "也有", "是否", "甚麼", "哪個", "哪一"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            putonghua = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("_zh")
+            )
+            for particle in ("唔", "嘅", "啲", "係", "喺", "咗", "咩", "呀"):
+                self.assertNotIn(particle, putonghua, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        meaning = load_lesson(P3 / "P3-EVY-12.yaml")
+        full = next(beat for beat in meaning["beats"] if beat.get("part") == "full")
+        self.assertEqual(CapacityJug().parameters(full), {"mode": "meaning", "part": "full", "full_ml": 400, "now_ml": 50})
+        self.assertIn("否", meaning["beats"][4]["s3_zh"])
+        self.assertIn("唔一定", meaning["beats"][4]["s3_zh_hk"])
+        pour = load_lesson(P3 / "P3-EVY-13.yaml")
+        outcomes = [beat.get("outcome") for beat in pour["beats"] if beat.get("scene") == "capacity_jug"]
+        self.assertEqual(outcomes, ["space", "space", "equal", "leftover", "unfair"])
+        cups = load_lesson(P3 / "P3-EVY-14.yaml")
+        counts = [
+            (beat.get("a_cups"), beat.get("b_cups"), beat.get("same"))
+            for beat in cups["beats"] if beat.get("scene") == "capacity_jug"
+        ]
+        self.assertEqual(counts, [(4, 6, True), (3, 5, False), (4, 6, True), (4, 6, True)])
+        kept = []
+        for path in sorted((ROOT / "lessons").rglob("*.yaml")):
+            if path.name in {"P3-EVY-12.yaml", "P3-EVY-13.yaml", "P3-EVY-14.yaml", "youtube_titles.yaml"}:
+                continue
+            lesson = load_lesson(path)
+            for beat in lesson.get("beats") or []:
+                self.assertNotEqual(beat.get("scene"), "capacity_jug", path.name)
+                if beat.get("scene") == "lesson_takeaway":
+                    for cue in beat.get("cues") or []:
+                        self.assertNotEqual(cue.get("kind"), "capacity", path.name)
+                kept.append(path.name)
+        self.assertTrue(kept)
+
+    def test_capacity_jug_modes_reject_bad_input_and_keep_mode_scoped_keys(self):
+        full = self._spoken(scene="capacity_jug", mode="meaning", part="full", full_ml=400, now_ml=50)
+        shape = self._spoken(scene="capacity_jug", mode="meaning", part="shape")
+        pour = self._spoken(scene="capacity_jug", mode="pour", outcome="space")
+        cups = self._spoken(scene="capacity_jug", mode="cups", a_cups=3, b_cups=5, same=False)
+        same = self._spoken(scene="capacity_jug", mode="cups", a_cups=4, b_cups=6, same=True)
+        for beat in (full, shape, pour, cups, same):
+            self.assertEqual(scene_problems(beat), [], beat)
+        self.assertEqual(CapacityJug().parameters(full), {"mode": "meaning", "part": "full", "full_ml": 400, "now_ml": 50})
+        self.assertEqual(CapacityJug().parameters(shape), {"mode": "meaning", "part": "shape"})
+        self.assertEqual(CapacityJug().parameters(pour), {"mode": "pour", "outcome": "space"})
+        self.assertEqual(CapacityJug().parameters(cups), {"mode": "cups", "a_cups": 3, "b_cups": 5, "same": False})
+        self.assertEqual(CapacityJug().parameters(same), {"mode": "cups", "a_cups": 4, "b_cups": 6, "same": True})
+        self.assertEqual(CapacityJug().parameters(full), CapacityJug().parameters(dict(full)))
+        self.assertNotIn("full_ml", CapacityJug().parameters(shape))
+        self.assertNotIn("outcome", CapacityJug().parameters(full))
+        self.assertNotIn("a_cups", CapacityJug().parameters(pour))
+        self.assertEqual(labels_for(full, "zh")["now_ml"], 50)
+        self.assertEqual(labels_for(shape, "zh_hk")["part"], "shape")
+        self.assertTrue(scene_problems(self._spoken(scene="capacity_jug", mode="litres")))
+        self.assertTrue(scene_problems(self._spoken(scene="capacity_jug", mode="meaning", part="wide")))
+        self.assertTrue(scene_problems(self._spoken(scene="capacity_jug", mode="meaning", part="full", full_ml=400, now_ml=400)))
+        self.assertTrue(scene_problems(self._spoken(scene="capacity_jug", mode="pour", outcome="spill")))
+        self.assertTrue(scene_problems(self._spoken(scene="capacity_jug", mode="cups", a_cups=0, b_cups=5, same=True)))
+        self.assertTrue(scene_problems(self._spoken(scene="capacity_jug", mode="cups", a_cups=3, b_cups=5)))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "capacity", "mode": "meaning", "part": "full", "full_ml": 400, "now_ml": 50}),
+            ("capacity", "meaning", "full", 400, 50),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "capacity", "mode": "pour", "outcome": "equal"}),
+            ("capacity", "pour", "equal"),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "capacity", "mode": "cups", "a_cups": 3, "b_cups": 5, "same": False}),
+            ("capacity", "cups", 3, 5, False),
+        )
+        from anim.layout_qa import probe_beat
+
+        for lang in ("en", "zh", "zh_hk"):
+            for frame in ((1920, 1080), (1080, 1920)):
+                for beat in (full, shape, pour, cups, same):
+                    self.assertEqual(probe_beat(beat, lang, frame), [], (beat.get("mode"), lang, frame))
+
 
 class ShapeQuadTest(unittest.TestCase):
     """Line segments, adjacent and opposite sides, squares, and rectangles.
@@ -7248,6 +7361,7 @@ class PackageFacadeTest(unittest.TestCase):
                 "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
                 "shape_perp", "parallel_quad", "triangle_check", "shape_distance", "shape_compass", "object_place",
                 "measure_line", "coin_row", "money_change", "note_value", "day_time",
+                "capacity_jug",
                 "pictogram",
                 "lesson_hook", "lesson_takeaway", "svg_reveal",
             ],
@@ -7271,6 +7385,7 @@ class PackageFacadeTest(unittest.TestCase):
             "shape_line", "flat_shape", "shape_join", "solid_shape", "solid_faces", "shape_angle",
             "shape_perp", "parallel_quad", "triangle_check", "shape_distance", "shape_compass", "object_place",
             "measure_line", "coin_row", "money_change", "note_value", "day_time",
+            "capacity_jug",
             "pictogram",
             "lesson_hook", "lesson_takeaway", "svg_reveal",
         )

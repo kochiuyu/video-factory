@@ -629,6 +629,9 @@ class DayTime(SceneKind):
 _CAPACITY_MODES = {"meaning", "pour", "cups"}
 _CAPACITY_PARTS = {"full", "shape"}
 _CAPACITY_OUTCOMES = {"space", "equal", "leftover", "unfair"}
+_LITRE_PARTS = {"symbol", "portions", "convert"}
+_SCALE_PARTS = {"eye", "read", "capacity"}
+_RECORD_PARTS = {"unit", "mixed"}
 
 
 def _capacity_bool(value: Any) -> bool | None:
@@ -644,8 +647,8 @@ class CapacityJug(SceneKind):
 
     ``mode`` is ``meaning``, ``pour``, or ``cups``. Leaving this scene off
     leaves ``measure_line``, ``day_time``, and every earlier scene unchanged.
-    Later litres, scale, or records modes can opt in without changing these
-    Batch 16 cache keys.
+    ``litres``, ``scale``, and ``records`` are further opt-in modes. They
+    stay out of the Batch 16 cache keys unless a lesson sets them.
     """
 
     name = "capacity_jug"
@@ -653,8 +656,14 @@ class CapacityJug(SceneKind):
 
     def problems(self, beat: dict) -> list[str]:
         mode = str(beat.get("mode") or "").strip()
+        if mode == "litres":
+            return _litres_capacity_problems(beat)
+        if mode == "scale":
+            return _scale_capacity_problems(beat)
+        if mode == "records":
+            return _records_capacity_problems(beat)
         if mode not in _CAPACITY_MODES:
-            return ["capacity_jug mode must be meaning, pour, or cups."]
+            return ["capacity_jug mode must be meaning, pour, cups, litres, scale, or records."]
         if mode == "meaning":
             part = str(beat.get("part") or "").strip()
             if part not in _CAPACITY_PARTS:
@@ -688,6 +697,9 @@ class CapacityJug(SceneKind):
             "meaning": {"en": "How much can it hold?", "zh": "最多可盛多少？", "zh_hk": "最多可盛幾多呀？"},
             "pour": {"en": "Compare by pouring", "zh": "倒水直接比较", "zh_hk": "倒水直接比較"},
             "cups": {"en": "Measure with equal cupfuls", "zh": "用相同杯量度", "zh_hk": "用相同杯量度"},
+            "litres": {"en": "Litres and millilitres", "zh": "升与毫升", "zh_hk": "升與毫升"},
+            "scale": {"en": "Read, measure and compare", "zh": "读刻度、量度及比较", "zh_hk": "讀刻度、量度及比較"},
+            "records": {"en": "Estimate, measure and record", "zh": "估计、量度及记录", "zh_hk": "估計、量度及記錄"},
         }
         out: dict[str, Any] = {
             "title": _shape_heading(beat, lang, titles.get(mode) or titles["meaning"]),
@@ -702,6 +714,24 @@ class CapacityJug(SceneKind):
                 out["now_ml"] = _as_int(beat.get("now_ml")) or 0
         elif mode == "pour":
             out["outcome"] = str(beat.get("outcome") or "").strip()
+        elif mode == "litres":
+            part = str(beat.get("part") or "").strip()
+            out["part"] = part
+            if part == "convert":
+                out["litres"] = _as_int(beat.get("litres")) or 1
+        elif mode == "scale":
+            part = str(beat.get("part") or "").strip()
+            if part:
+                out["part"] = part
+            out["max_ml"] = _as_int(beat.get("max_ml")) or 200
+            out["step_ml"] = _as_int(beat.get("step_ml")) or 20
+            out["water_ml"] = _as_int(beat.get("water_ml")) or 0
+        elif mode == "records":
+            part = str(beat.get("part") or "").strip()
+            out["part"] = part
+            if part == "mixed":
+                out["litres"] = _as_int(beat.get("litres")) or 0
+                out["ml"] = _as_int(beat.get("ml")) or 0
         else:
             out["a_cups"] = _as_int(beat.get("a_cups")) or 0
             out["b_cups"] = _as_int(beat.get("b_cups")) or 0
@@ -725,5 +755,71 @@ class CapacityJug(SceneKind):
             kept["a_cups"] = _as_int(beat.get("a_cups"))
             kept["b_cups"] = _as_int(beat.get("b_cups"))
             kept["same"] = bool(_capacity_bool(beat.get("same")))
+            return kept
+        if mode == "litres":
+            part = str(beat.get("part") or "").strip()
+            kept["part"] = part
+            if part == "convert":
+                kept["litres"] = _as_int(beat.get("litres"))
+            return kept
+        if mode == "scale":
+            part = str(beat.get("part") or "").strip()
+            if part:
+                kept["part"] = part
+            kept["max_ml"] = _as_int(beat.get("max_ml"))
+            kept["step_ml"] = _as_int(beat.get("step_ml"))
+            kept["water_ml"] = _as_int(beat.get("water_ml"))
+            return kept
+        if mode == "records":
+            part = str(beat.get("part") or "").strip()
+            kept["part"] = part
+            if part == "mixed":
+                kept["litres"] = _as_int(beat.get("litres"))
+                kept["ml"] = _as_int(beat.get("ml"))
+            return kept
         return kept
+
+
+def _litres_capacity_problems(beat: dict) -> list[str]:
+    """Opt-in litre pictures. Meaning, pour, and cups never reach this."""
+    part = str(beat.get("part") or "").strip()
+    if part not in _LITRE_PARTS:
+        return ["capacity_jug litres part must be symbol, portions, or convert."]
+    if part == "convert" and _span(beat.get("litres"), 1, 9) is None:
+        return ["capacity_jug litres convert litres must be an integer from 1 to 9."]
+    return []
+
+
+def _scale_capacity_problems(beat: dict) -> list[str]:
+    """Opt-in measuring-cup pictures. Meaning, pour, and cups never reach this."""
+    part = str(beat.get("part") or "").strip()
+    if part and part not in _SCALE_PARTS:
+        return ["capacity_jug scale part must be eye, read, or capacity."]
+    max_ml = _as_int(beat.get("max_ml"))
+    step_ml = _as_int(beat.get("step_ml"))
+    water_ml = _as_int(beat.get("water_ml"))
+    if max_ml is None or step_ml is None or water_ml is None:
+        return ["capacity_jug scale needs max_ml, step_ml, and water_ml."]
+    if not 50 <= max_ml <= 2000 or step_ml < 1 or max_ml % step_ml != 0:
+        return ["capacity_jug scale max_ml must be 50 to 2000 and divisible by step_ml."]
+    steps = max_ml // step_ml
+    if not 2 <= steps <= 20:
+        return ["capacity_jug scale needs 2 to 20 equal intervals."]
+    if not 0 <= water_ml <= max_ml or water_ml % step_ml != 0:
+        return ["capacity_jug scale water_ml must sit on a mark from 0 to max_ml."]
+    return []
+
+
+def _records_capacity_problems(beat: dict) -> list[str]:
+    """Opt-in estimate and record pictures. Meaning, pour, and cups never reach this."""
+    part = str(beat.get("part") or "").strip()
+    if part not in _RECORD_PARTS:
+        return ["capacity_jug records part must be unit or mixed."]
+    if part == "mixed":
+        litres, ml = _as_int(beat.get("litres")), _as_int(beat.get("ml"))
+        if litres is None or ml is None or not 0 <= litres <= 9 or not 0 <= ml <= 999:
+            return ["capacity_jug mixed needs litres from 0 to 9 and ml from 0 to 999."]
+        if litres == 0 and ml == 0:
+            return ["capacity_jug mixed needs a capacity greater than 0."]
+    return []
 

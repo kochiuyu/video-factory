@@ -1,0 +1,215 @@
+# P3-EVY-17. Mirrors MathQuiz path capacity / lesson p3-capacityrecords (3M3.6–7).
+# Official titles: "Estimate, measure and record" / "估计、量度及记录" / "估計、量度及記錄".
+# Measure familiar containers to build a reference.
+# Estimate a new container before measuring. Keep the estimate and compare.
+# Choose a sensible unit and always record it.
+# Examples: small cup 200 mL, large bucket 8 L. These are examples, not the learner's measurements.
+# Convert mixed L/mL to mL: 1 L 30 mL = 1000 + 30 = 1030 mL.
+# No decimals and no converting back to mixed units.
+# Together: a large bucket has a capacity of 8 __ → L; record 2 L 52 mL using only mL → 2052 mL.
+# https://github.com/kochiuyu/mathquiz p3-capacity-data.js (id p3-capacityrecords).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-17
+title_en: Estimate, measure and record
+title_zh: 估计、量度及记录
+title_zh_hk: 估計、量度及記錄
+duration_target_s: 112
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Estimate, measure and record
+  title_zh: 估计、量度及记录
+  title_zh_hk: 估計、量度及記錄
+  s1_en: How do we estimate, then record a capacity?
+  s1_zh: 怎样先估计，再记下容量？
+  s1_zh_hk: 點樣先估計，再記下容量呀？
+
+- id: reference-first
+  visual: animated
+  scene: capacity_jug
+  mode: records
+  part: unit
+  seconds: 14
+  title_en: Measure a familiar cup first
+  title_zh: 先量熟悉的容器
+  title_zh_hk: 先量熟悉嘅容器
+  s1_en: Measure familiar containers to build a reference.
+  s1_zh: 先量熟悉的容器，作为参考。
+  s1_zh_hk: 先量熟悉嘅容器，作為參考。
+  s2_en: A small cup may hold about 200 mL. That is an example.
+  s2_zh: 小杯可能盛约200毫升。这是例子。
+  s2_zh_hk: 小杯可能盛約200毫升。呢個係例子。
+  s3_en: Use that reference when you meet a new container.
+  s3_zh: 遇到新容器时，用这个参考来估计。
+  s3_zh_hk: 遇到新容器嗰陣，用呢個參考嚟估計。
+
+- id: keep-estimate
+  visual: animated
+  scene: capacity_jug
+  mode: records
+  part: unit
+  seconds: 12
+  title_en: Estimate before you measure
+  title_zh: 量度前先估计
+  title_zh_hk: 量度前先估計
+  s1_en: Estimate a new container before measuring.
+  s1_zh: 量新容器之前，先作出估计。
+  s1_zh_hk: 量新容器之前，先作出估計。
+  s2_en: Keep the original estimate. Do not rub it out.
+  s2_zh: 保留原来的估计，不要擦掉。
+  s2_zh_hk: 保留原來嘅估計，唔好擦甩。
+  s3_en: Then measure, and compare the estimate with the reading.
+  s3_zh: 然后量度，把估计和读数比较。
+  s3_zh_hk: 然後量度，把估計同讀數比較。
+
+- id: choose-unit
+  visual: animated
+  scene: capacity_jug
+  mode: records
+  part: unit
+  seconds: 14
+  title_en: Choose a unit and write it
+  title_zh: 选合适单位并写下来
+  title_zh_hk: 揀合適單位並寫低
+  s1_en: Choose a sensible unit and always record it.
+  s1_zh: 选合适的单位，并且一定写下来。
+  s1_zh_hk: 揀合適嘅單位，並且一定寫低。
+  s2_en: A small cup may be 200 mL. A large bucket may be 8 L.
+  s2_zh: 小杯可能是200毫升。大水桶可能是8升。
+  s2_zh_hk: 小杯可能係200毫升。大水桶可能係8升。
+  s3_en: These are examples, not your own measurements.
+  s3_zh: 这些是例子，不是你自己的量度结果。
+  s3_zh_hk: 呢啲係例子，唔係你自己嘅量度結果。
+
+- id: bucket-unit
+  visual: animated
+  scene: capacity_jug
+  mode: records
+  part: unit
+  seconds: 12
+  title_en: The large bucket uses L
+  title_zh: 大水桶用升
+  title_zh_hk: 大水桶用升
+  s1_en: A large bucket has a capacity of 8 __. Which unit fits?
+  s1_zh: 大水桶容量是8__。哪个单位合适？
+  s1_zh_hk: 大水桶容量係8__。邊個單位合適呀？
+  s2_en: 8 mL would be far too small for a large bucket.
+  s2_zh: 8毫升对大水桶来说太少了。
+  s2_zh_hk: 8毫升對大水桶嚟講太少喇。
+  s3_en: The sensible unit is L, so the record is 8 L.
+  s3_zh: 合适的单位是L，所以记作8 L。
+  s3_zh_hk: 合適嘅單位係L，所以記作8 L。
+
+- id: mixed-thousand
+  visual: animated
+  scene: capacity_jug
+  mode: records
+  part: mixed
+  litres: 1
+  ml: 30
+  seconds: 12
+  title_en: 1 L 30 mL in millilitres
+  title_zh: 1升30毫升记作毫升
+  title_zh_hk: 1升30毫升記作毫升
+  s1_en: 1 L 30 mL can be recorded using only mL.
+  s1_zh: 1升30毫升可以只记作毫升。
+  s1_zh_hk: 1升30毫升可以只記作毫升。
+  s2_en: Change 1 L to 1000 mL, then add 30 mL.
+  s2_zh: 先把1升换成1000毫升，再加30毫升。
+  s2_zh_hk: 先把1升換成1000毫升，再加30毫升。
+  s3_en: 1000 + 30 = 1030, so 1 L 30 mL = 1030 mL.
+  s3_zh: 1000＋30＝1030，所以1升30毫升＝1030毫升。
+  s3_zh_hk: 1000＋30＝1030，所以1升30毫升＝1030毫升。
+
+- id: mixed-2052
+  visual: animated
+  scene: capacity_jug
+  mode: records
+  part: mixed
+  litres: 2
+  ml: 52
+  seconds: 12
+  title_en: Record 2 L 52 mL in mL
+  title_zh: 把2升52毫升记作毫升
+  title_zh_hk: 把2升52毫升記作毫升
+  s1_en: Record 2 L 52 mL using only mL.
+  s1_zh: 把2升52毫升记作只有毫升。
+  s1_zh_hk: 把2升52毫升記作只有毫升。
+  s2_en: 2 L is 2000 mL. Keep the extra 52 mL.
+  s2_zh: 2升是2000毫升。保留多出的52毫升。
+  s2_zh_hk: 2升係2000毫升。保留多出嘅52毫升。
+  s3_en: 2000 + 52 = 2052, so the record is 2052 mL.
+  s3_zh: 2000＋52＝2052，所以记作2052毫升。
+  s3_zh_hk: 2000＋52＝2052，所以記作2052毫升。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Estimate, then record the unit
+  title_zh: 先估计，再量度，记下单位
+  title_zh_hk: 先估計，再量度，記下單位
+  step1_en: Keep the estimate before measuring
+  step1_zh: 量度前保留估计
+  step1_zh_hk: 量度前保留估計
+  step2_en: Write mL or L with the number
+  step2_zh: 数字后面写上毫升或升
+  step2_zh_hk: 數字後面寫上毫升或升
+  step3_en: Change mixed L and mL into mL
+  step3_zh: 把升和毫升换成毫升
+  step3_zh_hk: 把升同毫升換成毫升
+  s1_en: Estimate a new container, then measure it.
+  s1_zh: 先估计新容器，再量度。
+  s1_zh_hk: 先估計新容器，再量度。
+  s2_en: Always write the unit. Do not leave a bare number.
+  s2_zh: 一定写上单位。不要只写数字。
+  s2_zh_hk: 一定寫上單位。唔好只寫數字。
+  s3_en: For 1 L 30 mL, write 1030 mL. Do not use a decimal.
+  s3_zh: 1升30毫升记作1030毫升。不要写成小数。
+  s3_zh_hk: 1升30毫升記作1030毫升。唔好寫成小數。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Estimate, measure and record
+  title_zh: 估计、量度及记录
+  title_zh_hk: 估計、量度及記錄
+  s1_en: Measure familiar containers, then estimate a new one first.
+  s1_zh: 先量熟悉的容器，再估计新容器。
+  s1_zh_hk: 先量熟悉嘅容器，再估計新容器。
+  s2_en: Keep the estimate and compare it with the measurement.
+  s2_zh: 保留估计，再和量度结果比较。
+  s2_zh_hk: 保留估計，再同量度結果比較。
+  s3_en: "Examples: a small cup 200 mL, a large bucket 8 L."
+  s3_zh: 例子：小杯200毫升，大水桶8升。
+  s3_zh_hk: 例子：小杯200毫升，大水桶8升。
+  s4_en: 2 L 52 mL = 2000 + 52 = 2052 mL.
+  s4_zh: 2升52毫升＝2000＋52＝2052毫升。
+  s4_zh_hk: 2升52毫升＝2000＋52＝2052毫升。
+  cues:
+  - kind: capacity
+    mode: records
+    part: unit
+  - kind: capacity
+    mode: records
+    part: unit
+  - kind: capacity
+    mode: records
+    part: unit
+  - kind: capacity
+    mode: records
+    part: mixed
+    litres: 2
+    ml: 52

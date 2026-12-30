@@ -1,0 +1,239 @@
+# P3-EVY-16. Mirrors MathQuiz path capacity / lesson p3-capacityscales (3M3.6).
+# Official titles: "Read, measure and compare" / "读刻度、量度及比较" / "讀刻度、量度及比較".
+# Choose a tool with suitable range and clear small divisions.
+# Put it on a level surface. Read near eye level with the water, not from above.
+# Work out the amount between neighbouring marks.
+# A measuring cup reading is the water amount inside.
+# Capacity needs the water that fills the container completely.
+# Compare just two capacities using the same unit.
+# Together: represented water level → 20 mL; represented water level → 100 mL.
+# https://github.com/kochiuyu/mathquiz p3-capacity-data.js (id p3-capacityscales).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-16
+title_en: Read, measure and compare
+title_zh: 读刻度、量度及比较
+title_zh_hk: 讀刻度、量度及比較
+duration_target_s: 110
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Read, measure and compare
+  title_zh: 读刻度、量度及比较
+  title_zh_hk: 讀刻度、量度及比較
+  s1_en: How do we read a measuring cup fairly?
+  s1_zh: 怎样公平地读量杯？
+  s1_zh_hk: 點樣公平噉讀量杯呀？
+
+- id: choose-tool
+  visual: animated
+  scene: capacity_jug
+  mode: scale
+  part: eye
+  max_ml: 200
+  step_ml: 20
+  water_ml: 20
+  seconds: 14
+  title_en: Choose a clear measuring cup
+  title_zh: 选刻度清楚的量杯
+  title_zh_hk: 揀刻度清楚嘅量杯
+  s1_en: Choose a measuring tool with a suitable range.
+  s1_zh: 选一个量程合适的量具。
+  s1_zh_hk: 揀一個量程合適嘅量具。
+  s2_en: The small divisions should be clear and easy to count.
+  s2_zh: 小刻度要清楚，容易数。
+  s2_zh_hk: 小刻度要清楚，容易數。
+  s3_en: Put the cup on a level surface before you read it.
+  s3_zh: 读数前，把量杯放在水平面上。
+  s3_zh_hk: 讀數前，把量杯放喺水平面上。
+
+- id: eye-level
+  visual: animated
+  scene: capacity_jug
+  mode: scale
+  part: eye
+  max_ml: 200
+  step_ml: 20
+  water_ml: 20
+  seconds: 12
+  title_en: Read at eye level
+  title_zh: 平视水面读数
+  title_zh_hk: 平視水面讀數
+  s1_en: Bring your eyes near the water line.
+  s1_zh: 把眼睛靠近水面。
+  s1_zh_hk: 把眼睛靠近水面。
+  s2_en: Read at eye level with the water, not from above.
+  s2_zh: 视线接近水面高度，不要从上方看。
+  s2_zh_hk: 視線接近水面高度，唔好從上面睇。
+  s3_en: Looking down can make the water line look wrong.
+  s3_zh: 从上往下看，水面位置可能看错。
+  s3_zh_hk: 從上面向下睇，水面位置可能睇錯。
+
+- id: interval-value
+  visual: animated
+  scene: capacity_jug
+  mode: scale
+  part: eye
+  max_ml: 200
+  step_ml: 20
+  water_ml: 20
+  seconds: 12
+  title_en: Work out one small interval
+  title_zh: 先算出一小格的量
+  title_zh_hk: 先算出一小格嘅量
+  s1_en: Look at two neighbouring marks on the cup.
+  s1_zh: 看量杯上相邻的两条刻度。
+  s1_zh_hk: 睇量杯上相鄰嘅兩條刻度。
+  s2_en: Work out the amount between those marks.
+  s2_zh: 算出这两条刻度之间的量。
+  s2_zh_hk: 算出呢兩條刻度之間嘅量。
+  s3_en: Here each small interval is 20 mL.
+  s3_zh: 这里每一小格是20毫升。
+  s3_zh_hk: 呢度每一小格係20毫升。
+
+- id: read-twenty
+  visual: animated
+  scene: capacity_jug
+  mode: scale
+  part: read
+  max_ml: 200
+  step_ml: 20
+  water_ml: 20
+  seconds: 12
+  title_en: Read the water level
+  title_zh: 读出水位
+  title_zh_hk: 讀出水位
+  s1_en: Read the represented water level. How many mL?
+  s1_zh: 读出示意水位，是多少毫升？
+  s1_zh_hk: 讀出示意水位，係幾多毫升呀？
+  s2_en: Each interval is 20 mL. Count 1 interval from zero.
+  s2_zh: 每格20毫升。从零数1格。
+  s2_zh_hk: 每格20毫升。由零數1格。
+  s3_en: The water inside is 20 mL. This reading is the water amount.
+  s3_zh: 里面的水是20毫升。这个读数是水量。
+  s3_zh_hk: 入面啲水係20毫升。呢個讀數係水量。
+
+- id: read-hundred
+  visual: animated
+  scene: capacity_jug
+  mode: scale
+  part: read
+  max_ml: 500
+  step_ml: 50
+  water_ml: 100
+  seconds: 12
+  title_en: Read a second water level
+  title_zh: 再读一个水位
+  title_zh_hk: 再讀一個水位
+  s1_en: Read the represented water level. How many mL?
+  s1_zh: 读出示意水位，是多少毫升？
+  s1_zh_hk: 讀出示意水位，係幾多毫升呀？
+  s2_en: Each interval is 50 mL. Count 2 intervals from zero.
+  s2_zh: 每格50毫升。从零数2格。
+  s2_zh_hk: 每格50毫升。由零數2格。
+  s3_en: The water inside is 100 mL.
+  s3_zh: 里面的水是100毫升。
+  s3_zh_hk: 入面啲水係100毫升。
+
+- id: fill-for-capacity
+  visual: animated
+  scene: capacity_jug
+  mode: scale
+  part: capacity
+  max_ml: 200
+  step_ml: 20
+  water_ml: 20
+  seconds: 12
+  title_en: Capacity needs a full container
+  title_zh: 容量要先盛满容器
+  title_zh_hk: 容量要先盛滿容器
+  s1_en: A measuring cup reading tells you the water amount inside.
+  s1_zh: 量杯读数表示当中的水量。
+  s1_zh_hk: 量杯讀數表示當中嘅水量。
+  s2_en: To find a container's capacity, fill it completely first.
+  s2_zh: 要找容器的容量，先把它盛满。
+  s2_zh_hk: 要找容器嘅容量，先把它盛滿。
+  s3_en: Then compare just two capacities using the same unit.
+  s3_zh: 然后用相同单位比较两个容量。
+  s3_zh_hk: 然後用相同單位比較兩個容量。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Read a cup, then fill it
+  title_zh: 先读量杯，再盛满容器
+  title_zh_hk: 先讀量杯，再盛滿容器
+  step1_en: Level surface and eye-level reading
+  step1_zh: 水平面，平视读数
+  step1_zh_hk: 水平面，平視讀數
+  step2_en: Find the value of one interval
+  step2_zh: 先求一小格的量
+  step2_zh_hk: 先求一小格嘅量
+  step3_en: Fill the container to find capacity
+  step3_zh: 盛满容器才找出容量
+  step3_zh_hk: 盛滿容器先找出容量
+  s1_en: Put a real measuring cup on a level table.
+  s1_zh: 把真的量杯放在水平桌面上。
+  s1_zh_hk: 把真嘅量杯放喺水平桌面上。
+  s2_en: Read at eye level and say the water amount in mL.
+  s2_zh: 平视读数，用毫升说出水量。
+  s2_zh_hk: 平視讀數，用毫升講出水量。
+  s3_en: Fill a container completely before you record its capacity.
+  s3_zh: 先把容器盛满，再记下它的容量。
+  s3_zh_hk: 先把容器盛滿，再記下佢嘅容量。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Read, measure and compare
+  title_zh: 读刻度、量度及比较
+  title_zh_hk: 讀刻度、量度及比較
+  s1_en: Use a level surface and read at eye level with the water.
+  s1_zh: 放在水平面，平视水面读数。
+  s1_zh_hk: 放喺水平面，平視水面讀數。
+  s2_en: Each interval here is 20 mL, so the water is 20 mL.
+  s2_zh: 这里每格20毫升，所以水量是20毫升。
+  s2_zh_hk: 呢度每格20毫升，所以水量係20毫升。
+  s3_en: With 50 mL intervals, two intervals from zero make 100 mL.
+  s3_zh: 每格50毫升时，从零数2格是100毫升。
+  s3_zh_hk: 每格50毫升時，由零數2格係100毫升。
+  s4_en: That reading is water amount. Capacity needs a full container.
+  s4_zh: 那个读数是水量。容量要先盛满容器。
+  s4_zh_hk: 嗰個讀數係水量。容量要先盛滿容器。
+  cues:
+  - kind: capacity
+    mode: scale
+    part: eye
+    max_ml: 200
+    step_ml: 20
+    water_ml: 20
+  - kind: capacity
+    mode: scale
+    part: read
+    max_ml: 200
+    step_ml: 20
+    water_ml: 20
+  - kind: capacity
+    mode: scale
+    part: read
+    max_ml: 500
+    step_ml: 50
+    water_ml: 100
+  - kind: capacity
+    mode: scale
+    part: capacity
+    max_ml: 200
+    step_ml: 20
+    water_ml: 20

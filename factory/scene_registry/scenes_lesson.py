@@ -1005,6 +1005,44 @@ def _capacity_cue(spec: dict) -> tuple | None:
         if same is not True and same is not False:
             return None
         return ("capacity", "cups", a_cups, b_cups, bool(same))
+    if mode == "litres":
+        part = str(spec.get("part") or "").strip()
+        if part in {"symbol", "portions"}:
+            return ("capacity", "litres", part)
+        if part != "convert":
+            return None
+        litres = _as_int(spec.get("litres"))
+        if litres is None or not 1 <= litres <= 9:
+            return None
+        return ("capacity", "litres", "convert", litres)
+    if mode == "scale":
+        part = str(spec.get("part") or "read").strip() or "read"
+        if part not in {"eye", "read", "capacity"}:
+            return None
+        max_ml = _as_int(spec.get("max_ml"))
+        step_ml = _as_int(spec.get("step_ml"))
+        water_ml = _as_int(spec.get("water_ml"))
+        if max_ml is None or step_ml is None or water_ml is None:
+            return None
+        if not 50 <= max_ml <= 2000 or step_ml < 1 or max_ml % step_ml != 0:
+            return None
+        steps = max_ml // step_ml
+        if not 2 <= steps <= 20 or not 0 <= water_ml <= max_ml or water_ml % step_ml != 0:
+            return None
+        return ("capacity", "scale", part, max_ml, step_ml, water_ml)
+    if mode == "records":
+        part = str(spec.get("part") or "").strip()
+        if part == "unit":
+            return ("capacity", "records", "unit")
+        if part != "mixed":
+            return None
+        litres = _as_int(spec.get("litres"))
+        ml = _as_int(spec.get("ml"))
+        if litres is None or ml is None or not 0 <= litres <= 9 or not 0 <= ml <= 999:
+            return None
+        if litres == 0 and ml == 0:
+            return None
+        return ("capacity", "records", "mixed", litres, ml)
     return None
 
 

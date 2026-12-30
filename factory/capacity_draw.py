@@ -2,8 +2,8 @@
 
 Manim is imported only when a picture is built. Existing measure, coin, and
 time pictures never call this module. Diagrams are not real measuring jugs.
-Batch 17 can add litres, scale, or records pictures here without changing
-the Batch 16 modes.
+Litres, scale, and records pictures are opt-in. They do not change the
+Batch 16 meaning, pour, or cups drawings.
 """
 
 from __future__ import annotations
@@ -89,6 +89,26 @@ def _copy(lang: str) -> dict[str, str]:
             "water_left": "仍有水",
             "spill": "洒了水",
             "start_again": "重新正确测试",
+            "litre": "升",
+            "milli": "毫升",
+            "also_used": "也写作 l 和 ml",
+            "prefer_l": "L较清楚，l像数字1",
+            "units_not_names": "单位，不是容器名称",
+            "names_ml": "ml表示mL",
+            "portions": "十份100毫升",
+            "fill_litre": "盛满1升",
+            "not_size": "并非实际大小",
+            "level": "水平面",
+            "eye": "平视水面",
+            "from_above": "不要从上方看",
+            "interval": "每格",
+            "water_amt": "这是水量",
+            "fill_first": "先盛满容器",
+            "example": "例子",
+            "small_cup": "小杯",
+            "large_bucket": "大水桶",
+            "keep_est": "先保留估计",
+            "choose_unit": "选合适单位",
         }
     if code == "zh_hk":
         return {
@@ -124,6 +144,26 @@ def _copy(lang: str) -> dict[str, str]:
             "water_left": "仲有水",
             "spill": "瀉咗水",
             "start_again": "再正確試過",
+            "litre": "升",
+            "milli": "毫升",
+            "also_used": "亦寫作 l 同 ml",
+            "prefer_l": "L較清楚，l似數字1",
+            "units_not_names": "單位，唔係容器名稱",
+            "names_ml": "ml即係mL",
+            "portions": "十份100毫升",
+            "fill_litre": "盛滿1升",
+            "not_size": "並非實際大小",
+            "level": "水平面",
+            "eye": "平視水面",
+            "from_above": "唔好從上面睇",
+            "interval": "每格",
+            "water_amt": "呢個係水量",
+            "fill_first": "先盛滿容器",
+            "example": "例子",
+            "small_cup": "小杯",
+            "large_bucket": "大水桶",
+            "keep_est": "先保留估計",
+            "choose_unit": "揀合適單位",
         }
     return {
         "ml": "mL",
@@ -158,6 +198,26 @@ def _copy(lang: str) -> dict[str, str]:
         "water_left": "Water left",
         "spill": "Water spilled",
         "start_again": "Start again correctly",
+        "litre": "litre",
+        "milli": "millilitre",
+        "also_used": "Also l and ml",
+        "prefer_l": "Prefer L: l looks like 1",
+        "units_not_names": "Units, not names",
+        "names_ml": "ml names mL",
+        "portions": "Ten 100 mL portions",
+        "fill_litre": "Fill a 1 L measure",
+        "not_size": "Not actual size",
+        "level": "Level surface",
+        "eye": "Eye level",
+        "from_above": "Not from above",
+        "interval": "Each mark",
+        "water_amt": "Water amount inside",
+        "fill_first": "Fill the container first",
+        "example": "Example",
+        "small_cup": "Small cup",
+        "large_bucket": "Large bucket",
+        "keep_est": "Keep the estimate first",
+        "choose_unit": "Choose a sensible unit",
     }
 
 
@@ -517,6 +577,361 @@ def label_lang_safe(labels: dict[str, Any]) -> str:
     return code if code in {"en", "zh", "zh_hk"} else "en"
 
 
+def _l_text(amount: int, words: dict[str, str]) -> str:
+    unit = words["litre"]
+    if unit == "litre":
+        return f"{amount} L"
+    return f"{amount}{unit}"
+
+
+def _mixed_text(litres: int, ml: int, words: dict[str, str]) -> str:
+    if words["litre"] == "litre":
+        return f"{litres} L {ml} mL"
+    return f"{litres}{words['litre']}{ml}{words['milli']}"
+
+
+def _portion_chip(write: Any, words: dict[str, str], size: int = 40) -> Any:
+    # The header already names 100 mL. Short chips keep ten portions readable.
+    del words
+    return _chip("100", write, SPAN, size)
+
+
+def _portion_grid(write: Any, words: dict[str, str]) -> Any:
+    from manim import VGroup
+
+    chips = [_portion_chip(write, words, 40) for _ in range(10)]
+    top = VGroup(*chips[:5]).arrange(RIGHT, buff=0.08)
+    bottom = VGroup(*chips[5:]).arrange(RIGHT, buff=0.08)
+    grid = VGroup(top, bottom).arrange(DOWN, buff=0.08)
+    grid.vf_chips = chips
+    return grid
+
+
+def _eye_mark(write: Any, words: dict[str, str]) -> Any:
+    from manim import Circle, Line, VGroup
+
+    white = Circle(radius=0.16, color=NAVY, stroke_width=4, fill_color=CREAM, fill_opacity=1)
+    pupil = Circle(radius=0.06, color=NAVY, stroke_width=0, fill_color=NAVY, fill_opacity=1)
+    pupil.move_to(white)
+    sight = Line(white.get_right(), white.get_right() + RIGHT * 0.42, color=GOLD, stroke_width=5)
+    eye = VGroup(white, pupil, sight)
+    tag = _chip(words["eye"], write, GOLD, 40)
+    if _portrait():
+        tag.next_to(eye, RIGHT, buff=0.08)
+    else:
+        tag.next_to(eye, DOWN, buff=0.08)
+    group = VGroup(eye, tag)
+    group.vf_tag = tag
+    return group
+
+
+def _measure_cup(max_ml: int, step_ml: int, water_ml: int, write: Any, words: dict[str, str]) -> Any:
+    from manim import Line, VGroup
+
+    portrait = _portrait()
+    width = 1.25 if not portrait else 1.35
+    height = 2.7 if not portrait else 2.45
+    fill = 0.0 if max_ml <= 0 else max(0.0, min(1.0, float(water_ml) / float(max_ml)))
+    jug = _jug(width, height, fill, write, "", words, brim=False)
+    body = jug.vf_body
+    ticks = VGroup()
+    labels: list[Any] = []
+    steps = max(1, int(max_ml // max(1, step_ml)))
+    water_tick = None
+    pending: list[tuple[int, float, Any, Any]] = []
+    for index in range(steps + 1):
+        value = index * step_ml
+        y = body.get_bottom()[1] + 0.08 + (height - 0.16) * (value / float(max_ml))
+        major = value in {0, max_ml} or value == max_ml // 2 or value == water_ml
+        tick = Line(
+            body.get_left() + RIGHT * 0.02 + UP * (y - body.get_center()[1]),
+            body.get_left() + RIGHT * (0.22 if major else 0.12) + UP * (y - body.get_center()[1]),
+            color=GOLD if value == water_ml else NAVY,
+            stroke_width=5 if major else 3,
+        )
+        ticks.add(tick)
+        if major:
+            mark = _label(str(value), write, 40)
+            mark.next_to(tick, LEFT, buff=0.06)
+            pending.append((value, y, mark, tick))
+        if value == water_ml:
+            water_tick = tick
+    rank = {water_ml: 0, max_ml: 1, 0: 2}
+    kept_y: list[float] = []
+    for _value, y, mark, _tick in sorted(pending, key=lambda row: rank.get(row[0], 3)):
+        if any(abs(y - other) < 0.46 for other in kept_y):
+            continue
+        kept_y.append(y)
+        labels.append(mark)
+        ticks.add(mark)
+    water_line = Line(
+        body.get_left() + RIGHT * 0.08,
+        body.get_right() + LEFT * 0.08,
+        color=GOLD,
+        stroke_width=5,
+    )
+    water_y = body.get_bottom()[1] + 0.07 + (height - 0.14) * fill
+    water_line.move_to([body.get_center()[0], water_y, 0])
+    group = VGroup(jug, ticks, water_line)
+    group.vf_jug = jug
+    group.vf_ticks = ticks
+    group.vf_water_line = water_line
+    group.vf_tick_labels = labels
+    group.vf_water_tick = water_tick
+    return group
+
+
+def litres_symbol_board(labels: dict[str, Any], write: Any) -> Any:
+    from manim import VGroup
+
+    _bind()
+    words = _words(labels)
+    portrait = _portrait()
+    litre = _chip("L", write, GOLD, 56 if portrait else 52)
+    litre_name = _chip(words["litre"], write, CARD, 42)
+    milli = _chip("mL", write, GOLD, 56 if portrait else 52)
+    milli_name = _chip(words["milli"], write, CARD, 42)
+    left = VGroup(litre, litre_name).arrange(DOWN, buff=0.08)
+    right = VGroup(milli, milli_name).arrange(DOWN, buff=0.08)
+    if portrait:
+        pair = VGroup(left, right).arrange(DOWN, buff=0.12)
+    else:
+        pair = VGroup(left, right).arrange(RIGHT, buff=0.55)
+    also = _chip(words["also_used"], write, CREAM, 42)
+    prefer = _chip(words["prefer_l"], write, SPAN, 42)
+    units = _chip(words["units_not_names"], write, GOLD, 42)
+    names = _chip(words["names_ml"], write, SPAN, 42)
+    if portrait:
+        footer = VGroup(also, prefer, names, units).arrange(DOWN, buff=0.08)
+    else:
+        footer = VGroup(
+            VGroup(also, prefer).arrange(RIGHT, buff=0.12),
+            VGroup(names, units).arrange(RIGHT, buff=0.12),
+        ).arrange(DOWN, buff=0.1)
+    footer.next_to(pair, DOWN, buff=0.14)
+    group = VGroup(pair, footer)
+    board = _fresh(group)
+    board.vf_later = [also, prefer, names]
+    board.vf_last = [units]
+    board.vf_labels = [
+        litre.vf_label, litre_name.vf_label, milli.vf_label, milli_name.vf_label,
+        also.vf_label, prefer.vf_label, names.vf_label, units.vf_label,
+    ]
+    return board
+
+
+def litres_portions_board(labels: dict[str, Any], write: Any) -> Any:
+    from manim import VGroup
+
+    _bind()
+    words = _words(labels)
+    portrait = _portrait()
+    jug = _jug(1.15 if not portrait else 1.25, 1.7 if not portrait else 1.55, 1.0, write, words["fill_litre"], words)
+    one = _chip(_l_text(1, words), write, GOLD, 42)
+    one.next_to(jug.vf_body, UP, buff=0.1)
+    grid = _portion_grid(write, words)
+    ten = _chip(words["portions"], write, CARD, 40)
+    block = VGroup(ten, grid).arrange(DOWN, buff=0.08)
+    if portrait:
+        block.next_to(VGroup(one, jug), DOWN, buff=0.12)
+        core = VGroup(one, jug, block)
+    else:
+        block.next_to(jug, RIGHT, buff=0.24)
+        core = VGroup(one, jug, block)
+    eq = _chip(f"{_ml_text(1000, words)} = {_l_text(1, words)}", write, GOLD, 42)
+    note = _chip(words["not_size"], write, CREAM, 40)
+    footer = VGroup(eq, note).arrange(RIGHT if not portrait else DOWN, buff=0.1)
+    footer.next_to(core, DOWN, buff=0.12)
+    group = VGroup(core, footer)
+    board = _fresh(group)
+    board.vf_later = [grid, ten]
+    board.vf_last = [eq, note]
+    board.vf_labels = [one.vf_label, jug.vf_tag, ten.vf_label, eq.vf_label, note.vf_label]
+    board.vf_labels.extend(chip.vf_label for chip in grid.vf_chips)
+    return board
+
+
+def litres_convert_board(labels: dict[str, Any], write: Any) -> Any:
+    from manim import VGroup
+
+    _bind()
+    words = _words(labels)
+    litres = int(labels.get("litres") or 2)
+    total = litres * 1000
+    start = _chip(_l_text(litres, words), write, CARD, 48)
+    times = _chip(f"{litres} × {_ml_text(1000, words)}", write, SPAN, 42)
+    result = _chip(_ml_text(total, words), write, GOLD, 48)
+    eq = _chip(f"{_l_text(litres, words)} = {_ml_text(total, words)}", write, GOLD, 42)
+    note = _chip(words["not_size"], write, CREAM, 40)
+    row = VGroup(start, times, result).arrange(DOWN if _portrait() else RIGHT, buff=0.16)
+    footer = VGroup(eq, note).arrange(DOWN, buff=0.1)
+    footer.next_to(row, DOWN, buff=0.16)
+    group = VGroup(row, footer)
+    board = _fresh(group)
+    board.vf_later = [times]
+    board.vf_last = [result, eq, note]
+    board.vf_labels = [start.vf_label, times.vf_label, result.vf_label, eq.vf_label, note.vf_label]
+    return board
+
+
+def litres_board(labels: dict[str, Any], write: Any) -> Any:
+    part = str(labels.get("part") or "").strip()
+    if part == "portions":
+        return litres_portions_board(labels, write)
+    if part == "convert":
+        return litres_convert_board(labels, write)
+    return litres_symbol_board(labels, write)
+
+
+def scale_eye_board(labels: dict[str, Any], write: Any) -> Any:
+    from manim import Line, VGroup
+
+    _bind()
+    words = _words(labels)
+    portrait = _portrait()
+    max_ml = int(labels.get("max_ml") or 200)
+    step_ml = int(labels.get("step_ml") or 20)
+    water_ml = int(labels.get("water_ml") or 20)
+    cup = _measure_cup(max_ml, step_ml, water_ml, write, words)
+    table = Line(LEFT * 1.3, RIGHT * 1.3, color=NAVY, stroke_width=6)
+    table.next_to(cup, DOWN, buff=0.08)
+    level = _chip(words["level"], write, CARD, 40)
+    level.next_to(table, DOWN, buff=0.08)
+    eye = _eye_mark(write, words)
+    water_y = float(cup.vf_water_line.get_center()[1])
+    eye.next_to(cup, RIGHT, buff=0.16 if portrait else 0.22)
+    eye.shift(UP * (water_y - float(eye.get_center()[1])))
+    core = VGroup(cup, table, eye, level)
+    interval = _chip(f"{words['interval']}  {_ml_text(step_ml, words)}", write, SPAN, 40)
+    above = _chip(words["from_above"], write, CREAM, 40)
+    footer = VGroup(interval, above).arrange(DOWN, buff=0.08)
+    footer.next_to(core, DOWN, buff=0.12)
+    group = VGroup(core, footer)
+    board = _fresh(group)
+    board.vf_later = [eye, interval]
+    board.vf_last = [above]
+    board.vf_labels = [eye.vf_tag.vf_label, level.vf_label, interval.vf_label, above.vf_label]
+    board.vf_labels.extend(cup.vf_tick_labels)
+    return board
+
+
+def scale_read_board(labels: dict[str, Any], write: Any) -> Any:
+    from manim import VGroup
+
+    _bind()
+    words = _words(labels)
+    portrait = _portrait()
+    max_ml = int(labels.get("max_ml") or 200)
+    step_ml = int(labels.get("step_ml") or 20)
+    water_ml = int(labels.get("water_ml") or 20)
+    cup = _measure_cup(max_ml, step_ml, water_ml, write, words)
+    interval = _chip(f"{words['interval']}  {_ml_text(step_ml, words)}", write, SPAN, 40)
+    reading = _chip(_ml_text(water_ml, words), write, GOLD, 46)
+    water_note = _chip(words["water_amt"], write, CARD, 40)
+    fill_note = _chip(words["fill_first"], write, CREAM, 40)
+    notes = VGroup(interval, reading, water_note, fill_note).arrange(DOWN, buff=0.08)
+    if portrait:
+        notes.next_to(cup, DOWN, buff=0.12)
+        group = VGroup(cup, notes)
+    else:
+        notes.next_to(cup, RIGHT, buff=0.28)
+        group = VGroup(cup, notes)
+    board = _fresh(group)
+    board.vf_later = [interval, water_note]
+    board.vf_last = [reading, fill_note]
+    board.vf_labels = [
+        interval.vf_label, reading.vf_label, water_note.vf_label, fill_note.vf_label,
+    ]
+    board.vf_labels.extend(cup.vf_tick_labels)
+    return board
+
+
+def scale_capacity_board(labels: dict[str, Any], write: Any) -> Any:
+    from manim import VGroup
+
+    _bind()
+    words = _words(labels)
+    portrait = _portrait()
+    max_ml = int(labels.get("max_ml") or 200)
+    step_ml = int(labels.get("step_ml") or 20)
+    water_ml = int(labels.get("water_ml") or 20)
+    cup = _measure_cup(max_ml, step_ml, water_ml, write, words)
+    target = _jug(1.15 if not portrait else 1.25, 1.55 if not portrait else 1.4, 1.0, write, words["capacity"], words)
+    pair = _pair_layout(cup, target)
+    water_note = _chip(words["water_amt"], write, CARD, 40)
+    fill_note = _chip(words["fill_first"], write, GOLD, 40)
+    footer = VGroup(water_note, fill_note).arrange(DOWN, buff=0.1)
+    footer.next_to(pair, DOWN, buff=0.14)
+    group = VGroup(pair, footer)
+    board = _fresh(group)
+    board.vf_later = [target, water_note]
+    board.vf_last = [fill_note]
+    board.vf_labels = [water_note.vf_label, fill_note.vf_label, target.vf_tag]
+    board.vf_labels.extend(cup.vf_tick_labels)
+    return board
+
+
+def scale_board(labels: dict[str, Any], write: Any) -> Any:
+    part = str(labels.get("part") or "read").strip() or "read"
+    if part == "eye":
+        return scale_eye_board(labels, write)
+    if part == "capacity":
+        return scale_capacity_board(labels, write)
+    return scale_read_board(labels, write)
+
+
+def records_unit_board(labels: dict[str, Any], write: Any) -> Any:
+    from manim import VGroup
+
+    _bind()
+    words = _words(labels)
+    cup = _chip(f"{words['small_cup']}  {_ml_text(200, words)}", write, CARD, 40)
+    bucket_ask = _chip(f"{words['large_bucket']}  8 __", write, CREAM, 40)
+    bucket = _chip(f"{words['large_bucket']}  {_l_text(8, words)}", write, GOLD, 40)
+    example = _chip(words["example"], write, SPAN, 40)
+    keep = _chip(words["keep_est"], write, CARD, 40)
+    choose = _chip(words["choose_unit"], write, GOLD, 40)
+    pair = VGroup(cup, bucket_ask).arrange(DOWN if _portrait() else RIGHT, buff=0.14)
+    footer = VGroup(example, keep, choose, bucket).arrange(DOWN, buff=0.1)
+    footer.next_to(pair, DOWN, buff=0.16)
+    group = VGroup(pair, footer)
+    board = _fresh(group)
+    board.vf_later = [example, keep]
+    board.vf_last = [choose, bucket]
+    board.vf_hide = [bucket_ask]
+    board.vf_labels = [
+        cup.vf_label, bucket_ask.vf_label, bucket.vf_label,
+        example.vf_label, keep.vf_label, choose.vf_label,
+    ]
+    return board
+
+
+def records_mixed_board(labels: dict[str, Any], write: Any) -> Any:
+    from manim import VGroup
+
+    _bind()
+    words = _words(labels)
+    litres = int(labels.get("litres") or 1)
+    ml = int(labels.get("ml") or 0)
+    total = litres * 1000 + ml
+    start = _chip(_mixed_text(litres, ml, words), write, CARD, 42)
+    split = _chip(f"{litres * 1000} + {ml} = {total}", write, SPAN, 42)
+    result = _chip(_ml_text(total, words), write, GOLD, 46)
+    row = VGroup(start, split, result).arrange(DOWN, buff=0.12)
+    board = _fresh(row)
+    board.vf_later = [split]
+    board.vf_last = [result]
+    board.vf_labels = [start.vf_label, split.vf_label, result.vf_label]
+    return board
+
+
+def records_board(labels: dict[str, Any], write: Any) -> Any:
+    part = str(labels.get("part") or "").strip()
+    if part == "mixed":
+        return records_mixed_board(labels, write)
+    return records_unit_board(labels, write)
+
+
 def capacity_board(labels: dict[str, Any], write: Any) -> Any:
     mode = str(labels.get("mode") or "").strip()
     if mode == "meaning":
@@ -526,6 +941,12 @@ def capacity_board(labels: dict[str, Any], write: Any) -> Any:
         return meaning_full_board(labels, write)
     if mode == "pour":
         return pour_board(labels, write)
+    if mode == "litres":
+        return litres_board(labels, write)
+    if mode == "scale":
+        return scale_board(labels, write)
+    if mode == "records":
+        return records_board(labels, write)
     return cups_board(labels, write)
 
 
@@ -568,6 +989,51 @@ def capacity_cue(picture: tuple, write: Any, lang: str = "en") -> Any:
         verdict = _chip(text, write, GOLD, 32)
         verdict.next_to(pair, DOWN, buff=0.08)
         return VGroup(pair, verdict)
+    if mode == "litres":
+        part = picture[2] if len(picture) > 2 else "symbol"
+        if part == "convert":
+            litres = int(picture[3]) if len(picture) > 3 else 2
+            chip = _chip(f"{_l_text(litres, words)} = {_ml_text(litres * 1000, words)}", write, GOLD, 32)
+            note = _chip(words["not_size"], write, CREAM, 26)
+            note.next_to(chip, DOWN, buff=0.06)
+            return VGroup(chip, note)
+        if part == "portions":
+            chip = _chip(f"{_ml_text(1000, words)} = {_l_text(1, words)}", write, GOLD, 32)
+            note = _chip(words["not_size"], write, CREAM, 26)
+            note.next_to(chip, DOWN, buff=0.06)
+            return VGroup(chip, note)
+        left = _chip("L", write, GOLD, 36)
+        right = _chip("mL", write, GOLD, 36)
+        pair = VGroup(left, right).arrange(RIGHT, buff=0.12)
+        note = _chip(words["units_not_names"], write, CREAM, 26)
+        note.next_to(pair, DOWN, buff=0.06)
+        return VGroup(pair, note)
+    if mode == "scale":
+        part = picture[2] if len(picture) > 2 else "read"
+        water_ml = int(picture[5]) if len(picture) > 5 else 20
+        step_ml = int(picture[4]) if len(picture) > 4 else 20
+        chip = _chip(_ml_text(water_ml, words), write, GOLD, 34)
+        note = _chip(
+            words["eye"] if part == "eye" else (
+                words["fill_first"] if part == "capacity" else f"{words['interval']} {_ml_text(step_ml, words)}"
+            ),
+            write, CREAM, 26,
+        )
+        note.next_to(chip, DOWN, buff=0.06)
+        return VGroup(chip, note)
+    if mode == "records":
+        part = picture[2] if len(picture) > 2 else "unit"
+        if part == "mixed":
+            litres = int(picture[3]) if len(picture) > 3 else 1
+            ml = int(picture[4]) if len(picture) > 4 else 30
+            chip = _chip(_ml_text(litres * 1000 + ml, words), write, GOLD, 34)
+            note = _chip(_mixed_text(litres, ml, words), write, CARD, 26)
+            note.next_to(chip, DOWN, buff=0.06)
+            return VGroup(chip, note)
+        chip = _chip(_l_text(8, words), write, GOLD, 34)
+        note = _chip(words["example"], write, CREAM, 26)
+        note.next_to(chip, DOWN, buff=0.06)
+        return VGroup(chip, note)
     a_cups = int(picture[2]) if len(picture) > 2 else 3
     b_cups = int(picture[3]) if len(picture) > 3 else 5
     same = bool(picture[4]) if len(picture) > 4 else False

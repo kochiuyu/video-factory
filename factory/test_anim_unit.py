@@ -6260,10 +6260,22 @@ class TriangleCheckLessonTest(unittest.TestCase):
         self.assertIn("07:05", convert["beats"][4]["s3_en"])
         self.assertIn("16:07", convert["beats"][5]["s3_en"])
         live = next(beat for beat in context["beats"] if beat.get("part") == "context")
-        self.assertEqual(DayTime().parameters(live), {"mode": "clock24", "part": "context"})
+        self.assertEqual(DayTime().parameters(live), {"mode": "clock24", "part": "context", "stage": "bare"})
         self.assertEqual(
             json.dumps(DayTime().parameters(live), sort_keys=True),
-            '{"mode": "clock24", "part": "context"}',
+            '{"mode": "clock24", "part": "context", "stage": "bare"}',
+        )
+        self.assertEqual(
+            [beat.get("stage") for beat in context["beats"] if beat.get("mode") == "clock24"],
+            ["bare", "notice", "named", "ask", "compare"],
+        )
+        self.assertEqual(
+            [beat.get("stage") for beat in pairs["beats"] if beat.get("mode") == "clock24"],
+            ["anatomy", "zeros", "midnight", "write05", "write07"],
+        )
+        self.assertEqual(
+            [beat.get("stage") for beat in convert["beats"] if beat.get("mode") == "clock24"],
+            ["morning", "afternoon", "twelve", "writeam", "writepm"],
         )
 
     def test_day_time_clock24_stays_opt_in_and_keeps_existing_cache_keys(self):
@@ -6301,6 +6313,13 @@ class TriangleCheckLessonTest(unittest.TestCase):
         self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="clock24", part="dayends")))
         self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="clock24")))
         self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="clock24", part="context", hour=7)))
+        self.assertTrue(scene_problems(self._spoken(scene="day_time", mode="clock24", part="context", stage="morning")))
+        staged = self._spoken(scene="day_time", mode="clock24", part="to24", stage="morning")
+        self.assertEqual(scene_problems(staged), [])
+        self.assertEqual(
+            json.dumps(DayTime().parameters(staged), sort_keys=True),
+            '{"mode": "clock24", "part": "to24", "stage": "morning"}',
+        )
         self.assertEqual(
             takeaway_cue_picture({"kind": "time", "mode": "clock24", "part": "context"}),
             ("time", "clock24", "context"),
@@ -6314,6 +6333,14 @@ class TriangleCheckLessonTest(unittest.TestCase):
             ("time", "clock24", "to24"),
         )
         self.assertIsNone(takeaway_cue_picture({"kind": "time", "mode": "clock24", "part": "to12"}))
+        from clock24_draw import _day_clock
+
+        self.assertEqual(_day_clock("7:05", "上午", "zh"), "上午7:05")
+        self.assertEqual(_day_clock("4:08", "下午", "zh_hk"), "下午4:08")
+        self.assertEqual(_day_clock("4:07", "下午", "zh"), "下午4:07")
+        self.assertEqual(_day_clock("12:15", "上午", "zh_hk"), "上午12:15")
+        self.assertEqual(_day_clock("12:15", "下午", "zh"), "下午12:15")
+        self.assertEqual(_day_clock("4:08", "p.m.", "en"), "4:08 p.m.")
         plain_clock = self._spoken(scene="day_time", mode="clock", hour=3, minute=0, hand="hour")
         self.assertEqual(
             json.dumps(DayTime().parameters(plain_clock), sort_keys=True),

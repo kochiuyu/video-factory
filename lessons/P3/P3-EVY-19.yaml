@@ -33,6 +33,7 @@ beats:
   scene: day_time
   mode: clock24
   part: pairs
+  stage: anatomy
   seconds: 14
   title_en: Left hours, right minutes
   title_zh: 左边时数，右边分钟数
@@ -52,6 +53,7 @@ beats:
   scene: day_time
   mode: clock24
   part: pairs
+  stage: zeros
   seconds: 12
   title_en: Keep both leading zeros
   title_zh: 两组都保留前面的零
@@ -71,13 +73,14 @@ beats:
   scene: day_time
   mode: clock24
   part: pairs
+  stage: midnight
   seconds: 14
   title_en: 00:05 is not 12:05
   title_zh: 00:05不是12:05
   title_zh_hk: 00:05唔係12:05
   s1_en: 00:05 means five minutes after midnight at the start of the day.
-  s1_zh: 00:05是一天开始的午夜过五分钟。
-  s1_zh_hk: 00:05係一日開始嘅午夜過五分鐘。
+  s1_zh: 00:05是一天开始时，午夜过后五分钟。
+  s1_zh_hk: 00:05即係一日開始嗰陣，午夜過咗五分鐘。
   s2_en: 12:05 means five minutes after noon.
   s2_zh: 12:05是中午过五分钟。
   s2_zh_hk: 12:05係中午過五分鐘。
@@ -90,6 +93,7 @@ beats:
   scene: day_time
   mode: clock24
   part: pairs
+  stage: write05
   seconds: 12
   title_en: Hour pair 07, minute pair 05
   title_zh: 时数07，分钟数05
@@ -109,6 +113,7 @@ beats:
   scene: day_time
   mode: clock24
   part: pairs
+  stage: write07
   seconds: 12
   title_en: Hour pair 16, minute pair 07
   title_zh: 时数16，分钟数07
@@ -147,10 +152,10 @@ beats:
   s1_zh_hk: 由真實告示寫出三個24小時時刻。
   s2_en: Circle the hour pair and underline the minute pair.
   s2_zh: 圈出时数，并在分钟数下画线。
-  s2_zh_hk: 圈出時數，並喺分鐘數下畫線。
+  s2_zh_hk: 圈出時數，同埋喺分鐘數下面畫線。
   s3_en: Read each label aloud. Do not swap the pairs.
   s3_zh: 把每个时刻读出来。不要交换两组数字。
-  s3_zh_hk: 把每個時刻讀出嚟。唔好交換兩組數字。
+  s3_zh_hk: 將每個時刻讀出嚟。唔好交換兩組數字。
 
 - id: takeaway
   visual: animated

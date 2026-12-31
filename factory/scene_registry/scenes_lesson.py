@@ -726,11 +726,19 @@ def _clock24_time_problems(beat: dict) -> list[str]:
 
     Batch 18 parts are context, pairs, and to24. Later parts such as to12
     and dayends stay rejected until a later batch opts in, so these cache
-    keys stay ``{mode, part}``.
+    keys stay ``{mode, part}`` unless a lesson also sets ``stage``.
     """
     part = str(beat.get("part") or "").strip()
     if part not in {"context", "pairs", "to24"}:
         return ["day_time clock24 part must be context, pairs, or to24."]
+    stage = str(beat.get("stage") or "").strip()
+    allowed = {
+        "context": {"bare", "notice", "named", "ask", "compare"},
+        "pairs": {"anatomy", "zeros", "midnight", "write05", "write07"},
+        "to24": {"morning", "afternoon", "twelve", "writeam", "writepm"},
+    }
+    if stage and stage not in allowed[part]:
+        return [f"day_time clock24 stage {stage} is not used by part {part}."]
     extra = (
         "ticks", "hour", "minute", "hand", "start", "steps", "year", "month", "day",
         "period", "face", "ask", "duration", "meridiem", "bridge", "a", "b",
@@ -959,6 +967,9 @@ def _opt_in_time_parameters(beat: dict, mode: str) -> dict:
         params["part"] = str(beat.get("part") or "").strip()
     elif mode == "clock24":
         params["part"] = str(beat.get("part") or "").strip()
+        stage = str(beat.get("stage") or "").strip()
+        if stage:
+            params["stage"] = stage
     elif mode == "timing":
         params["part"] = str(beat.get("part") or "").strip()
         if params["part"] == "compare":

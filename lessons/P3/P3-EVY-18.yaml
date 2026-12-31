@@ -33,6 +33,7 @@ beats:
   scene: day_time
   mode: clock24
   part: context
+  stage: bare
   seconds: 14
   title_en: A clock face repeats
   title_zh: 钟面时数会重复
@@ -52,13 +53,14 @@ beats:
   scene: day_time
   mode: clock24
   part: context
+  stage: notice
   seconds: 12
   title_en: Name the part of the day
   title_zh: 说明一天的时段
   title_zh_hk: 說明一天的時段
   s1_en: 'A notice that only says "1:00" is not clear.'
   s1_zh: 告示只写“1:00”，这样并不清楚。
-  s1_zh_hk: 告示淨係寫「1:00」，咁樣並唔清楚。
+  s1_zh_hk: 告示淨係寫「1:00」，咁樣唔清楚。
   s2_en: The same clock face happens twice in one day.
   s2_zh: 同一钟面在一天里会出现两次。
   s2_zh_hk: 同一鐘面喺一日入面會出現兩次。
@@ -71,13 +73,14 @@ beats:
   scene: day_time
   mode: clock24
   part: context
+  stage: named
   seconds: 14
   title_en: Count one named day from 00 to 23
   title_zh: 指定一天由00数到23
   title_zh_hk: 指定一日由00數到23
   s1_en: 24-hour notation counts the hours of one named day from 00 to 23.
   s1_zh: 24小时报时把指定一天的时数由00数到23。
-  s1_zh_hk: 24小時報時把指定一日嘅時數由00數到23。
+  s1_zh_hk: 24小時報時將指定一日嘅時數由00數到23。
   s2_en: Morning 07:30 and evening 19:30 are different labels.
   s2_zh: 早上07:30和晚上19:30是不同的标签。
   s2_zh_hk: 朝早07:30同晚上19:30係唔同嘅標籤。
@@ -90,6 +93,7 @@ beats:
   scene: day_time
   mode: clock24
   part: context
+  stage: ask
   seconds: 12
   title_en: A notice gives only 1:00
   title_zh: 告示只写1:00
@@ -109,13 +113,14 @@ beats:
   scene: day_time
   mode: clock24
   part: context
+  stage: compare
   seconds: 12
   title_en: Monday 02:07 and 14:07
   title_zh: 星期一02:07和14:07
   title_zh_hk: 星期一02:07同14:07
   s1_en: Together. Two notices say 02:07 and 14:07 on Monday. Same time of day?
   s1_zh: 一起看。星期一两张告示写02:07和14:07。是同一时刻吗？
-  s1_zh_hk: 一齊睇。星期一兩張告示寫02:07同14:07。係同一時刻呀？
+  s1_zh_hk: 一齊睇。星期一有兩張告示，寫住02:07同14:07。係咪同一個時間呀？
   s2_en: 02:07 is in the morning. 14:07 is in the afternoon.
   s2_zh: 02:07是早上。14:07是下午。
   s2_zh_hk: 02:07係朝早。14:07係下午。
@@ -150,7 +155,7 @@ beats:
   s2_zh_hk: 連時段同日期，讀出一個時刻。
   s3_en: 'Explain what is missing from an isolated "7:30".'
   s3_zh: 解释单独写“7:30”缺少什么。
-  s3_zh_hk: 解釋淨係寫「7:30」欠咗咩。
+  s3_zh_hk: 講吓淨係寫「7:30」欠咗咩。
 
 - id: takeaway
   visual: animated
@@ -169,7 +174,7 @@ beats:
   s2_zh_hk: 12小時報時要加上午、下午，或者清楚嘅時段。
   s3_en: 24-hour notation counts one named day from 00 to 23.
   s3_zh: 24小时报时把指定一天由00数到23。
-  s3_zh_hk: 24小時報時把指定一日由00數到23。
+  s3_zh_hk: 24小時報時將指定一日由00數到23。
   s4_en: 07:30 and 19:30 are different. The date still matters.
   s4_zh: 07:30和19:30不同。日期仍然重要。
   s4_zh_hk: 07:30同19:30唔同。日期仍然重要。

@@ -589,6 +589,9 @@ class DayTime(SceneKind):
             _copy_ints(beat, out, ("hour", "minute", "end_hour", "end_minute", "duration"))
         if mode == "clock24":
             out["part"] = str(beat.get("part") or "").strip()
+            stage = str(beat.get("stage") or "").strip()
+            if stage:
+                out["stage"] = stage
         if mode in {"halves", "period", "boundary", "length"}:
             out.update(day_part_words(code))
             if mode == "period":

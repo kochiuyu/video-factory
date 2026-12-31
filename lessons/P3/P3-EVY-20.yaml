@@ -34,6 +34,7 @@ beats:
   scene: day_time
   mode: clock24
   part: to24
+  stage: morning
   seconds: 14
   title_en: Keep the morning hour
   title_zh: 上午保留时数
@@ -53,13 +54,14 @@ beats:
   scene: day_time
   mode: clock24
   part: to24
+  stage: afternoon
   seconds: 14
   title_en: Add 12 after noon
   title_zh: 下午把时数加12
-  title_zh_hk: 下午把時數加12
+  title_zh_hk: 下午將時數加12
   s1_en: For 1 to 11 p.m., add 12 to the hour.
   s1_zh: 下午或晚上1时至11时，把时数加12。
-  s1_zh_hk: 下午或者晚上1時至11時，把時數加12。
+  s1_zh_hk: 下午或者晚上1時至11時，將時數加12。
   s2_en: Keep the minute pair unchanged. 4:08 p.m. becomes 16:08.
   s2_zh: 分钟数不变。下午4时08分写成16:08。
   s2_zh_hk: 分鐘數不變。下午4時08分寫成16:08。
@@ -72,6 +74,7 @@ beats:
   scene: day_time
   mode: clock24
   part: to24
+  stage: twelve
   seconds: 14
   title_en: Treat 12 specially
   title_zh: 12时要特别处理
@@ -91,13 +94,14 @@ beats:
   scene: day_time
   mode: clock24
   part: to24
+  stage: writeam
   seconds: 12
   title_en: Write 7:05 a.m.
   title_zh: 写出上午7:05
   title_zh_hk: 寫出上午7:05
   s1_en: Together. Write 7:05 a.m. in 24-hour notation.
   s1_zh: 一起看。把上午7时05分写成24小时时刻。
-  s1_zh_hk: 一齊睇。把上午7時05分寫成24小時時刻。
+  s1_zh_hk: 一齊睇。將上午7時05分寫成24小時時刻。
   s2_en: Keep the hour 7 and write it as 07. Keep the minutes 05.
   s2_zh: 保留时数7，写成07。分钟数保持05。
   s2_zh_hk: 保留時數7，寫成07。分鐘數保持05。
@@ -110,13 +114,14 @@ beats:
   scene: day_time
   mode: clock24
   part: to24
+  stage: writepm
   seconds: 12
   title_en: Write 4:07 p.m.
   title_zh: 写出下午4:07
   title_zh_hk: 寫出下午4:07
   s1_en: Together. Write 4:07 p.m. in 24-hour notation.
   s1_zh: 一起看。把下午4时07分写成24小时时刻。
-  s1_zh_hk: 一齊睇。把下午4時07分寫成24小時時刻。
+  s1_zh_hk: 一齊睇。將下午4時07分寫成24小時時刻。
   s2_en: Add 12 to 4. The hour becomes 16. Keep the minutes 07.
   s2_zh: 4加12。时数变成16。分钟数保持07。
   s2_zh_hk: 4加12。時數變成16。分鐘數保持07。
@@ -136,22 +141,22 @@ beats:
   title_zh_hk: 兩種寫法都寫出嚟
   step1_en: Write a morning time both ways
   step1_zh: 把一个上午时刻用两种方式写出
-  step1_zh_hk: 把一個上午時刻用兩種方式寫出
+  step1_zh_hk: 將一個上午時刻用兩種寫法寫出嚟
   step2_en: Write an afternoon time both ways
   step2_zh: 把一个下午时刻用两种方式写出
-  step2_zh_hk: 把一個下午時刻用兩種方式寫出
+  step2_zh_hk: 將一個下午時刻用兩種寫法寫出嚟
   step3_en: Include noon and just after midnight
   step3_zh: 再加入中午和午夜刚过的例子
   step3_zh_hk: 再加入中午同午夜啱啱過嘅例子
   s1_en: Write a morning appointment in both notations, with the same date.
   s1_zh: 把一个上午约会连同一日期，用两种方式写出。
-  s1_zh_hk: 把一個上午約會連同一日期，用兩種方式寫出。
+  s1_zh_hk: 將一個朝早嘅約會，連埋日期，用兩種寫法寫出嚟。
   s2_en: Then write an afternoon appointment the same way.
   s2_zh: 再用同样方法写一个下午约会。
-  s2_zh_hk: 再用同樣方法寫一個下午約會。
+  s2_zh_hk: 跟住用同樣方法寫一個下午約會。
   s3_en: Explain why only the hour pair changes. Include noon and just after midnight.
   s3_zh: 解释为什么只改时数。再加入中午和午夜刚过的例子。
-  s3_zh_hk: 解釋點解淨係改時數。再加入中午同午夜啱啱過嘅例子。
+  s3_zh_hk: 講吓點解淨係改時數。再加入中午同午夜啱啱過嘅例子。
 
 - id: takeaway
   visual: animated
@@ -167,7 +172,7 @@ beats:
   s1_zh_hk: 上午1時至11時保留時數，有需要就補前面嘅零。
   s2_en: For 1 to 11 p.m., add 12 to the hour. Keep the minutes.
   s2_zh: 下午1时至11时把时数加12。分钟数不变。
-  s2_zh_hk: 下午1時至11時把時數加12。分鐘數不變。
+  s2_zh_hk: 下午1時至11時將時數加12。分鐘數不變。
   s3_en: 12 noon is 12:00, not 24:00. Midnight at the start is 00:00.
   s3_zh: 中午12时是12:00，不是24:00。一天开始的午夜是00:00。
   s3_zh_hk: 中午12時係12:00，唔係24:00。一日開始嘅午夜係00:00。

@@ -151,6 +151,13 @@ def _wrap_to_width(text: str, write: Any, size: int, limit: float) -> str:
         if current:
             lines.append(current)
         return "\n".join(lines)
+    # Break after a comma when that keeps both sides readable.
+    for mark in ("，", ",", "、"):
+        if mark in raw:
+            head, tail = raw.split(mark, 1)
+            left = head + mark
+            if tail and float(write(left, size).width) <= limit and float(write(tail, size).width) <= limit:
+                return left + "\n" + tail
     chars = list(raw)
     lines = []
     current = ""
@@ -163,7 +170,18 @@ def _wrap_to_width(text: str, write: Any, size: int, limit: float) -> str:
             current = trial
     if current:
         lines.append(current)
+    # A lone final character is hard to read. Move one character down with it.
+    if len(lines) >= 2 and len(lines[-1]) == 1 and len(lines[-2]) > 1:
+        lines[-1] = lines[-2][-1] + lines[-1]
+        lines[-2] = lines[-2][:-1]
     return "\n".join(lines)
+
+
+def _day_clock(clock: str, part: str, lang: str) -> str:
+    """Chinese writes the day part before the time. English keeps 7:05 a.m."""
+    if str(lang or "en") in {"zh", "zh_hk"}:
+        return f"{part}{clock}"
+    return f"{clock} {part}"
 
 
 def _chip(text: str, write: Any, fill: str = CARD, size: int = 48) -> Any:
@@ -266,7 +284,8 @@ def _pairs_cue(labels: dict[str, Any], write: Any) -> Any:
 
 def _to24_cue(labels: dict[str, Any], write: Any) -> Any:
     words = _words(labels)
-    start = _chip(f"7:05 {words['am']}", write, CARD, 28)
+    lang = str(labels.get("lang") or "en")
+    start = _chip(_day_clock("7:05", words["am"], lang), write, CARD, 28)
     answer = _chip("07:05", write, GOLD, 28)
     row = _line([start, answer], 0.1)
     board = _fresh(row)
@@ -279,6 +298,9 @@ def _context_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any
     """Bare 12-hour notices are unclear. Named-day 24-hour pairs can differ."""
     if cue:
         return _context_cue(labels, write)
+    staged = _stage_board(labels, write)
+    if staged is not None:
+        return staged
     words = _words(labels)
     portrait = _portrait()
     size = 48
@@ -327,6 +349,9 @@ def _pairs_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """HH:MM digit pairs. Left is hours, right is minutes. Do not swap them."""
     if cue:
         return _pairs_cue(labels, write)
+    staged = _stage_board(labels, write)
+    if staged is not None:
+        return staged
     words = _words(labels)
     portrait = _portrait()
     size = 48
@@ -373,29 +398,190 @@ def _pairs_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     return board
 
 
+def _stage_board(labels: dict[str, Any], write: Any) -> Any | None:
+    """One teaching beat. Later answers stay hidden until that beat asks for them."""
+    stage = str(labels.get("stage") or "").strip()
+    if not stage:
+        return None
+    words = _words(labels)
+    lang = str(labels.get("lang") or "en")
+    portrait = _portrait()
+    size = 48
+    limit = _note_limit(False)
+    part = str(labels.get("part") or "").strip()
+
+    def finish(stack: Any, later: list[Any], last: list[Any]) -> Any:
+        board = _fresh(stack)
+        board.vf_later.extend(later)
+        board.vf_last = last
+        _collect_labels(board)
+        return board
+
+    if part == "context" and stage == "bare":
+        bare = _chip("7:30", write, CARD, size)
+        ask = _note(words["or_part"], write, size, limit)
+        unclear = _chip(words["unclear"], write, GOLD, size)
+        need = _note(words["need_part"], write, size, limit)
+        stack = _stack([bare, ask, unclear, need], 0.16) if portrait else _stack([
+            _line([bare, ask]),
+            _line([unclear, need]),
+        ], 0.18)
+        return finish(stack, [ask], [unclear, need])
+    if part == "context" and stage == "notice":
+        bare = _chip("1:00", write, CARD, size)
+        ask = _note(words["or_part"], write, size, limit)
+        unclear = _chip(words["unclear"], write, GOLD, size)
+        need = _note(words["need_part"], write, size, limit)
+        stack = _stack([bare, ask, unclear, need], 0.16)
+        # The first line already says the bare notice is not clear.
+        return finish(stack, [ask], [need])
+    if part == "context" and stage == "ask":
+        bare = _chip("1:00", write, CARD, size)
+        ask = _note(words["or_part"], write, size, limit)
+        unclear = _chip(words["unclear"], write, GOLD, size)
+        need = _note(words["need_part"], write, size, limit)
+        stack = _stack([bare, ask, unclear, need], 0.16)
+        # The question is spoken on the first line. Unclear waits for the answer.
+        return finish(stack, [], [unclear, need])
+    if part == "context" and stage == "named":
+        day = _chip(words["monday"], write, SPAN, size)
+        morning = _chip("07:30", write, CARD, size)
+        evening = _chip("19:30", write, CARD, size)
+        different = _chip(words["different"], write, GOLD, size)
+        date_note = _note(words["date_matters"], write, size, limit)
+        row = _stack([day, _line([morning, evening]), different, date_note], 0.14) if portrait else _line(
+            [day, morning, evening, different]
+        )
+        stack = row if portrait else _stack([row, date_note], 0.18)
+        return finish(stack, [morning, evening, different], [date_note])
+    if part == "context" and stage == "compare":
+        day = _chip(words["monday"], write, SPAN, size)
+        pair_a = _chip("02:07", write, CARD, size)
+        pair_b = _chip("14:07", write, CARD, size)
+        different = _chip(words["different"], write, GOLD, size)
+        stack = _stack([day, _line([pair_a, pair_b]), different], 0.16)
+        # Both notices are named on the first line. Different waits for the answer.
+        return finish(stack, [], [different])
+    if part == "pairs" and stage == "anatomy":
+        heading = _chip(words["hhmm"], write, GOLD, size)
+        hours = _chip(f"{words['hours']} {words['hour_range']}", write, CARD, size)
+        minutes = _chip(f"{words['minutes']} {words['minute_range']}", write, CARD, size)
+        good = _chip("09:07", write, GOLD, size)
+        stack = _stack([heading, hours, minutes, good], 0.14) if portrait else _stack([
+            _line([heading, hours, minutes]),
+            good,
+        ], 0.18)
+        return finish(stack, [hours, minutes], [good])
+    if part == "pairs" and stage == "zeros":
+        good = _chip("09:07", write, GOLD, size)
+        bad = _struck("9:7", write, size)
+        not_short = _note(words["not_short"], write, size, limit)
+        two = _note(words["two_digits"], write, size, limit)
+        stack = _stack([_line([good, bad]), not_short, two], 0.16)
+        return finish(stack, [bad, not_short], [two])
+    if part == "pairs" and stage == "midnight":
+        midnight = _chip("00:05", write, CARD, size)
+        noon = _chip("12:05", write, CARD, size)
+        mid_note = _note(words["after_midnight"], write, size, limit)
+        noon_note = _note(words["after_noon"], write, size, limit)
+        swap = _note(words["no_swap"], write, size, limit)
+        if portrait:
+            stack = _stack([midnight, mid_note, noon, noon_note, swap], 0.14)
+        else:
+            stack = _stack([
+                _line([midnight, mid_note]),
+                _line([noon, noon_note]),
+                swap,
+            ], 0.16)
+        return finish(stack, [noon, noon_note], [swap])
+    if part == "pairs" and stage in {"write05", "write07"}:
+        hour = "07" if stage == "write05" else "16"
+        minute = "05" if stage == "write05" else "07"
+        answer_text = "07:05" if stage == "write05" else "16:07"
+        hour_chip = _chip(f"{words['hours']} {hour}", write, CARD, size)
+        minute_chip = _chip(f"{words['minutes']} {minute}", write, CARD, size)
+        answer = _chip(answer_text, write, GOLD, size)
+        stack = _stack([_line([hour_chip, minute_chip]), answer], 0.18)
+        # Both pairs are named on the first line. The HH:MM label waits for the answer.
+        return finish(stack, [], [answer])
+    if part == "to24" and stage == "morning":
+        start = _chip(_day_clock("7:05", words["am"], lang), write, CARD, size)
+        keep = _note(words["keep_hour"], write, size, limit)
+        answer = _chip("07:05", write, GOLD, size)
+        stack = _stack([start, keep, answer], 0.16)
+        # Keep the hour is spoken on the first line. 07:05 waits for the answer.
+        return finish(stack, [], [answer])
+    if part == "to24" and stage == "writeam":
+        start = _chip(_day_clock("7:05", words["am"], lang), write, CARD, size)
+        keep = _note(words["keep_hour"], write, size, limit)
+        answer = _chip("07:05", write, GOLD, size)
+        stack = _stack([start, keep, answer], 0.16)
+        return finish(stack, [keep], [answer])
+    if part == "to24" and stage == "afternoon":
+        start = _chip(_day_clock("4:08", words["pm"], lang), write, CARD, size)
+        plus = _chip("+12", write, SPAN, size)
+        answer = _chip("16:08", write, GOLD, size)
+        add = _note(words["add_twelve"], write, size, limit)
+        also = _chip(_day_clock("4:07", words["pm"], lang), write, CARD, size)
+        also_to = _chip("16:07", write, GOLD, size)
+        if portrait:
+            stack = _stack([start, plus, answer, add, _line([also, also_to])], 0.12)
+        else:
+            stack = _stack([
+                _line([start, plus, answer]),
+                add,
+                _line([also, also_to]),
+            ], 0.16)
+        # Add 12 is spoken on the first line. 16:08 waits until that conversion is spoken.
+        return finish(stack, [answer], [also, also_to])
+    if part == "to24" and stage == "writepm":
+        start = _chip(_day_clock("4:07", words["pm"], lang), write, CARD, size)
+        plus = _chip("+12", write, SPAN, size)
+        answer = _chip("16:07", write, GOLD, size)
+        stack = _stack([_line([start, plus]), answer], 0.18)
+        return finish(stack, [plus], [answer])
+    if part == "to24" and stage == "twelve":
+        noon = _chip(f"{words['noon']} → 12:00", write, GOLD, size)
+        wrong = _struck("24:00", write, size)
+        not_2400 = _note(words["not_2400"], write, size, limit)
+        midnight = _chip(f"{words['midnight']} → 00:00", write, CARD, size)
+        am_twelve = _chip(f"{_day_clock('12:15', words['am'], lang)} → 00:15", write, CARD, size)
+        pm_twelve = _chip(f"{_day_clock('12:15', words['pm'], lang)} → 12:15", write, CARD, size)
+        if portrait:
+            stack = _stack([noon, _line([wrong, not_2400]), midnight, am_twelve, pm_twelve], 0.12)
+        else:
+            stack = _stack([_line([noon, wrong, not_2400]), midnight, am_twelve, pm_twelve], 0.14)
+        return finish(stack, [midnight, am_twelve], [pm_twelve])
+    return None
+
+
 def _to24_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     """Convert a.m./p.m. times to 24-hour notation, including the special 12 rule."""
     if cue:
         return _to24_cue(labels, write)
+    staged = _stage_board(labels, write)
+    if staged is not None:
+        return staged
     words = _words(labels)
     portrait = _portrait()
     size = 48
     limit = _note_limit(False)
-    am_from = _chip(f"7:05 {words['am']}", write, CARD, size)
+    lang = str(labels.get("lang") or "en")
+    am_from = _chip(_day_clock("7:05", words["am"], lang), write, CARD, size)
     am_to = _chip("07:05", write, GOLD, size)
     keep = _note(words["keep_hour"], write, size, limit)
-    pm_from = _chip(f"4:08 {words['pm']}", write, CARD, size)
+    pm_from = _chip(_day_clock("4:08", words["pm"], lang), write, CARD, size)
     plus = _chip("+12", write, SPAN, size)
     pm_to = _chip("16:08", write, GOLD, size)
-    also_from = _chip(f"4:07 {words['pm']}", write, CARD, size)
+    also_from = _chip(_day_clock("4:07", words["pm"], lang), write, CARD, size)
     also_to = _chip("16:07", write, GOLD, size)
     add = _note(words["add_twelve"], write, size, limit)
     noon = _chip(f"{words['noon']} → 12:00", write, GOLD, size)
     wrong = _struck("24:00", write, size)
     not_2400 = _note(words["not_2400"], write, size, limit)
     midnight = _chip(f"{words['midnight']} → 00:00", write, CARD, size)
-    am_twelve = _chip(f"12:15 {words['am']} → 00:15", write, CARD, size)
-    pm_twelve = _chip(f"12:15 {words['pm']} → 12:15", write, CARD, size)
+    am_twelve = _chip(f"{_day_clock('12:15', words['am'], lang)} → 00:15", write, CARD, size)
+    pm_twelve = _chip(f"{_day_clock('12:15', words['pm'], lang)} → 12:15", write, CARD, size)
     if portrait:
         stack = _stack([
             _line([am_from, am_to]),

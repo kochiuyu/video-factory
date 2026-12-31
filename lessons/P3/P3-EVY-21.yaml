@@ -1,0 +1,194 @@
+# P3-EVY-21. Mirrors MathQuiz path clock24 / lesson p3-twentyfour12 (3M4.2).
+# Official titles: "Read 24-hour times aloud" / "读出24小时时刻" / "讀出24小時時刻".
+# For hours 13-23, subtract 12 from the hour and say p.m.; keep the minutes.
+# 20:09 is 8:09 p.m. For 01-11 say a.m.
+# 00 is the midnight hour; 12 is the noon hour.
+# A clock face alone cannot distinguish two times twelve hours apart,
+# so always include the day part.
+# Together: 07:05 → 7:05 a.m.; 16:07 → 4:07 p.m.
+# https://github.com/kochiuyu/mathquiz p3-clock24-data.js (id p3-twentyfour12).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-21
+title_en: Read 24-hour times aloud
+title_zh: 读出24小时时刻
+title_zh_hk: 讀出24小時時刻
+duration_target_s: 98
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P3
+  seconds: 8
+  title_en: Read 24-hour times aloud
+  title_zh: 读出24小时时刻
+  title_zh_hk: 讀出24小時時刻
+  s1_en: How do we read 20:09 and 07:05 aloud?
+  s1_zh: 20:09和07:05要怎样读出来？
+  s1_zh_hk: 20:09同07:05要點樣讀出嚟呀？
+
+- id: afternoon-hours
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: to12
+  stage: afternoon
+  seconds: 14
+  title_en: Subtract 12 after noon
+  title_zh: 中午过后把时数减12
+  title_zh_hk: 中午之後將時數減12
+  s1_en: For hours 13 to 23, subtract 12 from the hour.
+  s1_zh: 时数13至23，把时数减12。
+  s1_zh_hk: 時數13至23，將時數減12。
+  s2_en: Say p.m. Keep the minutes.
+  s2_zh: 再说下午或晚上。分钟数不变。
+  s2_zh_hk: 再講下午或者晚上。分鐘數不變。
+  s3_en: 20:09 is 8:09 p.m.
+  s3_zh: 20:09是晚上8时09分。
+  s3_zh_hk: 20:09係晚上8時09分。
+
+- id: morning-hours
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: to12
+  stage: morning
+  seconds: 14
+  title_en: Hours 01 to 11 are morning
+  title_zh: 01至11是上午
+  title_zh_hk: 01至11係上午
+  s1_en: For hours 01 to 11, say a.m.
+  s1_zh: 时数01至11，说上午。
+  s1_zh_hk: 時數01至11，講上午。
+  s2_en: Keep the minutes. Drop a leading zero when you say the hour.
+  s2_zh: 分钟数不变。读时数时，前面的零可以不读。
+  s2_zh_hk: 分鐘數不變。讀時數嗰陣，前面嘅零可以唔讀。
+  s3_en: 07:05 is 7:05 a.m.
+  s3_zh: 07:05是上午7时05分。
+  s3_zh_hk: 07:05係上午7時05分。
+
+- id: midnight-noon
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: to12
+  stage: twelve
+  seconds: 14
+  title_en: Midnight hour and noon hour
+  title_zh: 午夜那一小时和中午那一小时
+  title_zh_hk: 午夜嗰一小時同中午嗰一小時
+  s1_en: 00 is the midnight hour. 12 is the noon hour.
+  s1_zh: 00是午夜那一小时。12是中午那一小时。
+  s1_zh_hk: 00係午夜嗰一小時。12係中午嗰一小時。
+  s2_en: A clock face alone cannot tell two times twelve hours apart.
+  s2_zh: 单靠钟面，不能分辨相隔十二小时的两个时刻。
+  s2_zh_hk: 單靠鐘面，唔能夠分辨相隔十二小時嘅兩個時刻。
+  s3_en: Always include the day part.
+  s3_zh: 所以一定要说明时段。
+  s3_zh_hk: 所以一定要講時段。
+
+- id: together-0705
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: to12
+  stage: readam
+  seconds: 12
+  title_en: Read 07:05
+  title_zh: 读出07:05
+  title_zh_hk: 讀出07:05
+  s1_en: Together. Which complete 12-hour reading matches 07:05?
+  s1_zh: 一起看。07:05与哪个完整12小时读法相同？
+  s1_zh_hk: 一齊睇。07:05同邊個完整12小時讀法相同呀？
+  s2_en: 07 is before noon. Keep the minutes 05.
+  s2_zh: 07在中午之前。分钟数保持05。
+  s2_zh_hk: 07喺中午之前。分鐘數保持05。
+  s3_en: 07:05 is 7:05 a.m.
+  s3_zh: 07:05是上午7时05分。
+  s3_zh_hk: 07:05係上午7時05分。
+
+- id: together-1607
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: to12
+  stage: readpm
+  seconds: 12
+  title_en: Read 16:07
+  title_zh: 读出16:07
+  title_zh_hk: 讀出16:07
+  s1_en: Together. Which complete 12-hour reading matches 16:07?
+  s1_zh: 一起看。16:07与哪个完整12小时读法相同？
+  s1_zh_hk: 一齊睇。16:07同邊個完整12小時讀法相同呀？
+  s2_en: 16 minus 12 is 4. Keep the minutes 07.
+  s2_zh: 16减12是4。分钟数保持07。
+  s2_zh_hk: 16減12係4。分鐘數保持07。
+  s3_en: 16:07 is 4:07 p.m.
+  s3_zh: 16:07是下午4时07分。
+  s3_zh_hk: 16:07係下午4時07分。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Read a timetable aloud
+  title_zh: 把时间表读出来
+  title_zh_hk: 將時間表讀出嚟
+  step1_en: Read one 24-hour time in 12-hour words
+  step1_zh: 用12小时方式读出一个24小时时刻
+  step1_zh_hk: 用12小時方式讀出一個24小時時刻
+  step2_en: Point to the matching clock face
+  step2_zh: 指出相应的钟面
+  step2_zh_hk: 指出相應嘅鐘面
+  step3_en: Say the day part as well
+  step3_zh: 同时说明时段
+  step3_zh_hk: 同時講時段
+  s1_en: Read an unseen 24-hour timetable aloud in 12-hour language.
+  s1_zh: 把一张没见过的24小时时间表，用12小时方式读出来。
+  s1_zh_hk: 將一張未見過嘅24小時時間表，用12小時方式讀出嚟。
+  s2_en: Point to the matching clock face and explain the day part.
+  s2_zh: 指出相应的钟面，并解释时段。
+  s2_zh_hk: 指出相應嘅鐘面，同埋解釋時段。
+  s3_en: Ask another person to record what you actually said.
+  s3_zh: 请另一个人记下你实际说了什么。
+  s3_zh_hk: 請另一個人記低你實際講咗咩。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Read 24-hour times aloud
+  title_zh: 读出24小时时刻
+  title_zh_hk: 讀出24小時時刻
+  s1_en: For hours 13 to 23, subtract 12 and say p.m. Keep the minutes.
+  s1_zh: 时数13至23减12，再说下午或晚上。分钟数不变。
+  s1_zh_hk: 時數13至23減12，再講下午或者晚上。分鐘數不變。
+  s2_en: For hours 01 to 11, say a.m. 20:09 is 8:09 p.m.
+  s2_zh: 时数01至11说上午。20:09是晚上8时09分。
+  s2_zh_hk: 時數01至11講上午。20:09係晚上8時09分。
+  s3_en: 00 is the midnight hour. 12 is the noon hour.
+  s3_zh: 00是午夜那一小时。12是中午那一小时。
+  s3_zh_hk: 00係午夜嗰一小時。12係中午嗰一小時。
+  s4_en: 07:05 is 7:05 a.m. 16:07 is 4:07 p.m. Always include the day part.
+  s4_zh: 07:05是上午7时05分。16:07是下午4时07分。一定要说明时段。
+  s4_zh_hk: 07:05係上午7時05分。16:07係下午4時07分。一定要講時段。
+  cues:
+  - kind: time
+    mode: clock24
+    part: to12
+  - kind: time
+    mode: clock24
+    part: to12
+  - kind: time
+    mode: clock24
+    part: to12
+  - kind: time
+    mode: clock24
+    part: to12

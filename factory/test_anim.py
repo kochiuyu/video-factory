@@ -5576,7 +5576,7 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertIn("12noon", drawn_hours)
         self.assertIn("1:00p.m.", drawn_hours)
 
-    def test_clock24_stays_opt_in_and_draws_the_three_parts(self):
+    def test_clock24_stays_opt_in_and_draws_the_clock24_parts(self):
         try:
             require_manim()
         except ManimNotInstalled:
@@ -5668,9 +5668,47 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertIn("00:00", drawn_to24)
         self.assertIn("00:15", drawn_to24)
         self.assertIn("12:15", drawn_to24)
+        to12 = render(self._spoken(
+            scene="day_time", mode="clock24", part="to12", title_en="To 12",
+        ), 1280, 720)
+        drawn_to12 = texts(to12.vf_picture)
+        self.assertIn("20:09", drawn_to12)
+        self.assertIn("8:09", drawn_to12)
+        self.assertIn("07:05", drawn_to12)
+        self.assertIn("7:05", drawn_to12)
+        self.assertIn("16:07", drawn_to12)
+        self.assertIn("4:07", drawn_to12)
+        self.assertIn("00:00", drawn_to12)
+        self.assertIn("12:00", drawn_to12)
+        dayends = render(self._spoken(
+            scene="day_time", mode="clock24", part="dayends", title_en="Day ends",
+        ), 1280, 720)
+        drawn_ends = texts(dayends.vf_picture)
+        self.assertIn("00:00", drawn_ends)
+        self.assertIn("24:00", drawn_ends)
+        self.assertIn("24:05", drawn_ends)
+        self.assertIn("00:05", drawn_ends)
+        self.assertIn("12:00", drawn_ends)
+        zh_to12 = render(self._spoken(
+            scene="day_time", mode="clock24", part="to12", title_en="To 12",
+            title_zh="读出", title_zh_hk="讀出",
+        ), 1280, 720, "zh")
+        drawn_zh = texts(zh_to12.vf_picture)
+        self.assertIn("晚上8:09", drawn_zh)
+        self.assertIn("上午7:05", drawn_zh)
+        self.assertIn("下午4:07", drawn_zh)
+        zh_bits = [
+            piece.text.replace(" ", "")
+            for piece in zh_to12.vf_picture.get_family()
+            if isinstance(getattr(piece, "text", None), str)
+        ]
+        for bit in zh_bits:
+            self.assertNotIn("8:09晚上", bit)
+            self.assertNotIn("7:05上午", bit)
+            self.assertNotIn("4:07下午", bit)
         for lang in ("en", "zh", "zh_hk"):
             for w, h, floor in ((1920, 1080, 48), (1080, 1920, 56)):
-                for part in ("context", "pairs", "to24"):
+                for part in ("context", "pairs", "to24", "to12", "dayends"):
                     shown = render(self._spoken(
                         scene="day_time", mode="clock24", part=part, title_en=part,
                         title_zh=part, title_zh_hk=part,
@@ -5688,6 +5726,29 @@ class SceneRegistryTest(unittest.TestCase):
                                 overlaps(left, right),
                                 (part, lang, w, h, left.text, right.text),
                             )
+                reading = load_lesson(P3 / "P3-EVY-21.yaml")
+                bounds = load_lesson(P3 / "P3-EVY-22.yaml")
+                for lesson in (reading, bounds):
+                    for beat in lesson["beats"]:
+                        if beat.get("scene") != "day_time":
+                            continue
+                        shown = render(beat, w, h, lang)
+                        self.assertEqual(low_labels(shown, floor), [], (beat.get("id"), lang, w, h))
+                        labels = [
+                            piece for piece in shown.vf_picture.get_family()
+                            if isinstance(getattr(piece, "text", None), str) and piece.text.strip()
+                        ]
+                        for index, left in enumerate(labels):
+                            for right in labels[index + 1:]:
+                                if left is right:
+                                    continue
+                                self.assertFalse(
+                                    overlaps(left, right),
+                                    (beat.get("id"), lang, w, h, left.text, right.text),
+                                )
+                                for line in str(left.text).split("\n"):
+                                    if line.strip():
+                                        self.assertNotEqual(len(line.strip()), 1, (beat.get("id"), lang, left.text))
 
 
 class PairCountersTest(unittest.TestCase):

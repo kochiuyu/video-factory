@@ -724,18 +724,20 @@ def _seconds_time_problems(beat: dict) -> list[str]:
 def _clock24_time_problems(beat: dict) -> list[str]:
     """Opt-in 24-hour pictures. Other day_time modes never reach this.
 
-    Batch 18 parts are context, pairs, and to24. Later parts such as to12
-    and dayends stay rejected until a later batch opts in, so these cache
-    keys stay ``{mode, part}`` unless a lesson also sets ``stage``.
+    Batch 18 parts are context, pairs, and to24. Batch 19 adds to12 and
+    dayends. Cache keys stay ``{mode, part}`` unless a lesson also sets
+    ``stage``.
     """
     part = str(beat.get("part") or "").strip()
-    if part not in {"context", "pairs", "to24"}:
-        return ["day_time clock24 part must be context, pairs, or to24."]
+    if part not in {"context", "pairs", "to24", "to12", "dayends"}:
+        return ["day_time clock24 part must be context, pairs, to24, to12, or dayends."]
     stage = str(beat.get("stage") or "").strip()
     allowed = {
         "context": {"bare", "notice", "named", "ask", "compare"},
         "pairs": {"anatomy", "zeros", "midnight", "write05", "write07"},
         "to24": {"morning", "afternoon", "twelve", "writeam", "writepm"},
+        "to12": {"afternoon", "morning", "twelve", "readam", "readpm"},
+        "dayends": {"start", "end", "only2400", "writeend", "writestart"},
     }
     if stage and stage not in allowed[part]:
         return [f"day_time clock24 stage {stage} is not used by part {part}."]

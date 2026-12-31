@@ -5576,6 +5576,119 @@ class SceneRegistryTest(unittest.TestCase):
         self.assertIn("12noon", drawn_hours)
         self.assertIn("1:00p.m.", drawn_hours)
 
+    def test_clock24_stays_opt_in_and_draws_the_three_parts(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+
+        prepare_fonts()
+
+        def render(beat, w, h, lang="en"):
+            spec = scene_spec(beat, lang)
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False,
+                "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.4, 0.45, 0.5])
+                scene.render(preview=False)
+                return scene
+
+        def texts(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text.replace(" ", "").replace("\n", ""))
+            return "".join(found)
+
+        def low_labels(scene, floor):
+            unit = scene.camera.pixel_height / 8
+            lows = []
+            for piece in scene.vf_picture.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    px = float(piece.height) * unit
+                    if px < floor - 1:
+                        lows.append((round(px), text))
+            return lows
+
+        def overlaps(a, b, slop=0.02):
+            return not (
+                float(a.get_right()[0]) < float(b.get_left()[0]) + slop
+                or float(b.get_right()[0]) < float(a.get_left()[0]) + slop
+                or float(a.get_top()[1]) < float(b.get_bottom()[1]) + slop
+                or float(b.get_top()[1]) < float(a.get_bottom()[1]) + slop
+            )
+
+        plain = render(self._spoken(
+            scene="day_time", mode="clock", hour=3, minute=0, hand="hour",
+            title_en="Three",
+        ), 1280, 720)
+        self.assertNotIn("Unclear", texts(plain.vf_picture))
+        self.assertNotIn("07:05", texts(plain.vf_picture))
+        context = render(self._spoken(
+            scene="day_time", mode="clock24", part="context", title_en="Day part",
+        ), 1280, 720)
+        drawn = texts(context.vf_picture)
+        self.assertIn("7:30", drawn)
+        self.assertIn("1:00", drawn)
+        self.assertIn("Unclear", drawn)
+        self.assertIn("07:30", drawn)
+        self.assertIn("19:30", drawn)
+        self.assertIn("02:07", drawn)
+        self.assertIn("14:07", drawn)
+        self.assertIn("Different", drawn)
+        pairs = render(self._spoken(
+            scene="day_time", mode="clock24", part="pairs", title_en="Pairs",
+        ), 1280, 720)
+        drawn_pairs = texts(pairs.vf_picture)
+        self.assertIn("HH:MM", drawn_pairs)
+        self.assertIn("09:07", drawn_pairs)
+        self.assertIn("9:7", drawn_pairs)
+        self.assertIn("00:05", drawn_pairs)
+        self.assertIn("12:05", drawn_pairs)
+        self.assertIn("07:05", drawn_pairs)
+        self.assertIn("16:07", drawn_pairs)
+        to24 = render(self._spoken(
+            scene="day_time", mode="clock24", part="to24", title_en="To 24",
+        ), 1280, 720)
+        drawn_to24 = texts(to24.vf_picture)
+        self.assertIn("07:05", drawn_to24)
+        self.assertIn("16:08", drawn_to24)
+        self.assertIn("16:07", drawn_to24)
+        self.assertIn("12:00", drawn_to24)
+        self.assertIn("24:00", drawn_to24)
+        self.assertIn("00:00", drawn_to24)
+        self.assertIn("00:15", drawn_to24)
+        self.assertIn("12:15", drawn_to24)
+        for lang in ("en", "zh", "zh_hk"):
+            for w, h, floor in ((1920, 1080, 48), (1080, 1920, 56)):
+                for part in ("context", "pairs", "to24"):
+                    shown = render(self._spoken(
+                        scene="day_time", mode="clock24", part=part, title_en=part,
+                        title_zh=part, title_zh_hk=part,
+                    ), w, h, lang)
+                    self.assertEqual(low_labels(shown, floor), [], (part, lang, w, h))
+                    labels = [
+                        piece for piece in shown.vf_picture.get_family()
+                        if isinstance(getattr(piece, "text", None), str) and piece.text.strip()
+                    ]
+                    for index, left in enumerate(labels):
+                        for right in labels[index + 1:]:
+                            if left is right:
+                                continue
+                            self.assertFalse(
+                                overlaps(left, right),
+                                (part, lang, w, h, left.text, right.text),
+                            )
+
 
 class PairCountersTest(unittest.TestCase):
     def _beat(self, n: int) -> dict:

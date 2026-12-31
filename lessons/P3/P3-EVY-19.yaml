@@ -1,0 +1,193 @@
+# P3-EVY-19. Mirrors MathQuiz path clock24 / lesson p3-hourminutepairs (3M4.1).
+# Official titles: "Read and write the digit pairs" / "读写时数与分钟数" / "讀寫時數與分鐘數".
+# In HH:MM, the left pair gives hours and the right pair gives minutes.
+# Write both pairs with two digits: 09:07, not 9:7. Minutes run from 00 to 59.
+# 00:05 means five minutes after midnight at the start of the day.
+# 12:05 means five minutes after noon. Do not swap the digit pairs.
+# Together: hour pair 07 and minute pair 05 → 07:05; hour pair 16 and minute pair 07 → 16:07.
+# https://github.com/kochiuyu/mathquiz p3-clock24-data.js (id p3-hourminutepairs).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-19
+title_en: Read and write the digit pairs
+title_zh: 读写时数与分钟数
+title_zh_hk: 讀寫時數與分鐘數
+duration_target_s: 98
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P3
+  seconds: 8
+  title_en: Read and write the digit pairs
+  title_zh: 读写时数与分钟数
+  title_zh_hk: 讀寫時數與分鐘數
+  s1_en: Which digits are the hours, and which are the minutes?
+  s1_zh: 哪些数字是时数，哪些是分钟数？
+  s1_zh_hk: 邊啲數字係時數，邊啲係分鐘數呀？
+
+- id: hhmm-pairs
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: pairs
+  stage: anatomy
+  seconds: 14
+  title_en: Left hours, right minutes
+  title_zh: 左边时数，右边分钟数
+  title_zh_hk: 左邊時數，右邊分鐘數
+  s1_en: In HH:MM, the left pair gives hours and the right pair gives minutes.
+  s1_zh: HH:MM左边两位是时数，右边两位是分钟数。
+  s1_zh_hk: HH:MM左邊兩位係時數，右邊兩位係分鐘數。
+  s2_en: Hours run from 00 to 23. Minutes run from 00 to 59.
+  s2_zh: 时数由00到23。分钟数由00到59。
+  s2_zh_hk: 時數由00到23。分鐘數由00到59。
+  s3_en: "Write both pairs with two digits: 09:07, not 9:7."
+  s3_zh: 两组都用两位：09:07，不写9:7。
+  s3_zh_hk: 兩組都用兩位：09:07，唔寫9:7。
+
+- id: two-digits
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: pairs
+  stage: zeros
+  seconds: 12
+  title_en: Keep both leading zeros
+  title_zh: 两组都保留前面的零
+  title_zh_hk: 兩組都保留前面嘅零
+  s1_en: A 24-hour label uses four digits and a colon.
+  s1_zh: 24小时时刻用四个数字和一个冒号。
+  s1_zh_hk: 24小時時刻用四個數字同一個冒號。
+  s2_en: 9:7 is missing those zeros. Write 09:07.
+  s2_zh: 9:7缺少这些零。要写成09:07。
+  s2_zh_hk: 9:7欠咗呢啲零。要寫成09:07。
+  s3_en: Minutes stay two digits, even when the first digit is 0.
+  s3_zh: 分钟数保持两位，即使第一位是0。
+  s3_zh_hk: 分鐘數保持兩位，就算第一位係0。
+
+- id: midnight-noon
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: pairs
+  stage: midnight
+  seconds: 14
+  title_en: 00:05 is not 12:05
+  title_zh: 00:05不是12:05
+  title_zh_hk: 00:05唔係12:05
+  s1_en: 00:05 means five minutes after midnight at the start of the day.
+  s1_zh: 00:05是一天开始时，午夜过后五分钟。
+  s1_zh_hk: 00:05即係一日開始嗰陣，午夜過咗五分鐘。
+  s2_en: 12:05 means five minutes after noon.
+  s2_zh: 12:05是中午过五分钟。
+  s2_zh_hk: 12:05係中午過五分鐘。
+  s3_en: Do not swap the digit pairs.
+  s3_zh: 不可交换两组数字。
+  s3_zh_hk: 唔好交換兩組數字。
+
+- id: together-0705
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: pairs
+  stage: write05
+  seconds: 12
+  title_en: Hour pair 07, minute pair 05
+  title_zh: 时数07，分钟数05
+  title_zh_hk: 時數07，分鐘數05
+  s1_en: Together. Hour pair 07 and minute pair 05. Write HH:MM.
+  s1_zh: 一起看。时数是07，分钟数是05。用HH:MM写出来。
+  s1_zh_hk: 一齊睇。時數係07，分鐘數係05。用HH:MM寫出嚟。
+  s2_en: Hours go on the left. Minutes go on the right.
+  s2_zh: 时数写在左边。分钟数写在右边。
+  s2_zh_hk: 時數寫喺左邊。分鐘數寫喺右邊。
+  s3_en: The label is 07:05.
+  s3_zh: 这个时刻是07:05。
+  s3_zh_hk: 呢個時刻係07:05。
+
+- id: together-1607
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: pairs
+  stage: write07
+  seconds: 12
+  title_en: Hour pair 16, minute pair 07
+  title_zh: 时数16，分钟数07
+  title_zh_hk: 時數16，分鐘數07
+  s1_en: Together. Hour pair 16 and minute pair 07. Write HH:MM.
+  s1_zh: 一起看。时数是16，分钟数是07。用HH:MM写出来。
+  s1_zh_hk: 一齊睇。時數係16，分鐘數係07。用HH:MM寫出嚟。
+  s2_en: Keep both digits of the minute pair. 07 is not 70.
+  s2_zh: 分钟数要保留两位。07不是70。
+  s2_zh_hk: 分鐘數要保留兩位。07唔係70。
+  s3_en: The label is 16:07.
+  s3_zh: 这个时刻是16:07。
+  s3_zh_hk: 呢個時刻係16:07。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Circle hours, underline minutes
+  title_zh: 圈出时数，在分钟数下画线
+  title_zh_hk: 圈出時數，喺分鐘數下畫線
+  step1_en: Write three 24-hour times from a notice
+  step1_zh: 从告示写出三个24小时时刻
+  step1_zh_hk: 由告示寫出三個24小時時刻
+  step2_en: Circle the hour pair
+  step2_zh: 圈出时数
+  step2_zh_hk: 圈出時數
+  step3_en: Underline the minute pair
+  step3_zh: 在分钟数下画线
+  step3_zh_hk: 喺分鐘數下畫線
+  s1_en: Write three 24-hour times from a real notice.
+  s1_zh: 从真实告示写出三个24小时时刻。
+  s1_zh_hk: 由真實告示寫出三個24小時時刻。
+  s2_en: Circle the hour pair and underline the minute pair.
+  s2_zh: 圈出时数，并在分钟数下画线。
+  s2_zh_hk: 圈出時數，同埋喺分鐘數下面畫線。
+  s3_en: Read each label aloud. Do not swap the pairs.
+  s3_zh: 把每个时刻读出来。不要交换两组数字。
+  s3_zh_hk: 將每個時刻讀出嚟。唔好交換兩組數字。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 14
+  title_en: Read and write the digit pairs
+  title_zh: 读写时数与分钟数
+  title_zh_hk: 讀寫時數與分鐘數
+  s1_en: In HH:MM, hours are on the left and minutes are on the right.
+  s1_zh: HH:MM左边是时数，右边是分钟数。
+  s1_zh_hk: HH:MM左邊係時數，右邊係分鐘數。
+  s2_en: "Write both pairs with two digits: 09:07, not 9:7."
+  s2_zh: 两组都用两位：09:07，不写9:7。
+  s2_zh_hk: 兩組都用兩位：09:07，唔寫9:7。
+  s3_en: 00:05 is after midnight. 12:05 is after noon.
+  s3_zh: 00:05是午夜过后。12:05是中午过后。
+  s3_zh_hk: 00:05係午夜之後。12:05係中午之後。
+  s4_en: 07 and 05 make 07:05. 16 and 07 make 16:07.
+  s4_zh: 07和05写成07:05。16和07写成16:07。
+  s4_zh_hk: 07同05寫成07:05。16同07寫成16:07。
+  cues:
+  - kind: time
+    mode: clock24
+    part: pairs
+  - kind: time
+    mode: clock24
+    part: pairs
+  - kind: time
+    mode: clock24
+    part: pairs
+  - kind: time
+    mode: clock24
+    part: pairs

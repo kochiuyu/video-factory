@@ -49,7 +49,7 @@ beats:
   s2_zh_hk: 星期一過咗零小時零分鐘。
   s3_en: This is the first instant of that named day.
   s3_zh: 这是指定一天的第一刻。
-  s3_zh_hk: 呢一刻係指定一日嘅第一刻。
+  s3_zh_hk: 呢一刻就係呢一日開始嗰一刻。
 
 - id: monday-end
   visual: animated
@@ -86,7 +86,7 @@ beats:
   s1_zh_hk: 24:00淨係用嚟表示指定一日正好結束。
   s2_en: Do not write 24:05. Five minutes into the next day is 00:05 on that next date.
   s2_zh: 不能写24:05。下一天开始五分钟，是下一日期的00:05。
-  s2_zh_hk: 唔好寫24:05。下一日開始五分鐘，係下一日期嘅00:05。
+  s2_zh_hk: 唔好寫24:05。下一日過咗五分鐘，就係嗰日嘅00:05。
   s3_en: Noon remains 12:00. We read times here, not elapsed time.
   s3_zh: 中午仍是12:00。本课读时刻，不计算经过时间。
   s3_zh_hk: 中午仍然係12:00。本課讀時刻，唔計經過時間。
@@ -146,7 +146,7 @@ beats:
   step1_zh_hk: 做兩張相鄰嘅日子卡
   step2_en: Put midnight at the end and start
   step2_zh: 把共同的午夜放在结束和开始处
-  step2_zh_hk: 將共同嘅午夜放喺結束同開始嗰度
+  step2_zh_hk: 將同一個午夜放喺結束同開始嗰度
   step3_en: Say why 00:00 and 24:00 differ
   step3_zh: 解释同一日期的00:00和24:00为何不同
   step3_zh_hk: 解釋同一日期嘅00:00同24:00點解唔同

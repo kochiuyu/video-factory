@@ -130,7 +130,7 @@ def _copy(lang: str) -> dict[str, str]:
             "same_instant": "同一刻",
             "date_changes": "日期已經改咗",
             "only_exact_end": "淨係用嚟表示正好結束",
-            "next_start": "下一日開始五分鐘",
+            "next_start": "下一日過咗五分鐘",
             "noon_stays": "中午仍然係12:00",
             "read_times": "本課讀時刻，唔計經過時間",
             "exact_end": "正好結束",
@@ -286,6 +286,56 @@ def _note(text: str, write: Any, size: int, limit: float) -> Any:
     return label
 
 
+def _chip19(text: str, write: Any, fill: str = CARD, size: int = 48) -> Any:
+    """Batch 19 chips keep more room between the label and the border."""
+    from manim import RoundedRectangle, VGroup
+
+    label = write(text, size)
+    label.set_color(NAVY)
+    box = RoundedRectangle(
+        width=max(0.80, float(label.width) + 0.40),
+        height=max(0.54, float(label.height) + 0.14),
+        corner_radius=0.08,
+        color=NAVY,
+        stroke_width=4,
+        fill_color=fill,
+        fill_opacity=1,
+    )
+    _round_outline(box)
+    label.move_to(box)
+    cell = VGroup(box, label)
+    cell.vf_box = box
+    cell.vf_label = label
+    return cell
+
+
+def _struck19(text: str, write: Any, size: int) -> Any:
+    """Crossed-out Batch 19 times keep a clear margin before the next chip."""
+    from manim import Line, VGroup
+
+    label = write(str(text), size)
+    label.set_color(NAVY)
+    pad = 0.16
+    left = float(label.get_left()[0]) - pad
+    right = float(label.get_right()[0]) + pad
+    bottom = float(label.get_bottom()[1]) - pad
+    top = float(label.get_top()[1]) + pad
+    down = Line([left, top, 0], [right, bottom, 0], color=NAVY, stroke_width=4)
+    up = Line([right, top, 0], [left, bottom, 0], color=NAVY, stroke_width=4)
+    down.vf_strike = True
+    up.vf_strike = True
+    group = VGroup(label, down, up)
+    group.vf_label = label
+    return group
+
+
+def _row19(bits: list[Any], buff: float | None = None) -> Any:
+    """Batch 19 rows keep a clear gap between chips, notes, and crossed-out times."""
+    if buff is None:
+        buff = 0.26 if _portrait() else 0.30
+    return _line(bits, buff)
+
+
 def _line(bits: list[Any], buff: float = 0.12) -> Any:
     from manim import VGroup
 
@@ -351,9 +401,9 @@ def _to24_cue(labels: dict[str, Any], write: Any) -> Any:
 def _to12_cue(labels: dict[str, Any], write: Any) -> Any:
     words = _words(labels)
     lang = str(labels.get("lang") or "en")
-    start = _chip("07:05", write, CARD, 28)
-    answer = _chip(_day_clock("7:05", words["am"], lang), write, GOLD, 28)
-    row = _line([start, answer], 0.1)
+    start = _chip19("07:05", write, CARD, 28)
+    answer = _chip19(_day_clock("7:05", words["am"], lang), write, GOLD, 28)
+    row = _line([start, answer], 0.28)
     board = _fresh(row)
     board.vf_answer = answer
     _collect_labels(board)
@@ -362,9 +412,9 @@ def _to12_cue(labels: dict[str, Any], write: Any) -> Any:
 
 def _dayends_cue(labels: dict[str, Any], write: Any) -> Any:
     words = _words(labels)
-    monday = _chip(f"{words['monday']} 24:00", write, CARD, 28)
-    tuesday = _chip(f"{words['tuesday']} 00:00", write, GOLD, 28)
-    row = _line([monday, tuesday], 0.1)
+    monday = _chip19(f"{words['monday']} 24:00", write, CARD, 28)
+    tuesday = _chip19(f"{words['tuesday']} 00:00", write, GOLD, 28)
+    row = _line([monday, tuesday], 0.28)
     board = _fresh(row)
     board.vf_answer = tuesday
     _collect_labels(board)
@@ -630,25 +680,25 @@ def _stage_board(labels: dict[str, Any], write: Any) -> Any | None:
             stack = _stack([_line([noon, wrong, not_2400]), midnight, am_twelve, pm_twelve], 0.14)
         return finish(stack, [midnight, am_twelve], [pm_twelve])
     if part == "to12" and stage == "afternoon":
-        start = _chip("20:09", write, CARD, size)
-        minus = _chip("−12", write, SPAN, size)
-        answer = _chip(_day_clock("8:09", words["evening"], lang), write, GOLD, size)
+        start = _chip19("20:09", write, CARD, size)
+        minus = _chip19("−12", write, SPAN, size)
+        answer = _chip19(_day_clock("8:09", words["evening"], lang), write, GOLD, size)
         rule = _note(words["subtract_twelve"], write, size, limit)
         if portrait:
             stack = _stack([start, minus, answer, rule], 0.16)
         else:
-            stack = _stack([_line([start, minus, answer]), rule], 0.18)
+            stack = _stack([_row19([start, minus, answer]), rule], 0.18)
         # Subtract 12 is spoken on the first line. 8:09 p.m. waits for the answer.
         return finish(stack, [minus], [answer, rule])
     if part == "to12" and stage == "morning":
-        start = _chip("07:05", write, CARD, size)
-        answer = _chip(_day_clock("7:05", words["am"], lang), write, GOLD, size)
+        start = _chip19("07:05", write, CARD, size)
+        answer = _chip19(_day_clock("7:05", words["am"], lang), write, GOLD, size)
         rule = _note(words["say_am"], write, size, limit)
         stack = _stack([start, answer, rule], 0.16)
         return finish(stack, [rule], [answer])
     if part == "to12" and stage == "twelve":
-        midnight = _chip(f"00:00 → {words['midnight']}", write, CARD, size)
-        noon = _chip(f"12:00 → {words['noon']}", write, GOLD, size)
+        midnight = _chip19(f"00:00 → {words['midnight']}", write, CARD, size)
+        noon = _chip19(f"12:00 → {words['noon']}", write, GOLD, size)
         mid_note = _note(words["midnight_hour"], write, size, limit)
         noon_note = _note(words["noon_hour"], write, size, limit)
         alone = _note(words["clock_alone"], write, size, limit)
@@ -657,73 +707,76 @@ def _stage_board(labels: dict[str, Any], write: Any) -> Any | None:
             stack = _stack([midnight, mid_note, noon, noon_note, alone, need], 0.12)
         else:
             stack = _stack([
-                _line([midnight, mid_note]),
-                _line([noon, noon_note]),
+                _row19([midnight, mid_note]),
+                _row19([noon, noon_note]),
                 alone,
                 need,
             ], 0.14)
         return finish(stack, [noon, noon_note, alone], [need])
     if part == "to12" and stage == "readam":
-        start = _chip("07:05", write, CARD, size)
-        answer = _chip(_day_clock("7:05", words["am"], lang), write, GOLD, size)
+        start = _chip19("07:05", write, CARD, size)
+        answer = _chip19(_day_clock("7:05", words["am"], lang), write, GOLD, size)
         stack = _stack([start, answer], 0.18)
         # 07:05 is named on the first line. 7:05 a.m. waits for the answer.
         return finish(stack, [], [answer])
     if part == "to12" and stage == "readpm":
-        start = _chip("16:07", write, CARD, size)
-        minus = _chip("−12", write, SPAN, size)
-        answer = _chip(_day_clock("4:07", words["pm"], lang), write, GOLD, size)
-        stack = _stack([_line([start, minus]), answer], 0.18)
+        start = _chip19("16:07", write, CARD, size)
+        minus = _chip19("−12", write, SPAN, size)
+        answer = _chip19(_day_clock("4:07", words["pm"], lang), write, GOLD, size)
+        stack = _stack([_row19([start, minus]), answer], 0.18)
         return finish(stack, [minus], [answer])
     if part == "dayends" and stage == "start":
-        day = _chip(words["monday"], write, SPAN, size)
-        stamp = _chip("00:00", write, GOLD, size)
+        day = _chip19(words["monday"], write, SPAN, size)
+        stamp = _chip19("00:00", write, GOLD, size)
         note = _note(words["start_of_day"], write, size, limit)
         stack = _stack([day, stamp, note], 0.16)
         return finish(stack, [stamp], [note])
     if part == "dayends" and stage == "end":
-        monday = _chip(f"{words['monday']} 24:00", write, CARD, size)
-        same = _chip(words["same_instant"], write, GOLD, size)
-        tuesday = _chip(f"{words['tuesday']} 00:00", write, CARD, size)
+        monday = _chip19(f"{words['monday']} 24:00", write, CARD, size)
+        same = _chip19(words["same_instant"], write, GOLD, size)
+        tuesday = _chip19(f"{words['tuesday']} 00:00", write, CARD, size)
         changed = _note(words["date_changes"], write, size, limit)
         if portrait:
             stack = _stack([monday, same, tuesday, changed], 0.14)
         else:
-            stack = _stack([_line([monday, same, tuesday]), changed], 0.18)
+            stack = _stack([_row19([monday, same, tuesday]), changed], 0.18)
         # Monday 24:00 is named on the first line. Tuesday 00:00 waits for the answer.
         return finish(stack, [same], [tuesday, changed])
     if part == "dayends" and stage == "only2400":
-        keep = _chip("24:00", write, GOLD, size)
+        keep = _chip19("24:00", write, GOLD, size)
         only = _note(words["only_exact_end"], write, size, limit)
-        wrong = _struck("24:05", write, size)
-        nxt = _chip(f"{words['tuesday']} 00:05", write, CARD, size)
+        wrong = _struck19("24:05", write, size)
+        nxt = _chip19(f"{words['tuesday']} 00:05", write, CARD, size)
         next_note = _note(words["next_start"], write, size, limit)
-        noon = _chip("12:00", write, CARD, size)
+        noon = _chip19("12:00", write, CARD, size)
         noon_note = _note(words["noon_stays"], write, size, limit)
         read = _note(words["read_times"], write, size, limit)
         if portrait:
-            stack = _stack([keep, only, _line([wrong, nxt]), next_note, _line([noon, noon_note]), read], 0.12)
+            stack = _stack([keep, only, wrong, nxt, next_note, noon, noon_note, read], 0.14)
         else:
             stack = _stack([
-                _line([keep, only]),
-                _line([wrong, nxt, next_note]),
-                _line([noon, noon_note]),
+                _row19([keep, only]),
+                _row19([wrong, nxt]),
+                next_note,
+                _row19([noon, noon_note]),
                 read,
-            ], 0.14)
+            ], 0.12)
         return finish(stack, [wrong, nxt, next_note, noon, noon_note], [read])
     if part == "dayends" and stage == "writeend":
-        day = _chip(words["monday"], write, SPAN, size)
+        day = _chip19(words["monday"], write, SPAN, size)
         ask = _note(words["exact_end"], write, size, limit)
-        heading = _chip(words["hhmm"], write, CARD, size)
-        answer = _chip("24:00", write, GOLD, size)
-        stack = _stack([_line([day, ask]), heading, answer], 0.16)
+        heading = _chip19(words["hhmm"], write, CARD, size)
+        answer = _chip19("24:00", write, GOLD, size)
+        head = _stack([day, ask], 0.14) if portrait else _row19([day, ask])
+        stack = _stack([head, heading, answer], 0.16)
         return finish(stack, [heading], [answer])
     if part == "dayends" and stage == "writestart":
-        day = _chip(words["tuesday"], write, SPAN, size)
+        day = _chip19(words["tuesday"], write, SPAN, size)
         ask = _note(words["exact_start"], write, size, limit)
-        heading = _chip(words["hhmm"], write, CARD, size)
-        answer = _chip("00:00", write, GOLD, size)
-        stack = _stack([_line([day, ask]), heading, answer], 0.16)
+        heading = _chip19(words["hhmm"], write, CARD, size)
+        answer = _chip19("00:00", write, GOLD, size)
+        head = _stack([day, ask], 0.14) if portrait else _row19([day, ask])
+        stack = _stack([head, heading, answer], 0.16)
         return finish(stack, [heading], [answer])
     return None
 
@@ -797,41 +850,43 @@ def _to12_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any:
     size = 48
     limit = _note_limit(False)
     lang = str(labels.get("lang") or "en")
-    pm_from = _chip("20:09", write, CARD, size)
-    minus = _chip("−12", write, SPAN, size)
-    pm_to = _chip(_day_clock("8:09", words["evening"], lang), write, GOLD, size)
+    pm_from = _chip19("20:09", write, CARD, size)
+    minus = _chip19("−12", write, SPAN, size)
+    pm_to = _chip19(_day_clock("8:09", words["evening"], lang), write, GOLD, size)
     rule = _note(words["subtract_twelve"], write, size, limit)
-    am_from = _chip("07:05", write, CARD, size)
-    am_to = _chip(_day_clock("7:05", words["am"], lang), write, GOLD, size)
+    am_from = _chip19("07:05", write, CARD, size)
+    am_to = _chip19(_day_clock("7:05", words["am"], lang), write, GOLD, size)
     say_am = _note(words["say_am"], write, size, limit)
-    midnight = _chip(f"00:00 → {words['midnight']}", write, CARD, size)
-    noon = _chip(f"12:00 → {words['noon']}", write, CARD, size)
+    midnight = _chip19(f"00:00 → {words['midnight']}", write, CARD, size)
+    noon = _chip19(f"12:00 → {words['noon']}", write, CARD, size)
     alone = _note(words["clock_alone"], write, size, limit)
     need = _note(words["include_part"], write, size, limit)
-    also_from = _chip("16:07", write, CARD, size)
-    also_to = _chip(_day_clock("4:07", words["pm"], lang), write, GOLD, size)
+    also_from = _chip19("16:07", write, CARD, size)
+    also_to = _chip19(_day_clock("4:07", words["pm"], lang), write, GOLD, size)
     if portrait:
         stack = _stack([
-            _line([pm_from, minus, pm_to]),
+            pm_from,
+            minus,
+            pm_to,
             rule,
-            _line([am_from, am_to]),
+            _row19([am_from, am_to]),
             say_am,
             midnight,
             noon,
             alone,
             need,
-            _line([also_from, also_to]),
+            _row19([also_from, also_to]),
         ], 0.08)
     else:
         stack = _stack([
-            _line([pm_from, minus, pm_to]),
+            _row19([pm_from, minus, pm_to]),
             rule,
-            _line([am_from, am_to]),
+            _row19([am_from, am_to]),
             say_am,
-            _line([midnight, noon]),
+            _row19([midnight, noon]),
             alone,
             need,
-            _line([also_from, also_to]),
+            _row19([also_from, also_to]),
         ], 0.06)
     board = _fresh(stack)
     board.vf_later.extend([am_from, am_to, say_am, midnight, noon])
@@ -852,39 +907,46 @@ def _dayends_board(labels: dict[str, Any], write: Any, cue: bool = False) -> Any
     portrait = _portrait()
     size = 48
     limit = _note_limit(False)
-    monday = _chip(words["monday"], write, SPAN, size)
-    start = _chip("00:00", write, CARD, size)
+    monday = _chip19(words["monday"], write, SPAN, size)
+    start = _chip19("00:00", write, CARD, size)
     start_note = _note(words["start_of_day"], write, size, limit)
-    end = _chip("24:00", write, GOLD, size)
+    end = _chip19("24:00", write, GOLD, size)
     end_note = _note(words["end_of_day"], write, size, limit)
-    tuesday = _chip(f"{words['tuesday']} 00:00", write, CARD, size)
-    same = _chip(words["same_instant"], write, GOLD, size)
+    tuesday = _chip19(f"{words['tuesday']} 00:00", write, CARD, size)
+    same = _chip19(words["same_instant"], write, GOLD, size)
     changed = _note(words["date_changes"], write, size, limit)
-    wrong = _struck("24:05", write, size)
-    nxt = _chip(f"{words['tuesday']} 00:05", write, CARD, size)
-    noon = _chip("12:00", write, CARD, size)
+    wrong = _struck19("24:05", write, size)
+    nxt = _chip19(f"{words['tuesday']} 00:05", write, CARD, size)
+    noon = _chip19("12:00", write, CARD, size)
     noon_note = _note(words["noon_stays"], write, size, limit)
     read = _note(words["read_times"], write, size, limit)
     if portrait:
         stack = _stack([
             monday,
-            _line([start, start_note]),
-            _line([end, end_note]),
+            start,
+            start_note,
+            end,
+            end_note,
             tuesday,
             same,
             changed,
-            _line([wrong, nxt]),
-            _line([noon, noon_note]),
+            wrong,
+            nxt,
+            noon,
+            noon_note,
             read,
         ], 0.08)
     else:
         stack = _stack([
-            _line([monday, start, start_note]),
-            _line([end, end_note, tuesday, same]),
+            _row19([monday, start]),
+            start_note,
+            _row19([end, tuesday, same]),
+            end_note,
             changed,
-            _line([wrong, nxt, noon, noon_note]),
+            _row19([wrong, nxt]),
+            _row19([noon, noon_note]),
             read,
-        ], 0.12)
+        ], 0.10)
     board = _fresh(stack)
     board.vf_later.extend([end, end_note, tuesday, same, changed])
     board.vf_last = [wrong, nxt, noon, noon_note, read]

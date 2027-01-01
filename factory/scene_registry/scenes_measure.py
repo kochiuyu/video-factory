@@ -447,7 +447,8 @@ class DayTime(SceneKind):
     records, and forward pictures stay unchanged.
 
     ``clock24`` is a further opt-in mode. Batch 18 parts are ``context``,
-    ``pairs``, and ``to24``. Later parts stay out of these cache keys.
+    ``pairs``, and ``to24``. Batch 19 parts ``to12`` and ``dayends`` stay
+    out of those earlier cache keys.
     """
 
     name = "day_time"

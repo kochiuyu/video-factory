@@ -1,0 +1,196 @@
+# P3-EVY-22. Mirrors MathQuiz path clock24 / lesson p3-dayends (3M4.2).
+# Official titles: "Noon and named-day boundaries" / "中午与指定一天的边界" / "中午與指定一天的邊界".
+# Monday 00:00 is the start of Monday.
+# Monday 24:00 is the end of Monday: the same instant as Tuesday 00:00.
+# The date changes even though the instant is the same.
+# Use 24:00 only for the exact end of the named day.
+# Do not write 24:05; five minutes into the next day is 00:05 on that next date.
+# Noon remains 12:00. We read times here, not elapsed-time problems.
+# Together: exact END of Monday keeping Monday as date → 24:00;
+# exact START of Tuesday → 00:00.
+# https://github.com/kochiuyu/mathquiz p3-clock24-data.js (id p3-dayends).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-22
+title_en: Noon and named-day boundaries
+title_zh: 中午与指定一天的边界
+title_zh_hk: 中午與指定一天的邊界
+duration_target_s: 98
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: time
+  kind: clock
+  grade: P3
+  seconds: 8
+  title_en: Noon and named-day boundaries
+  title_zh: 中午与指定一天的边界
+  title_zh_hk: 中午與指定一天的邊界
+  s1_en: When does Monday end, and when does Tuesday start?
+  s1_zh: 星期一何时结束，星期二何时开始？
+  s1_zh_hk: 星期一幾時結束，星期二幾時開始呀？
+
+- id: monday-start
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: dayends
+  stage: start
+  seconds: 14
+  title_en: Monday starts at 00:00
+  title_zh: 星期一由00:00开始
+  title_zh_hk: 星期一由00:00開始
+  s1_en: Monday 00:00 is the start of Monday.
+  s1_zh: 星期一00:00是星期一的开始。
+  s1_zh_hk: 星期一00:00係星期一嘅開始。
+  s2_en: Zero hours and zero minutes of Monday have passed.
+  s2_zh: 星期一过了零小时零分钟。
+  s2_zh_hk: 星期一過咗零小時零分鐘。
+  s3_en: This is the first instant of that named day.
+  s3_zh: 这是指定一天的第一刻。
+  s3_zh_hk: 呢一刻就係呢一日開始嗰一刻。
+
+- id: monday-end
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: dayends
+  stage: end
+  seconds: 14
+  title_en: Monday 24:00 is Tuesday 00:00
+  title_zh: 星期一24:00就是星期二00:00
+  title_zh_hk: 星期一24:00就係星期二00:00
+  s1_en: Monday 24:00 is the end of Monday.
+  s1_zh: 星期一24:00是星期一的结束。
+  s1_zh_hk: 星期一24:00係星期一嘅結束。
+  s2_en: It is the same instant as Tuesday 00:00.
+  s2_zh: 这与星期二00:00是同一刻。
+  s2_zh_hk: 呢一刻同星期二00:00係同一刻。
+  s3_en: The date changes even though the instant is the same.
+  s3_zh: 虽是同一刻，日期标签已经改了。
+  s3_zh_hk: 雖然係同一刻，日期標籤已經改咗。
+
+- id: only-2400
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: dayends
+  stage: only2400
+  seconds: 14
+  title_en: Use 24:00 only for the exact end
+  title_zh: 24:00只用于正好结束
+  title_zh_hk: 24:00淨係用嚟表示正好結束
+  s1_en: Use 24:00 only for the exact end of the named day.
+  s1_zh: 24:00只用于指定一天的正好结束。
+  s1_zh_hk: 24:00淨係用嚟表示指定一日正好結束。
+  s2_en: Do not write 24:05. Five minutes into the next day is 00:05 on that next date.
+  s2_zh: 不能写24:05。下一天开始五分钟，是下一日期的00:05。
+  s2_zh_hk: 唔好寫24:05。下一日過咗五分鐘，就係嗰日嘅00:05。
+  s3_en: Noon remains 12:00. We read times here, not elapsed time.
+  s3_zh: 中午仍是12:00。本课读时刻，不计算经过时间。
+  s3_zh_hk: 中午仍然係12:00。本課讀時刻，唔計經過時間。
+
+- id: together-end
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: dayends
+  stage: writeend
+  seconds: 12
+  title_en: Exact end of Monday
+  title_zh: 星期一正好结束
+  title_zh_hk: 星期一正好結束
+  s1_en: Together. Write the exact end of Monday. Keep Monday as the date.
+  s1_zh: 一起看。保留星期一作日期，写出星期一正好结束的时刻。
+  s1_zh_hk: 一齊睇。保留星期一做日期，寫出星期一正好結束嘅時刻。
+  s2_en: Monday 00:00 would be the start, not the end.
+  s2_zh: 星期一00:00是开始，不是结束。
+  s2_zh_hk: 星期一00:00係開始，唔係結束。
+  s3_en: The exact end is 24:00.
+  s3_zh: 正好结束是24:00。
+  s3_zh_hk: 正好結束係24:00。
+
+- id: together-start
+  visual: animated
+  scene: day_time
+  mode: clock24
+  part: dayends
+  stage: writestart
+  seconds: 12
+  title_en: Exact start of Tuesday
+  title_zh: 星期二正好开始
+  title_zh_hk: 星期二正好開始
+  s1_en: Together. Write the exact start of Tuesday.
+  s1_zh: 一起看。写出星期二正好开始的时刻。
+  s1_zh_hk: 一齊睇。寫出星期二正好開始嘅時刻。
+  s2_en: Tuesday starts when Monday ends. Noon is 12:00.
+  s2_zh: 星期一结束时，星期二开始。中午是12:00。
+  s2_zh_hk: 星期一結束嗰陣，星期二開始。中午係12:00。
+  s3_en: The exact start is 00:00.
+  s3_zh: 正好开始是00:00。
+  s3_zh_hk: 正好開始係00:00。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Label two neighbouring days
+  title_zh: 给相邻两天贴上标签
+  title_zh_hk: 幫相鄰兩日貼上標籤
+  step1_en: Make two neighbouring day cards
+  step1_zh: 做两张相邻的日子卡
+  step1_zh_hk: 做兩張相鄰嘅日子卡
+  step2_en: Put midnight at the end and start
+  step2_zh: 把共同的午夜放在结束和开始处
+  step2_zh_hk: 將同一個午夜放喺結束同開始嗰度
+  step3_en: Say why 00:00 and 24:00 differ
+  step3_zh: 解释同一日期的00:00和24:00为何不同
+  step3_zh_hk: 解釋同一日期嘅00:00同24:00點解唔同
+  s1_en: Make two day cards that sit next to each other.
+  s1_zh: 做两张相邻的日子卡。
+  s1_zh_hk: 做兩張相鄰嘅日子卡。
+  s2_en: Place the shared midnight at the end of one day and the start of the next.
+  s2_zh: 把共同的午夜放在前一天结束、后一天开始的位置。
+  s2_zh_hk: 將共同嘅午夜放喺前一日結束、後一日開始嗰度。
+  s3_en: Label both, and explain why 00:00 and 24:00 on the same date are different.
+  s3_zh: 两个标签都写上，并解释同一日期的00:00和24:00为何不同。
+  s3_zh_hk: 兩個標籤都寫上，同埋解釋同一日期嘅00:00同24:00點解唔同。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: time
+  shown: true
+  seconds: 12
+  title_en: Noon and named-day boundaries
+  title_zh: 中午与指定一天的边界
+  title_zh_hk: 中午與指定一天的邊界
+  s1_en: Monday 00:00 is the start of Monday.
+  s1_zh: 星期一00:00是星期一的开始。
+  s1_zh_hk: 星期一00:00係星期一嘅開始。
+  s2_en: Monday 24:00 is the same instant as Tuesday 00:00.
+  s2_zh: 星期一24:00与星期二00:00是同一刻。
+  s2_zh_hk: 星期一24:00同星期二00:00係同一刻。
+  s3_en: Use 24:00 only for the exact end. Do not write 24:05.
+  s3_zh: 24:00只用于正好结束。不能写24:05。
+  s3_zh_hk: 24:00淨係用嚟表示正好結束。唔好寫24:05。
+  s4_en: Noon remains 12:00. The end of Monday is 24:00. The start of Tuesday is 00:00.
+  s4_zh: 中午仍是12:00。星期一正好结束是24:00。星期二正好开始是00:00。
+  s4_zh_hk: 中午仍然係12:00。星期一正好結束係24:00。星期二正好開始係00:00。
+  cues:
+  - kind: time
+    mode: clock24
+    part: dayends
+  - kind: time
+    mode: clock24
+    part: dayends
+  - kind: time
+    mode: clock24
+    part: dayends
+  - kind: time
+    mode: clock24
+    part: dayends

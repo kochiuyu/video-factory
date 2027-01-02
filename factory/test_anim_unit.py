@@ -8969,6 +8969,13 @@ class BarChartBatchTest(unittest.TestCase):
         self.assertEqual(seven["ticks"], 6)
         self.assertEqual(endpoint["values"], [7, 4, 2])
         self.assertEqual(odds["values"], [1, 3, 5])
+        try_beat = next(beat for beat in build["beats"] if beat.get("id") == "try")
+        self.assertEqual(try_beat["step1_zh_hk"], "揀放得落六格嘅刻度")
+        from bar_chart_draw import _copy
+
+        self.assertEqual(_copy("en")["both_dirs"], "Vertical and horizontal")
+        self.assertEqual(_copy("zh")["both_dirs"], "直向和横向")
+        self.assertEqual(_copy("zh_hk")["both_dirs"], "直向同橫向")
         for lesson in (compare, tally, build):
             takeaway = next(beat for beat in lesson["beats"] if beat.get("id") == "takeaway")
             badges = []

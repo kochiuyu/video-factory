@@ -103,6 +103,7 @@ def _copy(lang: str) -> dict[str, Any]:
             "count_spaces": "由零数间隔，不数格线",
             "up": "向上延伸",
             "right": "向右延伸",
+            "both_dirs": "直向和横向",
             "same_turn": "资料不变",
             "check_ticks": "先读数轴刻度",
             "scale_two": "每格2",
@@ -160,6 +161,7 @@ def _copy(lang: str) -> dict[str, Any]:
             "count_spaces": "由零數間隔，唔數格線",
             "up": "向上延伸",
             "right": "向右延伸",
+            "both_dirs": "直向同橫向",
             "same_turn": "資料不變",
             "check_ticks": "先讀數軸刻度",
             "scale_two": "每格2",
@@ -216,6 +218,7 @@ def _copy(lang: str) -> dict[str, Any]:
         "count_spaces": "Count intervals from zero",
         "up": "Grow upward",
         "right": "Grow right",
+        "both_dirs": "Vertical and horizontal",
         "same_turn": "Same data",
         "check_ticks": "Check the numbered ticks",
         "scale_two": "2 per interval",
@@ -289,6 +292,7 @@ _WRAP_WORDS = (
     "代表", "回应", "回應", "姓名", "重叠", "重疊", "五个", "五個",
     "一个", "一個", "等于", "等於", "张数", "張數", "配合", "最多",
     "放得下", "放得落", "放不下", "放唔落", "之间", "之間", "核对",
+    "两刻度", "兩刻度", "两个刻度", "兩個刻度",
     "核對", "原表", "标题", "標題", "模拟", "模擬", "类别", "類別",
     "以大减小", "以大減小", "两个", "兩個", "数值", "數值",
 )
@@ -435,11 +439,11 @@ def _wrap_lines(text: str, write: Any, size: int, max_w: float) -> Any:
 
 
 
-def _chip(text: str, write: Any, fill: str, size: int | None = None) -> Any:
+def _chip(text: str, write: Any, fill: str, size: int | None = None, max_w: float | None = None) -> Any:
     from manim import RoundedRectangle, VGroup
 
     use = _note_font() if size is None else size
-    label = _wrap_lines(text, write, use, _note_width())
+    label = _wrap_lines(text, write, use, _note_width() if max_w is None else max_w)
     pad_x, pad_y = 0.14, 0.08
     box = RoundedRectangle(
         width=float(label.width) + pad_x * 2,
@@ -889,6 +893,14 @@ def _finish(group: Any, later: list[Any], last: list[Any], hide: list[Any] | Non
         board.vf_scale = int(getattr(chart, "vf_scale", 1) or 1)
         board.vf_values = tuple(getattr(chart, "vf_values", (0, 0, 0)))
         board.vf_orientation = str(getattr(chart, "vf_orientation", "v"))
+    for mob in group.get_family():
+        rule = getattr(mob, "vf_rule", None)
+        if rule is None:
+            continue
+        board.vf_header = mob.vf_header
+        board.vf_rule = rule
+        board.vf_first_row = mob.vf_first_row
+        break
     return board
 
 
@@ -1351,8 +1363,20 @@ def _tally_table(counts: tuple[int, int, int], write: Any, words: dict[str, Any]
             blocks.append(line)
             labels.extend([name, tally, freq])
         table = VGroup(*blocks).arrange(DOWN, buff=0.10, aligned_edge=LEFT)
-        group = VGroup(table)
+        header = blocks[0]
+        first = blocks[1]
+        rule_y = (float(header.get_bottom()[1]) + float(first.get_top()[1])) / 2.0
+        rule = Line(
+            [float(table.get_left()[0]), rule_y, 0],
+            [float(table.get_right()[0]), rule_y, 0],
+            color=NAVY,
+            stroke_width=2,
+        )
+        group = VGroup(table, rule)
         group.vf_labels = labels
+        group.vf_header = header
+        group.vf_rule = rule
+        group.vf_first_row = first
         return group
     rows = [heads, *body]
     table = VGroup()
@@ -1368,14 +1392,20 @@ def _tally_table(counts: tuple[int, int, int], write: Any, words: dict[str, Any]
             x += col_w[index] + gap_x
         table.add(line)
         y -= row_h + gap_y
+    header = table[0]
+    first = table[1]
+    rule_y = (float(header.get_bottom()[1]) + float(first.get_top()[1])) / 2.0
     rule = Line(
-        [0, -row_h - gap_y / 2.0, 0],
-        [sum(col_w) + gap_x * 2, -row_h - gap_y / 2.0, 0],
+        [float(table.get_left()[0]), rule_y, 0],
+        [float(table.get_right()[0]), rule_y, 0],
         color=NAVY,
         stroke_width=2,
     )
     group = VGroup(table, rule)
     group.vf_labels = labels
+    group.vf_header = header
+    group.vf_rule = rule
+    group.vf_first_row = first
     return group
 
 
@@ -1473,23 +1503,26 @@ def _scale_fit_row(largest: int, write: Any, words: dict[str, Any]) -> Any:
         fits = largest <= reach
         status = str(words["fits"] if fits else words["will_not_fit"])
         fill = GOLD if not fits else SPAN
-        chips.append(_chip(f"{scale} → {reach}", write, fill))
-        if not _portrait():
-            chips.append(_chip(status, write, fill))
+        if _portrait():
+            # One pill per scale keeps reach and status together. Allow the
+            # portrait safe width so English "Will not fit" stays on one line.
+            chips.append(_chip(
+                f"{scale} → {reach} · {status}", write, fill, max_w=3.40,
+            ))
+        else:
+            reach_chip = _chip(f"{scale} → {reach}", write, fill)
+            status_chip = _chip(status, write, fill)
+            chips.append(VGroup(reach_chip, status_chip).arrange(RIGHT, buff=0.08))
     row = VGroup(*chips)
     limit = 3.20 if _portrait() else 11.6
     if _portrait():
         row.arrange(DOWN, buff=0.06)
     else:
-        pairs = [
-            VGroup(chips[index], chips[index + 1]).arrange(RIGHT, buff=0.08)
-            for index in range(0, len(chips), 2)
-        ]
-        row = VGroup(*pairs).arrange(RIGHT, buff=0.12)
+        row.arrange(RIGHT, buff=0.12)
         if float(row.width) > limit:
-            row = VGroup(*pairs).arrange(DOWN, buff=0.08)
+            row.arrange(DOWN, buff=0.08)
     row.vf_labels = [
-        mob for chip in chips for mob in chip.vf_label.get_family()
+        mob for chip in chips for mob in chip.get_family()
         if isinstance(getattr(mob, "text", None), str) and str(mob.text).strip()
     ]
     return row
@@ -1695,7 +1728,7 @@ def bar_cue(picture: tuple, write: Any, lang: str = "en") -> Any:
         if part == "endpoint":
             return _chip(str(words["between_ticks"]), write, GOLD, 24)
         if part == "vertical":
-            return _chip(str(words["up"]), write, GOLD, 24)
+            return _chip(str(words["both_dirs"]), write, GOLD, 24)
         if part == "horizontal":
             return _chip(str(words["right"]), write, GOLD, 24)
         if part == "both":

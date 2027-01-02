@@ -10351,6 +10351,33 @@ class BarChartLayoutTest(unittest.TestCase):
                         self.assertIn("5", drawn)
                     if beat.get("id") == "check-total":
                         self.assertIn("22", drawn)
+                    if beat.get("part") in {"table", "check"} and beat.get("mode") in {"tally", "build"}:
+                        header = picture.vf_header
+                        rule = picture.vf_rule
+                        first = picture.vf_first_row
+                        self.assertGreater(
+                            float(header.get_bottom()[1]), float(rule.get_y()),
+                            (beat.get("id"), lang, w, h, "header-rule"),
+                        )
+                        self.assertGreater(
+                            float(rule.get_y()), float(first.get_top()[1]),
+                            (beat.get("id"), lang, w, h, "rule-first-row"),
+                        )
+                    if beat.get("part") == "fit":
+                        status = {
+                            "en": ("Willnotfit", "Fits"),
+                            "zh": ("放不下", "放得下"),
+                            "zh_hk": ("放唔落", "放得落"),
+                        }[lang]
+                        compact = drawn.replace(" ", "")
+                        for word in status:
+                            self.assertIn(word, compact, (beat.get("id"), lang, w, h, word, drawn))
+                        if portrait and lang == "en":
+                            texts = [label_text(mob).replace(" ", "") for mob in labels]
+                            self.assertTrue(
+                                any("1→6·Willnotfit" in text for text in texts),
+                                (beat.get("id"), lang, w, h, texts),
+                            )
 
     def test_bar_chart_cjk_chips_wrap_on_phrase_boundaries(self):
         try:
@@ -10405,13 +10432,22 @@ class BarChartLayoutTest(unittest.TestCase):
                             self.assertTrue(any(word in line for line in lines), (word, lines))
                 rules = bar_cue(("bars", "parts", "rules", 1, "v", (1, 2, 3), 0), write, "en")
                 feature = bar_cue(("bars", "parts", "feature", 1, "v", (1, 2, 3), 1), write, "en")
+                vertical = bar_cue(("bars", "build", "vertical", 2, "v", (4, 8, 10), 0), write, "en")
+                self.assertIn("Verticalandhorizontal", "".join(lines_of(vertical)).replace(" ", ""))
                 # Manim drops the space glyphs from Text.text. The words stay in order.
                 self.assertIn("Startatzero", "".join(lines_of(rules)))
                 self.assertNotIn("Lengthshowsthenumber", "".join(lines_of(rules)))
                 self.assertIn("Lengthshowsthenumber", "".join(lines_of(feature)))
                 self.assertEqual(_copy("zh")["start_zero"], "由零开始")
                 self.assertEqual(_copy("zh_hk")["start_zero"], "由零開始")
-                protected = ("读数轴", "讀數軸", "距离", "距離", "间隔", "間隔", "格线", "格線", "次数", "次數")
+                protected = (
+                    "读数轴", "讀數軸", "距离", "距離", "间隔", "間隔", "格线", "格線",
+                    "次数", "次數", "两刻度", "兩刻度",
+                )
+                hk_between = lines_of(_wrap_lines(_copy("zh_hk")["between_ticks"], write, size, max_w))
+                self.assertEqual("".join(hk_between), "末端可以喺兩刻度之間")
+                self.assertTrue(any("兩刻度" in line for line in hk_between), hk_between)
+                self.assertFalse(any(line.endswith("兩") for line in hk_between), hk_between)
                 for lang in ("zh", "zh_hk"):
                     for key, value in _copy(lang).items():
                         if key == "cats" or not isinstance(value, str) or len(value) <= 1:

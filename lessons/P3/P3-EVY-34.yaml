@@ -212,7 +212,7 @@ beats:
   title_zh_hk: 先選刻度，再畫圖
   step1_en: Choose a scale that fits six intervals
   step1_zh: 选能放进六格的刻度
-  step1_zh_hk: 揀能放進六格嘅刻度
+  step1_zh_hk: 揀放得落六格嘅刻度
   step2_en: Keep exact ends, even between ticks
   step2_zh: 末端即使在两刻度之间也要准确
   step2_zh_hk: 末端即使喺兩刻度之間都要準確

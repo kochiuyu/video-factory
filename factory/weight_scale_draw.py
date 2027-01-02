@@ -1180,6 +1180,14 @@ def _later_lines(text: str, write: Any, size: int, max_w: float) -> list[str]:
     raw = str(text)
     if float(_label(raw, write, size).width) <= max_w:
         return [raw]
+    # Keep an equation together when it fits. Otherwise break before '=', never just after it.
+    if "=" in raw:
+        left, right = raw.split("=", 1)
+        left = left.strip()
+        right = right.strip()
+        equals = f"= {right}" if right else "="
+        if left and float(_label(left, write, size).width) <= max_w and float(_label(equals, write, size).width) <= max_w:
+            return [left, equals]
     # Chinese classroom lines break after punctuation when the whole line is too wide.
     if any(char in _LATER_PUNCT for char in raw):
         clauses: list[str] = []
@@ -1259,6 +1267,10 @@ def _later_chip(text: str, write: Any, fill: str = CARD, size: int = 42) -> Any:
 
     max_w = 3.70 if _portrait() else 10.4
     use = size
+    # Prefer a one-line equation in 9:16 when a small size drop keeps it intact.
+    if _portrait() and "=" in str(text):
+        while use > 32 and float(_label(str(text), write, use).width) > max_w:
+            use -= 2
     label = _wrap_later(text, write, use, max_w)
     # A long English word can be wider than the portrait chip. Shrink only this
     # later-mode chip, and stay above the 56 px portrait floor.
@@ -1319,11 +1331,15 @@ def _dial(step: int, index: int, max_g: int, write: Any, unit: str) -> Any:
         tick_marks.append(outer)
         if mark % 5 == 0:
             tag = _label(str(mark * step), write, 40)
-            tag.move_to(dial_point(mark, radius * 1.34))
+            # End labels sit fully outside the arc. A centred label lets the
+            # stroke cross the digits, especially the wider 200 and 500 marks.
+            gap = 0.18
             if mark == 0:
-                tag.shift([-0.16, 0.0, 0.0])
+                tag.move_to([-radius - gap - float(tag.width) / 2.0, 0.0, 0.0])
             elif mark == 10:
-                tag.shift([0.18, 0.0, 0.0])
+                tag.move_to([radius + gap + float(tag.width) / 2.0, 0.0, 0.0])
+            else:
+                tag.move_to([0.0, radius + gap + float(tag.height) / 2.0, 0.0])
             labels.append(tag)
     hub = Dot(point=[0, 0, 0], radius=0.07, color=NAVY)
     end = dial_point(index, radius * 0.78)

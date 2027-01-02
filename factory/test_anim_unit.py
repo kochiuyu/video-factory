@@ -6931,6 +6931,15 @@ class TriangleCheckLessonTest(unittest.TestCase):
                 arc_bottom = float(dial.vf_arc.get_bottom()[1])
                 self.assertGreater(arc_top, float(hub[1]) + 0.4)
                 self.assertGreater(arc_bottom, float(hub[1]) - 0.08)
+                radius = 1.18
+                zero_label, _mid_label, max_label = dial.vf_labels[:3]
+                self.assertLess(float(zero_label.get_right()[0]), -radius - 0.12)
+                self.assertGreater(float(max_label.get_left()[0]), radius + 0.12)
+            equal_lines = draw._later_lines("1000 g = 1 kg", write, 42, 3.70)
+            self.assertEqual(equal_lines, ["1000 g", "= 1 kg"])
+            sum_lines = draw._later_lines("1000 + 30 = 1030", write, 42, 3.70)
+            self.assertEqual(sum_lines, ["1000 + 30", "= 1030"])
+            self.assertFalse(any(line.endswith("=") for line in equal_lines + sum_lines))
             self.assertIn("100 g", draw._later_tokens("十个100 g合共1 kg"))
             self.assertIn("1 kg", draw._later_tokens("十个100 g合共1 kg"))
             self.assertIn("900 g", draw._later_tokens("2 kg比900 g重"))

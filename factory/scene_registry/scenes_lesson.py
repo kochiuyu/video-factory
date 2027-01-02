@@ -1128,6 +1128,46 @@ def _weight_cue(spec: dict) -> tuple | None:
         if a_units is None or b_units is None or not 1 <= a_units <= 8 or not 1 <= b_units <= 8:
             return None
         return ("weight", "units", part, a_units, b_units, part == "same")
+    if mode == "grams":
+        if part in {"symbol", "equal", "tens", "examples"}:
+            return ("weight", "grams", part)
+        if part == "compare":
+            a_kg = _as_int(spec.get("a_kg"))
+            b_g = _as_int(spec.get("b_g"))
+            if a_kg is None or b_g is None or not 1 <= a_kg <= 9 or not 1 <= b_g <= 999:
+                return None
+            return ("weight", "grams", "compare", a_kg, b_g)
+        if part != "convert":
+            return None
+        kg = _as_int(spec.get("kg"))
+        if kg is None or not 1 <= kg <= 9:
+            return None
+        return ("weight", "grams", "convert", kg)
+    if mode == "scales":
+        if part in {"choose", "zero", "ready", "units", "picture"}:
+            return ("weight", "scales", part)
+        if part not in {"interval", "read"}:
+            return None
+        step = _as_int(spec.get("step"))
+        index = _as_int(spec.get("index"))
+        maximum = _as_int(spec.get("max"))
+        if step is None or index is None or maximum is None:
+            return None
+        if step < 1 or maximum != step * 10 or not 0 <= index <= 10:
+            return None
+        return ("weight", "scales", part, step, index, maximum)
+    if mode == "records":
+        if part in {"reference", "estimate", "unit"}:
+            return ("weight", "records", part)
+        if part != "mixed":
+            return None
+        kg = _as_int(spec.get("kg"))
+        grams = _as_int(spec.get("g"))
+        if kg is None or grams is None or not 0 <= kg <= 9 or not 0 <= grams <= 999:
+            return None
+        if kg == 0 and grams == 0:
+            return None
+        return ("weight", "records", "mixed", kg, grams)
     return None
 
 

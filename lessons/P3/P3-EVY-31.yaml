@@ -1,0 +1,249 @@
+# P3-EVY-31. Mirrors MathQuiz path bars / lesson p3-barscales (3D1.2).
+# Official titles: "Read scales of two and five" / "读每格二或五的刻度" / "讀每格二或五的刻度".
+# Check the numbered ticks before reading a bar.
+# On a scale of two, four intervals show eight. On a scale of five, four intervals show twenty.
+# The same number of intervals can represent different frequencies.
+# Scales must have equal numerical steps and equal drawn intervals.
+# Never assume one square means one pupil.
+# Together: Walk → 2 on vertical scale 2, values [2, 4, 6].
+# Bus → 25 on horizontal scale 5, values [15, 25, 5].
+# https://github.com/kochiuyu/mathquiz p3-bars-data.js (id p3-barscales).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-31
+title_en: Read scales of two and five
+title_zh: 读每格二或五的刻度
+title_zh_hk: 讀每格二或五的刻度
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: charts
+  kind: columns
+  counts: [1, 2, 3]
+  grade: P3
+  seconds: 8
+  title_en: Read scales of two and five
+  title_zh: 读每格二或五的刻度
+  title_zh_hk: 讀每格二或五的刻度
+  s1_en: What if each interval is two or five?
+  s1_zh: 如果每格是二或五，怎样读？
+  s1_zh_hk: 如果每格係二或五，點樣讀呀？
+
+- id: check-ticks
+  visual: animated
+  scene: bar_chart
+  mode: scales
+  part: ticks
+  scale: 2
+  orientation: v
+  values: [2, 4, 6]
+  seconds: 12
+  title_en: Check the numbered ticks
+  title_zh: 先看有数字的刻度
+  title_zh_hk: 先睇有數字嘅刻度
+  s1_en: Check the numbered ticks before you read a bar.
+  s1_zh: 读棒形前，先看有数字的刻度。
+  s1_zh_hk: 讀棒形前，先睇有數字嘅刻度。
+  s2_en: The numbers show how much each interval is worth.
+  s2_zh: 这些数字表示每一格代表多少。
+  s2_zh_hk: 呢啲數字表示每一格代表幾多。
+  s3_en: Here each interval is 2.
+  s3_zh: 这里每格是2。
+  s3_zh_hk: 呢度每格係2。
+
+- id: four-by-two
+  visual: animated
+  scene: bar_chart
+  mode: scales
+  part: four
+  scale: 2
+  orientation: v
+  values: [8, 4, 2]
+  focus: 0
+  seconds: 14
+  title_en: Four intervals of two
+  title_zh: 每格二的四格
+  title_zh_hk: 每格二的四格
+  s1_en: This scale counts in twos.
+  s1_zh: 这个刻度每格是二。
+  s1_zh_hk: 呢個刻度每格係二。
+  s2_en: The bar covers four intervals.
+  s2_zh: 棒形占了四格。
+  s2_zh_hk: 棒形佔咗四格。
+  s3_en: Four intervals of two show eight.
+  s3_zh: 每格二时，四格表示八。
+  s3_zh_hk: 每格二時，四格表示八。
+
+- id: four-by-five
+  visual: animated
+  scene: bar_chart
+  mode: scales
+  part: four
+  scale: 5
+  orientation: h
+  values: [20, 10, 5]
+  focus: 0
+  seconds: 14
+  title_en: Four intervals of five
+  title_zh: 每格五的四格
+  title_zh_hk: 每格五的四格
+  s1_en: This scale counts in fives.
+  s1_zh: 这个刻度每格是五。
+  s1_zh_hk: 呢個刻度每格係五。
+  s2_en: The bar again covers four intervals.
+  s2_zh: 棒形同样占了四格。
+  s2_zh_hk: 棒形同樣佔咗四格。
+  s3_en: Four intervals of five show twenty.
+  s3_zh: 每格五时，四格表示二十。
+  s3_zh_hk: 每格五時，四格表示二十。
+
+- id: equal-steps
+  visual: animated
+  scene: bar_chart
+  mode: scales
+  part: equal
+  scale: 5
+  orientation: v
+  values: [15, 25, 5]
+  seconds: 12
+  title_en: Keep equal steps
+  title_zh: 每格必须相等
+  title_zh_hk: 每格必須相等
+  s1_en: The numbered steps must be equal.
+  s1_zh: 刻度上的数值差必须相等。
+  s1_zh_hk: 刻度上嘅數值差必須相等。
+  s2_en: The drawn intervals must also be equal.
+  s2_zh: 图上的间隔距离也必须相等。
+  s2_zh_hk: 圖上嘅間隔距離亦必須相等。
+  s3_en: Never assume one square means one pupil.
+  s3_zh: 不要以为一格就是一人。
+  s3_zh_hk: 唔好以為一格即係一人。
+
+- id: read-walk
+  visual: animated
+  scene: bar_chart
+  mode: scales
+  part: read
+  scale: 2
+  orientation: v
+  values: [2, 4, 6]
+  focus: 0
+  seconds: 14
+  title_en: How many chose Walk?
+  title_zh: 多少人选择步行？
+  title_zh_hk: 幾多人揀步行？
+  s1_en: How many pupils chose Walk? Read the bar.
+  s1_zh: 多少人选择步行？读棒形。
+  s1_zh_hk: 幾多人揀步行？讀棒形。
+  s2_en: The Walk bar covers 1 interval. Each interval is 2.
+  s2_zh: 步行棒形占1格。每格是2。
+  s2_zh_hk: 步行棒形佔1格。每格係2。
+  s3_en: 1 times 2 is 2 pupils.
+  s3_zh: 1乘2是2人。
+  s3_zh_hk: 1乘2即係2人。
+
+- id: read-bus
+  visual: animated
+  scene: bar_chart
+  mode: scales
+  part: read
+  scale: 5
+  orientation: h
+  values: [15, 25, 5]
+  focus: 1
+  seconds: 14
+  title_en: How many chose Bus?
+  title_zh: 多少人选择巴士？
+  title_zh_hk: 幾多人揀巴士？
+  s1_en: How many pupils chose Bus? Read the bar.
+  s1_zh: 多少人选择巴士？读棒形。
+  s1_zh_hk: 幾多人揀巴士？讀棒形。
+  s2_en: The Bus bar covers 5 intervals. Each interval is 5.
+  s2_zh: 巴士棒形占5格。每格是5。
+  s2_zh_hk: 巴士棒形佔5格。每格係5。
+  s3_en: 5 times 5 is 25 pupils.
+  s3_zh: 5乘5是25人。
+  s3_zh_hk: 5乘5即係25人。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Read the scale, then the bar
+  title_zh: 先读刻度，再读棒形
+  title_zh_hk: 先讀刻度，再讀棒形
+  step1_en: Check the numbered ticks
+  step1_zh: 先看有数字的刻度
+  step1_zh_hk: 先睇有數字嘅刻度
+  step2_en: Count intervals from zero
+  step2_zh: 由零数间隔
+  step2_zh_hk: 由零數間隔
+  step3_en: Multiply by the scale
+  step3_zh: 再乘每格的数量
+  step3_zh_hk: 再乘每格嘅數量
+  s1_en: The same four intervals can show eight or twenty.
+  s1_zh: 同样四格，可以表示八或二十。
+  s1_zh_hk: 同樣四格，可以表示八或二十。
+  s2_en: Keep equal number steps and equal spaces.
+  s2_zh: 数值差和图上距离都要相等。
+  s2_zh_hk: 數值差同圖上距離都要相等。
+  s3_en: Do not treat one square as one pupil.
+  s3_zh: 不要把一格当成一人。
+  s3_zh_hk: 唔好將一格當成一人。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: charts
+  kind: columns
+  counts: [1, 2, 3]
+  shown: true
+  seconds: 16
+  title_en: Read scales of two and five
+  title_zh: 读每格二或五的刻度
+  title_zh_hk: 讀每格二或五的刻度
+  s1_en: Check the numbered ticks before you read a bar.
+  s1_zh: 读棒形前，先看有数字的刻度。
+  s1_zh_hk: 讀棒形前，先睇有數字嘅刻度。
+  s2_en: Four intervals of two show eight. Four intervals of five show twenty.
+  s2_zh: 每格二时四格表示八。每格五时四格表示二十。
+  s2_zh_hk: 每格二時四格表示八。每格五時四格表示二十。
+  s3_en: Walk is 2 on the scale of two.
+  s3_zh: 每格二的图中，步行是2。
+  s3_zh_hk: 每格二嘅圖中，步行係2。
+  s4_en: Bus is 25 on the scale of five.
+  s4_zh: 每格五的图中，巴士是25。
+  s4_zh_hk: 每格五嘅圖中，巴士係25。
+  cues:
+  - kind: bars
+    mode: scales
+    part: ticks
+    scale: 2
+    orientation: v
+    values: [2, 4, 6]
+  - kind: bars
+    mode: scales
+    part: four
+    scale: 2
+    orientation: v
+    values: [8, 4, 2]
+    focus: 0
+  - kind: bars
+    mode: scales
+    part: read
+    scale: 2
+    orientation: v
+    values: [2, 4, 6]
+    focus: 0
+  - kind: bars
+    mode: scales
+    part: read
+    scale: 5
+    orientation: h
+    values: [15, 25, 5]
+    focus: 1

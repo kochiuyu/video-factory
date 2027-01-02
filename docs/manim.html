@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Animated scenes · Video Factory</title>
-  <meta name="description" content="All 42 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
+  <meta name="description" content="All 43 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
   <link rel="stylesheet" href="manual.css">
   <link rel="icon" href="favicon.ico">
 </head>
@@ -46,7 +46,7 @@
       <a href="#integration">Integration</a>
       <a href="#anatomy">Anatomy of a scene</a>
       <a href="#showcase">Motion Showcase</a>
-      <a href="#catalog">42 scenes</a>
+      <a href="#catalog">43 scenes</a>
       <a href="#cache">Cache and QA</a>
     </nav>
 
@@ -63,7 +63,7 @@
         <ul>
           <li>Install only when a lesson asks: <code>python -m pip install -r requirements-manim.txt</code>. Debian/Ubuntu also need Cairo/Pango packages and <code>fonts-noto-cjk</code>.</li>
           <li>A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim raises: “This lesson has an animated scene (visual: animated), and Manim is not installed.”</li>
-          <li>207 lessons on <code>main</code> contain at least one animated beat. 40 of 42 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code>, <code>examples/demo-svg-reveal-h02-cards.yaml</code>, and <code>examples/demo-svg-reveal-choreography.yaml</code> use it.</li>
+          <li>210 lessons on <code>main</code> contain at least one animated beat. 41 of 43 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code>, <code>examples/demo-svg-reveal-h02-cards.yaml</code>, and <code>examples/demo-svg-reveal-choreography.yaml</code> use it.</li>
           <li>When rendering Manim <code>svg_reveal</code> scenes, set <code>VF_CELL_JOBS=1 VF_CLIP_JOBS=1</code> so cell and clip pools stay serial and parallel renders do not collide.</li>
           <li>Speech is one line per motion. If any <code>zh_hk</code> field is set, every Cantonese line for that scene is required.</li>
           <li>On-screen labels come from the per-language table in <code>factory/scene_registry/</code>.</li>
@@ -265,6 +265,15 @@ python factory/build.py path/to/lesson.yaml --cells en</pre>
             <p>Equal circles fill the pencil, book, and ball rows beside the key.</p>
           </article>
           <article class="motion-card">
+            <video muted loop playsinline controls preload="metadata" poster="assets/manim/bar_chart.webp" width="854" height="480">
+              <source src="assets/manim/clips/bar_chart.mp4" type="video/mp4">
+            </video>
+            <h3><a href="#scene-bar_chart"><code>bar_chart</code></a></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_notes.py#L654" target="_blank" rel="noopener noreferrer">View source</a></p>
+            <p class="family">Notes / charts</p>
+            <p>Bars rise from zero against a numbered scale. Length shows the count.</p>
+          </article>
+          <article class="motion-card">
             <video muted loop playsinline controls preload="metadata" poster="assets/manim/money_change.webp" width="854" height="480">
               <source src="assets/manim/clips/money_change.mp4" type="video/mp4">
             </video>
@@ -277,7 +286,7 @@ python factory/build.py path/to/lesson.yaml --cells en</pre>
       </section>
 
       <section id="catalog">
-        <h2>All 42 registered scenes</h2>
+        <h2>All 43 registered scenes</h2>
         <p>Search this chapter or filter by category. Each card shows a settled keyframe from a live Manim render of a real lesson or demo beat, then the registry notes and YAML. Click a still to open it full size. View source opens the <code>SceneKind</code> class in <code>factory/scene_registry/</code> on GitHub.</p>
         <div class="filters" id="scene-filters">
           <button class="chip active" type="button" data-cat="all">All</button>
@@ -1712,6 +1721,49 @@ s3_zh_hk: 鉛筆4個，書本2個，球3個。</pre>
             </details>
           </article>
 
+          <article class="scene" id="scene-bar_chart" data-cat="notes">
+            <h3><code>bar_chart</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_notes.py#L654" target="_blank" rel="noopener noreferrer">View source</a> · <code>BarChart</code> in <code>factory/scene_registry/scenes_notes.py</code></p>
+            <p class="meta">registry <code>factory/scene_registry/scenes_notes.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/bar_chart.webp" data-caption="Manim render · lessons/P3/P3-EVY-29.yaml beat bar-rules">
+                <img src="assets/manim/bar_chart.webp" alt="Rendered Manim scene bar_chart from lessons/P3/P3-EVY-29.yaml beat bar-rules" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P3/P3-EVY-29.yaml beat bar-rules</figcaption>
+            </figure>
+            <p><strong>Parameters.</strong> mode parts|one|scales. part depends on mode. scale 1|2|5. orientation v|h. values three multiples of the scale, 0 to six intervals. Optional focus 0|1|2.</p>
+            <p><strong>16:9 / 9:16.</strong> Bars begin at zero. The endpoint is interval count times the scale. Category labels are words, not colours.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-EVY-29.yaml
+id: bar-rules
+visual: animated
+scene: bar_chart
+mode: parts
+part: rules
+scale: 1
+orientation: v
+values:
+- 1
+- 2
+- 3
+focus: 2
+seconds: 14
+title_en: Length shows the number
+title_zh: 长度表示数量
+title_zh_hk: 長度表示數量
+s1_en: Bars begin at zero.
+s1_zh: 棒形由零开始。
+s1_zh_hk: 棒形由零開始。
+s2_en: Give every bar the same width and equal gaps.
+s2_zh: 各棒形同宽，间距相等。
+s2_zh_hk: 各棒形同寬，間距相等。
+s3_en: Length shows the frequency, not width or colour.
+s3_zh: 用长度表示次数，不是宽度或颜色。
+s3_zh_hk: 用長度表示次數，唔係闊度或者顏色。</pre>
+            </details>
+          </article>
+
           <article class="scene" id="scene-lesson_hook" data-cat="lesson">
             <h3><code>lesson_hook</code></h3>
             <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_lesson.py#L172" target="_blank" rel="noopener noreferrer">View source</a> · <code>LessonHook</code> in <code>factory/scene_registry/scenes_lesson.py</code></p>
@@ -1744,7 +1796,7 @@ s1_zh_hk: 46152同46812，邊個細呀？</pre>
 
           <article class="scene" id="scene-lesson_takeaway" data-cat="lesson">
             <h3><code>lesson_takeaway</code></h3>
-            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_lesson.py#L1639" target="_blank" rel="noopener noreferrer">View source</a> · <code>LessonTakeaway</code> in <code>factory/scene_registry/scenes_lesson.py</code></p>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_lesson.py#L1666" target="_blank" rel="noopener noreferrer">View source</a> · <code>LessonTakeaway</code> in <code>factory/scene_registry/scenes_lesson.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_lesson.py</code> · drawing <code>factory/anim/scenes_lesson.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/lesson_takeaway.webp" data-caption="Manim render · lessons/P1/P1-NUM-01.yaml beat takeaway">

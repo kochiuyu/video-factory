@@ -30,6 +30,7 @@ from scene_registry import (
     CoinRow,
     CapacityJug,
     WeightScale,
+    BarChart,
     DayTime,
     MeasureLine,
     NoteValue,
@@ -546,6 +547,7 @@ class SceneRegistryTest(unittest.TestCase):
                 "capacity_jug",
                 "weight_scale",
                 "pictogram",
+                "bar_chart",
                 "lesson_hook", "lesson_takeaway", "svg_reveal",
             ],
         )
@@ -8316,6 +8318,7 @@ class PackageFacadeTest(unittest.TestCase):
                 "capacity_jug",
                 "weight_scale",
                 "pictogram",
+                "bar_chart",
                 "lesson_hook", "lesson_takeaway", "svg_reveal",
             ],
         )
@@ -8341,6 +8344,7 @@ class PackageFacadeTest(unittest.TestCase):
             "capacity_jug",
             "weight_scale",
             "pictogram",
+            "bar_chart",
             "lesson_hook", "lesson_takeaway", "svg_reveal",
         )
         self.assertEqual(SCENES, expected)
@@ -8735,6 +8739,146 @@ class SceneManifestAndPreflightTest(unittest.TestCase):
         with patch("anim.cache.drawing_digest", return_value="bbbbbbbbbbbbbbbbbbbb"):
             after = cache_key(spec, [1, 1, 1], "en", (1920, 1080), "0.19.2")
         self.assertNotEqual(before, after)
+
+
+class BarChartBatchTest(unittest.TestCase):
+    """Official bar-chart batch. Opt-in, so pictogram lessons stay put."""
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_bar_chart_lessons_follow_the_official_batch(self):
+        titles = {
+            "P3-EVY-29": ("From pictures to bars", "由象形图到棒形图", "由象形圖到棒形圖"),
+            "P3-EVY-30": ("Read one unit per interval", "每格一个单位", "每格一個單位"),
+            "P3-EVY-31": ("Read scales of two and five", "读每格二或五的刻度", "讀每格二或五的刻度"),
+        }
+        for name, title in titles.items():
+            path = P3 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertNotIn("format", lesson, name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有", "也有", "是否", "甚麼", "哪個", "哪一", "把"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("_zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            putonghua = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("_zh")
+            )
+            for particle in ("唔", "嘅", "啲", "係", "喺", "咗", "咩", "呀"):
+                self.assertNotIn(particle, putonghua, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        parts = load_lesson(P3 / "P3-EVY-29.yaml")
+        part_names = [beat.get("part") for beat in parts["beats"] if beat.get("scene") == "bar_chart"]
+        self.assertEqual(part_names, ["bridge", "labels", "rules", "zero", "feature", "pictures"])
+        pictures = next(beat for beat in parts["beats"] if beat.get("part") == "pictures")
+        self.assertEqual(pictures["values"], [3, 5, 1])
+        self.assertEqual(pictures["focus"], 1)
+        self.assertIn("5", pictures["s3_en"])
+        one = load_lesson(P3 / "P3-EVY-30.yaml")
+        one_parts = [beat.get("part") for beat in one["beats"] if beat.get("scene") == "bar_chart"]
+        self.assertEqual(one_parts, ["find", "intervals", "grow", "read", "read"])
+        walk = next(beat for beat in one["beats"] if beat.get("id") == "read-walk")
+        bus = next(beat for beat in one["beats"] if beat.get("id") == "read-bus")
+        self.assertEqual(BarChart().parameters(walk), {
+            "mode": "one", "part": "read", "scale": 1, "orientation": "v", "values": [1, 2, 3],
+        })
+        self.assertEqual(BarChart().parameters(bus), {
+            "mode": "one", "part": "read", "scale": 1, "orientation": "h", "values": [3, 5, 1], "focus": 1,
+        })
+        scales = load_lesson(P3 / "P3-EVY-31.yaml")
+        scale_parts = [beat.get("part") for beat in scales["beats"] if beat.get("scene") == "bar_chart"]
+        self.assertEqual(scale_parts, ["ticks", "four", "four", "equal", "read", "read"])
+        walk2 = next(beat for beat in scales["beats"] if beat.get("id") == "read-walk")
+        bus5 = next(beat for beat in scales["beats"] if beat.get("id") == "read-bus")
+        self.assertEqual(walk2["values"], [2, 4, 6])
+        self.assertEqual(bus5["values"], [15, 25, 5])
+        self.assertIn("25", bus5["s3_en"])
+        kept = []
+        for path in sorted((ROOT / "lessons").rglob("*.yaml")):
+            if path.name in {"P3-EVY-29.yaml", "P3-EVY-30.yaml", "P3-EVY-31.yaml", "youtube_titles.yaml"}:
+                continue
+            lesson = load_lesson(path)
+            for beat in lesson.get("beats") or []:
+                self.assertNotEqual(beat.get("scene"), "bar_chart", path.name)
+                if beat.get("scene") == "lesson_takeaway":
+                    for cue in beat.get("cues") or []:
+                        self.assertNotEqual(cue.get("kind"), "bars", path.name)
+            kept.append(path.name)
+        self.assertTrue(kept)
+        pictogram = load_lesson(P2 / "P2-EVY-26.yaml")
+        self.assertTrue(any(beat.get("scene") == "pictogram" for beat in pictogram["beats"]))
+        self.assertFalse(any(beat.get("scene") == "bar_chart" for beat in pictogram["beats"]))
+
+    def test_bar_chart_modes_reject_bad_input_and_keep_mode_scoped_keys(self):
+        bridge = self._spoken(scene="bar_chart", mode="parts", part="bridge", scale=1, orientation="v", values=[1, 2, 3])
+        zero = self._spoken(scene="bar_chart", mode="parts", part="zero", scale=1, orientation="v", values=[2, 0, 2])
+        find = self._spoken(scene="bar_chart", mode="one", part="find", scale=1, orientation="v", values=[1, 2, 3], focus=0)
+        ticks = self._spoken(scene="bar_chart", mode="scales", part="ticks", scale=2, orientation="v", values=[2, 4, 6])
+        four = self._spoken(scene="bar_chart", mode="scales", part="four", scale=5, orientation="h", values=[20, 10, 5], focus=0)
+        for beat in (bridge, zero, find, ticks, four):
+            self.assertEqual(scene_problems(beat), [], beat)
+        self.assertEqual(
+            BarChart().parameters(bridge),
+            {"mode": "parts", "part": "bridge", "scale": 1, "orientation": "v", "values": [1, 2, 3]},
+        )
+        self.assertEqual(
+            BarChart().parameters(find),
+            {"mode": "one", "part": "find", "scale": 1, "orientation": "v", "values": [1, 2, 3]},
+        )
+        bad = (
+            self._spoken(scene="bar_chart", mode="compare", part="bridge", scale=1, orientation="v", values=[1, 2, 3]),
+            self._spoken(scene="bar_chart", mode="one", part="find", scale=2, orientation="v", values=[2, 4, 6]),
+            self._spoken(scene="bar_chart", mode="scales", part="ticks", scale=1, orientation="v", values=[1, 2, 3]),
+            self._spoken(scene="bar_chart", mode="parts", part="zero", scale=1, orientation="v", values=[1, 2, 3]),
+            self._spoken(scene="bar_chart", mode="scales", part="four", scale=2, orientation="v", values=[2, 4, 6]),
+            self._spoken(scene="bar_chart", mode="parts", part="bridge", scale=1, orientation="v", values=[1, 2, 8]),
+        )
+        for beat in bad:
+            self.assertTrue(scene_problems(beat), beat)
+        from anim.cache import drawing_source_rels
+        from bar_chart_draw import intervals_for, reading
+
+        self.assertIn("bar_chart_draw.py", drawing_source_rels())
+        self.assertEqual(reading(4, 1), 4)
+        self.assertEqual(reading(4, 2), 8)
+        self.assertEqual(reading(4, 5), 20)
+        self.assertEqual(reading(intervals_for(25, 5), 5), 25)
+        self.assertEqual(intervals_for(15, 5) * 5, 15)
+
+    def test_pictogram_and_weight_lessons_stay_off_the_bar_chart_scene(self):
+        for name in ("P2-EVY-26.yaml", "P2-EVY-27.yaml", "P3-EVY-28.yaml"):
+            folder = P2 if name.startswith("P2") else P3
+            lesson = load_lesson(folder / name)
+            scenes = [beat.get("scene") for beat in lesson["beats"]]
+            self.assertNotIn("bar_chart", scenes, name)
+            self.assertEqual(validate(lesson, glyphs=False, source=folder / name), [], name)
 
 
 if __name__ == "__main__":

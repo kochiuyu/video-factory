@@ -888,6 +888,8 @@ def estimate_scene_extent(spec: dict[str, Any], frame: tuple[int, int] | list[in
         return _board_extent(portrait, (8.0, 4.0), (3.5, 4.8))
     if scene == "pictogram":
         return _board_extent(portrait, (8.0, 3.6), (3.5, 4.6))
+    if scene == "bar_chart":
+        return _board_extent(portrait, (8.0, 5.2), (3.5, 6.2))
     if scene == "svg_reveal":
         return _svg_reveal_extent(params, labels, frame)
     # Unknown scenes are not assumed to fit.

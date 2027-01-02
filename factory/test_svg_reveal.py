@@ -103,7 +103,7 @@ def _beat(**extra):
 
 class SvgRevealRegistryTest(unittest.TestCase):
     def test_scene_count_is_thirty_nine(self):
-        self.assertEqual(len(SCENE_NAMES), 42)
+        self.assertEqual(len(SCENE_NAMES), 43)
         self.assertEqual(SCENE_NAMES[-1], "svg_reveal")
         self.assertEqual(tuple(SCENES), SCENE_NAMES)
         self.assertEqual(drawing_scene_names(), SCENE_NAMES)

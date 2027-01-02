@@ -1,0 +1,248 @@
+# P3-EVY-29. Mirrors MathQuiz path bars / lesson p3-barparts (3D1.1).
+# Official titles: "From pictures to bars" / "由象形图到棒形图" / "由象形圖到棒形圖".
+# A one-to-one pictogram uses one picture for each observation.
+# A bar chart uses bar length against a numbered scale. Both can show the same data.
+# Read the title, category labels and value-axis unit first.
+# Bars begin at zero. Equal widths and equal gaps. Length, not width or colour, represents the frequency.
+# A zero category still needs its label.
+# Together: which feature represents the number → length; pictogram pictures for Bus → 5.
+# Example charts: vertical scale 1, values Walk 1, Bus 2, Train 3.
+# Horizontal scale 1, values Walk 3, Bus 5, Train 1.
+# https://github.com/kochiuyu/mathquiz p3-bars-data.js (id p3-barparts).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-29
+title_en: From pictures to bars
+title_zh: 由象形图到棒形图
+title_zh_hk: 由象形圖到棒形圖
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: charts
+  kind: columns
+  counts: [1, 2, 3]
+  grade: P3
+  seconds: 8
+  title_en: From pictures to bars
+  title_zh: 由象形图到棒形图
+  title_zh_hk: 由象形圖到棒形圖
+  s1_en: How can pictures and bars show the same data?
+  s1_zh: 图案和棒形怎样表示相同资料？
+  s1_zh_hk: 圖案同棒形點樣表示相同資料呀？
+
+- id: same-data
+  visual: animated
+  scene: bar_chart
+  mode: parts
+  part: bridge
+  scale: 1
+  orientation: v
+  values: [1, 2, 3]
+  seconds: 14
+  title_en: Pictures and bars can match
+  title_zh: 图案和棒形可以对应
+  title_zh_hk: 圖案同棒形可以對應
+  s1_en: One picture stands for one observation.
+  s1_zh: 一对一象形图每个图案代表一项纪录。
+  s1_zh_hk: 一對一象形圖每個圖案代表一項紀錄。
+  s2_en: A bar chart uses length on a numbered scale.
+  s2_zh: 棒形图用棒形长度配合有数字的刻度。
+  s2_zh_hk: 棒形圖用棒形長度配合有數字嘅刻度。
+  s3_en: Both pictures can show the same data.
+  s3_zh: 两种图都可以表示相同资料。
+  s3_zh_hk: 兩種圖都可以表示相同資料。
+
+- id: read-first
+  visual: animated
+  scene: bar_chart
+  mode: parts
+  part: labels
+  scale: 1
+  orientation: v
+  values: [1, 2, 3]
+  seconds: 12
+  title_en: Read the labels first
+  title_zh: 先读图上的标示
+  title_zh_hk: 先讀圖上嘅標示
+  s1_en: Read the title first.
+  s1_zh: 先读标题。
+  s1_zh_hk: 先讀標題。
+  s2_en: Then read the category labels.
+  s2_zh: 再读类别名称。
+  s2_zh_hk: 再讀類別名稱。
+  s3_en: Then read the unit on the value axis.
+  s3_zh: 再读数值轴上的单位。
+  s3_zh_hk: 再讀數值軸上嘅單位。
+
+- id: bar-rules
+  visual: animated
+  scene: bar_chart
+  mode: parts
+  part: rules
+  scale: 1
+  orientation: v
+  values: [1, 2, 3]
+  focus: 2
+  seconds: 14
+  title_en: Length shows the number
+  title_zh: 长度表示数量
+  title_zh_hk: 長度表示數量
+  s1_en: Bars begin at zero.
+  s1_zh: 棒形由零开始。
+  s1_zh_hk: 棒形由零開始。
+  s2_en: Give every bar the same width and equal gaps.
+  s2_zh: 各棒形同宽，间距相等。
+  s2_zh_hk: 各棒形同寬，間距相等。
+  s3_en: Length shows the frequency, not width or colour.
+  s3_zh: 用长度表示次数，不是宽度或颜色。
+  s3_zh_hk: 用長度表示次數，唔係闊度或者顏色。
+
+- id: zero-label
+  visual: animated
+  scene: bar_chart
+  mode: parts
+  part: zero
+  scale: 1
+  orientation: v
+  values: [2, 0, 2]
+  seconds: 12
+  title_en: Keep a zero category
+  title_zh: 零次数也要标示
+  title_zh_hk: 零次數都要標示
+  s1_en: Bus has a frequency of zero.
+  s1_zh: 巴士的次数是零。
+  s1_zh_hk: 巴士嘅次數係零。
+  s2_en: The bar stays at zero, so no length is drawn.
+  s2_zh: 棒形停在零，所以不画出长度。
+  s2_zh_hk: 棒形停喺零，所以唔畫出長度。
+  s3_en: The category still needs its label.
+  s3_zh: 这个类别仍然要写出名称。
+  s3_zh_hk: 呢個類別仍然要寫出名稱。
+
+- id: which-feature
+  visual: animated
+  scene: bar_chart
+  mode: parts
+  part: feature
+  scale: 1
+  orientation: v
+  values: [1, 2, 3]
+  focus: 1
+  seconds: 14
+  title_en: Which feature shows the number?
+  title_zh: 哪个特征表示数量？
+  title_zh_hk: 邊個特徵表示數量？
+  s1_en: Which feature shows the number in each category?
+  s1_zh: 哪个特征表示每类学生人数？
+  s1_zh_hk: 邊個特徵表示每類學生人數？
+  s2_en: Width and colour do not show the count.
+  s2_zh: 宽度保持相同，颜色也不表示数量。
+  s2_zh_hk: 闊度保持相同，顏色亦唔表示數量。
+  s3_en: Bar length on the scale shows the number.
+  s3_zh: 配合刻度来读的棒形长度，表示数量。
+  s3_zh_hk: 配合刻度嚟讀嘅棒形長度，表示數量。
+
+- id: pictogram-bus
+  visual: animated
+  scene: bar_chart
+  mode: parts
+  part: pictures
+  scale: 1
+  orientation: h
+  values: [3, 5, 1]
+  focus: 1
+  seconds: 14
+  title_en: Pictures for Bus
+  title_zh: 巴士要多少个图案
+  title_zh_hk: 巴士要幾多個圖案
+  s1_en: How many pictures show Bus?
+  s1_zh: 把相同资料画成一对一象形图，巴士须多少个图案？
+  s1_zh_hk: 將相同資料畫成一對一象形圖，巴士要幾多個圖案？
+  s2_en: One picture represents one pupil. The Bus bar ends at 5.
+  s2_zh: 一个图案代表一人。巴士棒形末端在5。
+  s2_zh_hk: 一個圖案代表一人。巴士棒形末端喺5。
+  s3_en: Bus needs 5 pictures.
+  s3_zh: 巴士须5个图案。
+  s3_zh_hk: 巴士要5個圖案。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Match pictures and bars
+  title_zh: 把图案改成棒形
+  title_zh_hk: 將圖案改成棒形
+  step1_en: Read the title, labels, and unit
+  step1_zh: 先读标题、类别和单位
+  step1_zh_hk: 先讀標題、類別同單位
+  step2_en: Start every bar at zero
+  step2_zh: 每条棒形都由零开始
+  step2_zh_hk: 每條棒形都由零開始
+  step3_en: Keep widths and gaps equal
+  step3_zh: 保持同宽和相等间距
+  step3_zh_hk: 保持同寬同相等間距
+  s1_en: Make a pictogram, then draw the bars.
+  s1_zh: 先做一对一象形图，再把图案换成棒形。
+  s1_zh_hk: 先做一對一象形圖，再將圖案換成棒形。
+  s2_en: Both charts keep the same counts.
+  s2_zh: 两种图保留相同数量。
+  s2_zh_hk: 兩種圖保留相同數量。
+  s3_en: Length against the scale shows the number.
+  s3_zh: 配合刻度的长度表示数量。
+  s3_zh_hk: 配合刻度嘅長度表示數量。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: charts
+  kind: columns
+  counts: [1, 2, 3]
+  shown: true
+  seconds: 16
+  title_en: From pictures to bars
+  title_zh: 由象形图到棒形图
+  title_zh_hk: 由象形圖到棒形圖
+  s1_en: A pictogram uses one picture each. A bar chart uses length on a scale.
+  s1_zh: 象形图每个图案代表一项。棒形图用刻度上的长度。
+  s1_zh_hk: 象形圖每個圖案代表一項。棒形圖用刻度上嘅長度。
+  s2_en: Bars begin at zero. Keep equal widths and equal gaps.
+  s2_zh: 棒形由零开始。保持同宽和相等间距。
+  s2_zh_hk: 棒形由零開始。保持同寬同相等間距。
+  s3_en: Length, not width or colour, represents the number.
+  s3_zh: 长度表示数量，不是宽度或颜色。
+  s3_zh_hk: 長度表示數量，唔係闊度或者顏色。
+  s4_en: Bus is 5, so the pictogram needs 5 pictures.
+  s4_zh: 巴士同样是5，一对一象形图须5个图案。
+  s4_zh_hk: 巴士同樣係5，一對一象形圖要5個圖案。
+  cues:
+  - kind: bars
+    mode: parts
+    part: bridge
+    scale: 1
+    orientation: v
+    values: [1, 2, 3]
+  - kind: bars
+    mode: parts
+    part: rules
+    scale: 1
+    orientation: v
+    values: [1, 2, 3]
+  - kind: bars
+    mode: parts
+    part: feature
+    scale: 1
+    orientation: v
+    values: [1, 2, 3]
+    focus: 1
+  - kind: bars
+    mode: parts
+    part: pictures
+    scale: 1
+    orientation: h
+    values: [3, 5, 1]
+    focus: 1

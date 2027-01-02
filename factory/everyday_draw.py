@@ -4025,6 +4025,10 @@ def everyday_icon(picture: Any, write: Any, lang: str = "en") -> Any:
         from weight_scale_draw import weight_cue
 
         return weight_cue(picture, write, lang)
+    if kind == "bars":
+        from bar_chart_draw import bar_cue
+
+        return bar_cue(picture, write, lang)
     if kind == "note":
         return _note_icon(picture, write, lang)
     if kind == "measure":

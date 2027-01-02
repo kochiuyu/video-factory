@@ -108,6 +108,7 @@ _REGISTER = {name: _NS[name] for name in (
     "CapacityJug",
     "WeightScale",
     "Pictogram",
+    "BarChart",
     "LessonHook",
     "LessonTakeaway",
     "SvgReveal",
@@ -153,6 +154,7 @@ for _name in (
     "CapacityJug",
     "WeightScale",
     "Pictogram",
+    "BarChart",
     "LessonHook",
     "LessonTakeaway",
     "SvgReveal",
@@ -213,6 +215,7 @@ OrdinalRow = scenes_count.OrdinalRow
 PairCounters = scenes_count.PairCounters
 PartWhole = scenes_count.PartWhole
 Pictogram = scenes_notes.Pictogram
+BarChart = scenes_notes.BarChart
 PlaceSum = scenes_place.PlaceSum
 REGISTRY = api.REGISTRY
 RowMatch = scenes_place.RowMatch
@@ -489,6 +492,7 @@ __all__ = [
     "ParallelQuad",
     "TriangleCheck",
     "PartWhole",
+    "BarChart",
     "Pictogram",
     "PlaceSum",
     "REGISTRY",

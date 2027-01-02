@@ -1,0 +1,228 @@
+# P3-EVY-30. Mirrors MathQuiz path bars / lesson p3-barone (3D1.2).
+# Official titles: "Read one unit per interval" / "每格一个单位" / "每格一個單位".
+# Find the named category and follow its bar to the number axis.
+# With one unit per interval, four intervals mean four pupils.
+# Count intervals from zero, not grid lines.
+# Vertical bars grow upward; horizontal bars grow to the right.
+# Turning the chart does not change the data.
+# Together: Walk → 1 on the vertical scale-1 chart [1, 2, 3].
+# Bus → 5 on the horizontal scale-1 chart [3, 5, 1].
+# https://github.com/kochiuyu/mathquiz p3-bars-data.js (id p3-barone).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-30
+title_en: Read one unit per interval
+title_zh: 每格一个单位
+title_zh_hk: 每格一個單位
+duration_target_s: 104
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: charts
+  kind: columns
+  counts: [1, 2, 3]
+  grade: P3
+  seconds: 8
+  title_en: Read one unit per interval
+  title_zh: 每格一个单位
+  title_zh_hk: 每格一個單位
+  s1_en: How do we read one unit per interval?
+  s1_zh: 每格是一时，怎样读棒形？
+  s1_zh_hk: 每格係一時，點樣讀棒形呀？
+
+- id: find-category
+  visual: animated
+  scene: bar_chart
+  mode: one
+  part: find
+  scale: 1
+  orientation: v
+  values: [1, 2, 3]
+  focus: 0
+  seconds: 12
+  title_en: Find the category first
+  title_zh: 先找指定类别
+  title_zh_hk: 先搵指定類別
+  s1_en: Find the named category.
+  s1_zh: 先找到指定的类别。
+  s1_zh_hk: 先搵到指定嘅類別。
+  s2_en: Follow its bar to the end.
+  s2_zh: 沿着它的棒形看到末端。
+  s2_zh_hk: 沿住佢嘅棒形睇到末端。
+  s3_en: Then read the number on the axis.
+  s3_zh: 再读数轴上的数字。
+  s3_zh_hk: 再讀數軸上嘅數字。
+
+- id: four-intervals
+  visual: animated
+  scene: bar_chart
+  mode: one
+  part: intervals
+  scale: 1
+  orientation: v
+  values: [4, 2, 1]
+  focus: 0
+  seconds: 14
+  title_en: Four intervals mean four
+  title_zh: 四格表示四
+  title_zh_hk: 四格表示四
+  s1_en: Each interval is one pupil.
+  s1_zh: 每一格代表一人。
+  s1_zh_hk: 每一格代表一人。
+  s2_en: Count intervals from zero, not the grid lines.
+  s2_zh: 由零数间隔，不要数格线。
+  s2_zh_hk: 由零數間隔，唔好數格線。
+  s3_en: Four intervals mean four pupils.
+  s3_zh: 四格表示四名学生。
+  s3_zh_hk: 四格表示四名學生。
+
+- id: both-ways
+  visual: animated
+  scene: bar_chart
+  mode: one
+  part: grow
+  scale: 1
+  orientation: v
+  values: [1, 2, 3]
+  seconds: 14
+  title_en: Turning keeps the data
+  title_zh: 改方向不改变资料
+  title_zh_hk: 改方向唔改變資料
+  s1_en: Vertical bars grow upward.
+  s1_zh: 直向棒形向上延伸。
+  s1_zh_hk: 直向棒形向上延伸。
+  s2_en: Horizontal bars grow to the right.
+  s2_zh: 横向棒形向右延伸。
+  s2_zh_hk: 橫向棒形向右延伸。
+  s3_en: Turning the chart does not change the data.
+  s3_zh: 改方向不会改变资料。
+  s3_zh_hk: 改方向唔會改變資料。
+
+- id: read-walk
+  visual: animated
+  scene: bar_chart
+  mode: one
+  part: read
+  scale: 1
+  orientation: v
+  values: [1, 2, 3]
+  focus: 0
+  seconds: 14
+  title_en: How many chose Walk?
+  title_zh: 多少人选择步行？
+  title_zh_hk: 幾多人揀步行？
+  s1_en: How many pupils chose Walk? Read the bar.
+  s1_zh: 多少人选择步行？读棒形。
+  s1_zh_hk: 幾多人揀步行？讀棒形。
+  s2_en: The Walk bar covers 1 interval. Each interval is 1.
+  s2_zh: 步行棒形占1格。每格是1。
+  s2_zh_hk: 步行棒形佔1格。每格係1。
+  s3_en: 1 times 1 is 1 pupil.
+  s3_zh: 1乘1是1人。
+  s3_zh_hk: 1乘1即係1人。
+
+- id: read-bus
+  visual: animated
+  scene: bar_chart
+  mode: one
+  part: read
+  scale: 1
+  orientation: h
+  values: [3, 5, 1]
+  focus: 1
+  seconds: 14
+  title_en: How many chose Bus?
+  title_zh: 多少人选择巴士？
+  title_zh_hk: 幾多人揀巴士？
+  s1_en: How many pupils chose Bus? Read the bar.
+  s1_zh: 多少人选择巴士？读棒形。
+  s1_zh_hk: 幾多人揀巴士？讀棒形。
+  s2_en: The Bus bar covers 5 intervals. Each interval is 1.
+  s2_zh: 巴士棒形占5格。每格是1。
+  s2_zh_hk: 巴士棒形佔5格。每格係1。
+  s3_en: 5 times 1 is 5 pupils.
+  s3_zh: 5乘1是5人。
+  s3_zh_hk: 5乘1即係5人。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Read from zero
+  title_zh: 由零开始读
+  title_zh_hk: 由零開始讀
+  step1_en: Find the named category
+  step1_zh: 先找指定类别
+  step1_zh_hk: 先搵指定類別
+  step2_en: Count intervals from zero
+  step2_zh: 由零数间隔
+  step2_zh_hk: 由零數間隔
+  step3_en: Read the axis in its direction
+  step3_zh: 按数轴方向读数
+  step3_zh_hk: 按數軸方向讀數
+  s1_en: Follow the bar to the number axis.
+  s1_zh: 沿棒形末端对照数轴。
+  s1_zh_hk: 沿棒形末端對照數軸。
+  s2_en: One unit per interval keeps the interval count.
+  s2_zh: 每格是一时，间隔数就是次数。
+  s2_zh_hk: 每格係一時，間隔數即係次數。
+  s3_en: A zero bar still has its category label.
+  s3_zh: 零棒形仍然保留类别名称。
+  s3_zh_hk: 零棒形仍然保留類別名稱。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: charts
+  kind: columns
+  counts: [1, 2, 3]
+  shown: true
+  seconds: 16
+  title_en: Read one unit per interval
+  title_zh: 每格一个单位
+  title_zh_hk: 每格一個單位
+  s1_en: Find the category and follow its bar to the axis.
+  s1_zh: 先找类别，再沿棒形读到数轴。
+  s1_zh_hk: 先搵類別，再沿棒形讀到數軸。
+  s2_en: Count intervals from zero. Four intervals mean four pupils.
+  s2_zh: 由零数间隔。四格表示四人。
+  s2_zh_hk: 由零數間隔。四格表示四人。
+  s3_en: Walk is 1 on the vertical chart.
+  s3_zh: 直向图中，步行是1。
+  s3_zh_hk: 直向圖中，步行係1。
+  s4_en: Bus is 5 on the horizontal chart.
+  s4_zh: 横向图中，巴士是5。
+  s4_zh_hk: 橫向圖中，巴士係5。
+  cues:
+  - kind: bars
+    mode: one
+    part: find
+    scale: 1
+    orientation: v
+    values: [1, 2, 3]
+    focus: 0
+  - kind: bars
+    mode: one
+    part: intervals
+    scale: 1
+    orientation: v
+    values: [4, 2, 1]
+    focus: 0
+  - kind: bars
+    mode: one
+    part: read
+    scale: 1
+    orientation: v
+    values: [1, 2, 3]
+    focus: 0
+  - kind: bars
+    mode: one
+    part: read
+    scale: 1
+    orientation: h
+    values: [3, 5, 1]
+    focus: 1

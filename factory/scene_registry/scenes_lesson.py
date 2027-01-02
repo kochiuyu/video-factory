@@ -1171,6 +1171,31 @@ def _weight_cue(spec: dict) -> tuple | None:
     return None
 
 
+def _bars_cue(spec: dict) -> tuple | None:
+    """Opt-in takeaway picture for bar_chart. Pictogram chart cues stay unchanged."""
+    from .scenes_notes import _BAR_MODES, _BAR_ORIENTS, _BAR_PARTS, _BAR_SCALES, _bar_values
+
+    mode = str(spec.get("mode") or "").strip()
+    part = str(spec.get("part") or "").strip()
+    if mode not in _BAR_MODES or part not in _BAR_PARTS.get(mode, ()):
+        return None
+    scale = _as_int(spec.get("scale"))
+    orientation = str(spec.get("orientation") or "").strip()
+    if scale not in _BAR_SCALES or orientation not in _BAR_ORIENTS:
+        return None
+    if mode == "one" and scale != 1:
+        return None
+    if mode == "scales" and scale not in {2, 5}:
+        return None
+    values = _bar_values(spec.get("values"), scale)
+    if values is None:
+        return None
+    focus = _as_int(spec.get("focus")) if "focus" in spec else 0
+    if focus is None or focus not in {0, 1, 2}:
+        return None
+    return ("bars", mode, part, scale, orientation, values, focus)
+
+
 def _time_cue(spec: dict) -> tuple | None:
     mode = str(spec.get("mode") or "").strip()
     if mode == "clock":
@@ -1505,6 +1530,8 @@ def takeaway_cue_picture(spec: Any) -> tuple | None:
         return _capacity_cue(spec)
     if kind == "weight":
         return _weight_cue(spec)
+    if kind == "bars":
+        return _bars_cue(spec)
     if kind == "angle":
         opening = _as_int(spec.get("a"))
         if opening is None or not 15 <= opening <= 170:

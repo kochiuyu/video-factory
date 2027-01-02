@@ -310,7 +310,8 @@ python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.
             <tr><td><code>VF_LATEX</code></td><td>unset</td><td>LaTeX executable for direct Beamer imports. Overrides <code>--latex-engine</code>.</td></tr>
             <tr><td><code>VF_PDFTOPPM</code></td><td>unset</td><td>Use this Poppler executable instead of the Python PDF renderers.</td></tr>
             <tr><td><code>VF_SOFFICE</code></td><td>unset</td><td>Use this LibreOffice executable instead of automatic PowerPoint export.</td></tr>
-            <tr><td><code>VF_TTS</code></td><td><code>edge</code></td><td><code>google</code> / <code>gcloud</code> / <code>google-cloud</code> / <code>gcp</code> select Google Cloud TTS.</td></tr>
+            <tr><td><code>VF_TTS</code></td><td><code>edge</code></td><td><code>google</code> / <code>gcloud</code> / <code>google-cloud</code> / <code>gcp</code> select Google Cloud TTS (Neural2 defaults). <code>google-chirp3</code> / <code>chirp3</code> / <code>google-chirp3-hd</code> / <code>chirp3-hd</code> use the same Google backend with Chirp 3: HD voices.</td></tr>
+            <tr><td><code>VF_CHIRP3_SPEAKER</code></td><td><code>Aoede</code></td><td>Chirp 3: HD speaker for English, Putonghua, and Cantonese when <code>VF_TTS</code> is a Chirp 3 preset. <code>VF_VOICE_*</code> still wins.</td></tr>
             <tr><td><code>VF_TTS_TRIES</code></td><td>4</td><td>TTS retry count, minimum 1.</td></tr>
             <tr><td><code>VF_TTS_WAIT</code></td><td>2</td><td>Seconds between TTS retries.</td></tr>
             <tr><td><code>VF_TTS_TIMEOUT</code></td><td>75</td><td>Per-call TTS timeout seconds.</td></tr>
@@ -319,8 +320,9 @@ python3 factory/xlsx_lesson.py import lessons/STAT/STAT-M01-T02-MEAN.yaml sheet.
             <tr><td><code>VF_TTS_STRICT_SIDECAR</code></td><td>off</td><td>Refuse Google cache reuse when word sidecar is missing.</td></tr>
             <tr><td><code>VF_VOICE_EN</code> / <code>VF_VOICE_ZH</code> / <code>VF_VOICE_ZH_CN</code> / <code>VF_VOICE_ZH_HK</code></td><td>Edge or Google defaults</td><td>Voice names.</td></tr>
             <tr><td><code>VF_VOICE_EN_GOOGLE</code> / <code>VF_VOICE_ZH_CN_GOOGLE</code> / <code>VF_VOICE_ZH_HK_GOOGLE</code></td><td>Google defaults</td><td>Read by <code>_google_voice()</code> on the <code>edge-then-google</code> fallback path. Primary <code>VF_TTS=google</code> uses <code>VF_VOICE_EN</code> / <code>VF_VOICE_ZH_CN</code> / <code>VF_VOICE_ZH_HK</code>.</td></tr>
-            <tr><td><code>VF_GOOGLE_TTS_KEY</code> / <code>GOOGLE_API_KEY</code> / <code>GOOGLE_CLOUD_API_KEY</code></td><td>unset</td><td>Google TTS key, first non-empty wins.</td></tr>
+            <tr><td><code>VF_GOOGLE_TTS_KEY</code> / <code>GOOGLE_API_KEY</code> / <code>GOOGLE_CLOUD_API_KEY</code></td><td>unset</td><td>Google TTS API key, first non-empty wins after <code>VF_GOOGLE_TTS_CREDENTIALS</code>.</td></tr>
             <tr><td><code>VF_GOOGLE_TTS_KEY_FILE</code></td><td>unset</td><td>Read the Google key from a file.</td></tr>
+            <tr><td><code>VF_GOOGLE_TTS_CREDENTIALS</code> / <code>GOOGLE_APPLICATION_CREDENTIALS</code></td><td>unset</td><td>Service-account JSON path. Explicit <code>VF_GOOGLE_TTS_CREDENTIALS</code> wins over an API key; otherwise the API key wins, then <code>GOOGLE_APPLICATION_CREDENTIALS</code>. Needs <code>google-auth</code>.</td></tr>
             <tr><td><code>VF_LOUDNESS</code></td><td>on</td><td><code>0/off/false/no/disable/disabled</code> turns mastering off.</td></tr>
             <tr><td><code>VF_LOUDNESS_LUFS</code></td><td>−16</td><td>Integrated loudness target.</td></tr>
             <tr><td><code>VF_TRUE_PEAK_DBTP</code></td><td>−1.5</td><td>True-peak ceiling.</td></tr>

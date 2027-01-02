@@ -1004,8 +1004,8 @@
     "id": "troubleshoot",
     "title": "Audio and caption troubleshooting",
     "kind": "section",
-    "snippet": "What you see Likely cause What to run Google Cloud TTS is selected but no API key was found. VF_TTS=google with no key in the lookup list.…",
-    "text": "audio and caption troubleshooting what you see likely cause what to run google cloud tts is selected but no api key was found. vf_tts=google with no key in the lookup list. set a key. python factory/diagnose.py --json reports"
+    "snippet": "What you see Likely cause What to run Google Cloud TTS is selected but no credentials were found. VF_TTS=google or google-chirp3 with no API key or service-account JSON.…",
+    "text": "audio and caption troubleshooting what you see likely cause what to run google cloud tts is selected but no credentials were found. vf_tts=google or google-chirp3 with no api key or service-account json. set a key or google_application_credentials / vf_google_tts_credentials. python factory/diagnose.py --json reports"
   },
   {
     "page": "audio-captions.html",
@@ -1013,8 +1013,8 @@
     "id": "tts",
     "title": "TTS provider architecture",
     "kind": "section",
-    "snippet": "tts_backend() reads VF_TTS. Unset or any other value selects edge. google, gcloud, google-cloud, and gcp select Google Cloud TTS.…",
-    "text": "tts provider architecture tts_backend() reads vf_tts. unset or any other value selects edge. google, gcloud, google-cloud, and gcp select google cloud tts. edge-then-google, edge+google, and fallback try edge first, then google. language"
+    "snippet": "tts_backend() reads VF_TTS. Unset or any other value selects edge. google, gcloud, google-cloud, and gcp select Google Cloud TTS with Neural2 defaults. google-chirp3 selects Chirp 3: HD.…",
+    "text": "tts provider architecture tts_backend() reads vf_tts. unset or any other value selects edge. google, gcloud, google-cloud, and gcp select google cloud tts with neural2 defaults. google-chirp3 chirp3 google-chirp3-hd chirp3-hd also return backend google with chirp 3 hd default voices. vf_chirp3_speaker google_application_credentials vf_google_tts_credentials. language"
   },
   {
     "page": "manim.html",
@@ -1572,7 +1572,7 @@
     "title": "Environment variables",
     "kind": "section",
     "snippet": "Every name below is read by production factory/ code. Test-only patches are omitted.",
-    "text": "environment variables every name below is read by production factory/ code. test-only patches are omitted. variable default effect vf_out downloads / video-factory-out output root. blank falls through to the downloads default. vf_tts edge"
+    "text": "environment variables every name below is read by production factory/ code. test-only patches are omitted. variable default effect vf_out downloads / video-factory-out output root. blank falls through to the downloads default. vf_tts edge google-chirp3 vf_chirp3_speaker vf_google_tts_credentials google_application_credentials"
   },
   {
     "page": "cli-ops.html",

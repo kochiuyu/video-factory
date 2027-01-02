@@ -33,6 +33,8 @@ from tts import (
     last_tts_outcomes,
     measure_wav_silence,
     synthesize_lesson,
+    tts_backend,
+    voice_for,
     word_times_desired,
     word_times_required,
     words_sidecar,
@@ -105,10 +107,18 @@ class SidecarCacheReuse(unittest.TestCase):
                 "VF_TTS",
                 "VF_GOOGLE_TTS_KEY",
                 "VF_VOICE_EN",
+                "VF_VOICE_ZH",
+                "VF_VOICE_ZH_CN",
+                "VF_VOICE_ZH_HK",
+                "VF_CHIRP3_SPEAKER",
                 "VF_TTS_STRICT_SIDECAR",
             )
         }
         os.environ.pop("VF_VOICE_EN", None)
+        os.environ.pop("VF_VOICE_ZH", None)
+        os.environ.pop("VF_VOICE_ZH_CN", None)
+        os.environ.pop("VF_VOICE_ZH_HK", None)
+        os.environ.pop("VF_CHIRP3_SPEAKER", None)
         os.environ.pop("VF_TTS_STRICT_SIDECAR", None)
         os.environ["VF_GOOGLE_TTS_KEY"] = "test-key-not-real"
 
@@ -134,6 +144,12 @@ class SidecarCacheReuse(unittest.TestCase):
         self.assertTrue(word_times_desired("en"))
         os.environ["VF_VOICE_EN"] = "en-US-Studio-O"
         self.assertFalse(word_times_desired("en"))
+        os.environ.pop("VF_VOICE_EN", None)
+        os.environ["VF_TTS"] = "google-chirp3"
+        self.assertEqual(tts_backend(), "google")
+        self.assertFalse(word_times_required())
+        self.assertFalse(word_times_desired("en"))
+        self.assertEqual(voice_for("en"), "en-GB-Chirp3-HD-Aoede")
 
     def test_google_cache_hit_with_sidecar_present_does_not_resynthesize(self) -> None:
         os.environ["VF_TTS"] = "google"
@@ -319,6 +335,59 @@ class SidecarCacheReuse(unittest.TestCase):
             self.assertFalse(row.cache_hit)
             self.assertEqual(row.sidecar_status, SIDECAR_GENERATED)
 
+    def test_chirp3_cache_hit_on_unchanged_beat(self) -> None:
+        os.environ["VF_TTS"] = "google-chirp3"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            dest = root / "en" / "hook.mp3"
+            _write_cached_mp3(dest, "Hello there.")
+            with patch("tts.audio_ok", return_value=True), patch(
+                "tts._save_with_retries",
+                side_effect=AssertionError("paid TTS"),
+            ):
+                _out, log = self._synth(root)
+            self.assertIn("reuse", log)
+            row = last_tts_outcomes()[0]
+            self.assertEqual(row.backend, "google")
+            self.assertTrue(row.cache_hit)
+            self.assertEqual(row.sidecar_status, SIDECAR_NOT_SUPPORTED)
+
+    def test_switching_edge_to_chirp3_or_speaker_misses_cache(self) -> None:
+        calls: list[str] = []
+
+        async def fake_save(text: str, lang: str, dest: Path) -> Path:
+            calls.append(voice_for(lang))
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(AUDIO + b"fresh")
+            return dest
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            dest = root / "en" / "hook.mp3"
+            os.environ["VF_TTS"] = "edge"
+            _write_cached_mp3(dest, "Hello there.")
+            write_words_sidecar(dest, [_word("Hello", 0.0, 0.3), _word("there", 0.3, 0.6)])
+            os.environ["VF_TTS"] = "google-chirp3"
+            with patch("tts.audio_ok", return_value=True), patch(
+                "tts._save_with_retries",
+                side_effect=fake_save,
+            ):
+                _out, log = self._synth(root)
+            self.assertEqual(calls, ["en-GB-Chirp3-HD-Aoede"])
+            self.assertNotIn("reuse", log)
+
+            calls.clear()
+            dest.write_bytes(AUDIO)
+            write_mark(dest, _speech_key("Hello there.", "en"))
+            os.environ["VF_CHIRP3_SPEAKER"] = "Kore"
+            with patch("tts.audio_ok", return_value=True), patch(
+                "tts._save_with_retries",
+                side_effect=fake_save,
+            ):
+                _out, log = self._synth(root)
+            self.assertEqual(calls, ["en-GB-Chirp3-HD-Kore"])
+            self.assertNotIn("reuse", log)
+
 
 class WavSilenceDiagnostics(unittest.TestCase):
     def test_clean_speech_has_little_leading_or_trailing_silence(self) -> None:
@@ -415,6 +484,7 @@ class WavSilenceDiagnostics(unittest.TestCase):
             "Google Cloud TTS HTTP 401: invalid key",
             "Google Cloud TTS HTTP 403: forbidden",
             "Google Cloud TTS is selected but no API key was found.",
+            "Google Cloud TTS is selected but no credentials were found.",
         )
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "out.mp3"

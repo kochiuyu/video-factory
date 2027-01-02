@@ -7,5 +7,7 @@ openpyxl>=3.1.0
 pypdfium2>=4.30.0
 # optional: better Chinese caption breaks (factory/mux.py falls back without it)
 # jieba>=0.42
+# optional: Google Cloud TTS service-account JSON (API-key auth does not need this)
+# google-auth>=2.0.0
 # optional animated scenes (visual: animated). Not required for slide lessons.
 # python -m pip install -r requirements-manim.txt

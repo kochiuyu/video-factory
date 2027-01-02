@@ -911,10 +911,11 @@
           <select id="tts_backend">
             <option value="edge" selected>Edge (free)</option>
             <option value="google">Google Cloud TTS</option>
+            <option value="google-chirp3">Google Chirp 3: HD</option>
             <option value="edge-then-google">Edge, then Google if Edge fails</option>
           </select>
         </label>
-        <p class="hint span2" id="tts_hint">Edge is free and needs no key. Google needs an API key in VF_GOOGLE_TTS_KEY, GOOGLE_API_KEY, a .env in the video-factory root, or secrets/google-tts-key.txt. A service-account JSON is not an API key. Restart the console after you set the key.</p>
+        <p class="hint span2" id="tts_hint">Edge is free and needs no key. Google needs an API key in VF_GOOGLE_TTS_KEY, GOOGLE_API_KEY, a .env in the video-factory root, or secrets/google-tts-key.txt, or a service-account JSON in VF_GOOGLE_TTS_CREDENTIALS or GOOGLE_APPLICATION_CREDENTIALS. Restart the console after you set credentials.</p>
         <label class="field">English voice
           <select id="voice_en">
             <option value="en-US-GuyNeural">Guy (US male)</option>
@@ -2729,6 +2730,23 @@ const VOICE_SETS = {
       ['yue-HK-Neural2-B', 'Neural2 B (male)'],
       ['yue-HK-Neural2-C', 'Neural2 C (female)']
     ]
+  },
+  chirp3: {
+    en: [
+      ['en-GB-Chirp3-HD-Aoede', 'Chirp 3 HD Aoede (UK)'],
+      ['en-GB-Chirp3-HD-Sulafat', 'Chirp 3 HD Sulafat (UK)'],
+      ['en-GB-Chirp3-HD-Kore', 'Chirp 3 HD Kore (UK)']
+    ],
+    zh: [
+      ['cmn-CN-Chirp3-HD-Aoede', 'Chirp 3 HD Aoede'],
+      ['cmn-CN-Chirp3-HD-Sulafat', 'Chirp 3 HD Sulafat'],
+      ['cmn-CN-Chirp3-HD-Kore', 'Chirp 3 HD Kore']
+    ],
+    hk: [
+      ['yue-HK-Chirp3-HD-Aoede', 'Chirp 3 HD Aoede'],
+      ['yue-HK-Chirp3-HD-Sulafat', 'Chirp 3 HD Sulafat'],
+      ['yue-HK-Chirp3-HD-Kore', 'Chirp 3 HD Kore']
+    ]
   }
 };
 function fillVoices(selectId, pairs, prefer) {
@@ -2740,7 +2758,7 @@ function fillVoices(selectId, pairs, prefer) {
 }
 function applyTtsBackend() {
   const backend = document.getElementById('tts_backend').value;
-  const set = backend === 'google' ? VOICE_SETS.google : VOICE_SETS.edge;
+  const set = backend === 'google-chirp3' ? VOICE_SETS.chirp3 : (backend === 'google' ? VOICE_SETS.google : VOICE_SETS.edge);
   fillVoices('voice_en', set.en);
   fillVoices('voice_zh_cn', set.zh);
   fillVoices('voice_zh_hk', set.hk);
@@ -2748,7 +2766,7 @@ function applyTtsBackend() {
   if (hint) {
     hint.textContent = backend === 'edge'
       ? 'Edge is free and needs no key.'
-      : 'Google needs an API key in VF_GOOGLE_TTS_KEY, GOOGLE_API_KEY, a .env in the video-factory root, or secrets/google-tts-key.txt. Restart the console after you set the key.';
+      : 'Google needs an API key in VF_GOOGLE_TTS_KEY, GOOGLE_API_KEY, a .env in the video-factory root, or secrets/google-tts-key.txt, or a service-account JSON in VF_GOOGLE_TTS_CREDENTIALS or GOOGLE_APPLICATION_CREDENTIALS. Restart the console after you set credentials.';
   }
 }
 const ttsBackend = document.getElementById('tts_backend');

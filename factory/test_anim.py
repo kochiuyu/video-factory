@@ -9849,5 +9849,185 @@ class CapacityJugLayoutTest(unittest.TestCase):
                         self.assertIn("2052", drawn)
 
 
+class WeightScaleLayoutTest(unittest.TestCase):
+    """weight_scale stays caption-safe in 16:9 and 9:16 for en, zh, and zh_hk."""
+
+    def _spoken(self, **extra):
+        row = {
+            "visual": "animated",
+            "s1_en": "One.", "s2_en": "Two.", "s3_en": "Three.",
+            "s1_zh": "一。", "s2_zh": "二。", "s3_zh": "三。",
+            "s1_zh_hk": "一。", "s2_zh_hk": "二。", "s3_zh_hk": "三。",
+        }
+        row.update(extra)
+        return row
+
+    def test_weight_scale_layout_both_frames_and_languages(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from mux import caption_safe_top
+
+        prepare_fonts()
+
+        def boxes_overlap(left, right, pad=0.02):
+            return not (
+                float(left.get_right()[0]) < float(right.get_left()[0]) - pad
+                or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
+                or float(left.get_top()[1]) < float(right.get_bottom()[1]) - pad
+                or float(right.get_top()[1]) < float(left.get_bottom()[1]) - pad
+            )
+
+        def label_text(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text)
+            return "".join(found)
+
+        def render(beat, w, h, lang):
+            spec = {"scene": "weight_scale", "lang": lang, "labels": labels_for(beat, lang)}
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.35, 0.4, 0.4])
+                scene.render(preview=False)
+                return scene
+
+        beats = (
+            self._spoken(
+                scene="weight_scale", mode="meaning", part="hands",
+                title_en="Hands", title_zh="双手", title_zh_hk="雙手",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="meaning", part="size",
+                title_en="Size", title_zh="大小", title_zh_hk="大細",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="meaning", part="look",
+                title_en="Looks", title_zh="外观", title_zh_hk="外觀",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="meaning", part="compare", a_g=62, b_g=53,
+                title_en="Grams", title_zh="克", title_zh_hk="克",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="balance", part="empty",
+                title_en="Empty", title_zh="空盘", title_zh_hk="空盤",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="balance", part="ready",
+                title_en="Ready", title_zh="放好", title_zh_hk="放好",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="balance", part="tilt", a=300, b=100, swapped=False,
+                title_en="Tilt", title_zh="倾斜", title_zh_hk="傾斜",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="balance", part="equal", a=200, b=200, swapped=False,
+                title_en="Equal", title_zh="一样重", title_zh_hk="一樣重",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="balance", part="swap", a=100, b=300, swapped=True,
+                title_en="Swap", title_zh="交换", title_zh_hk="交換",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="balance", part="invalid",
+                title_en="Invalid", title_zh="无效", title_zh_hk="無效",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="units", part="choose",
+                title_en="Choose", title_zh="选单位", title_zh_hk="揀單位",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="units", part="same", a_units=4, b_units=6,
+                title_en="Same units", title_zh="相同单位", title_zh_hk="相同單位",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="units", part="diff", a_units=3, b_units=5,
+                title_en="Different", title_zh="不同单位", title_zh_hk="不同單位",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="units", part="range", low=4, high=5,
+                title_en="Range", title_zh="范围", title_zh_hk="範圍",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="units", part="note",
+                title_en="Note", title_zh="单位", title_zh_hk="單位",
+            ),
+        )
+        frames = ((1920, 1080), (1080, 1920))
+        for beat in beats:
+            for lang in ("en", "zh", "zh_hk"):
+                for w, h in frames:
+                    scene = render(beat, w, h, lang)
+                    portrait = h > w
+                    floor = 56.0 * (h / 1920.0) if portrait else 48.0 * (h / 1080.0)
+                    unit = h / 8.0
+                    fh = 8.0
+                    fw = 8.0 * w / h
+                    safe_px = caption_safe_top(h)
+                    bottom = fh / 2 - (safe_px / float(h)) * fh + 0.08
+                    top = fh / 2 - 0.12
+                    left, right = -fw / 2 + 0.12, fw / 2 - 0.12
+                    title = scene.vf_title
+                    self.assertGreaterEqual(float(title.get_left()[0]), left - 0.08, (lang, w, h))
+                    self.assertLessEqual(float(title.get_right()[0]), right + 0.08, (lang, w, h))
+                    self.assertLessEqual(float(title.get_top()[1]), top + 0.12, (lang, w, h))
+                    labels = []
+                    for mob in scene.vf_labels:
+                        pieces = [
+                            piece for piece in mob.get_family()
+                            if isinstance(getattr(piece, "text", None), str) and str(piece.text).strip()
+                        ] or [mob]
+                        for piece in pieces:
+                            if float(getattr(piece, "fill_opacity", 1) or 0) > 0.2:
+                                labels.append(piece)
+                    for label in labels:
+                        pixels = float(label.height) * unit
+                        self.assertGreaterEqual(
+                            pixels, floor * 0.90, (label_text(label), pixels, floor, lang, w, h),
+                        )
+                        self.assertGreaterEqual(float(label.get_bottom()[1]), bottom - 0.06, (label_text(label), lang, w, h))
+                        self.assertGreaterEqual(float(label.get_left()[0]), left - 0.08, (label_text(label), lang, w, h))
+                        self.assertLessEqual(float(label.get_right()[0]), right + 0.08, (label_text(label), lang, w, h))
+                        self.assertFalse(boxes_overlap(title, label, pad=0.04), (label_text(label), lang, w, h, "title"))
+                    for index, first in enumerate(labels):
+                        for second in labels[index + 1:]:
+                            self.assertFalse(
+                                boxes_overlap(first, second, pad=0.03),
+                                (label_text(first), label_text(second), lang, w, h),
+                            )
+                    drawn = "".join(label_text(mob) for mob in labels)
+                    if beat.get("part") == "size":
+                        self.assertIn("No" if lang == "en" else ("否" if lang == "zh" else "唔一定"), drawn)
+                    if beat.get("part") == "compare":
+                        self.assertIn("62", drawn)
+                        self.assertIn("53", drawn)
+                    if beat.get("part") == "tilt":
+                        self.assertIn("A", drawn)
+                    if beat.get("part") == "swap":
+                        self.assertIn("B", drawn)
+                    if beat.get("part") == "same":
+                        self.assertIn("4", drawn)
+                        self.assertIn("6", drawn)
+                    if beat.get("part") == "diff":
+                        self.assertIn(
+                            "Cannottell" if lang == "en" else ("判断不了" if lang == "zh" else "判斷唔到"),
+                            drawn,
+                        )
+                    if beat.get("part") == "range":
+                        self.assertIn("4", drawn)
+                        self.assertIn("5", drawn)
+
+
 if __name__ == "__main__":
     unittest.main()

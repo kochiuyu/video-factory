@@ -1081,6 +1081,56 @@ def _capacity_cue(spec: dict) -> tuple | None:
     return None
 
 
+def _weight_cue(spec: dict) -> tuple | None:
+    """Opt-in takeaway picture for weight_scale. Existing cues stay unchanged."""
+    mode = str(spec.get("mode") or "").strip()
+    part = str(spec.get("part") or "").strip()
+    if mode == "meaning":
+        if part in {"hands", "size", "look"}:
+            return ("weight", "meaning", part)
+        if part != "compare":
+            return None
+        a_g = _as_int(spec.get("a_g"))
+        b_g = _as_int(spec.get("b_g"))
+        if a_g is None or b_g is None or not 1 <= a_g <= 999 or not 1 <= b_g <= 999:
+            return None
+        return ("weight", "meaning", "compare", a_g, b_g)
+    if mode == "balance":
+        if part in {"empty", "ready", "invalid"}:
+            return ("weight", "balance", part)
+        if part not in {"tilt", "equal", "swap"}:
+            return None
+        a = _as_int(spec.get("a"))
+        b = _as_int(spec.get("b"))
+        swapped = spec.get("swapped")
+        if a is None or b is None or not 1 <= a <= 999 or not 1 <= b <= 999:
+            return None
+        if part == "equal" and a != b:
+            return None
+        if part in {"tilt", "swap"} and a == b:
+            return None
+        if swapped is not True and swapped is not False and swapped is not None:
+            return None
+        return ("weight", "balance", part, a, b, bool(swapped))
+    if mode == "units":
+        if part in {"choose", "note"}:
+            return ("weight", "units", part)
+        if part == "range":
+            low = _as_int(spec.get("low"))
+            high = _as_int(spec.get("high"))
+            if low is None or high is None or not 1 <= low <= 8 or high != low + 1:
+                return None
+            return ("weight", "units", "range", low, high)
+        if part not in {"same", "diff"}:
+            return None
+        a_units = _as_int(spec.get("a_units"))
+        b_units = _as_int(spec.get("b_units"))
+        if a_units is None or b_units is None or not 1 <= a_units <= 8 or not 1 <= b_units <= 8:
+            return None
+        return ("weight", "units", part, a_units, b_units, part == "same")
+    return None
+
+
 def _time_cue(spec: dict) -> tuple | None:
     mode = str(spec.get("mode") or "").strip()
     if mode == "clock":
@@ -1413,6 +1463,8 @@ def takeaway_cue_picture(spec: Any) -> tuple | None:
         return _time_cue(spec)
     if kind == "capacity":
         return _capacity_cue(spec)
+    if kind == "weight":
+        return _weight_cue(spec)
     if kind == "angle":
         opening = _as_int(spec.get("a"))
         if opening is None or not 15 <= opening <= 170:

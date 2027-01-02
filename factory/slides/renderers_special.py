@@ -28,7 +28,9 @@ from slides.spec import (
     W,
     _FOCUS,
     _SLIDE_BEAT,
+    _SLIDE_CLEAR_CAPTION,
     _SLIDE_LANG,
+    _SLIDE_LESSON,
     _SLIDE_SECOND,
     frame_is_portrait,
     frame_spec_for_lesson,
@@ -1516,7 +1518,7 @@ def render_beat(
     lesson = lesson or {}
     focus = str((lesson or {}).get("slide_style") or "").strip().lower() == "focus"
     token = _FOCUS.set(focus)
-    beat_token = lang_token = second_token = None
+    beat_token = lang_token = second_token = lesson_token = clear_token = None
     frame_cm = use_frame(frame_spec_for_lesson(lesson))
     frame_cm.__enter__()
     img = None
@@ -1531,6 +1533,8 @@ def render_beat(
         beat_token = _SLIDE_BEAT.set(str(beat.get("id") or ""))
         lang_token = _SLIDE_LANG.set(code or "")
         second_token = _SLIDE_SECOND.set(second or "")
+        lesson_token = _SLIDE_LESSON.set(str((lesson or {}).get("id") or ""))
+        clear_token = _SLIDE_CLEAR_CAPTION.set(bool(beat.get("clear_caption")))
         if visual == "deck_slide":
             img = Image.new("RGB", (int(W), int(H)), theme["bg"])
             render_deck_slide(img, beat, lesson, theme, stage)
@@ -1591,5 +1595,9 @@ def render_beat(
             _SLIDE_LANG.reset(lang_token)
         if beat_token is not None:
             _SLIDE_BEAT.reset(beat_token)
+        if lesson_token is not None:
+            _SLIDE_LESSON.reset(lesson_token)
+        if clear_token is not None:
+            _SLIDE_CLEAR_CAPTION.reset(clear_token)
         _FOCUS.reset(token)
         frame_cm.__exit__(None, None, None)

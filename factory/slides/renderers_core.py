@@ -18,6 +18,7 @@ from slides.spec import (
     LIVE_SCALE as SCALE,
     W,
     _FOCUS,
+    _SLIDE_CLEAR_CAPTION,
     frame_is_portrait,
     readable_floor,
 )
@@ -1146,6 +1147,11 @@ def render_steps(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict
             while p_sz > readable_floor("claim") and (len(p_lines) > 2 or mixed_length(draw, p_lines[0], p_sz, body_bold) > max_w):
                 p_sz -= 2
                 p_lines = wrap(draw, primary, font_for(primary, p_sz, body_bold), max_w, bold=body_bold) or [primary]
+            # Keep a marked step on one line when a size at or above the floor fits.
+            if _SLIDE_CLEAR_CAPTION.get() and not frame_is_portrait():
+                while p_sz > readable_floor("claim") and len(p_lines) > 1:
+                    p_sz -= 2
+                    p_lines = wrap(draw, primary, font_for(primary, p_sz, body_bold), max_w, bold=body_bold) or [primary]
             _record_landscape_fit("claim", p_sz)
             s_sz = max(readable_floor("caption"), int(base * 0.72))
             s_lines = wrap(draw, secondary, font_for(secondary, s_sz, False), max_w, bold=False) or ([secondary] if secondary else [])

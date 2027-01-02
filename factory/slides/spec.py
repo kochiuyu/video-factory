@@ -12,6 +12,8 @@ _FOCUS: ContextVar[bool] = ContextVar("vf_focus_layout", default=False)
 _SLIDE_BEAT: ContextVar[str] = ContextVar("vf_slide_beat", default="")
 _SLIDE_LANG: ContextVar[str] = ContextVar("vf_slide_lang", default="")
 _SLIDE_SECOND: ContextVar[str] = ContextVar("vf_slide_second", default="")
+_SLIDE_LESSON: ContextVar[str] = ContextVar("vf_slide_lesson", default="")
+_SLIDE_CLEAR_CAPTION: ContextVar[bool] = ContextVar("vf_slide_clear_caption", default=False)
 
 SCALE = {
     "kicker": 28, "footer": 22, "title": 96, "hook": 160, "subtitle": 44,

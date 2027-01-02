@@ -133,6 +133,7 @@ beats:
 - id: try
   visual: steps
   layout: rows
+  clear_caption: true
   seconds: 12
   kicker_en: Your turn
   kicker_zh: 你来试试

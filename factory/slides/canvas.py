@@ -32,6 +32,7 @@ from slides.spec import (
     LIVE_SCALE as SCALE,
     W,
     _FOCUS,
+    _SLIDE_CLEAR_CAPTION,
     frame_is_portrait,
     readable_floor,
 )
@@ -116,6 +117,15 @@ def draw_footer(draw: Any, title: str, index: int, n: int, theme: dict[str, Any]
     total = n * (2 * r) + max(0, n - 1) * gap
     dots_left = int(W) - 64 - total
     y_dots = int(H) - 118
+    text_y = int(H) - 128
+    # A 9:16 try card can ask to keep the lesson footer above the caption pill.
+    # Two caption lines start higher than the usual footer, so the label and
+    # the progress dots move up together and stay clear of that pill.
+    if frame_is_portrait() and _SLIDE_CLEAR_CAPTION.get():
+        cap_top = caption_safe_top(int(H), size=42, lines=2)
+        size_guess = int(SCALE["footer"])
+        text_y = cap_top - 18 - (size_guess + 8)
+        y_dots = text_y + 10
     max_w = max(200, dots_left - 80)
     size = int(SCALE["footer"])
     while size >= 16 and mixed_length(draw, label, size, False) > max_w:
@@ -125,7 +135,7 @@ def draw_footer(draw: Any, title: str, index: int, n: int, theme: dict[str, Any]
             label = label[:-1]
         label = (label + "…") if label else ""
     if label:
-        draw_mixed(draw, (64, int(H) - 128), label, size, theme["muted"], bold=False)
+        draw_mixed(draw, (64, text_y), label, size, theme["muted"], bold=False)
     x = dots_left
     for i in range(1, n + 1):
         box = [x, y_dots - r, x + 2 * r, y_dots + r]

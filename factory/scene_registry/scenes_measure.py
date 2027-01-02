@@ -840,6 +840,9 @@ _WEIGHT_MODES = {"meaning", "balance", "units"}
 _WEIGHT_MEANING_PARTS = {"hands", "size", "look", "compare"}
 _WEIGHT_BALANCE_PARTS = {"empty", "ready", "tilt", "equal", "swap", "invalid"}
 _WEIGHT_UNIT_PARTS = {"choose", "same", "diff", "range", "note"}
+_WEIGHT_GRAM_PARTS = {"symbol", "equal", "tens", "examples", "compare", "convert"}
+_WEIGHT_SCALES_PARTS = {"choose", "zero", "ready", "interval", "read", "units", "picture"}
+_WEIGHT_RECORD_PARTS = {"reference", "estimate", "unit", "mixed"}
 
 
 def _weight_bool(value: Any) -> bool | None:
@@ -850,12 +853,59 @@ def _weight_bool(value: Any) -> bool | None:
     return None
 
 
+def _grams_weight_problems(beat: dict) -> list[str]:
+    """Opt-in gram and kilogram pictures. Meaning, balance, and units never reach this."""
+    part = str(beat.get("part") or "").strip()
+    if part not in _WEIGHT_GRAM_PARTS:
+        return ["weight_scale grams part must be symbol, equal, tens, examples, compare, or convert."]
+    if part == "compare":
+        a_kg = _as_int(beat.get("a_kg"))
+        b_g = _as_int(beat.get("b_g"))
+        if a_kg is None or b_g is None or not 1 <= a_kg <= 9 or not 1 <= b_g <= 999:
+            return ["weight_scale grams compare needs a_kg from 1 to 9 and b_g from 1 to 999."]
+    if part == "convert" and _span(beat.get("kg"), 1, 9) is None:
+        return ["weight_scale grams convert kg must be an integer from 1 to 9."]
+    return []
+
+
+def _scales_weight_problems(beat: dict) -> list[str]:
+    """Opt-in weighing-scale dial pictures. Earlier weight modes never reach this."""
+    part = str(beat.get("part") or "").strip()
+    if part not in _WEIGHT_SCALES_PARTS:
+        return ["weight_scale scales part must be choose, zero, ready, interval, read, units, or picture."]
+    if part in {"interval", "read"}:
+        step = _as_int(beat.get("step"))
+        index = _as_int(beat.get("index"))
+        maximum = _as_int(beat.get("max"))
+        if step is None or index is None or maximum is None:
+            return ["weight_scale scales read needs step, index, and max."]
+        if step < 1 or maximum != step * 10:
+            return ["weight_scale scales max must equal ten equal intervals of step."]
+        if not 0 <= index <= 10:
+            return ["weight_scale scales index must be from 0 to 10."]
+    return []
+
+
+def _records_weight_problems(beat: dict) -> list[str]:
+    """Opt-in estimate and record pictures. Earlier weight modes never reach this."""
+    part = str(beat.get("part") or "").strip()
+    if part not in _WEIGHT_RECORD_PARTS:
+        return ["weight_scale records part must be reference, estimate, unit, or mixed."]
+    if part == "mixed":
+        kg, grams = _as_int(beat.get("kg")), _as_int(beat.get("g"))
+        if kg is None or grams is None or not 0 <= kg <= 9 or not 0 <= grams <= 999:
+            return ["weight_scale mixed needs kg from 0 to 9 and g from 0 to 999."]
+        if kg == 0 and grams == 0:
+            return ["weight_scale mixed needs a weight greater than 0."]
+    return []
+
+
 class WeightScale(SceneKind):
     """Weight meaning, beam-balance comparison, or equal-weight units.
 
     ``mode`` is ``meaning``, ``balance``, or ``units``. Leaving this scene off
     leaves ``capacity_jug``, ``measure_line``, and every earlier scene
-    unchanged. Later grams, scale, and records modes can opt in without
+    unchanged. Later grams, scales, and records modes can opt in without
     changing these cache keys.
     """
 
@@ -864,8 +914,14 @@ class WeightScale(SceneKind):
 
     def problems(self, beat: dict) -> list[str]:
         mode = str(beat.get("mode") or "").strip()
+        if mode == "grams":
+            return _grams_weight_problems(beat)
+        if mode == "scales":
+            return _scales_weight_problems(beat)
+        if mode == "records":
+            return _records_weight_problems(beat)
         if mode not in _WEIGHT_MODES:
-            return ["weight_scale mode must be meaning, balance, or units."]
+            return ["weight_scale mode must be meaning, balance, units, grams, scales, or records."]
         part = str(beat.get("part") or "").strip()
         if mode == "meaning":
             if part not in _WEIGHT_MEANING_PARTS:
@@ -915,6 +971,9 @@ class WeightScale(SceneKind):
             "meaning": {"en": "Heavier and lighter", "zh": "较重与较轻", "zh_hk": "較重與較輕"},
             "balance": {"en": "Compare on a beam balance", "zh": "用天平直接比较", "zh_hk": "用天平直接比較"},
             "units": {"en": "Compare with equal-weight units", "zh": "用等重单位比较", "zh_hk": "用等重單位比較"},
+            "grams": {"en": "Grams and kilograms", "zh": "克与公斤", "zh_hk": "克與公斤"},
+            "scales": {"en": "Choose and read weighing scales", "zh": "选秤及读刻度", "zh_hk": "選秤及讀刻度"},
+            "records": {"en": "Estimate, weigh and record", "zh": "估计、秤量及记录", "zh_hk": "估計、秤量及記錄"},
         }
         out: dict[str, Any] = {
             "title": _shape_heading(beat, lang, titles.get(mode) or titles["meaning"]),
@@ -935,6 +994,18 @@ class WeightScale(SceneKind):
         elif mode == "units" and out["part"] == "range":
             out["low"] = _as_int(beat.get("low")) or 4
             out["high"] = _as_int(beat.get("high")) or 5
+        elif mode == "grams" and out["part"] == "compare":
+            out["a_kg"] = _as_int(beat.get("a_kg")) or 2
+            out["b_g"] = _as_int(beat.get("b_g")) or 900
+        elif mode == "grams" and out["part"] == "convert":
+            out["kg"] = _as_int(beat.get("kg")) or 2
+        elif mode == "scales" and out["part"] in {"interval", "read"}:
+            out["step"] = _as_int(beat.get("step")) or 20
+            out["index"] = _as_int(beat.get("index")) or 1
+            out["max"] = _as_int(beat.get("max")) or 200
+        elif mode == "records" and out["part"] == "mixed":
+            out["kg"] = _as_int(beat.get("kg")) or 0
+            out["g"] = _as_int(beat.get("g")) or 0
         return out
 
     def parameters(self, beat: dict) -> dict:
@@ -956,6 +1027,22 @@ class WeightScale(SceneKind):
         if mode == "units" and kept["part"] == "range":
             kept["low"] = _as_int(beat.get("low"))
             kept["high"] = _as_int(beat.get("high"))
+            return kept
+        if mode == "grams" and kept["part"] == "compare":
+            kept["a_kg"] = _as_int(beat.get("a_kg"))
+            kept["b_g"] = _as_int(beat.get("b_g"))
+            return kept
+        if mode == "grams" and kept["part"] == "convert":
+            kept["kg"] = _as_int(beat.get("kg"))
+            return kept
+        if mode == "scales" and kept["part"] in {"interval", "read"}:
+            kept["step"] = _as_int(beat.get("step"))
+            kept["index"] = _as_int(beat.get("index"))
+            kept["max"] = _as_int(beat.get("max"))
+            return kept
+        if mode == "records" and kept["part"] == "mixed":
+            kept["kg"] = _as_int(beat.get("kg"))
+            kept["g"] = _as_int(beat.get("g"))
             return kept
         return kept
 

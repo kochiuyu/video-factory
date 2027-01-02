@@ -63,7 +63,7 @@
         <ul>
           <li>Install only when a lesson asks: <code>python -m pip install -r requirements-manim.txt</code>. Debian/Ubuntu also need Cairo/Pango packages and <code>fonts-noto-cjk</code>.</li>
           <li>A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim raises: “This lesson has an animated scene (visual: animated), and Manim is not installed.”</li>
-          <li>204 lessons on <code>main</code> contain at least one animated beat. 40 of 42 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code>, <code>examples/demo-svg-reveal-h02-cards.yaml</code>, and <code>examples/demo-svg-reveal-choreography.yaml</code> use it.</li>
+          <li>207 lessons on <code>main</code> contain at least one animated beat. 40 of 42 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code>, <code>examples/demo-svg-reveal-h02-cards.yaml</code>, and <code>examples/demo-svg-reveal-choreography.yaml</code> use it.</li>
           <li>When rendering Manim <code>svg_reveal</code> scenes, set <code>VF_CELL_JOBS=1 VF_CLIP_JOBS=1</code> so cell and clip pools stay serial and parallel renders do not collide.</li>
           <li>Speech is one line per motion. If any <code>zh_hk</code> field is set, every Cantonese line for that scene is required.</li>
           <li>On-screen labels come from the per-language table in <code>factory/scene_registry/</code>.</li>
@@ -1600,7 +1600,7 @@ s3_zh_hk: 入面啲水可以改變。容量仍然係400毫升。</pre>
 
           <article class="scene" id="scene-weight_scale" data-cat="everyday">
             <h3><code>weight_scale</code></h3>
-            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_measure.py#L853" target="_blank" rel="noopener noreferrer">View source</a> · <code>WeightScale</code> in <code>factory/scene_registry/scenes_measure.py</code></p>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_measure.py#L903" target="_blank" rel="noopener noreferrer">View source</a> · <code>WeightScale</code> in <code>factory/scene_registry/scenes_measure.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/weight_scale.webp" data-caption="Manim render · lessons/P3/P3-EVY-23.yaml beat size-not-weight">
@@ -1608,7 +1608,7 @@ s3_zh_hk: 入面啲水可以改變。容量仍然係400毫升。</pre>
               </button>
               <figcaption>Live Manim render · lessons/P3/P3-EVY-23.yaml beat size-not-weight</figcaption>
             </figure>
-            <p><strong>Parameters.</strong> mode meaning|balance|units. meaning part hands|size|look|compare; compare needs a_g and b_g from 1 to 999. balance part empty|ready|tilt|equal|swap|invalid; tilt, equal, and swap need a and b from 1 to 999; equal needs a equal to b; tilt and swap need different values; swap needs swapped: true. units part choose|same|diff|range|note; same and diff need a_units and b_units from 1 to 8; range needs low from 1 to 8 and high one more than low. parameters() keeps only that mode's fields, so meaning, balance, and units cache keys stay unchanged when later grams, scale, or records modes opt in.</p>
+            <p><strong>Parameters.</strong> mode meaning|balance|units|grams|scales|records. meaning part hands|size|look|compare; compare needs a_g and b_g from 1 to 999. balance part empty|ready|tilt|equal|swap|invalid; tilt, equal, and swap need a and b from 1 to 999; equal needs a equal to b; tilt and swap need different values; swap needs swapped: true. units part choose|same|diff|range|note; same and diff need a_units and b_units from 1 to 8; range needs low from 1 to 8 and high one more than low. grams part symbol|equal|tens|examples|compare|convert; compare needs a_kg from 1 to 9 and b_g from 1 to 999; convert needs kg from 1 to 9. scales part choose|zero|ready|interval|read|units|picture; interval and read need step, index from 0 to 10, and max equal to ten times step. records part reference|estimate|unit|mixed; mixed needs kg from 0 to 9 and g from 0 to 999, and a weight greater than 0. parameters() keeps only that mode's fields, so meaning, balance, and units cache keys stay unchanged when later grams, scales, or records modes opt in.</p>
             <p><strong>16:9 / 9:16.</strong> Portrait stacks the two objects, pans, or unit groups. Labels stay at the 48px / 56px floor.</p>
             <details class="snippet">
               <summary>Live YAML example</summary>
@@ -1744,7 +1744,7 @@ s1_zh_hk: 46152同46812，邊個細呀？</pre>
 
           <article class="scene" id="scene-lesson_takeaway" data-cat="lesson">
             <h3><code>lesson_takeaway</code></h3>
-            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_lesson.py#L1599" target="_blank" rel="noopener noreferrer">View source</a> · <code>LessonTakeaway</code> in <code>factory/scene_registry/scenes_lesson.py</code></p>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_lesson.py#L1639" target="_blank" rel="noopener noreferrer">View source</a> · <code>LessonTakeaway</code> in <code>factory/scene_registry/scenes_lesson.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_lesson.py</code> · drawing <code>factory/anim/scenes_lesson.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/lesson_takeaway.webp" data-caption="Manim render · lessons/P1/P1-NUM-01.yaml beat takeaway">

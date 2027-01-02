@@ -9963,6 +9963,82 @@ class WeightScaleLayoutTest(unittest.TestCase):
                 scene="weight_scale", mode="units", part="note",
                 title_en="Note", title_zh="单位", title_zh_hk="單位",
             ),
+            self._spoken(
+                scene="weight_scale", mode="grams", part="symbol",
+                title_en="Units", title_zh="单位", title_zh_hk="單位",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="grams", part="equal",
+                title_en="Equal", title_zh="等于", title_zh_hk="等於",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="grams", part="tens",
+                title_en="Tens", title_zh="十个", title_zh_hk="十個",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="grams", part="examples",
+                title_en="Examples", title_zh="例子", title_zh_hk="例子",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="grams", part="compare", a_kg=2, b_g=900,
+                title_en="Compare", title_zh="比较", title_zh_hk="比較",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="grams", part="convert", kg=2,
+                title_en="Convert", title_zh="换算", title_zh_hk="換算",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="scales", part="choose",
+                title_en="Choose", title_zh="选秤", title_zh_hk="揀秤",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="scales", part="zero",
+                title_en="Zero", title_zh="零位", title_zh_hk="零位",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="scales", part="ready",
+                title_en="Ready", title_zh="放好", title_zh_hk="放好",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="scales", part="interval", step=20, index=1, max=200,
+                title_en="Interval", title_zh="间隔", title_zh_hk="間隔",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="scales", part="read", step=20, index=1, max=200,
+                title_en="Read 20", title_zh="读20", title_zh_hk="讀20",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="scales", part="read", step=50, index=2, max=500,
+                title_en="Read 100", title_zh="读100", title_zh_hk="讀100",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="scales", part="units",
+                title_en="Units", title_zh="单位", title_zh_hk="單位",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="scales", part="picture",
+                title_en="Picture", title_zh="图画", title_zh_hk="圖畫",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="records", part="reference",
+                title_en="Reference", title_zh="参考", title_zh_hk="參考",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="records", part="estimate",
+                title_en="Estimate", title_zh="估计", title_zh_hk="估計",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="records", part="unit",
+                title_en="Unit", title_zh="单位", title_zh_hk="單位",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="records", part="mixed", kg=1, g=30,
+                title_en="Mixed", title_zh="复名数", title_zh_hk="複名數",
+            ),
+            self._spoken(
+                scene="weight_scale", mode="records", part="mixed", kg=2, g=52,
+                title_en="Grams only", title_zh="只记克", title_zh_hk="只記克",
+            ),
         )
         frames = ((1920, 1080), (1080, 1920))
         for beat in beats:
@@ -10007,26 +10083,39 @@ class WeightScaleLayoutTest(unittest.TestCase):
                                 (label_text(first), label_text(second), lang, w, h),
                             )
                     drawn = "".join(label_text(mob) for mob in labels)
-                    if beat.get("part") == "size":
+                    if beat.get("mode") == "meaning" and beat.get("part") == "size":
                         self.assertIn("No" if lang == "en" else ("否" if lang == "zh" else "唔一定"), drawn)
-                    if beat.get("part") == "compare":
+                    if beat.get("mode") == "meaning" and beat.get("part") == "compare":
                         self.assertIn("62", drawn)
                         self.assertIn("53", drawn)
-                    if beat.get("part") == "tilt":
+                    if beat.get("mode") == "balance" and beat.get("part") == "tilt":
                         self.assertIn("A", drawn)
-                    if beat.get("part") == "swap":
+                    if beat.get("mode") == "balance" and beat.get("part") == "swap":
                         self.assertIn("B", drawn)
-                    if beat.get("part") == "same":
+                    if beat.get("mode") == "units" and beat.get("part") == "same":
                         self.assertIn("4", drawn)
                         self.assertIn("6", drawn)
-                    if beat.get("part") == "diff":
+                    if beat.get("mode") == "units" and beat.get("part") == "diff":
                         self.assertIn(
                             "Cannottell" if lang == "en" else ("判断不了" if lang == "zh" else "判斷唔到"),
                             drawn,
                         )
-                    if beat.get("part") == "range":
+                    if beat.get("mode") == "units" and beat.get("part") == "range":
                         self.assertIn("4", drawn)
                         self.assertIn("5", drawn)
+                    if beat.get("mode") == "grams" and beat.get("part") == "compare":
+                        self.assertIn("2", drawn)
+                        self.assertIn("900", drawn)
+                    if beat.get("mode") == "grams" and beat.get("part") == "convert":
+                        self.assertIn("2000", drawn)
+                    if beat.get("mode") == "scales" and beat.get("part") == "read" and beat.get("index") == 1:
+                        self.assertIn("20", drawn)
+                    if beat.get("mode") == "scales" and beat.get("part") == "read" and beat.get("index") == 2:
+                        self.assertIn("100", drawn)
+                    if beat.get("mode") == "records" and beat.get("part") == "mixed" and beat.get("g") == 30:
+                        self.assertIn("1030", drawn)
+                    if beat.get("mode") == "records" and beat.get("part") == "mixed" and beat.get("g") == 52:
+                        self.assertIn("2052", drawn)
 
 
 if __name__ == "__main__":

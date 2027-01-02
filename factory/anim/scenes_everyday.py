@@ -168,7 +168,7 @@ class CapacityJug(_Board):
 
 
 class WeightScale(_Board):
-    """Weight meaning, a beam balance, or equal-weight units. Three spoken lines."""
+    """Weight meaning, a beam balance, equal-weight units, grams, scales, or records. Three spoken lines."""
 
     def construct(self):
         from weight_scale_draw import weight_board

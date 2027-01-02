@@ -870,6 +870,9 @@ def estimate_scene_extent(spec: dict[str, Any], frame: tuple[int, int] | list[in
             return _board_extent(portrait, (8.0, 5.0), (3.5, 5.8))
         return _board_extent(portrait, (8.0, 4.6), (3.5, 5.4))
     if scene == "weight_scale":
+        mode = str(_pick(params, labels, "mode", "") or "")
+        if mode in {"grams", "scales", "records"}:
+            return _board_extent(portrait, (8.0, 5.2), (3.5, 6.0))
         return _board_extent(portrait, (8.0, 5.0), (3.5, 5.8))
     if scene == "day_time":
         mode = str(_pick(params, labels, "mode", "") or "")

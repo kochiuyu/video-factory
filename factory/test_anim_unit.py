@@ -6559,7 +6559,11 @@ class TriangleCheckLessonTest(unittest.TestCase):
         self.assertEqual(WeightScale().parameters(span), {"mode": "units", "part": "range", "low": 4, "high": 5})
         kept = []
         for path in sorted((ROOT / "lessons").rglob("*.yaml")):
-            if path.name in {"P3-EVY-23.yaml", "P3-EVY-24.yaml", "P3-EVY-25.yaml", "youtube_titles.yaml"}:
+            if path.name in {
+                "P3-EVY-23.yaml", "P3-EVY-24.yaml", "P3-EVY-25.yaml",
+                "P3-EVY-26.yaml", "P3-EVY-27.yaml", "P3-EVY-28.yaml",
+                "youtube_titles.yaml",
+            }:
                 continue
             lesson = load_lesson(path)
             for beat in lesson.get("beats") or []:
@@ -6605,6 +6609,7 @@ class TriangleCheckLessonTest(unittest.TestCase):
         self.assertEqual(labels_for(size, "zh_hk")["part"], "size")
         self.assertTrue(scene_problems(self._spoken(scene="weight_scale", mode="grams")))
         self.assertTrue(scene_problems(self._spoken(scene="weight_scale", mode="scale")))
+        self.assertTrue(scene_problems(self._spoken(scene="weight_scale", mode="scales")))
         self.assertTrue(scene_problems(self._spoken(scene="weight_scale", mode="records")))
         self.assertTrue(scene_problems(self._spoken(scene="weight_scale", mode="meaning", part="wide")))
         self.assertTrue(scene_problems(self._spoken(scene="weight_scale", mode="meaning", part="compare", a_g=0, b_g=53)))
@@ -6715,6 +6720,294 @@ class TriangleCheckLessonTest(unittest.TestCase):
             for pan in (heavier_left.vf_left_pan, heavier_left.vf_right_pan, swapped.vf_left_pan, swapped.vf_right_pan):
                 rim = pan.vf_rim
                 self.assertAlmostEqual(float(rim.get_start()[1]), float(rim.get_end()[1]), places=5)
+
+    def test_p3_evy_26_to_28_follow_the_official_weight_batch(self):
+        titles = {
+            "P3-EVY-26": ("Grams and kilograms", "克与公斤", "克與公斤"),
+            "P3-EVY-27": ("Choose and read weighing scales", "选秤及读刻度", "選秤及讀刻度"),
+            "P3-EVY-28": ("Estimate, weigh and record", "估计、秤量及记录", "估計、秤量及記錄"),
+        }
+        for name, title in titles.items():
+            path = P3 / f"{name}.yaml"
+            lesson = load_lesson(path)
+            self.assertEqual(validate(lesson, glyphs=False, source=path), [], name)
+            self.assertEqual((lesson["title_en"], lesson["title_zh"], lesson["title_zh_hk"]), title, name)
+            self.assertEqual(lesson["clock"], "own")
+            self.assertNotIn("format", lesson, name)
+            self.assertEqual(lesson["beats"][0].get("grade"), "P3")
+            self.assertEqual(sum(float(beat["seconds"]) for beat in lesson["beats"]), lesson["duration_target_s"])
+            cantonese = _beat_lines(lesson, "zh_hk")
+            for banned in ("嗎", "吗", "这", "没有", "也有", "是否", "甚麼", "哪個", "哪一", "把", "使用", "作出預測"):
+                self.assertNotIn(banned, cantonese, name)
+            speech = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("zh_hk")
+            )
+            self.assertNotIn("是", speech, name)
+            putonghua = "".join(
+                str(item.get(key) or "")
+                for item in lesson["beats"]
+                for key in item
+                if str(key).startswith("s") and str(key).endswith("_zh")
+            )
+            for particle in ("唔", "嘅", "啲", "係", "喺", "咗", "咩", "呀"):
+                self.assertNotIn(particle, putonghua, name)
+            self.assertEqual(sorted({ch for ch in cantonese if ch in LEAK}), [], name)
+            for item in lesson["beats"]:
+                if item.get("visual") != "animated":
+                    continue
+                self.assertEqual(scene_problems(item), [], item.get("id"))
+                traditional = _label_text(labels_for(item, "zh_hk"))
+                self.assertEqual(sorted({ch for ch in traditional if ch in LEAK}), [], traditional)
+        grams = load_lesson(P3 / "P3-EVY-26.yaml")
+        gram_parts = [beat.get("part") for beat in grams["beats"] if beat.get("scene") == "weight_scale"]
+        self.assertEqual(gram_parts, ["symbol", "equal", "tens", "examples", "compare", "convert"])
+        compare = next(beat for beat in grams["beats"] if beat.get("part") == "compare")
+        convert = next(beat for beat in grams["beats"] if beat.get("part") == "convert")
+        self.assertEqual(WeightScale().parameters(compare), {"mode": "grams", "part": "compare", "a_kg": 2, "b_g": 900})
+        self.assertEqual(WeightScale().parameters(convert), {"mode": "grams", "part": "convert", "kg": 2})
+        scales = load_lesson(P3 / "P3-EVY-27.yaml")
+        reads = [
+            (beat.get("part"), beat.get("step"), beat.get("index"), beat.get("max"))
+            for beat in scales["beats"] if beat.get("scene") == "weight_scale"
+        ]
+        self.assertEqual(
+            reads,
+            [
+                ("choose", None, None, None),
+                ("zero", None, None, None),
+                ("ready", None, None, None),
+                ("interval", 20, 1, 200),
+                ("read", 20, 1, 200),
+                ("read", 50, 2, 500),
+                ("units", None, None, None),
+                ("picture", None, None, None),
+            ],
+        )
+        records = load_lesson(P3 / "P3-EVY-28.yaml")
+        record_parts = [
+            (beat.get("part"), beat.get("kg"), beat.get("g"))
+            for beat in records["beats"] if beat.get("scene") == "weight_scale"
+        ]
+        self.assertEqual(
+            record_parts,
+            [("reference", None, None), ("estimate", None, None), ("unit", None, None), ("mixed", 1, 30), ("mixed", 2, 52)],
+        )
+        mixed = next(beat for beat in records["beats"] if beat.get("g") == 52)
+        self.assertEqual(WeightScale().parameters(mixed), {"mode": "records", "part": "mixed", "kg": 2, "g": 52})
+        symbol = self._spoken(scene="weight_scale", mode="grams", part="symbol")
+        equal = self._spoken(scene="weight_scale", mode="grams", part="equal")
+        tens = self._spoken(scene="weight_scale", mode="grams", part="tens")
+        examples = self._spoken(scene="weight_scale", mode="grams", part="examples")
+        choose = self._spoken(scene="weight_scale", mode="scales", part="choose")
+        zero = self._spoken(scene="weight_scale", mode="scales", part="zero")
+        ready = self._spoken(scene="weight_scale", mode="scales", part="ready")
+        interval = self._spoken(scene="weight_scale", mode="scales", part="interval", step=20, index=1, max=200)
+        read20 = self._spoken(scene="weight_scale", mode="scales", part="read", step=20, index=1, max=200)
+        read50 = self._spoken(scene="weight_scale", mode="scales", part="read", step=50, index=2, max=500)
+        units = self._spoken(scene="weight_scale", mode="scales", part="units")
+        picture = self._spoken(scene="weight_scale", mode="scales", part="picture")
+        reference = self._spoken(scene="weight_scale", mode="records", part="reference")
+        estimate = self._spoken(scene="weight_scale", mode="records", part="estimate")
+        unit = self._spoken(scene="weight_scale", mode="records", part="unit")
+        mixed30 = self._spoken(scene="weight_scale", mode="records", part="mixed", kg=1, g=30)
+        live = (
+            symbol, equal, tens, examples, compare, convert, choose, zero, ready, interval,
+            read20, read50, units, picture, reference, estimate, unit, mixed30, mixed,
+        )
+        for beat in live:
+            self.assertEqual(scene_problems(beat), [], beat)
+        self.assertEqual(WeightScale().parameters(symbol), {"mode": "grams", "part": "symbol"})
+        self.assertNotIn("kg", WeightScale().parameters(symbol))
+        self.assertNotIn("step", WeightScale().parameters(choose))
+        self.assertTrue(scene_problems(self._spoken(scene="weight_scale", mode="grams", part="wide")))
+        self.assertTrue(scene_problems(self._spoken(scene="weight_scale", mode="grams", part="convert", kg=0)))
+        self.assertTrue(scene_problems(self._spoken(scene="weight_scale", mode="scales", part="read", step=20, index=1, max=100)))
+        self.assertTrue(scene_problems(self._spoken(scene="weight_scale", mode="records", part="mixed", kg=0, g=0)))
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "weight", "mode": "grams", "part": "convert", "kg": 2}),
+            ("weight", "grams", "convert", 2),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "weight", "mode": "scales", "part": "read", "step": 20, "index": 1, "max": 200}),
+            ("weight", "scales", "read", 20, 1, 200),
+        )
+        self.assertEqual(
+            takeaway_cue_picture({"kind": "weight", "mode": "records", "part": "mixed", "kg": 2, "g": 52}),
+            ("weight", "records", "mixed", 2, 52),
+        )
+        from anim.layout_qa import probe_beat
+
+        for lang in ("en", "zh", "zh_hk"):
+            for frame in ((1920, 1080), (1080, 1920)):
+                for beat in live:
+                    self.assertEqual(probe_beat(beat, lang, frame), [], (beat.get("mode"), beat.get("part"), lang, frame))
+
+    def test_weight_scale_earlier_mode_cache_keys_stay_unchanged(self):
+        locked = {
+            ("meaning", "hands"): '{"mode": "meaning", "part": "hands"}',
+            ("meaning", "compare"): '{"a_g": 62, "b_g": 53, "mode": "meaning", "part": "compare"}',
+            ("balance", "empty"): '{"mode": "balance", "part": "empty"}',
+            ("balance", "tilt"): '{"a": 300, "b": 100, "mode": "balance", "part": "tilt", "swapped": false}',
+            ("balance", "swap"): '{"a": 100, "b": 300, "mode": "balance", "part": "swap", "swapped": true}',
+            ("units", "choose"): '{"mode": "units", "part": "choose"}',
+            ("units", "same"): '{"a_units": 4, "b_units": 6, "mode": "units", "part": "same"}',
+            ("units", "range"): '{"high": 5, "low": 4, "mode": "units", "part": "range"}',
+        }
+        beats = {
+            ("meaning", "hands"): self._spoken(scene="weight_scale", mode="meaning", part="hands"),
+            ("meaning", "compare"): self._spoken(scene="weight_scale", mode="meaning", part="compare", a_g=62, b_g=53),
+            ("balance", "empty"): self._spoken(scene="weight_scale", mode="balance", part="empty"),
+            ("balance", "tilt"): self._spoken(scene="weight_scale", mode="balance", part="tilt", a=300, b=100, swapped=False),
+            ("balance", "swap"): self._spoken(scene="weight_scale", mode="balance", part="swap", a=100, b=300, swapped=True),
+            ("units", "choose"): self._spoken(scene="weight_scale", mode="units", part="choose"),
+            ("units", "same"): self._spoken(scene="weight_scale", mode="units", part="same", a_units=4, b_units=6),
+            ("units", "range"): self._spoken(scene="weight_scale", mode="units", part="range", low=4, high=5),
+        }
+        for key, beat in beats.items():
+            self.assertEqual(json.dumps(WeightScale().parameters(beat), sort_keys=True), locked[key], key)
+            self.assertNotIn("a_kg", WeightScale().parameters(beat))
+            self.assertNotIn("step", WeightScale().parameters(beat))
+            self.assertNotIn("kg", WeightScale().parameters(beat))
+        for name in ("P3-EVY-23.yaml", "P3-EVY-24.yaml", "P3-EVY-25.yaml"):
+            lesson = load_lesson(P3 / name)
+            for beat in lesson["beats"]:
+                if beat.get("scene") != "weight_scale":
+                    continue
+                params = WeightScale().parameters(beat)
+                self.assertIn(params.get("mode"), {"meaning", "balance", "units"}, name)
+                self.assertNotIn("a_kg", params)
+                self.assertNotIn("step", params)
+
+    def test_evy28_cantonese_try_step_does_not_leave_a_single_character(self):
+        from slides.renderers_special import render_beat
+        import slides.renderers_core as renderers_core
+
+        lesson = load_lesson(P3 / "P3-EVY-28.yaml")
+        lesson = dict(lesson)
+        lesson["format"] = "9:16"
+        beat = next(item for item in lesson["beats"] if item.get("id") == "try")
+        self.assertTrue(beat.get("clear_caption"))
+        self.assertEqual(beat.get("step3_zh_hk"), "秤量之後，將數字同單位一齊寫低")
+
+        captured = {}
+        original = renderers_core._portrait_shared_layouts
+
+        def spy(*args, **kwargs):
+            lays, block = original(*args, **kwargs)
+            captured["lays"] = lays
+            captured["floor"] = args[5]
+            return lays, block
+
+        renderers_core._portrait_shared_layouts = spy
+        try:
+            render_beat(beat, lesson, 7, 8, "zh_hk", theme=load_theme(None), stage=3)
+        finally:
+            renderers_core._portrait_shared_layouts = original
+
+        step3 = captured["lays"][2]
+        lines = step3["p"]
+        self.assertGreaterEqual(step3["size"], captured["floor"])
+        self.assertEqual("".join(lines), "秤量之後，將數字同單位一齊寫低")
+        if len(lines) == 1:
+            self.assertEqual(lines[0], "秤量之後，將數字同單位一齊寫低")
+        else:
+            self.assertGreater(sum(1 for ch in lines[-1] if "\u4e00" <= ch <= "\u9fff"), 1)
+            self.assertNotEqual(lines[-1].strip(), "低")
+
+    def test_grams_compare_conclusion_uses_chinese_unit_names(self):
+        import weight_scale_draw as draw
+
+        zh = draw._later_copy("zh")["two_heavier"]
+        hk = draw._later_copy("zh_hk")["two_heavier"]
+        en = draw._later_copy("en")["two_heavier"]
+        self.assertEqual(zh, "2公斤比900克重")
+        self.assertEqual(hk, "2公斤比900克重")
+        self.assertIn("公斤", zh)
+        self.assertIn("克", zh)
+        self.assertIn("公斤", hk)
+        self.assertIn("克", hk)
+        self.assertNotIn("kg", zh)
+        self.assertNotIn(" g", zh)
+        self.assertNotIn("kg", hk)
+        self.assertNotIn(" g", hk)
+        self.assertEqual(en, "2 kg is heavier than 900 g")
+        self.assertIn("kg", en)
+        self.assertIn("g", en)
+        self.assertIn("900克", draw._later_tokens(zh))
+        self.assertIn("2公斤", draw._later_tokens(zh))
+
+    def test_weight_scale_dial_pointer_lands_on_the_stated_index(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim.fonts import prepare_fonts
+        from anim.primitives import styled
+        import weight_scale_draw as draw
+
+        latin, cjk = prepare_fonts()
+
+        def write(text, size=42, latin=latin, cjk=cjk):
+            return styled(str(text), latin, cjk, size)
+
+        cfg = {
+            "pixel_width": 1920,
+            "pixel_height": 1080,
+            "frame_width": 8.0 * 1920 / 1080,
+            "frame_height": 8.0,
+            "frame_rate": 8,
+            "disable_caching": True,
+            "write_to_movie": False,
+        }
+        cases = ((20, 1, 200, 20), (50, 2, 500, 100), (20, 0, 200, 0), (50, 10, 500, 500))
+        with tempconfig(cfg):
+            draw._bind()
+            for step, index, maximum, reading in cases:
+                dial = draw._dial(step, index, maximum, write, "g")
+                self.assertEqual(dial.vf_index, index)
+                self.assertEqual(dial.vf_step, step)
+                self.assertEqual(dial.vf_reading, reading)
+                self.assertEqual(draw.dial_reading(index, step), reading)
+                self.assertEqual(len(dial.vf_ticks), 11)
+                tick = dial.vf_ticks[index]
+                pointer_end = dial.vf_pointer.get_end()
+                hub = dial.vf_hub.get_center()
+                tick_vec = (float(tick[0]) - float(hub[0]), float(tick[1]) - float(hub[1]))
+                point_vec = (float(pointer_end[0]) - float(hub[0]), float(pointer_end[1]) - float(hub[1]))
+                cross = tick_vec[0] * point_vec[1] - tick_vec[1] * point_vec[0]
+                self.assertAlmostEqual(cross, 0.0, places=5, msg=(step, index))
+                self.assertGreater(point_vec[0] * tick_vec[0] + point_vec[1] * tick_vec[1], 0.0)
+                expected = draw.dial_point(index, 1.18 * 0.78)
+                self.assertAlmostEqual(float(pointer_end[0]), expected[0], places=5)
+                self.assertAlmostEqual(float(pointer_end[1]), expected[1], places=5)
+                arc_top = float(dial.vf_arc.get_top()[1])
+                arc_bottom = float(dial.vf_arc.get_bottom()[1])
+                self.assertGreater(arc_top, float(hub[1]) + 0.4)
+                self.assertGreater(arc_bottom, float(hub[1]) - 0.08)
+                radius = 1.18
+                zero_label, _mid_label, max_label = dial.vf_labels[:3]
+                self.assertLess(float(zero_label.get_right()[0]), -radius - 0.12)
+                self.assertGreater(float(max_label.get_left()[0]), radius + 0.12)
+            equal_lines = draw._later_lines("1000 g = 1 kg", write, 42, 3.70)
+            self.assertEqual(equal_lines, ["1000 g", "= 1 kg"])
+            sum_lines = draw._later_lines("1000 + 30 = 1030", write, 42, 3.70)
+            self.assertEqual(sum_lines, ["1000 + 30", "= 1030"])
+            self.assertFalse(any(line.endswith("=") for line in equal_lines + sum_lines))
+            self.assertIn("100 g", draw._later_tokens("十个100 g合共1 kg"))
+            self.assertIn("1 kg", draw._later_tokens("十个100 g合共1 kg"))
+            self.assertIn("900 g", draw._later_tokens("2 kg比900 g重"))
+            lines = draw._later_lines("2 kg比900 g重", write, 42, 3.20)
+            self.assertFalse(any(line.startswith("g") for line in lines), lines)
+            self.assertTrue(any("900 g" in line for line in lines), lines)
+            self.assertFalse(any(len(line) == 1 for line in lines), lines)
+            english = draw._later_lines("Examples, not your measurements", write, 42, 3.70)
+            self.assertIn("measurements", english)
+            self.assertFalse(any(line in {"nts", "measureme"} for line in english), english)
 
 
 class ShapeQuadTest(unittest.TestCase):

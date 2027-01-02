@@ -1,0 +1,213 @@
+# P3-EVY-26. Mirrors MathQuiz path weight / lesson p3-weightgrams (3M5.5).
+# Official titles: "Grams and kilograms" / "克与公斤" / "克與公斤".
+# A gram is written g and a kilogram kg. 1000 g = 1 kg.
+# Ten equal 100 g weights together weigh 1 kg.
+# A light pencil can be recorded in g and a bag of rice in kg.
+# The unit matters: 2 kg is heavier than 900 g even though 2 is the smaller written number.
+# Together: A 2 kg vs B 900 g → A; record 2 kg in grams → 2000.
+# https://github.com/kochiuyu/mathquiz p3-weight-data.js (id p3-weightgrams).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-26
+title_en: Grams and kilograms
+title_zh: 克与公斤
+title_zh_hk: 克與公斤
+duration_target_s: 108
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Grams and kilograms
+  title_zh: 克与公斤
+  title_zh_hk: 克與公斤
+  s1_en: How do we write a gram and a kilogram?
+  s1_zh: 克和公斤怎样写？
+  s1_zh_hk: 克同公斤點樣寫呀？
+
+- id: unit-symbols
+  visual: animated
+  scene: weight_scale
+  mode: grams
+  part: symbol
+  seconds: 12
+  title_en: g and kg are the units
+  title_zh: g和kg是单位
+  title_zh_hk: g同kg係單位
+  s1_en: A gram is written g. A kilogram is written kg.
+  s1_zh: 克写作g。公斤写作kg。
+  s1_zh_hk: 克寫作g。公斤寫作kg。
+  s2_en: These letters name the units. They are not names of objects.
+  s2_zh: 这些字母表示单位，不是物件的名称。
+  s2_zh_hk: 呢啲字母表示單位，唔係物件嘅名稱。
+  s3_en: Use real labelled examples to feel these units.
+  s3_zh: 用有标示的实物，建立对这些单位的感觉。
+  s3_zh_hk: 用有標示嘅實物，建立對呢啲單位嘅感覺。
+
+- id: thousand-grams
+  visual: animated
+  scene: weight_scale
+  mode: grams
+  part: equal
+  seconds: 12
+  title_en: 1000 g equals 1 kg
+  title_zh: 1000克等于1公斤
+  title_zh_hk: 1000克等於1公斤
+  s1_en: 1000 g equals 1 kg.
+  s1_zh: 1000克等于1公斤。
+  s1_zh_hk: 1000克等於1公斤。
+  s2_en: The unit matters when we compare weights.
+  s2_zh: 比较重量时，单位很重要。
+  s2_zh_hk: 比較重量時，單位好重要。
+  s3_en: Always read the unit with the number.
+  s3_zh: 读数时，要把数字和单位一起看。
+  s3_zh_hk: 讀數時，要將數字同單位一齊睇。
+
+- id: ten-hundreds
+  visual: animated
+  scene: weight_scale
+  mode: grams
+  part: tens
+  seconds: 12
+  title_en: Ten 100 g weights make 1 kg
+  title_zh: 十个100克合共1公斤
+  title_zh_hk: 十個100克合共1公斤
+  s1_en: Each small weight is 100 g.
+  s1_zh: 每个小砝码重100克。
+  s1_zh_hk: 每個小砝碼重100克。
+  s2_en: Ten equal 100 g weights sit together.
+  s2_zh: 十个一样重的100克砝码放在一起。
+  s2_zh_hk: 十個一樣重嘅100克砝碼放埋一齊。
+  s3_en: Together they weigh 1 kg.
+  s3_zh: 它们合共重1公斤。
+  s3_zh_hk: 佢哋合共重1公斤。
+
+- id: pencil-and-rice
+  visual: animated
+  scene: weight_scale
+  mode: grams
+  part: examples
+  seconds: 12
+  title_en: Choose g or kg
+  title_zh: 选用克或公斤
+  title_zh_hk: 揀用克定公斤
+  s1_en: A light pencil can be recorded in g.
+  s1_zh: 轻巧的铅笔可以用克记录。
+  s1_zh_hk: 輕巧嘅鉛筆可以用克記錄。
+  s2_en: A bag of rice can be recorded in kg.
+  s2_zh: 一袋米可以用公斤记录。
+  s2_zh_hk: 一袋米可以用公斤記錄。
+  s3_en: Match the unit to the object.
+  s3_zh: 按物件选择合适的单位。
+  s3_zh_hk: 按物件揀合適嘅單位。
+
+- id: unit-compare
+  visual: animated
+  scene: weight_scale
+  mode: grams
+  part: compare
+  a_kg: 2
+  b_g: 900
+  seconds: 12
+  title_en: The unit matters
+  title_zh: 单位很重要
+  title_zh_hk: 單位好重要
+  s1_en: A weighs 2 kg. B weighs 900 g.
+  s1_zh: A重2公斤。B重900克。
+  s1_zh_hk: A重2公斤。B重900克。
+  s2_en: 2 is smaller than 900, but the units are different.
+  s2_zh: 2小于900，但单位不同。
+  s2_zh_hk: 2細過900，但單位唔同。
+  s3_en: 2 kg is 2000 g, so A is heavier.
+  s3_zh: 2公斤是2000克，所以A较重。
+  s3_zh_hk: 2公斤即係2000克，所以A較重。
+
+- id: convert-two
+  visual: animated
+  scene: weight_scale
+  mode: grams
+  part: convert
+  kg: 2
+  seconds: 12
+  title_en: Record 2 kg in grams
+  title_zh: 把2公斤记作克
+  title_zh_hk: 用克記2公斤
+  s1_en: Record 2 kg in grams.
+  s1_zh: 把2公斤记作克。
+  s1_zh_hk: 用克記2公斤。
+  s2_en: Each kilogram is 1000 g.
+  s2_zh: 每公斤是1000克。
+  s2_zh_hk: 每公斤即係1000克。
+  s3_en: 2 times 1000 g is 2000 g.
+  s3_zh: 2乘1000克是2000克。
+  s3_zh_hk: 2乘1000克即係2000克。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Read the unit, then compare
+  title_zh: 先看单位，再比较
+  title_zh_hk: 先睇單位，再比較
+  step1_en: Write g for grams and kg for kilograms
+  step1_zh: 克写作g，公斤写作kg
+  step1_zh_hk: 克寫作g，公斤寫作kg
+  step2_en: Remember 1000 g equals 1 kg
+  step2_zh: 记住1000克等于1公斤
+  step2_zh_hk: 記住1000克等於1公斤
+  step3_en: Use the same unit before you compare
+  step3_zh: 比较前先换成相同单位
+  step3_zh_hk: 比較前先換成相同單位
+  s1_en: A light pencil can use g. A bag of rice can use kg.
+  s1_zh: 轻巧铅笔可以用克。一袋米可以用公斤。
+  s1_zh_hk: 輕巧鉛筆可以用克。一袋米可以用公斤。
+  s2_en: Ten equal 100 g weights together weigh 1 kg.
+  s2_zh: 十个100克砝码合共重1公斤。
+  s2_zh_hk: 十個100克砝碼合共重1公斤。
+  s3_en: 2 kg is heavier than 900 g.
+  s3_zh: 2公斤比900克重。
+  s3_zh_hk: 2公斤比900克重。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Grams and kilograms
+  title_zh: 克与公斤
+  title_zh_hk: 克與公斤
+  s1_en: A gram is written g. A kilogram is written kg. 1000 g equals 1 kg.
+  s1_zh: 克写作g。公斤写作kg。1000克等于1公斤。
+  s1_zh_hk: 克寫作g。公斤寫作kg。1000克等於1公斤。
+  s2_en: Ten equal 100 g weights together weigh 1 kg.
+  s2_zh: 十个100克砝码合共重1公斤。
+  s2_zh_hk: 十個100克砝碼合共重1公斤。
+  s3_en: A weighs 2 kg and B weighs 900 g, so A is heavier.
+  s3_zh: A重2公斤，B重900克，所以A较重。
+  s3_zh_hk: A重2公斤，B重900克，所以A較重。
+  s4_en: Record 2 kg in grams as 2000.
+  s4_zh: 把2公斤记作克，就是2000。
+  s4_zh_hk: 用克記2公斤，即係2000。
+  cues:
+  - kind: weight
+    mode: grams
+    part: symbol
+  - kind: weight
+    mode: grams
+    part: tens
+  - kind: weight
+    mode: grams
+    part: compare
+    a_kg: 2
+    b_g: 900
+  - kind: weight
+    mode: grams
+    part: convert
+    kg: 2

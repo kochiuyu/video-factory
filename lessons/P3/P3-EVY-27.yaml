@@ -1,0 +1,262 @@
+# P3-EVY-27. Mirrors MathQuiz path weight / lesson p3-weightscales (3M5.6).
+# Official titles: "Choose and read weighing scales" / "选秤及读刻度" / "選秤及讀刻度".
+# Choose a scale with a suitable range and clear divisions.
+# Check its unit and that it reads zero before placing the object.
+# Centre the object, wait for a steady reading and read the marks carefully.
+# Work out the value of each interval, not just the labelled marks.
+# Some scales show g and others kg. 1 kg and 1 g are very different weights.
+# A picture is not a calibrated weighing tool.
+# Together: step 20, index 1, max 200 → 20; step 50, index 2, max 500 → 100.
+# https://github.com/kochiuyu/mathquiz p3-weight-data.js (id p3-weightscales).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-27
+title_en: Choose and read weighing scales
+title_zh: 选秤及读刻度
+title_zh_hk: 選秤及讀刻度
+duration_target_s: 132
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Choose and read weighing scales
+  title_zh: 选秤及读刻度
+  title_zh_hk: 選秤及讀刻度
+  s1_en: How do we choose a scale and read the marks?
+  s1_zh: 怎样选秤，又怎样读刻度？
+  s1_zh_hk: 點樣揀秤，又點樣讀刻度呀？
+
+- id: choose-range
+  visual: animated
+  scene: weight_scale
+  mode: scales
+  part: choose
+  seconds: 12
+  title_en: Choose a suitable scale
+  title_zh: 选合适的秤
+  title_zh_hk: 揀合適嘅秤
+  s1_en: Choose a scale with a suitable range.
+  s1_zh: 选量程合适的秤。
+  s1_zh_hk: 揀量程合適嘅秤。
+  s2_en: The divisions should be clear.
+  s2_zh: 刻度要清楚。
+  s2_zh_hk: 刻度要清楚。
+  s3_en: A clear scale is easier to read.
+  s3_zh: 刻度清楚，比较容易读。
+  s3_zh_hk: 刻度清楚，比較容易讀。
+
+- id: check-zero
+  visual: animated
+  scene: weight_scale
+  mode: scales
+  part: zero
+  seconds: 12
+  title_en: Check the unit and zero
+  title_zh: 先核对单位和零位
+  title_zh_hk: 先核對單位同零位
+  s1_en: Check the unit on the scale first.
+  s1_zh: 先核对秤上的单位。
+  s1_zh_hk: 先核對秤上嘅單位。
+  s2_en: The empty scale must read zero.
+  s2_zh: 空秤的读数必须是零。
+  s2_zh_hk: 空秤嘅讀數一定要係零。
+  s3_en: Then place the object on the scale.
+  s3_zh: 然后再把物件放上秤。
+  s3_zh_hk: 跟住先將物件放上秤。
+
+- id: centre-and-wait
+  visual: animated
+  scene: weight_scale
+  mode: scales
+  part: ready
+  seconds: 12
+  title_en: Centre, wait, then read
+  title_zh: 放中央，等稳定，再读
+  title_zh_hk: 放中央，等穩定，再讀
+  s1_en: Centre the object on the scale.
+  s1_zh: 把物件放在秤的中央。
+  s1_zh_hk: 將物件放喺秤嘅中央。
+  s2_en: Wait until the pointer is steady.
+  s2_zh: 等到指针稳定。
+  s2_zh_hk: 等到指針穩定。
+  s3_en: Then read the marks carefully.
+  s3_zh: 再仔细读刻度。
+  s3_zh_hk: 再仔細讀刻度。
+
+- id: each-interval
+  visual: animated
+  scene: weight_scale
+  mode: scales
+  part: interval
+  step: 20
+  index: 1
+  max: 200
+  seconds: 12
+  title_en: Work out each interval
+  title_zh: 先算每一格
+  title_zh_hk: 先計每一格
+  s1_en: The scale goes from 0 to 200 g in ten equal intervals.
+  s1_zh: 这把秤从0到200克，分成十个相等间隔。
+  s1_zh_hk: 呢個秤由0到200克，分成十個相等間隔。
+  s2_en: Each interval is 20 g.
+  s2_zh: 每一格是20克。
+  s2_zh_hk: 每一格即係20克。
+  s3_en: Do not look only at the labelled marks.
+  s3_zh: 不要只看有数字的刻度。
+  s3_zh_hk: 唔好只睇有數字嘅刻度。
+
+- id: read-twenty
+  visual: animated
+  scene: weight_scale
+  mode: scales
+  part: read
+  step: 20
+  index: 1
+  max: 200
+  seconds: 12
+  title_en: Read 20 g
+  title_zh: 读出20克
+  title_zh_hk: 讀出20克
+  s1_en: The scale was zeroed and the pointer is steady.
+  s1_zh: 秤已经归零，指针也稳定了。
+  s1_zh_hk: 秤已經歸零，指針亦穩定。
+  s2_en: Each interval is 20 g. The pointer is at the first mark after zero.
+  s2_zh: 每一格是20克。指针在零后第一格。
+  s2_zh_hk: 每一格即係20克。指針喺零之後第一格。
+  s3_en: The reading is 20 g.
+  s3_zh: 读数是20克。
+  s3_zh_hk: 讀數係20克。
+
+- id: read-hundred
+  visual: animated
+  scene: weight_scale
+  mode: scales
+  part: read
+  step: 50
+  index: 2
+  max: 500
+  seconds: 12
+  title_en: Read 100 g
+  title_zh: 读出100克
+  title_zh_hk: 讀出100克
+  s1_en: The scale was zeroed and the pointer is steady.
+  s1_zh: 秤已经归零，指针也稳定了。
+  s1_zh_hk: 秤已經歸零，指針亦穩定。
+  s2_en: Each interval is 50 g. The pointer is at the second mark after zero.
+  s2_zh: 每一格是50克。指针在零后第二格。
+  s2_zh_hk: 每一格即係50克。指針喺零之後第二格。
+  s3_en: 2 times 50 g is 100 g.
+  s3_zh: 2乘50克是100克。
+  s3_zh_hk: 2乘50克即係100克。
+
+- id: read-the-unit
+  visual: animated
+  scene: weight_scale
+  mode: scales
+  part: units
+  seconds: 12
+  title_en: Read the displayed unit
+  title_zh: 先看显示的单位
+  title_zh_hk: 先睇顯示嘅單位
+  s1_en: Some scales show g. Other scales show kg.
+  s1_zh: 有些秤显示g，有些秤显示kg。
+  s1_zh_hk: 有啲秤顯示g，有啲秤顯示kg。
+  s2_en: Read the displayed unit before you read the number.
+  s2_zh: 解读数字前，先看显示的单位。
+  s2_zh_hk: 解讀數字之前，先睇顯示嘅單位。
+  s3_en: 1 kg and 1 g are very different weights.
+  s3_zh: 1公斤和1克的重量差很远。
+  s3_zh_hk: 1公斤同1克嘅重量差好遠。
+
+- id: picture-not-tool
+  visual: animated
+  scene: weight_scale
+  mode: scales
+  part: picture
+  seconds: 12
+  title_en: A picture is not a real scale
+  title_zh: 图画不是真的秤
+  title_zh_hk: 圖畫唔係真嘅秤
+  s1_en: A picture is not a calibrated weighing tool.
+  s1_zh: 图画不是校准过的量具。
+  s1_zh_hk: 圖畫唔係校準過嘅量具。
+  s2_en: Real weighing needs a real scale.
+  s2_zh: 实际秤量要用真的秤。
+  s2_zh_hk: 實際秤量要用真嘅秤。
+  s3_en: Watch the real reading separately.
+  s3_zh: 实际读数要另外观察。
+  s3_zh_hk: 實際讀數要另外觀察。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Check, wait, then read
+  title_zh: 先核对，等稳定，再读
+  title_zh_hk: 先核對，等穩定，再讀
+  step1_en: Choose a suitable range and clear marks
+  step1_zh: 选量程合适、刻度清楚的秤
+  step1_zh_hk: 揀量程合適、刻度清楚嘅秤
+  step2_en: Check the unit and the zero reading
+  step2_zh: 核对单位和零位
+  step2_zh_hk: 核對單位同零位
+  step3_en: Work out each interval, then read
+  step3_zh: 先算每一格，再读数
+  step3_zh_hk: 先計每一格，再讀數
+  s1_en: Centre a safe object and wait for a steady pointer.
+  s1_zh: 把安全物件放在中央，等指针稳定。
+  s1_zh_hk: 將安全物件放喺中央，等指針穩定。
+  s2_en: Compare two measured weights in the same unit.
+  s2_zh: 用相同单位比较两个实测重量。
+  s2_zh_hk: 用相同單位比較兩個實測重量。
+  s3_en: A picture is not a calibrated weighing tool.
+  s3_zh: 图画不是校准过的量具。
+  s3_zh_hk: 圖畫唔係校準過嘅量具。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Choose and read weighing scales
+  title_zh: 选秤及读刻度
+  title_zh_hk: 選秤及讀刻度
+  s1_en: Choose a suitable range. Check the unit and the zero reading.
+  s1_zh: 选合适的量程。核对单位和零位。
+  s1_zh_hk: 揀合適嘅量程。核對單位同零位。
+  s2_en: The first mark after zero on a 20 g scale reads 20 g.
+  s2_zh: 每格20克的秤，零后第一格读20克。
+  s2_zh_hk: 每格20克嘅秤，零之後第一格讀20克。
+  s3_en: The second mark on a 50 g scale reads 100 g.
+  s3_zh: 每格50克的秤，第二格读100克。
+  s3_zh_hk: 每格50克嘅秤，第二格讀100克。
+  s4_en: Read the unit first. A picture is not a real scale.
+  s4_zh: 先看单位。图画不是真的秤。
+  s4_zh_hk: 先睇單位。圖畫唔係真嘅秤。
+  cues:
+  - kind: weight
+    mode: scales
+    part: choose
+  - kind: weight
+    mode: scales
+    part: read
+    step: 20
+    index: 1
+    max: 200
+  - kind: weight
+    mode: scales
+    part: read
+    step: 50
+    index: 2
+    max: 500
+  - kind: weight
+    mode: scales
+    part: units

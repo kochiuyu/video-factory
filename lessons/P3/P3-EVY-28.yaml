@@ -1,0 +1,198 @@
+# P3-EVY-28. Mirrors MathQuiz path weight / lesson p3-weightrecords (3M5.6–7).
+# Official titles: "Estimate, weigh and record" / "估计、秤量及记录" / "估計、秤量及記錄".
+# Measure familiar objects first to build references.
+# Estimate a NEW object before weighing it; keep the original estimate, then measure and explain the difference.
+# An estimate is not an exact reading.
+# Choose a sensible unit and always write it.
+# Example values, not measurements: a small eraser might weigh 20 g, a bag of rice 5 kg.
+# 1 kg 30 g and 1030 g describe the same weight: 1000 + 30 = 1030.
+# Decimal records and converting back to mixed units are not required.
+# Together: rice 5 __ → kg; record 2 kg 52 g using only grams → 2052.
+# https://github.com/kochiuyu/mathquiz p3-weight-data.js (id p3-weightrecords).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-28
+title_en: Estimate, weigh and record
+title_zh: 估计、秤量及记录
+title_zh_hk: 估計、秤量及記錄
+duration_target_s: 102
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Estimate, weigh and record
+  title_zh: 估计、秤量及记录
+  title_zh_hk: 估計、秤量及記錄
+  s1_en: How do we estimate, weigh, and record?
+  s1_zh: 怎样估计、秤量和记录？
+  s1_zh_hk: 點樣估計、秤量同記錄呀？
+
+- id: familiar-first
+  visual: animated
+  scene: weight_scale
+  mode: records
+  part: reference
+  seconds: 12
+  title_en: Measure familiar objects first
+  title_zh: 先量熟悉的物件
+  title_zh_hk: 先量熟悉嘅物件
+  s1_en: Measure familiar objects first.
+  s1_zh: 先量熟悉的物件。
+  s1_zh_hk: 先量熟悉嘅物件。
+  s2_en: Those measurements become your references.
+  s2_zh: 这些实测结果可以当作参考。
+  s2_zh_hk: 呢啲實測結果可以當作參考。
+  s3_en: Then you can estimate a new object.
+  s3_zh: 然后就可以估计新物件。
+  s3_zh_hk: 跟住就可以估計新物件。
+
+- id: estimate-first
+  visual: animated
+  scene: weight_scale
+  mode: records
+  part: estimate
+  seconds: 12
+  title_en: Estimate before you weigh
+  title_zh: 秤之前先估计
+  title_zh_hk: 秤之前先估計
+  s1_en: Estimate a new object before you weigh it.
+  s1_zh: 秤新物件之前，先作出估计。
+  s1_zh_hk: 秤新物件之前，先估一估。
+  s2_en: Keep your original estimate.
+  s2_zh: 保留原来的估计。
+  s2_zh_hk: 保留原來嘅估計。
+  s3_en: An estimate is not an exact reading.
+  s3_zh: 估计不是准确的读数。
+  s3_zh_hk: 估計唔係準確嘅讀數。
+
+- id: write-the-unit
+  visual: animated
+  scene: weight_scale
+  mode: records
+  part: unit
+  seconds: 14
+  title_en: Choose a unit and write it
+  title_zh: 选合适单位并写下来
+  title_zh_hk: 揀合適單位並寫低
+  s1_en: Choose a sensible unit and always write it.
+  s1_zh: 选合适的单位，并且一定写下来。
+  s1_zh_hk: 揀合適嘅單位，並且一定寫低。
+  s2_en: A small eraser might weigh 20 g. A bag of rice might weigh 5 kg.
+  s2_zh: 小擦胶可能重20克。一袋米可能重5公斤。
+  s2_zh_hk: 小擦膠可能重20克。一袋米可能重5公斤。
+  s3_en: These are example values, not your measurements. A bag of rice weighing 5 kg is recorded in kilograms.
+  s3_zh: 这些是例子，不是你的实测。一袋米重5，单位用公斤。
+  s3_zh_hk: 呢啲係例子，唔係你嘅實測。一袋米重5，單位用公斤。
+
+- id: mixed-thirty
+  visual: animated
+  scene: weight_scale
+  mode: records
+  part: mixed
+  kg: 1
+  g: 30
+  seconds: 14
+  title_en: 1 kg 30 g is 1030 g
+  title_zh: 1公斤30克是1030克
+  title_zh_hk: 1公斤30克即係1030克
+  s1_en: 1 kg 30 g and 1030 g describe the same weight.
+  s1_zh: 1公斤30克和1030克表示相同重量。
+  s1_zh_hk: 1公斤30克同1030克表示相同重量。
+  s2_en: Change 1 kg to 1000 g.
+  s2_zh: 把1公斤换成1000克。
+  s2_zh_hk: 將1公斤換成1000克。
+  s3_en: 1000 plus 30 equals 1030.
+  s3_zh: 1000加30等于1030。
+  s3_zh_hk: 1000加30等於1030。
+
+- id: mixed-fifty-two
+  visual: animated
+  scene: weight_scale
+  mode: records
+  part: mixed
+  kg: 2
+  g: 52
+  seconds: 14
+  title_en: Record 2 kg 52 g in grams
+  title_zh: 把2公斤52克记作克
+  title_zh_hk: 用克記2公斤52克
+  s1_en: Record 2 kg 52 g using only grams.
+  s1_zh: 把2公斤52克记作只有克。
+  s1_zh_hk: 用克記2公斤52克。
+  s2_en: 2 kg is 2000 g.
+  s2_zh: 2公斤是2000克。
+  s2_zh_hk: 2公斤即係2000克。
+  s3_en: 2000 plus 52 equals 2052.
+  s3_zh: 2000加52等于2052。
+  s3_zh_hk: 2000加52等於2052。
+
+- id: try
+  visual: steps
+  layout: rows
+  clear_caption: true
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Estimate, then record the unit
+  title_zh: 先估计，再连单位记录
+  title_zh_hk: 先估計，再連單位記錄
+  step1_en: Measure a familiar object first
+  step1_zh: 先量一件熟悉的物件
+  step1_zh_hk: 先量一件熟悉嘅物件
+  step2_en: Estimate the new object and keep it
+  step2_zh: 先估计新物件，并保留估计
+  step2_zh_hk: 先估計新物件，並保留估計
+  step3_en: Weigh, then write the number and unit
+  step3_zh: 秤量后，把数字和单位一起写下
+  step3_zh_hk: 秤量之後，將數字同單位一齊寫低
+  s1_en: An estimate is not an exact reading.
+  s1_zh: 估计不是准确的读数。
+  s1_zh_hk: 估計唔係準確嘅讀數。
+  s2_en: A bag of rice weighing 5 kg is recorded in kilograms.
+  s2_zh: 一袋米重5，单位用公斤。
+  s2_zh_hk: 一袋米重5，單位用公斤。
+  s3_en: Decimals are not needed here.
+  s3_zh: 这里不用小数。
+  s3_zh_hk: 呢度唔用小數。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Estimate, weigh and record
+  title_zh: 估计、秤量及记录
+  title_zh_hk: 估計、秤量及記錄
+  s1_en: Measure familiar objects first. Estimate a new object before you weigh it.
+  s1_zh: 先量熟悉的物件。秤新物件前先估计。
+  s1_zh_hk: 先量熟悉嘅物件。秤新物件前先估計。
+  s2_en: Keep the original estimate. An estimate is not an exact reading.
+  s2_zh: 保留原来的估计。估计不是准确的读数。
+  s2_zh_hk: 保留原來嘅估計。估計唔係準確嘅讀數。
+  s3_en: A bag of rice weighing 5 kg is recorded in kilograms. Always write the unit.
+  s3_zh: 一袋米重5，单位用公斤。一定要写上单位。
+  s3_zh_hk: 一袋米重5，單位用公斤。一定要寫上單位。
+  s4_en: 1 kg 30 g is 1030 g. 2 kg 52 g is 2052 g.
+  s4_zh: 1公斤30克是1030克。2公斤52克是2052克。
+  s4_zh_hk: 1公斤30克即係1030克。2公斤52克即係2052克。
+  cues:
+  - kind: weight
+    mode: records
+    part: reference
+  - kind: weight
+    mode: records
+    part: estimate
+  - kind: weight
+    mode: records
+    part: unit
+  - kind: weight
+    mode: records
+    part: mixed
+    kg: 2
+    g: 52

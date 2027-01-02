@@ -84,7 +84,7 @@ beats:
   s2_en: A small eraser might weigh 20 g. A bag of rice might weigh 5 kg.
   s2_zh: 小擦胶可能重20克。一袋米可能重5公斤。
   s2_zh_hk: 小擦膠可能重20克。一袋米可能重5公斤。
-  s3_en: These are example values, not your measurements. A bag of rice weighing 5 uses kg.
+  s3_en: These are example values, not your measurements. A bag of rice weighing 5 kg is recorded in kilograms.
   s3_zh: 这些是例子，不是你的实测。一袋米重5，单位用公斤。
   s3_zh_hk: 呢啲係例子，唔係你嘅實測。一袋米重5，單位用公斤。
 
@@ -152,7 +152,7 @@ beats:
   s1_en: An estimate is not an exact reading.
   s1_zh: 估计不是准确的读数。
   s1_zh_hk: 估計唔係準確嘅讀數。
-  s2_en: A bag of rice weighing 5 uses kg.
+  s2_en: A bag of rice weighing 5 kg is recorded in kilograms.
   s2_zh: 一袋米重5，单位用公斤。
   s2_zh_hk: 一袋米重5，單位用公斤。
   s3_en: Decimals are not needed here.
@@ -174,7 +174,7 @@ beats:
   s2_en: Keep the original estimate. An estimate is not an exact reading.
   s2_zh: 保留原来的估计。估计不是准确的读数。
   s2_zh_hk: 保留原來嘅估計。估計唔係準確嘅讀數。
-  s3_en: A bag of rice weighing 5 uses kg. Always write the unit.
+  s3_en: A bag of rice weighing 5 kg is recorded in kilograms. Always write the unit.
   s3_zh: 一袋米重5，单位用公斤。一定要写上单位。
   s3_zh_hk: 一袋米重5，單位用公斤。一定要寫上單位。
   s4_en: 1 kg 30 g is 1030 g. 2 kg 52 g is 2052 g.

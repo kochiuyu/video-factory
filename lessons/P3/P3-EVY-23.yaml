@@ -1,0 +1,193 @@
+# P3-EVY-23. Mirrors MathQuiz path weight / lesson p3-weightmeaning (3M5.1–2).
+# Official titles: "Heavier and lighter" / "较重与较轻" / "較重與較輕".
+# Weight describes how heavy or light an object is.
+# Hold two safe light objects, one in each hand. Swap hands.
+# Predict and explain before using a tool.
+# Larger is not always heavier: a large foam block can be lighter than a small metal object.
+# Size, colour, and appearance alone do not decide weight.
+# Together: A larger than B, neither lifted → No; A 62 g vs B 53 g → A is heavier.
+# https://github.com/kochiuyu/mathquiz p3-weight-data.js (id p3-weightmeaning).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-23
+title_en: Heavier and lighter
+title_zh: 较重与较轻
+title_zh_hk: 較重與較輕
+duration_target_s: 102
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Heavier and lighter
+  title_zh: 较重与较轻
+  title_zh_hk: 較重與較輕
+  s1_en: How can we tell which object is heavier?
+  s1_zh: 怎样知道哪一件物件较重？
+  s1_zh_hk: 點樣知道邊一件物件較重呀？
+
+- id: hold-and-swap
+  visual: animated
+  scene: weight_scale
+  mode: meaning
+  part: hands
+  seconds: 14
+  title_en: Hold one object in each hand
+  title_zh: 双手各拿一件物件
+  title_zh_hk: 雙手各拿一件物件
+  s1_en: Weight describes how heavy or light an object is.
+  s1_zh: 重量描述物件有多重或有多轻。
+  s1_zh_hk: 重量描述物件有幾重或者有幾輕。
+  s2_en: Hold two safe, light objects, one in each hand. Then swap hands.
+  s2_zh: 双手各拿一件安全、轻巧的物件。然后交换左右手。
+  s2_zh_hk: 雙手各拿一件安全、輕巧嘅物件。跟住左右手對調。
+  s3_en: Predict and explain before you use a tool.
+  s3_zh: 用工具前，先作出预测并说明理由。
+  s3_zh_hk: 用工具之前，先估一估，再講點解。
+
+- id: size-not-weight
+  visual: animated
+  scene: weight_scale
+  mode: meaning
+  part: size
+  seconds: 14
+  title_en: Larger is not always heavier
+  title_zh: 较大不一定较重
+  title_zh_hk: 較大唔一定較重
+  s1_en: A is larger than B. Neither has been lifted or weighed.
+  s1_zh: A比B大。两件都还没有拿起比较，也没有秤过。
+  s1_zh_hk: A比B大。兩件都仲未拿起比較，亦未秤過。
+  s2_en: A large foam block can be lighter than a small metal block.
+  s2_zh: 大泡棉块可能比小金属块更轻。
+  s2_zh_hk: 大泡棉塊可能比小金屬塊更輕。
+  s3_en: Must A be heavier? No. Size alone does not decide weight.
+  s3_zh: A一定较重吗？否。大小不能单独决定重量。
+  s3_zh_hk: A一定較重咩？唔一定。大細唔可以單獨決定重量。
+
+- id: looks-alone
+  visual: animated
+  scene: weight_scale
+  mode: meaning
+  part: look
+  seconds: 12
+  title_en: Looks alone do not decide
+  title_zh: 不能只看外观
+  title_zh_hk: 唔可以只睇外觀
+  s1_en: Size, colour, and appearance can look different.
+  s1_zh: 大小、颜色和外观可以看起来不同。
+  s1_zh_hk: 大細、顏色同外觀可以睇落唔同。
+  s2_en: None of these alone decides which object is heavier.
+  s2_zh: 这些都不能单独决定哪一件较重。
+  s2_zh_hk: 呢啲都唔可以單獨決定邊一件較重。
+  s3_en: Handle safe objects, then check with a balance.
+  s3_zh: 先拿安全的物件比较，再用天平核对。
+  s3_zh_hk: 先拿安全嘅物件比較，再用天平核對。
+
+- id: same-unit-compare
+  visual: animated
+  scene: weight_scale
+  mode: meaning
+  part: compare
+  a_g: 62
+  b_g: 53
+  seconds: 14
+  title_en: Compare measured grams
+  title_zh: 比较实测的克数
+  title_zh_hk: 比較實測嘅克數
+  s1_en: A weighs 62 g and B weighs 53 g.
+  s1_zh: A重62克，B重53克。
+  s1_zh_hk: A重62克，B重53克。
+  s2_en: The units match, so compare the measured numbers.
+  s2_zh: 单位相同，可以比较实测的数。
+  s2_zh_hk: 單位相同，可以比較實測嘅數。
+  s3_en: 62 is greater than 53, so A is heavier.
+  s3_zh: 62大于53，所以A较重。
+  s3_zh_hk: 62大過53，所以A較重。
+
+- id: safe-practice
+  visual: animated
+  scene: weight_scale
+  mode: meaning
+  part: hands
+  seconds: 12
+  title_en: Stay safe while comparing
+  title_zh: 比较时注意安全
+  title_zh_hk: 比較時注意安全
+  s1_en: With an adult, use two safe light objects with a clear difference.
+  s1_zh: 由成人陪同，选用两件安全、轻重明显不同的物件。
+  s1_zh_hk: 由成人陪同，揀兩件安全、輕重明顯不同嘅物件。
+  s2_en: Swap hands, predict, then check with a balance.
+  s2_zh: 交换左右手，先预测，再用天平核对。
+  s2_zh_hk: 交換左右手，先預測，再用天平核對。
+  s3_en: Do not lift heavy objects or weigh people or pets.
+  s3_zh: 不要搬重物，也不要秤人或宠物。
+  s3_zh_hk: 唔好搬重物，亦唔好秤人或者寵物。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Predict, then check
+  title_zh: 先预测，再核对
+  title_zh_hk: 先預測，再核對
+  step1_en: Hold one safe object in each hand
+  step1_zh: 双手各拿一件安全物件
+  step1_zh_hk: 雙手各拿一件安全物件
+  step2_en: Swap hands and say your prediction
+  step2_zh: 交换左右手，说出预测
+  step2_zh_hk: 交換左右手，講出預測
+  step3_en: Do not decide by size alone
+  step3_zh: 不要只凭大小判断
+  step3_zh_hk: 唔好只憑大細判斷
+  s1_en: Choose two safe light objects with an adult.
+  s1_zh: 和成人一起选两件安全、轻巧的物件。
+  s1_zh_hk: 同成人一齊揀兩件安全、輕巧嘅物件。
+  s2_en: If one looks larger, that does not prove it is heavier.
+  s2_zh: 如果一件看起来较大，并不能证明它较重。
+  s2_zh_hk: 如果一件睇落較大，都唔代表佢較重。
+  s3_en: Check with a balance, and stay within the tool load limit.
+  s3_zh: 用天平核对，并遵守工具的负重上限。
+  s3_zh_hk: 用天平核對，並遵守工具嘅負重上限。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Heavier and lighter
+  title_zh: 较重与较轻
+  title_zh_hk: 較重與較輕
+  s1_en: Hold two safe objects, swap hands, then predict.
+  s1_zh: 双手各拿一件安全物件，交换左右手，再作出预测。
+  s1_zh_hk: 雙手各拿一件安全物件，交換左右手，再作出預測。
+  s2_en: A larger foam block can be lighter than a small metal block.
+  s2_zh: 较大的泡棉块可能比小金属块更轻。
+  s2_zh_hk: 較大嘅泡棉塊可能比小金屬塊更輕。
+  s3_en: Size, colour, and looks alone do not decide. Check with a tool.
+  s3_zh: 大小、颜色和外观都不能单独决定。要用工具核对。
+  s3_zh_hk: 大細、顏色同外觀都唔可以單獨決定。要用工具核對。
+  s4_en: A weighs 62 g and B weighs 53 g, so A is heavier.
+  s4_zh: A重62克，B重53克，所以A较重。
+  s4_zh_hk: A重62克，B重53克，所以A較重。
+  cues:
+  - kind: weight
+    mode: meaning
+    part: hands
+  - kind: weight
+    mode: meaning
+    part: size
+  - kind: weight
+    mode: meaning
+    part: look
+  - kind: weight
+    mode: meaning
+    part: compare
+    a_g: 62
+    b_g: 53

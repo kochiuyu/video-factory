@@ -114,6 +114,7 @@ files = [
     "factory/seconds_draw.py",
     "factory/clock24_draw.py",
     "factory/capacity_draw.py",
+    "factory/weight_scale_draw.py",
     "factory/manifest.py",
     "factory/pictogram_draw.py",
     "factory/quad_draw.py",

@@ -1,0 +1,223 @@
+# P3-EVY-24. Mirrors MathQuiz path weight / lesson p3-weightbalance (3M5.3).
+# Official titles: "Compare on a beam balance" / "用天平直接比较" / "用天平直接比較".
+# Use an equal-arm beam balance. Check empty pans are level and move freely.
+# Place each object at the centre of its pan and wait until steady.
+# Lower pan = heavier. Level pans = equal weight.
+# Swap the objects to check: the heavier object still goes down.
+# A tilted empty balance or stuck pan makes the test invalid.
+# Together: A 300 vs B 100 unswapped → A heavier; A 100 vs B 300 swapped → B heavier.
+# https://github.com/kochiuyu/mathquiz p3-weight-data.js (id p3-weightbalance).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-24
+title_en: Compare on a beam balance
+title_zh: 用天平直接比较
+title_zh_hk: 用天平直接比較
+duration_target_s: 114
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Compare on a beam balance
+  title_zh: 用天平直接比较
+  title_zh_hk: 用天平直接比較
+  s1_en: How does a beam balance show which object is heavier?
+  s1_zh: 天平怎样显示哪一件物件较重？
+  s1_zh_hk: 天平點樣顯示邊一件物件較重呀？
+
+- id: empty-check
+  visual: animated
+  scene: weight_scale
+  mode: balance
+  part: empty
+  seconds: 14
+  title_en: Check the empty balance first
+  title_zh: 先检查空天平
+  title_zh_hk: 先檢查空天平
+  s1_en: Use an equal-arm beam balance.
+  s1_zh: 使用等臂天平。
+  s1_zh_hk: 用一架等臂天平。
+  s2_en: Check that the empty pans are level.
+  s2_zh: 检查空盘是否水平。
+  s2_zh_hk: 檢查空盤係咪水平。
+  s3_en: The beam must also move freely.
+  s3_zh: 横杆也要能自由活动。
+  s3_zh_hk: 橫桿亦要可以自由郁動。
+
+- id: centre-and-wait
+  visual: animated
+  scene: weight_scale
+  mode: balance
+  part: ready
+  seconds: 12
+  title_en: Centre each object and wait
+  title_zh: 物件放中央并等候
+  title_zh_hk: 物件放中央並等候
+  s1_en: Place each object at the centre of its pan.
+  s1_zh: 把每件物件放在秤盘中央。
+  s1_zh_hk: 將每件物件放喺秤盤中央。
+  s2_en: Wait until the balance is steady.
+  s2_zh: 等到天平稳定。
+  s2_zh_hk: 等到天平穩定。
+  s3_en: Then read which pan is lower, or whether the pans stay level.
+  s3_zh: 然后看哪一盘较低，或两盘是否仍水平。
+  s3_zh_hk: 然後睇邊一盤較低，或者兩盤係咪仍然水平。
+
+- id: a-heavier
+  visual: animated
+  scene: weight_scale
+  mode: balance
+  part: tilt
+  a: 300
+  b: 100
+  swapped: false
+  seconds: 14
+  title_en: The lower pan is heavier
+  title_zh: 较低一盘的物件较重
+  title_zh_hk: 較低一盤嘅物件較重
+  s1_en: A is on the left and B is on the right. The pans are now steady.
+  s1_zh: A在左边，B在右边。两盘现在已经稳定。
+  s1_zh_hk: A喺左邊，B喺右邊。兩盤而家已經穩定。
+  s2_en: The pan holding A is lower.
+  s2_zh: 放着A的那一盘较低。
+  s2_zh_hk: 放住A嗰一盤較低。
+  s3_en: On a correct equal-arm balance, A is heavier.
+  s3_zh: 在设置正确的等臂天平上，A较重。
+  s3_zh_hk: 等臂天平擺得啱，A就較重。
+
+- id: equal-weight
+  visual: animated
+  scene: weight_scale
+  mode: balance
+  part: equal
+  a: 200
+  b: 200
+  swapped: false
+  seconds: 12
+  title_en: Level pans mean equal weight
+  title_zh: 两盘水平表示一样重
+  title_zh_hk: 兩盤水平即係一樣重
+  s1_en: The empty balance was level, and the pans can move.
+  s1_zh: 空天平原本水平，两盘也能活动。
+  s1_zh_hk: 空天平原本水平，兩盤亦可以郁動。
+  s2_en: After A and B are placed, the pans stay level.
+  s2_zh: 放上A和B之后，两盘仍然水平。
+  s2_zh_hk: 放上A同B之後，兩盤仍然水平。
+  s3_en: Level pans mean A and B have equal weight.
+  s3_zh: 两盘水平，表示A和B一样重。
+  s3_zh_hk: 兩盤水平，即係A同B一樣重。
+
+- id: swap-check
+  visual: animated
+  scene: weight_scale
+  mode: balance
+  part: swap
+  a: 100
+  b: 300
+  swapped: true
+  seconds: 14
+  title_en: Trial 2 puts B on the left
+  title_zh: 第二次比较，B在左边
+  title_zh_hk: 第二次比較，B喺左邊
+  s1_en: Trial 2 is a second pair. B is on the left, and A is on the right.
+  s1_zh: 第二次比较是另一对物件。B在左边，A在右边。
+  s1_zh_hk: 第二次比較係另一對物件。B喺左邊，A喺右邊。
+  s2_en: The pan holding B is lower.
+  s2_zh: 放着B的那一盘较低。
+  s2_zh_hk: 放住B嗰一盤較低。
+  s3_en: Swap the sides to check. The heavier object still goes down, so B is heavier.
+  s3_zh: 交换左右再核对。较重的物件仍会下沉，所以B较重。
+  s3_zh_hk: 交換左右再核對。較重嘅物件仍然會下沉，所以B較重。
+
+- id: invalid-test
+  visual: animated
+  scene: weight_scale
+  mode: balance
+  part: invalid
+  seconds: 12
+  title_en: A faulty balance cannot decide
+  title_zh: 故障天平不能判断
+  title_zh_hk: 故障天平唔能夠判斷
+  s1_en: The empty balance is already tilted, and one pan is stuck.
+  s1_zh: 空天平已经倾斜，还有一个秤盘卡住。
+  s1_zh_hk: 空天平已經傾斜，仲有一個秤盤卡住。
+  s2_en: The tilt may come from the fault, not from the objects.
+  s2_zh: 倾斜可能来自故障，不是来自物件。
+  s2_zh_hk: 傾斜可能來自故障，唔係來自物件。
+  s3_en: This test is invalid. We cannot tell which object is heavier.
+  s3_zh: 这次试验无效。不能判断哪一件较重。
+  s3_zh_hk: 今次試驗無效。唔能夠判斷邊一件較重。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Check, weigh, then swap
+  title_zh: 先检查，再秤，再交换
+  title_zh_hk: 先檢查，再秤，再交換
+  step1_en: Check empty pans are level and free
+  step1_zh: 检查空盘水平和能活动
+  step1_zh_hk: 檢查空盤水平同可以郁動
+  step2_en: Centre the objects and wait
+  step2_zh: 物件放中央并等候
+  step2_zh_hk: 物件放中央並等候
+  step3_en: Swap sides and check again
+  step3_zh: 交换左右再核对
+  step3_zh_hk: 交換左右再核對
+  s1_en: With an adult, check a real empty equal-arm balance.
+  s1_zh: 和成人一起检查真实的空等臂天平。
+  s1_zh_hk: 同成人一齊檢查真實嘅空等臂天平。
+  s2_en: Record which pan is lower, or whether the pans balance.
+  s2_zh: 记下哪一盘较低，或两盘是否平衡。
+  s2_zh_hk: 記低邊一盤較低，或者兩盤係咪平衡。
+  s3_en: If a pan is stuck, record the fault and try again after it is fixed.
+  s3_zh: 如果秤盘卡住，记下故障，修好后再试。
+  s3_zh_hk: 如果秤盤卡住，記低故障，修好之後再試。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Compare on a beam balance
+  title_zh: 用天平直接比较
+  title_zh_hk: 用天平直接比較
+  s1_en: Check empty pans are level and move freely.
+  s1_zh: 先检查空盘水平和能自由活动。
+  s1_zh_hk: 先檢查空盤水平同可以自由郁動。
+  s2_en: The lower pan holds the heavier object. Level pans mean equal weight.
+  s2_zh: 较低一盘的物件较重。两盘水平表示一样重。
+  s2_zh_hk: 較低一盤嘅物件較重。兩盤水平即係一樣重。
+  s3_en: After a swap, the heavier object still goes down.
+  s3_zh: 交换之后，较重的物件仍会下沉。
+  s3_zh_hk: 交換之後，較重嘅物件仍然會下沉。
+  s4_en: A tilted empty balance or a stuck pan makes the test invalid.
+  s4_zh: 空盘倾斜或秤盘卡住，试验无效。
+  s4_zh_hk: 空盤傾斜或者秤盤卡住，試驗無效。
+  cues:
+  - kind: weight
+    mode: balance
+    part: empty
+  - kind: weight
+    mode: balance
+    part: tilt
+    a: 300
+    b: 100
+    swapped: false
+  - kind: weight
+    mode: balance
+    part: swap
+    a: 100
+    b: 300
+    swapped: true
+  - kind: weight
+    mode: balance
+    part: invalid

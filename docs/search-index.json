@@ -1073,6 +1073,15 @@
   {
     "page": "manim.html",
     "chapter": "5. Manim",
+    "id": "scene-weight_scale",
+    "title": "weight_scale",
+    "kind": "scene",
+    "snippet": "Parameters. mode meaning|balance|units. meaning part hands|size|look|compare; compare needs a_g and b_g from 1 to 999. balance part empty|ready|tilt|equal|swap|invalid.",
+    "text": "weight_scale view source · weightscale in factory/scene_registry/scenes_measure.py registry factory/scene_registry/scenes_measure.py · drawing factory/anim/scenes_everyday.py live manim render · lessons/p3/p3-evy-23.yaml beat size-not-weight parameters."
+  },
+  {
+    "page": "manim.html",
+    "chapter": "5. Manim",
     "id": "scene-coin_row",
     "title": "coin_row",
     "kind": "scene",

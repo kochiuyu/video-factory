@@ -106,6 +106,7 @@ _REGISTER = {name: _NS[name] for name in (
     "NoteValue",
     "DayTime",
     "CapacityJug",
+    "WeightScale",
     "Pictogram",
     "LessonHook",
     "LessonTakeaway",
@@ -150,6 +151,7 @@ for _name in (
     "NoteValue",
     "DayTime",
     "CapacityJug",
+    "WeightScale",
     "Pictogram",
     "LessonHook",
     "LessonTakeaway",
@@ -192,6 +194,7 @@ FractionModel = scenes_count.FractionModel
 CountObjects = scenes_count.CountObjects
 DEFAULT_TRACK_CUES = scenes_lesson.DEFAULT_TRACK_CUES
 CapacityJug = scenes_measure.CapacityJug
+WeightScale = scenes_measure.WeightScale
 DayTime = scenes_measure.DayTime
 EqualGroups = scenes_share.EqualGroups
 EstimateGroup = scenes_place.EstimateGroup

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Animated scenes · Video Factory</title>
-  <meta name="description" content="All 41 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
+  <meta name="description" content="All 42 registered Manim scenes with live-rendered stills, a motion showcase, cache digests, process pool, and layout QA.">
   <link rel="stylesheet" href="manual.css">
   <link rel="icon" href="favicon.ico">
 </head>
@@ -46,7 +46,7 @@
       <a href="#integration">Integration</a>
       <a href="#anatomy">Anatomy of a scene</a>
       <a href="#showcase">Motion Showcase</a>
-      <a href="#catalog">41 scenes</a>
+      <a href="#catalog">42 scenes</a>
       <a href="#cache">Cache and QA</a>
     </nav>
 
@@ -55,7 +55,7 @@
       <div class="hero" id="overview">
         <p class="kicker">Chapter 5 · Manim</p>
         <h1>Animated scenes and the scene registry</h1>
-        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 41 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim. Each catalog card shows a settled keyframe from a live Manim render. Click a still to open it full size.</p>
+        <p class="lede"><code>visual: animated</code> is a per-beat choice. Surrounding beats may stay slides. 42 names live in <code>factory/scene_manifest.py</code> <code>SCENE_NAMES</code>. YAML checks live in <code>factory/scene_registry/</code>. Drawing lives in <code>factory/anim/</code>. Importing the registry does not import Manim. Each catalog card shows a settled keyframe from a live Manim render. Click a still to open it full size.</p>
       </div>
 
       <section id="integration">
@@ -63,7 +63,7 @@
         <ul>
           <li>Install only when a lesson asks: <code>python -m pip install -r requirements-manim.txt</code>. Debian/Ubuntu also need Cairo/Pango packages and <code>fonts-noto-cjk</code>.</li>
           <li>A lesson with no animated beat builds on a machine without Manim. Asking for an animated scene without Manim raises: “This lesson has an animated scene (visual: animated), and Manim is not installed.”</li>
-          <li>201 lessons on <code>main</code> contain at least one animated beat. 39 of 41 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code>, <code>examples/demo-svg-reveal-h02-cards.yaml</code>, and <code>examples/demo-svg-reveal-choreography.yaml</code> use it.</li>
+          <li>204 lessons on <code>main</code> contain at least one animated beat. 40 of 42 scenes appear in lesson YAML. <code>make_ten</code> is registered and unused by the current corpus. <code>svg_reveal</code> is registered and unused by the current corpus; the demo files <code>examples/demo-svg-reveal.yaml</code>, <code>examples/demo-svg-reveal-h02-cards.yaml</code>, and <code>examples/demo-svg-reveal-choreography.yaml</code> use it.</li>
           <li>When rendering Manim <code>svg_reveal</code> scenes, set <code>VF_CELL_JOBS=1 VF_CLIP_JOBS=1</code> so cell and clip pools stay serial and parallel renders do not collide.</li>
           <li>Speech is one line per motion. If any <code>zh_hk</code> field is set, every Cantonese line for that scene is required.</li>
           <li>On-screen labels come from the per-language table in <code>factory/scene_registry/</code>.</li>
@@ -277,7 +277,7 @@ python factory/build.py path/to/lesson.yaml --cells en</pre>
       </section>
 
       <section id="catalog">
-        <h2>All 41 registered scenes</h2>
+        <h2>All 42 registered scenes</h2>
         <p>Search this chapter or filter by category. Each card shows a settled keyframe from a live Manim render of a real lesson or demo beat, then the registry notes and YAML. Click a still to open it full size. View source opens the <code>SceneKind</code> class in <code>factory/scene_registry/</code> on GitHub.</p>
         <div class="filters" id="scene-filters">
           <button class="chip active" type="button" data-cat="all">All</button>
@@ -1598,6 +1598,42 @@ s3_zh_hk: 入面啲水可以改變。容量仍然係400毫升。</pre>
             </details>
           </article>
 
+          <article class="scene" id="scene-weight_scale" data-cat="everyday">
+            <h3><code>weight_scale</code></h3>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_measure.py#L853" target="_blank" rel="noopener noreferrer">View source</a> · <code>WeightScale</code> in <code>factory/scene_registry/scenes_measure.py</code></p>
+            <p class="meta">registry <code>factory/scene_registry/scenes_measure.py</code> · drawing <code>factory/anim/scenes_everyday.py</code></p>
+            <figure class="preview">
+              <button type="button" class="zoom" data-full="assets/manim/weight_scale.webp" data-caption="Manim render · lessons/P3/P3-EVY-23.yaml beat size-not-weight">
+                <img src="assets/manim/weight_scale.webp" alt="Rendered Manim scene weight_scale from lessons/P3/P3-EVY-23.yaml beat size-not-weight" width="800" height="450" loading="lazy">
+              </button>
+              <figcaption>Live Manim render · lessons/P3/P3-EVY-23.yaml beat size-not-weight</figcaption>
+            </figure>
+            <p><strong>Parameters.</strong> mode meaning|balance|units. meaning part hands|size|look|compare; compare needs a_g and b_g from 1 to 999. balance part empty|ready|tilt|equal|swap|invalid; tilt, equal, and swap need a and b from 1 to 999; equal needs a equal to b; tilt and swap need different values; swap needs swapped: true. units part choose|same|diff|range|note; same and diff need a_units and b_units from 1 to 8; range needs low from 1 to 8 and high one more than low. parameters() keeps only that mode's fields, so meaning, balance, and units cache keys stay unchanged when later grams, scale, or records modes opt in.</p>
+            <p><strong>16:9 / 9:16.</strong> Portrait stacks the two objects, pans, or unit groups. Labels stay at the 48px / 56px floor.</p>
+            <details class="snippet">
+              <summary>Live YAML example</summary>
+              <pre># from lessons/P3/P3-EVY-23.yaml
+id: size-not-weight
+visual: animated
+scene: weight_scale
+mode: meaning
+part: size
+seconds: 14
+title_en: Larger is not always heavier
+title_zh: 较大不一定较重
+title_zh_hk: 較大唔一定較重
+s1_en: A is larger than B. Neither has been lifted or weighed.
+s1_zh: A比B大。两件都还没有拿起比较，也没有秤过。
+s1_zh_hk: A比B大。兩件都仲未拿起比較，亦未秤過。
+s2_en: A large foam block can be lighter than a small metal block.
+s2_zh: 大泡棉块可能比小金属块更轻。
+s2_zh_hk: 大泡棉塊可能比小金屬塊更輕。
+s3_en: Must A be heavier? No. Size alone does not decide weight.
+s3_zh: A一定较重吗？否。大小不能单独决定重量。
+s3_zh_hk: A一定較重咩？唔一定。大細唔可以單獨決定重量。</pre>
+            </details>
+          </article>
+
           <article class="scene" id="scene-note_value" data-cat="notes">
             <h3><code>note_value</code></h3>
             <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_notes.py#L195" target="_blank" rel="noopener noreferrer">View source</a> · <code>NoteValue</code> in <code>factory/scene_registry/scenes_notes.py</code></p>
@@ -1708,7 +1744,7 @@ s1_zh_hk: 46152同46812，邊個細呀？</pre>
 
           <article class="scene" id="scene-lesson_takeaway" data-cat="lesson">
             <h3><code>lesson_takeaway</code></h3>
-            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_lesson.py#L1547" target="_blank" rel="noopener noreferrer">View source</a> · <code>LessonTakeaway</code> in <code>factory/scene_registry/scenes_lesson.py</code></p>
+            <p class="source-link"><a href="https://github.com/kochiuyu/video-factory/blob/main/factory/scene_registry/scenes_lesson.py#L1599" target="_blank" rel="noopener noreferrer">View source</a> · <code>LessonTakeaway</code> in <code>factory/scene_registry/scenes_lesson.py</code></p>
             <p class="meta">registry <code>factory/scene_registry/scenes_lesson.py</code> · drawing <code>factory/anim/scenes_lesson.py</code></p>
             <figure class="preview">
               <button type="button" class="zoom" data-full="assets/manim/lesson_takeaway.webp" data-caption="Manim render · lessons/P1/P1-NUM-01.yaml beat takeaway">

@@ -1,0 +1,202 @@
+# P3-EVY-25. Mirrors MathQuiz path weight / lesson p3-weightunits (3M5.4).
+# Official titles: "Compare with equal-weight units" / "用等重单位比较" / "用等重單位比較".
+# Choose identical units of the SAME weight, checked on a balance.
+# More of the same units means heavier.
+# Counts with different-weight units cannot be compared by number alone.
+# Heavier than 4 units but lighter than 5 units: record "between 4 and 5", not exactly 5.
+# Very tiny units are slow. A unit heavier than the object is awkward.
+# Shared standard units help groups compare.
+# Together: 3 vs 5 with different units → cannot tell; 4 vs 6 with the same units → B heavier.
+# https://github.com/kochiuyu/mathquiz p3-weight-data.js (id p3-weightunits).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-25
+title_en: Compare with equal-weight units
+title_zh: 用等重单位比较
+title_zh_hk: 用等重單位比較
+duration_target_s: 104
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: measure
+  kind: ribbon
+  grade: P3
+  seconds: 8
+  title_en: Compare with equal-weight units
+  title_zh: 用等重单位比较
+  title_zh_hk: 用等重單位比較
+  s1_en: How can equal-weight units help us compare two objects?
+  s1_zh: 等重单位怎样帮助我们比较两件物件？
+  s1_zh_hk: 等重單位點樣幫我哋比較兩件物件呀？
+
+- id: choose-units
+  visual: animated
+  scene: weight_scale
+  mode: units
+  part: choose
+  seconds: 14
+  title_en: Choose units of the same weight
+  title_zh: 选重量相同的单位
+  title_zh_hk: 揀重量相同嘅單位
+  s1_en: Choose identical units of the same weight.
+  s1_zh: 选每个重量相同的单位。
+  s1_zh_hk: 揀每個重量相同嘅單位。
+  s2_en: Check those units on a balance first.
+  s2_zh: 先用天平核对这些单位。
+  s2_zh_hk: 先用天平核對呢啲單位。
+  s3_en: Then balance each object against those units.
+  s3_zh: 再用这些单位分别平衡每件物件。
+  s3_zh_hk: 再用呢啲單位分別平衡每件物件。
+
+- id: same-units
+  visual: animated
+  scene: weight_scale
+  mode: units
+  part: same
+  a_units: 4
+  b_units: 6
+  seconds: 14
+  title_en: More of the same units
+  title_zh: 相同单位较多就较重
+  title_zh_hk: 相同單位較多就較重
+  s1_en: A balances 4 units and B balances 6 units.
+  s1_zh: A和4个单位平衡，B和6个单位平衡。
+  s1_zh_hk: A同4個單位平衡，B同6個單位平衡。
+  s2_en: Every unit has the same weight.
+  s2_zh: 每个单位都一样重。
+  s2_zh_hk: 每個單位都一樣重。
+  s3_en: B needs more of the same units, so B is heavier.
+  s3_zh: B需要更多相同的单位，所以B较重。
+  s3_zh_hk: B需要更多相同嘅單位，所以B較重。
+
+- id: different-units
+  visual: animated
+  scene: weight_scale
+  mode: units
+  part: diff
+  a_units: 3
+  b_units: 5
+  seconds: 14
+  title_en: Do not compare counts alone
+  title_zh: 单位不同不能只比数量
+  title_zh_hk: 單位不同唔可以只比數量
+  s1_en: A balances 3 units and B balances 5 units.
+  s1_zh: A和3个单位平衡，B和5个单位平衡。
+  s1_zh_hk: A同3個單位平衡，B同5個單位平衡。
+  s2_en: The two groups used units of different weights.
+  s2_zh: 两组用了重量不同的单位。
+  s2_zh_hk: 兩組用咗重量不同嘅單位。
+  s3_en: We cannot tell from this test which object is heavier.
+  s3_zh: 不能凭这次试验判断哪一件较重。
+  s3_zh_hk: 唔能夠憑今次試驗判斷邊一件較重。
+
+- id: between-counts
+  visual: animated
+  scene: weight_scale
+  mode: units
+  part: range
+  low: 4
+  high: 5
+  seconds: 14
+  title_en: Record a between-counts range
+  title_zh: 记下两个数量之间
+  title_zh_hk: 記低兩個數量之間
+  s1_en: The object is heavier than 4 units and lighter than 5 units.
+  s1_zh: 物件比4个单位重，比5个单位轻。
+  s1_zh_hk: 物件比4個單位重，比5個單位輕。
+  s2_en: Record between 4 and 5.
+  s2_zh: 记下4至5个之间。
+  s2_zh_hk: 記低4至5個之間。
+  s3_en: Do not call it exactly 5.
+  s3_zh: 不要说刚好5个。
+  s3_zh_hk: 唔好話剛好5個。
+
+- id: unit-choice-note
+  visual: animated
+  scene: weight_scale
+  mode: units
+  part: note
+  seconds: 12
+  title_en: Choose a sensible unit
+  title_zh: 选合适的单位
+  title_zh_hk: 揀合適嘅單位
+  s1_en: Very tiny units are slow for a much heavier object.
+  s1_zh: 用很小的单位量较重的物件，会很慢。
+  s1_zh_hk: 用好細嘅單位量較重嘅物件，會好慢。
+  s2_en: A unit heavier than the object is awkward.
+  s2_zh: 单位比物件还重，也不方便。
+  s2_zh_hk: 單位比物件仲重，亦不方便。
+  s3_en: Shared standard units help groups compare their records.
+  s3_zh: 共用标准单位，各组的记录才能比较。
+  s3_zh_hk: 共用標準單位，各組嘅記錄先可以比較。
+
+- id: try
+  visual: steps
+  layout: rows
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Check the units, then count
+  title_zh: 先核对单位，再数个数
+  title_zh_hk: 先核對單位，再數個數
+  step1_en: Check that every unit weighs the same
+  step1_zh: 核对每个单位一样重
+  step1_zh_hk: 核對每個單位一樣重
+  step2_en: Balance each object and count
+  step2_zh: 分别平衡物件并数个数
+  step2_zh_hk: 分別平衡物件並數個數
+  step3_en: Record a range when it is not exact
+  step3_zh: 不是刚好时记下范围
+  step3_zh_hk: 唔係剛好時記低範圍
+  s1_en: Choose units and check they have the same weight.
+  s1_zh: 选好单位，并核对每个一样重。
+  s1_zh_hk: 揀好單位，並核對每個一樣重。
+  s2_en: Balance two objects separately and record the counts.
+  s2_zh: 分别平衡两件物件，记下数量。
+  s2_zh_hk: 分別平衡兩件物件，記低數量。
+  s3_en: If another group used different units, do not compare the counts alone.
+  s3_zh: 如果另一组用了不同单位，不要只比较数量。
+  s3_zh_hk: 如果另一組用咗不同單位，唔好只比較數量。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: measure
+  shown: true
+  seconds: 16
+  title_en: Compare with equal-weight units
+  title_zh: 用等重单位比较
+  title_zh_hk: 用等重單位比較
+  s1_en: Use identical units of the same weight.
+  s1_zh: 使用每个重量相同的单位。
+  s1_zh_hk: 用每個都一樣重嘅單位。
+  s2_en: A balances 4 and B balances 6 of the same units, so B is heavier.
+  s2_zh: A平衡4个，B平衡6个相同单位，所以B较重。
+  s2_zh_hk: A同4個單位平衡，B同6個一樣重嘅單位平衡，所以B較重。
+  s3_en: 3 against 5 with different units cannot be compared. Unknown.
+  s3_zh: 不同单位量出3和5，不能比较。不能凭此试验判断。
+  s3_zh_hk: 不同單位量出3同5，比較唔到。今次試驗判斷唔到。
+  s4_en: Heavier than 4 and lighter than 5 is between 4 and 5, not exactly 5.
+  s4_zh: 比4个重、比5个轻，应记4至5个之间，不是刚好5个。
+  s4_zh_hk: 比4個重、比5個輕，就要記低4至5個之間，唔係剛好5個。
+  cues:
+  - kind: weight
+    mode: units
+    part: choose
+  - kind: weight
+    mode: units
+    part: same
+    a_units: 4
+    b_units: 6
+  - kind: weight
+    mode: units
+    part: diff
+    a_units: 3
+    b_units: 5
+  - kind: weight
+    mode: units
+    part: range
+    low: 4
+    high: 5

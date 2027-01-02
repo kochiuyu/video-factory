@@ -835,7 +835,7 @@ class LessonTakeaway(_Board):
                 return styled(str(text), latin, cjk, size)
 
             return _direction_takeaway_cue(picture, write, lang)
-        if kind in {"measure", "coin", "note", "time", "capacity"}:
+        if kind in {"measure", "coin", "note", "time", "capacity", "weight"}:
             from everyday_draw import everyday_icon
 
             lang = getattr(self, "vf_lang", "en")

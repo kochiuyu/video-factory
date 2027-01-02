@@ -835,3 +835,127 @@ def _records_capacity_problems(beat: dict) -> list[str]:
             return ["capacity_jug mixed needs a capacity greater than 0."]
     return []
 
+
+_WEIGHT_MODES = {"meaning", "balance", "units"}
+_WEIGHT_MEANING_PARTS = {"hands", "size", "look", "compare"}
+_WEIGHT_BALANCE_PARTS = {"empty", "ready", "tilt", "equal", "swap", "invalid"}
+_WEIGHT_UNIT_PARTS = {"choose", "same", "diff", "range", "note"}
+
+
+def _weight_bool(value: Any) -> bool | None:
+    if value is True or value is False:
+        return bool(value)
+    if isinstance(value, str) and value.strip().lower() in {"true", "false"}:
+        return value.strip().lower() == "true"
+    return None
+
+
+class WeightScale(SceneKind):
+    """Weight meaning, beam-balance comparison, or equal-weight units.
+
+    ``mode`` is ``meaning``, ``balance``, or ``units``. Leaving this scene off
+    leaves ``capacity_jug``, ``measure_line``, and every earlier scene
+    unchanged. Later grams, scale, and records modes can opt in without
+    changing these cache keys.
+    """
+
+    name = "weight_scale"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        if mode not in _WEIGHT_MODES:
+            return ["weight_scale mode must be meaning, balance, or units."]
+        part = str(beat.get("part") or "").strip()
+        if mode == "meaning":
+            if part not in _WEIGHT_MEANING_PARTS:
+                return ["weight_scale meaning part must be hands, size, look, or compare."]
+            if part == "compare":
+                a_g = _as_int(beat.get("a_g"))
+                b_g = _as_int(beat.get("b_g"))
+                if a_g is None or b_g is None or not 1 <= a_g <= 999 or not 1 <= b_g <= 999:
+                    return ["weight_scale compare needs a_g and b_g from 1 to 999."]
+            return []
+        if mode == "balance":
+            if part not in _WEIGHT_BALANCE_PARTS:
+                return ["weight_scale balance part must be empty, ready, tilt, equal, swap, or invalid."]
+            if part in {"tilt", "equal", "swap"}:
+                a = _as_int(beat.get("a"))
+                b = _as_int(beat.get("b"))
+                swapped = _weight_bool(beat.get("swapped"))
+                if a is None or b is None or not 1 <= a <= 999 or not 1 <= b <= 999:
+                    return ["weight_scale balance needs a and b from 1 to 999."]
+                if part == "equal" and a != b:
+                    return ["weight_scale equal needs a equal to b."]
+                if part in {"tilt", "swap"} and a == b:
+                    return ["weight_scale tilt and swap need a different from b."]
+                if part == "swap" and swapped is not True:
+                    return ["weight_scale swap needs swapped: true."]
+                if part == "tilt" and swapped is True:
+                    return ["weight_scale tilt needs swapped omitted or false."]
+            return []
+        if part not in _WEIGHT_UNIT_PARTS:
+            return ["weight_scale units part must be choose, same, diff, range, or note."]
+        if part in {"same", "diff"}:
+            a_units = _as_int(beat.get("a_units"))
+            b_units = _as_int(beat.get("b_units"))
+            if a_units is None or b_units is None or not 1 <= a_units <= 8 or not 1 <= b_units <= 8:
+                return ["weight_scale units need a_units and b_units from 1 to 8."]
+        if part == "range":
+            low = _as_int(beat.get("low"))
+            high = _as_int(beat.get("high"))
+            if low is None or high is None or not 1 <= low <= 8 or high != low + 1:
+                return ["weight_scale range needs low from 1 to 8 and high one more than low."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        code = label_lang(lang)
+        mode = str(beat.get("mode") or "").strip()
+        titles = {
+            "meaning": {"en": "Heavier and lighter", "zh": "较重与较轻", "zh_hk": "較重與較輕"},
+            "balance": {"en": "Compare on a beam balance", "zh": "用天平直接比较", "zh_hk": "用天平直接比較"},
+            "units": {"en": "Compare with equal-weight units", "zh": "用等重单位比较", "zh_hk": "用等重單位比較"},
+        }
+        out: dict[str, Any] = {
+            "title": _shape_heading(beat, lang, titles.get(mode) or titles["meaning"]),
+            "mode": mode,
+            "lang": code,
+            "part": str(beat.get("part") or "").strip(),
+        }
+        if mode == "meaning" and out["part"] == "compare":
+            out["a_g"] = _as_int(beat.get("a_g")) or 62
+            out["b_g"] = _as_int(beat.get("b_g")) or 53
+        elif mode == "balance" and out["part"] in {"tilt", "equal", "swap"}:
+            out["a"] = _as_int(beat.get("a")) or 0
+            out["b"] = _as_int(beat.get("b")) or 0
+            out["swapped"] = bool(_weight_bool(beat.get("swapped")))
+        elif mode == "units" and out["part"] in {"same", "diff"}:
+            out["a_units"] = _as_int(beat.get("a_units")) or 0
+            out["b_units"] = _as_int(beat.get("b_units")) or 0
+        elif mode == "units" and out["part"] == "range":
+            out["low"] = _as_int(beat.get("low")) or 4
+            out["high"] = _as_int(beat.get("high")) or 5
+        return out
+
+    def parameters(self, beat: dict) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        kept: dict[str, Any] = {"mode": mode, "part": str(beat.get("part") or "").strip()}
+        if mode == "meaning" and kept["part"] == "compare":
+            kept["a_g"] = _as_int(beat.get("a_g"))
+            kept["b_g"] = _as_int(beat.get("b_g"))
+            return kept
+        if mode == "balance" and kept["part"] in {"tilt", "equal", "swap"}:
+            kept["a"] = _as_int(beat.get("a"))
+            kept["b"] = _as_int(beat.get("b"))
+            kept["swapped"] = bool(_weight_bool(beat.get("swapped")))
+            return kept
+        if mode == "units" and kept["part"] in {"same", "diff"}:
+            kept["a_units"] = _as_int(beat.get("a_units"))
+            kept["b_units"] = _as_int(beat.get("b_units"))
+            return kept
+        if mode == "units" and kept["part"] == "range":
+            kept["low"] = _as_int(beat.get("low"))
+            kept["high"] = _as_int(beat.get("high"))
+            return kept
+        return kept
+

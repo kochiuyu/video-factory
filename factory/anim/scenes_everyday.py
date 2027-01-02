@@ -165,3 +165,38 @@ class CapacityJug(_Board):
         self.vf_picture = picture
         self.vf_labels = list(getattr(picture, "vf_labels", []) or [])
         self.vf_mode = str(labels.get("mode") or "")
+
+
+class WeightScale(_Board):
+    """Weight meaning, a beam balance, or equal-weight units. Three spoken lines."""
+
+    def construct(self):
+        from weight_scale_draw import weight_board
+
+        labels = self.vf_labels
+        latin, cjk = self.vf_fonts
+        title = _shape_title(labels.get("title") or "", latin, cjk)
+
+        def write(text, size=32, latin=latin, cjk=cjk):
+            return styled(str(text), latin, cjk, size)
+
+        picture = weight_board(labels, write)
+        for mob in list(picture.vf_later) + list(picture.vf_last):
+            mob.set_opacity(0)
+        _place_shape(self, title, picture, grow=False)
+        self.spend(0)
+        hidden = [mob.animate.set_opacity(0) for mob in list(getattr(picture, "vf_hide", []) or [])]
+        later = hidden + [mob.animate.set_opacity(1) for mob in picture.vf_later]
+        if later:
+            self.spend(1, *later)
+        else:
+            self.spend(1)
+        last = [mob.animate.set_opacity(1) for mob in picture.vf_last]
+        if last:
+            self.spend(2, *last)
+        else:
+            self.spend(2)
+        self.vf_title = title
+        self.vf_picture = picture
+        self.vf_labels = list(getattr(picture, "vf_labels", []) or [])
+        self.vf_mode = str(labels.get("mode") or "")

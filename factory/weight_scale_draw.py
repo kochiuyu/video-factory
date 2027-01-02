@@ -1001,7 +1001,7 @@ def _later_copy(lang: str) -> dict[str, str]:
             "pencil_g": "铅笔用g记录",
             "rice_kg": "一袋米，用kg记录",
             "unit_matters": "单位很重要",
-            "two_heavier": "2 kg比900 g重",
+            "two_heavier": "2公斤比900克重",
             "convert_two": "2 kg = 2000 g",
             "choose_range": "选合适量程",
             "clear_marks": "刻度要清楚",
@@ -1044,7 +1044,7 @@ def _later_copy(lang: str) -> dict[str, str]:
             "pencil_g": "鉛筆用g記錄",
             "rice_kg": "一袋米，用kg記錄",
             "unit_matters": "單位好重要",
-            "two_heavier": "2 kg比900 g重",
+            "two_heavier": "2公斤比900克重",
             "convert_two": "2 kg = 2000 g",
             "choose_range": "揀合適量程",
             "clear_marks": "刻度要清楚",
@@ -1159,6 +1159,12 @@ def _later_tokens(text: str) -> list[str]:
             if unit:
                 tokens.append(raw[index:unit_at] + unit)
                 index = unit_at + len(unit)
+            elif raw.startswith("公斤", end):
+                tokens.append(raw[index:end] + "公斤")
+                index = end + 2
+            elif raw.startswith("克", end):
+                tokens.append(raw[index:end] + "克")
+                index = end + 1
             else:
                 tokens.append(raw[index:end])
                 index = end
@@ -1269,6 +1275,11 @@ def _later_chip(text: str, write: Any, fill: str = CARD, size: int = 42) -> Any:
     use = size
     # Prefer a one-line equation in 9:16 when a small size drop keeps it intact.
     if _portrait() and "=" in str(text):
+        while use > 32 and float(_label(str(text), write, use).width) > max_w:
+            use -= 2
+    # The Chinese comparison conclusion stays one line when a size at or above
+    # the later-mode floor fits. Other portrait chips keep their current wrap.
+    if _portrait() and str(text) in {"2公斤比900克重"}:
         while use > 32 and float(_label(str(text), write, use).width) > max_w:
             use -= 2
     label = _wrap_later(text, write, use, max_w)

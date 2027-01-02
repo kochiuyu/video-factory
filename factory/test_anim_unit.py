@@ -6917,6 +6917,28 @@ class TriangleCheckLessonTest(unittest.TestCase):
             self.assertGreater(sum(1 for ch in lines[-1] if "\u4e00" <= ch <= "\u9fff"), 1)
             self.assertNotEqual(lines[-1].strip(), "低")
 
+    def test_grams_compare_conclusion_uses_chinese_unit_names(self):
+        import weight_scale_draw as draw
+
+        zh = draw._later_copy("zh")["two_heavier"]
+        hk = draw._later_copy("zh_hk")["two_heavier"]
+        en = draw._later_copy("en")["two_heavier"]
+        self.assertEqual(zh, "2公斤比900克重")
+        self.assertEqual(hk, "2公斤比900克重")
+        self.assertIn("公斤", zh)
+        self.assertIn("克", zh)
+        self.assertIn("公斤", hk)
+        self.assertIn("克", hk)
+        self.assertNotIn("kg", zh)
+        self.assertNotIn(" g", zh)
+        self.assertNotIn("kg", hk)
+        self.assertNotIn(" g", hk)
+        self.assertEqual(en, "2 kg is heavier than 900 g")
+        self.assertIn("kg", en)
+        self.assertIn("g", en)
+        self.assertIn("900克", draw._later_tokens(zh))
+        self.assertIn("2公斤", draw._later_tokens(zh))
+
     def test_weight_scale_dial_pointer_lands_on_the_stated_index(self):
         try:
             require_manim()

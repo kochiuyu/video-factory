@@ -1,0 +1,234 @@
+# P3-EVY-32. Mirrors MathQuiz path bars / lesson p3-barcompare (3D1.2).
+# Official titles: "Compare the data" / "比较资料" / "比較資料".
+# Use a shared scale to compare categories. Equal lengths mean equal frequencies.
+# To find how many more, read both values and subtract the smaller from the larger.
+# A difference may be zero.
+# A total is the sum of the categories when each observation belongs to one category.
+# Say only what the chart actually shows. A small class chart does not describe everyone.
+# Together: vertical scale 1 [1, 2, 3] altogether → 6.
+# Horizontal scale 2 [6, 10, 2], Bus and Train difference → 8.
+# Tie: horizontal scale 1 [0, 4, 4], 4 − 4 = 0.
+# https://github.com/kochiuyu/mathquiz p3-bars-data.js (id p3-barcompare).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-32
+title_en: Compare the data
+title_zh: 比较资料
+title_zh_hk: 比較資料
+duration_target_s: 102
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: charts
+  kind: columns
+  counts: [1, 2, 3]
+  grade: P3
+  seconds: 8
+  title_en: Compare the data
+  title_zh: 比较资料
+  title_zh_hk: 比較資料
+  s1_en: How do we compare the bars on one chart?
+  s1_zh: 怎样在同一张图上比较棒形？
+  s1_zh_hk: 點樣喺同一張圖上比較棒形呀？
+
+- id: shared-scale
+  visual: animated
+  scene: bar_chart
+  mode: compare
+  part: shared
+  scale: 1
+  orientation: v
+  values: [1, 2, 3]
+  focus: 1
+  compare_to: 2
+  seconds: 12
+  title_en: Use a shared scale
+  title_zh: 用相同刻度比较
+  title_zh_hk: 用相同刻度比較
+  s1_en: Compare categories on a shared scale.
+  s1_zh: 在相同刻度下比较各类别。
+  s1_zh_hk: 喺相同刻度下比較各類別。
+  s2_en: Read both bar lengths from zero.
+  s2_zh: 两条棒形都由零读到末端。
+  s2_zh_hk: 兩條棒形都由零讀到末端。
+  s3_en: Equal lengths mean equal frequencies.
+  s3_zh: 棒形同长，次数就相同。
+  s3_zh_hk: 棒形同長，次數就相同。
+
+- id: equal-tie
+  visual: animated
+  scene: bar_chart
+  mode: compare
+  part: equal
+  scale: 1
+  orientation: h
+  values: [0, 4, 4]
+  focus: 1
+  compare_to: 2
+  seconds: 14
+  title_en: A tie has difference zero
+  title_zh: 相同长度相差是零
+  title_zh_hk: 相同長度相差係零
+  s1_en: Bus and Train both reach 4.
+  s1_zh: 巴士和铁路都到达4。
+  s1_zh_hk: 巴士同鐵路都到達4。
+  s2_en: The two bars have the same length.
+  s2_zh: 两条棒形长度相同。
+  s2_zh_hk: 兩條棒形長度相同。
+  s3_en: 4 minus 4 is 0. The difference is zero.
+  s3_zh: 4减4是0。相差是零。
+  s3_zh_hk: 4減4係0。相差係零。
+
+- id: how-many-more
+  visual: animated
+  scene: bar_chart
+  mode: compare
+  part: diff
+  scale: 2
+  orientation: h
+  values: [6, 10, 2]
+  focus: 1
+  compare_to: 2
+  seconds: 14
+  title_en: How many more chose Bus?
+  title_zh: 巴士比铁路多多少人？
+  title_zh_hk: 巴士比鐵路多幾多人？
+  s1_en: What is the difference between Bus and Train?
+  s1_zh: 巴士与铁路相差多少人？
+  s1_zh_hk: 巴士同鐵路相差幾多人？
+  s2_en: Read both values. Bus is 10. Train is 2.
+  s2_zh: 先读两个数值。巴士是10，铁路是2。
+  s2_zh_hk: 先讀兩個數值。巴士係10，鐵路係2。
+  s3_en: 10 minus 2 is 8. Bus has 8 more pupils.
+  s3_zh: 10减2是8。巴士多8人。
+  s3_zh_hk: 10減2係8。巴士多8人。
+
+- id: altogether
+  visual: animated
+  scene: bar_chart
+  mode: compare
+  part: total
+  scale: 1
+  orientation: v
+  values: [1, 2, 3]
+  seconds: 14
+  title_en: How many pupils altogether?
+  title_zh: 总共表示多少人？
+  title_zh_hk: 總共表示幾多人？
+  s1_en: How many pupils are represented altogether?
+  s1_zh: 总共表示多少人？
+  s1_zh_hk: 總共表示幾多人？
+  s2_en: Each pupil chose one way to travel.
+  s2_zh: 每名学生只选一种交通方式。
+  s2_zh_hk: 每名學生只揀一種交通方式。
+  s3_en: 1 plus 2 plus 3 is 6 pupils.
+  s3_zh: 1加2加3是6人。
+  s3_zh_hk: 1加2加3係6人。
+
+- id: data-scope
+  visual: animated
+  scene: bar_chart
+  mode: compare
+  part: scope
+  scale: 1
+  orientation: v
+  values: [1, 2, 3]
+  seconds: 12
+  title_en: Say only what this chart shows
+  title_zh: 只说这张图显示的内容
+  title_zh_hk: 只講呢張圖顯示嘅內容
+  s1_en: This chart shows one class.
+  s1_zh: 这张图只显示一个班。
+  s1_zh_hk: 呢張圖只顯示一個班。
+  s2_en: Say only what this class chart shows.
+  s2_zh: 只说这张班图实际显示的内容。
+  s2_zh_hk: 只講呢張班圖實際顯示嘅內容。
+  s3_en: A small class chart does not describe everyone.
+  s3_zh: 小班图表不能代表所有人。
+  s3_zh_hk: 小班圖表唔能夠代表所有人。
+
+- id: try
+  visual: steps
+  layout: rows
+  clear_caption: true
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Compare, then add
+  title_zh: 先比较，再求总数
+  title_zh_hk: 先比較，再求總數
+  step1_en: Read both bars on the shared scale
+  step1_zh: 在相同刻度上读两条棒
+  step1_zh_hk: 喺相同刻度上讀兩條棒
+  step2_en: Subtract the smaller from the larger
+  step2_zh: 以大减小求相差
+  step2_zh_hk: 以大減小求相差
+  step3_en: Add every category for the total
+  step3_zh: 各类相加就是总数
+  step3_zh_hk: 各類相加就係總數
+  s1_en: Equal lengths mean a difference of zero.
+  s1_zh: 长度相同，相差就是零。
+  s1_zh_hk: 長度相同，相差就係零。
+  s2_en: The total adds every category once.
+  s2_zh: 总数把每个类别只加一次。
+  s2_zh_hk: 總數將每個類別只加一次。
+  s3_en: Keep the answer about this class only.
+  s3_zh: 答案只谈这个班。
+  s3_zh_hk: 答案只講呢個班。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: charts
+  kind: columns
+  counts: [1, 2, 3]
+  shown: true
+  seconds: 16
+  title_en: Compare the data
+  title_zh: 比较资料
+  title_zh_hk: 比較資料
+  s1_en: Compare bars on a shared scale. Equal lengths mean equal counts.
+  s1_zh: 在相同刻度上比较棒形。同长表示同次数。
+  s1_zh_hk: 喺相同刻度上比較棒形。同長表示同次數。
+  s2_en: Bus and Train both have 4, so the difference is 0.
+  s2_zh: 巴士和铁路都是4，相差是0。
+  s2_zh_hk: 巴士同鐵路都係4，相差係0。
+  s3_en: Bus 10 and Train 2 differ by 8.
+  s3_zh: 巴士10人，铁路2人，相差8。
+  s3_zh_hk: 巴士10人，鐵路2人，相差8。
+  s4_en: Altogether 1 + 2 + 3 = 6. This chart is one class.
+  s4_zh: 总共1+2+3=6。这张图只是一个班。
+  s4_zh_hk: 總共1+2+3=6。呢張圖只係一個班。
+  cues:
+  - kind: bars
+    mode: compare
+    part: shared
+    scale: 1
+    orientation: v
+    values: [1, 2, 3]
+    focus: 1
+    compare_to: 2
+  - kind: bars
+    mode: compare
+    part: equal
+    scale: 1
+    orientation: h
+    values: [0, 4, 4]
+    focus: 1
+    compare_to: 2
+  - kind: bars
+    mode: compare
+    part: diff
+    scale: 2
+    orientation: h
+    values: [6, 10, 2]
+    focus: 1
+    compare_to: 2
+  - kind: bars
+    mode: compare
+    part: total
+    scale: 1
+    orientation: v
+    values: [1, 2, 3]

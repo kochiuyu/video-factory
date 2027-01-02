@@ -8759,6 +8759,9 @@ class BarChartBatchTest(unittest.TestCase):
             "P3-EVY-29": ("From pictures to bars", "由象形图到棒形图", "由象形圖到棒形圖"),
             "P3-EVY-30": ("Read one unit per interval", "每格一个单位", "每格一個單位"),
             "P3-EVY-31": ("Read scales of two and five", "读每格二或五的刻度", "讀每格二或五的刻度"),
+            "P3-EVY-32": ("Compare the data", "比较资料", "比較資料"),
+            "P3-EVY-33": ("Collect, tally and make a table", "收集、画记及制表", "收集、畫記及製表"),
+            "P3-EVY-34": ("Choose a scale and construct", "选刻度并制图", "選刻度並製圖"),
         }
         for name, title in titles.items():
             path = P3 / f"{name}.yaml"
@@ -8820,7 +8823,7 @@ class BarChartBatchTest(unittest.TestCase):
         self.assertEqual(four_two["title_zh_hk"], "每格二嘅四格")
         self.assertEqual(four_five["title_zh_hk"], "每格五嘅四格")
         self.assertEqual(scales["title_zh_hk"], "讀每格二或五的刻度")
-        for name in ("P3-EVY-29", "P3-EVY-30", "P3-EVY-31"):
+        for name in ("P3-EVY-29", "P3-EVY-30", "P3-EVY-31", "P3-EVY-32", "P3-EVY-33", "P3-EVY-34"):
             lesson = load_lesson(P3 / f"{name}.yaml")
             trial = next(beat for beat in lesson["beats"] if beat.get("id") == "try")
             self.assertTrue(trial.get("clear_caption"), name)
@@ -8831,7 +8834,11 @@ class BarChartBatchTest(unittest.TestCase):
         self.assertIn("25", bus5["s3_en"])
         kept = []
         for path in sorted((ROOT / "lessons").rglob("*.yaml")):
-            if path.name in {"P3-EVY-29.yaml", "P3-EVY-30.yaml", "P3-EVY-31.yaml", "youtube_titles.yaml"}:
+            if path.name in {
+                "P3-EVY-29.yaml", "P3-EVY-30.yaml", "P3-EVY-31.yaml",
+                "P3-EVY-32.yaml", "P3-EVY-33.yaml", "P3-EVY-34.yaml",
+                "youtube_titles.yaml",
+            }:
                 continue
             lesson = load_lesson(path)
             for beat in lesson.get("beats") or []:
@@ -8872,7 +8879,7 @@ class BarChartBatchTest(unittest.TestCase):
         for beat in bad:
             self.assertTrue(scene_problems(beat), beat)
         from anim.cache import drawing_source_rels
-        from bar_chart_draw import intervals_for, reading
+        from bar_chart_draw import bar_length, intervals_for, reading, _tick_count
 
         self.assertIn("bar_chart_draw.py", drawing_source_rels())
         self.assertEqual(reading(4, 1), 4)
@@ -8880,6 +8887,96 @@ class BarChartBatchTest(unittest.TestCase):
         self.assertEqual(reading(4, 5), 20)
         self.assertEqual(reading(intervals_for(25, 5), 5), 25)
         self.assertEqual(intervals_for(15, 5) * 5, 15)
+        self.assertEqual(bar_length(8, 2, 1.5), intervals_for(8, 2) * 1.5)
+        self.assertAlmostEqual(bar_length(7, 2, 1.5), 3.5 * 1.5)
+        self.assertEqual(_tick_count((7, 4, 2), 2), 4)
+        self.assertEqual(_tick_count((7, 4, 2), 2, ticks=6), 6)
+        compare = self._spoken(
+            scene="bar_chart", mode="compare", part="diff", scale=2, orientation="h",
+            values=[6, 10, 2], focus=1, compare_to=2,
+        )
+        tally = self._spoken(scene="bar_chart", mode="tally", part="walk", cards=[0, 1, 1, 0, 1, 2])
+        build = self._spoken(
+            scene="bar_chart", mode="build", part="endpoint", scale=2, orientation="v",
+            values=[7, 4, 2], ticks=6, focus=0,
+        )
+        for beat in (compare, tally, build):
+            self.assertEqual(scene_problems(beat), [], beat)
+        self.assertEqual(
+            BarChart().parameters(bridge),
+            {"mode": "parts", "part": "bridge", "scale": 1, "orientation": "v", "values": [1, 2, 3]},
+        )
+        self.assertEqual(
+            BarChart().parameters(compare),
+            {
+                "mode": "compare", "part": "diff", "scale": 2, "orientation": "h",
+                "values": [6, 10, 2], "focus": 1, "compare_to": 2,
+            },
+        )
+        self.assertEqual(
+            BarChart().parameters(tally),
+            {"mode": "tally", "part": "walk", "cards": [0, 1, 1, 0, 1, 2]},
+        )
+        self.assertEqual(
+            BarChart().parameters(build),
+            {
+                "mode": "build", "part": "endpoint", "scale": 2, "orientation": "v",
+                "values": [7, 4, 2], "ticks": 6,
+            },
+        )
+        self.assertTrue(scene_problems(self._spoken(
+            scene="bar_chart", mode="tally", part="walk", cards=[0, 1, 3],
+        )))
+        self.assertTrue(scene_problems(self._spoken(
+            scene="bar_chart", mode="build", part="endpoint", scale=2, orientation="v",
+            values=[7, 4, 2], ticks=7,
+        )))
+
+    def test_bar_chart_compare_tally_build_lessons_keep_together_facts(self):
+        compare = load_lesson(P3 / "P3-EVY-32.yaml")
+        compare_parts = [beat.get("part") for beat in compare["beats"] if beat.get("scene") == "bar_chart"]
+        self.assertEqual(compare_parts, ["shared", "equal", "diff", "total", "scope"])
+        total = next(beat for beat in compare["beats"] if beat.get("id") == "altogether")
+        diff = next(beat for beat in compare["beats"] if beat.get("id") == "how-many-more")
+        tie = next(beat for beat in compare["beats"] if beat.get("id") == "equal-tie")
+        self.assertEqual(total["values"], [1, 2, 3])
+        self.assertIn("6", total["s3_en"])
+        self.assertEqual(diff["values"], [6, 10, 2])
+        self.assertIn("8", diff["s3_en"])
+        self.assertEqual(tie["values"], [0, 4, 4])
+        self.assertIn("0", tie["s3_en"])
+        tally = load_lesson(P3 / "P3-EVY-33.yaml")
+        tally_parts = [beat.get("part") for beat in tally["beats"] if beat.get("scene") == "bar_chart"]
+        self.assertEqual(tally_parts, ["cards", "fives", "table", "walk", "bus", "check"])
+        walk = next(beat for beat in tally["beats"] if beat.get("id") == "walk-count")
+        bus = next(beat for beat in tally["beats"] if beat.get("id") == "bus-count")
+        check = next(beat for beat in tally["beats"] if beat.get("id") == "check-total")
+        self.assertEqual(walk["cards"], [0, 1, 1, 0, 1, 2])
+        self.assertIn("2", walk["s3_en"])
+        self.assertEqual(bus["cards"].count(1), 5)
+        self.assertIn("5", bus["s3_en"])
+        self.assertEqual(len(check["cards"]), 22)
+        self.assertIn("22", check["s3_en"])
+        build = load_lesson(P3 / "P3-EVY-34.yaml")
+        build_parts = [beat.get("part") for beat in build["beats"] if beat.get("scene") == "bar_chart"]
+        self.assertEqual(build_parts, ["fit", "fit", "endpoint", "endpoint", "vertical", "horizontal", "check"])
+        seven = next(beat for beat in build["beats"] if beat.get("id") == "fit-seven")
+        eight = next(beat for beat in build["beats"] if beat.get("id") == "fit-eight")
+        endpoint = next(beat for beat in build["beats"] if beat.get("id") == "between-ticks")
+        odds = next(beat for beat in build["beats"] if beat.get("id") == "odd-counts")
+        self.assertEqual(seven["largest"], 7)
+        self.assertEqual(eight["largest"], 8)
+        self.assertEqual(seven["ticks"], 6)
+        self.assertEqual(endpoint["values"], [7, 4, 2])
+        self.assertEqual(odds["values"], [1, 3, 5])
+        for lesson in (compare, tally, build):
+            takeaway = next(beat for beat in lesson["beats"] if beat.get("id") == "takeaway")
+            badges = []
+            for cue in takeaway["cues"]:
+                self.assertEqual(cue.get("kind"), "bars")
+                badges.append((cue.get("mode"), cue.get("part"), tuple(cue.get("values") or cue.get("cards") or ())))
+            self.assertEqual(len(badges), len(set(badges)), lesson["id"])
+            self.assertEqual(len(takeaway["cues"]), 4)
 
     def test_pictogram_and_weight_lessons_stay_off_the_bar_chart_scene(self):
         for name in ("P2-EVY-26.yaml", "P2-EVY-27.yaml", "P3-EVY-28.yaml"):

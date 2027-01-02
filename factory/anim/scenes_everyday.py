@@ -80,7 +80,8 @@ class Pictogram(_Board):
 class BarChart(_Board):
     """Numbered-scale bar chart. Three spoken lines.
 
-    Existing pictogram lessons are not drawn here.
+    Existing pictogram lessons are not drawn here. Compare, tally, and
+    build modes share this board and leave earlier cache keys unchanged.
     """
 
     def construct(self):

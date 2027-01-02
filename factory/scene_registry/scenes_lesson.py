@@ -1179,6 +1179,13 @@ def _bars_cue(spec: dict) -> tuple | None:
     part = str(spec.get("part") or "").strip()
     if mode not in _BAR_MODES or part not in _BAR_PARTS.get(mode, ()):
         return None
+    if mode == "tally":
+        from .scenes_notes import _bar_cards
+
+        cards = _bar_cards(spec.get("cards"))
+        if cards is None:
+            return None
+        return ("bars", mode, part, 1, "v", cards, 0)
     scale = _as_int(spec.get("scale"))
     orientation = str(spec.get("orientation") or "").strip()
     if scale not in _BAR_SCALES or orientation not in _BAR_ORIENTS:
@@ -1187,13 +1194,22 @@ def _bars_cue(spec: dict) -> tuple | None:
         return None
     if mode == "scales" and scale not in {2, 5}:
         return None
-    values = _bar_values(spec.get("values"), scale)
+    values = _bar_values(spec.get("values"), scale, multiples=mode not in {"compare", "build"})
     if values is None:
         return None
     focus = _as_int(spec.get("focus")) if "focus" in spec else 0
     if focus is None or focus not in {0, 1, 2}:
         return None
-    return ("bars", mode, part, scale, orientation, values, focus)
+    cue: tuple = ("bars", mode, part, scale, orientation, values, focus)
+    if mode == "compare" and "compare_to" in spec:
+        other = _as_int(spec.get("compare_to"))
+        if other is None or other not in {0, 1, 2}:
+            return None
+        cue = cue + (other,)
+    if mode == "build" and part == "fit":
+        largest = _as_int(spec.get("largest")) if "largest" in spec else max(values)
+        cue = cue + (largest,)
+    return cue
 
 
 def _time_cue(spec: dict) -> tuple | None:

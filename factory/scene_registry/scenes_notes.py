@@ -625,19 +625,23 @@ class Pictogram(SceneKind):
         return params
 
 
-_BAR_MODES = ("parts", "one", "scales")
+_BAR_MODES = ("parts", "one", "scales", "compare", "tally", "build")
 _BAR_PARTS = {
     "parts": ("bridge", "labels", "rules", "zero", "feature", "pictures"),
     "one": ("find", "intervals", "grow", "read"),
     "scales": ("ticks", "four", "equal", "read"),
+    "compare": ("shared", "equal", "diff", "total", "scope"),
+    "tally": ("cards", "fives", "table", "walk", "bus", "check"),
+    "build": ("fit", "endpoint", "vertical", "horizontal", "both", "check"),
 }
 _BAR_SCALES = (1, 2, 5)
 _BAR_ORIENTS = ("v", "h")
 _BAR_MAX_INTERVALS = 6
+_BAR_OPEN_MODES = {"compare", "build"}
 
 
-def _bar_values(raw, scale: int):
-    """Three frequencies, each a multiple of scale and at most six intervals."""
+def _bar_values(raw, scale: int, *, multiples: bool = True):
+    """Three frequencies from 0 to six intervals. Old modes keep scale multiples."""
     if not isinstance(raw, (list, tuple)) or len(raw) != 3:
         return None
     if scale not in _BAR_SCALES:
@@ -645,18 +649,41 @@ def _bar_values(raw, scale: int):
     values = []
     for item in raw:
         number = _as_int(item)
-        if number is None or number < 0 or number % scale or number > scale * _BAR_MAX_INTERVALS:
+        if number is None or number < 0 or number > scale * _BAR_MAX_INTERVALS:
+            return None
+        if multiples and number % scale:
             return None
         values.append(number)
     return tuple(values)
+
+
+def _bar_cards(raw):
+    if not isinstance(raw, (list, tuple)) or not 1 <= len(raw) <= 24:
+        return None
+    cards = []
+    for item in raw:
+        number = _as_int(item)
+        if number is None or number not in {0, 1, 2}:
+            return None
+        cards.append(number)
+    return tuple(cards)
+
+
+def _bar_ticks(raw):
+    if raw is None:
+        return None
+    ticks = _as_int(raw)
+    if ticks is None or not 1 <= ticks <= _BAR_MAX_INTERVALS:
+        return None
+    return ticks
 
 
 class BarChart(SceneKind):
     """Numbered-scale bar charts. Opt-in.
 
     ``pictogram`` stays the one-to-one picture chart. This scene draws bars
-    against a labelled value axis. Later compare, tally, and build modes can
-    opt in without changing these cache keys.
+    against a labelled value axis. Compare, tally, and build modes opt in
+    without changing the parts, one, and scales cache keys.
     """
 
     name = "bar_chart"
@@ -665,11 +692,15 @@ class BarChart(SceneKind):
     def problems(self, beat: dict) -> list[str]:
         mode = str(beat.get("mode") or "").strip()
         if mode not in _BAR_MODES:
-            return ["bar_chart mode must be parts, one, or scales."]
+            return ["bar_chart mode must be parts, one, scales, compare, tally, or build."]
         part = str(beat.get("part") or "").strip()
         if part not in _BAR_PARTS[mode]:
             names = ", ".join(_BAR_PARTS[mode])
             return [f"bar_chart {mode} part must be one of {names}."]
+        if mode == "tally":
+            if _bar_cards(beat.get("cards")) is None:
+                return ["bar_chart tally cards must be 1 to 24 category indexes 0, 1, or 2."]
+            return []
         scale = _as_int(beat.get("scale"))
         if scale not in _BAR_SCALES:
             return ["bar_chart scale must be 1, 2, or 5."]
@@ -680,16 +711,32 @@ class BarChart(SceneKind):
         orientation = str(beat.get("orientation") or "").strip()
         if orientation not in _BAR_ORIENTS:
             return ["bar_chart orientation must be v or h."]
-        values = _bar_values(beat.get("values"), scale)
+        values = _bar_values(
+            beat.get("values"),
+            scale,
+            multiples=mode not in _BAR_OPEN_MODES,
+        )
         if values is None:
+            if mode in _BAR_OPEN_MODES:
+                return ["bar_chart values must be three frequencies from 0 to six intervals."]
             return ["bar_chart values must be three multiples of the scale, from 0 to six intervals."]
         focus = _as_int(beat.get("focus")) if "focus" in beat else 0
         if focus is None or focus not in {0, 1, 2}:
             return ["bar_chart focus must be 0, 1, or 2."]
+        if "compare_to" in beat:
+            other = _as_int(beat.get("compare_to"))
+            if other is None or other not in {0, 1, 2}:
+                return ["bar_chart compare_to must be 0, 1, or 2."]
+        if "ticks" in beat and _bar_ticks(beat.get("ticks")) is None:
+            return ["bar_chart ticks must be 1 to 6."]
         if part == "zero" and 0 not in values:
             return ["bar_chart zero includes one empty category."]
         if part == "four" and 4 * scale not in values:
             return ["bar_chart four needs one bar of four intervals."]
+        if mode == "build" and part == "fit":
+            largest = _as_int(beat.get("largest")) if "largest" in beat else max(values)
+            if largest is None or largest < 1:
+                return ["bar_chart fit needs a largest frequency."]
         return []
 
     def labels(self, beat: dict, lang: str) -> dict:
@@ -699,29 +746,78 @@ class BarChart(SceneKind):
             "parts": {"en": "From pictures to bars", "zh": "由象形图到棒形图", "zh_hk": "由象形圖到棒形圖"},
             "one": {"en": "Read one unit per interval", "zh": "每格一个单位", "zh_hk": "每格一個單位"},
             "scales": {"en": "Read scales of two and five", "zh": "读每格二或五的刻度", "zh_hk": "讀每格二或五的刻度"},
+            "compare": {"en": "Compare the data", "zh": "比较资料", "zh_hk": "比較資料"},
+            "tally": {"en": "Collect, tally and make a table", "zh": "收集、画记及制表", "zh_hk": "收集、畫記及製表"},
+            "build": {"en": "Choose a scale and construct", "zh": "选刻度并制图", "zh_hk": "選刻度並製圖"},
         }
-        return {
+        out = {
             "title": _shape_heading(beat, lang, titles.get(mode) or titles["parts"]),
             "mode": mode,
             "part": str(beat.get("part") or "").strip(),
             "lang": label_lang(lang),
             "scale": scale,
             "orientation": str(beat.get("orientation") or "v").strip(),
-            "values": list(_bar_values(beat.get("values"), scale) or []),
+            "values": list(
+                _bar_values(
+                    beat.get("values"),
+                    scale,
+                    multiples=mode not in _BAR_OPEN_MODES,
+                )
+                or []
+            ),
             "focus": _as_int(beat.get("focus")) or 0,
         }
+        if mode == "tally":
+            cards = list(_bar_cards(beat.get("cards")) or [])
+            out["cards"] = cards
+            counts = [0, 0, 0]
+            for item in cards:
+                counts[item] += 1
+            out["values"] = counts
+        if "compare_to" in beat:
+            out["compare_to"] = _as_int(beat.get("compare_to")) or 0
+        ticks = _bar_ticks(beat.get("ticks")) if "ticks" in beat else None
+        if ticks is not None:
+            out["ticks"] = ticks
+        if "largest" in beat:
+            out["largest"] = _as_int(beat.get("largest")) or 0
+        return out
 
     def parameters(self, beat: dict) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        part = str(beat.get("part") or "").strip()
+        if mode == "tally":
+            return {
+                "mode": mode,
+                "part": part,
+                "cards": list(_bar_cards(beat.get("cards")) or []),
+            }
         scale = _as_int(beat.get("scale")) or 1
         kept = {
-            "mode": str(beat.get("mode") or "").strip(),
-            "part": str(beat.get("part") or "").strip(),
+            "mode": mode,
+            "part": part,
             "scale": scale,
             "orientation": str(beat.get("orientation") or "").strip(),
-            "values": list(_bar_values(beat.get("values"), scale) or []),
+            "values": list(
+                _bar_values(
+                    beat.get("values"),
+                    scale,
+                    multiples=mode not in _BAR_OPEN_MODES,
+                )
+                or []
+            ),
         }
         focus = _as_int(beat.get("focus"))
         if focus:
             kept["focus"] = focus
+        if mode in _BAR_OPEN_MODES or mode == "compare":
+            other = _as_int(beat.get("compare_to")) if "compare_to" in beat else None
+            if other is not None:
+                kept["compare_to"] = other
+            ticks = _bar_ticks(beat.get("ticks")) if "ticks" in beat else None
+            if ticks is not None:
+                kept["ticks"] = ticks
+            if "largest" in beat:
+                kept["largest"] = _as_int(beat.get("largest")) or 0
         return kept
 

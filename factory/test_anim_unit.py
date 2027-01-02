@@ -6650,6 +6650,72 @@ class TriangleCheckLessonTest(unittest.TestCase):
             '{"a_g": 62, "b_g": 53, "mode": "meaning", "part": "compare"}',
         )
 
+    def test_weight_scale_balance_lowers_the_heavier_pan_and_keeps_colours(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim.fonts import prepare_fonts
+        from anim.primitives import styled
+        import weight_scale_draw as draw
+
+        latin, cjk = prepare_fonts()
+
+        def write(text, size=42, latin=latin, cjk=cjk):
+            return styled(str(text), latin, cjk, size)
+
+        def picture(a, b, swapped):
+            words = draw._copy("en")
+            left_name = words["b"] if swapped else words["a"]
+            right_name = words["a"] if swapped else words["b"]
+            tilt = draw._heavier_side(a, b, swapped)
+            return draw._balance(write, words, left_name, right_name, tilt)
+
+        def fill_hex(mob):
+            colour = mob.get_fill_color()
+            return str(colour).lower()
+
+        cfg = {
+            "pixel_width": 1920,
+            "pixel_height": 1080,
+            "frame_width": 8.0 * 1920 / 1080,
+            "frame_height": 8.0,
+            "frame_rate": 8,
+            "disable_caching": True,
+            "write_to_movie": False,
+        }
+        with tempconfig(cfg):
+            draw._bind()
+            heavier_left = picture(300, 100, False)
+            self.assertEqual(heavier_left.vf_left_name, "A")
+            self.assertEqual(heavier_left.vf_right_name, "B")
+            self.assertLess(
+                float(heavier_left.vf_left_pan.get_center()[1]),
+                float(heavier_left.vf_right_pan.get_center()[1]),
+            )
+            swapped = picture(100, 300, True)
+            self.assertEqual(swapped.vf_left_name, "B")
+            self.assertEqual(swapped.vf_right_name, "A")
+            self.assertLess(
+                float(swapped.vf_left_pan.get_center()[1]),
+                float(swapped.vf_right_pan.get_center()[1]),
+            )
+            self.assertEqual(fill_hex(swapped.vf_left_obj.vf_body), draw.BLOCK_B.lower())
+            self.assertEqual(fill_hex(swapped.vf_right_obj.vf_body), draw.BLOCK.lower())
+            equal = picture(200, 200, False)
+            self.assertLess(
+                abs(
+                    float(equal.vf_left_pan.get_center()[1])
+                    - float(equal.vf_right_pan.get_center()[1])
+                ),
+                1e-6,
+            )
+            for pan in (heavier_left.vf_left_pan, heavier_left.vf_right_pan, swapped.vf_left_pan, swapped.vf_right_pan):
+                rim = pan.vf_rim
+                self.assertAlmostEqual(float(rim.get_start()[1]), float(rim.get_end()[1]), places=5)
+
 
 class ShapeQuadTest(unittest.TestCase):
     """Line segments, adjacent and opposite sides, squares, and rectangles.

@@ -424,6 +424,24 @@ def _heavier_side(a: int, b: int, swapped: bool) -> str:
     return "level"
 
 
+def _object_fill(name: str, words: dict[str, str]) -> str:
+    """Keep A and B on their own colours, including after a side swap."""
+    if name == words["b"]:
+        return BLOCK_B
+    return BLOCK
+
+
+def _hang_pan(pan: Any, end: Any, drop: float) -> None:
+    """Place an upright pan so its rim hangs straight down from a beam end."""
+    pan.shift(
+        [
+            float(end[0]) - float(pan.get_center()[0]),
+            (float(end[1]) - drop) - float(pan.get_top()[1]),
+            0.0,
+        ]
+    )
+
+
 def _balance(
     write: Any,
     words: dict[str, str],
@@ -435,6 +453,7 @@ def _balance(
 ) -> Any:
     from manim import Line, Polygon, VGroup
 
+    _bind()
     span = 2.55 if not _portrait() else 2.15
     post_h = 1.35 if not _portrait() else 1.15
     base = Polygon(
@@ -450,36 +469,37 @@ def _balance(
     post = Line([0, 0.22, 0], [0, 0.22 + post_h, 0], color=NAVY, stroke_width=7)
     beam = Line([-span / 2.0, 0, 0], [span / 2.0, 0, 0], color=NAVY, stroke_width=8)
     beam.move_to(post.get_end())
+    # In this Manim build, a negative beam rotation raises the left end.
+    # The heavier pan must finish lower, so a left-heavy tilt uses a positive angle.
+    if tilt == "left":
+        beam.rotate(0.18, about_point=beam.get_center())
+    elif tilt == "right":
+        beam.rotate(-0.18, about_point=beam.get_center())
+    left_end = beam.get_start()
+    right_end = beam.get_end()
+    if float(left_end[0]) > float(right_end[0]):
+        left_end, right_end = right_end, left_end
     left_pan = _pan(0.92 if not _portrait() else 0.84)
     right_pan = _pan(0.92 if not _portrait() else 0.84)
     drop = 0.78 if not empty else 0.62
-    left_pan.next_to(beam.get_left(), DOWN, buff=drop)
-    right_pan.next_to(beam.get_right(), DOWN, buff=drop)
-    left_string = Line(beam.get_left(), left_pan.get_top(), color=NAVY, stroke_width=4)
-    right_string = Line(beam.get_right(), right_pan.get_top(), color=NAVY, stroke_width=4)
+    _hang_pan(left_pan, left_end, drop)
+    _hang_pan(right_pan, right_end, drop)
+    left_string = Line(left_end, left_pan.get_top(), color=NAVY, stroke_width=4)
+    right_string = Line(right_end, right_pan.get_top(), color=NAVY, stroke_width=4)
     left_obj = None
     right_obj = None
-    moving: list[Any] = [beam, left_string, right_string, left_pan, right_pan]
     tags: list[Any] = []
+    pieces: list[Any] = [base, post, beam, left_string, right_string, left_pan, right_pan]
     if not empty:
-        left_obj = _block(0.42, 0.36, BLOCK, left_name, write, tag_dir=LEFT, tag_size=42)
-        right_obj = _block(0.42, 0.36, BLOCK_B, right_name, write, tag_dir=RIGHT, tag_size=42)
-        left_obj.vf_body.next_to(left_pan, UP, buff=0.10)
-        right_obj.vf_body.next_to(right_pan, UP, buff=0.10)
-        left_obj.vf_tag.next_to(left_obj.vf_body, LEFT, buff=0.12)
-        right_obj.vf_tag.next_to(right_obj.vf_body, RIGHT, buff=0.12)
-        moving.extend([left_obj.vf_body, right_obj.vf_body, left_obj.vf_tag, right_obj.vf_tag])
+        left_obj = _block(0.42, 0.36, _object_fill(left_name, words), left_name, write, tag_dir=LEFT, tag_size=42)
+        right_obj = _block(0.42, 0.36, _object_fill(right_name, words), right_name, write, tag_dir=RIGHT, tag_size=42)
+        left_obj.vf_body.next_to(left_pan, UP, buff=0.12)
+        right_obj.vf_body.next_to(right_pan, UP, buff=0.12)
+        left_obj.vf_tag.next_to(left_obj.vf_body, LEFT, buff=0.18)
+        right_obj.vf_tag.next_to(right_obj.vf_body, RIGHT, buff=0.18)
+        pieces.extend([left_obj.vf_body, right_obj.vf_body, left_obj.vf_tag, right_obj.vf_tag])
         tags.extend([left_obj.vf_tag, right_obj.vf_tag])
-    pivot = beam.get_center()
-    swing = VGroup(*moving)
-    if tilt == "left":
-        swing.rotate(-0.18, about_point=pivot)
-    elif tilt == "right":
-        swing.rotate(0.18, about_point=pivot)
-    if left_obj is not None and right_obj is not None:
-        left_obj.vf_tag.next_to(left_obj.vf_body, LEFT, buff=0.12)
-        right_obj.vf_tag.next_to(right_obj.vf_body, RIGHT, buff=0.12)
-    group = VGroup(base, post, swing, *tags)
+    group = VGroup(*pieces)
     if stuck:
         mark = _chip(words["stuck"], write, GOLD, 42)
         mark.next_to(group, DOWN, buff=0.16)
@@ -490,6 +510,8 @@ def _balance(
     group.vf_right_pan = right_pan
     group.vf_left_obj = left_obj
     group.vf_right_obj = right_obj
+    group.vf_left_name = left_name
+    group.vf_right_name = right_name
     group.vf_labels = list(tags)
     if stuck:
         group.vf_labels.append(group.vf_stuck.vf_label)

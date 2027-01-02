@@ -171,16 +171,16 @@ beats:
   title_zh_hk: 用等重單位比較
   s1_en: Use identical units of the same weight.
   s1_zh: 使用每个重量相同的单位。
-  s1_zh_hk: 使用每個重量相同嘅單位。
+  s1_zh_hk: 用每個都一樣重嘅單位。
   s2_en: A balances 4 and B balances 6 of the same units, so B is heavier.
   s2_zh: A平衡4个，B平衡6个相同单位，所以B较重。
-  s2_zh_hk: A平衡4個，B平衡6個相同單位，所以B較重。
+  s2_zh_hk: A同4個單位平衡，B同6個一樣重嘅單位平衡，所以B較重。
   s3_en: 3 against 5 with different units cannot be compared. Unknown.
   s3_zh: 不同单位量出3和5，不能比较。不能凭此试验判断。
   s3_zh_hk: 不同單位量出3同5，比較唔到。今次試驗判斷唔到。
   s4_en: Heavier than 4 and lighter than 5 is between 4 and 5, not exactly 5.
   s4_zh: 比4个重、比5个轻，应记4至5个之间，不是刚好5个。
-  s4_zh_hk: 比4個重、比5個輕，應記4至5個之間，唔係剛好5個。
+  s4_zh_hk: 比4個重、比5個輕，就要記低4至5個之間，唔係剛好5個。
   cues:
   - kind: weight
     mode: units

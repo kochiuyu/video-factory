@@ -40,7 +40,7 @@ beats:
   title_zh_hk: 先檢查空天平
   s1_en: Use an equal-arm beam balance.
   s1_zh: 使用等臂天平。
-  s1_zh_hk: 使用等臂天平。
+  s1_zh_hk: 用一架等臂天平。
   s2_en: Check that the empty pans are level.
   s2_zh: 检查空盘是否水平。
   s2_zh_hk: 檢查空盤係咪水平。
@@ -87,7 +87,7 @@ beats:
   s2_zh_hk: 放住A嗰一盤較低。
   s3_en: On a correct equal-arm balance, A is heavier.
   s3_zh: 在设置正确的等臂天平上，A较重。
-  s3_zh_hk: 喺設置正確嘅等臂天平上，A較重。
+  s3_zh_hk: 等臂天平擺得啱，A就較重。
 
 - id: equal-weight
   visual: animated
@@ -120,18 +120,18 @@ beats:
   b: 300
   swapped: true
   seconds: 14
-  title_en: Swap the objects to check
-  title_zh: 交换物件再核对
-  title_zh_hk: 交換物件再核對
-  s1_en: Swap A and B. A is now on the right, and B is on the left.
-  s1_zh: 交换A和B。现在A在右边，B在左边。
-  s1_zh_hk: 交換A同B。而家A喺右邊，B喺左邊。
+  title_en: Trial 2 puts B on the left
+  title_zh: 第二次比较，B在左边
+  title_zh_hk: 第二次比較，B喺左邊
+  s1_en: Trial 2 is a second pair. B is on the left, and A is on the right.
+  s1_zh: 第二次比较是另一对物件。B在左边，A在右边。
+  s1_zh_hk: 第二次比較係另一對物件。B喺左邊，A喺右邊。
   s2_en: The pan holding B is lower.
   s2_zh: 放着B的那一盘较低。
   s2_zh_hk: 放住B嗰一盤較低。
-  s3_en: The heavier object still goes down, so B is heavier.
-  s3_zh: 较重的物件仍会下沉，所以B较重。
-  s3_zh_hk: 較重嘅物件仍然會下沉，所以B較重。
+  s3_en: Swap the sides to check. The heavier object still goes down, so B is heavier.
+  s3_zh: 交换左右再核对。较重的物件仍会下沉，所以B较重。
+  s3_zh_hk: 交換左右再核對。較重嘅物件仍然會下沉，所以B較重。
 
 - id: invalid-test
   visual: animated

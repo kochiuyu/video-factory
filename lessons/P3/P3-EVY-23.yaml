@@ -43,10 +43,10 @@ beats:
   s1_zh_hk: 重量描述物件有幾重或者有幾輕。
   s2_en: Hold two safe, light objects, one in each hand. Then swap hands.
   s2_zh: 双手各拿一件安全、轻巧的物件。然后交换左右手。
-  s2_zh_hk: 雙手各拿一件安全、輕巧嘅物件。然後交換左右手。
+  s2_zh_hk: 雙手各拿一件安全、輕巧嘅物件。跟住左右手對調。
   s3_en: Predict and explain before you use a tool.
   s3_zh: 用工具前，先作出预测并说明理由。
-  s3_zh_hk: 用工具前，先作出預測並講出理由。
+  s3_zh_hk: 用工具之前，先估一估，再講點解。
 
 - id: size-not-weight
   visual: animated
@@ -150,7 +150,7 @@ beats:
   s1_zh_hk: 同成人一齊揀兩件安全、輕巧嘅物件。
   s2_en: If one looks larger, that does not prove it is heavier.
   s2_zh: 如果一件看起来较大，并不能证明它较重。
-  s2_zh_hk: 如果一件睇落較大，並唔能夠證明佢較重。
+  s2_zh_hk: 如果一件睇落較大，都唔代表佢較重。
   s3_en: Check with a balance, and stay within the tool load limit.
   s3_zh: 用天平核对，并遵守工具的负重上限。
   s3_zh_hk: 用天平核對，並遵守工具嘅負重上限。

@@ -77,6 +77,44 @@ class Pictogram(_Board):
         play_pictogram(self, title, picture, _place_shape)
 
 
+class BarChart(_Board):
+    """Numbered-scale bar chart. Three spoken lines.
+
+    Existing pictogram lessons are not drawn here.
+    """
+
+    def construct(self):
+        from bar_chart_draw import bar_board
+
+        labels = self.vf_labels
+        latin, cjk = self.vf_fonts
+        title = _shape_title(labels.get("title") or "", latin, cjk)
+
+        def write(text, size=32, latin=latin, cjk=cjk):
+            return styled(str(text), latin, cjk, size)
+
+        picture = bar_board(labels, write)
+        for mob in list(picture.vf_later) + list(picture.vf_last):
+            mob.set_opacity(0)
+        _place_shape(self, title, picture, grow=False)
+        self.spend(0)
+        hidden = [mob.animate.set_opacity(0) for mob in list(getattr(picture, "vf_hide", []) or [])]
+        later = hidden + [mob.animate.set_opacity(1) for mob in picture.vf_later]
+        if later:
+            self.spend(1, *later)
+        else:
+            self.spend(1)
+        last = [mob.animate.set_opacity(1) for mob in picture.vf_last]
+        if last:
+            self.spend(2, *last)
+        else:
+            self.spend(2)
+        self.vf_title = title
+        self.vf_picture = picture
+        self.vf_labels = list(getattr(picture, "vf_labels", []) or [])
+        self.vf_mode = str(labels.get("mode") or "")
+
+
 class NoteValue(_Board):
     """Labelled note-value tokens or one price tag. Three spoken lines.
 

@@ -10118,5 +10118,197 @@ class WeightScaleLayoutTest(unittest.TestCase):
                         self.assertIn("2052", drawn)
 
 
+class BarChartLayoutTest(unittest.TestCase):
+    """bar_chart stays caption-safe, and bar ends match interval count times scale."""
+
+    def test_bar_chart_layout_both_frames_and_languages(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim import _make_scene, prepare_fonts
+        from bar_chart_draw import intervals_for, reading
+        from mux import caption_safe_top
+        from validate import load_lesson
+
+        prepare_fonts()
+
+        def boxes_overlap(left, right, pad=0.02):
+            return not (
+                float(left.get_right()[0]) < float(right.get_left()[0]) - pad
+                or float(right.get_right()[0]) < float(left.get_left()[0]) - pad
+                or float(left.get_top()[1]) < float(right.get_bottom()[1]) - pad
+                or float(right.get_top()[1]) < float(left.get_bottom()[1]) - pad
+            )
+
+        def label_text(mob):
+            found = []
+            for piece in mob.get_family():
+                text = getattr(piece, "text", None)
+                if isinstance(text, str) and text.strip():
+                    found.append(text)
+            return "".join(found)
+
+        def render(beat, w, h, lang):
+            spec = {"scene": "bar_chart", "lang": lang, "labels": labels_for(beat, lang)}
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                scene = _make_scene(spec, [0.35, 0.4, 0.4])
+                scene.render(preview=False)
+                return scene
+
+        beats = []
+        for name in ("P3-EVY-29", "P3-EVY-30", "P3-EVY-31"):
+            lesson = load_lesson(Path(__file__).resolve().parents[1] / "lessons" / "P3" / f"{name}.yaml")
+            beats.extend(beat for beat in lesson["beats"] if beat.get("scene") == "bar_chart")
+        frames = ((1920, 1080), (1080, 1920))
+        for beat in beats:
+            for lang in ("en", "zh", "zh_hk"):
+                for w, h in frames:
+                    scene = render(beat, w, h, lang)
+                    portrait = h > w
+                    floor = 56.0 * (h / 1920.0) if portrait else 48.0 * (h / 1080.0)
+                    unit = h / 8.0
+                    fh = 8.0
+                    fw = 8.0 * w / h
+                    safe_px = caption_safe_top(h)
+                    bottom = fh / 2 - (safe_px / float(h)) * fh + 0.08
+                    left, right = -fw / 2 + 0.12, fw / 2 - 0.12
+                    title = scene.vf_title
+                    labels = []
+                    for mob in scene.vf_labels:
+                        pieces = [
+                            piece for piece in mob.get_family()
+                            if isinstance(getattr(piece, "text", None), str) and str(piece.text).strip()
+                        ] or [mob]
+                        for piece in pieces:
+                            if float(getattr(piece, "fill_opacity", 1) or 0) > 0.2:
+                                labels.append(piece)
+                    self.assertTrue(labels, (beat.get("id"), lang, w, h))
+                    for label in labels:
+                        pixels = float(label.height) * unit
+                        self.assertGreaterEqual(
+                            pixels, floor * 0.90, (label_text(label), pixels, floor, lang, w, h, beat.get("id")),
+                        )
+                        self.assertGreaterEqual(float(label.get_bottom()[1]), bottom - 0.06, (label_text(label), lang, w, h))
+                        self.assertGreaterEqual(float(label.get_left()[0]), left - 0.08, (label_text(label), lang, w, h))
+                        self.assertLessEqual(float(label.get_right()[0]), right + 0.08, (label_text(label), lang, w, h))
+                        self.assertFalse(boxes_overlap(title, label, pad=0.04), (label_text(label), lang, w, h, "title"))
+                    for index, first in enumerate(labels):
+                        for second in labels[index + 1:]:
+                            self.assertFalse(
+                                boxes_overlap(first, second, pad=0.03),
+                                (label_text(first), label_text(second), lang, w, h, beat.get("id")),
+                            )
+                    axis_nums = [
+                        label for label in labels
+                        if label_text(label).isdigit()
+                    ]
+                    axis_nums.sort(key=lambda mob: float(mob.get_center()[0]))
+                    for first, second in zip(axis_nums, axis_nums[1:]):
+                        same_row = abs(float(first.get_center()[1]) - float(second.get_center()[1])) < 0.08
+                        if not same_row:
+                            continue
+                        gap = float(second.get_left()[0]) - float(first.get_right()[0])
+                        self.assertGreaterEqual(
+                            gap, 0.08,
+                            (label_text(first), label_text(second), gap, lang, w, h, beat.get("id")),
+                        )
+                    picture = scene.vf_picture
+                    lengths = list(getattr(picture, "vf_bar_lengths", []) or [])
+                    values = tuple(getattr(picture, "vf_values", ()) or ())
+                    scale = int(getattr(picture, "vf_scale", 1) or 1)
+                    interval = float(getattr(picture, "vf_interval", 0.0) or 0.0)
+                    if lengths and values and interval > 0:
+                        for value, length in zip(values, lengths):
+                            expected = intervals_for(int(value), scale) * interval
+                            self.assertAlmostEqual(float(length), expected, places=5)
+                            self.assertEqual(reading(intervals_for(int(value), scale), scale), int(value))
+                    drawn = "".join(label_text(mob) for mob in labels)
+                    if beat.get("part") == "pictures":
+                        self.assertIn("5", drawn)
+                    if beat.get("id") == "read-walk" and beat.get("scale") == 1:
+                        self.assertIn("1", drawn)
+                    if beat.get("id") == "read-bus" and beat.get("scale") == 5:
+                        self.assertIn("25", drawn)
+
+    def test_bar_chart_cjk_chips_wrap_on_phrase_boundaries(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim.fonts import prepare_fonts
+        from anim.primitives import styled
+        from bar_chart_draw import _copy, _note_font, _note_width, _wrap_lines, bar_cue
+
+        latin, cjk = prepare_fonts()
+
+        def write(text, size=28, latin=latin, cjk=cjk):
+            return styled(str(text), latin, cjk, size)
+
+        def lines_of(mob):
+            text = getattr(mob, "text", None)
+            if isinstance(text, str) and text.strip():
+                return [text]
+            found = []
+            for sub in getattr(mob, "submobjects", []) or []:
+                found.extend(lines_of(sub))
+            return found
+
+        expected = {
+            ("zh", "沿棒形末端读数轴"): ["沿棒形末端", "读数轴"],
+            ("zh_hk", "沿棒形末端讀數軸"): ["沿棒形末端", "讀數軸"],
+            ("zh", "由零数间隔，不数格线"): ["由零数间隔，", "不数格线"],
+            ("zh_hk", "由零數間隔，唔數格線"): ["由零數間隔，", "唔數格線"],
+            ("zh", "每格数值差和距离都相等"): ["每格数值差和", "距离都相等"],
+            ("zh_hk", "每格數值差同距離都相等"): ["每格數值差同", "距離都相等"],
+        }
+        frames = ((1080, 1920), (1920, 1080))
+        for w, h in frames:
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                size = _note_font()
+                max_w = _note_width()
+                for (lang, text), want in expected.items():
+                    lines = lines_of(_wrap_lines(text, write, size, max_w))
+                    self.assertEqual(lines, want, (lang, text, w, h, lines))
+                    self.assertEqual("".join(lines), text)
+                    self.assertTrue(all(len(line) > 1 for line in lines), lines)
+                    for word in ("读数轴", "讀數軸", "距离", "距離"):
+                        if word in text:
+                            self.assertTrue(any(word in line for line in lines), (word, lines))
+                rules = bar_cue(("bars", "parts", "rules", 1, "v", (1, 2, 3), 0), write, "en")
+                feature = bar_cue(("bars", "parts", "feature", 1, "v", (1, 2, 3), 1), write, "en")
+                # Manim drops the space glyphs from Text.text. The words stay in order.
+                self.assertIn("Startatzero", "".join(lines_of(rules)))
+                self.assertNotIn("Lengthshowsthenumber", "".join(lines_of(rules)))
+                self.assertIn("Lengthshowsthenumber", "".join(lines_of(feature)))
+                self.assertEqual(_copy("zh")["start_zero"], "由零开始")
+                self.assertEqual(_copy("zh_hk")["start_zero"], "由零開始")
+                protected = ("读数轴", "讀數軸", "距离", "距離", "间隔", "間隔", "格线", "格線")
+                for lang in ("zh", "zh_hk"):
+                    for key, value in _copy(lang).items():
+                        if key == "cats" or not isinstance(value, str) or len(value) <= 1:
+                            continue
+                        lines = lines_of(_wrap_lines(value, write, size, max_w))
+                        self.assertEqual("".join(lines), value, (lang, key, lines))
+                        self.assertTrue(all(len(line) > 1 for line in lines), (lang, key, lines))
+                        for word in protected:
+                            if word in value:
+                                self.assertTrue(any(word in line for line in lines), (lang, key, word, lines))
+
+
 if __name__ == "__main__":
     unittest.main()

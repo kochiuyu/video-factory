@@ -1,4 +1,4 @@
-"""Banknote values and pictograms."""
+"""Banknote values, pictograms, and opt-in bar charts."""
 
 from __future__ import annotations
 
@@ -623,4 +623,105 @@ class Pictogram(SceneKind):
         if focus:
             params["focus"] = focus
         return params
+
+
+_BAR_MODES = ("parts", "one", "scales")
+_BAR_PARTS = {
+    "parts": ("bridge", "labels", "rules", "zero", "feature", "pictures"),
+    "one": ("find", "intervals", "grow", "read"),
+    "scales": ("ticks", "four", "equal", "read"),
+}
+_BAR_SCALES = (1, 2, 5)
+_BAR_ORIENTS = ("v", "h")
+_BAR_MAX_INTERVALS = 6
+
+
+def _bar_values(raw, scale: int):
+    """Three frequencies, each a multiple of scale and at most six intervals."""
+    if not isinstance(raw, (list, tuple)) or len(raw) != 3:
+        return None
+    if scale not in _BAR_SCALES:
+        return None
+    values = []
+    for item in raw:
+        number = _as_int(item)
+        if number is None or number < 0 or number % scale or number > scale * _BAR_MAX_INTERVALS:
+            return None
+        values.append(number)
+    return tuple(values)
+
+
+class BarChart(SceneKind):
+    """Numbered-scale bar charts. Opt-in.
+
+    ``pictogram`` stays the one-to-one picture chart. This scene draws bars
+    against a labelled value axis. Later compare, tally, and build modes can
+    opt in without changing these cache keys.
+    """
+
+    name = "bar_chart"
+    steps = 3
+
+    def problems(self, beat: dict) -> list[str]:
+        mode = str(beat.get("mode") or "").strip()
+        if mode not in _BAR_MODES:
+            return ["bar_chart mode must be parts, one, or scales."]
+        part = str(beat.get("part") or "").strip()
+        if part not in _BAR_PARTS[mode]:
+            names = ", ".join(_BAR_PARTS[mode])
+            return [f"bar_chart {mode} part must be one of {names}."]
+        scale = _as_int(beat.get("scale"))
+        if scale not in _BAR_SCALES:
+            return ["bar_chart scale must be 1, 2, or 5."]
+        if mode == "one" and scale != 1:
+            return ["bar_chart one mode uses scale 1."]
+        if mode == "scales" and scale not in {2, 5}:
+            return ["bar_chart scales mode uses scale 2 or 5."]
+        orientation = str(beat.get("orientation") or "").strip()
+        if orientation not in _BAR_ORIENTS:
+            return ["bar_chart orientation must be v or h."]
+        values = _bar_values(beat.get("values"), scale)
+        if values is None:
+            return ["bar_chart values must be three multiples of the scale, from 0 to six intervals."]
+        focus = _as_int(beat.get("focus")) if "focus" in beat else 0
+        if focus is None or focus not in {0, 1, 2}:
+            return ["bar_chart focus must be 0, 1, or 2."]
+        if part == "zero" and 0 not in values:
+            return ["bar_chart zero includes one empty category."]
+        if part == "four" and 4 * scale not in values:
+            return ["bar_chart four needs one bar of four intervals."]
+        return []
+
+    def labels(self, beat: dict, lang: str) -> dict:
+        mode = str(beat.get("mode") or "").strip()
+        scale = _as_int(beat.get("scale")) or 1
+        titles = {
+            "parts": {"en": "From pictures to bars", "zh": "由象形图到棒形图", "zh_hk": "由象形圖到棒形圖"},
+            "one": {"en": "Read one unit per interval", "zh": "每格一个单位", "zh_hk": "每格一個單位"},
+            "scales": {"en": "Read scales of two and five", "zh": "读每格二或五的刻度", "zh_hk": "讀每格二或五的刻度"},
+        }
+        return {
+            "title": _shape_heading(beat, lang, titles.get(mode) or titles["parts"]),
+            "mode": mode,
+            "part": str(beat.get("part") or "").strip(),
+            "lang": label_lang(lang),
+            "scale": scale,
+            "orientation": str(beat.get("orientation") or "v").strip(),
+            "values": list(_bar_values(beat.get("values"), scale) or []),
+            "focus": _as_int(beat.get("focus")) or 0,
+        }
+
+    def parameters(self, beat: dict) -> dict:
+        scale = _as_int(beat.get("scale")) or 1
+        kept = {
+            "mode": str(beat.get("mode") or "").strip(),
+            "part": str(beat.get("part") or "").strip(),
+            "scale": scale,
+            "orientation": str(beat.get("orientation") or "").strip(),
+            "values": list(_bar_values(beat.get("values"), scale) or []),
+        }
+        focus = _as_int(beat.get("focus"))
+        if focus:
+            kept["focus"] = focus
+        return kept
 

@@ -10238,6 +10238,77 @@ class BarChartLayoutTest(unittest.TestCase):
                     if beat.get("id") == "read-bus" and beat.get("scale") == 5:
                         self.assertIn("25", drawn)
 
+    def test_bar_chart_cjk_chips_wrap_on_phrase_boundaries(self):
+        try:
+            require_manim()
+        except ManimNotInstalled:
+            self.skipTest("Manim is optional")
+        from manim import tempconfig
+
+        from anim.fonts import prepare_fonts
+        from anim.primitives import styled
+        from bar_chart_draw import _copy, _note_font, _note_width, _wrap_lines, bar_cue
+
+        latin, cjk = prepare_fonts()
+
+        def write(text, size=28, latin=latin, cjk=cjk):
+            return styled(str(text), latin, cjk, size)
+
+        def lines_of(mob):
+            text = getattr(mob, "text", None)
+            if isinstance(text, str) and text.strip():
+                return [text]
+            found = []
+            for sub in getattr(mob, "submobjects", []) or []:
+                found.extend(lines_of(sub))
+            return found
+
+        expected = {
+            ("zh", "沿棒形末端读数轴"): ["沿棒形末端", "读数轴"],
+            ("zh_hk", "沿棒形末端讀數軸"): ["沿棒形末端", "讀數軸"],
+            ("zh", "由零数间隔，不数格线"): ["由零数间隔，", "不数格线"],
+            ("zh_hk", "由零數間隔，唔數格線"): ["由零數間隔，", "唔數格線"],
+            ("zh", "每格数值差和距离都相等"): ["每格数值差和", "距离都相等"],
+            ("zh_hk", "每格數值差同距離都相等"): ["每格數值差同", "距離都相等"],
+        }
+        frames = ((1080, 1920), (1920, 1080))
+        for w, h in frames:
+            cfg = {
+                "pixel_width": w, "pixel_height": h,
+                "frame_width": 8.0 * w / h, "frame_height": 8.0,
+                "frame_rate": 8, "disable_caching": True, "preview": False, "write_to_movie": False,
+            }
+            with tempconfig(cfg):
+                size = _note_font()
+                max_w = _note_width()
+                for (lang, text), want in expected.items():
+                    lines = lines_of(_wrap_lines(text, write, size, max_w))
+                    self.assertEqual(lines, want, (lang, text, w, h, lines))
+                    self.assertEqual("".join(lines), text)
+                    self.assertTrue(all(len(line) > 1 for line in lines), lines)
+                    for word in ("读数轴", "讀數軸", "距离", "距離"):
+                        if word in text:
+                            self.assertTrue(any(word in line for line in lines), (word, lines))
+                rules = bar_cue(("bars", "parts", "rules", 1, "v", (1, 2, 3), 0), write, "en")
+                feature = bar_cue(("bars", "parts", "feature", 1, "v", (1, 2, 3), 1), write, "en")
+                # Manim drops the space glyphs from Text.text. The words stay in order.
+                self.assertIn("Startatzero", "".join(lines_of(rules)))
+                self.assertNotIn("Lengthshowsthenumber", "".join(lines_of(rules)))
+                self.assertIn("Lengthshowsthenumber", "".join(lines_of(feature)))
+                self.assertEqual(_copy("zh")["start_zero"], "由零开始")
+                self.assertEqual(_copy("zh_hk")["start_zero"], "由零開始")
+                protected = ("读数轴", "讀數軸", "距离", "距離", "间隔", "間隔", "格线", "格線")
+                for lang in ("zh", "zh_hk"):
+                    for key, value in _copy(lang).items():
+                        if key == "cats" or not isinstance(value, str) or len(value) <= 1:
+                            continue
+                        lines = lines_of(_wrap_lines(value, write, size, max_w))
+                        self.assertEqual("".join(lines), value, (lang, key, lines))
+                        self.assertTrue(all(len(line) > 1 for line in lines), (lang, key, lines))
+                        for word in protected:
+                            if word in value:
+                                self.assertTrue(any(word in line for line in lines), (lang, key, word, lines))
+
 
 if __name__ == "__main__":
     unittest.main()

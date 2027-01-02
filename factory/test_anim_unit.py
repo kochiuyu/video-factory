@@ -8815,6 +8815,15 @@ class BarChartBatchTest(unittest.TestCase):
         scales = load_lesson(P3 / "P3-EVY-31.yaml")
         scale_parts = [beat.get("part") for beat in scales["beats"] if beat.get("scene") == "bar_chart"]
         self.assertEqual(scale_parts, ["ticks", "four", "four", "equal", "read", "read"])
+        four_two = next(beat for beat in scales["beats"] if beat.get("id") == "four-by-two")
+        four_five = next(beat for beat in scales["beats"] if beat.get("id") == "four-by-five")
+        self.assertEqual(four_two["title_zh_hk"], "每格二嘅四格")
+        self.assertEqual(four_five["title_zh_hk"], "每格五嘅四格")
+        self.assertEqual(scales["title_zh_hk"], "讀每格二或五的刻度")
+        for name in ("P3-EVY-29", "P3-EVY-30", "P3-EVY-31"):
+            lesson = load_lesson(P3 / f"{name}.yaml")
+            trial = next(beat for beat in lesson["beats"] if beat.get("id") == "try")
+            self.assertTrue(trial.get("clear_caption"), name)
         walk2 = next(beat for beat in scales["beats"] if beat.get("id") == "read-walk")
         bus5 = next(beat for beat in scales["beats"] if beat.get("id") == "read-bus")
         self.assertEqual(walk2["values"], [2, 4, 6])

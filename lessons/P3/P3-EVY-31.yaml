@@ -65,7 +65,7 @@ beats:
   seconds: 14
   title_en: Four intervals of two
   title_zh: 每格二的四格
-  title_zh_hk: 每格二的四格
+  title_zh_hk: 每格二嘅四格
   s1_en: This scale counts in twos.
   s1_zh: 这个刻度每格是二。
   s1_zh_hk: 呢個刻度每格係二。
@@ -88,7 +88,7 @@ beats:
   seconds: 14
   title_en: Four intervals of five
   title_zh: 每格五的四格
-  title_zh_hk: 每格五的四格
+  title_zh_hk: 每格五嘅四格
   s1_en: This scale counts in fives.
   s1_zh: 这个刻度每格是五。
   s1_zh_hk: 呢個刻度每格係五。
@@ -170,6 +170,7 @@ beats:
 - id: try
   visual: steps
   layout: rows
+  clear_caption: true
   seconds: 12
   kicker_en: Your turn
   kicker_zh: 你来试试

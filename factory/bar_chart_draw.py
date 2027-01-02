@@ -85,6 +85,7 @@ def _copy(lang: str) -> dict[str, Any]:
             "same_data": "两种图表示相同资料",
             "read_first": "先读标题、类别和单位",
             "from_zero": "棒形由零开始",
+            "start_zero": "由零开始",
             "equal": "同宽、间距相等",
             "length": "长度表示数量",
             "not_width": "不是宽度",
@@ -114,6 +115,7 @@ def _copy(lang: str) -> dict[str, Any]:
             "same_data": "兩種圖表示相同資料",
             "read_first": "先讀標題、類別同單位",
             "from_zero": "棒形由零開始",
+            "start_zero": "由零開始",
             "equal": "同寬、間距相等",
             "length": "長度表示數量",
             "not_width": "唔係闊度",
@@ -142,6 +144,7 @@ def _copy(lang: str) -> dict[str, Any]:
         "same_data": "Both show the same data",
         "read_first": "Read title, labels, and unit",
         "from_zero": "Bars begin at zero",
+        "start_zero": "Start at zero",
         "equal": "Equal widths and gaps",
         "length": "Length shows the number",
         "not_width": "Not the width",
@@ -184,8 +187,127 @@ def _label(text: str, write: Any, size: int | None = None) -> Any:
     return mob
 
 
+_WRAP_PUNCT = "，。！？、；：,.!?;:"
+_WRAP_WORDS = (
+    "读数轴", "讀數軸", "相同资料", "相同資料", "代表一人",
+    "棒形", "末端", "读数", "讀數", "数轴", "數軸", "间隔", "間隔", "格线", "格線",
+    "数值", "數值", "距离", "距離", "相等", "标题", "標題", "类别", "類別",
+    "单位", "單位", "图案", "圖案", "资料", "資料", "刻度", "一个", "一個",
+    "两种", "兩種", "相同", "表示", "开始", "開始", "保留", "必须", "必須",
+    "不一定", "唔一定", "每格", "由零", "先读", "先讀", "先找", "先搵",
+)
+
+
+def _is_cjk(char: str) -> bool:
+    return "\u4e00" <= char <= "\u9fff"
+
+
+def _cjk_units(text: str) -> list[str]:
+    """Split a Chinese chip into words and punctuation that should stay together."""
+    raw = str(text)
+    units: list[str] = []
+    index = 0
+    words = sorted(_WRAP_WORDS, key=len, reverse=True)
+    pending = ""
+
+    def flush_pending() -> None:
+        nonlocal pending
+        while len(pending) >= 2:
+            units.append(pending[:2])
+            pending = pending[2:]
+        if pending:
+            units.append(pending)
+            pending = ""
+
+    while index < len(raw):
+        char = raw[index]
+        if char in _WRAP_PUNCT:
+            flush_pending()
+            if units:
+                units[-1] += char
+            else:
+                units.append(char)
+            index += 1
+            continue
+        matched = next((word for word in words if raw.startswith(word, index)), "")
+        if matched:
+            flush_pending()
+            units.append(matched)
+            index += len(matched)
+            continue
+        if _is_cjk(char):
+            pending += char
+            index += 1
+            continue
+        flush_pending()
+        units.append(char)
+        index += 1
+    flush_pending()
+    return units
+
+
+def _line_width(text: str, write: Any, size: int) -> float:
+    return float(_label(text, write, size).width)
+
+
+def _wrap_cjk(text: str, write: Any, size: int, max_w: float) -> list[str]:
+    """Wrap a Chinese chip at a comma or phrase boundary, without a one-character line."""
+    units = _cjk_units(text)
+    if not units:
+        return [text]
+    packed: list[list[str]] = []
+    current: list[str] = []
+    for unit in units:
+        trial = "".join(current) + unit
+        if current and _line_width(trial, write, size) > max_w:
+            packed.append(current)
+            current = [unit]
+        else:
+            current.append(unit)
+    if current:
+        packed.append(current)
+    # A comma or pause mark is a clean break when both sides fit.
+    for mark in ("，", "、"):
+        if mark not in text:
+            continue
+        left, right = text.split(mark, 1)
+        left = left + mark
+        if right and len(left) > 1 and len(right) > 1:
+            if _line_width(left, write, size) <= max_w and _line_width(right, write, size) <= max_w:
+                return [left, right]
+    # Keep a lone character with the phrase beside it.
+    index = 0
+    while index < len(packed):
+        line = "".join(packed[index])
+        if len(line) != 1 or len(packed) == 1:
+            index += 1
+            continue
+        if index > 0 and len(packed[index - 1]) > 1:
+            moved = packed[index - 1][-1]
+            kept = "".join(packed[index - 1][:-1])
+            joined = moved + line
+            if len(kept) > 1 and _line_width(joined, write, size) <= max_w:
+                packed[index - 1] = packed[index - 1][:-1]
+                packed[index] = [moved, *packed[index]]
+                continue
+        if index + 1 < len(packed):
+            joined = line + "".join(packed[index + 1])
+            if _line_width(joined, write, size) <= max_w:
+                packed[index] = [*packed[index], *packed[index + 1]]
+                del packed[index + 1]
+                continue
+        if index > 0:
+            joined = "".join(packed[index - 1]) + line
+            if _line_width(joined, write, size) <= max_w:
+                packed[index - 1] = [*packed[index - 1], *packed[index]]
+                del packed[index]
+                continue
+        index += 1
+    return ["".join(line) for line in packed if line]
+
+
 def _wrap_lines(text: str, write: Any, size: int, max_w: float) -> Any:
-    from manim import VGroup
+    from manim import DOWN, VGroup
 
     raw = str(text)
     single = _label(raw, write, size)
@@ -204,19 +326,11 @@ def _wrap_lines(text: str, write: Any, size: int, max_w: float) -> Any:
         if current:
             parts.append(current)
     else:
-        current = ""
-        for char in raw:
-            trial = current + char
-            if current and float(_label(trial, write, size).width) > max_w:
-                parts.append(current)
-                current = char
-            else:
-                current = trial
-        if current:
-            parts.append(current)
+        parts = _wrap_cjk(raw, write, size, max_w)
     if len(parts) <= 1:
         return single
     return VGroup(*[_label(part, write, size) for part in parts]).arrange(DOWN, buff=0.06)
+
 
 
 def _chip(text: str, write: Any, fill: str, size: int | None = None) -> Any:
@@ -916,7 +1030,7 @@ def bar_cue(picture: tuple, write: Any, lang: str = "en") -> Any:
     if part == "zero":
         return _chip(str(words["zero_label"]), write, GOLD, 24)
     if part == "rules":
-        return _chip(str(words["length"]), write, GOLD, 24)
+        return _chip(str(words["start_zero"]), write, GOLD, 24)
     if part == "grow":
         return _chip(str(words["same_turn"]), write, GOLD, 24)
     if part == "equal":

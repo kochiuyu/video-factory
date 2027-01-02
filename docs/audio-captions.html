@@ -61,22 +61,23 @@
 
       <section id="tts">
         <h2>TTS provider architecture</h2>
-        <p><code>tts_backend()</code> reads <code>VF_TTS</code>. Unset or any other value selects <code>edge</code>. <code>google</code>, <code>gcloud</code>, <code>google-cloud</code>, and <code>gcp</code> select Google Cloud TTS. <code>edge-then-google</code>, <code>edge+google</code>, and <code>fallback</code> try Edge first, then Google.</p>
+        <p><code>tts_backend()</code> reads <code>VF_TTS</code>. Unset or any other value selects <code>edge</code>. <code>google</code>, <code>gcloud</code>, <code>google-cloud</code>, and <code>gcp</code> select Google Cloud TTS with Neural2 defaults. <code>google-chirp3</code>, <code>chirp3</code>, <code>google-chirp3-hd</code>, and <code>chirp3-hd</code> also return backend <code>google</code>, with Chirp 3: HD default voices. <code>edge-then-google</code>, <code>edge+google</code>, and <code>fallback</code> try Edge first, then Google.</p>
         <table>
-          <thead><tr><th>Language</th><th>Edge default</th><th>Google default</th><th>Primary override</th></tr></thead>
+          <thead><tr><th>Language</th><th>Edge default</th><th>Google default</th><th>Chirp 3: HD default</th><th>Primary override</th></tr></thead>
           <tbody>
-            <tr><td>English</td><td><code>en-US-GuyNeural</code></td><td><code>en-US-Neural2-D</code></td><td><code>VF_VOICE_EN</code></td></tr>
-            <tr><td>Putonghua</td><td><code>zh-CN-YunxiNeural</code></td><td><code>cmn-CN-Neural2-C</code></td><td><code>VF_VOICE_ZH_CN</code> or <code>VF_VOICE_ZH</code></td></tr>
-            <tr><td>Cantonese</td><td><code>zh-HK-WanLungNeural</code></td><td><code>yue-HK-Neural2-D</code></td><td><code>VF_VOICE_ZH_HK</code></td></tr>
+            <tr><td>English</td><td><code>en-US-GuyNeural</code></td><td><code>en-US-Neural2-D</code></td><td><code>en-GB-Chirp3-HD-Aoede</code></td><td><code>VF_VOICE_EN</code></td></tr>
+            <tr><td>Putonghua</td><td><code>zh-CN-YunxiNeural</code></td><td><code>cmn-CN-Neural2-C</code></td><td><code>cmn-CN-Chirp3-HD-Aoede</code></td><td><code>VF_VOICE_ZH_CN</code> or <code>VF_VOICE_ZH</code></td></tr>
+            <tr><td>Cantonese</td><td><code>zh-HK-WanLungNeural</code></td><td><code>yue-HK-Neural2-D</code></td><td><code>yue-HK-Chirp3-HD-Aoede</code></td><td><code>VF_VOICE_ZH_HK</code></td></tr>
           </tbody>
         </table>
-        <p><code>voice_for(language)</code> uses those primary overrides for both Edge and <code>VF_TTS=google</code>. <code>VF_VOICE_EN_GOOGLE</code>, <code>VF_VOICE_ZH_CN_GOOGLE</code>, and <code>VF_VOICE_ZH_HK_GOOGLE</code> are read by <code>_google_voice()</code> on the <code>edge-then-google</code> fallback path.</p>
+        <p><code>voice_for(language)</code> uses those primary overrides for Edge, <code>VF_TTS=google</code>, and <code>VF_TTS=google-chirp3</code>. On the Chirp 3: HD preset, <code>VF_CHIRP3_SPEAKER</code> switches all three languages together (<code>Aoede</code>, <code>Sulafat</code>, or <code>Kore</code>; default <code>Aoede</code>). Per-language <code>VF_VOICE_*</code> still wins. <code>VF_VOICE_EN_GOOGLE</code>, <code>VF_VOICE_ZH_CN_GOOGLE</code>, and <code>VF_VOICE_ZH_HK_GOOGLE</code> are read by <code>_google_voice()</code> on the <code>edge-then-google</code> fallback path.</p>
         <h3>Edge vs Google word times</h3>
         <ul>
           <li>Edge uses <code>edge-tts</code>. Word boundaries arrive as NDJSON. <code>EDGE_TICKS_PER_SECOND = 10_000_000</code>. <code>word_times_required()</code> is true only for Edge, so a cache hit also requires a readable <code>.words.json</code> sidecar.</li>
           <li>Google synthesizes through REST <code>text:synthesize</code>. Marked requests go to the v1beta1 URL with SSML <code>&lt;mark name="w{i}"/&gt;</code>, a closing mark <code>GOOGLE_MARK_END = "vfend"</code>, and <code>enableTimePointing: ["SSML_MARK"]</code>.</li>
-          <li>Studio, Chirp, Gemini, and Journey voice families reject or ignore marks (<code>_GOOGLE_NO_MARK_FAMILIES</code>). On <code>_GoogleMarksRejected</code> the factory prints <code>tts: Google SSML marks unavailable (...); plain synthesis</code> and falls back to unmarked v1 synthesis.</li>
-          <li>Google key lookup order includes <code>VF_GOOGLE_TTS_KEY</code>, <code>GOOGLE_API_KEY</code>, <code>GOOGLE_CLOUD_API_KEY</code>, a root <code>.env</code>, <code>secrets/google-tts-key.txt</code>, <code>VF_GOOGLE_TTS_KEY_FILE</code>, <code>.google-tts-key</code>, and <code>google-tts-key.txt</code>.</li>
+          <li>Studio, Chirp, Gemini, and Journey voice families reject or ignore marks (<code>_GOOGLE_NO_MARK_FAMILIES</code>). Chirp 3: HD uses one unmarked request. On <code>_GoogleMarksRejected</code> the factory prints <code>tts: Google SSML marks unavailable (...); plain synthesis</code> and falls back to unmarked synthesis.</li>
+          <li>Chirp 3: HD omits <code>pitch</code> and omits default <code>speakingRate</code> 1.0. If <code>v1</code> returns HTTP 400 or 404 for that voice, the factory retries once on <code>v1beta1</code> and remembers that fallback for the voice.</li>
+          <li>Google auth precedence: <code>VF_GOOGLE_TTS_CREDENTIALS</code> (service-account JSON) if set; otherwise an API key from <code>VF_GOOGLE_TTS_KEY</code>, <code>GOOGLE_API_KEY</code>, <code>GOOGLE_CLOUD_API_KEY</code>, a root <code>.env</code>, <code>secrets/google-tts-key.txt</code>, <code>VF_GOOGLE_TTS_KEY_FILE</code>, <code>.google-tts-key</code>, or <code>google-tts-key.txt</code>; otherwise <code>GOOGLE_APPLICATION_CREDENTIALS</code>. Service-account auth needs <code>pip install google-auth</code> and sends a cached Bearer token. Diagnostics report only whether credentials are present.</li>
         </ul>
         <h3>Cache, retries, sidecar reuse</h3>
         <ul>
@@ -207,7 +208,7 @@ python factory/build.py lessons/STAT/STAT-M01-T02-MEAN.yaml --preflight</pre>
         <table>
           <thead><tr><th>What you see</th><th>Likely cause</th><th>What to run</th></tr></thead>
           <tbody>
-            <tr><td><code>Google Cloud TTS is selected but no API key was found.</code></td><td><code>VF_TTS=google</code> with no key in the lookup list.</td><td>Set a key. <code>python factory/diagnose.py --json</code> reports <code>tts.google_credentials_present</code>.</td></tr>
+            <tr><td><code>Google Cloud TTS is selected but no credentials were found.</code></td><td><code>VF_TTS=google</code> or <code>google-chirp3</code> with no API key or service-account JSON.</td><td>Set a key or <code>GOOGLE_APPLICATION_CREDENTIALS</code> / <code>VF_GOOGLE_TTS_CREDENTIALS</code>. <code>python factory/diagnose.py --json</code> reports <code>tts.google_credentials_present</code>.</td></tr>
             <tr><td><code>tts: Google SSML marks unavailable (...); plain synthesis</code></td><td>Studio / Chirp / Gemini / Journey voice, or the beta endpoint rejected marks.</td><td>Expected for those families. Captions fall back to speech-weight unless a sidecar exists.</td></tr>
             <tr><td><code>tts: sidecar missing_on_cache_hit ...</code></td><td>Cached Google MP3 without <code>.words.json</code>.</td><td><code>--force-tts</code>, or set <code>VF_TTS_STRICT_SIDECAR=1</code> to refuse silent reuse.</td></tr>
             <tr><td><code>Speech service refused the connection (403)</code></td><td>Edge host blocked or rate-limited.</td><td>Retry later, or set <code>VF_TTS=google</code> / <code>edge-then-google</code>.</td></tr>

@@ -2,7 +2,9 @@
 """TTS backends.
 
 Default is Microsoft Edge neural voices via edge-tts.
-Google Cloud TTS is selected with VF_TTS=google.
+Google Cloud TTS is selected with VF_TTS=google. VF_TTS=google-chirp3
+(and the aliases chirp3, google-chirp3-hd, chirp3-hd) uses the same Google
+backend with Chirp 3: HD voices.
 
 Edge writes ``<beat>.mp3.words.json`` beside each MP3: word start/end in
 seconds. Caption timing prefers that file and falls back to speech-weight
@@ -36,6 +38,20 @@ Google Cloud TTS:
   VF_VOICE_EN=en-US-Neural2-D
   VF_VOICE_ZH_CN=cmn-CN-Neural2-C
   VF_VOICE_ZH_HK=yue-HK-Neural2-D
+
+Google Chirp 3: HD:
+  VF_TTS=google-chirp3
+  VF_CHIRP3_SPEAKER=Aoede   (or Sulafat, Kore)
+  VF_VOICE_EN=en-GB-Chirp3-HD-Aoede
+  VF_VOICE_ZH_CN=cmn-CN-Chirp3-HD-Aoede
+  VF_VOICE_ZH_HK=yue-HK-Chirp3-HD-Aoede
+
+Google auth precedence:
+  1. VF_GOOGLE_TTS_CREDENTIALS (service-account JSON path), if set
+  2. API key: VF_GOOGLE_TTS_KEY, GOOGLE_API_KEY, GOOGLE_CLOUD_API_KEY, or key file
+  3. GOOGLE_APPLICATION_CREDENTIALS (service-account JSON path)
+Service-account auth needs ``pip install google-auth``. Tokens are cached
+and refreshed under a lock; secret values are never logged.
 """
 
 from __future__ import annotations
@@ -56,6 +72,7 @@ import wave
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
 from cache import digest_obj, stamp_ok, write_mark
@@ -66,6 +83,11 @@ from paths import replace_file
 _EDGE_PATCH_LOCK = threading.Lock()
 _EDGE_PATCHED = False
 _REJECTED_MARK_VOICES: ContextVar[set[str] | None] = ContextVar("vf_tts_rejected_mark_voices", default=None)
+_GOOGLE_AUTH_LOCK = threading.Lock()
+_GOOGLE_SA_CREDS: Any = None
+_GOOGLE_SA_CREDS_PATH = ""
+_CHIRP3_BETA_LOCK = threading.Lock()
+_CHIRP3_BETA_VOICES: set[str] = set()
 
 TTS_TRIES = max(1, int(os.environ.get("VF_TTS_TRIES", "4")))
 TTS_WAIT = float(os.environ.get("VF_TTS_WAIT", "2"))
@@ -84,15 +106,77 @@ GOOGLE_VOICES = {
     "zh_cn": "cmn-CN-Neural2-C",
     "zh_hk": "yue-HK-Neural2-D",
 }
+GOOGLE_CHIRP3_VOICES = {
+    "en": "en-GB-Chirp3-HD-{speaker}",
+    "zh": "cmn-CN-Chirp3-HD-{speaker}",
+    "zh_cn": "cmn-CN-Chirp3-HD-{speaker}",
+    "zh_hk": "yue-HK-Chirp3-HD-{speaker}",
+}
+GOOGLE_TTS_ALIASES = frozenset({
+    "google",
+    "gcloud",
+    "google-cloud",
+    "gcp",
+    "google-chirp3",
+    "chirp3",
+    "google-chirp3-hd",
+    "chirp3-hd",
+})
+GOOGLE_CHIRP3_ALIASES = frozenset({
+    "google-chirp3",
+    "chirp3",
+    "google-chirp3-hd",
+    "chirp3-hd",
+})
+_CHIRP3_SPEAKERS = {
+    "aoede": "Aoede",
+    "sulafat": "Sulafat",
+    "kore": "Kore",
+}
+GOOGLE_OAUTH_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 
 
 def tts_backend() -> str:
     raw = os.environ.get("VF_TTS", "edge").strip().lower()
-    if raw in {"google", "gcloud", "google-cloud", "gcp"}:
+    if raw in GOOGLE_TTS_ALIASES:
         return "google"
     if raw in {"edge-then-google", "edge+google", "fallback"}:
         return "edge-then-google"
     return "edge"
+
+
+def google_chirp3_preset() -> bool:
+    """True when VF_TTS selects the Chirp 3: HD Google preset."""
+    raw = os.environ.get("VF_TTS", "edge").strip().lower()
+    return raw in GOOGLE_CHIRP3_ALIASES
+
+
+def is_google_chirp3_voice(voice: str) -> bool:
+    """True when ``voice`` is a Chirp 3 / Chirp3 family name."""
+    name = (voice or "").strip().lower()
+    return "chirp3" in name or "chirp-3" in name
+
+
+def chirp3_speaker() -> str:
+    """Speaker suffix for the Chirp 3: HD preset. Defaults to Aoede."""
+    raw = (os.environ.get("VF_CHIRP3_SPEAKER") or "").strip()
+    if not raw:
+        return "Aoede"
+    mapped = _CHIRP3_SPEAKERS.get(raw.lower())
+    if mapped:
+        return mapped
+    return raw[:1].upper() + raw[1:].lower()
+
+
+def _chirp3_voice(language: str) -> str:
+    speaker = chirp3_speaker()
+    if language == "zh_hk":
+        template = GOOGLE_CHIRP3_VOICES["zh_hk"]
+    elif language.startswith("zh"):
+        template = GOOGLE_CHIRP3_VOICES["zh"]
+    else:
+        template = GOOGLE_CHIRP3_VOICES["en"]
+    return template.format(speaker=speaker)
 
 
 def tts_jobs() -> int:
@@ -119,6 +203,139 @@ def google_api_key() -> str:
             "then put the key in one of those places and restart the console."
         )
     return key
+
+
+def _env_or_dotenv(name: str) -> str:
+    val = (os.environ.get(name) or "").strip()
+    if val:
+        return val
+    _load_dotenv()
+    return (os.environ.get(name) or "").strip()
+
+
+def google_sa_credentials_path() -> str:
+    """Configured service-account JSON path, or empty. Never logs the path."""
+    explicit = _env_or_dotenv("VF_GOOGLE_TTS_CREDENTIALS")
+    if explicit:
+        return explicit
+    return _env_or_dotenv("GOOGLE_APPLICATION_CREDENTIALS")
+
+
+def _google_sa_path_for_auth() -> str:
+    """Service-account path chosen by the documented auth precedence."""
+    explicit = _env_or_dotenv("VF_GOOGLE_TTS_CREDENTIALS")
+    if explicit:
+        return explicit
+    if _read_google_key():
+        return ""
+    return _env_or_dotenv("GOOGLE_APPLICATION_CREDENTIALS")
+
+
+def _google_auth_modules() -> tuple[Any, Any]:
+    try:
+        from google.auth.transport.requests import Request
+        from google.oauth2 import service_account
+    except ImportError as exc:
+        raise RuntimeError(
+            "Google Cloud TTS service-account JSON is configured but google-auth "
+            "is not installed. Install it with: pip install google-auth"
+        ) from exc
+    return service_account, Request
+
+
+def _reset_google_tts_runtime() -> None:
+    """Clear cached OAuth credentials and Chirp 3 endpoint fallbacks."""
+    global _GOOGLE_SA_CREDS, _GOOGLE_SA_CREDS_PATH
+    with _GOOGLE_AUTH_LOCK:
+        _GOOGLE_SA_CREDS = None
+        _GOOGLE_SA_CREDS_PATH = ""
+    with _CHIRP3_BETA_LOCK:
+        _CHIRP3_BETA_VOICES.clear()
+
+
+def _google_bearer_token(path: str) -> str:
+    """Return a cached Cloud Platform Bearer token for the JSON at ``path``."""
+    global _GOOGLE_SA_CREDS, _GOOGLE_SA_CREDS_PATH
+    service_account, request_cls = _google_auth_modules()
+    with _GOOGLE_AUTH_LOCK:
+        if _GOOGLE_SA_CREDS is None or _GOOGLE_SA_CREDS_PATH != path:
+            try:
+                creds = service_account.Credentials.from_service_account_file(
+                    path,
+                    scopes=[GOOGLE_OAUTH_SCOPE],
+                )
+            except Exception as exc:  # noqa: BLE001
+                raise RuntimeError(
+                    "Google Cloud TTS could not load the service-account credentials."
+                ) from exc
+            _GOOGLE_SA_CREDS = creds
+            _GOOGLE_SA_CREDS_PATH = path
+        creds = _GOOGLE_SA_CREDS
+        needs_refresh = (
+            creds is None
+            or not getattr(creds, "valid", False)
+            or bool(getattr(creds, "expired", False))
+            or not getattr(creds, "token", None)
+        )
+        if needs_refresh:
+            if creds is None:
+                raise RuntimeError(
+                    "Google Cloud TTS could not load the service-account credentials."
+                )
+            try:
+                creds.refresh(request_cls())
+            except Exception as exc:  # noqa: BLE001
+                raise RuntimeError(
+                    "Google Cloud TTS could not refresh the service-account OAuth token."
+                ) from exc
+        token = str(getattr(creds, "token", "") or "")
+        if not token:
+            raise RuntimeError(
+                "Google Cloud TTS could not obtain an OAuth token from the service-account credentials."
+            )
+        return token
+
+
+def google_tts_auth_headers() -> dict[str, str]:
+    """Auth headers for Google TTS. API key or Bearer token; never logged."""
+    sa_path = _google_sa_path_for_auth()
+    if sa_path:
+        return {"Authorization": f"Bearer {_google_bearer_token(sa_path)}"}
+    key = _read_google_key()
+    if key:
+        return {"X-Goog-Api-Key": key}
+    raise RuntimeError(
+        "Google Cloud TTS is selected but no credentials were found. "
+        "Set VF_GOOGLE_TTS_CREDENTIALS or GOOGLE_APPLICATION_CREDENTIALS to a "
+        "service-account JSON path, or set VF_GOOGLE_TTS_KEY, GOOGLE_API_KEY, "
+        "GOOGLE_CLOUD_API_KEY, a .env in the video-factory root, or "
+        "secrets/google-tts-key.txt. Restart the console after you set credentials."
+    )
+
+
+def require_google_tts_credentials() -> None:
+    """Raise when Google TTS cannot authenticate. Does not mint a token."""
+    sa_path = _google_sa_path_for_auth()
+    if sa_path:
+        _google_auth_modules()
+        try:
+            present = Path(sa_path).is_file()
+        except OSError:
+            present = False
+        if not present:
+            raise RuntimeError(
+                "Google Cloud TTS is selected but the service-account JSON file was not found."
+            )
+        return
+    if _read_google_key():
+        return
+    raise RuntimeError(
+        "Google Cloud TTS is selected but no credentials were found. "
+        "Set VF_GOOGLE_TTS_CREDENTIALS or GOOGLE_APPLICATION_CREDENTIALS to a "
+        "service-account JSON path, or set VF_GOOGLE_TTS_KEY, GOOGLE_API_KEY, "
+        "GOOGLE_CLOUD_API_KEY, a .env in the video-factory root, or "
+        "secrets/google-tts-key.txt. Restart the console after you set credentials."
+    )
 
 
 def _read_google_key() -> str:
@@ -180,19 +397,26 @@ def _load_dotenv() -> None:
 
 def voice_for(language: str) -> str:
     backend = tts_backend()
+    chirp3 = google_chirp3_preset()
     if language == "zh_hk":
         env = os.environ.get("VF_VOICE_ZH_HK")
         if env:
             return env
+        if chirp3:
+            return _chirp3_voice(language)
         return GOOGLE_VOICES["zh_hk"] if backend == "google" else "zh-HK-WanLungNeural"
     if language.startswith("zh"):
         env = os.environ.get("VF_VOICE_ZH_CN") or os.environ.get("VF_VOICE_ZH")
         if env:
             return env
+        if chirp3:
+            return _chirp3_voice(language)
         return GOOGLE_VOICES["zh"] if backend == "google" else "zh-CN-YunxiNeural"
     env = os.environ.get("VF_VOICE_EN")
     if env:
         return env
+    if chirp3:
+        return _chirp3_voice(language)
     return GOOGLE_VOICES["en"] if backend == "google" else "en-US-GuyNeural"
 
 
@@ -728,9 +952,14 @@ def words_from_google_timepoints(words: list[str], timepoints: object) -> list[d
 def _google_plain_payload(text: str, voice: str, language: str) -> dict:
     audio_config: dict[str, object] = {
         "audioEncoding": "MP3",
-        "speakingRate": _speaking_rate(),
-        "pitch": _pitch_semitones(),
     }
+    rate = _speaking_rate()
+    if is_google_chirp3_voice(voice):
+        if abs(rate - 1.0) > 1e-9:
+            audio_config["speakingRate"] = rate
+    else:
+        audio_config["speakingRate"] = rate
+        audio_config["pitch"] = _pitch_semitones()
     gain_db = _volume_gain_db()
     if abs(gain_db) > 1e-6:
         audio_config["volumeGainDb"] = gain_db
@@ -767,15 +996,37 @@ def _google_error_rejects_marks(code: int, detail: str) -> bool:
     return any(hint in text for hint in hints)
 
 
-def _google_post(url: str, payload: dict, key: str) -> dict:
+def _google_http_code(exc: Exception) -> int:
+    detail = str(exc)
+    if "HTTP " not in detail:
+        return 0
+    try:
+        return int(detail.split("HTTP ", 1)[1].split(":", 1)[0])
+    except ValueError:
+        return 0
+
+
+def _chirp3_prefers_beta(voice: str) -> bool:
+    with _CHIRP3_BETA_LOCK:
+        return voice in _CHIRP3_BETA_VOICES
+
+
+def _remember_chirp3_beta(voice: str) -> None:
+    with _CHIRP3_BETA_LOCK:
+        _CHIRP3_BETA_VOICES.add(voice)
+
+
+def _google_post(url: str, payload: dict, auth: dict[str, str] | str) -> dict:
+    headers = {"Content-Type": "application/json; charset=utf-8"}
+    if isinstance(auth, str):
+        headers["X-Goog-Api-Key"] = auth
+    else:
+        headers.update(auth)
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         url,
         data=data,
-        headers={
-            "Content-Type": "application/json; charset=utf-8",
-            "X-Goog-Api-Key": key,
-        },
+        headers=headers,
         method="POST",
     )
     try:
@@ -789,6 +1040,24 @@ def _google_post(url: str, payload: dict, key: str) -> dict:
     return body
 
 
+def _google_plain_synthesize(text: str, voice: str, language: str, auth: dict[str, str] | str) -> dict:
+    payload = _google_plain_payload(text, voice, language)
+    url = GOOGLE_TTS_URL
+    if is_google_chirp3_voice(voice) and _chirp3_prefers_beta(voice):
+        url = GOOGLE_TTS_BETA_URL
+    try:
+        return _google_post(url, payload, auth)
+    except RuntimeError as exc:
+        if (
+            url == GOOGLE_TTS_URL
+            and is_google_chirp3_voice(voice)
+            and _google_http_code(exc) in {400, 404}
+        ):
+            _remember_chirp3_beta(voice)
+            return _google_post(GOOGLE_TTS_BETA_URL, payload, auth)
+        raise
+
+
 def _google_audio_bytes(body: dict) -> bytes:
     audio = body.get("audioContent")
     if not audio:
@@ -800,7 +1069,12 @@ class _GoogleMarksRejected(RuntimeError):
     """The marked synthesize request failed before any audio was billed."""
 
 
-def _google_synthesize(text: str, voice: str, language: str, key: str) -> tuple[bytes, list[dict] | None]:
+def _google_synthesize(
+    text: str,
+    voice: str,
+    language: str,
+    auth: dict[str, str] | str,
+) -> tuple[bytes, list[dict] | None]:
     """One paid synthesis. Marks share that request when the voice allows it."""
     rejected = _REJECTED_MARK_VOICES.get()
     marked = None
@@ -812,43 +1086,32 @@ def _google_synthesize(text: str, voice: str, language: str, key: str) -> tuple[
             body = _google_post(
                 GOOGLE_TTS_BETA_URL,
                 _google_marked_payload(ssml, voice, language),
-                key,
+                auth,
             )
         except RuntimeError as exc:
-            detail = str(exc)
-            code = 0
-            if "HTTP " in detail:
-                try:
-                    code = int(detail.split("HTTP ", 1)[1].split(":", 1)[0])
-                except ValueError:
-                    code = 0
-            if _google_error_rejects_marks(code, detail):
-                raise _GoogleMarksRejected(detail) from exc
+            if _google_error_rejects_marks(_google_http_code(exc), str(exc)):
+                raise _GoogleMarksRejected(str(exc)) from exc
             raise
         audio = _google_audio_bytes(body)
         words = words_from_google_timepoints(tokens, body.get("timepoints"))
         return audio, words
-    body = _google_post(GOOGLE_TTS_URL, _google_plain_payload(text, voice, language), key)
+    body = _google_plain_synthesize(text, voice, language, auth)
     return _google_audio_bytes(body), None
 
 
 async def _save_google(text: str, voice: str, dest: Path, language: str) -> None:
-    key = google_api_key()
+    auth = google_tts_auth_headers()
     dest.parent.mkdir(parents=True, exist_ok=True)
 
     def _call() -> tuple[bytes, list[dict] | None]:
         try:
-            return _google_synthesize(text, voice, language, key)
+            return _google_synthesize(text, voice, language, auth)
         except _GoogleMarksRejected as exc:
             rejected = _REJECTED_MARK_VOICES.get()
             if rejected is not None:
                 rejected.add(voice)
             print(f"tts: Google SSML marks unavailable ({exc}); plain synthesis")
-            body = _google_post(
-                GOOGLE_TTS_URL,
-                _google_plain_payload(text, voice, language),
-                key,
-            )
+            body = _google_plain_synthesize(text, voice, language, auth)
             return _google_audio_bytes(body), None
 
     audio, words = await asyncio.to_thread(_call)
@@ -892,7 +1155,11 @@ def _is_non_retryable_tts_error(exc: Exception) -> bool:
     if not isinstance(exc, RuntimeError):
         return False
     msg = str(exc)
-    if "no API key was found" in msg:
+    if "no API key was found" in msg or "no credentials were found" in msg:
+        return True
+    if "google-auth is not installed" in msg:
+        return True
+    if "service-account JSON file was not found" in msg:
         return True
     return any(code in msg for code in ("Google Cloud TTS HTTP 400:", "Google Cloud TTS HTTP 401:", "Google Cloud TTS HTTP 403:"))
 
@@ -978,7 +1245,8 @@ def _reuse_speech(dest: Path, key: str) -> bool:
 def _fail_message(last: Exception | None) -> str:
     if tts_backend() == "google":
         return (
-            "Google Cloud TTS failed. Check VF_GOOGLE_TTS_KEY, that the "
+            "Google Cloud TTS failed. Check VF_GOOGLE_TTS_KEY or "
+            "GOOGLE_APPLICATION_CREDENTIALS / VF_GOOGLE_TTS_CREDENTIALS, that the "
             "Text-to-Speech API is enabled, and that the voice name is valid. "
             f"Last error: {last}"
         )

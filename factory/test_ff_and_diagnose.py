@@ -375,11 +375,47 @@ class DiagnoseCollectTests(unittest.TestCase):
         secret = "another-secret-value-xyz"
         with patch.dict(os.environ, {"VF_GOOGLE_TTS_KEY": secret}, clear=False):
             self.assertTrue(diagnose.google_tts_credentials_present())
-        env = {key: value for key, value in os.environ.items() if key not in diagnose._GOOGLE_KEY_ENV}
+        env = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in diagnose._GOOGLE_KEY_ENV and key not in diagnose._GOOGLE_SA_ENV
+        }
         with patch.dict(os.environ, env, clear=True), patch.object(
             diagnose, "_google_key_file_present", return_value=False,
-        ):
+        ), patch.object(diagnose, "_google_sa_credentials_present", return_value=False):
             self.assertFalse(diagnose.google_tts_credentials_present())
+
+    def test_service_account_credentials_are_boolean_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            creds = Path(tmp) / "sa.json"
+            creds.write_text('{"private_key":"do-not-leak-sa-secret"}', encoding="utf-8")
+            env = {
+                key: value
+                for key, value in os.environ.items()
+                if key not in diagnose._GOOGLE_KEY_ENV and key not in diagnose._GOOGLE_SA_ENV
+            }
+            env["GOOGLE_APPLICATION_CREDENTIALS"] = str(creds)
+            env["VF_TTS"] = "google-chirp3"
+            with patch.dict(os.environ, env, clear=True), patch.object(
+                diagnose, "_google_key_file_present", return_value=False,
+            ):
+                self.assertTrue(diagnose.google_tts_credentials_present())
+                self.assertEqual(diagnose._tts_backend_name(), "google")
+                payload = {
+                    "present": diagnose.google_tts_credentials_present(),
+                    "backend": diagnose._tts_backend_name(),
+                }
+            blob = json.dumps(payload)
+            self.assertNotIn(str(creds), blob)
+            self.assertNotIn("do-not-leak-sa-secret", blob)
+            self.assertIs(payload["present"], True)
+
+            env["VF_GOOGLE_TTS_CREDENTIALS"] = str(creds)
+            env.pop("GOOGLE_APPLICATION_CREDENTIALS", None)
+            with patch.dict(os.environ, env, clear=True), patch.object(
+                diagnose, "_google_key_file_present", return_value=False,
+            ):
+                self.assertTrue(diagnose.google_tts_credentials_present())
 
 
 class ProbeDurationCompatTests(unittest.TestCase):

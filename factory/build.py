@@ -136,10 +136,10 @@ from theme import load_theme  # noqa: E402
 from youtube import load_series_links, write_youtube_sidecars, youtube_warnings  # noqa: E402
 from tts import (  # noqa: E402
     check_sidecar_status,
-    google_api_key,
     last_tts_outcomes,
     load_word_times,
     measure_wav_silence,
+    require_google_tts_credentials,
     synthesize_lesson,
     tts_backend,
     tts_pitch,
@@ -1673,7 +1673,7 @@ def prepare_short(
         if tts:
             backend = tts_backend()
             if backend == "google":
-                google_api_key()
+                require_google_tts_credentials()
             if report:
                 report.item["narration"] = {
                     "backend": backend,

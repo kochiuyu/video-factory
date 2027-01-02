@@ -38,6 +38,17 @@ LESSONS = Path(__file__).resolve().parents[1] / "lessons"
 REQUIRED_ENCODERS = ("libx264", "aac", "pcm_s16le")
 REQUIRED_FILTERS = ("loudnorm",)
 _GOOGLE_KEY_ENV = ("VF_GOOGLE_TTS_KEY", "GOOGLE_API_KEY", "GOOGLE_CLOUD_API_KEY")
+_GOOGLE_SA_ENV = ("VF_GOOGLE_TTS_CREDENTIALS", "GOOGLE_APPLICATION_CREDENTIALS")
+_GOOGLE_TTS_ALIASES = frozenset({
+    "google",
+    "gcloud",
+    "google-cloud",
+    "gcp",
+    "google-chirp3",
+    "chirp3",
+    "google-chirp3-hd",
+    "chirp3-hd",
+})
 _HK_FONT_NAMES = (
     "NotoSansCJKhk-Regular.otf",
     "NotoSansHK-Regular.otf",
@@ -126,14 +137,59 @@ def _google_key_file_present() -> bool:
     return False
 
 
+def _dotenv_values() -> dict[str, str]:
+    """Parse the project .env without returning it to callers that print diagnostics."""
+    root = Path(__file__).resolve().parents[1]
+    dotenv = root / ".env"
+    values: dict[str, str] = {}
+    if not dotenv.is_file():
+        return values
+    try:
+        lines = dotenv.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return values
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        name = key.strip()
+        if name:
+            values[name] = val.strip().strip('"').strip("'")
+    return values
+
+
+def _sa_path_is_file(raw: str) -> bool:
+    text = (raw or "").strip().strip('"').strip("'")
+    if not text:
+        return False
+    try:
+        return Path(text).is_file()
+    except OSError:
+        return False
+
+
+def _google_sa_credentials_present() -> bool:
+    """True when a service-account JSON path is configured and the file exists."""
+    dotenv = _dotenv_values()
+    for name in _GOOGLE_SA_ENV:
+        if _sa_path_is_file(os.environ.get(name) or "") or _sa_path_is_file(dotenv.get(name) or ""):
+            return True
+    return False
+
+
 def google_tts_credentials_present() -> bool:
-    """Boolean presence of a Google TTS key. The secret value is never returned."""
-    return _secret_present_in_env(_GOOGLE_KEY_ENV) or _google_key_file_present()
+    """Boolean presence of Google TTS credentials. Secrets and paths are never returned."""
+    return (
+        _secret_present_in_env(_GOOGLE_KEY_ENV)
+        or _google_key_file_present()
+        or _google_sa_credentials_present()
+    )
 
 
 def _tts_backend_name() -> str:
     raw = os.environ.get("VF_TTS", "edge").strip().lower()
-    if raw in {"google", "gcloud", "google-cloud", "gcp"}:
+    if raw in _GOOGLE_TTS_ALIASES:
         return "google"
     if raw in {"edge-then-google", "edge+google", "fallback"}:
         return "edge-then-google"

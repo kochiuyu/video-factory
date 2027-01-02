@@ -42,6 +42,7 @@ from slides.typography import (
     paint_pair_at,
     same_math,
     wrap,
+    _BREAK_AFTER,
     _cjk_tokens,
     _shared_layouts,
 )
@@ -999,6 +1000,94 @@ def render_calculation(draw: Any, items: Any, y: int, theme: dict[str, Any], sta
         top += row_h + gap
 
 
+def _cjk_core_count(line: str) -> int:
+    return sum(1 for ch in (line or "") if is_cjk(ch))
+
+
+def _single_cjk_last_line(lines: list[str] | None) -> bool:
+    """True when a wrap leaves one CJK character alone on the last line."""
+    if not lines or len(lines) < 2:
+        return False
+    return _cjk_core_count(lines[-1]) == 1
+
+
+def _phrase_rebreak_cjk(draw: Any, text: str, size: int, max_w: int, bold: bool) -> list[str] | None:
+    """Split a CJK step at a phrase boundary so the last line is not one character."""
+    raw = sanitize(text or "")
+    tokens = [tok for tok in _cjk_tokens(raw) if tok]
+    if len(tokens) < 3:
+        return None
+
+    def fits(left: str, right: str) -> bool:
+        return (
+            bool(left)
+            and _cjk_core_count(right) >= 2
+            and mixed_length(draw, left, size, bold) <= max_w
+            and mixed_length(draw, right, size, bold) <= max_w
+        )
+
+    punct: list[tuple[int, str, str]] = []
+    for i in range(1, len(tokens)):
+        prev = tokens[i - 1]
+        if prev[-1:] in _BREAK_AFTER or prev[-1:].isspace():
+            left = "".join(tokens[:i]).strip()
+            right = "".join(tokens[i:]).strip()
+            if fits(left, right):
+                punct.append((i, left, right))
+    if punct:
+        _i, left, right = punct[-1]
+        return [left, right]
+    for n in range(2, min(7, len(tokens))):
+        left = "".join(tokens[:-n]).strip()
+        right = "".join(tokens[-n:]).strip()
+        if fits(left, right):
+            return [left, right]
+    return None
+
+
+def _clear_caption_step_cap(
+    draw: Any,
+    texts: list[str],
+    max_w: int,
+    max_h: int,
+    cap: int,
+    floor: int,
+    bold: bool,
+) -> int:
+    """Largest size at or above the floor that keeps a marked step off a one-character last line."""
+    size = int(cap)
+    floor = int(floor)
+    while size >= floor:
+        lays = [
+            _portrait_pair_layout(
+                draw, text, max_w, max_h, size, floor,
+                sub_ratio=0.70, max_lines=4, sub_max_lines=4,
+                bold=bold, role="claim", record=False,
+            ) if text else None
+            for text in texts
+        ]
+        if not any(lay and _single_cjk_last_line(lay.get("p")) for lay in lays):
+            return size
+        if size <= floor:
+            break
+        size -= 2
+    return floor
+
+
+def _avoid_single_cjk_orphan(draw: Any, lay: dict[str, Any] | None, max_w: int, bold: bool) -> dict[str, Any] | None:
+    if not lay or not _single_cjk_last_line(lay.get("p")):
+        return lay
+    primary = str(lay.get("primary") or "")
+    broken = _phrase_rebreak_cjk(draw, primary, int(lay["size"]), max_w, bold)
+    if not broken:
+        return lay
+    lay = dict(lay)
+    lay["p"] = broken
+    lay["w"] = max(mixed_length(draw, line, int(lay["size"]), bold) for line in broken)
+    lay["h"] = int(lay["p_lh"]) * len(broken)
+    return lay
+
+
 def _render_steps_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, theme: dict[str, Any], stage: int | None = None, second: str | None = None) -> None:
     items = []
     for i in range(1, 7):
@@ -1026,10 +1115,23 @@ def _render_steps_portrait(draw: Any, beat: dict[str, Any], code: str, y: int, t
     dual = bool(second) or any(_split_pair(t)[1] for t, _e in items)
     cap = 56 if not dual else 48
     cap = _body_cap(theme, cap, dual)
+    step_texts = [t for t, _e in items]
+    step_h = max(48, row_h - 20)
+    step_floor = readable_floor("claim")
+    step_bold = _body_bold(theme)
+    # Marked try cards keep a CJK step together when a size at or above the
+    # claim floor fits. A wrap that would leave one character alone shrinks
+    # first, and only then breaks at a phrase boundary.
+    if _SLIDE_CLEAR_CAPTION.get():
+        cap = _clear_caption_step_cap(
+            draw, step_texts, max_w, step_h, cap, step_floor, step_bold,
+        )
     lays, _block = _portrait_shared_layouts(
-        draw, [t for t, _e in items], max_w, max(48, row_h - 20), cap, readable_floor("claim"),
-        0.70, 4, sub_max_lines=4, bold=_body_bold(theme), role="claim",
+        draw, step_texts, max_w, step_h, cap, step_floor,
+        0.70, 4, sub_max_lines=4, bold=step_bold, role="claim",
     )
+    if _SLIDE_CLEAR_CAPTION.get():
+        lays = [_avoid_single_cjk_orphan(draw, lay, max_w, step_bold) for lay in lays]
     for i, ((text, ex), lay) in enumerate(zip(items, lays)):
         y0 = box_y + 14 + i * (row_h + gap)
         y1 = min(y0 + row_h, panel_bottom - 10)

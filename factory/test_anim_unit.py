@@ -6881,6 +6881,42 @@ class TriangleCheckLessonTest(unittest.TestCase):
                 self.assertNotIn("a_kg", params)
                 self.assertNotIn("step", params)
 
+    def test_evy28_cantonese_try_step_does_not_leave_a_single_character(self):
+        from slides.renderers_special import render_beat
+        import slides.renderers_core as renderers_core
+
+        lesson = load_lesson(P3 / "P3-EVY-28.yaml")
+        lesson = dict(lesson)
+        lesson["format"] = "9:16"
+        beat = next(item for item in lesson["beats"] if item.get("id") == "try")
+        self.assertTrue(beat.get("clear_caption"))
+        self.assertEqual(beat.get("step3_zh_hk"), "秤量之後，將數字同單位一齊寫低")
+
+        captured = {}
+        original = renderers_core._portrait_shared_layouts
+
+        def spy(*args, **kwargs):
+            lays, block = original(*args, **kwargs)
+            captured["lays"] = lays
+            captured["floor"] = args[5]
+            return lays, block
+
+        renderers_core._portrait_shared_layouts = spy
+        try:
+            render_beat(beat, lesson, 7, 8, "zh_hk", theme=load_theme(None), stage=3)
+        finally:
+            renderers_core._portrait_shared_layouts = original
+
+        step3 = captured["lays"][2]
+        lines = step3["p"]
+        self.assertGreaterEqual(step3["size"], captured["floor"])
+        self.assertEqual("".join(lines), "秤量之後，將數字同單位一齊寫低")
+        if len(lines) == 1:
+            self.assertEqual(lines[0], "秤量之後，將數字同單位一齊寫低")
+        else:
+            self.assertGreater(sum(1 for ch in lines[-1] if "\u4e00" <= ch <= "\u9fff"), 1)
+            self.assertNotEqual(lines[-1].strip(), "低")
+
     def test_weight_scale_dial_pointer_lands_on_the_stated_index(self):
         try:
             require_manim()

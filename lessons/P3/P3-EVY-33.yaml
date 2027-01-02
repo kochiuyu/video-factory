@@ -1,0 +1,222 @@
+# P3-EVY-33. Mirrors MathQuiz path bars / lesson p3-bartally (3D1.3).
+# Official titles: "Collect, tally and make a table" / "收集、画记及制表" / "收集、畫記及製表".
+# Choose a familiar question with non-overlapping categories.
+# Record each observation once, without names. Keep the raw responses.
+# Tally in fives, or use the five strokes of 正. 正 = 5, and | = 1 remaining mark.
+# Write a frequency table. Check that the total matches the number of responses.
+# Together: simulated cards Walk → 2; Bus → 5 (one complete 正).
+# Check: 4 + 8 + 10 = 22.
+# https://github.com/kochiuyu/mathquiz p3-bars-data.js (id p3-bartally).
+# Speech is for P3: one short idea per sentence. The question is answered on screen.
+id: P3-EVY-33
+title_en: Collect, tally and make a table
+title_zh: 收集、画记及制表
+title_zh_hk: 收集、畫記及製表
+duration_target_s: 116
+clock: own
+beats:
+- id: hook
+  visual: animated
+  scene: lesson_hook
+  motif: charts
+  kind: columns
+  counts: [2, 3, 1]
+  grade: P3
+  seconds: 8
+  title_en: Collect, tally and make a table
+  title_zh: 收集、画记及制表
+  title_zh_hk: 收集、畫記及製表
+  s1_en: How do we collect answers and make a table?
+  s1_zh: 怎样收集答案并制成次数表？
+  s1_zh_hk: 點樣收集答案並製成次數表呀？
+
+- id: response-cards
+  visual: animated
+  scene: bar_chart
+  mode: tally
+  part: cards
+  cards: [0, 1, 1, 0, 1, 2]
+  seconds: 12
+  title_en: Count each card once
+  title_zh: 每张卡只数一次
+  title_zh_hk: 每張卡只數一次
+  s1_en: These are simulated response cards.
+  s1_zh: 这些是模拟回应卡。
+  s1_zh_hk: 呢啲係模擬回應卡。
+  s2_en: The categories do not overlap. No names are written.
+  s2_zh: 类别不重叠，也不记姓名。
+  s2_zh_hk: 類別唔重疊，亦唔記姓名。
+  s3_en: Count each card once and keep the raw responses.
+  s3_zh: 每张卡只数一次，并保留原来的回应。
+  s3_zh_hk: 每張卡只數一次，並保留原來嘅回應。
+
+- id: tally-fives
+  visual: animated
+  scene: bar_chart
+  mode: tally
+  part: fives
+  cards: [0, 1, 1, 0, 1, 2]
+  seconds: 14
+  title_en: Tally in fives
+  title_zh: 每五个画记成组
+  title_zh_hk: 每五個畫記成組
+  s1_en: Make one tally mark for each card.
+  s1_zh: 每张卡画一笔。
+  s1_zh_hk: 每張卡畫一筆。
+  s2_en: Group the marks in fives, or write 正.
+  s2_zh: 每五个画记成一组，或写成正。
+  s2_zh_hk: 每五個畫記成一組，或寫成正。
+  s3_en: One 正 stands for five. One leftover stroke stands for one.
+  s3_zh: 一个正代表五个。余下一笔代表一个。
+  s3_zh_hk: 一個正代表五個。餘下一筆代表一個。
+
+- id: frequency-table
+  visual: animated
+  scene: bar_chart
+  mode: tally
+  part: table
+  cards: [0, 1, 1, 0, 1, 2]
+  seconds: 12
+  title_en: Write the frequency table
+  title_zh: 写出次数表
+  title_zh_hk: 寫出次數表
+  s1_en: Write Category, Tally, and Frequency.
+  s1_zh: 写出类别、画记和次数。
+  s1_zh_hk: 寫出類別、畫記同次數。
+  s2_en: Copy each tally into the matching row.
+  s2_zh: 把每类画记抄到对应的一行。
+  s2_zh_hk: 將每類畫記抄到對應嘅一行。
+  s3_en: Then write the frequency for that category.
+  s3_zh: 再写出该类的次数。
+  s3_zh_hk: 再寫出該類嘅次數。
+
+- id: walk-count
+  visual: animated
+  scene: bar_chart
+  mode: tally
+  part: walk
+  cards: [0, 1, 1, 0, 1, 2]
+  seconds: 14
+  title_en: How many Walk entries?
+  title_zh: 步行有多少项？
+  title_zh_hk: 步行有幾多項？
+  s1_en: How many Walk entries belong in the frequency table?
+  s1_zh: 次数表中步行有多少项？
+  s1_zh_hk: 次數表中步行有幾多項？
+  s2_en: Two cards say Walk. Count each one once.
+  s2_zh: 有两张卡写步行。每张只数一次。
+  s2_zh_hk: 有兩張卡寫步行。每張只數一次。
+  s3_en: Walk has a frequency of 2.
+  s3_zh: 步行的次数是2。
+  s3_zh_hk: 步行嘅次數係2。
+
+- id: bus-count
+  visual: animated
+  scene: bar_chart
+  mode: tally
+  part: bus
+  cards: [0, 0, 1, 1, 2, 2, 0, 1, 1, 1, 2, 2]
+  seconds: 14
+  title_en: How many Bus entries?
+  title_zh: 巴士有多少项？
+  title_zh_hk: 巴士有幾多項？
+  s1_en: How many Bus entries belong in the frequency table?
+  s1_zh: 次数表中巴士有多少项？
+  s1_zh_hk: 次數表中巴士有幾多項？
+  s2_en: Five Bus cards make one complete 正.
+  s2_zh: 五张巴士卡写成一个完整的正。
+  s2_zh_hk: 五張巴士卡寫成一個完整嘅正。
+  s3_en: Bus has a frequency of 5.
+  s3_zh: 巴士的次数是5。
+  s3_zh_hk: 巴士嘅次數係5。
+
+- id: check-total
+  visual: animated
+  scene: bar_chart
+  mode: tally
+  part: check
+  cards: [0, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 0, 2, 1, 2, 1]
+  seconds: 14
+  title_en: Check the total
+  title_zh: 核对总数
+  title_zh_hk: 核對總數
+  s1_en: Add the frequencies of every category.
+  s1_zh: 把各类次数加起来。
+  s1_zh_hk: 將各類次數加埋。
+  s2_en: Walk 4, Bus 8, and Train 10.
+  s2_zh: 步行4，巴士8，铁路10。
+  s2_zh_hk: 步行4，巴士8，鐵路10。
+  s3_en: 4 plus 8 plus 10 is 22, the same as the cards.
+  s3_zh: 4加8加10是22，和卡的张数相同。
+  s3_zh_hk: 4加8加10係22，同卡嘅張數相同。
+
+- id: try
+  visual: steps
+  layout: rows
+  clear_caption: true
+  seconds: 12
+  kicker_en: Your turn
+  kicker_zh: 你来试试
+  kicker_zh_hk: 你嚟試下
+  title_en: Tally, then check
+  title_zh: 先画记，再核对
+  title_zh_hk: 先畫記，再核對
+  step1_en: Count each card once
+  step1_zh: 每张卡只数一次
+  step1_zh_hk: 每張卡只數一次
+  step2_en: Group tally marks in fives
+  step2_zh: 每五个画记成组
+  step2_zh_hk: 每五個畫記成組
+  step3_en: Check the total against the cards
+  step3_zh: 用卡的张数核对总数
+  step3_zh_hk: 用卡嘅張數核對總數
+  s1_en: Keep the raw responses beside the table.
+  s1_zh: 把原来的回应留在表旁边。
+  s1_zh_hk: 將原來嘅回應留喺表旁邊。
+  s2_en: One 正 is five. A leftover stroke is one.
+  s2_zh: 一个正是五。余下一笔是一。
+  s2_zh_hk: 一個正係五。餘下一筆係一。
+  s3_en: The frequencies must add to the card count.
+  s3_zh: 各类次数之和必须等于卡的张数。
+  s3_zh_hk: 各類次數加埋，要等於卡嘅張數。
+
+- id: takeaway
+  visual: animated
+  scene: lesson_takeaway
+  motif: charts
+  kind: columns
+  counts: [2, 5, 1]
+  shown: true
+  seconds: 16
+  title_en: Collect, tally and make a table
+  title_zh: 收集、画记及制表
+  title_zh_hk: 收集、畫記及製表
+  s1_en: Count each anonymous card once. Categories do not overlap.
+  s1_zh: 不记名的卡每张只数一次。类别不重叠。
+  s1_zh_hk: 唔記名嘅卡每張只數一次。類別唔重疊。
+  s2_en: Tally in fives. One 正 stands for five.
+  s2_zh: 每五个画记成组。一个正代表五个。
+  s2_zh_hk: 每五個畫記成組。一個正代表五個。
+  s3_en: Walk is 2. Bus is 5, one complete 正.
+  s3_zh: 步行是2。巴士是5，刚好一个正。
+  s3_zh_hk: 步行係2。巴士係5，剛好一個正。
+  s4_en: 4 + 8 + 10 = 22. The table matches the cards.
+  s4_zh: 4+8+10=22。次数表和卡的张数相同。
+  s4_zh_hk: 4+8+10=22。次數表同卡嘅張數相同。
+  cues:
+  - kind: bars
+    mode: tally
+    part: cards
+    cards: [0, 1, 1, 0, 1, 2]
+  - kind: bars
+    mode: tally
+    part: fives
+    cards: [0, 1, 1, 0, 1, 2]
+  - kind: bars
+    mode: tally
+    part: walk
+    cards: [0, 1, 1, 0, 1, 2]
+  - kind: bars
+    mode: tally
+    part: check
+    cards: [0, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 0, 2, 1, 2, 1]

@@ -1319,7 +1319,7 @@
     "id": "scene-bar_chart",
     "title": "bar_chart",
     "kind": "scene",
-    "snippet": "Parameters. mode parts|one|scales. scale 1|2|5. orientation v|h. values three multiples of the scale. 16:9 / 9:16. Bars begin at zero.",
+    "snippet": "Parameters. mode parts|one|scales|compare|tally|build. scale 1|2|5. orientation v|h. values three frequencies. 16:9 / 9:16. Bars begin at zero.",
     "text": "bar_chart view source · barchart in factory/scene_registry/scenes_notes.py registry factory/scene_registry/scenes_notes.py · drawing factory/anim/scenes_everyday.py live manim render · lessons/p3/p3-evy-29.yaml beat bar-rules parameters. mode"
   },
   {
